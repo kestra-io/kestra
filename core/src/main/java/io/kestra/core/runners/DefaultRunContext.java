@@ -169,7 +169,7 @@ public class DefaultRunContext extends RunContext {
                 if (decrypted == null) {
                     decrypted = new HashMap<>(variables);
                 }
-                decrypted.put(key, secret.decrypt((Map<String, Object>) subtree));
+                decrypted.put(key, subtree instanceof LazyLoadingOutputMap lazyOutputs ? lazyOutputs.transform(secret::decrypt) : secret.decrypt((Map<String, Object>) subtree));
             }
         }
         return decrypted == null ? variables : decrypted;

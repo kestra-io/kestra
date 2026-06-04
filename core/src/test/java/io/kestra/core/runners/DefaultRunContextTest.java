@@ -3,7 +3,10 @@ package io.kestra.core.runners;
 import java.io.IOException;
 import java.net.URI;
 import java.security.GeneralSecurityException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -63,6 +66,45 @@ class DefaultRunContextTest {
         var stored = runContext.dynamicWorkerResults();
         assertThat(stored.get(0).getTaskRun().getTaskId())
             .isNotEqualTo(stored.get(1).getTaskRun().getTaskId());
+    }
+
+    @Test
+    void shouldLoadAndDecryptOnlyTheTaskOutputsThatAreRendered() throws Exception {
+        Map<String, Object> encrypted = Map.of("type", EncryptedString.TYPE, "value", EncryptionService.encrypt(secretKey, "s3cr3t"));
+        List<String> loaded = new ArrayList<>();
+        RunContext runContext = runContextFactory.of(
+            Map.of(
+                "outputs", new LazyLoadingOutputMap(
+                    Set.of("read", "unread"),
+                    taskId ->
+                    {
+                        loaded.add(taskId);
+                        return Map.of("secret", encrypted);
+                    },
+                    () ->
+                    {
+                        throw new AssertionError("The outputs must not be loaded all at once.");
+                    }
+                )
+            )
+        );
+
+        assertThat(runContext.render("nothing to load")).isEqualTo("nothing to load");
+        assertThat(loaded).isEmpty();
+
+        assertThat(runContext.render("{{ outputs.read.secret }}")).isEqualTo("s3cr3t");
+        assertThat(loaded).containsExactly("read");
+    }
+
+    @Test
+    void shouldSendAllTheOutputsStillEncryptedToTheWorker() throws Exception {
+        String encryptedValue = EncryptionService.encrypt(secretKey, "s3cr3t");
+        Map<String, Object> all = Map.of("task", Map.of("secret", Map.of("type", EncryptedString.TYPE, "value", encryptedValue)));
+        RunContext runContext = runContextFactory.of(Map.of("outputs", new LazyLoadingOutputMap(all.keySet(), all::get, () -> all)));
+
+        assertThat(runContext.render("{{ outputs.task.secret }}")).isEqualTo("s3cr3t");
+
+        assertThat(WorkerTaskData.from(runContext).variables().get("outputs")).isSameAs(all);
     }
 
     private static io.kestra.core.models.executions.TaskRun dynamicTaskRun(String taskId) {

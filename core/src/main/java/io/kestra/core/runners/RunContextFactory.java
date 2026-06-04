@@ -127,7 +127,7 @@ public class RunContextFactory {
             newRunVariablesBuilder()
                 .withFlow(flow)
                 .withExecution(execution)
-                .withOutputs(taskOutputServiceProvider.get().computeOutputs(execution))
+                .withOutputs(taskOutputServiceProvider.get().lazyOutputs(execution))
                 .withExecutionOutputs(executionOutputs(flow, execution))
         );
         Map<String, Object> variables = runVariablesBuilder.build(runContextLogger, PropertyContext.create(variableRenderer));
@@ -159,7 +159,7 @@ public class RunContextFactory {
             .withFlow(flow)
             .withTask(task)
             .withExecution(execution)
-            .withOutputs(taskOutputServiceProvider.get().computeOutputs(execution))
+            .withOutputs(taskOutputServiceProvider.get().lazyOutputs(execution))
             .withExecutionOutputs(executionOutputs(flow, execution))
             .withTaskRun(taskRun);
         Map<String, Object> variables = runVariablesBuilder.build(runContextLogger, PropertyContext.create(variableRenderer));

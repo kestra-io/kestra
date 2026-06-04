@@ -49,6 +49,8 @@ public sealed interface WorkerRunContextData permits WorkerTaskData, WorkerTrigg
             : runContext.getVariables();
         Map<String, Object> filtered = new HashMap<>(variables);
         filtered.keySet().removeAll(keysToRemove);
+        // the worker needs all the outputs and has no repository to load them from
+        filtered.computeIfPresent("outputs", (key, outputs) -> outputs instanceof LazyLoadingOutputMap lazyOutputs ? lazyOutputs.loadAll() : outputs);
         return filtered;
     }
 }

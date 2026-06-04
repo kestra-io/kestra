@@ -121,6 +121,25 @@ public abstract class AbstractTaskOutputRepositoryTest {
     }
 
     @Test
+    void should_find_only_the_requested_task_runs_of_the_tenant() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String otherTenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String executionId = IdUtils.create();
+        String requested = IdUtils.create();
+        String notRequested = IdUtils.create();
+        String fromOtherTenant = IdUtils.create();
+        byte[] value = "output".getBytes(StandardCharsets.UTF_8);
+        taskOutputRepository.save(new TaskOutput(requested, tenant, executionId, value, null));
+        taskOutputRepository.save(new TaskOutput(notRequested, tenant, executionId, value, null));
+        taskOutputRepository.save(new TaskOutput(fromOtherTenant, otherTenant, executionId, value, null));
+
+        List<TaskOutput> outputs = taskOutputRepository.findByIds(tenant, List.of(requested, fromOtherTenant, IdUtils.create()));
+
+        assertThat(outputs).extracting(TaskOutput::taskRunId).containsExactly(requested);
+        assertThat(taskOutputRepository.findByIds(tenant, List.of())).isEmpty();
+    }
+
+    @Test
     void should_isolate_tenants() {
         String tenant1 = TestsUtils.randomTenant(this.getClass().getSimpleName());
         String tenant2 = TestsUtils.randomTenant(this.getClass().getSimpleName());

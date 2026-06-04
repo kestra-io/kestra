@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
+import io.kestra.core.exceptions.OutputLoadingException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.Output;
@@ -52,6 +53,8 @@ class InputAndOutputImpl implements InputAndOutput {
             if (Boolean.FALSE.equals(output.getRequired())) {
                 try {
                     outputsById.putAll(runContext.render(Map.of(output.getId(), output.getValue())));
+                } catch (OutputLoadingException e) {
+                    throw e;
                 } catch (Exception e) {
                     runContext.logger().warn("Failed to render optional flow output '{}'. Output is ignored.", output.getId(), e);
                     outputsById.put(output.getId(), null);

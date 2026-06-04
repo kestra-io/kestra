@@ -7,6 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
+import io.kestra.core.exceptions.OutputLoadingException;
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.*;
 import io.kestra.core.serializers.JacksonMapper;
@@ -138,6 +139,8 @@ public class VariableRenderer {
                 }
             }
 
+        } catch (OutputLoadingException e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
             if (e instanceof PebbleException pebbleException) {
                 throw properPebbleException(pebbleException);

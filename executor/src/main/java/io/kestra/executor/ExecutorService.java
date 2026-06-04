@@ -17,6 +17,7 @@ import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.exceptions.NoMatchingWorkerQueueException;
+import io.kestra.core.exceptions.OutputLoadingException;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.*;
@@ -325,6 +326,8 @@ public class ExecutorService {
                         if (parentOutputs != null) {
                             outputs = MapUtils.merge(outputs, parentOutputs.toMap());
                         }
+                    } catch (OutputLoadingException e) {
+                        throw e;
                     } catch (Exception e) {
                         runContext.logger().error("Unable to resolve outputs from the Flowable task: {}", e.getMessage(), e);
                         outputs = Collections.emptyMap();
@@ -456,6 +459,8 @@ public class ExecutorService {
                 // An invalid flowable config (e.g. a negative concurrency) is surfaced to the caller,
                 // which fails the flowable task run so the execution terminates cleanly.
                 throw e;
+            } catch (OutputLoadingException e) {
+                throw e;
             } catch (Exception e) {
                 log.warn("Unable to resolve the next tasks to run", e);
             }
@@ -487,6 +492,8 @@ public class ExecutorService {
                     Output outputs = flowableTask.outputs(runContext);
                     taskOutputService.saveOutputs(taskRun, outputs);
 
+                } catch (OutputLoadingException e) {
+                    throw e;
                 } catch (Exception e) {
                     runContext.logger().warn("Unable to save output on taskRun '{}'", taskRun, e);
                 }

@@ -76,6 +76,27 @@ public class AbstractJdbcTaskOutputRepository extends io.kestra.jdbc.repository.
     }
 
     @Override
+    public List<TaskOutput> findByIds(String tenantId, List<String> taskRunIds) {
+        if (taskRunIds.isEmpty()) {
+            return List.of();
+        }
+
+        return this.jdbcRepository
+            .getDslContextWrapper()
+            .transactionResult(configuration ->
+            {
+                var select = DSL
+                    .using(configuration)
+                    .select()
+                    .from(this.jdbcRepository.getTable())
+                    .where(buildTenantCondition(tenantId))
+                    .and(KEY_FIELD.in(taskRunIds));
+
+                return select.fetch().map(record -> map(record));
+            });
+    }
+
+    @Override
     public void deleteById(String tenantId, String taskRunId) {
         this.jdbcRepository
             .getDslContextWrapper()

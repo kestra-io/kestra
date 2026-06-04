@@ -28,6 +28,11 @@ public interface TaskOutputRepositoryInterface {
     List<TaskOutput> findByExecution(Execution execution);
 
     /**
+     * Find the task outputs of the given task runs, in no particular order. Task runs without outputs are omitted.
+     */
+    List<TaskOutput> findByIds(String tenantId, List<String> taskRunIds);
+
+    /**
      * Delete the output of a task run, if there is one.
      */
     void deleteById(String tenantId, String taskRunId);

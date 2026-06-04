@@ -61,6 +61,64 @@ class TaskOutputsTest {
     }
 
     @Test
+    void shouldFailTheExecutionWhenAnOptionalFlowOutputCannotLoadItsTaskOutputs() throws Exception {
+        FlowWithSource flow = Flows.yaml("""
+            id: optional-output-load-failure
+            namespace: io.kestra.tests
+            outputs:
+              - id: verdict
+                type: STRING
+                required: false
+                value: "{{ outputs.work.value }}"
+            tasks:
+              - id: work
+                type: io.kestra.plugin.core.log.Log
+                message: work
+            """);
+        harness.registerFlow(flow);
+        Execution created = Executions.created(flow);
+
+        harness.run(created, task ->
+        {
+            harness.taskOutputRepository().failOneFindByIdsAfter(0);
+            return Results.success(task, T0, Map.of("value", "hello"));
+        });
+
+        assertThat(harness).hasExecutionInState(created, State.Type.FAILED);
+    }
+
+    @Test
+    void shouldNotLeaveTheExecutionRunningWhenAFlowableCannotLoadTheOutputsItsBranchDependsOn() throws Exception {
+        FlowWithSource flow = Flows.yaml("""
+            id: flowable-load-failure
+            namespace: io.kestra.tests
+            tasks:
+              - id: work
+                type: io.kestra.plugin.core.log.Log
+                message: work
+              - id: switch
+                type: io.kestra.plugin.core.flow.Switch
+                value: "{{ outputs.work.value }}"
+                cases:
+                  hello:
+                    - id: child
+                      type: io.kestra.plugin.core.log.Log
+                      message: child
+            """);
+        harness.registerFlow(flow);
+        Execution created = Executions.created(flow);
+
+        harness.run(created, task ->
+        {
+            // the Switch reads its value once to save its own output, then to choose its branch
+            harness.taskOutputRepository().failOneFindByIdsAfter(1);
+            return Results.success(task, T0, Map.of("value", "hello"));
+        });
+
+        assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
+    }
+
+    @Test
     void shouldExposeFlowableOutputsToItsChildrenAndTheFlowOutputs() throws Exception {
         // Given: an If evaluated by the executor while its Switch parent is still running
         FlowWithSource flow = Flows.yaml("""

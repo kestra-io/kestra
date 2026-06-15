@@ -153,6 +153,22 @@ class ExecutionTest {
     }
 
     @Test
+    void shouldReturnDefaultMetadataWhenNull() {
+        // Given an execution whose metadata is null (e.g. persisted by a very old version)
+        Execution execution = Execution.builder()
+            .id(IdUtils.create())
+            .state(new State(State.Type.RUNNING, new State()))
+            .build()
+            .withMetadata(null);
+
+        // When / Then getMetadata() never returns null and defaults the attempt number to 1
+        assertThat(execution.getMetadata()).isNotNull();
+        assertThat(execution.getMetadata().getAttemptNumber()).isEqualTo(1);
+        // originalCreatedDate is derived from the execution state so retry/maxDuration stays safe
+        assertThat(execution.getMetadata().getOriginalCreatedDate()).isNotNull();
+    }
+
+    @Test
     void labels() {
         final Execution execution = Execution.builder()
             .labels(List.of(new Label("test", "test-value")))

@@ -408,10 +408,8 @@ public class InternalStorage implements Storage {
     }
 
     /**
-     * Builds a storage URI by appending a raw filename to the base URI path using the quoting
-     * {@link URI#URI(String, String, String, String)} constructor, so that URI-special characters
-     * (e.g. {@code #}, {@code %}, space) in the filename are percent-encoded rather than parsed
-     * as URI syntax. This prevents fragment truncation and escape mis-decoding.
+     * Appends a raw filename to the logical storage path. The name is not concatenated onto
+     * {@code base.toString()}, which would treat {@code #} as a fragment and reject a space.
      */
     private static URI buildStorageUri(URI base, String rawName) throws IOException {
         // the storage strips colons and turns backslashes into separators, so '..:' reaches it as '..'
@@ -419,8 +417,17 @@ public class InternalStorage implements Storage {
             throw new IllegalArgumentException("The file name '%s' must not contain parent directory traversal.".formatted(rawName));
         }
         try {
-            return new URI(base.getScheme(), base.getHost(), base.getPath() + PATH_SEPARATOR + rawName, null);
-        } catch (URISyntaxException e) {
+            String basePath = StorageContext.logicalPath(base);
+            if (basePath.isEmpty()) {
+                basePath = "/";
+            }
+            if (!basePath.endsWith(PATH_SEPARATOR)) {
+                basePath = basePath + PATH_SEPARATOR;
+            }
+            // Re-render from the logical path. getHost() is null for a legal namespace segment
+            // such as my_namespace, and getPath() drops that segment on a canonical URI.
+            return StorageContext.toKestraUri(basePath + rawName);
+        } catch (IllegalArgumentException e) {
             throw new IOException("Cannot build storage URI for file name '%s'.".formatted(rawName), e);
         }
     }

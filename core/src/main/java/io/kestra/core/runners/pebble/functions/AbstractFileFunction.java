@@ -27,7 +27,6 @@ import jakarta.inject.Provider;
 
 abstract class AbstractFileFunction implements KestraFunction {
     static final String SCHEME_NOT_SUPPORTED_ERROR = "Cannot process the URI %s: scheme not supported.";
-    static final String KESTRA_SCHEME = "kestra:///";
     static final String TRIGGER = "trigger";
     static final String NAMESPACE = "namespace";
     static final String TENANT_ID = "tenantId";
@@ -81,7 +80,7 @@ abstract class AbstractFileFunction implements KestraFunction {
                 fileUri = uri;
                 namespace = checkAllowedFileAndReturnNamespace(context, fileUri);
             } else if (path instanceof String str) {
-                if (str.startsWith(KESTRA_SCHEME)) {
+                if (str.regionMatches(true, 0, StorageContext.KESTRA_SCHEME + ":", 0, StorageContext.KESTRA_SCHEME.length() + 1)) {
                     fileUri = URI.create(str);
                     namespace = checkAllowedFileAndReturnNamespace(context, fileUri);
                 } else if (str.startsWith(LocalPath.FILE_PROTOCOL)) {
@@ -151,9 +150,8 @@ abstract class AbstractFileFunction implements KestraFunction {
     }
 
     boolean isFileUriValid(String namespace, String flowId, String executionId, String storagePath) {
-        // Internal storage URI should be: kestra:///$namespace/$flowId/executions/$executionId/tasks/$taskName/$taskRunId/$random.ion or kestra:///$namespace/$flowId/executions/$executionId/trigger/$triggerName/$random.ion
-        // Namespace file URI should be: kestra:///$namespace/_files/$random'
-        // We check that the file is for the given flow execution
+        // Internal storage path is /<namespace>/<flow>/executions/<id>/... or /<namespace>/_files/...
+        // Legacy kestra:/// and canonical kestra:// URIs share that path.
         if (namespace == null || flowId == null || executionId == null) {
             return false;
         }
@@ -170,7 +168,7 @@ abstract class AbstractFileFunction implements KestraFunction {
             throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(path));
         }
         // the checks must see the object the storage will reach, not the raw URI that may encode it differently
-        String storagePath = StorageContext.canonicalPath(path.getPath());
+        String storagePath = StorageContext.canonicalPath(StorageContext.logicalPath(path));
         Map<String, String> flow = (Map<String, String>) context.getVariable("flow");
         Map<String, String> execution = (Map<String, String>) context.getVariable("execution");
 
@@ -235,9 +233,9 @@ abstract class AbstractFileFunction implements KestraFunction {
 
     @VisibleForTesting
     String extractNamespace(URI path) {
-        // Extract namespace from the path, it should be of the form: kestra:///{namespace}/{flowId}/executions/{executionId}/tasks/{taskId}/{taskRunId}/{fileName}'
-        // To extract the namespace, we must do it step by step as namespace and taskId can contain the words 'executions' and 'tasks'
-        String namespace = StorageContext.canonicalPath(path.getPath()).substring(1);
+        // Path is /{namespace}/{flowId}/executions/{executionId}/tasks/{taskId}/{taskRunId}/{fileName}.
+        // Namespace and task id can themselves contain the words 'executions' and 'tasks'.
+        String namespace = StorageContext.canonicalPath(StorageContext.logicalPath(path)).substring(1);
         if (!EXECUTION_FILE.matcher(namespace).matches()) {
             throw new IllegalArgumentException("Unable to read the file '" + path + "' as it is not an execution file");
         }

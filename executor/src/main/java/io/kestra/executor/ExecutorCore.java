@@ -284,6 +284,7 @@ public class ExecutorCore {
                         ListUtils.isEmpty(execution.getTaskRunList())
                 ) {
                     sendTriggerExecutionTerminated(execution);
+                    processFlowTriggers(execution);
                     this.followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.TERMINATED));
                     emitExecutionStatistic(execution);
                     notifyExecutionTerminated(execution);

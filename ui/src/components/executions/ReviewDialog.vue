@@ -67,6 +67,7 @@
 
     const REVIEW_COMMENT_PART = "kestra_review_comment"
     const REVIEW_COMMENT_PLACEHOLDER = "-"
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
 
     const {t} = useI18n()
     const executionsStore = useExecutionsStore()
@@ -158,6 +159,7 @@
                 visible.value = false
                 const afterReview = props.afterReview
                 toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
+                emit("reviewed", decision)
             } finally {
                 submitting.value = false
             }

@@ -258,7 +258,7 @@ public class InternalKVStore implements KVStore {
         KVStore.validateKey(key);
 
         Optional<PersistedKvMetadata> maybeMetadata = this.kvMetadataRepository.findByName(this.tenant, this.namespace, key);
-        if (maybeMetadata.isEmpty() || maybeMetadata.get().isDeleted()) {
+        if (maybeMetadata.isEmpty() || maybeMetadata.get().isDeleted() || isExpired(maybeMetadata.get())) {
             return Optional.empty();
         }
 

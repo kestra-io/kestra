@@ -70,7 +70,7 @@
                 :label="$t('key')"
             >
                 <template #default="scope">
-                    <KsId v-if="scope.row.key !== undefined" :value="scope.row.key" :shrink="false" />
+                    <KsId v-if="scope.row.key !== undefined" :value="scope.row.key" :shrink="false" @click="viewKvModal(scope.row)" />
                 </template>
             </KsTableColumn>
             <KsTableColumn
@@ -290,6 +290,10 @@
                 <KsInput data-test="kv-table-view-description-input" :modelValue="viewKv.description" disabled />
             </KsFormItem>
         </KsForm>
+        <KeyUsages
+            v-if="viewKv.namespace && viewKv.key"
+            :target="{kind: 'kv', namespace: viewKv.namespace, key: viewKv.key}"
+        />
     </KsDrawer>
 
     <KsDrawer
@@ -322,6 +326,7 @@
     import {date as formatDate} from "../../utils/filters"
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import InheritedKVs from "./InheritedKVs.vue"
+    import KeyUsages from "../usages/KeyUsages.vue"
     import {formatKvValueForDisplay, hydrateKvValueForForm, kvValueSource, serializeKvValueForSave, type KvFormValue} from "./kvValue"
     import TimeSelect from "../executions/date-select/TimeSelect.vue"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"

@@ -24,7 +24,9 @@ import org.jooq.impl.DefaultTransactionProvider;
 import io.kestra.core.models.tasks.retrys.Random;
 import io.kestra.core.utils.RetryUtils;
 
+import io.micronaut.data.connection.ConnectionOperations;
 import io.micronaut.data.connection.jdbc.advice.DelegatingDataSource;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
@@ -41,6 +43,7 @@ public class JooqDSLContextWrapper {
 
     private final DSLContext dslContext;
     private final DataSource rawDataSource;
+    private final ConnectionOperations<Connection> connectionOperations;
 
     /**
      * @param dataSource used by {@link #requireNewTransaction(TransactionalRunnable)}, and an
@@ -48,8 +51,17 @@ public class JooqDSLContextWrapper {
      *        Without it, the @EachBean-derived DSLContext/Configuration may be destroyed
      *        together with the DataSource, leaving this wrapper with a stale DSLContext.
      */
-    @Inject
     public JooqDSLContextWrapper(DSLContext dslContext, DataSource dataSource) {
+        this(dslContext, dataSource, null);
+    }
+
+    /**
+     * @param connectionOperations used to detect a transaction already bound to the thread, it is {@code null} for a
+     *        wrapper over a plain pool, where transactions are never bound to the thread.
+     */
+    @Inject
+    public JooqDSLContextWrapper(DSLContext dslContext, DataSource dataSource, @Nullable ConnectionOperations<Connection> connectionOperations) {
+        this.connectionOperations = connectionOperations;
         this.dslContext = dslContext;
         // Unwrap any Micronaut Data AOP proxy: the wrapped DataSource hands back the current
         // thread's transaction-bound connection instead of a new one.
@@ -67,6 +79,11 @@ public class JooqDSLContextWrapper {
         .retryerIf(DEADLOCK_PREDICATE);
 
     public void transaction(TransactionalRunnable transactional) {
+        if (isTransactionBound()) {
+            dslContext.transaction(transactional);
+            return;
+        }
+
         DEADLOCK_RETRYER.<Void> run(
             () ->
             {
@@ -76,7 +93,20 @@ public class JooqDSLContextWrapper {
         );
     }
 
+    /**
+     * A transaction joined to the one already bound to the thread is never retried here: after a deadlock the
+     * database has aborted the whole transaction, so a retry can only fail again. The failure propagates to the
+     * code that owns the transaction, which retries it from the start.
+     */
+    private boolean isTransactionBound() {
+        return connectionOperations != null && connectionOperations.findConnectionStatus().isPresent();
+    }
+
     public <T> T transactionResult(TransactionalCallable<T> transactional) {
+        if (isTransactionBound()) {
+            return dslContext.transactionResult(transactional);
+        }
+
         return DEADLOCK_RETRYER.run(
             () -> dslContext.transactionResult(transactional)
         );
@@ -114,6 +144,13 @@ public class JooqDSLContextWrapper {
                 return null;
             }
         );
+    }
+
+    /**
+     * @return whether the failure is a deadlock, a serialization failure or a lock wait timeout, as retried by the wrapper
+     */
+    public static boolean isDeadlock(Throwable e) {
+        return DEADLOCK_PREDICATE.test(e);
     }
 
     /**

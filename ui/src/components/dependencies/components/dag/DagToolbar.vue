@@ -109,7 +109,10 @@
 
     const legendKinds = computed(() => RELATION_KINDS.filter((kind) => props.relationKinds?.has(kind)))
 
-    const kindLabelKey = (kind: string): string => `dependency.dag.kind.${kind.toLowerCase()}`
+    // Both views draw PART_OF and DEPENDS_ON parent to child, so their legend names the reverse of the stored relation.
+    const DRAWN_LABELS: Record<string, string> = {PART_OF: "contains", DEPENDS_ON: "required_by"}
+
+    const kindLabelKey = (kind: string): string => `dependency.dag.kind.${DRAWN_LABELS[kind] ?? kind.toLowerCase()}`
 
     const summaryParts = computed<[key: string, value: string | number][]>(() => {
         if (!assets.value.length) {

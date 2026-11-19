@@ -322,6 +322,29 @@ describe("useDependencies composable", () => {
       graphNodes.value.forEach(n => expect(String(n.symbol)).toMatch(/^image:\/\//))
     })
 
+    it("draws PART_OF and DEPENDS_ON from the parent in both the DAG and the Tree view", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET"}}})
+      const edge = (source: string, kind: string, target: string) => ({data: {id: `${source} ${target} ${kind}`, type: "EDGE", source, target, kind}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({
+        data: [node("table"), node("schema"), node("vm"), node("network"), node("image"), node("db"),
+          edge("table", "PART_OF", "schema"), edge("vm", "DEPENDS_ON", "network"), edge("image", "UPSTREAM_OF", "db")],
+        count: 6,
+      })
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "table", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await nextTick()
+      const {getElements, graphEdges} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+
+      const expected = [["schema", "table"], ["network", "vm"], ["image", "db"]]
+      expect(getElements().flatMap(({data}) => (data.type === "EDGE" ? [[data.source, data.target]] : []))).toEqual(expected)
+      expect(graphEdges.value.map(({source, target}) => [source, target])).toEqual(expected)
+    })
+
     it("isolating a multi-valued group keeps an asset that belongs to several of them", async () => {
       const graphRef = makeGraphRef()
       const node = (id: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET"}}})

@@ -37,12 +37,14 @@ import io.kestra.core.server.ServiceInstance;
 import io.kestra.core.server.ServiceLivenessStore;
 import io.kestra.core.server.ServiceStateChangeEvent;
 import io.kestra.core.services.ConditionService;
-import io.kestra.core.services.MaintenanceService;
+import io.kestra.core.services.FlowGovernanceNotifier;
 import io.kestra.core.services.FlowParsingService;
+import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.scheduler.internals.DefaultSchedulableTriggerFetcher;
 import io.kestra.scheduler.internals.SchedulableEvaluator;
+import io.kestra.scheduler.pubsub.TriggerKillPublisher;
 import io.kestra.scheduler.pubsub.TriggerWorkerJobPublisher;
 import io.kestra.scheduler.stores.CachedFlowMetaStore;
 import io.kestra.scheduler.stores.CachedTriggerStateStore;
@@ -111,6 +113,7 @@ class DefaultSchedulerTest {
     private TriggerSchedulingLoopFactory triggerSchedulingLoopFactory;
     private CollectorTriggerExecutionPublisher triggerExecutionPublisher;
     private TestingMaintenanceService maintenanceService;
+    private FlowGovernanceNotifier flowGovernanceNotifier;
 
     @BeforeEach
     void beforeEach() {
@@ -131,6 +134,7 @@ class DefaultSchedulerTest {
         this.triggerExecutionPublisher = new CollectorTriggerExecutionPublisher();
         this.triggerSchedulingLoopFactory = new TriggerSchedulingLoopFactory(newTriggerScheduler(), newTriggerEventHandler(), metricRegistry);
         this.maintenanceService = new TestingMaintenanceService();
+        this.flowGovernanceNotifier = new FlowGovernanceNotifier();
     }
 
     @AfterEach
@@ -310,6 +314,26 @@ class DefaultSchedulerTest {
         }
     }
 
+    @Test
+    void shouldApplyGovernanceChangeOnSchedulingLoopsWhenGovernanceChanged() {
+        // GIVEN
+        TriggerScheduler triggerScheduler = Mockito.spy(newTriggerScheduler());
+        this.triggerSchedulingLoopFactory = new TriggerSchedulingLoopFactory(triggerScheduler, newTriggerEventHandler(), metricRegistry);
+        try (DefaultScheduler scheduler = createDefaultScheduler();) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            // WHEN - THEN
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+            {
+                flowGovernanceNotifier.notifyChangedAll();
+                Mockito.verify(triggerScheduler, Mockito.timeout(500).atLeastOnce())
+                    .onGovernanceChanged(Mockito.any(), Mockito.anySet(), Mockito.any());
+            });
+        }
+    }
+
     private TriggerScheduler newTriggerScheduler() {
         return new TriggerScheduler(
             triggerStateStore,
@@ -321,6 +345,7 @@ class DefaultSchedulerTest {
             schedulableEvaluator,
             new DefaultSchedulableTriggerFetcher(runContextFactory, triggerStateStore, flowMetaStore, flowParsingService),
             triggerWorkerJobPublisher,
+            new TriggerKillPublisher(Mockito.mock(BroadcastQueueInterface.class)),
             triggerExecutionPublisher,
             SCHEDULER_CONFIGURATION
         );
@@ -336,6 +361,7 @@ class DefaultSchedulerTest {
             triggerStateStore,
             metricRegistry,
             maintenanceService,
+            flowGovernanceNotifier,
             SchedulerClock.getClock()
         );
     }
@@ -356,7 +382,7 @@ class DefaultSchedulerTest {
             triggerExecutionPublisher,
             runContextFactory,
             conditionService,
-            Mockito.mock(BroadcastQueueInterface.class),
+            new TriggerKillPublisher(Mockito.mock(BroadcastQueueInterface.class)),
             Mockito.mock(AsyncOperationService.class),
             Fixtures.passThroughFlowParsingService()
         );

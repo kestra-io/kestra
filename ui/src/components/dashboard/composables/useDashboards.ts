@@ -9,6 +9,7 @@ import {useI18n} from "vue-i18n"
 import {Chart, type ChartResults, type ChartStateCounts} from "../types.ts"
 import {chartLoadQueue} from "./chartLoadQueue"
 import {chartFiltersFromQuery} from "../../../utils/executionOrigin"
+import {withoutNormalOnlyKindFilter} from "../../../utils/queryFilters"
 import {ChartFiltersOverrides, type ChartMetadata, QueryFilter, QueryFilterField} from "@kestra-io/kestra-sdk"
 
 
@@ -72,7 +73,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
     const reportIgnoredFilters = inject(IGNORED_FILTERS_INJECTION_KEY, undefined)
     const reportNotice = inject(CHART_NOTICE_INJECTION_KEY, undefined)
 
-    const requestFilters = computed(() => props.filters.concat(chartFiltersFromQuery(route.query)))
+    const requestFilters = computed(() => props.filters.concat(withoutNormalOnlyKindFilter(chartFiltersFromQuery(route.query))))
 
     const data = ref<ChartResults>()
     const loading = ref(false)

@@ -9,7 +9,7 @@ import {useI18n} from "vue-i18n"
 import {Chart, type ChartResults, type ChartStateCounts} from "../types.ts"
 import {chartLoadQueue} from "./chartLoadQueue"
 import {chartFiltersFromQuery} from "../../../utils/executionOrigin"
-import {withoutNormalOnlyKindFilter} from "../../../utils/queryFilters"
+import {withNullKindForNormal} from "../../../utils/queryFilters"
 import {ChartFiltersOverrides, type ChartMetadata, QueryFilter, QueryFilterField} from "@kestra-io/kestra-sdk"
 
 
@@ -81,7 +81,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
     })
 
     async function generate(pagination?: { pageNumber: number; pageSize: number }, customFilters?: QueryFilter[], appendFilters?: QueryFilter[]) {
-        const filters = customFilters ?? props.filters.concat(withoutNormalOnlyKindFilter(chartFiltersFromQuery(route.query)))
+        const filters = customFilters ?? props.filters.concat(withNullKindForNormal(chartFiltersFromQuery(route.query)))
         const allFilters = (appendFilters?.length ? [...filters, ...appendFilters] : filters)
         const parameters: ChartFiltersOverrides = {...pagination, filters: (allFilters ?? {})}
 

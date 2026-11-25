@@ -48,6 +48,9 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     public static final String OWNER_METADATA_KEY = SYSTEM_METADATA_PREFIX + "owner";
 
+    /** The platform and the tools that wrote the asset. A write adds to the stored list. */
+    public static final String TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "tools";
+
     public static final Set<String> CONDITION_FIELDS = Set.of("namespace", "id", "type", "displayName", "description", "status", "ttl", "owner");
 
     public static final String METADATA_PREFIX = "metadata.";
@@ -86,6 +89,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     protected String description;
 
     protected Map<String, Object> metadata;
+
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(max = 100)

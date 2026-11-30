@@ -245,6 +245,11 @@
 
     const isRequiredGroup = (group: string) => Boolean(props.schema?.$requiredGroups?.includes(group))
 
+    const isInRequiredGroup = (value: Schema) => {
+        const group = schemaGroup(value)
+        return group !== null && isRequiredGroup(group)
+    }
+
     const unsetGroups = computed(() => props.modelValue == null
         ? new Map<string, string[]>()
         : unsetRequiredGroups(props.modelValue, {
@@ -262,7 +267,7 @@
 
     const mainProperties = computed<Entry[]>(() => {
         const properties = props.merge
-            ? sortedProperties.value
+            ? sortedProperties.value.filter(([, v]) => !isInRequiredGroup(v))
             : sortedProperties.value.filter(([p, v]) => v && (isRequired(p) || isPartOfGroup(v, ["main"])) && !isDeprecated(v))
         const dataTypes = dataTypesMap.value[props.root ?? ""]
         if (dataTypes) {
@@ -282,13 +287,12 @@
     type GroupEntry = { key: string; properties: Entry[] };
 
     const groupSections = computed<GroupEntry[]>(() => {
-        if (props.merge) return []
-
         const buckets = new Map<string | null, Entry[]>()
 
         for (const entry of sortedProperties.value) {
             const [p, v] = entry
             if (!v || isRequired(p) || isPartOfGroup(v, ["main"]) || isDeprecated(v)) continue
+            if (props.merge && !isInRequiredGroup(v)) continue
 
             const group = schemaGroup(v)
             if (group === "main") continue

@@ -1,27 +1,27 @@
 export const journey = {
     id: "debug-failed-execution",
-    title: "Diagnostiquer une exécution en échec",
-    summary: "L'utilisateur filtre les exécutions en échec, ouvre celle de campaign_sync, lit l'erreur dans les logs puis tente un redémarrage. Comme l'erreur persiste, il ouvre le menu de la tâche fautive pour la rejouer à partir d'une révision choisie.",
+    title: "Debug a failed execution",
+    summary: "The user filters failed executions, opens the campaign_sync one, reads the error in the logs, then tries a restart. Since the error persists, they open the failing task's menu to replay it from a chosen revision.",
     category: "Debug",
     area: "Executions",
-    tags: ["failed", "logs", "restart", "replay", "erreur"],
+    tags: ["failed", "logs", "restart", "replay", "error"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Exécutions filtrées sur FAILED",
-            caption: "La liste des exécutions est filtrée avec le chip « State in FAILED » sur les dernières 24 h : l'histogramme ne montre que des barres rouges et le tableau liste cinq exécutions de campaign_sync et process_orders. L'utilisateur clique sur l'id d'une exécution campaign_sync.",
-            screen: "Exécutions › Liste",
+            title: "Executions filtered on FAILED",
+            caption: "The execution list is filtered with the \"State in FAILED\" chip over the last 24 h: the histogram shows only red bars and the table lists five campaign_sync and process_orders executions. The user clicks the id of a campaign_sync execution.",
+            screen: "Executions › List",
             url: "/ui/main/executions?filters[state][IN]=FAILED",
             elements: ["Filter bar", "Chart", "Table", "Status badge", "Tag", "Button"],
-            observation: "Le graphique regroupe toutes les exécutions dans une seule barre horaire quand elles sont rapprochées, ce qui le rend peu informatif."
+            observation: "The chart groups all executions into a single hourly bar when they are close together, which makes it uninformative."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Gantt de l'exécution en échec",
-            caption: "L'exécution s'ouvre sur le Gantt : fetch_metrics en Success, check_api en Failed. L'en-tête rappelle labels, révision, durée et attempts, avec « Fix with AI » et « Go to first failure ».",
-            screen: "Exécution › Gantt",
+            title: "Gantt of the failed execution",
+            caption: "The execution opens on the Gantt: fetch_metrics in Success, check_api in Failed. The header shows labels, revision, duration and attempts, with \"Fix with AI\" and \"Go to first failure\".",
+            screen: "Execution › Gantt",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/gantt",
             elements: ["Gantt", "Status badge", "Tag", "Filter bar", "Tabs", "Breadcrumb", "Button"],
             observation: ""
@@ -29,62 +29,62 @@ export const journey = {
         {
             key: "s3",
             file: "03.jpg",
-            title: "Logs avec l'erreur",
-            caption: "Dans l'onglet Logs, les compteurs « (1) INFO » et « (2) ERROR » permettent de naviguer entre niveaux ; le bloc check_api est surligné en rouge avec le message « The social_ads API returned HTTP 503 Service Unavailable ».",
-            screen: "Exécution › Logs",
+            title: "Logs with the error",
+            caption: "In the Logs tab, the \"(1) INFO\" and \"(2) ERROR\" counters let the user jump between levels; the check_api block is highlighted in red with the message \"The social_ads API returned HTTP 503 Service Unavailable\".",
+            screen: "Execution › Logs",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/logs",
             elements: ["Logs", "Filter bar", "Status badge", "Button"],
-            observation: "Deux boutons « Restart » coexistent (en-tête de page et barre d'outils des logs) pour la même action."
+            observation: "Two \"Restart\" buttons coexist (page header and logs toolbar) for the same action."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Confirmation du restart",
-            caption: "Un clic sur « Restart » ouvre une confirmation « Are you sure you want to restart execution <id>? » avec Cancel et Restart.",
+            title: "Restart confirmation",
+            caption: "Clicking \"Restart\" opens an \"Are you sure you want to restart execution <id>?\" confirmation with Cancel and Restart.",
             screen: "Dialog › Restart",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/logs",
             elements: ["Modal", "Button"],
-            observation: "La confirmation n'indique pas ce qui sera rejoué (seulement les tâches en échec) ni l'impact sur l'exécution."
+            observation: "The confirmation does not say what will be rerun (only the failed tasks) or the impact on the execution."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Nouvelle tentative échouée",
-            caption: "Après confirmation, l'en-tête affiche « Execution is Restarted », le label system.restarted: true et « 2 attempts » ; check_api passe en « Attempt 2/2 » et échoue avec la même erreur 503.",
-            screen: "Exécution › Logs",
+            title: "Failed retry",
+            caption: "After confirming, the header shows \"Execution is Restarted\", the label system.restarted: true and \"2 attempts\"; check_api moves to \"Attempt 2/2\" and fails with the same 503 error.",
+            screen: "Execution › Logs",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/logs",
             elements: ["Logs", "Status badge", "Tag", "Dropdown"],
-            observation: "Le sélecteur d'attempt par tâche permet de comparer les tentatives sans quitter la page."
+            observation: "The per-task attempt selector lets the user compare attempts without leaving the page."
         },
         {
             key: "s6",
             file: "06.jpg",
-            title: "Menu d'actions de la tâche",
-            caption: "Le menu ⋮ de check_api propose Fix with AI, Metrics, Outputs, Replay, Change state, Show task source, Download/Copy/Delete logs, Worker Information et Interrupt.",
-            screen: "Exécution › Logs",
+            title: "Task action menu",
+            caption: "The ⋮ menu of check_api offers Fix with AI, Metrics, Outputs, Replay, Change state, Show task source, Download/Copy/Delete logs, Worker Information and Interrupt.",
+            screen: "Execution › Logs",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/logs",
             elements: ["Dropdown", "Logs"],
-            observation: "Le menu est long (11 entrées) et recouvre l'en-tête de l'exécution ; les actions destructrices (Delete logs) côtoient les actions de lecture."
+            observation: "The menu is long (11 entries) and covers the execution header; destructive actions (Delete logs) sit next to read-only ones."
         },
         {
             key: "s7",
             file: "07.jpg",
-            title: "Dialogue Replay",
-            caption: "« Replay execution » crée une nouvelle exécution à partir de l'exécution sélectionnée et demande la révision à utiliser : originale, dernière ou spécifique. Le bouton principal s'intitule « Replay from check_api ».",
+            title: "Replay dialog",
+            caption: "\"Replay execution\" creates a new execution from the selected one and asks which revision to use: original, latest or specific. The primary button reads \"Replay from check_api\".",
             screen: "Dialog › Replay",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/logs",
             elements: ["Modal", "Form", "Button"],
-            observation: "Le libellé du bouton reprend le nom de la tâche, ce qui rend explicite le point de reprise."
+            observation: "The button label includes the task name, which makes the restart point explicit."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur l'id de l'exécution"},
-        {from: "s2", to: "s3", label: "Onglet « Logs »"},
-        {from: "s3", to: "s4", label: "Clic sur « Restart »"},
-        {from: "s4", to: "s3", label: "Clic sur « Cancel »"},
-        {from: "s4", to: "s5", label: "Clic sur « Restart »"},
-        {from: "s5", to: "s6", label: "Clic sur ⋮ de check_api"},
-        {from: "s6", to: "s7", label: "Clic sur « Replay »"}
+        {from: "s1", to: "s2", label: "Click the execution id"},
+        {from: "s2", to: "s3", label: "Tab \"Logs\""},
+        {from: "s3", to: "s4", label: "Click \"Restart\""},
+        {from: "s4", to: "s3", label: "Click \"Cancel\""},
+        {from: "s4", to: "s5", label: "Click \"Restart\""},
+        {from: "s5", to: "s6", label: "Click ⋮ on check_api"},
+        {from: "s6", to: "s7", label: "Click \"Replay\""}
     ]
 }
 

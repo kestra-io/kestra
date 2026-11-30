@@ -1,67 +1,67 @@
 export const journey = {
     id: "plugins-docs",
-    title: "Consulter la documentation d'un plugin",
-    summary: "L'utilisateur parcourt le catalogue de plugins, ouvre le groupe Core puis la documentation de la tâche Approval, nouvelle sur develop. La page combine description, propriétés filtrables et exemples YAML copiables.",
+    title: "Read a plugin's documentation",
+    summary: "The user browses the plugin catalog, opens the Core group, then the documentation of the Approval task, new on develop. The page combines a description, filterable properties and copyable YAML examples.",
     category: "Documentation",
     area: "Plugins",
-    tags: ["plugins", "documentation", "propriétés", "exemples", "approval"],
+    tags: ["plugins", "documentation", "properties", "examples", "approval"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Catalogue de plugins",
-            caption: "La page Plugins s'ouvre sur un encart « Plugin versioning is an Enterprise feature » (Talk to us, Read the docs), une recherche, un filtre Core, un choix Cards / Table et une seule carte « Core – Included with Kestra – 60 tasks ». Les boutons Upload et Add plugin sont verrouillés.",
-            screen: "Plugins › Liste",
+            title: "Plugin catalog",
+            caption: "The Plugins page opens on a \"Plugin versioning is an Enterprise feature\" banner (Talk to us, Read the docs), a search, a Core filter, a Cards / Table toggle and a single \"Core – Included with Kestra – 60 tasks\" card. The Upload and Add plugin buttons are locked.",
+            screen: "Plugins › List",
             url: "/ui/main/plugins",
             elements: ["Card", "Search", "Alert", "Button", "Dropdown"],
-            observation: "L'encart commercial occupe plus de place que l'unique plugin disponible dans cette image sans plugins."
+            observation: "The sales banner takes up more space than the only plugin available in this plugin-less image."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Groupe Core",
-            caption: "Le groupe core liste ses 16 sous-groupes en cartes (debug, KV, output, chart, log, runner, trigger, flow…) avec leur nombre de tâches, et une table des matières à gauche avec une recherche « Search 73 tasks ».",
-            screen: "Plugin › Détail",
+            title: "Core group",
+            caption: "The core group lists its 16 subgroups as cards (debug, KV, output, chart, log, runner, trigger, flow…) with their task counts, and a table of contents on the left with a \"Search 73 tasks\" search.",
+            screen: "Plugin › Detail",
             url: "/ui/main/plugins/groups/core",
             elements: ["Card", "Search", "Breadcrumb", "Sidebar"],
-            observation: "Le compteur n'est pas cohérent : la carte du catalogue annonce 60 tasks, la recherche du groupe « Search 73 tasks »."
+            observation: "The counts are inconsistent: the catalog card says 60 tasks, the group search \"Search 73 tasks\"."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Documentation de la tâche Approval",
-            caption: "La page Approval (Task, Certified) explique le fonctionnement (onWait, onApprove, onDeny, API de review), affiche le type YAML et des sections repliables Examples et Properties avec un filtre et un choix All / Required.",
-            screen: "Plugin › Tâche",
+            title: "Approval task documentation",
+            caption: "The Approval page (Task, Certified) explains how it works (onWait, onApprove, onDeny, review API), shows the YAML type and collapsible Examples and Properties sections with a filter and an All / Required toggle.",
+            screen: "Plugin › Task",
             url: "/ui/main/plugins/io.kestra.plugin.core.flow.Approval",
             elements: ["Card", "Search", "Tag", "Breadcrumb", "Sidebar"],
-            observation: "La description renvoie à une page Approvals et à une « EE app » qui n'existent pas dans l'édition OSS."
+            observation: "The description links to an Approvals page and an \"EE app\" that do not exist in the OSS edition."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Propriété filtrée et dépliée",
-            caption: "Le filtre « deny » réduit la liste à denyBehavior et onDeny ; denyBehavior déplié montre la valeur par défaut CANCEL, les valeurs possibles (CONTINUE, WARN, FAIL, SUCCEED, CANCEL, KILL) et sa description. Les sections Outputs et Definitions suivent.",
-            screen: "Plugin › Tâche",
+            title: "Filtered and expanded property",
+            caption: "The \"deny\" filter narrows the list to denyBehavior and onDeny; expanded, denyBehavior shows the default value CANCEL, the possible values (CONTINUE, WARN, FAIL, SUCCEED, CANCEL, KILL) and its description. The Outputs and Definitions sections follow.",
+            screen: "Plugin › Task",
             url: "/ui/main/plugins/io.kestra.plugin.core.flow.Approval",
             elements: ["Search", "Tag", "Card"],
-            observation: "Le filtre de propriétés et les valeurs possibles en tags rendent la référence rapide à parcourir."
+            observation: "The property filter and the possible values shown as tags make the reference quick to scan."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Exemple YAML",
-            caption: "La section Examples dépliée affiche un flow complet utilisant Approval avec des branches onApprove et onDeny, et un bouton de copie en haut à droite du bloc.",
-            screen: "Plugin › Tâche",
+            title: "YAML example",
+            caption: "The expanded Examples section shows a complete flow using Approval with onApprove and onDeny branches, and a copy button at the top right of the block.",
+            screen: "Plugin › Task",
             url: "/ui/main/plugins/io.kestra.plugin.core.flow.Approval",
             elements: ["Code editor", "Button"],
             observation: ""
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur la carte « Core »"},
-        {from: "s2", to: "s3", label: "Clic sur « Approval » dans Flow (14)"},
-        {from: "s3", to: "s4", label: "Filtre « deny » et dépliage de denyBehavior"},
-        {from: "s4", to: "s5", label: "Dépliage de « Examples »"}
+        {from: "s1", to: "s2", label: "Click the \"Core\" card"},
+        {from: "s2", to: "s3", label: "Click \"Approval\" in Flow (14)"},
+        {from: "s3", to: "s4", label: "Filter on \"deny\" and expand denyBehavior"},
+        {from: "s4", to: "s5", label: "Expand \"Examples\""}
     ]
 }
 

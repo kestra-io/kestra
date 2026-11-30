@@ -12,48 +12,48 @@ ORDER BY revenue DESC;
 
 export const journey = {
     id: "namespace-files",
-    title: "Gérer fichiers et KV store d'un namespace",
-    summary: "L'utilisateur ouvre le namespace company.data depuis l'arborescence, crée un fichier SQL dans les Namespace Files puis ajoute une clé dans le KV Store. La page namespace est organisée avec un menu de sections vertical, dont plusieurs sont verrouillées en OSS.",
-    category: "Données",
+    title: "Manage a namespace's files and KV store",
+    summary: "The user opens the company.data namespace from the tree, creates a SQL file in Namespace Files, then adds a key to the KV Store. The namespace page is organized around a vertical section menu, several of whose sections are locked in OSS.",
+    category: "Data",
     area: "Namespaces",
-    tags: ["namespace", "fichiers", "kv store", "sql", "drawer"],
+    tags: ["namespace", "files", "kv store", "sql", "drawer"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Arborescence des namespaces",
-            caption: "La page Namespaces présente une arborescence : system (épinglé, « Keep your platform in check with system flows ») puis company avec ses enfants data, marketing et team. L'utilisateur clique sur data.",
-            screen: "Namespaces › Liste",
+            title: "Namespace tree",
+            caption: "The Namespaces page shows a tree: system (pinned, \"Keep your platform in check with system flows\"), then company with its children data, marketing and team. The user clicks data.",
+            screen: "Namespaces › List",
             url: "/ui/main/namespaces",
             elements: ["File tree", "Filter bar", "Search", "Sidebar"],
-            observation: "La hiérarchie par points (company.data) est rendue comme un vrai arbre, plus lisible qu'une liste plate."
+            observation: "The dotted hierarchy (company.data) is rendered as a real tree, easier to read than a flat list."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Vue d'ensemble du namespace",
-            caption: "L'Overview de company.data affiche Success Ratio 82,35 %, Failed Ratio, un histogramme, un donut de 17 exécutions et un tableau des dernières exécutions avec onglets par état. Un menu vertical liste les sections du namespace.",
-            screen: "Namespace › Vue d'ensemble",
+            title: "Namespace overview",
+            caption: "The company.data Overview shows Success Ratio 82.35%, Failed Ratio, a histogram, a donut of 17 executions and a table of recent executions with tabs by state. A vertical menu lists the namespace sections.",
+            screen: "Namespace › Overview",
             url: "/ui/main/namespaces/edit/company.data/overview",
             elements: ["Chart", "Card", "Table", "Tabs", "Filter bar", "Breadcrumb"],
-            observation: "Huit sections sur seize portent un cadenas (Secrets, Variables, Policies, Revisions…) : le menu met en avant des fonctions indisponibles en OSS."
+            observation: "Eight of sixteen sections carry a lock (Secrets, Variables, Policies, Revisions…): the menu puts features unavailable in OSS front and center."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Namespace Files vide",
-            caption: "La section Namespace Files affiche un état vide illustré qui explique l'usage (Python, SQL, dbt, Terraform, lecture avec read('path/to/file')) et propose « New File » ou « Learn more ».",
-            screen: "Namespace › Fichiers",
+            title: "Empty Namespace Files",
+            caption: "The Namespace Files section shows an illustrated empty state that explains the use case (Python, SQL, dbt, Terraform, reading with read('path/to/file')) and offers \"New File\" or \"Learn more\".",
+            screen: "Namespace › Files",
             url: "/ui/main/namespaces/edit/company.data/files",
             elements: ["Empty state", "Button", "Sidebar"],
-            observation: "Bon état vide : il explique le concept et donne la syntaxe pour s'en servir dans un flow."
+            observation: "A good empty state: it explains the concept and gives the syntax for using it in a flow."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Dialogue de création de fichier",
-            caption: "« Create file » demande le nom avec extension (orders_summary.sql saisi) et un dossier parent optionnel, avec Cancel et Create.",
-            screen: "Dialog › Créer un fichier",
+            title: "Create file dialog",
+            caption: "\"Create file\" asks for the name with its extension (orders_summary.sql entered) and an optional parent folder, with Cancel and Create.",
+            screen: "Dialog › Create file",
             url: "/ui/main/namespaces/edit/company.data/files",
             elements: ["Modal", "Form", "Dropdown", "Button"],
             observation: ""
@@ -61,9 +61,9 @@ export const journey = {
         {
             key: "s5",
             file: "05.jpg",
-            title: "Éditeur de fichier vide",
-            caption: "Le fichier apparaît dans l'arbre de gauche et s'ouvre dans un onglet d'éditeur vide ; la barre d'outils propose recherche, nouveau fichier, nouveau dossier, import et export.",
-            screen: "Namespace › Fichiers",
+            title: "Empty file editor",
+            caption: "The file appears in the left tree and opens in an empty editor tab; the toolbar offers search, new file, new folder, import and export.",
+            screen: "Namespace › Files",
             url: "/ui/main/namespaces/edit/company.data/files",
             elements: ["File tree", "Code editor", "Tabs", "Split view"],
             observation: ""
@@ -71,9 +71,9 @@ export const journey = {
         {
             key: "s6",
             file: "06.jpg",
-            title: "Requête SQL saisie",
-            caption: "Une requête SQL de totaux par pays est saisie avec coloration syntaxique ; un point dans l'onglet orders_summary.sql signale des modifications non sauvegardées.",
-            screen: "Namespace › Fichiers",
+            title: "SQL query entered",
+            caption: "A SQL query computing totals by country is entered with syntax highlighting; a dot on the orders_summary.sql tab signals unsaved changes.",
+            screen: "Namespace › Files",
             url: "/ui/main/namespaces/edit/company.data/files",
             elements: ["Code editor", "File tree", "Tabs"],
             observation: ""
@@ -81,38 +81,38 @@ export const journey = {
         {
             key: "s7",
             file: "07.jpg",
-            title: "Fichier enregistré",
-            caption: "Après Ctrl+S, le point de l'onglet disparaît : le fichier est enregistré dans le namespace.",
-            screen: "Namespace › Fichiers",
+            title: "Saved file",
+            caption: "After Ctrl+S, the dot on the tab disappears: the file is saved in the namespace.",
+            screen: "Namespace › Files",
             url: "/ui/main/namespaces/edit/company.data/files",
             elements: ["Code editor", "File tree", "Tabs"],
-            observation: "Aucun toast ni message ne confirme la sauvegarde : seul le point de l'onglet disparaît, contrairement au KV Store qui affiche « Successfully saved »."
+            observation: "No toast or message confirms the save: only the tab dot disappears, unlike the KV Store, which shows \"Successfully saved\"."
         },
         {
             key: "s8",
             file: "08.jpg",
-            title: "KV Store du namespace",
-            caption: "La section KV Store liste la clé last_sales_report écrite par le flow daily_sales_report, avec les actions copier l'expression Pebble, éditer et supprimer. En haut : « Inherited KV pairs » et « Create ».",
+            title: "Namespace KV Store",
+            caption: "The KV Store section lists the last_sales_report key written by the daily_sales_report flow, with actions to copy the Pebble expression, edit and delete. At the top: \"Inherited KV pairs\" and \"Create\".",
             screen: "Namespace › KV Store",
             url: "/ui/main/namespaces/edit/company.data/kv",
             elements: ["Table", "Search", "Button", "Breadcrumb"],
-            observation: "L'action « Copy pebble expression » par ligne fait le lien direct entre la donnée et son usage dans un flow."
+            observation: "The per-row \"Copy pebble expression\" action ties the data directly to its use in a flow."
         },
         {
             key: "s9",
             file: "09.jpg",
-            title: "Formulaire de nouvelle clé",
-            caption: "« Create » ouvre un drawer à droite : Key (warehouse_schema), Type (STRING), Value, Description et Expiration (Never), puis Save.",
-            screen: "Drawer › Clé KV",
+            title: "New key form",
+            caption: "\"Create\" opens a drawer on the right: Key (warehouse_schema), Type (STRING), Value, Description and Expiration (Never), then Save.",
+            screen: "Drawer › KV key",
             url: "/ui/main/namespaces/edit/company.data/kv",
             elements: ["Drawer", "Form", "Dropdown", "Button"],
-            observation: "Le titre du drawer devient « Update value for key 'warehouse_schema' » dès que la clé est saisie, alors qu'il s'agit d'une création."
+            observation: "The drawer title becomes \"Update value for key 'warehouse_schema'\" as soon as the key is typed, even though this is a creation."
         },
         {
             key: "s10",
             file: "10.jpg",
-            title: "Clé ajoutée",
-            caption: "Le drawer se ferme, la clé warehouse_schema apparaît dans le tableau avec sa description, et un toast « Successfully saved » confirme l'enregistrement.",
+            title: "Key added",
+            caption: "The drawer closes, the warehouse_schema key appears in the table with its description, and a \"Successfully saved\" toast confirms the save.",
             screen: "Namespace › KV Store",
             url: "/ui/main/namespaces/edit/company.data/kv",
             elements: ["Table", "Toast"],
@@ -120,15 +120,15 @@ export const journey = {
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur « data »"},
-        {from: "s2", to: "s3", label: "Section « Namespace Files »"},
-        {from: "s3", to: "s4", label: "Clic sur « New File »"},
-        {from: "s4", to: "s5", label: "Clic sur « Create »"},
-        {from: "s5", to: "s6", label: "Saisie du SQL"},
+        {from: "s1", to: "s2", label: "Click \"data\""},
+        {from: "s2", to: "s3", label: "Section \"Namespace Files\""},
+        {from: "s3", to: "s4", label: "Click \"New File\""},
+        {from: "s4", to: "s5", label: "Click \"Create\""},
+        {from: "s5", to: "s6", label: "Type the SQL"},
         {from: "s6", to: "s7", label: "Ctrl+S"},
-        {from: "s7", to: "s8", label: "Section « KV Store »"},
-        {from: "s8", to: "s9", label: "Clic sur « Create »"},
-        {from: "s9", to: "s10", label: "Clic sur « Save »"}
+        {from: "s7", to: "s8", label: "Section \"KV Store\""},
+        {from: "s8", to: "s9", label: "Click \"Create\""},
+        {from: "s9", to: "s10", label: "Click \"Save\""}
     ]
 }
 

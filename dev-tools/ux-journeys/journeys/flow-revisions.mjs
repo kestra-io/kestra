@@ -2,18 +2,18 @@ import {settle, visibleDropdownItems} from "../lib.mjs"
 
 export const journey = {
     id: "flow-revisions",
-    title: "Comparer et restaurer une révision de flow",
-    summary: "Après une modification du flow ingest_events, l'utilisateur compare les révisions 1 et 2 dans un diff côte à côte ou ligne à ligne, restaure la révision 1 (ce qui crée une révision 3) puis consulte le graphe de dépendances du flow.",
+    title: "Compare and restore a flow revision",
+    summary: "After editing the ingest_events flow, the user compares revisions 1 and 2 in a side-by-side or line-by-line diff, restores revision 1 (which creates revision 3), then checks the flow's dependency graph.",
     category: "Configuration",
     area: "Flows",
-    tags: ["révisions", "diff", "restauration", "dépendances", "subflow"],
+    tags: ["revisions", "diff", "restore", "dependencies", "subflow"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Flow modifié (révision 2)",
-            caption: "L'éditeur de ingest_events montre la version courante : une boucle sur quatre batches, l'appel du subflow process_orders avec batch_size 60 et une nouvelle tâche log_completion. L'en-tête indique 2 révisions.",
-            screen: "Flow › Éditeur",
+            title: "Edited flow (revision 2)",
+            caption: "The ingest_events editor shows the current version: a loop over four batches, a call to the process_orders subflow with batch_size 60 and a new log_completion task. The header shows 2 revisions.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/edit/company.data/ingest_events/edit",
             elements: ["Code editor", "Split view", "Tabs", "Breadcrumb"],
             observation: ""
@@ -21,19 +21,19 @@ export const journey = {
         {
             key: "s2",
             file: "02.jpg",
-            title: "Diff côte à côte",
-            caption: "L'onglet Revisions compare directement Revision 1 et Revision 2 (current) côte à côte : la ligne values, batch_size et la tâche ajoutée sont surlignées en rouge et vert. Chaque côté a un sélecteur de révision et un bouton Restore.",
-            screen: "Flow › Révisions",
+            title: "Side-by-side diff",
+            caption: "The Revisions tab compares Revision 1 and Revision 2 (current) side by side right away: the values line, batch_size and the added task are highlighted in red and green. Each side has a revision selector and a Restore button.",
+            screen: "Flow › Revisions",
             url: "/ui/main/flows/edit/company.data/ingest_events/revisions?revisionLeft=1&revisionRight=2",
             elements: ["Code editor", "Split view", "Dropdown", "Button", "Tabs"],
-            observation: "L'onglet ouvre directement sur la comparaison des deux dernières révisions, sans liste intermédiaire ; l'auteur et la date des révisions ne sont pas visibles."
+            observation: "The tab opens directly on the comparison of the last two revisions, with no intermediate list; revision authors and dates are not visible."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Diff ligne à ligne",
-            caption: "Le sélecteur passe de side-by-side à line-by-line : les lignes supprimées et ajoutées s'enchaînent dans une seule colonne avec leurs deux numéros de ligne.",
-            screen: "Flow › Révisions",
+            title: "Line-by-line diff",
+            caption: "The selector switches from side-by-side to line-by-line: removed and added lines follow each other in a single column with both line numbers.",
+            screen: "Flow › Revisions",
             url: "/ui/main/flows/edit/company.data/ingest_events/revisions?revisionLeft=1&revisionRight=2",
             elements: ["Code editor", "Dropdown"],
             observation: ""
@@ -41,19 +41,19 @@ export const journey = {
         {
             key: "s4",
             file: "04.jpg",
-            title: "Confirmation de restauration",
-            caption: "« Restore » sur la révision 1 ouvre une confirmation « Are you sure you want to restore the revision 1? » avec Cancel et OK.",
+            title: "Restore confirmation",
+            caption: "\"Restore\" on revision 1 opens an \"Are you sure you want to restore the revision 1?\" confirmation with Cancel and OK.",
             screen: "Dialog › Confirmation",
             url: "/ui/main/flows/edit/company.data/ingest_events/revisions",
             elements: ["Modal", "Button"],
-            observation: "La confirmation ne précise pas que la restauration crée une nouvelle révision plutôt que d'écraser l'historique."
+            observation: "The confirmation does not say that restoring creates a new revision rather than overwriting history."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Révision 3 créée",
-            caption: "Après OK, un toast « Successfully saved » apparaît et le diff compare désormais Revision 2 et Revision 3 (current), cette dernière reprenant le contenu de la révision 1.",
-            screen: "Flow › Révisions",
+            title: "Revision 3 created",
+            caption: "After OK, a \"Successfully saved\" toast appears and the diff now compares Revision 2 and Revision 3 (current), the latter carrying the content of revision 1.",
+            screen: "Flow › Revisions",
             url: "/ui/main/flows/edit/company.data/ingest_events/revisions?revisionLeft=2&revisionRight=3",
             elements: ["Code editor", "Split view", "Toast"],
             observation: ""
@@ -61,21 +61,21 @@ export const journey = {
         {
             key: "s6",
             file: "06.jpg",
-            title: "Graphe de dépendances",
-            caption: "L'onglet Dependencies (badge 1) affiche un graphe où ingest_events pointe vers process_orders, avec une recherche, un filtre de namespace et la liste des 2 flows à droite.",
-            screen: "Flow › Dépendances",
+            title: "Dependency graph",
+            caption: "The Dependencies tab (badge 1) shows a graph where ingest_events points to process_orders, with a search, a namespace filter and the list of the 2 flows on the right.",
+            screen: "Flow › Dependencies",
             url: "/ui/main/flows/edit/company.data/ingest_events/dependencies",
             elements: ["Topology graph", "Search", "Dropdown", "Split view", "Tabs"],
-            observation: "Les deux nœuds sont placés aux coins opposés du canevas avec de simples cercles : le graphe occupe tout l'écran pour une seule relation."
+            observation: "The two nodes sit in opposite corners of the canvas as plain circles: the graph takes the whole screen for a single relationship."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Onglet « Revisions »"},
-        {from: "s2", to: "s3", label: "Choix de « line-by-line »"},
-        {from: "s3", to: "s4", label: "Clic sur « Restore » (révision 1)"},
-        {from: "s4", to: "s3", label: "Clic sur « Cancel »"},
-        {from: "s4", to: "s5", label: "Clic sur « OK »"},
-        {from: "s5", to: "s6", label: "Onglet « Dependencies »"}
+        {from: "s1", to: "s2", label: "Tab \"Revisions\""},
+        {from: "s2", to: "s3", label: "Select \"line-by-line\""},
+        {from: "s3", to: "s4", label: "Click \"Restore\" (revision 1)"},
+        {from: "s4", to: "s3", label: "Click \"Cancel\""},
+        {from: "s4", to: "s5", label: "Click \"OK\""},
+        {from: "s5", to: "s6", label: "Tab \"Dependencies\""}
     ]
 }
 

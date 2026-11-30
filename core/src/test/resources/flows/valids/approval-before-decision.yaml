@@ -22,3 +22,7 @@ tasks:
       - id: approved
         type: io.kestra.plugin.core.log.Log
         message: "Approved"
+    onDeny:
+      - id: rejected
+        type: io.kestra.plugin.core.log.Log
+        message: "Denied"

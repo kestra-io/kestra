@@ -86,6 +86,26 @@ class ApprovalBeforeDecisionTest {
 
     @Test
     @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldRunTheDenyTasksOfTheSubclassBeforeOnDenyAndApplyItsDenyBehaviorWhenDenied() throws Exception {
+        Execution paused = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, null, Duration.ofSeconds(30));
+
+        Execution decided = executionService.decide(
+            paused,
+            flowRepository.findByExecution(paused),
+            paused.findTaskRunsByTaskId("approval").getFirst().getId(),
+            new PausableTask.Decision(PausableTask.Decision.Type.DENIED, null),
+            Map.of()
+        );
+        Execution done = runnerUtils.emitAndAwaitExecution(e -> e.getId().equals(paused.getId()) && e.getState().isTerminated(), decided);
+
+        assertThat(done.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(done.findTaskRunsByTaskId("approval_denied")).hasSize(1);
+        assertThat(done.findTaskRunsByTaskId("rejected")).hasSize(1);
+        assertThat(done.findTaskRunsByTaskId("approved")).isEmpty();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
     void shouldNotOpenTheRequestWhenApprovedAutomaticallyOrWhenATaskBeforeTheDecisionFails() throws Exception {
         Execution autoApproved = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, (flow, e) -> Map.of("auto", true));
         Execution failed = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, (flow, e) -> Map.of("fail", true));

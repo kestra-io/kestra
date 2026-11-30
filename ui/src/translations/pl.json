@@ -504,11 +504,11 @@
       "refused_description": "Zadanie, input lub zmienna, której wynik miałby zostać ponownie użyty, jest zdefiniowana inaczej w tej wersji.",
       "error_title": "Nie można sprawdzić, czy wersja {revision} może zostać odtworzona z Taska {taskId}.",
       "error_description": "Nadal możesz uruchomić Replay. Serwer stosuje te same zasady, gdy Replay się rozpoczyna i odrzuca je, jeśli wersja jest niekompatybilna.",
-      "whole_action": "Zamiast tego powtórz całą egzekucję",
-      "whole_title": "Wersja {revision} może zostać ponownie uruchomiona jako cała egzekucja.",
+      "whole_action": "Zamiast tego odtwórz od początku",
+      "whole_title": "Wersja {revision} może zostać ponownie uruchomiona od początku.",
       "whole_description": "Nie są ponownie używane wcześniejsze wyniki, więc każde Task uruchamia się ponownie w wersji {revision}. Oryginalna egzekucja jest zachowana i połączona.",
       "confirm_from_task": "Replay od {taskId}",
-      "confirm_whole": "Odtwórz całą egzekucję"
+      "confirm_whole": "Replay od początku"
     },
     "change execution state done": "Status egzekucji zaktualizowany",
     "mark as": "Oznacz jako {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "Nie udało się zlokalizować nieudanej iteracji.",
         "failure-unknown": "Nie udało się załadować iteracji.",
         "scope": "Zakres",
-        "whole-execution": "Całe wykonanie",
-        "clear-scopes": "Wyczyść zakresy",
+        "whole-execution": "Wszystkie iteracje",
+        "clear-scopes": "Pokaż wszystkie iteracje",
         "jump-to-first-failure": "Przejdź do pierwszego błędu",
         "loops-with-failures": "Pętle z błędami",
         "task-runs": "{runs} uruchomienie | {runs} uruchomienia | {runs} uruchomień",
@@ -1811,7 +1811,12 @@
           "running": "Uruchomiony",
           "finish_now": "Zakończ przewodnik",
           "dismiss": "Ukryj to",
-          "skipped_hint": "Przewodnik po produkcie pozostanie w lewym menu, jeśli chcesz wrócić do niego później."
+          "skipped_hint": "Przewodnik po produkcie pozostanie w lewym menu, jeśli chcesz wrócić do niego później.",
+          "run_without_docker": "Uruchom bez Dockera",
+          "enable_docker": "Jak włączyć Docker"
+        },
+        "notices": {
+          "still_running": "Egzekucja nadal trwa. Niektóre uruchomienia trwają kilka minut, na przykład podczas instalacji zależności Python. Wycieczka będzie kontynuowana po jej zakończeniu."
         },
         "intro": {
           "kicker": "Witamy w Kestra",
@@ -1955,7 +1960,8 @@
           "no_execution_to_replay": "Nie ma jeszcze egzekucji, dla której można uruchomić Replay. Uruchom Flow w poprzednim kroku, a potem spróbuj ponownie.",
           "replay": "Replay zakończył się jako {state}. Otwórz logi na tej stronie, aby zobaczyć, co zgłosił {task}, a następnie spróbuj ponownie.",
           "save_flow": "Nie udało się zapisać Flow przewodnika. {reason}",
-          "test_event": "Webhook odpowiedział statusem {status}. Sprawdź, czy Flow jest zapisany i Trigger jest włączony, a potem spróbuj ponownie."
+          "test_event": "Webhook odpowiedział statusem {status}. Sprawdź, czy Flow jest zapisany i Trigger jest włączony, a potem spróbuj ponownie.",
+          "docker_unavailable": "Kestra nie może połączyć się z Dockerem, więc Task Python nie mógł się uruchomić. Uruchom go bez Dockera lub daj Kestra dostęp do Dockera i spróbuj ponownie."
         },
         "steps": {
           "1": "Napisz i uruchom Flow",
@@ -2197,6 +2203,7 @@
       },
       "sections": {
         "deprecated": "Właściwości przestarzałe",
+        "operators": "Operatory",
         "tasks": "Taski",
         "triggers": "Triggery",
         "errors": "Error Handlery",
@@ -3181,6 +3188,7 @@
         "unresolved_untouched": "Twój YAML pozostaje niezmieniony. Nic nie zostanie zapisane w przepływie, dopóki nie zastąpisz implementacji."
       },
       "required_missing": "Wymagane pole nieustawione",
+      "required_group_missing": "Ustaw co najmniej jedną z tych właściwości",
       "required_unset_jump": "Przejdź do pierwszego",
       "required_unset_plural": "{count} wymaganych pól nie jest jeszcze ustawionych",
       "required_unset_singular": "1 wymagane pole nie jest jeszcze ustawione",

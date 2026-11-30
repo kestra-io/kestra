@@ -504,11 +504,11 @@
       "refused_description": "एक Task, input या variable जिसका परिणाम पुन: उपयोग किया जाएगा, इस revision में अलग तरह से परिभाषित किया गया है।",
       "error_title": "रिवीजन {revision} को Task {taskId} से रीप्ले किया जा सकता है या नहीं, यह जांचा नहीं जा सका।",
       "error_description": "आप अभी भी Replay कर सकते हैं। जब Replay शुरू होता है तो सर्वर वही नियम लागू करता है और यदि Revision असंगत है तो उसे अस्वीकार कर देता है।",
-      "whole_action": "इसके बजाय पूरी execution को रीप्ले करें",
-      "whole_title": "रिवीजन {revision} को पूरी execution के रूप में फिर से चलाया जा सकता है।",
+      "whole_action": "इसके बजाय शुरुआत से Replay करें",
+      "whole_title": "रिवीजन {revision} को शुरू से रीप्ले किया जा सकता है।",
       "whole_description": "पहले के कोई भी परिणाम दोबारा उपयोग नहीं किए जाते हैं, इसलिए हर Task revision {revision} पर फिर से चलता है। मूल execution को रखा जाता है और लिंक किया जाता है।",
       "confirm_from_task": "{taskId} से Replay करें",
-      "confirm_whole": "पूरी execution को फिर से चलाएँ"
+      "confirm_whole": "शुरुआत से Replay करें"
     },
     "change execution state done": "निष्पादन स्थिति अपडेट की गई",
     "mark as": "{status} के रूप में चिह्नित करें",
@@ -646,8 +646,8 @@
         "failure-not-located": "विफल इटरेशन का पता नहीं लगाया जा सका।",
         "failure-unknown": "इटरेशन लोड नहीं हो सके।",
         "scope": "दायरा",
-        "whole-execution": "पूरा निष्पादन",
-        "clear-scopes": "दायरे हटाएँ",
+        "whole-execution": "सभी पुनरावृत्तियाँ",
+        "clear-scopes": "सभी पुनरावृत्तियों को दिखाएँ",
         "jump-to-first-failure": "पहली विफलता पर जाएँ",
         "loops-with-failures": "विफलताओं वाले लूप",
         "task-runs": "{runs} रन | {runs} रन",
@@ -1811,7 +1811,12 @@
           "running": "चल रहा है",
           "finish_now": "दौरा समाप्त करें",
           "dismiss": "इसे छिपाएँ",
-          "skipped_hint": "उत्पाद टूर बाईं ओर के मेनू में रहेगा यदि आप इसे बाद में जारी रखना चाहते हैं।"
+          "skipped_hint": "उत्पाद टूर बाईं ओर के मेनू में रहेगा यदि आप इसे बाद में जारी रखना चाहते हैं।",
+          "run_without_docker": "Docker के बिना चलाएँ",
+          "enable_docker": "Docker कैसे सक्षम करें"
+        },
+        "notices": {
+          "still_running": "Execution अभी भी चल रहा है। कुछ रन में कुछ मिनट लगते हैं, उदाहरण के लिए जब Python डिपेंडेंसी इंस्टॉल होती हैं। Tour इसके समाप्त होने पर जारी रहेगा।"
         },
         "intro": {
           "kicker": "Kestra में आपका स्वागत है",
@@ -1955,7 +1960,8 @@
           "no_execution_to_replay": "अभी तक फिर से चलाने के लिए कोई निष्पादन नहीं है। पिछले चरण पर flow चलाएँ, फिर दोबारा प्रयास करें।",
           "replay": "रिप्ले {state} के रूप में समाप्त हुआ। {task} ने क्या रिपोर्ट किया यह देखने के लिए इस पेज पर logs खोलें, फिर दोबारा कोशिश करें।",
           "save_flow": "भ्रमण flow सहेजा नहीं जा सका। {reason}",
-          "test_event": "webhook ने {status} का जवाब दिया। जांचें कि flow सहेजा गया है और trigger सक्षम है, फिर से प्रयास करें।"
+          "test_event": "webhook ने {status} का जवाब दिया। जांचें कि flow सहेजा गया है और trigger सक्षम है, फिर से प्रयास करें।",
+          "docker_unavailable": "Kestra Docker तक नहीं पहुँच सकता, इसलिए Python task शुरू नहीं हो सका। इसे Docker के बिना चलाएँ, या Kestra को Docker तक पहुँच दें और फिर से प्रयास करें।"
         },
         "steps": {
           "1": "एक flow लिखें और चलाएँ",
@@ -2197,6 +2203,7 @@
       },
       "sections": {
         "deprecated": "अप्रचलित गुण",
+        "operators": "ऑपरेटर",
         "tasks": "कार्य",
         "triggers": "ट्रिगर्स",
         "errors": "त्रुटि हैंडलर्स",
@@ -3181,6 +3188,7 @@
         "unresolved_untouched": "आपका YAML अपरिवर्तित है। जब तक आप कार्यान्वयन नहीं बदलते, तब तक फ़्लो में कुछ भी नहीं लिखा जाएगा।"
       },
       "required_missing": "आवश्यक फ़ील्ड सेट नहीं है",
+      "required_group_missing": "इनमें से कम से कम एक प्रॉपर्टी सेट करें",
       "required_unset_jump": "पहले पर जाएं",
       "required_unset_plural": "{count} आवश्यक फ़ील्ड अभी तक सेट नहीं हैं",
       "required_unset_singular": "1 आवश्यक फ़ील्ड अभी तक सेट नहीं है",

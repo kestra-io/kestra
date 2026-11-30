@@ -491,11 +491,11 @@
       "refused_description": "Una task, input o variable cuyo resultado sería reutilizado se define de manera diferente en esta revisión.",
       "error_title": "No se pudo verificar si la revisión {revision} se puede reproducir desde la task {taskId}.",
       "error_description": "Aún puedes hacer un replay. El servidor aplica las mismas reglas cuando el replay comienza y lo rechaza si la revisión es incompatible.",
-      "whole_action": "Reproducir toda la ejecución en su lugar",
-      "whole_title": "La revisión {revision} se puede reproducir como una ejecución completa.",
+      "whole_action": "Reproducir desde el inicio en su lugar",
+      "whole_title": "La revisión {revision} se puede reproducir desde el principio.",
       "whole_description": "No se reutilizan resultados anteriores, por lo que cada Task se ejecuta de nuevo en la revisión {revision}. La ejecución original se mantiene y se vincula.",
       "confirm_from_task": "Replay desde {taskId}",
-      "confirm_whole": "Reproducir toda la ejecución"
+      "confirm_whole": "Replay desde el inicio"
     },
     "change execution state done": "Estado de ejecución actualizado",
     "mark as": "Marcar como {status}",
@@ -633,8 +633,8 @@
         "failure-not-located": "No se pudo localizar la iteración fallida.",
         "failure-unknown": "No se pudieron cargar las iteraciones.",
         "scope": "Ámbito",
-        "whole-execution": "Ejecución completa",
-        "clear-scopes": "Borrar ámbitos",
+        "whole-execution": "Todas las iteraciones",
+        "clear-scopes": "Mostrar todas las iteraciones",
         "jump-to-first-failure": "Ir al primer fallo",
         "loops-with-failures": "Bucles con fallos",
         "task-runs": "{runs} ejecución | {runs} ejecuciones",
@@ -1829,7 +1829,12 @@
           "running": "En ejecución",
           "finish_now": "Finalizar recorrido",
           "dismiss": "Ocultar esto",
-          "skipped_hint": "El recorrido del producto se mantiene en el menú izquierdo si quieres retomarlo más tarde."
+          "skipped_hint": "El recorrido del producto se mantiene en el menú izquierdo si quieres retomarlo más tarde.",
+          "run_without_docker": "Ejecutar sin Docker",
+          "enable_docker": "Cómo habilitar Docker"
+        },
+        "notices": {
+          "still_running": "La ejecución sigue en curso. Algunas ejecuciones tardan unos minutos, por ejemplo, mientras se instalan las dependencias de Python. El tour continúa cuando finalice."
         },
         "intro": {
           "kicker": "Bienvenido a Kestra",
@@ -1973,7 +1978,8 @@
           "no_execution_to_replay": "Todavía no hay ninguna ejecución para reproducir. Ejecuta el flow en el paso anterior, luego inténtalo de nuevo.",
           "replay": "La reproducción finalizó como {state}. Abre los logs en esta página para ver lo que reportó el {task} y luego inténtalo de nuevo.",
           "save_flow": "El flow de tour no se pudo guardar. {reason}",
-          "test_event": "El webhook respondió con {status}. Asegúrese de que el flow esté guardado y el trigger esté habilitado, y vuelva a intentarlo."
+          "test_event": "El webhook respondió con {status}. Asegúrese de que el flow esté guardado y el trigger esté habilitado, y vuelva a intentarlo.",
+          "docker_unavailable": "Kestra no puede acceder a Docker, por lo que la Task de Python no pudo iniciarse. Ejecútala sin Docker, o dale a Kestra acceso a Docker e inténtalo de nuevo."
         },
         "steps": {
           "1": "Escribir y ejecutar un flow",
@@ -2215,6 +2221,7 @@
       },
       "sections": {
         "deprecated": "Propiedades obsoletas",
+        "operators": "Operadores",
         "tasks": "Tareas",
         "triggers": "Disparadores",
         "errors": "Manejadores de Errores",
@@ -3197,6 +3204,7 @@
         "unresolved_untouched": "Tu YAML no se ha modificado. No se escribe nada en el flow hasta que reemplaces la implementación."
       },
       "required_missing": "Campo obligatorio no establecido",
+      "required_group_missing": "Establece al menos una de estas propiedades",
       "required_unset_jump": "Ir al primero",
       "required_unset_plural": "{count} campos obligatorios no están definidos todavía",
       "required_unset_singular": "1 campo obligatorio no está definido todavía",

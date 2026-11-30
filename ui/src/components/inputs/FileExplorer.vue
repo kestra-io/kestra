@@ -2,6 +2,7 @@
     <div
         ref="sidebar"
         class="sidebar"
+        data-test="file-explorer"
         @contextmenu.prevent="onTabContextMenu"
         @click="onRootClick"
     >
@@ -358,6 +359,7 @@
                 top: `${tabContextMenu.y}px`,
             }"
             class="tabs-context"
+            data-test="file-explorer-context-menu"
             @click="hideTabContextMenu"
         >
             <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">

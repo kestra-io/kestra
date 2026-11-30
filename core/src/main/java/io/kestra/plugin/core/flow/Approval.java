@@ -769,6 +769,12 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
         @Schema(title = "Deadline of the case, defaults to `timeout`.")
         private Property<Duration> sla;
+
+        @Schema(
+            title = "Reuse the open approval case created with the same key, from any execution.",
+            description = "The case takes the new title and description and follows this execution's request; the execution that was waiting on it is killed, so only the latest request can be decided."
+        )
+        private Property<String> deduplicationKey;
     }
 
     public enum CommentRequired {

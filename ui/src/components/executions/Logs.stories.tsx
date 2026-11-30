@@ -293,7 +293,7 @@ function compactFullscreenPlay(lastTaskId = "task-3") {
         const fullscreenPosition = compactScroller.scrollTop;
         await userEvent.click(within(dialog).getByRole("button", {name: /exit fullscreen/i}));
         await waitFor(async () => {
-            expect(dialog).not.toBeVisible();
+            await expect(dialog).not.toBeVisible();
             compactScroller = canvasElement.querySelector<HTMLElement>("[data-scroll-key='task-run-1']")!;
             await expect(Math.abs(compactScroller.scrollTop - fullscreenPosition)).toBeLessThan(50);
         });
@@ -301,7 +301,7 @@ function compactFullscreenPlay(lastTaskId = "task-3") {
         await waitFor(() => expect(dialog).toBeVisible());
         await userEvent.keyboard("{Escape}");
         await waitFor(async () => {
-            expect(dialog).not.toBeVisible();
+            await expect(dialog).not.toBeVisible();
             compactScroller = canvasElement.querySelector<HTMLElement>("[data-scroll-key='task-run-1']")!;
             await expect(Math.abs(compactScroller.scrollTop - fullscreenPosition)).toBeLessThan(50);
         });

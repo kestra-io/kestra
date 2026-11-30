@@ -497,6 +497,24 @@ describe("useProductTourEntryBlocked", () => {
         expect(blocked.value).toBe(false)
     })
 
+    it("keeps the latest check's answer when an older check answers after it", async () => {
+        gate.entryGate = {recheckOn: () => recheck.value}
+        gate.entryBlocked = () => entryBlocked()
+        let answerFirst!: (value: boolean) => void
+        entryBlocked.mockReturnValueOnce(new Promise<boolean>(resolve => answerFirst = resolve))
+        entryBlocked.mockResolvedValueOnce(false)
+        const blocked = setup(useProductTourEntryBlocked)
+        await settle()
+
+        recheck.value++
+        await settle()
+        answerFirst(true)
+        await settle()
+
+        expect(entryBlocked).toHaveBeenCalledTimes(2)
+        expect(blocked.value).toBe(false)
+    })
+
     it("is shared by the menu entry and the nudge", async () => {
         gate.entryBlocked = () => entryBlocked()
         entryBlocked.mockResolvedValue(true)

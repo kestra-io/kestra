@@ -1,6 +1,6 @@
 <template>
     <div v-if="visible" class="tour">
-        <KsTooltip :disabled="!blocked" :content="$t(translationKey('entry_blocked'))" placement="right">
+        <KsTooltip :disabled="!blocked" :content="blocked ? $t(translationKey('entry_blocked')) : ''" placement="right" :popperStyle="{maxWidth: '20rem'}">
             <RouterLink :to="tourRoute" custom v-slot="{href, navigate}">
                 <KsSideBarItem
                     class="link"

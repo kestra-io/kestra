@@ -23,7 +23,7 @@ describe("SecretsTable create", () => {
         listSecrets.mockResolvedValue({readOnly: false, results: [{key: "OTHER"}], total: 30})
     })
 
-    it("refuses a key that already exists instead of overwriting it", async () => {
+    it("refuses a key that already exists past the first page of matches instead of overwriting it", async () => {
         const router = createRouter({
             history: createMemoryHistory(),
             routes: [{name: "namespaces/update", path: "/:tenant?/namespaces/edit/:id/:tab?", component: {template: "<div/>"}}],
@@ -43,7 +43,9 @@ describe("SecretsTable create", () => {
         })
         await flushPromises()
         const createSecrets = vi.spyOn(useNamespacesStore(), "createSecrets").mockResolvedValue(undefined)
-        listSecrets.mockResolvedValue({readOnly: false, results: [{key: "DB_PASSWORD"}], total: 1})
+        listSecrets
+            .mockResolvedValueOnce({readOnly: false, results: [{key: "OLD_DB_PASSWORD"}], total: 1001})
+            .mockResolvedValueOnce({readOnly: false, results: [{key: "DB_PASSWORD"}], total: 1001})
 
         await wrapper.get("input[placeholder='secret.keyPlaceholder']").setValue("DB_PASSWORD")
         await wrapper.get("textarea[placeholder='secret.valuePlaceholder']").setValue("NEW")
@@ -56,6 +58,8 @@ describe("SecretsTable create", () => {
                 {field: "namespace", operation: "EQUALS", value: "company.team"},
                 {field: "q", operation: "EQUALS", value: "DB_PASSWORD"},
             ],
+            page: 2,
+            size: 1000,
         })
         await vi.waitFor(() => expect(wrapper.text()).toContain("secret.duplicate"))
         wrapper.unmount()

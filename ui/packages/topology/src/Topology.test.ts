@@ -420,4 +420,29 @@ describe("Topology dependency path on hover", () => {
         expect(classesOf(id).child).toContain(PATH_CLASS)
         expect(classesOf(id).edge).toContain(PATH_CLASS)
     })
+
+    it("should clear the path when a task drag starts and trace nothing until it ends", async () => {
+        const id = `topology-${Math.random()}`
+        const wrapper = mountForRefit(id)
+        await settle()
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await nextTick()
+        wrapper.vm.onTaskDragStart({nodeId: "1", label: "task1"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
+
+        wrapper.vm.onMouseOver({uid: "2"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
+
+        wrapper.vm.onTaskDragEnd()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        wrapper.vm.onMouseOver({uid: "2"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
+    })
 })

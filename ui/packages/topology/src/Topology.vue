@@ -665,6 +665,7 @@
     })
 
     const onMouseOver = (node: {uid: string}) => {
+        if (draggingNodeId.value) return
         schedulePeekOpen(node.uid)
         tracedNodeUid.value = node.uid
     }

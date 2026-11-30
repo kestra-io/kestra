@@ -66,7 +66,7 @@ export default {
     },
     "tr": {
         "topnav_sidebar_toggle": "Menüyü aç/kapat",
-        "topnav_bookmark": "Yer işaretini değiştir",
+        "topnav_bookmark": "Yer işareti ekle/kaldır",
         "topnav_dock_toggle": "Paneli aç/kapat",
     },
 }

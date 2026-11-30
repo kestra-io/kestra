@@ -121,8 +121,8 @@ export default {
             "length": "En az 8 karakter",
             "uppercase": "Bir büyük harf",
             "lowercase": "Bir küçük harf",
-            "number": "Bir sayı",
-            "match": "Şifreler eşleşiyor",
+            "number": "Bir rakam",
+            "match": "Parolalar eşleşiyor",
         },
     },
 }

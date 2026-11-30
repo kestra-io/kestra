@@ -79,8 +79,8 @@ export default {
     },
     "tr": {
         "ks_password": {
-            "show": "Şifreyi göster",
-            "hide": "Şifreyi gizle",
+            "show": "Parolayı göster",
+            "hide": "Parolayı gizle",
         },
     },
 }

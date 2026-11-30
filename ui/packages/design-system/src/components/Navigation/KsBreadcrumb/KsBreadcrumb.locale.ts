@@ -104,9 +104,9 @@ export default {
         "breadcrumb_loading": "加载中...",
     },
     "tr": {
-        "breadcrumb_home": "Ana Sayfa",
-        "breadcrumb_siblings": "{label} yanındaki diğer girişler",
-        "breadcrumb_hidden": "Gizli seviyeleri göster",
+        "breadcrumb_home": "Ana sayfa",
+        "breadcrumb_siblings": "{label} ile aynı düzeydeki diğer öğeler",
+        "breadcrumb_hidden": "Gizli düzeyleri göster",
         "breadcrumb_in": "{label} içinde",
         "breadcrumb_empty": "Henüz bir şey yok",
         "breadcrumb_loading": "Yükleniyor...",

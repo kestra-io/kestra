@@ -147,7 +147,7 @@ export default {
         "hours": "Saat",
         "minutes": "Dakika",
         "seconds": "Saniye",
-        "input_custom_duration": "veya özel süre gir:",
+        "input_custom_duration": "veya özel bir süre gir:",
         "invalid_duration": "Geçersiz ISO 8601 süresi: {value}",
         "datepicker": {
             "custom duration": "Özel süre",

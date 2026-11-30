@@ -66,7 +66,7 @@ export default {
     },
     "tr": {
         "ks_sidebar": {
-            "label": "Kenar Çubuğu",
+            "label": "Kenar çubuğu",
         },
     },
 }

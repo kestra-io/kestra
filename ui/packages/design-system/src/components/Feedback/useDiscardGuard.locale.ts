@@ -80,7 +80,7 @@ export default {
     "tr": {
         "ks_discard_guard": {
             "title": "Onay",
-            "message": "Kaydedilmemiş değişikliklerin var. Bunları atmak istediğine emin misin?",
+            "message": "Kaydedilmemiş değişikliklerin var. Bunlardan vazgeçmek istediğine emin misin?",
         },
     },
 }

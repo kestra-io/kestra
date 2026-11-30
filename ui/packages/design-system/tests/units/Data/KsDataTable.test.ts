@@ -317,6 +317,17 @@ describe("KsDataTable", () => {
         expect(loadCallCount).toBe(2)
     })
 
+    test("moves to the last page when a page past it loads empty and the pager is hidden", async () => {
+        const wrapper = mount(KsDataTable, {
+            props: {data: [], total: 10, pageSize: 10, currentPage: 2, loadData: async () => {}},
+            global: globalConfig,
+        })
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+        expect(wrapper.emitted("update:currentPage")).toEqual([[1]])
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10}]])
+    })
+
     test("emits loaded after every load, not only the first", async () => {
         const wrapper = mount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 100, pageSize: 25, currentPage: 1, loadData: async () => {}},

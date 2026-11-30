@@ -343,6 +343,10 @@
             await nextTick()
             emit("loaded")
         }
+        const lastPage = Math.max(1, Math.ceil(props.total / currentSizeValue.value))
+        if (props.data.length === 0 && currentPageValue.value > lastPage) {
+            onPageChange(lastPage)
+        }
     }
 
     const showEmpty = computed(() => props.data.length === 0 && !isLoading.value)

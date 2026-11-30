@@ -772,6 +772,7 @@
     }
 
     function toggleDropdown(id: string) {
+        hideTabContextMenu()
         const path = filesStore.getPath(id) ?? ""
         if (!selectedNodes.value.includes(id)) {
             selectedNodes.value = [id]

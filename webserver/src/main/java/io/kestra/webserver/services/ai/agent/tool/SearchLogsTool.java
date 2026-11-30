@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Search logs", summary = "Searches logs across flows, executions and triggers.")
 public class SearchLogsTool implements McpPlatformTool {
     private static final int PAGE_SIZE = 50;
 

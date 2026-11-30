@@ -14,6 +14,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Restart execution", summary = "Restarts a failed or paused execution from its failed tasks.")
 public class RestartExecutionTool implements McpPlatformTool {
     private final ExecutionRepositoryInterface executionRepository;
     private final ExecutionCommandSubmitter commandSubmitter;

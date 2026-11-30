@@ -31,6 +31,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Backfill flow", summary = "Runs a flow's schedule over a past period, one execution per missed date.")
 public class BackfillFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
     private final TriggerStateService triggerStateService;

@@ -2,7 +2,7 @@ package io.kestra.mcp;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -85,12 +85,19 @@ public class McpSessionService {
         }
     }
 
-    public Collection<McpStreamableServerSession> listMcpStreamableServerSession() {
-        return streamableSessions.values().stream().map(LocalSession::session).toList();
+    public List<McpStreamableServerSession> listMcpStreamableServerSession(@Nullable String tenantId, String serverId) {
+        return streamableSessions.entrySet().stream()
+            .filter(entry -> isOnServer(entry.getKey(), tenantId, serverId))
+            .map(entry -> entry.getValue().session())
+            .toList();
     }
 
     public void clear() {
         streamableSessions.clear();
+    }
+
+    public void clear(@Nullable String tenantId, String serverId) {
+        streamableSessions.keySet().removeIf(context -> isOnServer(context, tenantId, serverId));
     }
 
     /**
@@ -188,6 +195,10 @@ public class McpSessionService {
      */
     private static boolean isOwner(@Nullable String ownerId, KestraMcpTransportContext context) {
         return Objects.equals(ownerId, context.getUserId());
+    }
+
+    private static boolean isOnServer(KestraMcpTransportContext context, @Nullable String tenantId, String serverId) {
+        return Objects.equals(context.getTenantId(), tenantId) && Objects.equals(context.getServerId(), serverId);
     }
 
     private void emit(McpSessionEvent event) {

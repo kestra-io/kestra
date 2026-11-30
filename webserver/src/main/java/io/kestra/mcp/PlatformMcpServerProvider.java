@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import io.kestra.core.mcp.models.McpServer;
 
-import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -14,7 +13,7 @@ import jakarta.inject.Singleton;
  * {@link #SERVER_ID} can never collide with a stored server, and it is always private.
  */
 @Singleton
-@Requires(property = "kestra.mcp.platform-server.enabled", value = "true")
+@RequiresPlatformMcpServer
 public class PlatformMcpServerProvider implements McpServerProvider {
     public static final String SERVER_ID = McpServer.PLATFORM_ID;
 

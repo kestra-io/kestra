@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.models.McpServerClusterEventPayload;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
@@ -27,8 +28,14 @@ import io.kestra.plugin.core.trigger.McpToolTrigger;
 
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.inject.Inject;
+import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @KestraTest(environments = "h2")
 @io.micronaut.context.annotation.Property(name = "kestra.server-type", value = "WEBSERVER")
@@ -237,6 +244,29 @@ class McpServerChangeNotifierTest {
             );
     }
 
+    @Test
+    void shouldEvictPlatformServerWhenItIsUpdated() {
+        McpServerHandlerTransport transport = mock(McpServerHandlerTransport.class);
+        when(transport.evictAndNotify(null, McpServer.PLATFORM_ID)).thenReturn(Mono.empty());
+
+        notifierWith(transport).handleMcpServerChanged(buildMcpServerChangedEvent(null, McpServer.PLATFORM_ID));
+
+        verify(transport).evictAndNotify(null, McpServer.PLATFORM_ID);
+    }
+
+    @Test
+    void shouldNotEvictTenantServerNamedPlatformWhenItIsUpdated() {
+        McpServerHandlerTransport transport = mock(McpServerHandlerTransport.class);
+
+        notifierWith(transport).handleMcpServerChanged(buildMcpServerChangedEvent("main", McpServer.PLATFORM_ID));
+
+        verify(transport, never()).evictAndNotify(any(), any());
+    }
+
+    private McpServerChangeNotifier notifierWith(McpServerHandlerTransport transport) {
+        return new McpServerChangeNotifier(() -> transport, null, clusterEventQueue, flowRepository);
+    }
+
     /**
      * Simulates what the flow broadcast queue delivers: a GenericFlow whose revision comes from
      * the FlowWithSource Java object (not from the stored YAML, which omits the revision field).
@@ -329,6 +359,10 @@ class McpServerChangeNotifierTest {
 
     private static Flow buildDisabledFlowWithSameId(FlowWithSource previous, List<AbstractTrigger> triggers) {
         return buildFlowWithSameId(previous, triggers).toBuilder().disabled(true).build();
+    }
+
+    private static ClusterEvent buildMcpServerChangedEvent(String tenantId, String serverId) {
+        return new ClusterEvent(ClusterEvent.EventType.MCP_SERVER_CHANGED, LocalDateTime.now(), new McpServerClusterEventPayload(tenantId, serverId, false, false).toJson());
     }
 
     private static ClusterEvent buildMcpServerChangedEvent(String serverId, boolean disabled, boolean deleted) {

@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Singleton
+@McpToolInfo(title = "Delete execution", summary = "Deletes an ended execution with its logs, metrics and files.")
 public class DeleteExecutionTool implements McpPlatformTool {
     private final ExecutionCommandSubmitter submitter;
     private final ExecutionService executionService;

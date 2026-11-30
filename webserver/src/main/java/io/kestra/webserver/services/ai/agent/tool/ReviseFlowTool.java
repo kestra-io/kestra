@@ -27,6 +27,7 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 @Requires(bean = AiServiceManager.class)
+@McpToolInfo(title = "Revise flow", summary = "Drafts a change to a saved flow from a description in plain language.")
 public class ReviseFlowTool implements AiAuthoringTool, McpExposedTool {
     private final AiServiceManager aiServiceManager;
     private final FlowService flowService;

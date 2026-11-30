@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "List namespace files", summary = "Lists the files and directories of a namespace.")
 public class ListNamespaceFilesTool implements McpPlatformTool {
     private static final int PAGE_SIZE = 100;
     private static final QueryFilter WITHOUT_ROOT_DIRECTORY = new QueryFilter(QueryFilter.Field.PATH, QueryFilter.Op.NOT_EQUALS, "/", null, null);

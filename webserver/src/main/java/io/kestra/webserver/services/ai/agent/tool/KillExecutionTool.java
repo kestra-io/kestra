@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Kill execution", summary = "Stops a running, paused or queued execution.")
 public class KillExecutionTool implements McpPlatformTool {
     private final ExecutionCommandSubmitter submitter;
     private final BroadcastQueueInterface<ExecutionKilled> killQueue;

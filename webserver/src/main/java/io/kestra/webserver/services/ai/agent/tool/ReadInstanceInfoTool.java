@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Read instance information", summary = "Returns the version, edition and URL of the instance.")
 public class ReadInstanceInfoTool implements McpPlatformTool {
     private final VersionProvider versionProvider;
     private final EditionProvider editionProvider;

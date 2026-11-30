@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Read execution outputs", summary = "Returns the outputs of an execution and of its task runs.")
 public class ReadExecutionOutputsTool implements McpPlatformTool {
     static final int MAX_TASK_RUNS = 50;
     static final int MAX_OUTPUT_CHARS = 4_000;

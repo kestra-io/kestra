@@ -37,6 +37,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @KestraTest(environments = "h2")
 class KestraFluxStreamableServerTransportProviderTest {
 
+    private static final String TENANT_ID = "test-tenant";
+    private static final String SERVER_ID = "default";
+
     private static final McpJsonMapper JSON_MAPPER = new JacksonMcpJsonMapper(JsonMapper.builder().build());
 
     private static final McpSchema.JSONRPCRequest INITIALIZE_REQUEST = new McpSchema.JSONRPCRequest(
@@ -80,7 +83,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRejectRequestWhenServerIsShuttingDown() {
         // Given
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.closeGracefully().block();
         KestraMcpTransportContext context = buildTransportContext();
         HttpRequest<String> request = HttpRequest.POST("/mcp", toJson(INITIALIZE_REQUEST))
@@ -97,7 +100,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnMethodNotAllowedWhenUnsupportedHttpMethodReceived() {
         // Given — an unsupported HTTP method (PUT) with otherwise valid headers
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         KestraMcpTransportContext context = buildTransportContext();
         MutableHttpRequest<String> request = HttpRequest.<String> create(HttpMethod.PUT, "/mcp")
             .accept(MediaType.TEXT_EVENT_STREAM_TYPE, MediaType.APPLICATION_JSON_TYPE);
@@ -113,7 +116,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRejectRequestWhenRequestHasInvalidResponseType() {
         // Given — Accept header contains only application/json, missing the required text/event-stream
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         KestraMcpTransportContext context = buildTransportContext();
         HttpRequest<String> request = HttpRequest.POST("/mcp", toJson(INITIALIZE_REQUEST))
             .accept(MediaType.APPLICATION_JSON_TYPE);
@@ -129,7 +132,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRejectRequestWhenPostRequestHasEmptyBody() {
         // Given — POST with no body at all
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         KestraMcpTransportContext context = buildTransportContext();
         MutableHttpRequest<String> request = HttpRequest.<String> create(HttpMethod.POST, "/mcp")
             .accept(MediaType.TEXT_EVENT_STREAM_TYPE, MediaType.APPLICATION_JSON_TYPE);
@@ -145,7 +148,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRejectRequestWhenPostRequestHasInvalidBody() {
         // Given — POST with a body that is not valid JSON-RPC
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         KestraMcpTransportContext context = buildTransportContext();
         HttpRequest<String> request = HttpRequest.POST("/mcp", "{{not valid json}}")
             .accept(MediaType.TEXT_EVENT_STREAM_TYPE, MediaType.APPLICATION_JSON_TYPE);
@@ -161,7 +164,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnSessionIdsWhenInitializeRequestReceived() {
         // Given
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext context = buildTransportContext();
         HttpRequest<String> request = HttpRequest.POST("/mcp", toJson(INITIALIZE_REQUEST))
@@ -181,7 +184,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldIssueNewSessionIdWhenInitializeCarriesClientSessionId() {
         // Given — the client tries to pick its own session id
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext clientChosen = buildTransportContext("user-a");
         HttpRequest<String> request = HttpRequest.POST("/mcp", toJson(INITIALIZE_REQUEST))
@@ -203,7 +206,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldAcceptRequestWhenNotificationRequestReceived() {
         // Given — a session established via initialize, then a notification posted with the session ID
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext context = initialize(provider, buildTransportContext());
 
@@ -232,7 +235,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             )
         );
 
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
 
         // When
         HttpRequest<String> notifRequest = HttpRequest.POST("/mcp", toJson(NOTIFICATION_REQUEST))
@@ -256,7 +259,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             )
         );
 
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
 
         // When — a tools/list request arrives for that cross-server session
@@ -271,9 +274,27 @@ class KestraFluxStreamableServerTransportProviderTest {
     }
 
     @Test
+    void shouldKeepOtherServersSessionsWhenTransportIsClosed() {
+        String otherServerId = "server-" + UUID.randomUUID();
+        KestraFluxStreamableServerTransportProvider closed = provider();
+        closed.setSessionFactory(buildSessionFactory());
+        KestraFluxStreamableServerTransportProvider other = new KestraFluxStreamableServerTransportProvider(
+            new McpErrorResponseMapper(), mcpSessionService, TENANT_ID, otherServerId
+        );
+        other.setSessionFactory(buildSessionFactory());
+        initialize(closed, buildTransportContext());
+        KestraMcpTransportContext kept = initialize(other, buildTransportContext().toBuilder().serverId(otherServerId).build());
+
+        closed.closeGracefully().block();
+
+        assertThat(mcpSessionService.listMcpStreamableServerSession(TENANT_ID, SERVER_ID)).isEmpty();
+        assertThat(mcpSessionService.findMcpStreamableServerSession(kept)).isPresent();
+    }
+
+    @Test
     void shouldNotifyOnlyLocalSessionsWhenNotifyClientsIsCalled() {
         // Given — a local session initialized on this node
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         initialize(provider, buildTransportContext());
 
@@ -282,7 +303,7 @@ class KestraFluxStreamableServerTransportProviderTest {
         provider.notifyClients(McpSchema.METHOD_NOTIFICATION_TOOLS_LIST_CHANGED, null).block();
 
         // Then — no exception; the local session count is still 1
-        assertThat(mcpSessionService.listMcpStreamableServerSession()).hasSize(1);
+        assertThat(mcpSessionService.listMcpStreamableServerSession(TENANT_ID, SERVER_ID)).hasSize(1);
     }
 
     @Test
@@ -308,7 +329,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             }
         });
 
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
 
         // When — DELETE arrives on this server for a session owned by another server
         HttpRequest<String> deleteRequest = HttpRequest.<String> create(HttpMethod.DELETE, "/mcp")
@@ -358,7 +379,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             }
         });
 
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
 
         // When — GET arrives on this server for a session owned by another server
@@ -390,7 +411,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRemoveSessionFromLocalStateWhenOwnershipTransferBroadcastReceived() throws Exception {
         // Given — a session initialized on this node (ends up in streamableSessions)
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext context = initialize(provider, buildTransportContext());
 
@@ -418,7 +439,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldRemoveSessionFromLocalStateWhenDeleteBroadcastReceived() throws Exception {
         // Given — a session initialized on this node
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext context = initialize(provider, buildTransportContext());
 
@@ -462,7 +483,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             }
         });
 
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
 
         // When — an initialize request creates a new session
@@ -483,7 +504,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldKeepSessionInLocalStateWhenOwnershipChangedToThisNode() throws InterruptedException, QueueException {
         // Given — a session initialized on this node (ends up in streamableSessions)
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext context = initialize(provider, buildTransportContext());
         assertThat(mcpSessionService.findMcpStreamableServerSession(context)).isPresent();
@@ -518,7 +539,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnNotFoundWhenAnotherCallerPostsToSession() {
         // Given — user A holds a session on this node
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext owner = initialize(provider, buildTransportContext("user-a"));
         KestraMcpTransportContext intruder = owner.toBuilder().userId("user-b").build();
@@ -537,7 +558,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnNotFoundWhenAnotherCallerOpensSseStreamOnSession() {
         // Given
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext owner = initialize(provider, buildTransportContext("user-a"));
         KestraMcpTransportContext intruder = owner.toBuilder().userId("user-b").build();
@@ -556,7 +577,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnNotFoundAndKeepSessionWhenAnotherCallerDeletesSession() {
         // Given
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
         KestraMcpTransportContext owner = initialize(provider, buildTransportContext("user-a"));
         KestraMcpTransportContext intruder = owner.toBuilder().userId("user-b").build();
@@ -580,7 +601,7 @@ class KestraFluxStreamableServerTransportProviderTest {
             new McpSession(owner.getTenantId(), owner.getServerId(), owner.getSessionId(), remoteSseNode, "user-a", false)
         );
         KestraMcpTransportContext intruder = owner.toBuilder().userId("user-b").build();
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         provider.setSessionFactory(buildSessionFactory());
 
         // When — user B tries every cross-node path
@@ -599,7 +620,7 @@ class KestraFluxStreamableServerTransportProviderTest {
     @Test
     void shouldReturnNotFoundWhenDeletingUnknownSession() {
         // Given
-        KestraFluxStreamableServerTransportProvider provider = new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService);
+        KestraFluxStreamableServerTransportProvider provider = provider();
         KestraMcpTransportContext context = buildTransportContext();
 
         // When
@@ -639,14 +660,18 @@ class KestraFluxStreamableServerTransportProviderTest {
             .header(HttpHeaders.MCP_SESSION_ID, sessionId);
     }
 
+    private KestraFluxStreamableServerTransportProvider provider() {
+        return new KestraFluxStreamableServerTransportProvider(new McpErrorResponseMapper(), mcpSessionService, TENANT_ID, SERVER_ID);
+    }
+
     private static KestraMcpTransportContext buildTransportContext() {
         return buildTransportContext(null);
     }
 
     private static KestraMcpTransportContext buildTransportContext(String userId) {
         return KestraMcpTransportContext.builder()
-            .tenantId("test-tenant")
-            .serverId("default")
+            .tenantId(TENANT_ID)
+            .serverId(SERVER_ID)
             .sessionId(UUID.randomUUID().toString())
             .userId(userId)
             .build();

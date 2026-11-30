@@ -26,6 +26,7 @@ import jakarta.inject.Singleton;
  * fully-qualified class name and on the {@code @Schema} title. Deprecated types are skipped unless asked for.
  */
 @Singleton
+@McpToolInfo(title = "Search plugins", summary = "Searches the installed plugin types by keyword.")
 public class SearchPluginsTool implements McpPlatformTool {
     private static final int PAGE_SIZE = 50;
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");

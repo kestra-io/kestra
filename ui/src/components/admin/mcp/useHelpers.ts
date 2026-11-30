@@ -24,7 +24,7 @@ export function useHelpers() {
         name: String(route.name ?? "").startsWith("admin/instance/")
             ? "admin/instance/mcp-servers"
             : "admin/mcp-servers",
-        params: {tenant: route.params.tenant as string},
+        params: {tenant: route.params.tenant as string, tab: "flows"},
     }))
 
     const details: Ref<Details> = computed(() => ({

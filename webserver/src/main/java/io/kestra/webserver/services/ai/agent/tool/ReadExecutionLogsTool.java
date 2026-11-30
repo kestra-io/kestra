@@ -21,6 +21,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Read execution logs", summary = "Returns the logs of an execution.")
 public class ReadExecutionLogsTool implements McpPlatformTool {
     private static final int PAGE_SIZE = 200;
 

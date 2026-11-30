@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Read KV entry", summary = "Returns one entry of a namespace's KV store.")
 public class ReadKvEntryTool implements McpPlatformTool {
     static final int DEFAULT_MAX_VALUE_LENGTH = 20_000;
 

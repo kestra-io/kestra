@@ -4,6 +4,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.models.flows.input.ReusableInputsInput;
+import io.kestra.core.models.flows.input.StringInput;
+import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.tasks.TaskForExecution;
+import io.kestra.core.runners.DisabledReusableInputsExpander;
+import io.kestra.core.runners.ReusableInputsExpander;
+import io.kestra.plugin.core.flow.Pause;
+import io.kestra.plugin.core.flow.Sequential;
 import io.kestra.plugin.core.log.Log;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +22,47 @@ class FlowForExecutionTest {
             .id("flow")
             .namespace("io.kestra.tests")
             .tasks(List.of(Log.builder().id("log").type(Log.class.getName()).message("hello").build()));
+    }
+
+    private static Flow flowPausingOnAReusableInputsReference() {
+        Task pause = Pause.builder()
+            .id("pause")
+            .type(Pause.class.getName())
+            .inputs(List.of(
+                StringInput.builder().id("outcome").type(Type.STRING).build(),
+                ReusableInputsInput.builder().id("user").type(Type.REUSABLE_INPUTS).ref("user").build()
+            ))
+            .build();
+
+        return flow()
+            .tasks(List.of(Sequential.builder().id("sequential").type(Sequential.class.getName()).tasks(List.of(pause)).build()))
+            .build();
+    }
+
+    private static List<String> resumeInputIds(FlowForExecution forExecution) {
+        TaskForExecution pause = forExecution.getTasks().getFirst().getTasks().getFirst();
+        return pause.getInputs().stream().<String> map(Input::getId).toList();
+    }
+
+    @Test
+    void shouldInlineReusableInputsWhenAPauseTaskReferencesThemInItsResumeInputs() {
+        // Given
+        ReusableInputsExpander expander = (tenantId, namespace, reference, parentPath) -> List.of(
+            StringInput.builder().id(reference.getId() + ".email").type(Type.STRING).build()
+        );
+
+        // When
+        FlowForExecution forExecution = FlowForExecution.of(flowPausingOnAReusableInputsReference(), expander);
+
+        // Then
+        assertThat(resumeInputIds(forExecution)).containsExactly("outcome", "user.email");
+    }
+
+    @Test
+    void shouldKeepAuthoredResumeInputsWhenAReusableInputsReferenceCannotBeResolved() {
+        FlowForExecution forExecution = FlowForExecution.of(flowPausingOnAReusableInputsReference(), new DisabledReusableInputsExpander());
+
+        assertThat(resumeInputIds(forExecution)).containsExactly("outcome", "user");
     }
 
     @Test

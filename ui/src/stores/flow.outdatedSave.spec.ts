@@ -30,7 +30,8 @@ vi.mock("vue-router", () => ({
     }),
 }))
 
-vi.mock("@kestra-io/kestra-sdk", () => ({
+vi.mock("@kestra-io/kestra-sdk", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@kestra-io/kestra-sdk")>(),
     useClient: () => ({
         get: axiosGet,
         post: axiosPost,
@@ -184,6 +185,29 @@ describe("flow store outdated save confirmation", () => {
             expect(createFlow).toHaveBeenCalledWith(expect.objectContaining({body: FLOW_YAML}))
             expect(notFound).toHaveProperty("__kestra_handled", true)
             expect(outcome).toBe("saved")
+        })
+
+        it("reports the error when recreating the flow fails", async () => {
+            vi.mocked(KsMessageBox).mockResolvedValue(CONFIRMED)
+            const conflict = {status: 409, response: {data: {type: "https://kestra.io/problems/entity-already-exists", title: "Conflict", status: 409, detail: "Flow already exists"}}}
+            createFlow.mockRejectedValue(conflict)
+
+            const store = await setupOutdatedStore()
+            const {useCoreStore} = await import("./core")
+
+            await expect(store.saveAll()).rejects.toBe(conflict)
+            expect(useCoreStore().message).toMatchObject({variant: "error", status: 409})
+        })
+
+        it("rethrows a failure of the deleted flow check that is not a 404", async () => {
+            const serverError = {status: 500}
+            getFlow.mockRejectedValue(serverError)
+
+            const store = await setupOutdatedStore()
+
+            await expect(store.saveAll()).rejects.toBe(serverError)
+            expect(KsMessageBox).not.toHaveBeenCalled()
+            expect(updateFlow).not.toHaveBeenCalled()
         })
 
         it("keeps the edit in the editor when recreating is declined", async () => {

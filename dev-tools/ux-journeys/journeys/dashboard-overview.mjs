@@ -1,7 +1,7 @@
 export const journey = {
     id: "dashboard-overview",
-    title: "Dashboard et structure de navigation",
-    summary: "L'utilisateur part du dashboard alimenté par une trentaine d'exécutions et explore la sidebar : ses trois sections repliables (Workspace, Resources, Tenant), une entrée Enterprise verrouillée, l'accès Admin et le masquage du menu.",
+    title: "Explore the dashboard and navigation structure",
+    summary: "Starting from a dashboard fed by about thirty executions, the user explores the sidebar: its three collapsible sections (Workspace, Resources, Tenant), a locked Enterprise entry, Admin access and hiding the menu.",
     category: "Navigation",
     area: "Dashboard",
     tags: ["dashboard", "sidebar", "navigation", "kpi", "enterprise"],
@@ -10,58 +10,58 @@ export const journey = {
             key: "s1",
             file: "01.jpg",
             title: "Default Dashboard",
-            caption: "Le Default Dashboard affiche quatre KPI (Success Ratio 71,43 %, Failed Ratio 14,29 %, In Progress 2, Pending 0), un histogramme « Executions over time », un donut de 35 exécutions et un tableau des exécutions filtrable par état. La sidebar n'a que la section Workspace ouverte.",
+            caption: "The Default Dashboard shows four KPIs (Success Ratio 71.43%, Failed Ratio 14.29%, In Progress 2, Pending 0), an \"Executions over time\" histogram, a donut of 35 executions and an executions table filterable by state. Only the Workspace section of the sidebar is open.",
             screen: "Dashboard",
             url: "/ui/main/dashboards",
             elements: ["Chart", "Card", "Table", "Status badge", "Tabs", "Filter bar", "Sidebar", "Button"],
-            observation: "« In Progress 2 – running now » compte les deux exécutions en pause (approval_workflow), alors que le tableau les classe sous Paused et que Running est vide."
+            observation: "\"In Progress 2 – running now\" counts the two paused executions (approval_workflow), while the table lists them under Paused and Running is empty."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Sidebar dépliée",
-            caption: "Resources (Namespaces, Assets, Cases, Plugins, Blueprints) et Tenant (System Overview, Policies, KV Store, Secrets, Credentials, Triggers…) sont dépliées ; les entrées Enterprise portent un cadenas grisé.",
+            title: "Expanded sidebar",
+            caption: "Resources (Namespaces, Assets, Cases, Plugins, Blueprints) and Tenant (System Overview, Policies, KV Store, Secrets, Credentials, Triggers…) are expanded; Enterprise entries carry a greyed-out lock.",
             screen: "Dashboard",
             url: "/ui/main/dashboards",
             elements: ["Sidebar", "Chart", "Card"],
-            observation: "Avec les trois sections ouvertes, la sidebar dépasse la hauteur de l'écran et une part importante des entrées sont verrouillées en OSS."
+            observation: "With all three sections open, the sidebar overflows the screen height, and a large share of the entries are locked in OSS."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Entrée verrouillée : Apps",
-            caption: "Un clic sur Apps (cadenas) ouvre une page de présentation « Build custom Apps with Kestra » décrivant la fonctionnalité Enterprise, avec « Contact Sales » et « Learn more ».",
+            title: "Locked entry: Apps",
+            caption: "Clicking Apps (locked) opens a \"Build custom Apps with Kestra\" page describing the Enterprise feature, with \"Contact Sales\" and \"Learn more\".",
             screen: "Apps › Upsell",
             url: "/ui/main/apps",
             elements: ["Empty state", "Button", "Sidebar"],
-            observation: "L'entrée verrouillée mène à une explication plutôt qu'à une erreur, ce qui est clair ; le titre de l'onglet devient « Build custom Apps with Kestra »."
+            observation: "The locked entry leads to an explanation rather than an error, which is clear; the tab title becomes \"Build custom Apps with Kestra\"."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Accès Admin",
-            caption: "Le lien « Admin » en bas de la sidebar ouvre directement la page Settings (Main Configuration › Preferences).",
-            screen: "Paramètres",
+            title: "Admin access",
+            caption: "The \"Admin\" link at the bottom of the sidebar opens the Settings page directly (Main Configuration › Preferences).",
+            screen: "Settings",
             url: "/ui/main/preferences",
             elements: ["Sidebar", "Form", "Dropdown"],
-            observation: "Le libellé « Admin » mène à des préférences personnelles (éditeur, thème, onglets par défaut) : le nom ne correspond pas au contenu."
+            observation: "The \"Admin\" label leads to personal preferences (editor, theme, default tabs): the name does not match the content."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Menu masqué",
-            caption: "Le bouton de bascule du menu masque entièrement la sidebar : la liste des flows occupe toute la largeur et une icône hamburger apparaît à gauche du logo.",
-            screen: "Flows › Liste",
+            title: "Hidden menu",
+            caption: "The menu toggle hides the sidebar entirely: the flow list takes the full width and a hamburger icon appears to the left of the logo.",
+            screen: "Flows › List",
             url: "/ui/main/flows",
             elements: ["Table", "Filter bar", "Status badge", "Tag", "Button"],
             observation: ""
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Dépliage de « Resources » et « Tenant »"},
-        {from: "s2", to: "s3", label: "Clic sur « Apps »"},
-        {from: "s3", to: "s4", label: "Clic sur « Admin »"},
-        {from: "s4", to: "s5", label: "Bascule du menu puis « Flows »"}
+        {from: "s1", to: "s2", label: "Expand \"Resources\" and \"Tenant\""},
+        {from: "s2", to: "s3", label: "Click \"Apps\""},
+        {from: "s3", to: "s4", label: "Click \"Admin\""},
+        {from: "s4", to: "s5", label: "Toggle the menu, then \"Flows\""}
     ]
 }
 

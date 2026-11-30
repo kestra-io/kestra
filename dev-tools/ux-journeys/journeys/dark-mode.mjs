@@ -1,38 +1,38 @@
 export const journey = {
     id: "dark-mode",
-    title: "Passer l'interface en thème sombre",
-    summary: "L'utilisateur ouvre ses préférences, choisit le thème « Dark 2.0 » dans le sélecteur visuel de Color mode, puis parcourt le dashboard, l'éditeur de flow et une exécution en échec pour vérifier le rendu sombre.",
+    title: "Switch the UI to the dark theme",
+    summary: "The user opens their preferences, picks the \"Dark 2.0\" theme in the visual Color mode picker, then browses the dashboard, the flow editor and a failed execution to check the dark rendering.",
     category: "Configuration",
     area: "Settings",
     theme: "dark",
-    tags: ["thème", "dark mode", "préférences", "apparence"],
+    tags: ["theme", "dark mode", "preferences", "appearance"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Page des préférences",
-            caption: "La page Settings affiche un menu à gauche (Main Configuration › Preferences, Instance verrouillé) et une longue liste de réglages : namespace par défaut, niveau de log, type d'éditeur, onglets par défaut, etc. L'interface est encore en clair.",
-            screen: "Paramètres",
+            title: "Preferences page",
+            caption: "The Settings page shows a left menu (Main Configuration › Preferences, Instance locked) and a long list of settings: default namespace, log level, editor type, default tabs, etc. The UI is still in light mode.",
+            screen: "Settings",
             url: "/ui/main/preferences",
             elements: ["Form", "Dropdown", "Sidebar"],
-            observation: "Le fil d'Ariane dit « Settings », le menu « Preferences » et le titre « Main Configuration » : trois noms pour la même page."
+            observation: "The breadcrumb says \"Settings\", the menu \"Preferences\" and the title \"Main Configuration\": three names for the same page."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Section Appearance",
-            caption: "Plus bas, la section Appearance propose « Color mode » sous forme de quatre miniatures (Dark 2.0, Dark 1.0, Light, Sync with system), avec l'astuce Ctrl+Shift+L, puis les tailles de police de l'app, des logs et de l'éditeur.",
-            screen: "Paramètres",
+            title: "Appearance section",
+            caption: "Further down, the Appearance section offers \"Color mode\" as four thumbnails (Dark 2.0, Dark 1.0, Light, Sync with system), with the Ctrl+Shift+L shortcut hint, followed by font sizes for the app, logs and editor.",
+            screen: "Settings",
             url: "/ui/main/preferences",
             elements: ["Form", "Card", "Dropdown"],
-            observation: "Les miniatures montrent chaque thème appliqué à l'interface, plus parlant qu'une simple liste."
+            observation: "The thumbnails show each theme applied to the UI, which says more than a plain list."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Thème Dark 2.0 appliqué",
-            caption: "Un clic sur « Dark 2.0 » applique immédiatement le thème sombre à toute l'interface, sans bouton d'enregistrement ; la miniature est mise en évidence.",
-            screen: "Paramètres",
+            title: "Dark 2.0 theme applied",
+            caption: "Clicking \"Dark 2.0\" applies the dark theme to the whole UI immediately, with no save button; the thumbnail is highlighted.",
+            screen: "Settings",
             url: "/ui/main/preferences",
             elements: ["Form", "Card", "Sidebar"],
             observation: ""
@@ -40,19 +40,19 @@ export const journey = {
         {
             key: "s4",
             file: "04.jpg",
-            title: "Dashboard en sombre",
-            caption: "Le Default Dashboard en thème sombre : KPI (Success Ratio 71,43 %, Failed Ratio 14,29 %, In Progress 2), histogramme, donut de 35 exécutions et tableau des exécutions avec badges d'état.",
+            title: "Dashboard in dark mode",
+            caption: "The Default Dashboard in the dark theme: KPIs (Success Ratio 71.43%, Failed Ratio 14.29%, In Progress 2), a histogram, a donut of 35 executions and an executions table with state badges.",
             screen: "Dashboard",
             url: "/ui/main/dashboards",
             elements: ["Chart", "Card", "Table", "Status badge", "Filter bar"],
-            observation: "Les couleurs d'état gardent un bon contraste sur fond sombre."
+            observation: "State colors keep good contrast on the dark background."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Éditeur de flow en sombre",
-            caption: "L'éditeur de process_orders en sombre : YAML coloré à gauche et topologie verticale à droite, avec les blocs Parallel et If sur fond bleu nuit.",
-            screen: "Flow › Éditeur",
+            title: "Flow editor in dark mode",
+            caption: "The process_orders editor in dark mode: highlighted YAML on the left and a vertical topology on the right, with Parallel and If blocks on a navy background.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/edit/company.data/process_orders/edit",
             elements: ["Code editor", "Topology graph", "Split view", "Tabs"],
             observation: ""
@@ -60,20 +60,20 @@ export const journey = {
         {
             key: "s6",
             file: "06.jpg",
-            title: "Exécution en échec en sombre",
-            caption: "La vue d'ensemble d'une exécution process_orders en échec : badge Failed, alerte rouge « Execution failed! » et topologie avec les tâches en échec encadrées de rouge.",
-            screen: "Exécution › Topologie",
+            title: "Failed execution in dark mode",
+            caption: "The overview of a failed process_orders execution: Failed badge, red \"Execution failed!\" alert and a topology with the failed tasks outlined in red.",
+            screen: "Execution › Topology",
             url: "/ui/main/executions/company.data/process_orders/<id>/overview",
             elements: ["Alert", "Topology graph", "Status badge", "Tag", "Button"],
-            observation: "Comme en clair, les nœuds du graphe sont petits et leurs libellés peu lisibles, encore moins sur fond sombre."
+            observation: "As in light mode, graph nodes are small and their labels hard to read, even more so on a dark background."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Défilement jusqu'à Appearance"},
-        {from: "s2", to: "s3", label: "Clic sur « Dark 2.0 »"},
+        {from: "s1", to: "s2", label: "Scroll to Appearance"},
+        {from: "s2", to: "s3", label: "Click \"Dark 2.0\""},
         {from: "s3", to: "s4", label: "Sidebar › Dashboards"},
-        {from: "s4", to: "s5", label: "Ouverture d'un flow"},
-        {from: "s5", to: "s6", label: "Ouverture d'une exécution"}
+        {from: "s4", to: "s5", label: "Open a flow"},
+        {from: "s5", to: "s6", label: "Open an execution"}
     ]
 }
 

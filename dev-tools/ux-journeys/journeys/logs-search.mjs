@@ -2,27 +2,27 @@ import {visibleDropdownItems} from "../lib.mjs"
 
 export const journey = {
     id: "logs-search",
-    title: "Rechercher dans les logs globaux",
-    summary: "L'utilisateur part de la page Logs globale, restreint le niveau à ERROR puis recherche le texte « 503 » pour retrouver une erreur d'API. Chaque valeur de log (namespace, flow, exécution) est actionnable et permet de rebondir vers l'exécution concernée.",
-    category: "Recherche & filtres",
+    title: "Search global logs",
+    summary: "Starting from the global Logs page, the user narrows the level to ERROR, then searches for \"503\" to find an API error. Every log value (namespace, flow, execution) is actionable and leads to the related execution.",
+    category: "Search & filters",
     area: "Logs",
-    tags: ["logs", "niveau", "recherche texte", "navigation"],
+    tags: ["logs", "level", "text search", "navigation"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Page Logs globale",
-            caption: "La page Logs affiche les filtres « Log Level at or above INFO » et « Interval Last 24 hours », un histogramme par niveau (Info 68, Error 12, Warn 4), des compteurs par niveau et la liste des lignes avec namespace, flowId, taskId et executionId.",
+            title: "Global Logs page",
+            caption: "The Logs page shows the \"Log Level at or above INFO\" and \"Interval Last 24 hours\" filters, a histogram by level (Info 68, Error 12, Warn 4), per-level counters and the list of lines with namespace, flowId, taskId and executionId.",
             screen: "Logs",
             url: "/ui/main/logs",
             elements: ["Logs", "Filter bar", "Chart", "Search", "Tag"],
-            observation: "Le compteur « (12) DEBUG » est affiché alors que le filtre exclut ce niveau et que le graphique ne le montre pas."
+            observation: "The \"(12) DEBUG\" counter is shown even though the filter excludes that level and the chart does not show it."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Panneau Log Level",
-            caption: "Un clic sur le chip Log Level ouvre un panneau avec un opérateur « At or Above » et une liste déroulante de niveau (INFO).",
+            title: "Log Level panel",
+            caption: "Clicking the Log Level chip opens a panel with an \"At or Above\" operator and a level dropdown (INFO).",
             screen: "Logs",
             url: "/ui/main/logs",
             elements: ["Filter bar", "Dropdown", "Logs"],
@@ -31,8 +31,8 @@ export const journey = {
         {
             key: "s3",
             file: "03.jpg",
-            title: "Choix du niveau",
-            caption: "La liste propose TRACE, DEBUG, INFO, WARN et ERROR, chacun avec sa pastille de couleur ; INFO est coché.",
+            title: "Level selection",
+            caption: "The list offers TRACE, DEBUG, INFO, WARN and ERROR, each with its color dot; INFO is checked.",
             screen: "Logs",
             url: "/ui/main/logs",
             elements: ["Filter bar", "Dropdown"],
@@ -41,8 +41,8 @@ export const journey = {
         {
             key: "s4",
             file: "04.jpg",
-            title: "Logs ERROR uniquement",
-            caption: "Avec « at or above ERROR », le graphique ne montre plus que 12 erreurs et la liste ne contient que des lignes ERROR (campaign_sync, newsletter_dispatch).",
+            title: "ERROR logs only",
+            caption: "With \"at or above ERROR\", the chart shows only 12 errors and the list contains only ERROR lines (campaign_sync, newsletter_dispatch).",
             screen: "Logs",
             url: "/ui/main/logs?filters[level][GREATER_THAN_OR_EQUAL_TO]=ERROR",
             elements: ["Logs", "Chart", "Filter bar"],
@@ -51,41 +51,41 @@ export const journey = {
         {
             key: "s5",
             file: "05.jpg",
-            title: "Recherche « 503 »",
-            caption: "La saisie de 503 dans « Search logs » réduit la liste à 3 lignes, avec l'occurrence surlignée dans le message « API returned HTTP 503 Service Unavailable ».",
+            title: "Search for \"503\"",
+            caption: "Typing 503 in \"Search logs\" narrows the list to 3 lines, with the match highlighted in the message \"API returned HTTP 503 Service Unavailable\".",
             screen: "Logs",
             url: "/ui/main/logs?filters[q][EQUALS]=503",
             elements: ["Search", "Logs", "Chart", "Filter bar"],
-            observation: "Le graphique n'applique pas la recherche texte : il affiche toujours Error (12) alors que la liste n'en montre que 3."
+            observation: "The chart ignores the text search: it still shows Error (12) while the list shows only 3."
         },
         {
             key: "s6",
             file: "06.jpg",
-            title: "Menu sur une valeur",
-            caption: "Un clic sur l'executionId d'une ligne ouvre un petit menu « Copy value » / « Open page ».",
+            title: "Value menu",
+            caption: "Clicking a line's executionId opens a small \"Copy value\" / \"Open page\" menu.",
             screen: "Logs",
             url: "/ui/main/logs?filters[q][EQUALS]=503",
             elements: ["Dropdown", "Logs"],
-            observation: "Chaque métadonnée de log est un point de navigation, sans surcharger la ligne de boutons."
+            observation: "Every log metadata field is a navigation point, without cluttering the line with buttons."
         },
         {
             key: "s7",
             file: "07.jpg",
-            title: "Exécution ouverte",
-            caption: "« Open page » mène au Gantt de l'exécution campaign_sync concernée, dans le même onglet ; le filtre de niveau revient à INFO.",
-            screen: "Exécution › Gantt",
+            title: "Opened execution",
+            caption: "\"Open page\" leads to the Gantt of the related campaign_sync execution, in the same tab; the level filter resets to INFO.",
+            screen: "Execution › Gantt",
             url: "/ui/main/executions/company.marketing/campaign_sync/<id>/gantt",
             elements: ["Gantt", "Status badge", "Filter bar", "Breadcrumb"],
-            observation: "La recherche « 503 » et le niveau ERROR ne sont pas transmis à l'exécution ouverte."
+            observation: "The \"503\" search and the ERROR level are not carried over to the opened execution."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur le chip « Log Level »"},
-        {from: "s2", to: "s3", label: "Ouverture de la liste"},
-        {from: "s3", to: "s4", label: "Choix de « ERROR »"},
-        {from: "s4", to: "s5", label: "Saisie de « 503 »"},
-        {from: "s5", to: "s6", label: "Clic sur l'executionId"},
-        {from: "s6", to: "s7", label: "Clic sur « Open page »"}
+        {from: "s1", to: "s2", label: "Click the \"Log Level\" chip"},
+        {from: "s2", to: "s3", label: "Open the list"},
+        {from: "s3", to: "s4", label: "Select \"ERROR\""},
+        {from: "s4", to: "s5", label: "Type \"503\""},
+        {from: "s5", to: "s6", label: "Click the executionId"},
+        {from: "s6", to: "s7", label: "Click \"Open page\""}
     ]
 }
 

@@ -2,18 +2,18 @@ import {settle} from "../lib.mjs"
 
 export const journey = {
     id: "run-execution",
-    title: "Exécuter un flow avec des inputs",
-    summary: "Depuis la page d'un flow, l'utilisateur lance une exécution via la boîte de dialogue des inputs, suit son avancement en direct dans le Gantt puis consulte topologie, logs et outputs. Une branche montre la même exécution forcée en échec.",
-    category: "Exécution",
+    title: "Run a flow with inputs",
+    summary: "From a flow page, the user starts an execution through the inputs dialog, follows its progress live in the Gantt, then checks the topology, logs and outputs. A branch shows the same execution forced to fail.",
+    category: "Run",
     area: "Executions",
-    tags: ["execute", "inputs", "gantt", "logs", "outputs", "échec"],
+    tags: ["execute", "inputs", "gantt", "logs", "outputs", "failure"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Vue d'ensemble du flow",
-            caption: "La page Overview de process_orders affiche des KPI (Success Ratio, Failed Ratio, In Progress, Pending), la description, un donut des exécutions par statut et un graphique dans le temps. L'utilisateur clique sur « Execute ».",
-            screen: "Flow › Vue d'ensemble",
+            title: "Flow overview",
+            caption: "The process_orders Overview page shows KPIs (Success Ratio, Failed Ratio, In Progress, Pending), the description, a donut of executions by status and a chart over time. The user clicks \"Execute\".",
+            screen: "Flow › Overview",
             url: "/ui/main/flows/edit/company.data/process_orders/overview",
             elements: ["Chart", "Card", "Filter bar", "Tabs", "Breadcrumb", "Button"],
             observation: ""
@@ -21,39 +21,39 @@ export const journey = {
         {
             key: "s2",
             file: "02.jpg",
-            title: "Dialogue des inputs",
-            caption: "La modale « Execute the flow process_orders » propose les onglets Inputs, Other properties et cURL command. batch_size est un champ numérique (120) et simulate_failure un interrupteur, chacun avec sa description.",
-            screen: "Dialog › Exécuter",
+            title: "Inputs dialog",
+            caption: "The \"Execute the flow process_orders\" modal offers Inputs, Other properties and cURL command tabs. batch_size is a numeric field (120) and simulate_failure a toggle, each with its description.",
+            screen: "Dialog › Execute",
             url: "/ui/main/flows/edit/company.data/process_orders/overview",
             elements: ["Modal", "Form", "Tabs", "Button"],
-            observation: "L'interrupteur booléen n'a pas de libellé on/off : seul l'état visuel indique la valeur. L'onglet cURL est un bon pont vers l'API."
+            observation: "The boolean toggle has no on/off label: only its visual state shows the value. The cURL tab is a good bridge to the API."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Exécution en cours (Gantt)",
-            caption: "Après validation, l'exécution s'ouvre sur l'onglet Gantt : statut « Running », barre « Execution progress » avec temps restant estimé, et tâches extract_orders, quality_checks, validate_schema en cours.",
-            screen: "Exécution › Gantt",
+            title: "Running execution (Gantt)",
+            caption: "After submitting, the execution opens on the Gantt tab: \"Running\" status, an \"Execution progress\" bar with estimated time remaining, and the extract_orders, quality_checks and validate_schema tasks in progress.",
+            screen: "Execution › Gantt",
             url: "/ui/main/executions/company.data/process_orders/<id>/gantt",
             elements: ["Gantt", "Status badge", "Filter bar", "Tabs", "Breadcrumb", "Button"],
-            observation: "Suivi live avec estimation du temps restant ; le bouton d'en-tête devient « Pause » pendant l'exécution."
+            observation: "Live tracking with an estimate of the time remaining; the header button becomes \"Pause\" while the execution runs."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Topologie de l'exécution réussie",
-            caption: "L'onglet Overview montre le statut « Success », les labels, la durée, 7/7 tâches et le graphe de topologie avec les blocs Parallel et If, puis des liens Previous / Next execution.",
-            screen: "Exécution › Topologie",
+            title: "Successful execution topology",
+            caption: "The Overview tab shows the \"Success\" status, labels, duration, 7/7 tasks and the topology graph with Parallel and If blocks, followed by Previous / Next execution links.",
+            screen: "Execution › Topology",
             url: "/ui/main/executions/company.data/process_orders/<id>/overview",
             elements: ["Topology graph", "Status badge", "Tag", "Tabs", "Button"],
-            observation: "Le graphe est rendu très petit dans l'espace disponible : les noms de tâches sont illisibles sans zoomer."
+            observation: "The graph is rendered very small in the available space: task names are unreadable without zooming."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Logs de l'exécution",
-            caption: "L'onglet Logs regroupe les lignes par tâche (extract_orders, quality_checks, validate_schema…) avec le niveau, l'horodatage, le statut et le sélecteur d'attempt. Des boutons permettent de tout replier ou de passer en « Temporal view ».",
-            screen: "Exécution › Logs",
+            title: "Execution logs",
+            caption: "The Logs tab groups lines by task (extract_orders, quality_checks, validate_schema…) with level, timestamp, status and the attempt selector. Buttons collapse everything or switch to \"Temporal view\".",
+            screen: "Execution › Logs",
             url: "/ui/main/executions/company.data/process_orders/<id>/logs",
             elements: ["Logs", "Filter bar", "Status badge", "Tabs", "Button"],
             observation: ""
@@ -61,19 +61,19 @@ export const journey = {
         {
             key: "s6",
             file: "06.jpg",
-            title: "Inputs et outputs",
-            caption: "L'onglet Input/Output liste les inputs du flow et les outputs des tâches. La sélection de summarize affiche ses valeurs en JSON (processed_orders, rejected_orders, status) et pré-remplit l'expression {{ outputs.summarize.values }} dans le panneau « Debug Expression ».",
-            screen: "Exécution › Outputs",
+            title: "Inputs and outputs",
+            caption: "The Input/Output tab lists the flow inputs and the task outputs. Selecting summarize shows its values as JSON (processed_orders, rejected_orders, status) and prefills the {{ outputs.summarize.values }} expression in the \"Debug Expression\" panel.",
+            screen: "Execution › Outputs",
             url: "/ui/main/executions/company.data/process_orders/<id>/outputs",
             elements: ["Split view", "Code editor", "Search", "Card", "Button"],
-            observation: "L'expression Pebble correspondant à la sortie sélectionnée est générée automatiquement, ce qui aide à la réutiliser dans le flow."
+            observation: "The Pebble expression for the selected output is generated automatically, which helps reuse it in the flow."
         },
         {
             key: "s7",
             file: "07.jpg",
-            title: "Relance avec échec simulé",
-            caption: "Retour sur le flow et nouvelle ouverture du dialogue : l'interrupteur simulate_failure est activé avant de cliquer sur « Execute ».",
-            screen: "Dialog › Exécuter",
+            title: "Rerun with simulated failure",
+            caption: "Back on the flow, the dialog is opened again: the simulate_failure toggle is switched on before clicking \"Execute\".",
+            screen: "Dialog › Execute",
             url: "/ui/main/flows/edit/company.data/process_orders/overview",
             elements: ["Modal", "Form", "Button"],
             observation: ""
@@ -81,33 +81,33 @@ export const journey = {
         {
             key: "s8",
             file: "08.jpg",
-            title: "Exécution en échec (Gantt)",
-            caption: "L'exécution passe en « Failed » : validation_gate et reject_batch sont en rouge. Le Gantt propose « Go to first failure », un filtre « Failed only » et un bouton « Fix with AI » ; l'en-tête affiche « Restart ».",
-            screen: "Exécution › Gantt",
+            title: "Failed execution (Gantt)",
+            caption: "The execution moves to \"Failed\": validation_gate and reject_batch are red. The Gantt offers \"Go to first failure\", a \"Failed only\" filter and a \"Fix with AI\" button; the header shows \"Restart\".",
+            screen: "Execution › Gantt",
             url: "/ui/main/executions/company.data/process_orders/<id>/gantt",
             elements: ["Gantt", "Status badge", "Filter bar", "Button", "Tabs"],
-            observation: "Raccourcis de diagnostic bien placés : « Go to first failure » et « Failed only » évitent de chercher la tâche fautive."
+            observation: "Well-placed diagnostic shortcuts: \"Go to first failure\" and \"Failed only\" save hunting for the failing task."
         },
         {
             key: "s9",
             file: "09.jpg",
-            title: "Topologie de l'échec",
-            caption: "L'onglet Overview affiche une alerte « Execution failed! » avec le dernier message d'erreur (« Validation failed: 3 orders have a negative amount ») au-dessus de la topologie, où le bloc If est marqué en échec.",
-            screen: "Exécution › Topologie",
+            title: "Failure topology",
+            caption: "The Overview tab shows an \"Execution failed!\" alert with the last error message (\"Validation failed: 3 orders have a negative amount\") above the topology, where the If block is marked as failed.",
+            screen: "Execution › Topology",
             url: "/ui/main/executions/company.data/process_orders/<id>/overview",
             elements: ["Alert", "Topology graph", "Status badge", "Button"],
-            observation: "Le message d'erreur est remonté en haut de page, sans devoir ouvrir les logs."
+            observation: "The error message is surfaced at the top of the page, with no need to open the logs."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur « Execute »"},
-        {from: "s2", to: "s3", label: "Clic sur « Execute » (succès)"},
-        {from: "s3", to: "s4", label: "Onglet « Overview » une fois terminé"},
-        {from: "s4", to: "s5", label: "Onglet « Logs »"},
-        {from: "s5", to: "s6", label: "Onglet « Input/Output » puis clic sur summarize"},
-        {from: "s1", to: "s7", label: "Nouvel « Execute » avec simulate_failure activé"},
-        {from: "s7", to: "s8", label: "Clic sur « Execute » (échec)"},
-        {from: "s8", to: "s9", label: "Onglet « Overview »"}
+        {from: "s1", to: "s2", label: "Click \"Execute\""},
+        {from: "s2", to: "s3", label: "Click \"Execute\" (success)"},
+        {from: "s3", to: "s4", label: "Tab \"Overview\" once finished"},
+        {from: "s4", to: "s5", label: "Tab \"Logs\""},
+        {from: "s5", to: "s6", label: "Tab \"Input/Output\", then click summarize"},
+        {from: "s1", to: "s7", label: "New \"Execute\" with simulate_failure on"},
+        {from: "s7", to: "s8", label: "Click \"Execute\" (failure)"},
+        {from: "s8", to: "s9", label: "Tab \"Overview\""}
     ]
 }
 

@@ -53,6 +53,7 @@ import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.TestRunnerUtils;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.storages.InternalStorage;
+import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
@@ -291,6 +292,12 @@ public class WorkingDirectoryTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/working-directory-outputs-retry.yml" })
+    void shouldNotReportThePreviousAttemptOutputFilesWhenARetryCapturesNone() throws Exception {
+        suite.outputFilesRetry(runnerUtils);
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/working-directory-taskrun-encrypted.yml" })
     void encryption() throws Exception {
         suite.encryption(runnerUtils, runContextFactory);
@@ -320,6 +327,8 @@ public class WorkingDirectoryTest {
         StorageInterface storageInterface;
         @Inject
         NamespaceFactory namespaceFactory;
+        @Inject
+        NamespaceService namespaceService;
         @Inject
         TaskOutputService taskOutputService;
         @Inject
@@ -367,6 +376,14 @@ public class WorkingDirectoryTest {
             assertThat((String) taskOutputService.getOutputs(execution.findTaskRunsByTaskId("2_end").getFirst()).get("value")).startsWith("kestra://");
         }
 
+        public void outputFilesRetry(TestRunnerUtils runnerUtils) throws TimeoutException, QueueException, io.kestra.core.exceptions.InternalException {
+            Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "working-directory-outputs-retry");
+
+            assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+            Map<String, Object> outputs = taskOutputService.getOutputs(execution.findTaskRunsByTaskId("workingDir").getFirst());
+            assertThat(outputs).doesNotContainKey("outputFiles");
+        }
+
         @SuppressWarnings("unchecked")
         public void outputFiles(String tenantId, TestRunnerUtils runnerUtils) throws TimeoutException, IOException, QueueException, io.kestra.core.exceptions.InternalException {
 
@@ -385,7 +402,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
 
@@ -409,7 +426,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
 
@@ -438,7 +455,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
             storage.deleteCacheFile("workingDir", null);

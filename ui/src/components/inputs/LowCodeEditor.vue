@@ -697,9 +697,8 @@
                 const taskType = flowParsed?.tasks?.find((e) => e.id === event.id)?.type
                 deleteWithUndo(event.id, () => {
                     const source = flowSource.value ?? ""
-                    // A trigger is not a task, so it resolves to no task lane and takes the section path.
                     const updatedYmlSource =
-                        removeTaskById(source, event.id) ??
+                        (section === SECTIONS.TRIGGERS.toLowerCase() ? undefined : removeTaskById(source, event.id)) ??
                         YAML_UTILS.deleteBlock({source, section, key: event.id})
                     applyGraphYaml(updatedYmlSource)
                     trackAuthoringAction("task_deleted", "topology", {task_type: taskType})

@@ -16,7 +16,7 @@ import jakarta.inject.Singleton;
 @Singleton
 @Requires(property = "kestra.mcp.platform-server.enabled", value = "true")
 public class PlatformMcpServerProvider implements McpServerProvider {
-    public static final String SERVER_ID = "platform";
+    public static final String SERVER_ID = McpServer.PLATFORM_ID;
 
     private final PlatformMcpServerConfig config;
 

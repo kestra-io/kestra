@@ -701,6 +701,9 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
+    /* An enclosing splitter's panel layout is inherited, and the flow editor's grid one collapses these panels. */
+    --ks-splitter-panel-display: block;
+    --ks-splitter-panel-rows: none;
 }
 
 .variable-explorer__panel {

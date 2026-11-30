@@ -2733,14 +2733,12 @@
       "title": "プレイグラウンド",
       "run_task_info": "Flow Codeエディタ内の任意のtaskにカーソルを合わせ、「Run task」ボタンをクリックしてtaskをテストします。",
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
-      "toggle": "プレイグラウンド",
       "run_task": "タスクを実行",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_all_tasks": "すべてのタスクを実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア",
-      "tooltip_persistence": "Playgroundをオフにしてから再度オンにすると、ページに留まっている限り情報は保持されます。"
+      "clear_history": "履歴をクリア"
     },
     "submit": "送信",
     "accept": "承認",
@@ -3239,8 +3237,6 @@
       "open_mode_hint": "このエディターはデフォルトでモーダルで開きます。{settings}でタブをデフォルトにできます。"
     },
     "blocks": "ブロック",
-    "move_panel_to_bottom": "パネルを下に移動",
-    "move_panel_to_side": "パネルを横に移動",
     "pwa": {
       "install_title": "Kestra をインストール",
       "install_description": "より高速なアクセスとフルスクリーン体験のために、Kestra をアプリとしてインストールします。",

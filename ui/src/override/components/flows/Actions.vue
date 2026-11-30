@@ -85,7 +85,6 @@
     import {useAuthStore} from "override/stores/auth"
     import {useUnsavedChangesStore} from "../../../stores/unsavedChanges"
     import {useLogsStore} from "../../../stores/logs"
-    import {usePlaygroundStore} from "../../../stores/playground"
     import {useToast} from "../../../utils/toast"
     import {useFlowEditorActions} from "../../../components/flows/useFlowEditorActions"
 
@@ -94,7 +93,6 @@
     const unsavedChangesStore = useUnsavedChangesStore()
     const flowStore = useFlowStore()
     const logsStore = useLogsStore()
-    const playgroundStore = usePlaygroundStore()
     const router = useRouter()
     const route = useRoute()
     const toast = useToast()
@@ -129,7 +127,7 @@
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
         // on a draft-only flow, only the Playground's Run all tasks can run it
-        if (flowStore.isDraftOnly && !(isEditTab.value && playgroundStore.enabled)) return false
+        if (flowStore.isDraftOnly) return false
         return !!canExecute.value
     })
 

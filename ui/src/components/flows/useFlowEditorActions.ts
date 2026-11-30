@@ -5,8 +5,6 @@ import {useI18n} from "vue-i18n"
 import * as localUtils from "../../utils/utils"
 import {isSuccessfulFlowSaveOutcome, useFlowStore} from "../../stores/flow"
 import {useExecutionsStore} from "../../stores/executions"
-import {useProductTourStore} from "../../stores/productTour"
-import {usePlaygroundStore} from "../../stores/playground"
 import {usePluginsStore} from "../../stores/plugins"
 import {useMiscStore} from "override/stores/misc"
 import {useCoreStore} from "../../stores/core"
@@ -16,12 +14,9 @@ import {asProblem} from "@kestra-io/kestra-sdk"
 import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
 
-import {storageKeys} from "../../utils/constants"
 export function useFlowEditorActions() {
     const flowStore = useFlowStore()
     const executionsStore = useExecutionsStore()
-    const tourStore = useProductTourStore()
-    const playgroundStore = usePlaygroundStore()
     const pluginsStore = usePluginsStore()
     const router = useRouter()
     const route = useRoute()
@@ -56,10 +51,7 @@ export function useFlowEditorActions() {
                     namespace: flowStore.flow?.namespace,
                     tenant: tenant.value,
                 },
-                query: {
-                    ...route.query,
-                    playground: playgroundStore.enabled ? "on" : undefined,
-                },
+                query: route.query,
             })
         }
 
@@ -263,10 +255,7 @@ export function useFlowEditorActions() {
                         namespace: flowStore.flow?.namespace,
                         tenant: tenant.value,
                     },
-                    query: {
-                        ...route.query,
-                        playground: playgroundStore.enabled ? "on" : undefined,
-                    },
+                    query: route.query,
                 })
             }
 
@@ -311,16 +300,6 @@ export function useFlowEditorActions() {
             })
     }
 
-    function togglePlayground() {
-        playgroundStore.enabled = !playgroundStore.enabled
-    }
-
-    const isPlaygroundEnabled = computed(() => playgroundStore.enabled)
-    const isPlaygroundAllowed = computed(
-        () => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
-            && !tourStore.isGuidedActive,
-    )
-
     return {
         // state
         haveChange,
@@ -330,8 +309,6 @@ export function useFlowEditorActions() {
         isReadOnly,
         isAllowedEdit,
         isDraft,
-        isPlaygroundEnabled,
-        isPlaygroundAllowed,
         // actions
         publish,
         /** @deprecated since 2.1, use `publish` instead. */
@@ -342,6 +319,5 @@ export function useFlowEditorActions() {
         exportYaml,
         copyFlow,
         deleteFlow,
-        togglePlayground,
     }
 }

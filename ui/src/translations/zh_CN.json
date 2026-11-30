@@ -2733,14 +2733,12 @@
       "title": "游乐场",
       "run_task_info": "将鼠标悬停在Flow Code编辑器中的任何task上，然后点击“Run task”按钮以测试您的task。",
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
-      "toggle": "游乐场",
       "run_task": "运行 task",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
       "run_all_tasks": "运行所有Tasks",
       "history": "最近10次运行",
-      "clear_history": "清除历史记录",
-      "tooltip_persistence": "如果您关闭并重新打开Playground，只要您停留在页面上，信息将保持不变。"
+      "clear_history": "清除历史记录"
     },
     "submit": "提交",
     "accept": "接受",
@@ -3239,8 +3237,6 @@
       "open_mode_hint": "此编辑器默认在模态框中打开。你可以在 {settings} 中将选项卡设为默认。"
     },
     "blocks": "区块",
-    "move_panel_to_bottom": "将面板移到底部",
-    "move_panel_to_side": "将面板移至侧面",
     "pwa": {
       "install_title": "安装 Kestra",
       "install_description": "将 Kestra 安装为应用,以获得更快的访问速度和全屏体验。",

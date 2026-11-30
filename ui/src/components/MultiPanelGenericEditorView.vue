@@ -2,60 +2,34 @@
     <div class="main-editor">
         <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs">
             <div class="tabs-actions">
-                <KsButton
-                    v-if="bottomVisible && slots['bottom-panel']"
-                    :icon="splitOrientation === 'vertical' ? ViewSplitVertical : ViewSplitHorizontal"
-                    :tooltip="splitOrientation === 'vertical' ? $t('move_panel_to_side') : $t('move_panel_to_bottom')"
-                    class="orientation-toggle"
-                    @click="toggleOrientation"
-                />
                 <slot name="actions" />
             </div>
         </MultiPanelEditorTabs>
         <div class="editor-wrapper">
-            <KsSplitter class="default-theme editor-panels" :class="{vertical: splitOrientation === 'vertical'}" :layout="splitOrientation">
-                <KsSplitterPanel min="100">
-                    <MultiPanelTabs v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="onRemoveTab" />
-                </KsSplitterPanel>
-                <KsSplitterPanel v-if="bottomVisible && slots['bottom-panel']" size="30%" min="100">
-                    <slot name="bottom-panel" />
-                </KsSplitterPanel>
-            </KsSplitter>
+            <div class="editor-panels">
+                <MultiPanelTabs v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="onRemoveTab" />
+            </div>
         </div>
         <slot name="footer" />
     </div>
 </template>
 
 <script lang="ts" setup>
-    import {computed, ref, useSlots} from "vue"
-    import {useStorage} from "@vueuse/core"
-    import ViewSplitVertical from "vue-material-design-icons/ViewSplitVertical.vue"
-    import ViewSplitHorizontal from "vue-material-design-icons/ViewSplitHorizontal.vue"
+    import {computed, ref} from "vue"
     import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
     import MultiPanelTabs from "./MultiPanelTabs.vue"
     import {EditorElement, Panel} from "../utils/multiPanelTypes"
     import {useStoredPanels, type PreSerializedPanel} from "../composables/useStoredPanels"
-    import {storageKeys} from "../utils/constants"
-
-    const splitOrientation = useStorage<"vertical" | "horizontal">(storageKeys.EDITOR_SPLIT_ORIENTATION, "vertical")
-
-    function toggleOrientation() {
-        splitOrientation.value = splitOrientation.value === "vertical" ? "horizontal" : "vertical"
-    }
 
     const props = withDefaults(defineProps<{
         editorElements: EditorElement[];
         defaultActiveTabs: string[];
         saveKey?: string;
-        bottomVisible?: boolean;
         preSerializePanels?: (panels: Panel[]) => PreSerializedPanel[];
     }>(), {
-        bottomVisible: false,
         preSerializePanels: undefined,
         saveKey: undefined,
     })
-
-    const slots = useSlots()
 
     const defaultPanelSize = computed(() => panels.value.length ? panels.value.reduce((acc, panel) => acc + panel.size, 0) / panels.value.length : 1)
 
@@ -194,7 +168,6 @@
         focusTab,
         setTabValue,
         saveState,
-        splitOrientation,
     })
 </script>
 
@@ -220,14 +193,7 @@
 
     .editor-panels {
         position: absolute;
-    }
-
-    .default-theme {
-        --ks-splitter-panel-bg: var(--ks-bg-surface);
-        --ks-splitter-bar-size: 2px;
-
-        &.vertical {
-            --ks-splitter-bar-size: 4px;
-        }
+        inset: 0;
+        background: var(--ks-bg-surface);
     }
 </style>

@@ -9,7 +9,6 @@ import BlockEditor from "./BlockEditor.vue"
 import MultiPanelTabs from "../../MultiPanelTabs.vue"
 import PluginDocumentation from "../../plugins/PluginDocumentation.vue"
 import {useFlowStore} from "../../../stores/flow"
-import {usePlaygroundStore} from "../../../stores/playground"
 import {usePluginsStore, type PluginComponent} from "../../../stores/plugins"
 import {setMockClient} from "@kestra-io/kestra-sdk"
 import {mockResponse} from "../../../../.storybook/apiMock"
@@ -354,9 +353,7 @@ export const F2PlaygroundRunTask: Story = {
         setup() {
             mockNoCodeTransport()
             const flowStore = useFlowStore()
-            const playgroundStore = usePlaygroundStore()
             flowStore.flowYaml = CICD_PIPELINE_YAML
-            playgroundStore.enabled = true
             return () => <BlockEditorHost initialParentPath="tasks" initialRefPath={1} />
         },
     }),

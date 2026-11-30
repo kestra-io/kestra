@@ -8,25 +8,33 @@
         <p class="product-tour-nudge__title">
             {{ $t(translationKey("nudge.title")) }}
         </p>
-        <RouterLink :to="tourRoute" class="product-tour-nudge__link">
-            <span class="product-tour-nudge__play">
-                <Play :size="14" />
-            </span>
-            <span>{{ $t(translationKey("nudge.action")) }}</span>
-        </RouterLink>
+        <KsTooltip :disabled="!blocked" :content="$t(translationKey('entry_blocked'))" placement="top">
+            <component
+                :is="blocked ? 'span' : RouterLink"
+                :to="blocked ? undefined : tourRoute"
+                class="product-tour-nudge__link"
+                :class="{'is-disabled': blocked}"
+                :aria-disabled="blocked ? 'true' : undefined"
+            >
+                <span class="product-tour-nudge__play">
+                    <Play :size="14" />
+                </span>
+                <span>{{ $t(translationKey("nudge.action")) }}</span>
+            </component>
+        </KsTooltip>
     </div>
 </template>
 
 <script setup lang="ts">
     import {computed} from "vue"
-    import {useRoute} from "vue-router"
+    import {RouterLink, useRoute} from "vue-router"
     import Play from "vue-material-design-icons/Play.vue"
     import Close from "vue-material-design-icons/Close.vue"
 
     import {useProductTourNudge} from "./useProductTourEntry"
 
     const route = useRoute()
-    const {visible, tourRoute, translationKey, dismiss} = useProductTourNudge()
+    const {visible, blocked, tourRoute, translationKey, dismiss} = useProductTourNudge()
 
     const isBlueprints = computed(() => String(route.name ?? "").startsWith("blueprints"))
 </script>
@@ -62,12 +70,17 @@
         font-size: var(--ks-font-size-sm);
         text-decoration: none;
 
-        &:hover {
+        &:hover:not(.is-disabled) {
             color: var(--ks-text-primary);
 
             .product-tour-nudge__play {
                 background: var(--ks-btn-primary-bg-hover);
             }
+        }
+
+        &.is-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
     }
 

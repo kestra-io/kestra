@@ -13,10 +13,11 @@ import {validationErrorLines, type ValidationError} from "../utils/validationErr
 import {routeFamily} from "../utils/routeFamily"
 import resource from "../models/resource"
 import action from "../models/action"
-import type {Dashboard, Chart, DashboardSettings, ChartResults} from "../components/dashboard/types.ts"
+import type {Dashboard, Chart, ChartStateCounts, DashboardSettings, ChartResults} from "../components/dashboard/types.ts"
 import {removeRefPrefix, usePluginsStore, type JsonSchemaDef, type RootJsonSchema} from "./plugins"
 import {useUnsavedChangesStore} from "./unsavedChanges"
 import {useBookmarksStore} from "./bookmarks"
+import {latestRequest} from "../utils/latestRequest"
 
 type ParsedDashboardSource = {id?: string} & Record<string, unknown>
 type DashboardListOptions = Omit<NonNullable<Parameters<typeof DashboardsAPI.searchDashboards>[0]>, "sort"> & {sort?: string}
@@ -221,7 +222,7 @@ export const useDashboardStore = defineStore("dashboard", () => {
         activeDashboard.value = data
         sourceCode.value = data.sourceCode ?? ""
         sourceCodeOrigin.value = sourceCode.value
-        latestValidation++
+        startValidation()
         setValidationErrors(undefined)
 
         return activeDashboard.value
@@ -238,13 +239,13 @@ export const useDashboardStore = defineStore("dashboard", () => {
     }
 
     async function update({id, source}: {id: Dashboard["id"]; source: Dashboard["sourceCode"];}) {
-        const {data} = await axios.put<Dashboard>(`${apiUrl()}/dashboards/${id}`, source ?? "", yaml)
+        const {data} = await axios.put<Dashboard>(`${apiUrl()}/dashboards/${encodeURIComponent(id)}`, source ?? "", yaml)
         sourceCodeOrigin.value = source ?? ""
         return data
     }
 
     async function deleteDashboard(id: Dashboard["id"]) {
-        const {data: deleted} = await axios.delete(`${apiUrl()}/dashboards/${id}`)
+        const {data: deleted} = await axios.delete(`${apiUrl()}/dashboards/${encodeURIComponent(id)}`)
 
         const bookmarksStore = useBookmarksStore()
         const encodedId = encodeURIComponent(id)
@@ -257,12 +258,11 @@ export const useDashboardStore = defineStore("dashboard", () => {
         return deleted
     }
 
-    let latestValidation = 0
+    const startValidation = latestRequest()
 
     /** Drops a response overtaken by a newer validation: it describes a source the editor no longer holds. */
     async function validateDashboard(source: Dashboard["sourceCode"]) {
-        const validation = ++latestValidation
-        const isLatest = () => validation === latestValidation
+        const isLatest = startValidation()
         try {
             const {data} = await axios.post<ValidateConstraintViolation>(`${apiUrl()}/dashboards/validate`, source ?? "", yaml)
             if (isLatest()) {
@@ -279,13 +279,28 @@ export const useDashboardStore = defineStore("dashboard", () => {
 
     async function generate(id: Dashboard["id"], chartId: Chart["id"], parameters: ChartFiltersOverrides) {
         try {
-            const {data} = await axios.post<ChartResults>(`${apiUrl()}/dashboards/${id}/charts/${chartId}`, parameters)
+            const {data} = await axios.post<ChartResults>(`${apiUrl()}/dashboards/${encodeURIComponent(id)}/charts/${chartId}`, parameters)
             return data
         } catch (e: unknown) {
             if (handledIf(e, [404])) return undefined
             if (handledIf(e, [410, 400])) return {results: [], total: 0, warning: asProblem(e)?.detail}
             throw e
         }
+    }
+
+    async function stateCounts(id: Dashboard["id"], chartId: Chart["id"], parameters: ChartFiltersOverrides) {
+        try {
+            const {data} = await axios.post<ChartStateCounts>(`${apiUrl()}/dashboards/${encodeURIComponent(id)}/charts/${chartId}/state-counts`, parameters)
+            return data
+        } catch (e: unknown) {
+            if (handledIf(e, [404])) return undefined
+            throw e
+        }
+    }
+
+    async function chartPreviewStateCounts(request: {chart: string; globalFilter: ChartFiltersOverrides}) {
+        const {data} = await axios.post<ChartStateCounts>(`${apiUrl()}/dashboards/charts/state-counts`, request)
+        return data
     }
 
     async function validateChart(source: string) {
@@ -401,6 +416,8 @@ export const useDashboardStore = defineStore("dashboard", () => {
         delete: deleteDashboard,
         validateDashboard,
         generate,
+        stateCounts,
+        chartPreviewStateCounts,
         validateChart,
         chartPreview,
         export: exportDashboard,

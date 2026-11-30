@@ -131,6 +131,41 @@ function pluralFormsInstruction(expected: number | undefined): string {
     return ""
 }
 
+const turkishWord = (alternatives: string, flags = "iu") => new RegExp(`(?<![\\p{L}'{])(?:${alternatives})(?![\\p{L}}])`, flags)
+
+const TURKISH_POLITE_IMPERATIVE = turkishWord("yazın|seçin|deneyin|girin|edin|tıklayın|ekleyin|oluşturun|silin|kullanın|düzenleyin|bakın|olun|doğrulayın|başlatın|durdurun|belirtin|yapın|verin|alın|kaydedin|bırakın|bekleyin|açın|kapatın|gönderin|değiştirin|güncelleyin|tartışın|inceleyin|paylaşın|ulaşın|\\p{L}+(?:iniz|ınız|unuz|ünüz)\\p{L}{0,3}|siz|sizin|sizi|size")
+const TURKISH_TRANSLATED_STATE_LABEL = turkishWord("UYARI|BAŞARISIZ|BAŞARILI|ÇALIŞIYOR|DURAKLATILDI|SONLANDIRILDI", "u")
+const TURKISH_PLACEHOLDER_SUFFIX = /\}'\p{L}/u
+const TURKISH_TRANSLATED_RESERVED_TERMS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
+    [/\p{L}*(?:iş akışı|tetikleyici|ad alanı|kiracı|girdi|çıktı|etiket|eklenti)\p{L}*/iu, /\b(?:flow|trigger|namespace|tenant|input|output|label|plugin)s?\b/i, "a reserved term was translated"],
+]
+
+/**
+ * Violations of the Turkish rules in the prompt that the model keeps committing despite them, each
+ * worded as the instruction for the next attempt. The prompt alone was not enough: a first run
+ * produced about two hundred polite "-in" / "-iniz" forms and translated reserved terms, and a
+ * second run with the same prompt reproduced them, because a low temperature gives the same answer
+ * again unless the attempt is told what was wrong with the last one.
+ */
+export function turkishRegisterProblems(translated: string, english: string): string[] {
+    const problems: string[] = []
+    if (TURKISH_POLITE_IMPERATIVE.test(translated)) {
+        problems.push("It addresses the reader formally. Use the informal \"sen\" form: the bare imperative (\"seç\", \"dene\", \"kullan\", never \"seçin\", \"deneyin\", \"kullanın\") and second person singular possessives (\"Flow'un\", \"kimlik bilgilerin\", never \"Flow'unuz\", \"kimlik bilgileriniz\").")
+    }
+    if (TURKISH_TRANSLATED_STATE_LABEL.test(translated)) {
+        problems.push("It translates an ALL-CAPS state label. Keep WARNING, FAILED, SUCCESS, PAUSED, RUNNING and KILLED in English.")
+    }
+    if (TURKISH_PLACEHOLDER_SUFFIX.test(translated)) {
+        problems.push("It attaches an ending directly to a placeholder. Put a noun after the placeholder instead (\"{name} öğesini kopyala\").")
+    }
+    for (const [turkish, englishTerm, message] of TURKISH_TRANSLATED_RESERVED_TERMS) {
+        if (turkish.test(translated) && englishTerm.test(english)) {
+            problems.push(`${message}. Flow, Trigger, Namespace, Tenant, Input, Output, Label and Plugin stay English with an apostrophe suffix ("Input'ları", "Output'lar", "Flow'u"), never "iş akışı", "tetikleyici", "ad alanı", "kiracı", "girdi", "çıktı", "etiket" or "eklenti".`)
+        }
+    }
+    return problems
+}
+
 /**
  * Translates one string, or returns `undefined` if the call failed.
  *
@@ -169,16 +204,16 @@ async function requestTranslation(client: TranslationClient, text: string, targe
         - Polish Prefers a Participle to a Short Relative Clause: when the English is a short noun phrase with a passive relative clause, use the Polish participle. "Executions triggered from Playground mode" is "egzekucje uruchomione w trybie Playground", not "egzekucje, które zostały uruchomione w trybie Playground". Keep the relative clause when the modifier is long.
         - Polish Plural Forms: Polish has three plural forms (1 / 2-4 / 5+), and \`ui/src/translations/i18n.ts\` registers a pluralRules entry for "pl" so all three work. When the English source has two forms separated by \`|\`, write three Polish forms (e.g. "{count} plik | {count} pliki | {count} plików"). When the English source has three forms, its first form is the zero case ("no files | file | files"): write four Polish forms, zero | one | few | many (e.g. "brak plików | plik | pliki | plików"). When the English source has NO \`|\`, do not introduce one: the call site does not pass a plural index, so extra forms would never be selected.
         - Russian Plural Forms: Russian has three plural forms (1, 21, 31... / 2-4, 22-24... / the rest, including 11-14), and \`ui/src/translations/i18n.ts\` registers a pluralRules entry for "ru" so all three work. When the English source has two forms separated by \`|\`, write three Russian forms (e.g. "{count} файл | {count} файла | {count} файлов"). When the English source has three forms, its first form is the zero case ("no files | file | files"): write four Russian forms, zero | one | few | many (e.g. "нет файлов | файл | файла | файлов"). When the English source has NO \`|\`, do not introduce one: the call site does not pass a plural index, so extra forms would never be selected.
-        - Turkish Form of Address: Turkish UI text addresses the reader informally, with "sen" forms ("istiyor musun", "filtrelerin", "seçebilirsin"). Never use "siz", "sizin" or the polite plural endings ("-iniz", "-ınız", "-siniz", "-yorsunuz"). Bare action labels (a button, a menu entry, a select placeholder) use the bare imperative: "Save" becomes "Kaydet", "Delete" becomes "Sil", "Select a namespace" becomes "Namespace seç". Sentences addressed to the reader also use the sen-form: "Adjust your filters, or give it another go!" becomes "Filtrelerini düzenle ya da tekrar dene!", and "Are you sure you want to delete this flow?" becomes "Bu Flow'u silmek istediğine emin misin?".
+        - Turkish Form of Address: Turkish UI text addresses the reader informally, with "sen" forms ("istiyor musun", "filtrelerin", "seçebilirsin"). Never use "siz", "sizin" or the polite plural endings ("-iniz", "-ınız", "-siniz", "-yorsunuz"). Bare action labels (a button, a menu entry, a select placeholder) use the bare imperative: "Save" becomes "Kaydet", "Delete" becomes "Sil", "Select a namespace" becomes "Namespace seç". Sentences addressed to the reader also use the sen-form: "Adjust your filters, or give it another go!" becomes "Filtrelerini düzenle ya da tekrar dene!", and "Are you sure you want to delete this flow?" becomes "Bu Flow'u silmek istediğine emin misin?". The imperative is always the bare stem, never the polite plural: "seç" not "seçin", "dene" not "deneyin", "yaz" not "yazın", "gir" not "girin", "kontrol et" not "kontrol edin", "kullan" not "kullanın", "bırak" not "bırakın", "devam et" not "devam edin". Possessives use the second person singular too: "Flow'un", "Namespace'in", "kimlik bilgilerin", "parolan", never "Flow'unuz", "kimlik bilgileriniz" or "parolanız". Drop "Lütfen" instead of translating "Please". Fixed phrases: "Learn more" is "Daha fazla bilgi al", "Contact us" is "Bize ulaş", "Read more" is "Devamını oku".
         - Turkish Suffixes on Reserved Terms: Turkish attaches case, possessive and plural endings to nouns, and a reserved English term, an acronym or a product name takes them after an apostrophe: "Flow'u", "Flow'lar", "Task'ı", "Task'lar", "Namespace'e", "Trigger'ı", "Worker'lar", "Tenant'ın", "Kestra'da", "JSON'u", "API'ye". The vowel of the ending follows how the word is pronounced in English, not how it is spelled: Flow'u, Flow'a, Flow'lar; Subflow'u, Subflow'lar; Task'ı, Task'a, Task'lar; Namespace'i, Namespace'e, Namespace'ler; Trigger'ı, Trigger'a, Trigger'lar; Worker'ı, Worker'lar; Tenant'ı, Tenant'lar; Log'u, Log'lar; Input'u, Input'lar; Output'u, Output'lar; Label'ı, Label'lar; Blueprint'i, Blueprint'ler; Plugin'i, Plugin'ler; Artifact'ı, Artifact'lar; Secret'ı, Secret'lar; Backfill'i, Backfill'ler. Turkish words never take an apostrophe ("çalıştırmalar", "ayarları"). A term inside a compound needs no apostrophe unless the compound itself takes an ending ("Task Run'ları", "Worker Group'u").
-        - Turkish Endings on Placeholders: never attach an ending directly to a placeholder, because the right vowel depends on the value inserted at runtime ("{name}'i" is wrong for half of all names). Rephrase so the placeholder stands alone, or put a noun after it that carries the ending: "Delete {name}?" is "{name} silinsin mi?", "Copied {name} to the clipboard" is "{name} panoya kopyalandı", "Flow {id} was deleted" is "{id} Flow'u silindi", "Failed to load {name}" is "{name} yüklenemedi".
-        - Turkish Glossary, Terms That Stay English: Flow, Subflow, Task, Task Run, Trigger, Namespace, Tenant, Worker, Worker Group, Worker Queue, Backfill, Blueprint, Input, Output, Label, Log, Artifact, Asset, Plugin, Secret, Secret Manager, Service Account, Playground, Payload, Replay, Dashboard, App, Kill Switch, Cron. Never "akış" (Flow), "görev" (Task), "tetikleyici" (Trigger), "ad alanı" (Namespace), "kiracı" (Tenant), "çalışan" (Worker), "girdi" (Input), "çıktı" (Output), "etiket" (Label), "günlük" (Log), "eklenti" (Plugin), "gizli" or "sır" (Secret), "oyun alanı" (Playground), "yük" (Payload). The verb "trigger" is still translated ("tetiklemek", "tetiklendi"); only the noun stays English.
+        - Turkish Endings on Placeholders: never attach an ending directly to a placeholder, because the right vowel depends on the value inserted at runtime ("{name}'i" is wrong for half of all names). Rephrase so the placeholder stands alone, or put a noun after it that carries the ending: "Delete {name}?" is "{name} silinsin mi?", "Copied {name} to the clipboard" is "{name} panoya kopyalandı", "Flow {id} was deleted" is "{id} Flow'u silindi", "Failed to load {name}" is "{name} yüklenemedi". A verb whose object is a placeholder takes a noun after it: "Copy {name}" is "{name} öğesini kopyala", "Collapse {name}" is "{name} öğesini daralt", "Run flow {id}" is "{id} Flow'unu çalıştır", "Add to {lane}" is "{lane} alanına ekle", never "{name}'i kopyala" or "{id}'i çalıştır".
+        - Turkish Glossary, Terms That Stay English: Flow, Subflow, Task, Task Run, Trigger, Namespace, Tenant, Worker, Worker Group, Worker Queue, Backfill, Blueprint, Input, Output, Label, Log, Artifact, Asset, Plugin, Secret, Secret Manager, Service Account, Playground, Payload, Replay, Dashboard, App, Kill Switch, Cron. Never "akış" or "iş akışı" (Flow), "görev" (Task), "tetikleyici" (Trigger), "ad alanı" (Namespace), "kiracı" (Tenant), "çalışan" (Worker), "girdi" (Input), "çıktı" (Output), "etiket" (Label), "günlük" (Log), "eklenti" (Plugin), "gizli" or "sır" (Secret), "oyun alanı" (Playground), "yük" (Payload). This holds inside long sentences as much as in labels: "Add label" is "Label ekle", "Review your inputs" is "Input'larını incele", "Task outputs" is "Task Output'ları", "Triggers and other flows" is "Trigger'lar ve diğer Flow'lar", "The workflow behind it" is "Arkasındaki Flow". The verb "trigger" is still translated ("tetiklemek", "tetiklendi"); only the noun stays English.
         - Turkish Glossary, Terms That Are Translated: Execution is "çalıştırma" (plural "çalıştırmalar"), Status is "durum", Concurrency is "eşzamanlılık", Quota is "kota", Policy is "politika", Credential is "kimlik bilgisi", Storage is "depolama", Template is "şablon", Revision is "revizyon", Draft is "taslak", Timeline is "zaman çizelgesi", Button is "düğme", Tab is "sekme", Theme is "tema", Metric is "metrik", Settings is "ayarlar", and Header is "başlık". "Impersonate" is "kimliğine bürün", never "taklit et".
           - Turkish never says "kimlik" or "tanımlayıcı" for an identifier in the UI: always "ID" (Flow ID, Task ID, Trigger ID, Worker ID).
           - Turkish says "alt namespace'ler" for child namespaces and "üst namespace'ler" for parents.
           - Turkish writes the KV Store's pairs as "KV çiftleri", never "anahtar-değer çiftleri". The literal label syntax stays "Key:Value".
           - Turkish keeps "kill" and "stop" apart: the kill action is "sonlandır" / "sonlandırıldı" ("Çalıştırmayı sonlandır"), stop is "durdur" / "durduruldu", pause is "duraklat" / "duraklatıldı", resume is "sürdür", restart is "yeniden başlat". Never translate kill as "öldür".
-        - Turkish State Words: in ordinary casing, "Failed" is "Başarısız", "Success" is "Başarılı", "Paused" is "Duraklatıldı", "Running" is "Çalışıyor" and "Killed" is "Sonlandırıldı"; only the all-caps labels stay English.
+        - Turkish State Words: in ordinary casing, "Failed" is "Başarısız", "Success" is "Başarılı", "Paused" is "Duraklatıldı", "Running" is "Çalışıyor" and "Killed" is "Sonlandırıldı"; only the all-caps labels stay English, in captions and in prefixes alike: "WARNING: this cannot be undone" is "WARNING: bu işlem geri alınamaz", never "UYARI:", and "FAILED is the recommended default" is "FAILED, önerilen varsayılan değerdir", never "BAŞARISIZ".
         - Turkish Numbers and Plural Forms: a noun after a number stays singular: "{count} Flow", "{count} Task", "{count} çalıştırma", "3 dosya", never "{count} Flow'lar" or "3 dosyalar". Turkish needs no extra plural form: keep the same number of \`|\` forms as the English source, with the singular after the number in each ("{count} dosya | {count} dosya"); when the English has three forms, the first is the zero case ("dosya yok | {count} dosya | {count} dosya"). When the English source has NO \`|\`, do not introduce one.
         - Turkish Prefers a Participle to a Relative Clause: put the modifier in front of the noun, as Turkish word order requires. "Executions triggered from Playground mode" is "Playground modunda tetiklenen çalıştırmalar", and "Flows that failed in the last 24 hours" is "Son 24 saatte başarısız olan Flow'lar". Keep the verb at the end of the sentence.
         - Turkish Capitalization and Letters: labels and headings use sentence case: only the first word, reserved terms, acronyms and product names start with a capital ("Yeni Flow oluştur", "Çalıştırma ayrıntıları", never "Çalıştırma Ayrıntıları"). Use the correct dotted and dotless letters, including in capitals: "İptal", "İçe aktar", "Işık", "ID". Never write "Iptal" or "ıptal".
@@ -237,8 +272,9 @@ async function requestTranslation(client: TranslationClient, text: string, targe
  */
 async function translateText(client: TranslationClient, key: string, text: string, languageCode: string, targetLanguage: string): Promise<string | undefined> {
     const expectedForms = expectedPluralForms(languageCode, text)
+    let retryHint = ""
     for (let attempt = 0; attempt <= PLACEHOLDER_RETRIES; attempt++) {
-        const translated = await requestTranslation(client, text, targetLanguage, pluralFormsInstruction(expectedForms))
+        const translated = await requestTranslation(client, text, targetLanguage, `${pluralFormsInstruction(expectedForms)} ${retryHint}`.trim())
         if (translated === undefined) return undefined
 
         if (expectedForms !== undefined && pluralFormCount(translated) !== expectedForms) {
@@ -254,6 +290,12 @@ async function translateText(client: TranslationClient, key: string, text: strin
         const dottedKey = key.split(KEY_SEPARATOR).join(".")
         if (untranslatedKeys(languageCode, {[dottedKey]: translated}, {[dottedKey]: text}).length > 0) {
             console.log(`[${languageCode}] '${key}': the model returned the English text unchanged - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            continue
+        }
+        const registerProblems = languageCode === "tr" ? turkishRegisterProblems(translated, text) : []
+        if (registerProblems.length > 0 && attempt < PLACEHOLDER_RETRIES) {
+            console.log(`[${languageCode}] '${key}': ${registerProblems[0]} - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            retryHint = `Your previous answer was rejected: ${registerProblems.join(" ")} Your previous answer was: ${translated}`
             continue
         }
         return translated

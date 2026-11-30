@@ -8,90 +8,90 @@ const HELLO_WORLD = path.join(path.dirname(fileURLToPath(import.meta.url)), "../
 
 export const journey = {
     id: "create-flow",
-    title: "Créer un premier flow",
-    summary: "L'utilisateur part d'une liste de flows vide, ouvre l'éditeur, remplace le YAML d'exemple par un flow hello world avec un input et deux tâches Log, puis publie la révision. L'éditeur combine code, documentation contextuelle et topologie en panneaux.",
-    category: "Création",
+    title: "Create a first flow",
+    summary: "Starting from an empty flow list, the user opens the editor, replaces the sample YAML with a hello world flow that has one input and two Log tasks, then publishes the revision. The editor combines code, contextual documentation and topology in panels.",
+    category: "Create",
     area: "Flows",
-    tags: ["yaml", "éditeur", "topologie", "publication", "brouillon"],
+    tags: ["yaml", "editor", "topology", "publishing", "draft"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Liste des flows vide",
-            caption: "La page Flows affiche les colonnes du tableau (Id, Labels, Namespace, Last execution…) et un état vide « No flows found ». L'utilisateur clique sur le bouton violet « Create » en haut à droite.",
-            screen: "Flows › Liste",
+            title: "Empty flow list",
+            caption: "The Flows page shows the table columns (Id, Labels, Namespace, Last execution…) and a \"No flows found\" empty state. The user clicks the purple \"Create\" button at the top right.",
+            screen: "Flows › List",
             url: "/ui/main/flows",
             elements: ["Table", "Empty state", "Filter bar", "Search", "Button", "Sidebar"],
-            observation: "L'état vide n'offre aucune action (pas de bouton « Create » ni de lien vers les blueprints au centre) : l'utilisateur doit repérer le bouton en haut à droite."
+            observation: "The empty state offers no action (no \"Create\" button or link to blueprints in the center): the user has to find the button at the top right."
         },
         {
             key: "s2",
             file: "02.jpg",
-            title: "Éditeur avec YAML par défaut",
-            caption: "L'éditeur s'ouvre avec un flow d'exemple (id flow_XXXXXXX, namespace company.team, une tâche Log « Hello World! »). À droite, le panneau Docs « Flow documentation » propose un guide en trois étapes.",
-            screen: "Flow › Éditeur",
+            title: "Editor with default YAML",
+            caption: "The editor opens with a sample flow (id flow_XXXXXXX, namespace company.team, one Log task \"Hello World!\"). On the right, the \"Flow documentation\" Docs panel offers a three-step guide.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/new",
             elements: ["Code editor", "Split view", "Tabs", "Button"],
-            observation: "Le panneau Docs guide le débutant pas à pas (id & namespace, tâches, inputs)."
+            observation: "The Docs panel walks beginners through it step by step (id & namespace, tasks, inputs)."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "YAML hello world saisi",
-            caption: "Le YAML est remplacé par un flow hello_world avec labels, un input user_name et deux tâches Log. Le panneau Docs bascule automatiquement sur la documentation du plugin Log (Overview, Properties, Examples). Un point dans l'onglet signale des modifications non enregistrées.",
-            screen: "Flow › Éditeur",
+            title: "Hello world YAML entered",
+            caption: "The YAML is replaced with a hello_world flow with labels, a user_name input and two Log tasks. The Docs panel switches automatically to the Log plugin documentation (Overview, Properties, Examples). A dot on the tab signals unsaved changes.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/new",
             elements: ["Code editor", "Split view", "Tabs"],
-            observation: "La documentation suit le curseur : placer le curseur sur un type de tâche ouvre sa doc sans quitter l'éditeur."
+            observation: "The documentation follows the cursor: placing it on a task type opens that task's docs without leaving the editor."
         },
         {
             key: "s4",
             file: "04.jpg",
-            title: "Topologie du flow",
-            caption: "Clic sur l'onglet Topology : le graphe affiche les deux tâches say_hello et log_summary reliées verticalement, à côté du code.",
-            screen: "Flow › Éditeur",
+            title: "Flow topology",
+            caption: "The Topology tab shows a graph of the two tasks say_hello and log_summary, linked vertically, next to the code.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/new",
             elements: ["Code editor", "Topology graph", "Split view", "Tabs", "Tooltip"],
-            observation: "L'en-tête du panneau topologie affiche encore l'id généré (company.team / flow_XXXXXXX) alors que le YAML déclare hello_world : l'info n'est pas synchronisée avant enregistrement."
+            observation: "The topology panel header still shows the generated id (company.team / flow_XXXXXXX) while the YAML declares hello_world: the info is not synced before saving."
         },
         {
             key: "s5",
             file: "05.jpg",
-            title: "Menu de sauvegarde : Publish",
-            caption: "Le bouton principal est « Save draft » ; sa flèche ouvre l'option « Publish », décrite comme rendant la révision live (triggers, appels par d'autres flows, alertes).",
-            screen: "Flow › Éditeur",
+            title: "Save menu: Publish",
+            caption: "The primary button is \"Save draft\"; its arrow opens the \"Publish\" option, described as making the revision live (triggers, calls from other flows, alerts).",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/new",
             elements: ["Dropdown", "Button", "Code editor"],
-            observation: "La distinction brouillon / publication est expliquée directement dans le menu, mais l'action qui rend le flow exécutable est cachée derrière la flèche."
+            observation: "The draft / publish distinction is explained right in the menu, but the action that makes the flow executable is hidden behind the arrow."
         },
         {
             key: "s6",
             file: "06.jpg",
-            title: "Flow publié",
-            caption: "Après « Publish », l'URL devient /flows/edit/company.team/hello_world, les onglets du flow apparaissent (Overview, Executions, Edit, Revisions…) et un toast « Published » confirme la révision 1. Le bouton « Execute » est maintenant disponible.",
-            screen: "Flow › Éditeur",
+            title: "Published flow",
+            caption: "After \"Publish\", the URL becomes /flows/edit/company.team/hello_world, the flow tabs appear (Overview, Executions, Edit, Revisions…) and a \"Published\" toast confirms revision 1. The \"Execute\" button is now available.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/edit/company.team/hello_world/edit",
             elements: ["Toast", "Code editor", "Topology graph", "Tabs", "Breadcrumb", "Button"],
-            observation: "Le fil d'Ariane découpe le namespace en segments cliquables avec menus (company ▾ / team / hello_world ▾)."
+            observation: "The breadcrumb splits the namespace into clickable segments with menus (company ▾ / team / hello_world ▾)."
         },
         {
             key: "s7",
             file: "07.jpg",
-            title: "Vue d'ensemble du flow",
-            caption: "L'onglet Overview du nouveau flow montre un état vide « Start automating with Kestra » invitant à cliquer sur Execute, et trois liens d'aide (Get Started, Workflow Components, Video Tutorials).",
-            screen: "Flow › Vue d'ensemble",
+            title: "Flow overview",
+            caption: "The new flow's Overview tab shows a \"Start automating with Kestra\" empty state prompting the user to click Execute, and three help links (Get Started, Workflow Components, Video Tutorials).",
+            screen: "Flow › Overview",
             url: "/ui/main/flows/edit/company.team/hello_world/overview",
             elements: ["Empty state", "Tabs", "Breadcrumb", "Button", "Card"],
-            observation: "Le bouton « Default Dashboard » porte un cadenas (fonction Enterprise) mais reste très visible en OSS."
+            observation: "The \"Default Dashboard\" button carries a lock (Enterprise feature) but remains very prominent in OSS."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur « Create »"},
-        {from: "s2", to: "s3", label: "Collage du YAML"},
-        {from: "s3", to: "s4", label: "Clic sur « Topology »"},
-        {from: "s4", to: "s5", label: "Clic sur la flèche de « Save draft »"},
-        {from: "s5", to: "s6", label: "Clic sur « Publish »"},
-        {from: "s6", to: "s7", label: "Onglet « Overview »"}
+        {from: "s1", to: "s2", label: "Click \"Create\""},
+        {from: "s2", to: "s3", label: "Paste the YAML"},
+        {from: "s3", to: "s4", label: "Click \"Topology\""},
+        {from: "s4", to: "s5", label: "Click the \"Save draft\" arrow"},
+        {from: "s5", to: "s6", label: "Click \"Publish\""},
+        {from: "s6", to: "s7", label: "Tab \"Overview\""}
     ]
 }
 

@@ -2,18 +2,18 @@ import {settle} from "../lib.mjs"
 
 export const journey = {
     id: "blueprints",
-    title: "Partir d'un blueprint (hors ligne)",
-    summary: "L'utilisateur cherche un modèle de flow dans les Blueprints, depuis la sidebar puis depuis le panneau Blueprints de l'éditeur. Les blueprints communautaires sont chargés depuis api.kestra.io, injoignable dans cet environnement : les deux points d'entrée affichent une page 404 générique.",
-    category: "Création",
+    title: "Start from a blueprint (offline)",
+    summary: "The user looks for a flow template in Blueprints, first from the sidebar and then from the editor's Blueprints panel. Community blueprints are loaded from api.kestra.io, which is unreachable in this environment: both entry points show a generic 404 page.",
+    category: "Create",
     area: "Blueprints",
-    tags: ["blueprints", "modèles", "hors ligne", "erreur", "404"],
+    tags: ["blueprints", "templates", "offline", "error", "404"],
     steps: [
         {
             key: "s1",
             file: "01.jpg",
-            title: "Entrée Blueprints dans la sidebar",
-            caption: "Dans la section Resources de la sidebar, l'utilisateur survole l'entrée « Blueprints », sous Namespaces, Assets, Cases et Plugins.",
-            screen: "Namespaces › Liste",
+            title: "Blueprints entry in the sidebar",
+            caption: "In the sidebar's Resources section, the user hovers the \"Blueprints\" entry, below Namespaces, Assets, Cases and Plugins.",
+            screen: "Namespaces › List",
             url: "/ui/main/namespaces",
             elements: ["Sidebar", "File tree"],
             observation: ""
@@ -21,27 +21,27 @@ export const journey = {
         {
             key: "s2",
             file: "02.jpg",
-            title: "Page 404 au lieu du catalogue",
-            caption: "L'URL /ui/main/blueprints/flow/community affiche « Page not found – The requested URL was not found on this server » avec un bouton « Back to dashboard ». Les appels à api.kestra.io/v1/blueprints ont échoué en arrière-plan.",
-            screen: "Blueprints › Liste",
+            title: "404 page instead of the catalog",
+            caption: "The URL /ui/main/blueprints/flow/community shows \"Page not found – The requested URL was not found on this server\" with a \"Back to dashboard\" button. Calls to api.kestra.io/v1/blueprints failed in the background.",
+            screen: "Blueprints › List",
             url: "/ui/main/blueprints/flow/community",
             elements: ["Empty state", "Button", "Sidebar"],
-            observation: "Une panne réseau vers le catalogue distant est présentée comme une URL inexistante : l'utilisateur ne peut pas savoir que le problème vient de la connectivité, ni réessayer."
+            observation: "A network failure reaching the remote catalog is presented as a nonexistent URL: the user cannot tell the problem is connectivity, and cannot retry."
         },
         {
             key: "s3",
             file: "03.jpg",
-            title: "Panneau Blueprints de l'éditeur",
-            caption: "Dans l'éditeur d'un nouveau flow, l'onglet Blueprints ouvre un panneau à droite qui affiche la même page 404 ; le titre de la page dans l'en-tête devient lui aussi « Page not found » alors que l'éditeur reste utilisable.",
-            screen: "Flow › Éditeur",
+            title: "Editor Blueprints panel",
+            caption: "In a new flow's editor, the Blueprints tab opens a right-hand panel showing the same 404 page; the page title in the header also becomes \"Page not found\" even though the editor is still usable.",
+            screen: "Flow › Editor",
             url: "/ui/main/flows/new",
             elements: ["Split view", "Code editor", "Empty state", "Tabs", "Tooltip"],
-            observation: "L'erreur d'un panneau secondaire remplace le titre de toute la page ; le bouton « Back to dashboard » dans un panneau latéral ferait quitter l'éditeur."
+            observation: "An error in a secondary panel replaces the title of the whole page, and the \"Back to dashboard\" button inside a side panel would take the user out of the editor."
         }
     ],
     edges: [
-        {from: "s1", to: "s2", label: "Clic sur « Blueprints »"},
-        {from: "s2", to: "s3", label: "Création d'un flow puis onglet « Blueprints »"}
+        {from: "s1", to: "s2", label: "Click \"Blueprints\""},
+        {from: "s2", to: "s3", label: "New flow, then tab \"Blueprints\""}
     ]
 }
 

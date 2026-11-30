@@ -75,6 +75,7 @@ public final class ExecutableUtils {
         Property<ZonedDateTime> scheduleDate) throws InternalException {
 
         var tracerFactory = ((DefaultRunContext) runContext).services().tracerFactory();
+        var tracer = tracerFactory.getTracer(currentTask.getClass(), "EXECUTOR");
         final Optional<OpenTelemetry> openTelemetry = tracerFactory.getOpenTelemetry();
 
         return tracer.inNewContext(

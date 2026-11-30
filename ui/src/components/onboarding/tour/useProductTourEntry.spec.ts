@@ -10,7 +10,7 @@ vi.mock("vue-router", () => ({
 
 // A variant whose eligibility check and entry gate each test controls
 const eligible = vi.fn<() => Promise<boolean>>()
-const gate: {entryGate?: {recheckOn: () => unknown}} = {}
+const gate: {entryGate?: {recheckOn: () => unknown}, entryBlocked?: () => Promise<boolean>} = {}
 vi.mock("override/components/onboarding/tour/useTourVariant", () => ({
     useTourVariant: () => ({
         i18nPrefix: "onboarding.tour",
@@ -20,7 +20,7 @@ vi.mock("override/components/onboarding/tour/useTourVariant", () => ({
     }),
 }))
 
-import {useProductTourEntryGate, useProductTourMenuEntry, useProductTourNudge} from "./useProductTourEntry"
+import {useProductTourEntryBlocked, useProductTourEntryGate, useProductTourMenuEntry, useProductTourNudge} from "./useProductTourEntry"
 import {useProductTourStore} from "../../../stores/productTour"
 
 // Lets the eligibility promise (and its catch) settle after mount or a status change
@@ -437,5 +437,75 @@ describe("useProductTourEntryGate", () => {
 
         expect(eligible).toHaveBeenCalledTimes(3)
         expect(entryGate.open.value).toBe(false)
+    })
+})
+
+describe("useProductTourEntryBlocked", () => {
+    const recheck = ref(0)
+    const entryBlocked = vi.fn<() => Promise<boolean>>()
+
+    beforeEach(() => {
+        localStorage.clear()
+        setActivePinia(createPinia())
+        eligible.mockReset()
+        entryBlocked.mockReset()
+        recheck.value = 0
+    })
+
+    afterEach(() => {
+        delete gate.entryGate
+        delete gate.entryBlocked
+    })
+
+    it("is not blocked, without asking, for a variant that never blocks its entries", async () => {
+        const blocked = setup(useProductTourEntryBlocked)
+        await settle()
+
+        expect(blocked.value).toBe(false)
+    })
+
+    it("is blocked while the variant says its entries are blocked", async () => {
+        gate.entryBlocked = () => entryBlocked()
+        entryBlocked.mockResolvedValue(true)
+        const blocked = setup(useProductTourEntryBlocked)
+        await settle()
+
+        expect(blocked.value).toBe(true)
+    })
+
+    it("is not blocked when the variant's check is rejected", async () => {
+        gate.entryBlocked = () => entryBlocked()
+        entryBlocked.mockRejectedValue(new Error("network down"))
+        const blocked = setup(useProductTourEntryBlocked)
+        await settle()
+
+        expect(blocked.value).toBe(false)
+    })
+
+    it("follows the variant without a reload when its entry gate signals a change", async () => {
+        gate.entryGate = {recheckOn: () => recheck.value}
+        gate.entryBlocked = () => entryBlocked()
+        entryBlocked.mockResolvedValue(true)
+        const blocked = setup(useProductTourEntryBlocked)
+        await settle()
+        expect(blocked.value).toBe(true)
+
+        entryBlocked.mockResolvedValue(false)
+        recheck.value++
+        await settle()
+
+        expect(blocked.value).toBe(false)
+    })
+
+    it("is shared by the menu entry and the nudge", async () => {
+        gate.entryBlocked = () => entryBlocked()
+        entryBlocked.mockResolvedValue(true)
+        eligible.mockResolvedValue(true)
+        const entry = setup(useProductTourMenuEntry)
+        const nudge = setup(useProductTourNudge)
+        await settle()
+
+        expect(entry.blocked.value).toBe(true)
+        expect(nudge.blocked.value).toBe(true)
     })
 })

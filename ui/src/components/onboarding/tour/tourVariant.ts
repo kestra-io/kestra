@@ -28,6 +28,8 @@ export interface TourVariant<A = unknown> {
     eligible: () => Promise<boolean>;
     /** When set, every in-app tour entry shows only while `eligible()` holds, even for a skipped tour, and is re-checked whenever `recheckOn` changes. */
     entryGate?: {recheckOn: WatchSource};
+    /** When it answers true, the left-menu entry and the Blueprints nudge show disabled, with `<i18nPrefix>.entry_blocked` as tooltip. */
+    entryBlocked?: () => Promise<boolean>;
     useActions: () => A;
     // Method syntax keeps `A` bivariant, so any `TourVariant<X>` still widens to the bare `TourVariant`.
     cleanup?(actions: A): void;

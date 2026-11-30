@@ -1,0 +1,80 @@
+import {beforeEach, describe, expect, test, vi} from "vitest"
+import {flushPromises} from "@vue/test-utils"
+import {setActivePinia} from "pinia"
+import {evalExpression} from "@kestra-io/kestra-sdk/executions"
+import {i18nMount} from "../../../../tests/unit/i18nMount"
+import {routedPinia} from "../../../../tests/unit/memoryRouter"
+import {useExecutionsStore, type Execution} from "../../../stores/executions"
+import PlaygroundContext from "./PlaygroundContext.vue"
+
+vi.mock("@kestra-io/kestra-sdk/executions", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@kestra-io/kestra-sdk/executions")>()),
+    evalExpression: vi.fn(),
+}))
+
+const stubs = {
+    ExecutionVariableExplorer: {name: "ExecutionVariableExplorer", props: ["context"], template: "<div />"},
+}
+
+function run(id: string, current: Execution["state"]["current"]): Execution {
+    return {
+        id,
+        namespace: "company.team",
+        flowId: "context_demo",
+        flowRevision: 1,
+        state: {current, histories: [], startDate: "2026-01-01T00:00:00Z", duration: "PT1S"},
+    } as Execution
+}
+
+function rendered(context: Record<string, unknown>) {
+    return {result: JSON.stringify(context)}
+}
+
+function shownContext(wrapper: ReturnType<typeof i18nMount>) {
+    return wrapper.findComponent({name: "ExecutionVariableExplorer"}).props("context")
+}
+
+describe("PlaygroundContext", () => {
+    beforeEach(() => {
+        setActivePinia(routedPinia())
+        vi.mocked(evalExpression).mockReset()
+    })
+
+    test("reloads the context when the followed run changes state, not on every update", async () => {
+        const executionsStore = useExecutionsStore()
+        executionsStore.execution = run("run", "RUNNING")
+        vi.mocked(evalExpression)
+            .mockResolvedValueOnce(rendered({outputs: {}}))
+            .mockResolvedValueOnce(rendered({outputs: {extract: {value: "rows"}}}))
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
+        await flushPromises()
+        // An update that leaves the state alone, as the followed run sends for every task run.
+        executionsStore.execution = run("run", "RUNNING")
+        await flushPromises()
+        expect(evalExpression).toHaveBeenCalledTimes(1)
+
+        executionsStore.execution = run("run", "BREAKPOINT")
+        await flushPromises()
+
+        expect(evalExpression).toHaveBeenLastCalledWith({executionId: "run", body: "{{ printContext() }}"})
+        expect(shownContext(wrapper)).toEqual({outputs: {extract: {value: "rows"}}})
+    })
+
+    test("ignores the context of a previous run when its response lands after the selected run's", async () => {
+        const executionsStore = useExecutionsStore()
+        executionsStore.execution = run("previous", "SUCCESS")
+        let answerPrevious: (response: {result: string}) => void = () => {}
+        vi.mocked(evalExpression)
+            .mockReturnValueOnce(new Promise((resolve) => { answerPrevious = resolve }))
+            .mockResolvedValueOnce(rendered({execution: {id: "selected"}}))
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
+        executionsStore.execution = run("selected", "SUCCESS")
+        await flushPromises()
+        answerPrevious(rendered({execution: {id: "previous"}}))
+        await flushPromises()
+
+        expect(shownContext(wrapper)).toEqual({execution: {id: "selected"}})
+    })
+})

@@ -107,6 +107,7 @@
     import ExecutionVariableExplorer from "../executions/outputs/ExecutionVariableExplorer.vue"
     import ExecutionMetric from "../executions/ExecutionMetric.vue"
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
+    import PlaygroundContext from "./playground/PlaygroundContext.vue"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
@@ -134,12 +135,18 @@
             name: "outputs",
             title: t("outputs"),
             component: markRaw(ExecutionVariableExplorer),
+            props: {hideDebugger: true},
         },
         {
             name: "metrics",
             title: t("metrics"),
             component: markRaw(ExecutionMetric),
             props: {fitHeight: false},
+        },
+        {
+            name: "context",
+            title: t("playground.context"),
+            component: markRaw(PlaygroundContext),
         },
     ]))
 

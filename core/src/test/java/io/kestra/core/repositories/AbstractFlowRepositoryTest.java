@@ -2176,8 +2176,6 @@ public abstract class AbstractFlowRepositoryTest {
             emits = new CopyOnWriteArrayList<>();
         }
 
-        // The list is static and the bean lives in every context that has the core test artifacts: release the
-        // recorded events (and the requests and contexts they reference) when this context stops.
         @PreDestroy
         void clearOnShutdown() {
             reset();

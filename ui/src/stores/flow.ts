@@ -380,7 +380,15 @@ export const useFlowStore = defineStore("flow", () => {
                     showClose: false,
                 }).then(() => true, () => false)
                 if (!recreate) return "blocked"
-                notifySaved((await createFlow({flow: flowSource, draft, restore: true})).id, draft)
+                try {
+                    notifySaved((await createFlow({flow: flowSource, draft, restore: true})).id, draft)
+                } catch (createError: unknown) {
+                    const problem = asProblem(createError)
+                    if (problem) {
+                        coreStore.message = {variant: "error", problem, status: problem.status}
+                    }
+                    throw createError
+                }
             }
         }
 

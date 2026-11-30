@@ -67,7 +67,7 @@ The key must be dayjs's normalized form: lowercase with `-` instead of `_` (`pt_
 
 **Pagination.** In `ui/packages/design-system/src/components/Data/KsPagination.vue` import the Element Plus language pack (`element-plus/es/locale/lang/<code>`) and add it to `elementLocales`, and add a case to `KsPagination.test.ts`.
 
-**Durations.** `humanize-duration` ships most languages itself and `ui/packages/design-system/src/utils/duration.ts` only overrides a few, so nothing to add unless the pack is missing a unit abbreviation you want.
+**Durations.** `humanize-duration` ships most languages itself, but writes full unit words with no spacer ("1,08saniye" in Turkish). Add the language to `humanizeDurationLanguages` in `ui/packages/design-system/src/utils/duration.ts` with short units, as `fr`, `tr` and `zh_CN` do, and a case to `duration.test.ts`.
 
 ### 3.3 Settings language selector
 
@@ -183,6 +183,7 @@ OSS:
 - [ ] `date.ts` + `vite.config.js`: dayjs locale loader and dev pre-bundle entry (dayjs-normalized key)
 - [ ] `Cron.vue` (+ `Cron.locale.spec.ts`): cronstrue locale, when it ships one
 - [ ] `KsPagination.vue` (+ test): Element Plus language pack
+- [ ] `duration.ts` (+ test): short duration units
 - [ ] `BasicSettings.vue`: `langOptions` entry
 - [ ] `i18n.ts`: plural rule, only if the language needs one
 - [ ] `generateTranslations.ts`: per-language rule block (form of address, reserved-term inflection, entity glossary) written and reviewed before generating

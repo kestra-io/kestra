@@ -352,11 +352,13 @@
 
         <KsMenu
             v-if="tabContextMenu.visible"
+            ref="tabContextMenuEl"
             :style="{
                 left: `${tabContextMenu.x}px`,
                 top: `${tabContextMenu.y}px`,
             }"
             class="tabs-context"
+            @click="hideTabContextMenu"
         >
             <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
@@ -380,8 +382,9 @@
 </script>
 
 <script lang="ts" setup>
-    import {ref, computed, inject, watch} from "vue"
+    import {ref, computed, inject, watch, useTemplateRef} from "vue"
     import {useRoute} from "vue-router"
+    import {onClickOutside, onKeyStroke} from "@vueuse/core"
     import {apiUrl} from "override/utils/route"
     import {useNamespacesStore} from "override/stores/namespaces"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -496,6 +499,7 @@
         path: string;
     }>()
     const tabContextMenu = ref<{ visible: boolean; x: number; y: number }>({visible: false, x: 0, y: 0})
+    const tabContextMenuEl = useTemplateRef("tabContextMenuEl")
     const selectedNodes = ref<string[]>([])
     const selectionMode = computed(() => selectedNodes.value.length > 1)
     const lastClickedIndex = ref<number | null>(null)
@@ -1145,13 +1149,17 @@
             x: event.clientX,
             y: event.clientY,
         }
-        document.addEventListener("click", hideTabContextMenu)
     }
 
     function hideTabContextMenu() {
         tabContextMenu.value.visible = false
-        document.removeEventListener("click", hideTabContextMenu)
     }
+
+    onClickOutside(() => tabContextMenuEl.value?.$el, hideTabContextMenu)
+
+    onKeyStroke("Escape", () => {
+        if (tabContextMenu.value.visible) hideTabContextMenu()
+    })
 
 </script>
 

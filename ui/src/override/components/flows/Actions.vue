@@ -1,7 +1,4 @@
 <template>
-    <FlowPlaygroundToggle
-        v-if="isEditTab && isPlaygroundAllowed && editorIsAllowedEdit && !deleted"
-    />
     <template v-if="showDashboards">
         <Dashboards @dashboard="onSelectDashboard" />
         <KsDivider direction="vertical" />
@@ -75,7 +72,6 @@
     import Delete from "vue-material-design-icons/Delete.vue"
     import NavBarActions from "../../../components/layout/NavBarActions.vue"
     import NavBarAction from "../../../components/layout/NavBarAction.vue"
-    import FlowPlaygroundToggle from "../../../components/inputs/FlowPlaygroundToggle.vue"
     import TriggerFlow from "../../../components/flows/TriggerFlow.vue"
     import FlowSaveActions from "../../../components/flows/FlowSaveActions.vue"
     import Dashboards from "override/components/dashboard/Selector.vue"
@@ -114,7 +110,6 @@
 
     const {
         isAllowedEdit: editorIsAllowedEdit,
-        isPlaygroundAllowed,
         exportYaml: editorExportYaml,
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,

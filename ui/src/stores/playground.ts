@@ -62,7 +62,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
         removeFalsyValues: true,
     })
 
-    const enabled = ref<boolean>(params.playground === "on" && localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false")
+    const available = localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
+    const enabled = ref<boolean>(params.playground === "on" && available)
     watch(enabled, (newValue) => {
         if (newValue) {
             params.playground = "on"
@@ -290,6 +291,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     }
 
     async function runUntilTask(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>) {
+        enabled.value = true
         if(readyToStart.value === false) {
             console.warn("Playground is not ready to start, latest execution is still in progress")
             return
@@ -417,6 +419,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     const dropdownOpened = ref<boolean>(false)
 
     return {
+        available,
         enabled,
         dropdownOpened,
         showInputPrompt,

@@ -103,7 +103,7 @@ function mountActions() {
         messages,
         global: {
             plugins: [KestraDesignSystem],
-            stubs: {TriggerFlow: true, Dashboards: true, FlowPlaygroundToggle: true},
+            stubs: {TriggerFlow: true, Dashboards: true},
         },
     })
 

@@ -817,6 +817,15 @@ export type DashboardControllerChartData = {
     metadata?: ChartMetadata | null;
 };
 
+export type DashboardControllerChartStateCounts = {
+    /**
+     * the number of executions per state name, without an entry for a state that has none
+     */
+    counts: {
+        [key: string]: number;
+    };
+};
+
 export type DashboardControllerDashboardResponse = {
     tenantId?: string;
     id: string;
@@ -1765,6 +1774,7 @@ export type MiscControllerConfiguration = {
     pluginsHash?: number;
     isPluginAutoInstallEnabled?: boolean;
     isPluginEndpointsEnabled?: boolean;
+    isMcpServerEnabled?: boolean;
 };
 
 export type MiscControllerEnvironment = {
@@ -2321,7 +2331,7 @@ export type QueryFilter = {
     children?: Array<QueryFilter>;
 };
 
-export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
+export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
 
 export type QueryFilterLogical = 'and' | 'or';
 
@@ -2665,14 +2675,14 @@ export type TriggerAssetsDeclaration = {
 };
 
 export type TriggerControllerApiCreateBackfillRequest = {
-    namespace?: string;
-    flowId?: string;
-    triggerId?: string;
+    namespace: string;
+    flowId: string;
+    triggerId: string;
     backfill: TriggerControllerApiCreateBackfillRequestBackfill;
 };
 
 export type TriggerControllerApiCreateBackfillRequestBackfill = {
-    start?: string;
+    start: string;
     end?: string;
     inputs?: {
         [key: string]: {
@@ -5186,6 +5196,41 @@ export type PreviewChartResponses = {
 };
 
 export type PreviewChartResponse = PreviewChartResponses[keyof PreviewChartResponses];
+
+export type PreviewChartStateCountsData = {
+    body: DashboardControllerPreviewRequest;
+    path: {
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/dashboards/charts/state-counts';
+};
+
+export type PreviewChartStateCountsErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type PreviewChartStateCountsError = PreviewChartStateCountsErrors[keyof PreviewChartStateCountsErrors];
+
+export type PreviewChartStateCountsResponses = {
+    /**
+     * previewChartStateCounts 200 response
+     */
+    200: DashboardControllerChartStateCounts;
+};
+
+export type PreviewChartStateCountsResponse = PreviewChartStateCountsResponses[keyof PreviewChartStateCountsResponses];
 
 export type GetDefaultDashboardDefinitionsData = {
     body?: never;
@@ -9292,7 +9337,7 @@ export type ImportFlowsErrors = {
      */
     401: ProblemDetail;
     /**
-     * Access denied
+     * At least one flow targets a namespace the user is not allowed to import into
      */
     403: ProblemDetail;
     /**

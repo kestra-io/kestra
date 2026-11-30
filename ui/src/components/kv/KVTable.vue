@@ -549,7 +549,7 @@
 
 
     const kvModalTitle = computed(() => {
-        return kv.value.key ? t("kv.update", {key: kv.value.key}) : t("kv.add")
+        return kv.value.update ? t("kv.update", {key: kv.value.key}) : t("kv.add")
     })
 
     const addKvDrawerVisible = computed({

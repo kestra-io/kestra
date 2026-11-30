@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -994,6 +995,59 @@ class FlowServiceTest {
         }
 
         assertThat(flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false)).isEmpty();
+    }
+
+    @Test
+    void shouldKeepTheEdgeToASubflowCreatedWhileTheParentTopologyIsComputed() throws Exception {
+        Flow subflow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("test").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .build();
+        Flow parent = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Subflow.builder().id("test").type(Subflow.class.getName()).namespace(TEST_NAMESPACE).flowId(subflow.getId()).build()))
+            .build();
+
+        CountDownLatch parentSnapshotRead = new CountDownLatch(1);
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        doAnswer(invocation ->
+        {
+            Object snapshot = invocation.callRealMethod();
+            if (Thread.currentThread().getName().startsWith("flow-service") && parentSnapshotRead.getCount() > 0) {
+                parentSnapshotRead.countDown();
+                try {
+                    await().atMost(Duration.ofSeconds(2)).until(() -> !edgesOf(parent).isEmpty());
+                } catch (ConditionTimeoutException ignored) {
+                }
+            }
+            return snapshot;
+        }).when(spiedFlowRepository).findAllWithSourceWithNoAcl(TenantService.MAIN_TENANT);
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.create(GenericFlow.of(parent));
+            assertThat(parentSnapshotRead.await(10, TimeUnit.SECONDS)).isTrue();
+            flowService.create(GenericFlow.of(subflow));
+
+            await()
+                .atMost(Duration.ofSeconds(15))
+                .during(Duration.ofSeconds(3))
+                .until(() -> edgesOf(parent).size() == 1);
+        } finally {
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        FlowTopology edge = edgesOf(parent).getFirst();
+        assertThat(edge.getSource().getId()).isEqualTo(parent.getId());
+        assertThat(edge.getDestination().getId()).isEqualTo(subflow.getId());
+    }
+
+    private List<FlowTopology> edgesOf(Flow flow) {
+        return flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false);
     }
 
     @Test

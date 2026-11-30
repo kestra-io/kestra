@@ -19,7 +19,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.annotations.VisibleForTesting;
 
-import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InvalidTypeConstraintViolationException;
@@ -121,7 +120,9 @@ public class FlowService {
 
     @Inject
     public FlowService(ExecutorsUtils executorsUtils) {
-        this.executorService = executorsUtils.maxCachedThreadPool(KestraContext.getContext().getAllocatedCpuCores(), "flow-service");
+        // Topology computations must not overlap: each one saves a snapshot of every flow, so one that
+        // read its snapshot before a related flow was saved would delete the edge computed for that flow.
+        this.executorService = executorsUtils.singleThreadExecutor("flow-service");
     }
 
     @PreDestroy

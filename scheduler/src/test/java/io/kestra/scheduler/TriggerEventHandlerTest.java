@@ -62,6 +62,7 @@ import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.trigger.Schedule;
 import io.kestra.plugin.core.trigger.Webhook;
+import io.kestra.scheduler.pubsub.TriggerKillPublisher;
 import io.kestra.scheduler.stores.CachedFlowMetaStore;
 import io.kestra.scheduler.stores.FlowMetaStore;
 import io.kestra.scheduler.utils.CollectorTriggerExecutionPublisher;
@@ -131,7 +132,7 @@ class TriggerEventHandlerTest {
             triggerExecutionPublisher,
             runContextFactory,
             conditionService,
-            executionKilledQueue,
+            new TriggerKillPublisher(executionKilledQueue),
             new AsyncOperationService(asyncOperationProcessedEventQueue),
             flowParsingService
         );
@@ -425,6 +426,23 @@ class TriggerEventHandlerTest {
 
         // THEN
         assertThat(triggerStateStore.findByIdWithoutAcl(triggerId).orElseThrow().getFlowRevision()).isEqualTo(4);
+    }
+
+    @Test
+    void shouldRefreshFlowCacheWhenTriggerIsDeleted() {
+        // GIVEN the scheduler cache holds r3 when the flow is deleted in r4
+        FlowWithSource flow = withRevision(Fixtures.defaultFlow(), 3);
+        InMemoryFlowMetaStore delegate = new InMemoryFlowMetaStore(TEST_VNODE_COUNT, List.of(flow));
+        CachedFlowMetaStore flowMetaStore = new CachedFlowMetaStore(delegate, new SchedulerConfiguration(TEST_VNODE_COUNT, Duration.ofSeconds(5), 100));
+        flowMetaStore.init(Set.of(0));
+        delegate.add(flow.toBuilder().revision(4).deleted(true).build());
+        handler = newTriggerEventHandler(flowMetaStore);
+
+        // WHEN
+        handler.handle(CLOCK, TEST_VNODE, new TriggerDeleted(triggerId, 4));
+
+        // THEN scheduler startup no longer sees the deleted flow
+        assertThat(flowMetaStore.findAllForVNodes(Set.of(0)).isEmpty()).isTrue();
     }
 
     @Test
@@ -1990,7 +2008,7 @@ class TriggerEventHandlerTest {
             triggerExecutionPublisher,
             runContextFactory,
             conditionService,
-            executionKilledQueue,
+            new TriggerKillPublisher(executionKilledQueue),
             new AsyncOperationService(asyncOperationProcessedEventQueue),
             Fixtures.passThroughFlowParsingService()
         );

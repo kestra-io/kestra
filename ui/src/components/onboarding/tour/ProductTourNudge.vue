@@ -8,7 +8,7 @@
         <p class="product-tour-nudge__title">
             {{ $t(translationKey("nudge.title")) }}
         </p>
-        <KsTooltip :disabled="!blocked" :content="$t(translationKey('entry_blocked'))" placement="top">
+        <KsTooltip :disabled="!blocked" :content="blocked ? $t(translationKey('entry_blocked')) : ''" placement="top" :popperStyle="{maxWidth: '20rem'}">
             <component
                 :is="blocked ? 'span' : RouterLink"
                 :to="blocked ? undefined : tourRoute"

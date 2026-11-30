@@ -1601,6 +1601,7 @@
       "valuePlaceholder": "秘密の値を入力",
       "description": "説明",
       "descriptionPlaceholder": "このシークレットの説明",
+      "duplicate": "この名前のシークレットは既に存在します",
       "tags": "タグ",
       "addTag": "タグを追加"
     },

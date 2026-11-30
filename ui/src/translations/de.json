@@ -1601,6 +1601,7 @@
       "valuePlaceholder": "Secret-Wert eingeben",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Beschreibe dieses Secret",
+      "duplicate": "Ein Secret mit diesem Namen existiert bereits",
       "tags": "Tags",
       "addTag": "Tag hinzufügen"
     },

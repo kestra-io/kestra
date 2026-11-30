@@ -1601,6 +1601,7 @@
       "valuePlaceholder": "गुप्त मान दर्ज करें",
       "description": "विवरण",
       "descriptionPlaceholder": "इस secret का वर्णन करें",
+      "duplicate": "इस नाम का secret पहले से मौजूद है",
       "tags": "टैग",
       "addTag": "टैग जोड़ें"
     },

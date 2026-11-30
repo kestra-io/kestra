@@ -1601,6 +1601,7 @@
       "valuePlaceholder": "Insira o valor secreto",
       "description": "Descrição",
       "descriptionPlaceholder": "Descreva este segredo",
+      "duplicate": "Já existe um segredo com este nome",
       "tags": "Tags",
       "addTag": "Adicionar tag"
     },

@@ -64,4 +64,9 @@ export default {
         "topnav_bookmark": "切换书签",
         "topnav_dock_toggle": "切换面板",
     },
+    "tr": {
+        "topnav_sidebar_toggle": "Menüyü aç/kapat",
+        "topnav_bookmark": "Yer işaretini değiştir",
+        "topnav_dock_toggle": "Paneli aç/kapat",
+    },
 }

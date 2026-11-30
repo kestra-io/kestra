@@ -1,0 +1,3299 @@
+{
+  "tr": {
+    "support_links": {
+      "slack_title": "Topluluk Slack'i",
+      "slack_description": "Diğer kullanıcılar ve Kestra ekibiyle konuları tartış",
+      "github_description": "Açık kaynak projemize yıldız ver",
+      "help_center_title": "Yardım Merkezi",
+      "help_center_description": "Enterprise hesabınızla ilgili yardım için destek ekibiyle iletişime geçin"
+    },
+    "versionUpgradeNotice": {
+      "message": "Kestra {version} sürümüne yükseltildi ve Flow'larınızda güncelleme gerektiren önemli değişiklikler içerebilir.",
+      "cta": "Neler değiştiğini gör"
+    },
+    "loading": "Yükleniyor...",
+    "namespace_files_tip": {
+      "title": "Script'lerini Namespace Dosyaları olarak yönet",
+      "description": "Script'ini satır içi yazmak yerine, Dosyalar panelini aç, bir dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
+      "open_files": "Dosyaları Aç",
+      "dont_show_again": "Tekrar gösterme"
+    },
+    "more actions": "Daha fazla eylem",
+    "recipe": {
+      "create_flow": "Flow oluştur",
+      "execution": {
+        "include_sub": "Alt namespace'leri dahil et",
+        "include_sub_hint_off": "Yalnızca tam namespace'teki Flow'lar bu uyarıyı tetikler.",
+        "include_sub_hint_on": "Alt namespace'lerdeki Flow'lar da bu uyarıyı tetikleyecektir.",
+        "namespace_placeholder": "Namespace seç",
+        "namespaces_error": "Namespace'ler yüklenemedi. İzlemek istediğin bir Namespace yaz ya da daha sonra tekrar dene.",
+        "states": "Bu durumlarda",
+        "states_recommended": "FAILED, uyarı için önerilen varsayılan değerdir.",
+        "states_required": "En az bir durum seç.",
+        "watch_namespace": "Namespace'i izle"
+      },
+      "notify": {
+        "email_label": "E-posta",
+        "email_sub": "E-posta bildirimi gönder",
+        "email_to_placeholder": "alıcı{'@'}alanadın.com",
+        "custom_label": "Özel",
+        "custom_note": "Bir yer tutucu Task eklendi. Editörde herhangi bir bildirim Plugin'i ile değiştir.",
+        "custom_sub": "Kendi bildirim Task'ını ekle",
+        "plugin_unavailable": "Plugin yüklü değil",
+        "slack_channel_placeholder": "#uyarılar",
+        "slack_sub": "Bir Slack kanalına mesaj gönder",
+        "teams_sub": "Teams kanalına kart gönder",
+        "teams_webhook_placeholder": "Teams gelen webhook URL'si"
+      },
+      "other": {
+        "load_error": "Trigger'lar yüklenemedi. Daha sonra tekrar dene.",
+        "no_results": "Hiç Trigger bulunamadı.",
+        "search_label": "Trigger'ları ara",
+        "search_placeholder": "Ada veya türe göre filtrele"
+      },
+      "schedule": {
+        "cron": "Cron ifadesi",
+        "custom": "Özel",
+        "daily": "Günlük",
+        "daily_hint": "Her gün saat 09:00'da çalışır.",
+        "frequency": "Sıklık",
+        "hourly": "Saatlik",
+        "hourly_hint": "Her saat 0. dakikada çalışır.",
+        "timezone": "Saat Dilimi",
+        "timezone_placeholder": "Saat dilimi seç (varsayılan UTC)",
+        "weekly": "Haftalık",
+        "weekly_hint": "Her Pazartesi saat 09:00'da çalışır."
+      },
+      "section_subtitle": "Platformunu izleyen ve ekibini otomatik olarak bilgilendiren bir Flow oluştur.",
+      "section_title": "Sistem Flow'u oluştur",
+      "summary": {
+        "any_namespace": "herhangi bir namespace",
+        "exact_match": "tam eşleşme",
+        "execution": "{ns} ({scope}) içindeki bir Flow {states} durumuna ulaştığında, {channels} aracılığıyla bildir.",
+        "including_sub": "ve alt namespace'ler",
+        "invalid_hint": "En az bir bildirim kanalı ekle ve Trigger yapılandırmasını tamamla.",
+        "invalid_hint_trigger": "Trigger yapılandırmasını tamamla.",
+        "no_channel": "seçtiğin kanallar",
+        "other": "{trigger} Trigger'ı tetiklendiğinde, {channels} aracılığıyla bildir.",
+        "schedule": "\"{cron}\" zamanlamasında, {channels} aracılığıyla bildir.",
+        "selected_trigger": "seçili",
+        "webhook": "Bir webhook alındığında, {channels} aracılığıyla bildir.",
+        "preview_title": "Önizleme",
+        "live": "CANLI"
+      },
+      "then": {
+        "no_channel_warning": "En az bir bildirim kanalı seç.",
+        "subtitle": "Ekibini nasıl bilgilendireceğini seç.",
+        "unavailable_channels_warning": "{channels}: Bu Trigger tipi için Plugin yüklü değil, bildirim gönderilmeyecek."
+      },
+      "trigger": {
+        "execution_sub": "Flow durum değişikliklerine tepki verir",
+        "execution_title": "Çalıştırma durumu",
+        "other_sub": "Mevcut herhangi bir Trigger Plugin'i",
+        "other_title": "Diğer trigger",
+        "schedule_sub": "Zaman çizelgesine göre çalışır",
+        "schedule_title": "Zamanlama",
+        "webhook_sub": "Bir HTTP isteğiyle tetiklendi",
+        "webhook_title": "Webhook"
+      },
+      "webhook": {
+        "endpoint_hint": "Flow'u tetiklemek için bu URL'ye bir POST isteği gönder.",
+        "endpoint_url": "Endpoint URL",
+        "key_label": "Webhook key",
+        "key_placeholder": "Bu webhook için benzersiz bir key gir"
+      },
+      "when": {
+        "subtitle": "Bu sistem Flow'unu neyin tetikleyeceğini seç.",
+        "trigger_type": "Trigger türü"
+      },
+      "hero_eyebrow": "Sistem Flow'un",
+      "hero_empty": "Flow'unu önizlemek için bir Trigger ve bir kanal seç.",
+      "browse_blueprints": "Bir şablondan başlamayı mı tercih edersin? Topluluk sistem Blueprint'lerine göz at",
+      "start_blank": "Kendin yazmayı mı tercih edersin? Adımları atla ve boş bir Flow aç",
+      "steps": {
+        "trigger_title": "Trigger",
+        "trigger_desc": "Çalıştığında",
+        "trigger_heading": "Bu Flow ne zaman çalışmalı?",
+        "notify_title": "Bildir",
+        "notify_desc": "Kimler duyuyor",
+        "notify_heading": "Ekibine nasıl bildirim gönderelim?",
+        "review_title": "İncele",
+        "review_desc": "Kontrol et ve oluştur",
+        "review_heading": "Sistem Flow'unu incele"
+      }
+    },
+    "toggle menu": "Menüyü aç/kapat",
+    "favourites": "Favoriler",
+    "to close": "kapatmak için",
+    "tabs": "Sekmeler",
+    "select": "Seç",
+    "panel actions": "Panel eylemleri",
+    "playground actions": "Playground eylemleri",
+    "bulk actions": "Toplu işlemler",
+    "view metrics": "Metrikleri görüntüle",
+    "remove this item": "Bu öğeyi kaldır",
+    "add label": "Label ekle",
+    "remove label": "Label'ı kaldır",
+    "id": "ID",
+    "type": "Tip",
+    "ok": "Tamam",
+    "valid": "Geçerli",
+    "close": "Kapat",
+    "namespace": "Namespace",
+    "description": "Açıklama",
+    "show description": "Açıklama göster",
+    "show details": "Ayrıntıları göster",
+    "skipped": "Atlandı",
+    "revision": "Revizyon",
+    "theme": "Tema",
+    "flows": "Flow'lar",
+    "flow": "Flow",
+    "invalid duration": "Geçersiz süre formatı. Lütfen ISO 8601 kullan (örn. PT30M, P1D).",
+    "update": "Güncelle",
+    "confirmation": "Onay",
+    "toast confirm": "Emin misin?",
+    "toast_message_column": "Mesaj",
+    "common": {
+      "back": "Geri",
+      "openInNewTab": "Yeni sekmede aç"
+    },
+    "delete confirm": "<code>{name}</code> silmek istediğine emin misin?",
+    "outdated revision save confirmation": {
+      "confirm": "Üzerine yazmak istiyor musun?",
+      "update": {
+        "title": "Eski revizyon",
+        "description": "Düzenlediğin revizyon güncel değil.",
+        "details": "En son sürüm hakkında daha fazla bilgi için Revizyonlar sekmesini kontrol et."
+      },
+      "create": {
+        "title": "Flow zaten mevcut",
+        "description": "Bu namespace'te aynı ID'ye sahip bir Flow zaten mevcut.",
+        "details": "Üzerine yazmak ve yeni bir revizyon oluşturmak için kaydet."
+      }
+    },
+    "override": {
+      "title": "Mevcut Flow'u geçersiz kılacaksın",
+      "details": "Önceki Flow, Revizyonlar sekmesinden geri yüklenebilir."
+    },
+    "is deprecated": "kullanımdan kaldırıldı",
+    "success": "Başarılı",
+    "save": "Kaydet",
+    "save_as_draft": "Taslak olarak kaydet",
+    "publish": "Yayınla",
+    "publish_draft": "Taslağı yayınla",
+    "draft": "Taslak",
+    "draft_flow_warning": "Bu Flow'un son revizyonu bir taslak. Çalıştırma, bunun yerine en son yayınlanan revizyona göre çalışacak - son değişikliklerini yürütmek için taslağı yayınla (veya Playground'dan çalıştır).",
+    "save_draft": "Taslağı kaydet",
+    "flow_publish": {
+      "description": "Bu revizyonu canlı hale getirir: Trigger'lar başlatır, diğer Flow'lar çağırabilir ve hataları uyarı Flow'larına ulaşır.",
+      "done_title": "Yayınlandı",
+      "failed": "Bu taslak yayınlanamadı.",
+      "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
+    },
+    "flow_draft_banner": {
+      "draft_only": {
+        "title": "Bu Flow bir taslak",
+        "description": "Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla."
+      },
+      "over_published": {
+        "title": "Son revizyon bir taslak",
+        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
+      }
+    },
+    "save task": "Task'ı Kaydet",
+    "saved": "Başarıyla kaydedildi",
+    "saved as draft": "Taslak olarak başarıyla kaydedildi",
+    "saved done": "<em>{name}</em> başarıyla kaydedildi",
+    "saved as draft done": "<em>{name}</em> taslak olarak başarıyla kaydedildi",
+    "multiple saved done": "{name} kaydedildi",
+    "fileTypeNotAllowed": "Dosya türüne izin verilmiyor. Kabul edilen türler: {types}",
+    "delete": "Sil",
+    "deleted": "Başarıyla silindi",
+    "deleted confirm": "<em>{name}</em> başarıyla silindi!",
+    "add": "Ekle",
+    "add_new_item": "Yeni öğe ekle",
+    "copy": "Kopyala",
+    "copy_to_clipboard": "Panoya kopyala",
+    "copy_pebble_expression": "Pebble ifadesini kopyala",
+    "new": "Yeni",
+    "edit": "Düzenle",
+    "back": "Geri",
+    "next": "İleri",
+    "previous": "Önceki",
+    "done": "Tamamlandı",
+    "review your inputs": "Input'larını incele",
+    "edit flow": "Flow'u düzenle",
+    "executions": "Çalıştırmalar",
+    "execution": "Çalıştırma",
+    "execution id": "Çalıştırma ID'si",
+    "details": "Ayrıntılar",
+    "overview": "Genel Bakış",
+    "gantt": "Gantt",
+    "gantt_no_tasks_executed": "Bu çalıştırma hiçbir Task çalıştırmadan sona erdi.\nNedeni için genel bakışını ve Log'larını kontrol et.",
+    "gantt_no_tasks_match_filters": "Arama, durum veya Log-level filtrelerini düzenlemeyi dene.",
+    "gantt_no_tasks_match_filters_title": "Seçilen filtrelere uyan Task bulunamadı.",
+    "logs": "Log'lar",
+    "no_logs_data_description": "Filtrelerini düzenlemeyi, zaman aralığını değiştirmeyi dene veya Flow'un yakın zamanda çalışıp çalışmadığını kontrol et.",
+    "no_logs_data_title": "Log bulunamadı",
+    "duration": "Süre",
+    "total_duration": "Toplam süre",
+    "running duration": "Çalışma süresi",
+    "queued duration": "Kuyrukta bekleme süresi",
+    "paused duration": "Duraklatma süresi",
+    "executionProgress": {
+      "title": "Çalıştırma ilerlemesi",
+      "estimatedRemaining": "Tahmini kalan: {duration}",
+      "pastEstimate": "Normalden uzun sürüyor"
+    },
+    "launch execution": "Çalıştır",
+    "triggered done": "Çalıştırma <em>{name}</em> başarıyla tetiklendi",
+    "topology": "Topoloji",
+    "date": "Tarih",
+    "prev_execution": "Önceki çalıştırma",
+    "next_execution": "Sonraki çalıştırma",
+    "datepicker": {
+      "invalid duration": "Geçersiz süre formatı. Lütfen ISO 8601 kullan (örn. PT30M, P1D).",
+      "leave empty for infinite": "Sonsuz süre için boş bırak veya bir ISO 8601 süresi yaz (örn. 'P1DT1H1M1S')",
+      "duration example": "Örnek: 'P1DT1H1M1S'",
+      "examples": "Örnekler:",
+      "error": "Geçersiz süre biçimi, ISO 8601 süresi olmalıdır (örn. P1DT1H1M1S)",
+      "custom": "Özel",
+      "last5minutes": "Son 5 dakika",
+      "last15minutes": "Son 15 dakika",
+      "last1hour": "Son 1 saat",
+      "last12hours": "Son 12 saat",
+      "last24hours": "Son 24 saat",
+      "last48hours": "Son 48 saat",
+      "last7days": "Son 7 gün",
+      "last30days": "Son 30 gün",
+      "last365days": "Son 365 gün",
+      "allTime": "Tüm zamanlar",
+      "next5minutes": "Sonraki 5 dakika",
+      "next15minutes": "Sonraki 15 dakika",
+      "next1hour": "Sonraki 1 saat",
+      "next12hours": "Sonraki 12 saat",
+      "next24hours": "Sonraki 24 saat",
+      "next48hours": "Sonraki 48 saat",
+      "next7days": "Sonraki 7 gün",
+      "next30days": "Sonraki 30 gün",
+      "next365days": "Sonraki 365 gün",
+      "5minutes": "5 dakika",
+      "15minutes": "15 dakika",
+      "1hour": "1 saat",
+      "12hours": "12 saat",
+      "24hours": "24 saat",
+      "48hours": "48 saat",
+      "7days": "7 gün",
+      "30days": "30 gün",
+      "365days": "365 gün",
+      "never": "Asla",
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "dayBeforeYesterday": "Dünden önceki gün",
+      "thisWeek": "Bu hafta",
+      "thisWeekSoFar": "Bu hafta şimdiye kadar",
+      "previousWeek": "Geçen hafta",
+      "thisMonth": "Bu ay",
+      "thisMonthSoFar": "Bu ay şimdiye kadar",
+      "previousMonth": "Önceki ay",
+      "thisYear": "Bu yıl",
+      "thisYearSoFar": "Bu yıl şimdiye kadar",
+      "previousYear": "Önceki yıl",
+      "short": {
+        "15m": "15d",
+        "1h": "1s",
+        "12h": "12s",
+        "1d": "1g",
+        "7d": "7g"
+      },
+      "14days": "14 gün",
+      "28days": "28 gün"
+    },
+    "created date": "Oluşturulma tarihi",
+    "latest_update": "Son güncelleme",
+    "expiration date": "Son kullanma tarihi",
+    "healthcheck date": "HealthCheck Tarihi",
+    "last execution status": "Son çalıştırma durumu",
+    "jump to": "Şuraya git",
+    "jump to...": "Şuraya git...",
+    "global_search": {
+      "open_flow": "Flow'u aç",
+      "flow_executions": "Flow çalıştırmaları",
+      "move": "Taşı",
+      "menu": "Menü",
+      "sources": "Menü + Flow'lar + Namespace'ler",
+      "sources_flows": "Menü + Flow'lar",
+      "sources_namespaces": "Menü + namespace'ler",
+      "search_failed": "Flow'lar veya Namespace'ler yüklenemedi"
+    },
+    "contextBar": {
+      "ai": "Yapay Zeka",
+      "news": "Haberler",
+      "docs": "Dokümanlar",
+      "help": "Yardım",
+      "issue": "Sorun",
+      "demo": "Demo",
+      "star": "Bizi yıldızla",
+      "notifications": "Bildirimler"
+    },
+    "notifications": {
+      "heading": "Bildirimler",
+      "ongoing": "Devam ediyor",
+      "operation": {
+        "running": {
+          "EXECUTION_DELETE": "{count} çalıştırma siliniyor | {count} çalıştırma siliniyor",
+          "EXECUTION_KILL": "{count} çalıştırma sonlandırılıyor | {count} çalıştırma sonlandırılıyor",
+          "EXECUTION_PAUSE": "{count} çalıştırma duraklatılıyor | {count} çalıştırma duraklatılıyor",
+          "EXECUTION_RESUME": "{count} çalıştırma sürdürülüyor",
+          "EXECUTION_RESTART": "{count} çalıştırma yeniden başlatılıyor",
+          "EXECUTION_REPLAY": "{count} çalıştırma yeniden oynatılıyor",
+          "EXECUTION_FORCE_RUN": "{count} çalıştırmayı zorla | {count} çalıştırmayı zorla",
+          "EXECUTION_UNQUEUE": "{count} çalıştırma kuyruktan çıkarılıyor | {count} çalıştırma kuyruktan çıkarılıyor",
+          "EXECUTION_CHANGE_STATUS": "{count} çalıştırmanın durumu değiştiriliyor | {count} çalıştırmanın durumu değiştiriliyor",
+          "EXECUTION_SET_LABELS": "{count} çalıştırma için Label ayarı | {count} çalıştırma için Label ayarları",
+          "TRIGGER_UNLOCK": "{count} trigger'ın kilidi açılıyor | {count} trigger'ın kilidi açılıyor",
+          "TRIGGER_DELETE": "{count} Trigger siliniyor | {count} Trigger siliniyor",
+          "TRIGGER_DISABLE": "{count} Trigger devre dışı bırakılıyor | {count} Trigger devre dışı bırakılıyor",
+          "TRIGGER_ENABLE": "{count} Trigger etkinleştiriliyor | {count} Trigger etkinleştiriliyor",
+          "BACKFILL_PAUSE": "{count} backfill duraklatılıyor | {count} backfill duraklatılıyor",
+          "BACKFILL_RESUME": "{count} Backfill sürdürülüyor | {count} Backfill sürdürülüyor",
+          "BACKFILL_DELETE": "{count} Backfill siliniyor | {count} Backfill siliniyor"
+        },
+        "requested": {
+          "EXECUTION_DELETE": "{count} çalıştırma için silme isteği gönderildi",
+          "EXECUTION_KILL": "{count} çalıştırma için sonlandırma istendi | {count} çalıştırma için sonlandırma istendi",
+          "EXECUTION_PAUSE": "{count} çalıştırma için duraklatma istendi | {count} çalıştırma için duraklatma istendi",
+          "EXECUTION_RESUME": "{count} çalıştırma için sürdürme istendi | {count} çalıştırma için sürdürme istendi",
+          "EXECUTION_RESTART": "{count} çalıştırma için yeniden başlatma istendi | {count} çalıştırma için yeniden başlatma istendi",
+          "EXECUTION_REPLAY": "{count} çalıştırma için Replay istendi | {count} çalıştırma için Replay istendi",
+          "EXECUTION_FORCE_RUN": "{count} çalıştırma için zorunlu çalıştırma istendi | {count} çalıştırma için zorunlu çalıştırma istendi",
+          "EXECUTION_UNQUEUE": "{count} çalıştırma için kuyruktan çıkarma istendi",
+          "EXECUTION_CHANGE_STATUS": "{count} çalıştırma için durum değişikliği istendi | {count} çalıştırma için durum değişikliği istendi",
+          "EXECUTION_SET_LABELS": "{count} çalıştırma için Label güncelleme isteği | {count} çalıştırma için Label güncelleme isteği",
+          "TRIGGER_UNLOCK": "{count} Trigger için kilit açma isteği | {count} Trigger için kilit açma isteği",
+          "TRIGGER_DELETE": "{count} Trigger için silme istendi | {count} Trigger için silme istendi",
+          "TRIGGER_DISABLE": "{count} Trigger için devre dışı bırakma istendi | {count} Trigger için devre dışı bırakma istendi",
+          "TRIGGER_ENABLE": "{count} Trigger için etkinleştirme istendi | {count} Trigger için etkinleştirme istendi",
+          "BACKFILL_PAUSE": "{count} Backfill için duraklatma istendi | {count} Backfill için duraklatma istendi",
+          "BACKFILL_RESUME": "{count} Backfill için devam ettirme istendi | {count} Backfill için devam ettirme istendi",
+          "BACKFILL_DELETE": "{count} backfill için silme isteği gönderildi | {count} backfill için silme isteği gönderildi"
+        },
+        "processed": "{count} işlendi",
+        "rejected": "{count} reddedildi",
+        "elapsed": "{duration} boyunca çalışıyor"
+      },
+      "markAllRead": "Tümünü okundu olarak işaretle",
+      "markUnread": "Okunmadı olarak işaretle",
+      "markRead": "Okundu olarak işaretle",
+      "empty": "Henüz bildirim yok",
+      "emptyUnread": "Okunmamış bildirim yok",
+      "tabs": {
+        "all": "Tümü",
+        "unread": "Okunmamış"
+      },
+      "bellAriaLabel": "Bildirimler",
+      "bellAriaLabelRunning": "Bildirimler, devam eden işlemler"
+    },
+    "source": "Kaynak",
+    "home": "Ana Sayfa",
+    "create": "Oluştur",
+    "create_flow": "Flow oluştur",
+    "create_child_namespace": "Alt namespace oluştur",
+    "view_all_flows": "Tüm Flow'ları görüntüle",
+    "from": "Kimden",
+    "to": "Kime",
+    "steps": "Adımlar",
+    "state": "Durum",
+    "state_history": {
+      "title": "Durum geçmişi",
+      "open": "Durum geçmişi",
+      "aria_open": "Durum geçmişini göster",
+      "aria_open_for": "{subject} için durum geçmişini göster",
+      "started_at": "{time} tarihinde başladı",
+      "failed_at": "{time} tarihinde başarısız oldu",
+      "skipped_at": "{time} tarihinde atlandı",
+      "created_at": "{time} tarihinde oluşturuldu",
+      "did_not_run": "Bu Task çalışmadı",
+      "waiting_to_start": "Başlatılması bekleniyor",
+      "attempt_n": "Deneme {index}",
+      "attempt_count": "{count} deneme",
+      "copy": "Durum geçmişini kopyala"
+    },
+    "search": "Ara",
+    "source search": "Kaynak arama",
+    "selected": "Seçili",
+    "task": "Task",
+    "actions": "Eylemler",
+    "select view": "Görünüm seç",
+    "is required": "{field} gerekli",
+    "error": "Hata",
+    "form": "Form",
+    "start date": "Başlangıç tarihi",
+    "end date": "Bitiş tarihi",
+    "restart": "Yeniden Başlat",
+    "restart tooltip": "Çalıştırmayı <code>{state}</code> Task'ından yeniden başlat",
+    "restarted": "Çalıştırma Yeniden Başlatıldı",
+    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin?",
+    "restart subflow warning": "Bu çalıştırma, üst bir çalıştırma tarafından oluşturuldu ve oradan yeniden başlatılmalı. Yalnızca bunu yeniden başlatmak, üst çalıştırmayı FAILED durumda bırakır ve sonraki Task'ları çalışmaz. Yeniden başlatmak için {parent} öğesine git.",
+    "restart subflow warning link": "üst çalıştırma",
+    "replay": "Tekrar Oynat",
+    "replay from task tooltip": "<code>{taskId}</code> Task'ından başlayarak benzer bir çalıştırma oluştur",
+    "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
+    "replay latest revision": "En son revizyonu kullanarak Replay",
+    "replayed": "Çalıştırma Yeniden Oynatıldı",
+    "reused_task_run": {
+      "label": "Yeniden Kullanıldı",
+      "tooltip": "Bu çalıştırmada tekrar çalıştırılmadı. {date} tarihinde çalıştı ve Log'ları ile Output'ları o çalıştırmadan geliyor."
+    },
+    "replay the execution": "{flowId} Flow'u için {executionId} çalıştırmasını yeniden oynat",
+    "prefill inputs": "Önceden Doldur",
+    "current": "mevcut",
+    "change state": "Durumu değiştir",
+    "actual state": "Mevcut durum",
+    "select a state": "Bir durum seç",
+    "are you sure change state": "Durumu değiştirmek istediğine emin misin?",
+    "yes": "Evet",
+    "no": "Hayır",
+    "change state done": "Task durumu güncellendi",
+    "change state confirm": "{id} çalıştırmasındaki {task} Task'ının Task Run durumunu değiştirmek istediğine emin misin?",
+    "change state confirm restart": "Daha sonra çalıştırmayı bir sonraki Task'tan yeniden başlatacak ve varsa üst çalıştırmayı yeniden başlatacaktır.",
+    "interrupt": "Kes",
+    "interrupt confirm": "{id} çalıştırmasındaki {task} Task'ı için Task Run'ı kesmek istediğine emin misin?",
+    "interrupt note": "Worker içindeki çalışan Task'ı sonlandıracak ve durumunu ayarlayacaktır.",
+    "interrupt done": "Task çalıştırması kesintiye uğradı",
+    "interrupt target state": "Hedef durum",
+    "change state current state": "Mevcut durum:",
+    "change state hint": {
+      "WARNING": [
+        "Flow WARNING olarak işaretlenecek.",
+        "Sonraki Task'lar çalıştırılacak.",
+        "Hata Task'ları çalıştırılacak."
+      ],
+      "FAILED": [
+        "Flow FAILED olarak işaretlenecek.",
+        "Başka hiçbir Task çalıştırılmayacak.",
+        "Hata Task'ları çalıştırılacak."
+      ],
+      "SUCCESS": [
+        "Bu Task başarılı olduğu için Flow yeniden başlatılacak.",
+        "Engellenen tüm Task'lar çalıştırılacak.",
+        "Tüm Task çalıştırmaları başarılı olursa Flow SUCCESS durumunda olacaktır."
+      ],
+      "RUNNING": [
+        "Flow yeniden başlayacak ve sonraki tüm Task'ları çalıştıracak.",
+        "Engellenen tüm Task'lar çalıştırılacak."
+      ]
+    },
+    "replay execution title": "Execution'ı tekrar oynat",
+    "restart execution title": "Çalıştırmayı yeniden başlat",
+    "replay execution description": "Bu, seçilen çalıştırmaya göre yeni bir çalıştırma oluşturacaktır.",
+    "replay using": "Şunu kullanarak tekrar oynat",
+    "flow revision original": "Orijinal Flow revizyonu",
+    "flow revision latest": "En son Flow revizyonu",
+    "flow revision specific": "Belirli Flow revizyonu",
+    "replay inputs": "Input'lar",
+    "reuse original inputs": "Orijinal input'ları yeniden kullan",
+    "modify inputs": "Input'ları düzenle",
+    "replay inputs new required": "Bu revizyonun input'ları var. Bunları doldurman istenecek.",
+    "replay select taskrun": "Yeniden oynatmak için Task Run'ı seç:",
+    "replayCheck": {
+      "checking": "{revision} revizyonunun {taskId} Task'ından yeniden oynatılıp oynatılamayacağı kontrol ediliyor.",
+      "valid_title": "Revizyon {revision}, {taskId} Task'ından yeniden oynatılabilir.",
+      "valid_description": "Önceki Task'lar değişmediği için Output'ları yeniden kullanılır. Başka bir revizyonda yeniden oynatmak asla tamamen deterministik değildir: Secret'lar, dosya Input'ları ve harici sistemleri çağıran ifadeler, orijinal çalıştırmadan farklı bir şey döndürebilir.",
+      "refused_title": "Revizyon {revision}, {taskId} Task'ından yeniden oynatılamaz.",
+      "refused_description": "Sonucu yeniden kullanılacak bir Task, input veya değişken bu revizyonda farklı tanımlanmış.",
+      "error_title": "{revision} revizyonunun {taskId} Task'ından yeniden oynatılıp oynatılamayacağı kontrol edilemedi.",
+      "error_description": "Yine de tekrar oynatabilirsin. Sunucu, tekrar oynatma başladığında aynı kuralları uygular ve revizyon uyumsuzsa reddeder.",
+      "whole_action": "Bunun yerine tüm çalıştırmayı tekrar oynat",
+      "whole_title": "Revizyon {revision} tüm bir çalıştırma olarak yeniden oynatılabilir.",
+      "whole_description": "Daha önceki sonuçlar yeniden kullanılmaz, bu nedenle her Task revizyon {revision} üzerinde tekrar çalışır. Orijinal çalıştırma korunur ve bağlantılı kalır.",
+      "confirm_from_task": "{taskId} öğesinden Replay",
+      "confirm_whole": "Tüm çalıştırmayı tekrar oynat"
+    },
+    "change execution state done": "Çalıştırma durumu güncellendi",
+    "mark as": "{status} olarak işaretle",
+    "unqueue as": "Kuyruktan {status} olarak çıkar",
+    "kill": "Sonlandır",
+    "kill parents and subflow": "Mevcut ve alt Flow'ları sonlandır",
+    "kill only parents": "Yalnızca mevcut olanı sonlandır",
+    "killed confirm": "<code>{id}</code> çalıştırmasını sonlandırmak istediğine emin misin?",
+    "killed done": "Çalıştırma sonlandırılmak üzere kuyruğa alındı",
+    "resume": "Sürdür",
+    "resumed title": "Çalıştırma {id} sürdür",
+    "resumed confirm": "<code>{id}</code> çalıştırmasını sürdürmek istediğine emin misin?",
+    "resumed done": "Çalıştırma sürdürüldü",
+    "resume from breakpoint title": "{id} çalıştırmasını kesme noktasından sürdür",
+    "approval": {
+      "review": "İncele",
+      "title": "{id} çalıştırmasının {task} öğesini incele",
+      "approve": "Onayla",
+      "deny": "Reddet",
+      "comment": "Yorum",
+      "comment hint": {
+        "optional": "İsteğe bağlı.",
+        "always": "Yorum gerekli.",
+        "on approve": "Onaylamak için bir yorum gerekli.",
+        "on deny": "Reddetmek için bir yorum gerekli."
+      },
+      "comment required": "Bu karar için bir yorum gereklidir.",
+      "inputs invalid": "Bazı Input'lar geçersiz: {errors}",
+      "review done": "İncelemen kaydedildi",
+      "reviewed": {
+        "title": "{id} çalıştırmasının onay isteği",
+        "explanation": "Bu onay isteği artık inceleme beklemiyor.",
+        "decision": "Karar",
+        "by": "Karar veren",
+        "on": "Karar verildi",
+        "cancelled by": "İptal eden",
+        "cancelled on": "İptal edildi:",
+        "decisions": {
+          "approved": "Onaylandı",
+          "denied": "Reddedildi",
+          "expired": "Süresi Doldu",
+          "cancelled": "İptal Edildi",
+          "killed": "Sonlandırıldı"
+        }
+      },
+      "cancel request": "İsteği iptal et",
+      "cancel confirm": "{id} çalıştırmasının onay isteğini iptal etmek istediğine emin misin? Hiçbir karar dalı çalışmayacak.",
+      "cancel done": "Onay isteği iptal edildi",
+      "banner": {
+        "pausing": "Bu çalıştırma duraklatılıyor. Onay isteği, tüm onWait Task'ları biter bitmez incelenebilir.",
+        "paused": "Bu çalıştırma bir inceleme bekliyor. Devam etmek için onayla veya reddet."
+      }
+    },
+    "resume from breakpoint done": "Çalıştırma kesme noktasından devam ettirildi",
+    "breakpoints": "Kesme Noktaları",
+    "pause": "Duraklat",
+    "pause title": "Çalıştırma {id} duraklat.",
+    "pause note": "Şu anda çalışan Task'lar işlenmeye devam edecek ve çalıştırmanın manuel olarak sürdürülmesi gerekecek.",
+    "pause confirm": "<code>{id}</code> çalıştırmasını duraklatmak istediğine emin misin?",
+    "pause done": "Çalıştırma duraklatıldı",
+    "unqueue": "Kuyruktan Çıkar",
+    "unqueue title": "{id} çalıştırmasını kuyruktan çıkarmak istediğine emin misin?",
+    "unqueue note": "Flow eşzamanlılık limitine uymayacağını unutmayın, bu nedenle izin verilen limitten daha fazla çalıştırma çalışıyor olabilir.",
+    "unqueue title multiple": "{count} çalıştırmanın kuyruktan çıkarılmasını onaylıyor musun?",
+    "unqueue multiple note": "Flow eşzamanlılık limitine uymayacağını unutmayın, bu nedenle izin verilen limitten daha fazla çalıştırma çalışıyor olabilir.",
+    "unqueue done": "Çalıştırma kuyruktan çıkarıldı",
+    "force run": "Zorla çalıştır",
+    "force run title": "Çalıştırma {id} zorla çalıştır.",
+    "force run confirm": "`{id}` çalıştırmasını zorla çalıştırmak istediğine emin misin?\n\nWARNING: Bir çalıştırmayı zorla çalıştırmak garanti edilmez ve yinelenen Task Run'lar oluşturabilir.\n\nAşağıdaki geçişler yapılacaktır:\n\n- CREATED Task'lar çalışıyor durumuna taşınacak.\n- RUNNING Task'lar yeniden gönderilecek.\n- QUEUED Task'lar kuyruktan çıkarılacak.\n- PAUSED Task'lar devam ettirilecek.",
+    "force run done": "Çalıştırma zorla çalıştırıldı",
+    "metrics": "Metrikler",
+    "no metrics available": "Bu Task Run için metrik kaydedilmedi.",
+    "no outputs available": "Bu Task Run için Output'lar mevcut değil.",
+    "outputs": "Output'lar",
+    "flow_inputs": "Flow Input'ları",
+    "output": "Output",
+    "flow_outputs": "Flow Output'ları",
+    "eval": {
+      "failed": "İfade değerlendirilemedi",
+      "title": "İfadeyi Ayıkla",
+      "preview": "Önizleme",
+      "expression": "İfade"
+    },
+    "attempt": "Deneme",
+    "name": "Ad",
+    "key": "Anahtar",
+    "value": "Değer",
+    "parent execution": "Üst çalıştırma",
+    "original execution": "Orijinal çalıştırma",
+    "add-trigger-in-editor": "Önce Flow'una bir Trigger ekle",
+    "refresh": "Yenile",
+    "filter by status": "{status} durumuna göre çalıştırmaları filtrele",
+    "loop-lineage": {
+      "iteration": "[{index}]",
+      "iteration-count": "[{index}/{count}]",
+      "iteration-value": "[{index} - {value}]",
+      "iteration-count-value": "[{index}/{count} - {value}]"
+    },
+    "topology-graph": {
+      "retried": "Bu Task yeniden denendi",
+      "task-details": "{task} için ayrıntılar",
+      "artifacts": "Hiç Artifact yok | {count} Artifact | {count} Artifact",
+      "graph-orientation": "Graf yönü",
+      "zoom-in": "Yakınlaştır",
+      "zoom-out": "Uzaklaştır",
+      "zoom-reset": "Yakınlaştırmayı sıfırla",
+      "zoom-fit": "Sığdır",
+      "invalid": "Grafik hatası",
+      "invalid_description": "Grafik yüklenirken bir hata oluştu. Lütfen hata için kaynak kodu kontrol et.",
+      "load_error": "Topoloji grafiği yüklenemedi. Lütfen tekrar dene.",
+      "expand_subflow_error": "Alt Flow genişletilemedi",
+      "add-task": "Task ekle",
+      "add-trigger": "Trigger ekle",
+      "child-count": "{count} Task | {count} Task",
+      "loop": {
+        "not-run": "Çalıştırılmadı",
+        "pick-first": "Önce {loop} seç",
+        "picker-label": "{loop} yinelemesi",
+        "search-by-index": "İndekse göre ara",
+        "all-iterations": "Tüm yinelemeler",
+        "iteration-index": "index {index}",
+        "iteration-value-index": "{value} · dizin {index}",
+        "first-iteration": "İlk yineleme",
+        "last-iteration": "Son yineleme",
+        "previous-iteration": "Önceki iterasyon",
+        "next-iteration": "Sonraki yineleme",
+        "previous-page": "Önceki sayfa",
+        "next-page": "Sonraki sayfa",
+        "failed-group": "Başarısız · {count}",
+        "other-group": "Diğer yinelemeler",
+        "matching": "Eşleşme",
+        "failure-forbidden": "Bu iterasyona erişim iznin yok.",
+        "failure-not-found": "Bu iterasyon artık mevcut değil.",
+        "failure-ambiguous": "Bu döngü bu çalıştırmada birkaç kez çalıştı, bu nedenle yinelemeleri ayırt edilemez.",
+        "failure-not-located": "Başarısız yineleme bulunamadı.",
+        "failure-unknown": "Yinelemeler yüklenemedi.",
+        "scope": "Kapsam",
+        "whole-execution": "Tüm çalıştırma",
+        "clear-scopes": "Kapsamları temizle",
+        "jump-to-first-failure": "İlk hataya atla",
+        "loops-with-failures": "Hatalı döngüler",
+        "task-runs": "{runs} çalıştırma | {runs} çalıştırma",
+        "task-runs-failed": "{runs} çalıştırma · {failed} başarısız | {runs} çalıştırma · {failed} başarısız",
+        "retry": "Tekrar Dene",
+        "load-more": "Daha fazla yükle",
+        "retry-loading": "Yinelemeleri yeniden yükle"
+      },
+      "loop-chip": {
+        "failed": {
+          "full": "{total} tanesinden {failed} tanesi başarısız oldu",
+          "mid": "{failed} / {total}",
+          "min": "{failed}"
+        },
+        "failed-not-started": {
+          "full": "{failed} başarısız · {total} tanesinden {notStarted} başlatılmadı",
+          "mid": "{failed} / {total}",
+          "min": "{failed}"
+        },
+        "progress": {
+          "full": "{total} tanesinden {done} tanesi tamamlandı",
+          "mid": "{done} / {total}",
+          "min": "{done}"
+        },
+        "progress-failed": {
+          "full": "{done}/{total} tamamlandı · {failed} başarısız oldu",
+          "mid": "{done} / {total}",
+          "min": "{done}"
+        },
+        "success": {
+          "full": "{total} yineleme | {total} yineleme",
+          "mid": "{total}",
+          "min": "{total}"
+        }
+      },
+      "loop-state-bar": {
+        "item": "{count} {state}",
+        "not-started": "başlatılmadı"
+      },
+      "diff": {
+        "added": "eklendi",
+        "removed": "kaldırıldı",
+        "changed": "değiştirildi",
+        "renamed": "yeniden adlandırıldı",
+        "moved": "taşındı"
+      }
+    },
+    "flow_change_review": {
+      "graph": "Grafik",
+      "yaml": "YAML",
+      "unchanged": "{count} değişmedi",
+      "graph_error": "Grafik çizilemedi. Değişikliği görmek için YAML sekmesini aç.",
+      "status": {
+        "added": "Eklendi",
+        "removed": "Kaldırıldı",
+        "changed": "Değiştirildi",
+        "renamed": "Yeniden adlandırıldı",
+        "moved": "Taşındı"
+      }
+    },
+    "show task logs": "Task Log'larını göster",
+    "show task condition": "Task koşulunu göster",
+    "show task outputs": "Task Output'larını göster",
+    "show task source": "Task kaynağını göster",
+    "stream": "Akış",
+    "execution statistics": "Çalıştırma istatistikleri",
+    "execution_banner": {
+      "revision": "Revizyon {revision}",
+      "attempts": "{count} deneme | {count} deneme",
+      "tasks": "{completed}/{count} Task | {completed}/{count} Task",
+      "searchable_values": "Aranabilir değerler",
+      "more_searchable_values": "+{count} daha fazla aranabilir değer"
+    },
+    "execution_mobile": {
+      "failed_task": "Başarısız Task",
+      "view_task_logs": "Task Log'larını görüntüle",
+      "revision_short": "rev. {revision}",
+      "more_labels": "+{count} Label | +{count} Label",
+      "fewer_labels": "Daha az Label göster",
+      "jump_to_first_failure": "İlk hataya atla",
+      "open_logs": "Log'ları aç"
+    },
+    "login_redirect_hint": {
+      "after_sign_in": "Giriş yaptıktan sonra",
+      "execution_tab": "Çalıştırma {id} · {tab} sekmesi",
+      "execution": "Çalıştırma {id}",
+      "tab": "{tab} sekmesi"
+    },
+    "concurrency limits": "Eşzamanlılık Limitleri",
+    "system overview": "Sistem Genel Bakışı",
+    "workspace": "Çalışma Alanı",
+    "resources": "Kaynaklar",
+    "usage": "Kullanım",
+    "namespaces": "Namespace'ler",
+    "tasks": "Task'lar",
+    "executions duration (in minutes)": "Toplam çalıştırma süresi (dakika olarak)",
+    "task runs": "Task çalıştırmaları",
+    "task runs duration (in minutes)": "Toplam Task çalıştırma süresi (dakika)",
+    "last 24 hours": "son 24 saat",
+    "last 7 days": "son 7 gün",
+    "last 30 days": "son 30 gün",
+    "since {date}": "{date} tarihinden beri",
+    "usage period": "Kullanım süresi",
+    "email": "E-posta",
+    "password": "Parola",
+    "confirm password": "Şifreyi onayla",
+    "change_password": {
+      "title": "Şifreyi Değiştir",
+      "current_password": "Mevcut parola",
+      "new_password": "Yeni parola",
+      "success": "Kimlik bilgilerin güncellendi."
+    },
+    "invalid flow": "Geçersiz Flow",
+    "invalid yaml": "Geçersiz YAML",
+    "inputs": "Input'lar",
+    "input": "Input",
+    "variables": "Değişkenler",
+    "task_run_popup": {
+      "open": "Task ayrıntıları",
+      "count_error": "Sayı yüklenemedi",
+      "load_error": "Bu görünüm yüklenemedi.",
+      "retry": "Tekrar Dene",
+      "child_runs_capped": "Yalnızca ilk {count} alt Task çalıştırmasının Log'ları gösteriliyor.",
+      "no_artifacts": "Bu Task bir artifact sağlamıyor.",
+      "task_source": "Task kaynağı",
+      "worker_info": "Worker bilgisi"
+    },
+    "execution_artifacts": {
+      "title": "Artifact'lar",
+      "empty": "Bu Flow'un hiçbir Task'ı bir artifact sağlamıyor.",
+      "count": "{artifacts} · {tasks}",
+      "artifacts": "Hiç Artifact yok | {count} Artifact | {count} Artifact",
+      "tasks": "Task yok | {count} Task | {count} Task",
+      "fullscreen": "Tam Ekran",
+      "exit_fullscreen": "Tam ekrandan çık"
+    },
+    "variable_explorer": {
+      "task_outputs": "Task Output'ları",
+      "title": "Input/Output",
+      "search_placeholder": "Anahtar veya değer ara...",
+      "tasks_outputs": "Task Output'ları",
+      "expression": "İfade",
+      "searchable": "Aranabilir",
+      "tree": "Ağaç",
+      "raw_json": "Ham JSON",
+      "select_prompt": "Değerini incelemek için bir değişken seç.",
+      "select_hint": "Değişkenler, Trigger ve Task Output'ları solda listelenir.",
+      "empty": "Bu çalıştırma için değişken yok.",
+      "one_key": "\\{ 1 key \\}",
+      "n_keys": "\\{ {count} anahtar \\}",
+      "one_item": "[ 1 öğe ]",
+      "n_items": "[ {count} öğe ]"
+    },
+    "file_preview": {
+      "big_file_warning": "Bu dosya {size} boyutundadır. Yüklenmesi tarayıcını engelleyerek biraz zaman alabilir. Yine de yüklemek istiyor musun?",
+      "big_file_download_only": "Bu dosya {size} boyutundadır. Düzenleyicide açmak için çok büyük, bunun yerine indir.",
+      "load_anyway": "Yine de yükle",
+      "load_error": "Dosya önizlemesi yüklenemedi. Bu geçici bir sorun veya izinlerle ilgili bir sorun olabilir.",
+      "image_alt": "Görsel Output önizlemesi",
+      "retry": "Tekrar Dene",
+      "html_asset_warning": "Bu önizleme, HTML'i korumalı bir çerçevede oluşturur. Göreceli yollarla referans verilen resimler ve stil sayfaları gibi yerel Asset'ler yüklenmeyecektir.",
+      "html_preview_title": "HTML dosya önizlemesi"
+    },
+    "download": "İndir",
+    "jsonl": "JSONL",
+    "large_outputs": {
+      "value_truncated": "Bu {size} değerinin kesilmiş bir önizlemesi gösteriliyor."
+    },
+    "concurrency_limit": {
+      "dialog_title": "Eşzamanlılık Limitleri",
+      "warning": "Çalışan sayacını değiştirmek eşzamanlılığı bozabilir, bu nedenle çalıştırmalar izin verilen limiti aşabilir.",
+      "queued": "Sırada",
+      "save_error": "Eşzamanlılık limiti güncellenemedi, önceki değer korunuyor.",
+      "invalid_running_count": "0 ile {max} arasında bir tam sayı gir."
+    },
+    "flowConcurrency": {
+      "loadError": "Bu Flow'un eşzamanlılık limiti yüklenemedi.",
+      "staleLimit": {
+        "message": "Bu Flow artık bir eşzamanlılık bloğu bildirmiyor, ancak bir limit kaydı hala {count} çalışan çalıştırma sayıyor. Yeni çalıştırmaları etkilemiyor ve Yönetim → Eşzamanlılık Limitleri'nden sıfırlanabilir.",
+        "title": "Kalan eşzamanlılık limiti"
+      }
+    },
+    "docsPage": {
+      "notFound": "Bu dokümantasyon sayfası mevcut değil. Taşınmış veya yeniden adlandırılmış olabilir.",
+      "loadError": "Bu dokümantasyon sayfası yüklenemedi. Lütfen tekrar dene.",
+      "close_menu": "Menüyü kapat",
+      "open_menu": "Menüyü aç",
+      "backToDocs": "Belgelere geri dön"
+    },
+    "documentation": {
+      "documentation": "Dokümantasyon"
+    },
+    "blueprints": {
+      "all": "Tümü",
+      "community": "Topluluk",
+      "create": "Blueprint oluştur",
+      "edit": "Blueprint düzenle",
+      "title": "Blueprint'ler",
+      "empty": "Gösterilecek Blueprint yok.",
+      "header": {
+        "catch phrase": {
+          "1": "İlk adım her zaman en zorudur.",
+          "2": "Bir sonraki {kind} projenizi başlatmak için Blueprint'leri keşfedin."
+        },
+        "alt": "Blueprint Simgesi"
+      },
+      "custom": "Özel Blueprint'ler",
+      "flows": "Flow Blueprint'leri",
+      "apps": "App Blueprint'leri",
+      "dashboards": "Dashboard Blueprint'leri",
+      "detail": {
+        "category": "Kategori türü",
+        "links": "Bağlantı ve Kaynaklar",
+        "openInEditor": "Flow'da Düzenle'de aç",
+        "openInAppsEditor": "Uygulama Düzenleyicisinde Aç",
+        "openInDashboardEditor": "Dashboard Düzenleyicisinde Aç"
+      },
+      "missingPlugins": {
+        "title": "Kullanılamayan Task'lar",
+        "description": "Bu Blueprint, bu instanceda bulunmayan Task türlerini kullanıyor:",
+        "installHint": "Bu blueprint'i kullanmak için eksik Plugin'leri yükle: {plugins}.",
+        "card": "Bu instanceda bulunmayan Task türlerini kullanıyor: {tasks}",
+        "install": "Plugin'leri yükle"
+      }
+    },
+    "use": "Kullan",
+    "plugin_card": {
+      "tasks": "Task | Task'lar",
+      "blueprints": "blueprint | blueprint'ler"
+    },
+    "plugins": {
+      "ui_load_error": "Bir plugin bileşeni yüklenemedi.",
+      "autoInstall": {
+        "failed": "Plugin kurulumu başarısız oldu",
+        "failedHint": "Flow kaydedilemedi. Sorunu düzelt veya Plugin'i Flow'dan kaldır, sonra tekrar kaydet.",
+        "preparing": "Plugin kurulumu hazırlanıyor...",
+        "progress": "{transferred} / {total}",
+        "succeeded": "Plugin başarıyla yüklendi | Plugin'ler başarıyla yüklendi",
+        "timeout": "Plugin kurulumu beklenenden uzun sürüyor. Flow kaydedilmedi, kurulum tamamlandığında tekrar kaydet.",
+        "title": "{count} Plugin yükleniyor | {count} Plugin yükleniyor"
+      },
+      "names": "Plugin'ler",
+      "release": "Sürüm notları",
+      "beta": "Beta",
+      "beta_notice": "Bu Plugin şu anda beta aşamasındadır. Kullanımı güvenli kabul edilse de, API'sinin gelecekteki sürümlerde önceki sürümlerle uyumlu olmayan şekillerde değişebileceğini veya desteğinin kesilebileceğini lütfen unutma.",
+      "copy_type": "Türü kopyala",
+      "deprecated": "Kullanımdan Kaldırıldı",
+      "documentation_sections": "Dokümantasyon bölümleri",
+      "dynamic": "dinamik",
+      "filter_all": "Tümü",
+      "filter_properties": "Özellikleri filtrele…",
+      "filter_required": "Gerekli",
+      "intro_callout_prefix": "Bir Task'ın",
+      "intro_callout_suffix": "editörde Plugin dokümantasyonunu hemen burada açmak için.",
+      "intro_clear_search": "Aramayı temizle",
+      "intro_learn_more": "Daha fazla bilgi al",
+      "intro_no_matches_sub": "Aramanızla eşleşen işlev, filtre veya özellik bulunamadı.",
+      "intro_no_matches_title": "\"{q}\" için eşleşme bulunamadı",
+      "intro_result_count": "{count} sonuç",
+      "intro_search_placeholder": "Referansı ara…",
+      "intro_start_here": "Buradan başla",
+      "intro_step1_cta": "Flow referansını görüntüle",
+      "intro_step1_desc_mid": "içinde",
+      "intro_step1_desc_prefix": "Her Flow'un benzersiz bir şeye ihtiyacı var",
+      "intro_step1_desc_suffix": ".",
+      "intro_step1_title": "Bir ID ve namespace ver",
+      "intro_step2_cta": "Task referansını görüntüle",
+      "intro_step2_desc": "Atomik eylemler, sırayla çalışır. Belgelerini görmek için bir Task'a tıkla.",
+      "intro_step2_title": "Task'lar ekle",
+      "intro_step3_cta": "Input'lara göz at",
+      "intro_step3_desc_mid": ",",
+      "intro_step3_desc_prefix": "Kullan",
+      "intro_step3_desc_suffix": "ve Pebble ifadeleri.",
+      "intro_step3_title": "Dinamik hale getir",
+      "intro_sub": "YAML'de bir Flow oluşturmak için ihtiyacın olan her şey: özellikler, Input'lar ve Pebble şablonlama, hepsi tek bir yerde.",
+      "intro_tab_examples": "Örnekler",
+      "intro_tab_flow": "Flow",
+      "intro_tab_inputs": "Input'lar",
+      "intro_tab_overview": "Genel Bakış",
+      "intro_tab_pebble": "Pebble",
+      "intro_tab_tasks": "Task'lar",
+      "intro_title": "Flow dokümantasyonu",
+      "nav_definitions": "Tanımlar",
+      "nav_examples": "Örnekler",
+      "nav_metrics": "Metrikler",
+      "nav_outputs": "Output'lar",
+      "nav_overview": "Genel Bakış",
+      "nav_properties": "Özellikler",
+      "non_dynamic": "dinamik olmayan",
+      "format": "Biçim",
+      "internal_storage_uri_hint": "Dahili Depolama URI'sine başvuran Pebble ifadesi, örn. {example}.",
+      "max_items": "Maksimum öğe",
+      "max_length": "Maks. uzunluk",
+      "maximum": "Maksimum",
+      "min_items": "Min öğe",
+      "min_length": "Min uzunluk",
+      "minimum": "Minimum",
+      "unit": "Birim",
+      "validation_regexp": "Doğrulama RegExp",
+      "possible_values": "Olası Değerler",
+      "sub_type": "Alt Tür",
+      "required": "Gerekli"
+    },
+    "last execution date": "Son çalıştırma tarihi",
+    "revisions": "Revizyonlar",
+    "no revisions found": "Bu Flow için yalnızca bir revizyon mevcut",
+    "no revisions": "Revizyon bulunamadı",
+    "side-by-side": "Yan yana",
+    "line-by-line": "satır satır",
+    "template": "Şablon",
+    "trigger": "Trigger",
+    "triggers": "Trigger'lar",
+    "test_event": {
+      "title": "Bir test olayı gönder",
+      "description": "Bu, aşağıdaki Payload'u {trigger} Trigger'ının webhook URL'sine gönderir.",
+      "payload": "Payload",
+      "headers": "Başlıklar (isteğe bağlı)",
+      "send": "Olay gönder",
+      "sending": "Gönderiliyor",
+      "response": "Yanıt {status}",
+      "execution_created": "Çalıştırma oluşturuldu",
+      "failed": "Webhook {status} yanıtı verdi. Flow'un kaydedildiğinden ve Trigger'ın etkinleştirildiğinden emin ol.",
+      "button": "Test olayı gönder"
+    },
+    "triggers_tabs_add": "Ekle",
+    "triggers_tabs_manage": "Yönet",
+    "triggers_add_search_placeholder": "Trigger'ları ara...",
+    "triggers_add_filter_core": "Çekirdek",
+    "triggers_add_filter_realtime": "Gerçek zamanlı",
+    "triggers_add_filter_all": "Tümü",
+    "triggers_add_filter_app": "Uygulama",
+    "triggers_add_empty_title": "Trigger bulunamadı",
+    "triggers_add_ee_tooltip": "Bu Trigger Enterprise Edition gerektirir.",
+    "ee_feature_tooltip": "Bu özellik Enterprise Edition gerektirir.",
+    "triggers_add_card_add": "Ekle",
+    "triggers_add_modal_tab_form": "Form",
+    "triggers_add_modal_tab_source": "Kaynak",
+    "triggers_add_modal_tab_documentation": "Dokümantasyon",
+    "triggers_add_modal_namespace_placeholder": "Namespace seç",
+    "triggers_add_modal_flow_placeholder": "Bir Flow seç",
+    "triggers_add_modal_trigger_id": "Trigger ID",
+    "triggers_add_modal_trigger_id_placeholder": "Bu trigger için benzersiz ID",
+    "triggers_add_modal_properties_hint": "Trigger'ı ekledikten sonra Flow düzenleyicide trigger özelliklerini yapılandır.",
+    "triggers_add_modal_add_button": "Flow'a Trigger Ekle",
+    "trigger details": "Trigger ayrıntıları",
+    "triggerflow disabled": "Trigger, Flow tanımından devre dışı bırakıldı",
+    "last trigger date": "Son tetiklenme tarihi",
+    "trigger_states": "Durumlar",
+    "state updated date": "Durum güncelleme tarihi",
+    "next evaluation date": "Sonraki değerlendirme tarihi",
+    "last evaluation date": "Son değerlendirme tarihi",
+    "last trigger date tooltip": "Trigger'ın en son ne zaman çalıştığı. Bir Backfill çalıştırılırken geçmişte olabilir.",
+    "context updated date tooltip": "Trigger'ın bağlamı en son güncellendiğinde. Bu, çalıştırma tetiklendiğinde, bittiğinde (kilit serbest bırakıldığında) veya bir değerlendirmeden sonra (çalıştırma olmasa bile) gerçekleşir.",
+    "next evaluation date tooltip": "Zamanlayıcının, aralığına göre bu Trigger'ı bir sonraki ne zaman değerlendireceği. Bir değerlendirme, yalnızca Trigger'ın koşulları karşılanırsa bir çalıştırma üretir.",
+    "last evaluation date tooltip": "Trigger en son zamanlayıcı tarafından değerlendirildiğinde, bir çalıştırma üretip üretmediğine bakılmaksızın.",
+    "conditions": "Koşullar",
+    "triggerId": "Trigger ID",
+    "tenantId": "Tenant ID",
+    "paused": "Duraklatıldı",
+    "running": "Çalışıyor",
+    "Fold content lines": "Çok satırlı dizeleri daralt",
+    "Unfold content lines": "Çok satırlı dizeleri aç",
+    "Total": "Toplam",
+    "sub flow": "Subflow",
+    "execute": "Çalıştır",
+    "execute flow behaviour": "Flow'u çalıştır",
+    "open in same tab": "Aynı sekmede",
+    "open in new tab": "Yeni bir sekmede",
+    "execute the flow": "{id} Flow'unu çalıştır",
+    "discard execution confirmation": "Kaydedilmemiş input'ların var. Bu çalıştırmayı iptal etmek istediğine emin misin?",
+    "unsaved changed ?": "Kaydedilmemiş değişikliklerin var, bu sayfadan ayrılmak istiyor musun?",
+    "session expired": "Oturumun sona erdi",
+    "session expired description": "Devam etmek için tekrar oturum aç.",
+    "go to login": "Giriş sayfasına git",
+    "use another sign-in method": "Başka bir oturum açma yöntemi kullan",
+    "sign in in a new tab": "Yeni bir sekmede oturum aç",
+    "sign in in a new tab hint": "Az önce açılan sekmede oturum aç, ardından buraya geri dön ve devam et.",
+    "continue after sign in": "Devam",
+    "sign in failed": "Giriş yapılamadı. Bağlantını kontrol et ve tekrar dene.",
+    "sign in not confirmed": "Giriş yaptığını doğrulayamadık. Diğer sekmede giriş yap, ardından devam et.",
+    "server unreachable": "Kestra sunucusuna ulaşılamıyor",
+    "server unreachable description": "Bu sayfayı yenilemeden önce kaydedilmemiş tüm çalışmalarını (örneğin Flow YAML'ını) güvenli bir yere kopyala. Bu banner, sunucu tekrar yanıt verdiğinde kaybolur.",
+    "unsaved changes": "Kaydedilmemiş Değişiklikler",
+    "unsaved changes warning": "Kaydedilmemiş değişikliklerin var. Bu sayfadan ayrılırsan değişikliklerin kaybolacak.",
+    "leave page": "Sayfadan Ayrıl",
+    "open full page": "Tam Sayfayı Aç",
+    "drill down preview": "Önizleme",
+    "errors": {
+      "400": {
+        "title": "Hatalı istek",
+        "content": "İstek sunucu tarafından anlaşılamadı."
+      },
+      "401": {
+        "title": "Yetkisiz",
+        "content": "Bu sayfaya erişmek için kimlik doğrulaması yapmanız gerekiyor."
+      },
+      "403": {
+        "title": "Erişim reddedildi",
+        "content": "Bu sayfaya erişmek için gerekli izinlere sahip değilsin."
+      },
+      "404": {
+        "title": "Sayfa bulunamadı",
+        "content": "İstenen URL bu sunucuda bulunamadı.<br />Bildiklerimiz bu kadar.",
+        "flow or execution": "Aradığın Flow veya çalıştırma mevcut değil."
+      },
+      "409": {
+        "title": "Çakışma",
+        "content": "İstek, kaynağın mevcut durumuyla çakışıyor."
+      },
+      "422": {
+        "title": "Geçersiz varlık",
+        "content": "Gönderilen içerik işlenemedi."
+      },
+      "500": {
+        "title": "Dahili sunucu hatası",
+        "content": "Bizim tarafımızda bir sorun oluştu. Lütfen daha sonra tekrar dene."
+      },
+      "503": {
+        "title": "Servis kullanılamıyor",
+        "content": "Sunucu geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene."
+      },
+      "generic": {
+        "title": "Bir şeyler ters gitti",
+        "content": "Beklenmeyen bir hata oluştu. Lütfen tekrar dene."
+      },
+      "trace id": "İzleme ID'si",
+      "problems": {
+        "ai-request-failed": {
+          "title": "AI isteği başarısız oldu"
+        },
+        "bad-request": {
+          "title": "Hatalı istek"
+        },
+        "bulk-validation-failed": {
+          "title": "Bazı öğeler işlenemedi"
+        },
+        "conflict": {
+          "title": "Çakışma"
+        },
+        "entity-already-exists": {
+          "title": "Varlık zaten mevcut"
+        },
+        "forbidden": {
+          "title": "Erişim reddedildi"
+        },
+        "internal-error": {
+          "title": "Dahili sunucu hatası"
+        },
+        "invalid-argument": {
+          "title": "Geçersiz argüman"
+        },
+        "invalid-entity": {
+          "title": "Geçersiz varlık"
+        },
+        "invalid-format": {
+          "title": "Geçersiz değer biçimi"
+        },
+        "invalid-json": {
+          "title": "Geçersiz JSON"
+        },
+        "invalid-plugin-type": {
+          "title": "Geçersiz plugin türü"
+        },
+        "invalid-query-filters": {
+          "title": "Geçersiz sorgu filtreleri"
+        },
+        "invalid-query-parameter": {
+          "title": "Geçersiz sorgu parametresi"
+        },
+        "invalid-request-body": {
+          "title": "Geçersiz istek gövdesi"
+        },
+        "locked": {
+          "title": "Kaynak kilitli"
+        },
+        "method-not-allowed": {
+          "title": "Yönteme izin verilmiyor"
+        },
+        "migration-required": {
+          "title": "Geçiş gerekli"
+        },
+        "not-acceptable": {
+          "title": "Kabul edilemez"
+        },
+        "not-found": {
+          "title": "Kaynak bulunamadı"
+        },
+        "payload-too-large": {
+          "title": "Payload çok büyük"
+        },
+        "resource-expired": {
+          "title": "Kaynak süresi doldu"
+        },
+        "service-unavailable": {
+          "title": "Hizmet kullanılamıyor",
+          "detail": "Sunucu geçici olarak kullanılamıyor. Lütfen daha sonra tekrar dene."
+        },
+        "timeout": {
+          "title": "İşlem zaman aşımına uğradı"
+        },
+        "too-many-requests": {
+          "title": "Çok fazla istek"
+        },
+        "unauthenticated": {
+          "title": "Kimlik doğrulama gerekli"
+        },
+        "unsupported-media-type": {
+          "title": "Desteklenmeyen medya türü"
+        },
+        "validation-failed": {
+          "title": "Doğrulama başarısız oldu"
+        }
+      }
+    },
+    "back_to_dashboard": "Kontrol paneline geri dön",
+    "copy logs": "Log'ları kopyala",
+    "fix_with_ai": "AI ile Düzelt",
+    "download logs": "Log'ları indir",
+    "delete logs": "Log'ları sil",
+    "delete_all_logs": "Tüm log'ları silmek istediğine emin misin?",
+    "delete_log": "Log'u silmek istediğine emin misin?",
+    "copied": "Kopyalandı",
+    "tags": "Etiketler",
+    "disabled flow title": "Bu Flow devre dışı bırakıldı",
+    "disabled flow desc": "Bu Flow devre dışı bırakıldı, çalıştırmak için lütfen etkinleştir.",
+    "label": "Label",
+    "labels": "Label'lar",
+    "execution labels": "Çalıştırma Label'ları",
+    "show more labels": "{count} Label daha göster",
+    "wrong labels": "Label'larda boş anahtar veya değer kullanılamaz",
+    "invalid label key": "Geçersiz label key'i. Geçerli bir key küçük harfle başlamalı ve yalnızca küçük harfler, sayılar, kısa çizgiler (-), alt çizgiler (_) veya noktalar (.) içermelidir.",
+    "feeds": {
+      "heading": "Kestra ile ilgili her şey.",
+      "subheading": "En son güncellemeler, kılavuzlar ve hikayeler"
+    },
+    "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Bu çalıştırma hala devam ediyor, silmek onu durdurmayacaktır.<br />Durdurmak için çalıştırmayı sonlandırman gerekiyor.</div>",
+    "restore": "Geri Yükle",
+    "restore confirm": "<code>{revision}</code> revizyonunu geri yüklemek istediğine emin misin?",
+    "bulk delete": "<code>{executionCount}</code> çalıştırma silinsin mi?",
+    "bulk replay": "{executionCount} çalıştırmayı yeniden oynatmak istediğine emin misin?",
+    "bulk change state": "{executionCount} çalıştırmanın durumunu değiştirmek istediğine emin misin?",
+    "bulk resume": "<code>{executionCount}</code> çalıştırmayı sürdürmek istediğine emin misin?",
+    "bulk pause": "<code>{executionCount}</code> çalıştırmayı duraklatmak istediğine emin misin?",
+    "bulk force run": "`{executionCount}` çalıştırmayı zorla başlatmak istediğine emin misin?\n\nWARNING: Bir çalıştırmayı zorla başlatmak garanti edilmez ve yinelenen Task çalıştırmaları oluşturabilir.\n\nAşağıdaki geçişler yapılacaktır:\n\n- CREATED Task'lar çalışıyor durumuna taşınacak.\n- RUNNING Task'lar yeniden gönderilecek.\n- QUEUED Task'lar kuyruktan çıkarılacak.\n- PAUSED Task'lar devam ettirilecek.",
+    "bulk restart": "{executionCount} çalıştırmayı yeniden başlatmak istediğine emin misin?",
+    "bulk kill": "<code>{executionCount}</code> çalıştırmayı sonlandırmak istediğine emin misin?",
+    "bulk action ineligible change state": "Seçilen {total} çalıştırmadan {count} tanesi durum değişikliği için uygun değil.",
+    "bulk action ineligible not state": "Seçilen çalıştırmalardan {total} tanesinin {count} tanesi {state} durumunda değil.",
+    "bulk action ineligible not pausable": "Seçilen çalıştırmalardan {total} tanesinden {count} tanesi duraklatılamaz.",
+    "bulk action ineligible not resumable": "Seçilen çalıştırmalardan {total} tanesinden {count} tanesi sürdürülemiyor.",
+    "bulk action ineligible not terminated": "Seçilen çalıştırmalardan {total} tanesinden {count} tanesi sonlandırılmadı.",
+    "bulk action ineligible already terminated": "Seçilen çalıştırmalardan {total} tanesinden {count} tanesi zaten sonlandırıldı.",
+    "cancel": "İptal",
+    "errorLogs": "Hata Log'ları",
+    "product_tour": "Ürün Turu",
+    "executions replayed": "<code>{executionCount}</code> çalıştırma yeniden oynatıldı",
+    "executions state changed": "<code>{executionCount}</code> çalıştırmanın durumu değiştirildi",
+    "executions resumed": "<code>{executionCount}</code> çalıştırma sürdürüldü",
+    "executions paused": "<code>{executionCount}</code> çalıştırma duraklatıldı",
+    "executions unqueue": "<code>{executionCount}</code> çalıştırma sıradan çıkarıldı",
+    "executions force run": "<code>{executionCount}</code> çalıştırma zorla çalıştırıldı",
+    "executions restarted": "<code>{executionCount}</code> çalıştırma yeniden başlatıldı",
+    "executions killed": "<code>{executionCount}</code> çalıştırma sonlandırıldı",
+    "executions deleted": "<code>{executionCount}</code> çalıştırma silindi",
+    "execution not found": "Çalıştırma {executionId} bulunamadı.",
+    "seeing old revision": "Eski bir revizyon görüyorsun: {revision}",
+    "export": "Dışa Aktar",
+    "export_csv": "CSV olarak dışa aktar",
+    "flow_export": "Flow'u dışa aktar",
+    "flow export": "<code>{flowCount}</code> Flow'u dışa aktarmak istediğine emin misin?",
+    "flows exported": "<code>{count}</code> Flow dışa aktarıldı",
+    "import": "İçe Aktar",
+    "disable": "Devre dışı bırak",
+    "enable": "Etkinleştir",
+    "enabled": "Etkin",
+    "flow delete": "<code>{flowCount}</code> Flow'u silmek istediğine emin misin?",
+    "delete flow error": "Flow {id} silinemedi",
+    "flows deleted": "<code>{count}</code> Flow silindi",
+    "flow disable": "<code>{flowCount}</code> Flow'u devre dışı bırakmak istediğine emin misin?<br/><br/>Bir Flow'u devre dışı bırakmak, Flow'a <code>disabled: true</code> yazar ve yeni bir revizyon oluşturur. <code>disabled: true</code> içermeyen harici bir kaynaktan yapılan senkronizasyon, Flow'u tekrar etkinleştirecektir.",
+    "flow enable": "<code>{flowCount}</code> Flow'u etkinleştirmek istediğine emin misin?",
+    "flows disabled": "<code>{count}</code> Flow devre dışı",
+    "flows enabled": "<code>{count}</code> Flow etkin",
+    "dependencies": "Bağımlılıklar",
+    "see timeline": "Zaman çizelgesini gör",
+    "run timeline": "Çalıştırma Zaman Çizelgesi",
+    "dependencies delete flow": "Bu Flow'un bağımlılıkları var. Silmek, bağımlılıklarının yürütülmesini engelleyecektir.<br /><br /> Etkilenen Flow'ların listesi:",
+    "reset": "Yeniden başlat",
+    "validate": "Doğrula",
+    "add error handler": "Hata işleyici ekle",
+    "taskDefaults": "Task Varsayılanları",
+    "disabled": "Devre Dışı",
+    "before": "önce",
+    "after": "sonra",
+    "choice": "Seçim",
+    "can not delete": "Bu Task silinemiyor",
+    "can not have less than 1 task": "Bir Flow'da en az bir Task olmalıdır. Bu Task'ı silmeden önce başka bir Task ekle.",
+    "task id": "Task ID",
+    "taskid column details": "Son yürütülen Task ve deneme sayısı.",
+    "flow already exists message": "<code>{id}</code> Flow'u <code>{namespace}</code> namespace'inde zaten mevcut. Yeni bir revizyon oluşturmak ister misin?",
+    "editor": "Editör",
+    "delete task confirm": "<code>{taskId}</code> Task'ını silmek istiyor musun?",
+    "flow must not be empty": "Flow boş olmamalıdır",
+    "flow creation denied in namespace": "`{namespace}` Namespace'inde Flow oluşturma iznin yok.",
+    "readonly property": "Salt okunur özellik",
+    "namespace and id readonly": "`namespace` ve `id` özellikleri değiştirilemez: bunlar artık başlangıç değerlerine ayarlanmıştır. Bir Flow'u yeniden adlandırmak veya namespace'ini değiştirmek istersen, yeni bir Flow oluşturup eskisini kaldırabilirsin.",
+    "flow metadata locked": "Bir Flow oluşturulduktan sonra `id` ve `namespace` değiştirilemez.",
+    "avg": "Ortalama",
+    "sum": "Toplam",
+    "min": "Min",
+    "max": "Max",
+    "bar": "Çubuk",
+    "line": "Satır",
+    "metric": "Metrik",
+    "metric choice": "Bu Flow için metrik yok",
+    "metric filter no match": "\"{term}\" ile eşleşen metrik yok",
+    "of": "'nin",
+    "title": "Başlık",
+    "api": "API",
+    "expand error": "Yalnızca başarısız Task'ları genişlet",
+    "expand all": "Tümünü genişlet",
+    "collapse all": "Tümünü daralt",
+    "expand": "Genişlet",
+    "collapse": "Daralt",
+    "filter_for": "Filtrele",
+    "filter_out": "Filtrele",
+    "copy_value": "Değeri kopyala",
+    "open_page": "Sayfayı aç",
+    "logs_copied": "Log'lar panoya kopyalandı",
+    "expand_by_default": "Yapılandırılmış Log'ları varsayılan olarak genişlet",
+    "similar lines": "benzer satırlar",
+    "download_logs_description": "Dışa aktarılacak Log'ları seç. Filtreler varsayılan olarak mevcut görünümüne ayarlanır.",
+    "logs_download_truncated": "En son {downloaded} Log satırı dışa aktarıldı. {skipped} daha fazlası filtrelerinle eşleşti ve dışarıda bırakıldı.",
+    "logs_download_capped": "En son {downloaded} log satırı dışa aktarıldı, bu bir dışa aktarım için maksimum sınırdır. Filtrelerinize daha fazlası uymuş olabilir.",
+    "logs_download_partial": "Dışa aktarma işlemi {downloaded} Log satırında durdu çünkü bu filtre daha fazla sayfaya ayrılamıyor. Eşleşen bazı satırlar eksik.",
+    "logs_download_failed": "Log dışa aktarma başarısız oldu. Hiçbir dosya indirilmedi.",
+    "logs_download_empty": "Filtrelerinle eşleşen log satırı bulunamadığından hiçbir dosya indirilmedi.",
+    "display_settings": "Görüntüleme ayarları",
+    "density": "Yoğunluk",
+    "density_compact": "Kompakt",
+    "density_normal": "Normal",
+    "density_expanded": "Genişletildi",
+    "pretty_json": "Güzel JSON",
+    "body_line_clamp": "Satır yüksekliğini sınırla",
+    "font size": "Yazı tipi boyutu",
+    "environment": "Ortam",
+    "join_slack": "Slack'e Katıl",
+    "kestra": "Kestra",
+    "error detected": "Hata(lar) tespit edildi.",
+    "warning detected": "Uyarı(lar) tespit edildi.",
+    "schema warning": "Satır {line}: {message}",
+    "informative notice": "Not(lar)",
+    "open": "Aç",
+    "admin": "Yönetici",
+    "main_configuration": "Ana Yapılandırma",
+    "commit_id": "Commit ID",
+    "unlock trigger": {
+      "success": "Trigger kilidi açıldı"
+    },
+    "trigger blocked": "Engellendi",
+    "trigger blocked policy check failed": "Yönetim politikaları kontrol edilemedi.",
+    "trigger blocked unknown": "Bilinmeyen bir nedenle engellendi.",
+    "trigger disabled": "Trigger, Flow kaynağında devre dışı bırakıldı",
+    "trigger not toggleable": "Bu Trigger Scheduler tarafından değerlendirilmez, Flow kaynağında devre dışı bırak",
+    "bulk not toggleable warning": "{count} seçili Trigger atlanacak: Zamanlayıcı bunları değerlendirmez, bu nedenle yalnızca Flow kaynağında devre dışı bırakılabilir.",
+    "bulk none applied": "Hiçbir Trigger etkilenmedi: seçilenlerden hiçbiri işlenemedi.",
+    "bulk partially applied": "{requested} Trigger'dan {count} tanesi işlendi, diğerleri atlandı.",
+    "trigger enable dialog": {
+      "title": "Trigger'ı etkinleştir",
+      "bulk title": "{count} Trigger'ı etkinleştir",
+      "description": "Bu Trigger devre dışıyken bazı zamanlamaları kaçırmış olabilir.",
+      "bulk description": "Seçilen Trigger'lar devre dışı bırakıldıklarında zamanlamaları kaçırmış olabilir.",
+      "strategy": "Kullanılacak stratejiyi seç:",
+      "options": {
+        "skip": "Kaçırılan zamanlamaları kurtarma",
+        "follow": "Trigger'ın {property} yapılandırmasını takip et"
+      }
+    },
+    "flow source not found": "Flow kaynağı bulunamadı",
+    "timezone": "Saat Dilimi",
+    "add task": "Task ekle",
+    "unable to generate graph": "Grafik oluşturulurken bir sorun oluştu, bu da topolojinin görüntülenmesini engelliyor.",
+    "attempts": "Deneme(ler)",
+    "version": "Versiyon",
+    "services": "Servisler",
+    "hostname": "Ana Bilgisayar Adı",
+    "file preview truncated": "Görüntülenen içerik kesildi",
+    "file unavailable": "Dosya kullanılamıyor",
+    "file unavailable description": "Bu dosya artık mevcut değil. Temizlenmiş veya süresi dolmuş olabilir.",
+    "row count": "Satır sayısı",
+    "encoding": "Kodlama",
+    "show": "Göster",
+    "advanced configuration": "Diğer özellikler",
+    "execution_status": "Çalıştırma durumu:",
+    "no_tasks_running": "Henüz Task çalışmıyor.",
+    "execution_starts_progress": "Çalıştırma başladığında, ilerleme güncellemelerini burada göreceksin.",
+    "trigger filter": {
+      "options": {
+        "CHILD": "Alt Çalıştırmalar",
+        "MAIN": "Üst Çalıştırmalar"
+      }
+    },
+    "namespace files": {
+      "filter": "Filtre",
+      "new_file": "Yeni Dosya",
+      "read_only": "Bu namespace'teki dosyaları yönetme iznin yok",
+      "no_items": {
+        "heading": "Namespace'inizde henüz dosya bulunamadı.",
+        "paragraph": "Namespace'indeki Flow'lar arasında kod paylaşmak için dosyalar oluştur veya içe aktar."
+      },
+      "no_selection": {
+        "heading": "Hiçbir Dosya Seçilmedi",
+        "description": "İçeriğini görüntülemek için ağaçtan bir dosya seç."
+      },
+      "create": {
+        "label": "Oluştur",
+        "file": "Dosya oluştur",
+        "file_already_exists": "Bu isimde bir dosya zaten mevcut",
+        "file_conflicts_with_folder": "Bu isimde bir klasör zaten mevcut",
+        "file_error": "Dosya oluşturulurken hata oluştu",
+        "file_success": "\"{name}\" dosyası başarıyla oluşturuldu.",
+        "folder": "Klasör oluştur",
+        "folder_already_exists": "Bu isimde bir klasör zaten mevcut",
+        "folder_conflicts_with_file": "Bu isimde bir dosya zaten mevcut",
+        "folder_success": "\"{name}\" klasörü başarıyla oluşturuldu.",
+        "folder_error": "Klasör oluşturulurken hata oluştu"
+      },
+      "rename": {
+        "error": "\"{name}\" olarak yeniden adlandırılamadı. Bu isimde bir dosya veya klasör zaten mevcut olabilir.",
+        "label": "Yeniden adlandır",
+        "file": "Dosyayı yeniden adlandır",
+        "folder": "Klasörü yeniden adlandır",
+        "new_file": "Uzantılı yeni ad:",
+        "new_folder": "Yeni klasör adı:"
+      },
+      "delete": {
+        "label": "Sil",
+        "file": "Dosyayı sil",
+        "file_error": "Dosya silinemedi: {name}",
+        "folder": "Klasörü sil",
+        "files": "Seçilen {count} dosyayı sil",
+        "bulk_success": "Seçilen dosyalar başarıyla silindi.",
+        "bulk_partial_error": "Seçilen {totalCount} dosyadan {failedCount} tanesi silinemedi.",
+        "all_failed_error": "Seçilen dosyalar silinemedi.",
+        "folders": "Seçilen {count} klasörü sil"
+      },
+      "move": {
+        "bulk_success": "Seçilen dosyalar başarıyla taşındı.",
+        "bulk_error": "Seçilen {count} öğe taşınamadı."
+      },
+      "import": {
+        "files": "Dosyaları içe aktar",
+        "folder": "Klasörü içe aktar",
+        "success": "Dosya(lar) başarıyla içe aktarıldı",
+        "error": "Dosya(lar) içe aktarılırken hata(lar) oluştu"
+      },
+      "export": "Namespace dosyalarını dışa aktar",
+      "export_single": "Dosyayı dışa aktar",
+      "export_error": "\"{name}\" dışa aktarılamadı. Yolu çözümlenemedi.",
+      "dialog": {
+        "name": {
+          "file": "Uzantılı ad:",
+          "folder": "Klasör adı:"
+        },
+        "parent_folder": "Üst klasör:",
+        "deletion": {
+          "confirm": "Onayla",
+          "title": "İçeriğin silinmesini onayla",
+          "files": "{count} dosya silmek istediğine emin misin?",
+          "folders": "{count} klasörü ve tüm içeriğini silmek istediğine emin misin?",
+          "mixed": "{folders} klasör ve {files} dosyayı silmek istediğine emin misin?",
+          "file_single": "{name} dosyasını silmek istediğine emin misin?",
+          "folder_single": "{name} klasörünü ve tüm içeriğini silmek istediğine emin misin?"
+        }
+      },
+      "revisions": {
+        "history": "Revizyon geçmişi",
+        "load_error": "Revizyon {revision} yüklenemedi; silinmiş olabilir.",
+        "restore": {
+          "success": "Dosya revizyonu başarıyla geri yüklendi"
+        }
+      },
+      "path": {
+        "copy": "Yolu kopyala",
+        "success": "Yol panoya kopyalandı",
+        "error": "Yolu panoya kopyalarken hata(lar) oluştu"
+      }
+    },
+    "continue backfill": "Backfill'e devam et",
+    "delete backfill": "Backfill'i sil",
+    "pause backfill": "Backfill'i duraklat",
+    "continue backfills": "Backfill'leri sürdür",
+    "delete backfills": "Backfill'leri sil",
+    "delete backfill confirm": "{id} Trigger'ının Backfill'ini silmek istediğine emin misin?",
+    "delete backfill success": "{id} Trigger'ının Backfill'i silindi",
+    "pause backfills": "Backfill'leri duraklat",
+    "backfill executions": "Backfill çalıştırmaları",
+    "execute backfill": "Backfill'i çalıştır",
+    "relative start date": "Göreceli başlangıç tarihi",
+    "now": "Şimdi",
+    "absolute": "Mutlak",
+    "backfill": "Backfill",
+    "Set labels": "Label'ları ayarla",
+    "manage labels": "Label'ları yönet",
+    "Set labels to execution": "Çalıştırma {id} için Label'ları ekle veya güncelle",
+    "Set labels done": "Çalıştırmanın Label'ları başarıyla ayarlandı",
+    "bulk set labels": "<code>{executionCount}</code> çalıştırmaya Label'ları ayarlamak istediğine emin misin?",
+    "true": "Doğru",
+    "false": "Yanlış",
+    "undefined": "Tanımsız",
+    "execution-include-non-terminated": "Sonlandırılmamış çalıştırmalar dahil edilsin mi?",
+    "execution-warn-title": "Önemli Uyarı!",
+    "execution-warn-deleting-still-running": "Bu eylemi iptal etmeni ve devam eden tüm çalıştırmaları sonlandırmanı şiddetle tavsiye ederiz. Sonlandırılmamış çalıştırmaları silmek, eşzamanlılık sorunlarına, Flow bağımlılık yönetimi tutarsızlıklarına ve instancende zombi süreçlere yol açarak sistem performansını düşürebilir. Silme işlemine devam etmeden önce bu riskleri tam olarak anladığından emin ol.",
+    "execution-warn-non-terminated-count": "Seçilen çalıştırmalardan {total} tanesinden {count} tanesi sonlandırılmamış.",
+    "pluginPage": {
+      "search": "{count}+ Plugin arasında ara",
+      "searchTasks": "{count} Task ara",
+      "loadErrorTitle": "Plugin listesi yüklenemedi",
+      "loadErrorDescription": "Flow'ların çalışmaya devam ediyor. Bu sayfa yalnızca Plugin listesini okur.",
+      "showAll": "Tüm Plugin'leri göster",
+      "view": {
+        "cards": "Kartlar",
+        "table": "Tablo",
+        "plugin": "Plugin"
+      },
+      "empty": {
+        "title": "Filtrelerinle eşleşen bir Plugin bulunamadı",
+        "description": "Farklı bir arama terimi dene veya kategori filtrelerini temizle."
+      },
+      "notFound": "Bu Plugin bulunamadı.",
+      "elementType": {
+        "tasks": "Task",
+        "triggers": "Trigger",
+        "conditions": "Koşul",
+        "taskRunners": "Task çalıştırıcı",
+        "charts": "Grafik",
+        "apps": "Uygulama",
+        "appBlocks": "Uygulama bloğu",
+        "dataFilters": "Veri filtresi",
+        "dataFiltersKPI": "KPI veri filtresi",
+        "logExporters": "Log dışa aktarıcı",
+        "secrets": "Secret",
+        "assets": "Asset türü",
+        "additionalPlugins": "Ek plugin"
+      },
+      "sortBy": "Sırala",
+      "sort": {
+        "nameAsc": "Ad A-Z",
+        "nameDesc": "Ad Z-A",
+        "newest": "En Yeni",
+        "mostUsed": "En çok kullanılan"
+      },
+      "group": {
+        "plugins": "Plugin'ler ({count})",
+        "tasks": "Task'lar ({count})",
+        "blueprints": "Blueprint'ler ({count})"
+      },
+      "overview": {
+        "title": "Genel Bakış",
+        "versions": "Versiyonlar",
+        "latest": "En Son",
+        "releaseNotes": "Sürüm notları",
+        "previousVersions": "Önceki versiyonlar",
+        "createdBy": "Oluşturan",
+        "managedBy": "Yöneten",
+        "pluginType": "Plugin türü",
+        "linksResources": "Bağlantılar ve Kaynaklar",
+        "minKestraVersion": "Min. uyumlu Kestra sürümü: {version}",
+        "minKestraVersionShort": "Min. Kestra versiyonu {version}"
+      },
+      "header": {
+        "enterpriseEdition": "Enterprise Sürümü",
+        "certified": "Sertifikalı",
+        "back": "Plugin'lere geri dön"
+      },
+      "management": {
+        "upload": "Yükle",
+        "addPlugin": "Plugin ekle",
+        "lockedTitle": "Plugin sürüm yönetimi",
+        "lockedDescription": "Enterprise Edition ile Plugin'leri yükle, birden çok sürümü yan yana tut ve imajı yeniden oluşturmadan yükselt.",
+        "learnMore": "Daha fazla bilgi al",
+        "includedWithKestra": "Kestra ile birlikte gelir",
+        "gateNote": "Plugin'leri yükleme ve yükseltme Enterprise Edition'da mevcuttur.",
+        "upsellTitle": "Plugin sürümü Enterprise özelliğidir",
+        "upsellDescription": "Aşağıdaki her plugin bu Kestra imajıyla birlikte gelir ve bir Flow'da kullanıma hazırdır. Enterprise Edition'da ayrıca paketlenmemiş bir plugin yükleyebilir, her plugin için bir sürüm sabitleyebilir ve imajı yeniden oluşturmadan yükseltebilirsin.",
+        "talkToUs": "Bizimle konuş",
+        "readTheDocs": "Belgeleri oku"
+      }
+    },
+    "no inputs": "Bu Flow'un Input'u yok.",
+    "admin_preferences": "Tercihler",
+    "settings": {
+      "label": "Ayarlar",
+      "updated": "{name} güncellendi",
+      "blocks": {
+        "configuration": {
+          "label": "Ana Yapılandırma",
+          "fields": {
+            "language": "Dil",
+            "default_namespace": "Varsayılan Namespace",
+            "log_level": "Varsayılan Log Seviyesi",
+            "log_display": "Varsayılan Log Görüntüleme",
+            "editor_type": "Varsayılan Düzenleyici Türü",
+            "topology_orientation": "Varsayılan Topoloji Yönü",
+            "execute_flow": "Flow'u Çalıştır",
+            "execute_default_tab": "Varsayılan Çalıştırma Sekmesi",
+            "flow_default_tab": "Varsayılan Flow Sekmesi",
+            "triggers_default_tab": "Varsayılan Trigger'lar Sekmesi",
+            "playground": "Playground",
+            "open_docs_tab": "Dokümanlar Sekmesini Aç",
+            "auto_refresh_interval": "Otomatik Yenileme Aralığı",
+            "task_edit_default_mode": "Varsayılan Task Düzenleme Modu",
+            "flow_template": "Varsayılan Flow Şablonu"
+          },
+          "descriptions": {
+            "default_namespace": "Namespace olmadan yeni Flow'lar oluşturulurken kullanılır.",
+            "log_level": "Çalıştırma Log'larında gösterilen minimum Log seviyesi.",
+            "log_display": "Bir çalıştırma açıldığında log'ların nasıl sunulduğu.",
+            "editor_type": "Bir Flow'u ilk kez açarken gösterilen düzenleyici.",
+            "topology_orientation": "Flow düzenleyicide Topoloji panelinin varsayılan yönü.",
+            "execute_flow": "Bir çalıştırma tetiklendikten sonra çalıştırma sonuçlarının açılacağı yer.",
+            "execute_default_tab": "Bir çalıştırmaya giderken seçilen sekme.",
+            "flow_default_tab": "Bir Flow'a giderken seçilen sekme.",
+            "triggers_default_tab": "Trigger'lar sayfasına giderken seçilen sekme.",
+            "auto_refresh_interval": "Liste sayfalarında otomatik veri yenilemeleri arasındaki saniye.",
+            "playground": "Editör Playground'unda Task'ları tek tek çalıştır.",
+            "open_docs_tab": "Editörün yanındaki Docs sekmesini aç. Yeni Flow'lar ve daha önce açmadığın Flow'lar için geçerlidir.",
+            "task_edit_default_mode": "Bir Task'ın kodsuz düzenleyiciden varsayılan olarak nasıl açılacağı.",
+            "flow_template": "Yeni bir Flow oluşturduğunda YAML editörde açılır. ID ve namespace senin için oluşturulduğundan boş bırakılabilir. Bu boş olduğunda, instancenin yapılandırılmış şablonu kullanılır."
+          },
+          "task_edit_default_mode_options": {
+            "modal": "Modal",
+            "tab": "Sekme"
+          },
+          "topology_orientation_options": {
+            "vertical": "Dikey",
+            "horizontal": "Yatay"
+          },
+          "flow_template_reset": "Varsayılana sıfırla",
+          "flow_template_error": {
+            "invalid_mapping": "Geçersiz Flow şablonu: liste veya skaler değil, bir key-value eşlemesi bekleniyor.",
+            "parse_error": "YAML ayrıştırılamadı. Şablon kaydedildi, bu nedenle bir Flow oluşturduğunda düzenleyici aynı hatayı gösterebilir."
+          }
+        },
+        "theme": {
+          "label": "Görünüm",
+          "fields": {
+            "app_font_size": "Uygulama Yazı Tipi Boyutu",
+            "color_mode": "Renk modu",
+            "editor_dark_theme": "Koyu Modda Düzenleyici Teması",
+            "editor_folding_stratgy": "Editörde Otomatik Kod Katlama",
+            "editor_font_family": "Editör Yazı Tipi Ailesi",
+            "editor_font_size": "Editör Yazı Tipi Boyutu",
+            "editor_hover_description": "Açıklamayı görmek için özelliğin üzerine gelin",
+            "editor_pebble_hover": "Tanımını görmek için Pebble referansının üzerine gel",
+            "editor_light_theme": "Açık Modda Düzenleyici Teması",
+            "environment_color": "Ortam Rengi",
+            "environment_name": "Ortam Adı",
+            "environment_name_tooltip": "Bu ortam adı yapılandırmadan ayarlanır ancak değiştirilebilir.",
+            "logs_font_size": "Log Yazı Tipi Boyutu"
+          },
+          "color_modes": {
+            "dark_2": "Koyu 2.0",
+            "dark_1": "Koyu 1.0",
+            "light": "Açık",
+            "sync": "Sistemle senkronize et"
+          },
+          "confirmations": {
+            "color_mode": "Arayüzün artık `{mode}` temasını kullanıyor."
+          },
+          "descriptions": {
+            "color_mode": "Tercih ettiğin arayüz temasını seç.",
+            "color_mode_shortcut": "İpucu: temalar arasında geçiş yapmak için herhangi bir yerden {ctrl}+{shift}+{key} tuşlarına basın.",
+            "logs_font_size": "Log görüntüleyicilerinde ve terminallerde kullanılan yazı tipi boyutu.",
+            "editor_font_family": "YAML düzenleyicisinde kullanılan tek aralıklı font.",
+            "editor_font_size": "YAML ve kodsuz düzenleyicilerde kullanılan yazı tipi boyutu.",
+            "editor_folding_stratgy": "Bir Flow açılırken uzun YAML bloklarını varsayılan olarak daralt.",
+            "editor_hover_description": "Düzenleyicide üzerine gelindiğinde özellik açıklamalarını göster.",
+            "editor_pebble_hover": "Flow düzenleyicide Pebble referansının üzerine gelindiğinde bir input, output, değişken, label veya trigger değişkeninin tanımını ve dokümanlarını göster.",
+            "editor_dark_theme": "Renk modu Koyu 1.0 veya Koyu 2.0 olduğunda kod düzenleyicinin sözdizimi renkleri.",
+            "editor_light_theme": "Renk modu Açık olduğunda kod düzenleyicinin sözdizimi renkleri.",
+            "environment_name": "Mevcut ortamın gezinme çubuğunda gösterilen görünen adı.",
+            "environment_color": "Navigasyonda mevcut ortam için kullanılan vurgu rengi.",
+            "app_font_size": "Tüm arayüz yazı tipi boyutlarına uygulanan ölçek faktörü."
+          },
+          "app_font_size_options": {
+            "small": "Küçük",
+            "medium": "Orta",
+            "large": "Büyük"
+          },
+          "editor_theme_options": {
+            "match_app": "Uygulama temasını eşleştir"
+          }
+        },
+        "localization": {
+          "label": "Dil ve Bölge",
+          "fields": {
+            "time_zone": "Saat Dilimi",
+            "date_format": "Tarih Biçimi"
+          },
+          "descriptions": {
+            "language": "Menüler ve Label'lar için arayüz dili.",
+            "time_zone": "Çalıştırma tarihlerini ve zamanlanmış Trigger'ları görüntülemek için kullanılır.",
+            "date_format": "Dashboard genelinde tarihleri görüntülemek için kullanılan format."
+          }
+        },
+        "sidebar": {
+          "label": "Kenar Çubuğu",
+          "fields": {
+            "items": "Navigasyon Öğeleri"
+          },
+          "descriptions": {
+            "items": "Kenar çubuğundaki öğeleri göster, gizle ve yeniden sırala."
+          }
+        }
+      }
+    },
+    "apps": "Uygulamalar",
+    "promote": {
+      "label": "Promote"
+    },
+    "demos": {
+      "get_a_demo_button": "Demo Al",
+      "contact_sales": "Satış Ekibiyle İletişime Geç",
+      "secrets": {
+        "title": "Secret Yönetimini Yükselt",
+        "message": "Enterprise Sürümü, doğrudan UI'dan Secret'ları eklemenize, düzenlemenize ve silmenize, bunları RBAC ile namespace'e göre düzenlemenize ve HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager veya Elasticsearch ile yedeklemenize olanak tanır.",
+        "add_env": {
+          "intro": "Yeni bir Secret oluştur",
+          "first": "<a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">Secret değerini Base64 olarak kodla</a>",
+          "second": "Kodlanmış değerle <code>SECRET_&lt;MY_SECRET_KEY&gt;</code> adlı bir ortam değişkeni ayarla.",
+          "third": "Secret'ın yüklenmesi için Kestra instanceni yeniden başlat."
+        }
+      },
+      "credentials": {
+        "label": "Kimlik Bilgileri",
+        "header": "Kimlik Bilgileri",
+        "title": "Bir Kez Kimlik Doğrula, Her Task'ta Yeniden Kullan",
+        "message": "Kestra Enterprise Edition'da, sunucudan sunucuya kimlik doğrulama bir kimlik bilgisi olarak bir kez yapılandırılabilir, böylece erişim token'ları Flow'larınızda sabit kodlanmak yerine çalışma zamanında istenir ve yenilenir. Kimlik bilgileri tenant veya namespace düzeyinde oluşturulabilir ve herhangi bir Task'tan referans alınabilir."
+      },
+      "apps": {
+        "title": "Kestra ile özel App'ler oluştur",
+        "message": "Kestra Enterprise Edition'daki App'ler, platform dışından Kestra Flow'ları ile etkileşim kuran özel UI'lar oluşturmanı sağlar. Bu özellik, Flow'larını özel uygulamalar için bir backend olarak kullanmana olanak tanır ve teknik olmayan kullanıcıların formlar aracılığıyla veri göndermesine veya onay bekleyen duraklatılmış Flow'ları sürdürmesine imkan verir.",
+        "blueprints": {
+          "title": "Bir uygulama Blueprint'inden başla.",
+          "message": "Uygulama Blueprint'leri, formlar, onaylar ve veri gönderimi gibi yaygın kullanım durumları için hazır uygulamalardır. Kestra Enterprise Edition ile herhangi bir Blueprint'i başlangıç noktası olarak kullanabilir ve iş akışlarınızın üzerine özel UI'lar oluşturmak için uyarlayabilirsin."
+        }
+      },
+      "tests": {
+        "label": "Testler",
+        "header": "Flow'lar için Birim Testleri",
+        "title": "Her Değişiklikte Güvenilirliği Sağla",
+        "message": "Flow'larının mantığını izole bir şekilde doğrula, regresyonları erken tespit et ve otomasyonların değiştikçe ve büyüdükçe güvenini koru."
+      },
+      "assets": {
+        "label": "Asset'ler",
+        "header": "Asset Metadataları ve Gözlemlenebilirlik",
+        "title": "Her veri kümesini, hizmeti ve bağımlılığı görünür hale getir.",
+        "message": "Asset'ler, gözlemlenebilirlik, soy ağacı ve sahiplik metadatasını birbirine bağlayarak platform ekiplerinin sorunları daha hızlı gidermesini ve güvenle dağıtım yapmasını sağlar."
+      },
+      "cases": {
+        "label": "Durumlar",
+        "header": "Olay Yönetimi",
+        "title": "Kestra'dan ayrılmadan olayları ayıkla ve çöz.",
+        "message": "Kestra Enterprise Edition'daki Case'ler, SLA takibi, etkinlik zaman çizelgeleri ve kök neden analizini hızlandırmak için bağlantılı çalıştırmalar ve Asset'ler ile doğrudan başarısız çalıştırmalardan olayları açmanıza, atamanıza ve izlemenize olanak tanır."
+      },
+      "promote": {
+        "title": "Flow'ları Ortamlar Arasında Promot Et",
+        "message": "Kestra Enterprise Edition, Flow'ları doğrudan UI'dan, Git veya CI/CD işlem hatlarına gerek kalmadan, geliştirme ortamından hazırlık ortamına ve oradan da üretim ortamına taşımanı sağlar. Tanıtmadan önce tam olarak neyin değişeceğine dair bir farkı incele, hassas hedefleri bir onay geçidiyle koru, sapmaları bir bakışta tespit et ve kimin neyi, nerede ve ne zaman tanıttığının tam bir geçmişini tut."
+      },
+      "dashboards": {
+        "header": "Özel Dashboard'lar",
+        "title": "Ekibine özel panolar oluştur.",
+        "message": "Kestra Enterprise Edition'daki özel Dashboard'lar, çalıştırmalar, Log'lar ve metrikler üzerinde kendi görünümlerinizi oluşturmanıza ve paylaşmanıza olanak tanır. Zaman serilerini, KPI'ları, tabloları ve Markdown grafiklerini kodlu ve kodsuz bir düzenleyici, canlı önizleme ve her Tenant için varsayılan Dashboard'lar ile birleştirir.",
+        "blueprints": {
+          "title": "Bir Dashboard Blueprint'inden başla.",
+          "message": "Dashboard Blueprint'leri, yaygın izleme ihtiyaçları için hazır özel Dashboard'lardır. Kestra Enterprise Edition ile herhangi bir Blueprint'i başlangıç noktası olarak kullanabilir ve Dashboard düzenleyicisinde grafiklerini, KPI'larını ve tablolarını ekibine göre uyarlayabilirsin."
+        }
+      },
+      "IAM": {
+        "title": "SSO, SCIM ve RBAC ile IAM üzerinden Kullanıcıları Yönet",
+        "message": "Kestra Enterprise Edition, tek oturum açma (SSO), SCIM dizin senkronizasyonu ve rol tabanlı erişim kontrolü (RBAC) ile yerleşik IAM özelliklerine sahiptir. Birden fazla kimlik sağlayıcıyla entegre olur ve kullanıcılara ve hizmet hesaplarına ayrıntılı izinler atamanıza olanak tanır."
+      },
+      "tenants": {
+        "title": "İzole Tenant'larda İş Akışlarını Yönet",
+        "message": "Kestra Enterprise Edition, çoklu Tenant'ı destekler ve farklı ekipler veya projeler için, her biri özel Worker Group'ları veya Secret'lar ve dahili depolama arka uçları gibi kendi kaynaklarına sahip, tamamen izole edilmiş ortamlar sunar."
+      },
+      "audit-logs": {
+        "title": "Denetim Log'ları ile Değişiklikleri İzle",
+        "message": "Kestra Enterprise Edition, her etkinliği sağlam, değişmez kayıtlarla log'lar; bu da değişiklikleri izlemeyi, uyumluluğu sürdürmeyi ve sorunları gidermeyi kolaylaştırır."
+      },
+      "quotas": {
+        "title": "Flow'larda Çalıştırma Kotalarını Uygula",
+        "message": "Kestra Enterprise Edition, belirli bir zaman dilimi içinde eşzamanlı veya toplam çalıştırma sayısını sınırlamak için Flow'lar üzerinde kota tanımlamanı sağlar. Kotalar, paylaşılan altyapıyı korumana, SLA'ları uygulamana ve kontrol dışı Flow'ların aşırı kaynak tüketmesini önlemene yardımcı olur."
+      },
+      "instance": {
+        "title": "Instancenizdeki Altyapıyı Yönetin",
+        "message": "Kestra Enterprise Edition, platformunuzun sağlığını gözlemlemenize ve Worker'lar, Scheduler'lar ve Executor'lar gibi tüm servislerin çalışma süresi metriklerini izlemenize yardımcı olacak bir operasyonel Dashboard sunar. Aynı sayfadan, planlı kesintiler hakkında kullanıcılarınızı bilgilendirmek için Duyurular oluşturabilir ve bir yükseltme gerçekleştirmek üzere tüm servisleri ve Flow çalıştırmalarını geçici olarak duraklatılmış duruma getiren bir bakım moduna girebilirsin."
+      },
+      "blueprints": {
+        "title": "Özel Blueprint'ler Ekle",
+        "message": "Kestra Enterprise Edition'da, yalnızca kuruluşuna özel Blueprint'ler oluşturabilirsin. Bunları, ekibinde yaygın olarak kullanılan Flow'ları paylaşmak, merkezileştirmek ve belgelemek için en iyi uygulama şablonları olarak kullanabilirsin."
+      },
+      "policies": {
+        "header": "Yönetim Politikaları",
+        "label": "Politikalar",
+        "message": "Politikalar, platform ekiplerinin tüm Flow'larda kuralları merkezi olarak yönetmesini ve uygulamasını sağlar: paylaşılan varsayılanları enjekte etme, Plugin'leri engelleme, özellik değerlerini sınırlama ve uyumluluk Label'larını zorunlu kılma. Kurallar, aşamalı dağıtımla Tenant veya Namespace düzeyinde uygulanır ve enjekte edilen veya değiştirilen her değer Flow yazarları tarafından görünür kalır.",
+        "title": "Her Flow'u Politikalarla Yönet"
+      },
+      "namespace": {
+        "edit": {
+          "title": "Namespace Yönetimini Yükselt",
+          "message": "Kestra Enterprise Edition'da namespace'ler, sırların, değişkenlerin ve yönetim Politikalarının gelişmiş izolasyonunu ve kontrolünü büyük ölçekte sağlar. Yöneticiler, her namespace için özel secret manager'lar, izole depolama backend'leri, özel worker group'ları ve ayrıntılı izinler yapılandırabilir. Bu, sırların, değişkenlerin ve yönetim kurallarının farklı ekipler ve projeler arasında güvenli ve bakımı kolay kalmasını sağlar."
+        },
+        "secrets": {
+          "title": "Secret'ları Güvenli Bir Şekilde Yönet",
+          "message": "Kestra Enterprise Edition'da, riskleri en aza indirerek ve her ekibin kimlik bilgilerinin izole kalmasını sağlayarak Secret'ları namespace düzeyinde depolayabilir ve kontrol edebilirsin. İç içe geçmiş hiyerarşi sayesinde, üst bir namespace'te kimlik bilgilerini yapılandırabilirsin ve bunlar tüm alt namespace'ler tarafından devralınır. Özel Secret Manager'lar ve ayrıntılı namespace düzeyinde izin ayarları desteği, güvenliği ve uyumluluğu daha da güçlendirir."
+        },
+        "credentials": {
+          "title": "Kimlik Bilgilerini Bu Namespace'e Kapsamlandır",
+          "message": "Kestra Enterprise Edition'da, kimlik bilgilerini namespace düzeyinde yapılandırabilirsin, böylece bu namespace'teki ve alt namespace'lerindeki Task'lar, erişim token'larını Flow'larda depolamak yerine çalışma zamanında talep eder ve yeniler. Üst namespace'te tanımlanan bir kimlik bilgisi, tüm alt namespace'ler tarafından devralınır."
+        },
+        "assets": {
+          "title": "Asset Yönetimini Merkezileştir",
+          "message": "Kestra Enterprise Edition'da Asset'ler, Flow'larının etkileşimde bulunduğu kaynakların canlı bir envanterini tutar. Bu kaynaklar veritabanı tabloları, sanal makineler, dosyalar veya çalıştığın herhangi bir harici sistem olabilir."
+        },
+        "variables": {
+          "title": "Değişkenlerini Merkezi Olarak Yönet",
+          "message": "Kestra Enterprise Edition'da, Flow'lar arasında tekrarlayan yapılandırmaları ortadan kaldırmak için namespace düzeyinde değişkenler tanımlayabilir ve yönetebilirsin. Bu değişkenler tutarlılık sağlar, yapılandırma güncellemelerini basitleştirir ve daha düzenli, daha sürdürülebilir iş akışları için herhangi bir Task veya Trigger tarafından kolayca referans alınabilir."
+        },
+        "policies": {
+          "title": "Bu Namespace'te Yönetişim Kurallarını Uygula",
+          "message": "Kestra Enterprise Edition'da Politikalar, bu Namespace'teki ve alt Namespace'lerindeki her Flow'a uygulanan kuralları tanımlamanı sağlar: paylaşılan varsayılanları enjekte et, özellik değerlerini kısıtla, Plugin'leri engelle ve uyumluluk Label'ları gerektir; tüm değişiklikler Flow yazarları tarafından tamamen görünürdür."
+        },
+        "reusable-inputs": {
+          "label": "Yeniden Kullanılabilir Input'lar",
+          "title": "Input'ları Bir Kez Tanımla, Her Yerde Yeniden Kullan",
+          "message": "Kestra Enterprise Edition'da, yeniden kullanılabilir input'lar, adlandırılmış bir tip input grubunu namespace düzeyinde bir kez tanımlamanıza ve bunları herhangi bir Flow'da referans almanıza olanak tanır. Üst namespace'teki bir set, alt namespace'ler için kullanılabilir, böylece ekipler her Flow'da tekrarlamak yerine aynı input tanımlarını paylaşır."
+        },
+        "history": {
+          "title": "Revizyon Geçmişini Tek Bir Yerden Yönet",
+          "message": "Kestra Enterprise Edition'da Namespace'lerinin revizyon geçmişini yönetebilirsin"
+        },
+        "audit-logs": {
+          "title": "Tüm Değişiklikleri Tek Bir Yerde Takip Et",
+          "message": "Kestra Enterprise Edition'da, tüm kaynaklarda kimin neyi ne zaman değiştirdiğine dair net bir geçmiş sunan, ayrıntılı diff'lerle namespace düzeyinde denetim Log'larını görüntüleyebilirsin."
+        }
+      }
+    },
+    "assets": {
+      "title": "Asset'ler"
+    },
+    "onboarding": {
+      "tour": {
+        "menu": "Ürün turu",
+        "menu_resume": "Tura devam et",
+        "menu_description": "Bir Flow oluştur, çalıştır ve düzelt, ardından bir olaydan başlat",
+        "step_of": "{total} üzerinden {current}. Adım",
+        "actions": {
+          "back": "Geri",
+          "skip": "Turdan atla",
+          "running": "Çalışıyor",
+          "finish_now": "Turu bitir",
+          "dismiss": "Bunu gizle",
+          "skipped_hint": "Ürün turuna daha sonra devam etmek istersen sol menüde kalır."
+        },
+        "intro": {
+          "kicker": "Kestra'ya hoş geldin",
+          "title": "Kestra'yı 5 dakikadan kısa sürede öğrenin",
+          "body": "Kestra bir orkestrasyon platformudur. Zamanlanmış ve olay odaklı iş akışlarını oluşturmayı, çalıştırmayı ve düzeltmeyi kolaylaştırır.",
+          "note": "İstediğin noktada durabilirsin.",
+          "start": "Turu başlat",
+          "skip": "Turdan çık"
+        },
+        "scenes": {
+          "copilot": {
+            "title": "Flow'lar bir istemden taslak olarak oluşturulabilir",
+            "body": "Tur, hazır bir örnek Flow kullanır, bu nedenle buraya hiçbir şey yazmaya gerek yoktur.",
+            "next": "Örnek Flow'u kullan"
+          },
+          "flow_generated": {
+            "title": "Bu bir Flow",
+            "body": "Flow, iki Task ile YAML olarak yazılmıştır:",
+            "tasks": {
+              "fetch_orders": "Siparişleri indirmek için {task}",
+              "summarize": "Python'da geliri hesaplamak için {task}"
+            },
+            "after_tasks": "Task'lar tanımlandıkları sıraya göre art arda yürütülür.",
+            "next": "Kaydet ve çalıştır"
+          },
+          "first_execution": {
+            "title": "Her çalıştırma kaydedilir",
+            "body": "Her Task, Gantt görünümünde zamanlanır. Bir Task'a tıklamak Log'larını gösterir.",
+            "milestone": "İlk çalıştırman başarılı oldu",
+            "next": "Flow'u düzenle",
+            "callout": "Bir cron işinin veya elle çalıştırılan bir script'in aksine, her çalıştırma input'ları, output'ları ve Log'ları ile birlikte saklanır, böylece neyin çalıştığı daha sonra denetlenebilir."
+          },
+          "add_task": {
+            "title": "Flow'lar kod gibi düzenlenir",
+            "body": "AI Copilot olmadan senin için bir <code>notify</code> Task'ı ekledik, böylece YAML'ı doğrudan düzenlemenin nasıl göründüğünü görebilirsin. Sonucu Slack'e gönderir.",
+            "next": "Task dokümanlarına bak",
+            "callout": "AI Copilot'tan gelen ilk taslak yalnızca bir başlangıç noktasıdır; düzenleyici, üzerinde Kod veya Kodsuz düzenleyici sekmesinde yineleme yapabileceğin yerdir ve her ikisi de aynı YAML'i üretir, böylece Flow'un nasıl oluşturulmuş olursa olsun kod olarak kalır."
+          },
+          "editor_help": {
+            "title": "Dokümanlar Flow'un yanında",
+            "body": "İmlecin altındaki Task'ın dokümantasyonu, özellikleri, Output'ları ve örnekleriyle birlikte <strong>Dokümanlar</strong> panelinde gösterilir.",
+            "callout": "Flow'lar yinelemeyle oluşturulur: bir özelliği değiştir, çalıştır, Log'ları oku, tekrarla. Otomatik tamamlama ve <strong>Docs</strong> paneli sayesinde bir şey aramak için editörden hiç ayrılmak zorunda kalmazsın.",
+            "next": "Flow'u çalıştır"
+          },
+          "failed_execution": {
+            "title": "Bir Task başarısız oldu",
+            "body": "Slack mesajındaki gelir ifadesinde bir yazım hatası var: <code>vars.revenue</code> yerine <code>vars.revenu</code>.",
+            "callout": "<code>notify</code> öncesindeki Task'lar başarılı oldu, bu yüzden Output'ları hala mevcut.",
+            "next": "Flow'u düzelt"
+          },
+          "fix_and_replay": {
+            "title": "Bir karakter değişti",
+            "body": "İfade artık <code>vars.revenue</code>. Fark, değişen tek satırı gösterir ve başarısız çalıştırma, yeni revizyona karşı <code>notify</code> Task'ından yeniden oynatılabilir.",
+            "next": "Başarısız olan Task'tan yeniden oynat"
+          },
+          "replayed_execution": {
+            "title": "Sadece başarısız olanlar tekrar çalıştı",
+            "body": "İlk denemeden gelen Output'lar yeniden kullanıldı, bu nedenle yalnızca `notify` Task'ının tekrar çalışması gerekti. Bu sefer Slack mesajı başarıyla gönderildi.",
+            "milestone": "Replay başarılı oldu",
+            "next": "Trigger ekle",
+            "callout": "Yeniden oynatma olmadan, başarısız olan bir Task tüm Flow'un yeniden çalıştırılmasını gerektirir. Ücretli API çağrıları tekrar yapılır, uzun hesaplamalar tekrarlanır ve zaten yazılmış satırlar yinelenir."
+          },
+          "webhook_trigger": {
+            "title": "Flow'un bir olayla başlatılabilir",
+            "body": "Webhook Trigger'ı ile bu Flow'un kendi URL'si vardır. Bu URL'ye bir HTTP isteği gönderildiğinde bir çalıştırma oluşturulur ve istek gövdesi Task'lara <code>trigger.body</code> olarak sunulur.",
+            "next": "Trigger'ı gör"
+          },
+          "test_event": {
+            "title": "Bir test olayı gönder",
+            "body": "Trigger burada listelenir. Harici bir sistemin göndereceği şekilde, tarayıcınızdan bir test olayı gönderilebilir, böylece Trigger Kestra'dan ayrılmadan test edilebilir.",
+            "next": "Bir test olayı gönder"
+          },
+          "event_execution": {
+            "title": "Olay bir çalıştırma oluşturdu",
+            "body": "Olay geldi ve bundan bir çalıştırma oluşturuldu, diğerleri gibi zamanlandı ve Log'landı. Bunun için ayrı bir hizmet barındırmaya gerek yok; Trigger uç noktası Kestra'nın bir parçasıdır.",
+            "milestone": "Başlatmadığın bir çalıştırma",
+            "next": "Payload'u keşfet"
+          },
+          "explore_payload": {
+            "title": "Değişkenler, Trigger ve Task Output'ları",
+            "body": "<strong>Input/Output</strong> sekmesi, bu çalıştırma için mevcut olan her değeri listeler.",
+            "callout": "Sağ tarafta <code>trigger.body</code> zaten doldurulmuş durumda. Bu çalıştırma için ne döndürdüğünü görmek için <strong>Debug Expression</strong>'a bas.",
+            "next": "İkinci bir Flow'u zincirle"
+          },
+          "report_flow": {
+            "title": "Bir Flow başka bir Flow'a bağlı olabilir",
+            "body": "<code>daily_report</code> bir Flow trigger'ına sahip, bu yüzden <code>order_summary</code> başarılı olduğunda başlatılır. Bunun için <code>order_summary</code>'ye hiçbir şey eklenmesine gerek yoktur.",
+            "next": "Başka bir olay gönder",
+            "callout": "İki Flow farklı ekiplere ait olabilir: <code>daily_report</code> ne beklediğini belirtir ve <code>order_summary</code>'ın var olduğunu bilmesi gerekmez."
+          },
+          "chain": {
+            "title": "Her çalıştırmanın nasıl başlatıldığı",
+            "body": "Kendi başlattığın çalıştırmalar <code>started_by:you</code> olarak etiketlenir. Diğerleri webhook olayı veya Flow Trigger'ı tarafından oluşturuldu.",
+            "milestone": "Tek bir olaydan iki çalıştırma",
+            "next": "Bitir"
+          }
+        },
+        "finale": {
+          "kicker": "Tur tamamlandı",
+          "title": "Ne inşa ettin ve sırada ne denemeli",
+          "takeaways": {
+            "copilot": {
+              "title": "Düz İngilizce'den oluşturulan Flow'lar",
+              "body": "AI Copilot sohbetinde neyi otomatikleştirmek istediğini açıkla, Flow'un ilk sürümü canlı Flow şemasından oluşturulur. Aynısı editöründen veya terminalinden de mümkündür: Claude Code, Cursor ve diğer kodlama ajanları, Kestra ajan yetenekleriyle Flow'lar oluşturabilir."
+            },
+            "restart": {
+              "title": "Her şeyi yeniden çalıştırmak yerine Replay yap",
+              "body": "Başarılı olan Task çalıştırmaları yeniden kullanılır, bu nedenle yalnızca başarısız olan işin Flow'un en son revizyonuna göre tekrar çalıştırılması gerekir. Replay ve yeniden başlatma, bir çalıştırmadaki <strong>Eylemler</strong> altında ve Gantt görünümündeki bir Task çalıştırmasında sunulur."
+            },
+            "events": {
+              "title": "Olaylarla başlatılan çalıştırmalar",
+              "body": "Webhook ve Zamanlama Trigger'ları Kestra'nın bir parçasıdır, bu nedenle bir çalıştırma, barındırılacak ekstra bir şey olmadan bir olayla veya bir zamanlamaya göre başlatılabilir."
+            },
+            "chain": {
+              "title": "Flow'lara bağımlı Flow'lar",
+              "body": "Bir Flow trigger'ı ile, bir Flow başka bir Flow'un başarısı veya başarısızlığıyla namespace'ler arasında başlatılabilir. Bu, Flow'ların birbirinden bağımsız kalmasını sağlar. İlk Flow'da ikinci Flow'a atıfta bulunan hiçbir şey yoktur, bu nedenle her ikisi de bağımsız olarak sahip olunabilir ve değiştirilebilir."
+            }
+          },
+          "namespace_note": "Bu turdaki her şey {namespace} Namespace'inde. Slack ve API uç noktaları sahteydi; gerçek webhook URL'leri {secrets} olarak saklanırdı.",
+          "keep_going": "Devam et",
+          "restart": "Tur'u yeniden başlat",
+          "start_building": "Oluşturmaya başla",
+          "docs": {
+            "title": "Daha fazla oku",
+            "copilot": "AI Copilot",
+            "agentSkills": "Agent yetenekleri",
+            "autocompletion": "Otomatik Tamamlama",
+            "execution": "Çalıştırmalar",
+            "replay": "Tekrar Oynat",
+            "revision": "Revizyonlar",
+            "webhook": "Webhook",
+            "schedule": "Zamanlama",
+            "flowTrigger": "Flow Trigger'ları",
+            "namespace": "Namespace'ler",
+            "secret": "Secret'lar"
+          }
+        },
+        "errors": {
+          "first_execution": "İlk çalıştırma başarılı olmak yerine {state} olarak tamamlandı. Nedenini görmek için bu sayfadaki Log'ları aç, ardından tekrar dene.",
+          "expected_failure": "Bu çalıştırma {state} olarak tamamlandı, bu yüzden henüz düzeltilecek bir hata yok. Flow'un hala {task} Task'ına sahip olduğunu kontrol et, sonra tekrar dene.",
+          "no_execution_to_replay": "Henüz tekrar oynatılacak bir çalıştırma yok. Flow'u önceki adımda çalıştır, sonra tekrar dene.",
+          "replay": "Replay {state} olarak tamamlandı. {task} tarafından bildirilenleri görmek için bu sayfadaki Log'ları aç, ardından tekrar dene.",
+          "save_flow": "Tur Flow'u kaydedilemedi. {reason}",
+          "test_event": "Webhook {status} ile yanıt verdi. Flow'un kaydedildiğinden ve Trigger'ın etkinleştirildiğinden emin ol, sonra tekrar dene."
+        },
+        "steps": {
+          "1": "Bir Flow yaz ve çalıştır",
+          "2": "Bir hatadan kurtar",
+          "3": "Bir olaydan Flow başlat",
+          "4": "İki Flow'u zincirle"
+        },
+        "nudge": {
+          "title": "Kestra'ya yeni misin?",
+          "action": "Ürün turuna katıl"
+        }
+      }
+    },
+    "auditlogs": "Denetim Log'ları",
+    "quotas": "Kotalar",
+    "iam": "IAM",
+    "tenant": {
+      "name": "Tenant",
+      "names": "Tenant'lar"
+    },
+    "bulk action async warning": "Bu birkaç dakika sürebilir.",
+    "bulk unpause backfills": "{count} backfill'i duraklatmayı kaldır",
+    "bulk pause backfills": "{count} backfill'i duraklat",
+    "bulk delete backfills": "{count} backfill'i sil",
+    "bulk unlock": "{count} Trigger'ın kilidini aç",
+    "bulk disabled status": {
+      "true": "{count} Trigger'ı devre dışı bırak",
+      "false": "{count} Trigger'ı etkinleştir"
+    },
+    "unlock": "Kilidi Aç",
+    "bulk success unpause backfills": "{count} backfill duraklatılmadı",
+    "bulk success pause backfills": "{count} backfill duraklatıldı",
+    "bulk success delete backfills": "{count} Backfill silindi",
+    "bulk success unlock": "{count} Trigger'ın kilidi açıldı",
+    "bulk success disabled status": {
+      "true": "{count} Trigger devre dışı",
+      "false": "{count} Trigger etkin"
+    },
+    "no_namespaces": "Arama kriterleriyle eşleşen hiçbir Namespace yok.",
+    "system_namespace": "Sistem Flow'ları ile platformunu kontrol altında tut.",
+    "system_namespace_description": "Arıza uyarılarından otomatik temizlemelere kadar bakım Task'larını otomatikleştir.",
+    "secret": {
+      "add": "Oluştur",
+      "update": "Gizli '{name}' güncellendi",
+      "isReadOnly": "Secret salt okunur",
+      "names": "Secret'lar",
+      "key": "Ad",
+      "keyPlaceholder": "Bu Secret'a referans vermek için kullanılan ad, örn. MY_API_TOKEN",
+      "name": "Secret değeri",
+      "valuePlaceholder": "Secret değerini gir",
+      "description": "Açıklama",
+      "descriptionPlaceholder": "Bu Secret'ı tanımla",
+      "tags": "Etiketler",
+      "addTag": "Etiket ekle"
+    },
+    "workerId": "Worker ID",
+    "kv": {
+      "name": "KV Store",
+      "type": "Tür",
+      "add": "Oluştur",
+      "update": "'{key}' anahtarı için değeri güncelle",
+      "duplicate": "Bu anahtar zaten mevcut",
+      "description_latin1": "Açıklama yalnızca Latin karakterler içerebilir, emoji içermez.",
+      "delete multiple": {
+        "confirm": "<code>{name}</code> KV'leri silmek istediğine emin misin?",
+        "warning": "Bu Namespace'ler için iznin yok, bu yüzden atlanacaklar: <code>{namespaces}</code>",
+        "deleted": "<code>{count}</code> KV, <code>{namespace}</code> Namespace'inden silindi"
+      },
+      "inherited": "Devralınan KV çiftleri",
+      "expiration_hint": "Şu anda {date} tarihinde sona eriyor. Bu sona erme tarihini korumak için alanı olduğu gibi bırak; bir süre seçmek, süreyi şimdiden itibaren yeniden hesaplar ve temizlemek süreyi kaldırır."
+    },
+    "expiration": "Sona Erme",
+    "page": {
+      "previous": "Önceki sayfa",
+      "next": "Sonraki sayfa"
+    },
+    "curl": {
+      "command": "cURL komutu",
+      "note": "SECRET ve FILE input türleri için komutun gerçek değerlere uyacak şekilde ayarlanması gerektiğini unutmayın."
+    },
+    "webhook": {
+      "curl_command": "Webhook cURL komutu",
+      "payload": "Webhook Payload (JSON)",
+      "curl_note": "Bu cURL komutunu kullanarak özel JSON Payload'u ile Flow'u webhook aracılığıyla tetikle",
+      "no_triggers": "Bu Flow'un etkin webhook Trigger'ı yok",
+      "copy_url": "Webhook URL'sini kopyala"
+    },
+    "logs_view": {
+      "raw": "Zaman çizelgesi görünümü",
+      "raw_details": "Ham, zaman damgası sıralı biçimde tüm Task Log'larını ve Flow Log'larını göster",
+      "compact": "Varsayılan görünüm",
+      "compact_details": "Her Task'a göre gruplandırılmış Task Log'larını kompakt görünümde göster",
+      "fullscreen": "Tam ekran Log'lar",
+      "exit_fullscreen": "Tam ekrandan çık",
+      "loop": {
+        "this-execution": "Bu çalıştırma",
+        "with-iterations": "Döngü yinelemeleriyle",
+        "batch-range": "Başarısız yinelemeler {total} üzerinden {from}–{to}",
+        "empty-title": "Eşleşen log bulunamadı",
+        "empty-description": "Bu çalıştırmada veya başarısız döngü yinelemelerinde seçilen seviyeye uyan bir log yok. Daha fazlasını görmek için seviyeyi düşür.",
+        "scope-to": "Grafiği ve Log'ları {scope} ile sınırla",
+        "show-in-overview": "Genel Bakışta Göster",
+        "show-in-overview-for": "Genel Bakış'ta {scope} göster",
+        "mode-label": "Log kaynağı"
+      }
+    },
+    "execution_deletion": {
+      "logs": "Log'ları sil",
+      "metrics": "Metrikleri sil",
+      "storage": "Dahili depolama dosyalarını sil"
+    },
+    "scope_filter": {
+      "user": "Kullanıcı {label}",
+      "system": "Sistem {label}",
+      "user_description": "Normal kullanıcı tarafından başlatılan {label}",
+      "system_description": "Sistem bakımı {label}"
+    },
+    "data": "Veri",
+    "webhook link copied": "Webhook bağlantısı kopyalandı.",
+    "copy url": "URL'yi Kopyala",
+    "scheduleDate": "Planlama tarihi",
+    "scheduleDateInPast": "Planlama tarihi gelecekte olmalı",
+    "inputs_date_range": {
+      "between": "En erken değer {after}, en geç değer {before}.",
+      "after": "En erken değer {after}.",
+      "before": "En son değer {before}."
+    },
+    "warning": "Uyarı",
+    "trigger_check_warning": "Trigger değişkenlerini kullanmak manuel Flow çalıştırmasında çalışmaz. Sorunu çözmek için `??` birleştirme operatörünü ekle. Örneğin, `trigger.date` yerine `trigger.date ?? execution.startDate` kullan.",
+    "docs": "Dokümanlar",
+    "active-slots": "Aktif slot'lar",
+    "behavior": "Davranış",
+    "concurrency": "Eşzamanlılık",
+    "no-executions-view": {
+      "title": "Kestra ile otomasyona başla",
+      "sub_title": "İlk Flow çalıştırmanı başlatmak için Çalıştır düğmesine tıkla.",
+      "namespace_sub_title": "Bu panoyu doldurmak için bu namespace'ten bir veya daha fazla Flow çalıştır.",
+      "draft_sub_title": "Bu Flow'un yalnızca taslakları var: düzenleyicideki Playground'dan çalıştır ya da yürütmek için yayınla.",
+      "need_help": "Yardıma mı ihtiyacın var?"
+    },
+    "execution_guide": {
+      "get_started": {
+        "title": "Başla",
+        "text": "Kestra'yı kurmak ve ilk Flow'larını oluşturmaya başlamak için Hızlı Başlangıç Kılavuzu'nu takip et."
+      },
+      "namespaces": {
+        "title": "Namespace'ler Hakkında",
+        "text": "Namespace'ler, Flow'ların ve bileşenlerinin mantıksal gruplandırmalarıdır."
+      },
+      "workflow_components": {
+        "title": "İş Akışı Bileşenleri",
+        "text": "Bir Kestra Flow'unun ana orkestrasyon bileşenlerini tanı."
+      },
+      "videos_tutorials": {
+        "title": "Video Eğitimleri",
+        "text": "Video eğitimlerimizle başlayın."
+      }
+    },
+    "customize sidebar": "Kenar çubuğunu özelleştir",
+    "reset to defaults": "Varsayılanlara sıfırla",
+    "drop items here": "Öğeleri buraya bırak",
+    "files": "Namespace Dosyaları",
+    "optional": "İsteğe Bağlı",
+    "no_data": "Burada henüz hiçbir şey yok gibi görünüyor!<br/>Filtrelerini düzenle ya da tekrar dene!",
+    "remove_bookmark": "Bu yer işaretini kaldırmak istediğine emin misin?",
+    "showLess": "Daha az göster",
+    "documentationMenu": "Dokümanlar menüsü",
+    "item": "öğe",
+    "items": "öğeler",
+    "iterations": "İterasyonlar",
+    "load_10_more": "10 tane daha yükle",
+    "show_all_executions": "Tüm çalıştırmaları göster",
+    "loop_iterations_shown": "Gösterilen {shown} / {total}",
+    "loop_iterations_load_error": "İterasyonlar yüklenemedi",
+    "retry": "Tekrar Dene",
+    "no_iterations": "Henüz yineleme yok",
+    "no_failed_iterations": "Başarısız yineleme yok",
+    "gantt_tree_label": "Çalıştırma zaman çizelgesi",
+    "gantt_row_expand": "{name} öğesini genişlet",
+    "gantt_row_collapse": "{name} öğesini daralt",
+    "gantt_failed_only": "Yalnızca başarısız olanlar",
+    "gantt_go_to_first_failure": "İlk hataya git",
+    "gantt_loop_iterations_count": "{count} yineleme | {count} yineleme",
+    "gantt_loop_failed_count": "{count} başarısız",
+    "gantt_loop_show_failed": "Yalnızca başarısız yinelemeleri göster",
+    "gantt_loop_show_all": "Tüm yinelemeleri göster",
+    "gantt_loop_show_all_iterations": "Tüm {count} yinelemeyi göster",
+    "gantt_loop_loading": "İterasyonlar yükleniyor…",
+    "gantt_iteration_no_tasks": "Bu yinelemede henüz Task çalıştırması yok",
+    "gantt_iteration_no_failed_tasks": "Bu yinelemede başarısız Task Run yok",
+    "gantt_panel": {
+      "label": "Task çalıştırma ayrıntıları",
+      "lineage": "Flow'daki konum",
+      "previous_iteration": "Önceki iterasyon",
+      "next_iteration": "Sonraki iterasyon",
+      "open_iteration": "İterasyonu aç",
+      "iteration_position": "{loop} içinde {total} öğeden {position}.",
+      "first_failure": "İlk hata",
+      "go_to_failure": "Başarısızlığa git",
+      "task_runs": "Task çalıştırmaları",
+      "iteration": "İterasyon",
+      "value": "Değer",
+      "index": "Dizin",
+      "index_of": "{total} üzerinden #{index}",
+      "execution": "Çalıştırma",
+      "filter_all": "Tümü {count}",
+      "filter_failed": "Başarısız {count}",
+      "filter_success": "Başarılı {count}",
+      "search_value": "Tam değere göre ara",
+      "range": "{from}–{to} / {total}"
+    },
+    "loop_iterations_notice": {
+      "logs": "Döngü yinelemeleri ayrı alt çalıştırmalar olarak çalışır, bu nedenle Log'ları burada görüntülenmez.",
+      "outputs": "Döngü yinelemeleri ayrı alt çalıştırmalar olarak çalışır, bu nedenle Output'ları burada görüntülenmez.",
+      "metrics": "Döngü yinelemeleri ayrı alt çalıştırmalar olarak çalışır, bu nedenle metrikleri burada görüntülenmez.",
+      "view_iterations": "Yinelemeleri görüntüle"
+    },
+    "cron": "Cron",
+    "execution_started": "Çalıştırma başladı!",
+    "execution_failed": "Çalıştırma başarısız oldu!",
+    "last error was": "Son hata şuydu",
+    "execution_paused": "Çalıştırma duraklatıldı",
+    "execution_paused_description": "Bu çalıştırma doğrulanmayı ve devam ettirilmeyi bekliyor.",
+    "active": "Aktif",
+    "flows imported": "İçe aktarılan Flow'lar",
+    "flows not imported": "İçe aktarılmayan Flow'lar",
+    "custom value": "Özel değer",
+    "chart": "Grafik",
+    "no_code": {
+      "unknown_schema": "Bilinmeyen Şema",
+      "toggle_pebble": "Pebble düzenleyiciyi aç/kapat",
+      "version_oss_placeholder": "Enterprise Edition ile Plugin Sürüm Oluşturmayı Etkinleştir",
+      "adding": "+ Bir {what} ekle",
+      "adding_default": "+ Yeni bir değer ekle",
+      "clearSelection": "Seçimi temizle",
+      "labels": {
+        "yaml": "YAML Düzenleyici",
+        "no_code": "Kod Düzenleyici Yok"
+      },
+      "sections": {
+        "deprecated": "Kullanımdan kaldırılan özellikler",
+        "tasks": "Task'lar",
+        "triggers": "Trigger'lar",
+        "errors": "Hata İşleyiciler",
+        "afterExecution": "Çalıştırma Sonrası",
+        "finally": "Son olarak",
+        "flow": "Flow"
+      },
+      "fields": {
+        "main": {
+          "id": "Flow ID",
+          "namespace": "Namespace",
+          "description": "Açıklama",
+          "inputs": "Input'lar"
+        },
+        "general": {
+          "retry": "Tekrar Dene",
+          "sla": "SLA",
+          "labels": "Label'lar",
+          "outputs": "Output'lar",
+          "variables": "Değişkenler",
+          "concurrency": "Eşzamanlılık",
+          "disabled": "Devre Dışı",
+          "listeners": "Dinleyiciler",
+          "taskDefaults": "Task Varsayılanları",
+          "workerGroup": "Worker Group",
+          "workerSelector": "Worker Seçici",
+          "checks": "Kontroller",
+          "updated": "Güncellendi",
+          "quotas": "Kotalar",
+          "policyRefs": "Politika Referansları"
+        }
+      },
+      "select": {
+        "default": "Bir tür seç",
+        "task": "Bir Task seç",
+        "tasks": "Bir Task seç",
+        "triggers": "Bir Trigger seç",
+        "errors": "Bir Task seç",
+        "finally": "Bir Task seç",
+        "afterExecution": "Bir Task seç",
+        "conditions": "Bir koşul seç",
+        "inputs": "Bir giriş alanı türü seç",
+        "charts": "Grafik türü seç",
+        "where": "Filtre türü seç",
+        "numerator": "Pay seçici seç",
+        "namespace_first": "Önce bir Namespace seç"
+      },
+      "creation": {
+        "default": "Ekle",
+        "tasks": "Task ekle",
+        "triggers": "Trigger ekle",
+        "errors": "Hata işleyici ekle",
+        "finally": "Bir finally bloğu ekle",
+        "afterExecution": "Çalıştırma sonrası blok ekle",
+        "conditions": "Koşul ekle",
+        "inputs": "Bir input alanı ekle",
+        "charts": "Grafik ekle",
+        "where": "Verilerini filtrele",
+        "numerator": "Bir numaralandırıcı ekle"
+      },
+      "remove": {
+        "default": "Bu girişi kaldır",
+        "cases": "Bu durumu kaldır"
+      },
+      "adding_to": "{what} öğesine ekle",
+      "choose_placeholder": "{field} seç",
+      "duration": {
+        "add_unit": "Birim ekle",
+        "units": {
+          "day": "gün",
+          "hour": "saat",
+          "minute": "dakika",
+          "second": "saniye",
+          "week": "hafta"
+        }
+      },
+      "expression_placeholder": "{field} buraya...",
+      "nav": {
+        "back": "Geri",
+        "breadcrumb_aria": "Alan yolu",
+        "items": "{count} öğe",
+        "not_set": "Ayarlanmadı"
+      }
+    },
+    "editor_shortcuts": {
+      "label": "Klavye kısayolları",
+      "trigger_autocompletion": "Trigger otomatik tamamlama",
+      "command_palette": "Komut paletini göster",
+      "save_flow": "Taslağı kaydet",
+      "execute_flow": "Flow'u çalıştır",
+      "toggle_ai_agent": "AI aracısını değiştir",
+      "move_line": "Satırı taşı",
+      "duplicate_cursor": "İmleci çoğalt",
+      "fold_unfold": "Kodu Katla/Aç",
+      "comment_uncomment": "Yorum Yap/Yorumu Kaldır",
+      "comment": "Yorum",
+      "uncomment": "Yorumu kaldır",
+      "decrease_fontsize": "Editör yazı tipi boyutunu küçült",
+      "increase_fontsize": "Editör yazı tipi boyutunu artır",
+      "reset_fontsize": "Düzenleyici yazı tipi boyutunu sıfırla"
+    },
+    "pebble_hover": {
+      "toggle": "Pebble hover dokümanlarını aç/kapa",
+      "enabled": "Pebble hover dokümanları açık.",
+      "disabled": "Pebble hover dokümanları kapalı."
+    },
+    "instance": "Instans",
+    "something_went_wrong": {
+      "loading_execution": "Çalıştırma yüklenirken bir sorun oluştu",
+      "connection_lost": {
+        "title": "Bağlantı kesildi",
+        "message": "Kestra örneğine ulaşılamadı. Çalıştığından emin ol, ardından sayfayı yenile."
+      },
+      "opening_flow_editor": "Flow düzenleyici açılırken bir sorun oluştu",
+      "retry": "Tekrar Dene"
+    },
+    "debug": "Hata Ayıkla",
+    "default": "Varsayılan",
+    "dark_version": "Koyu sürüm",
+    "use_dark_background": "Adımızın okunabilir kalmasını sağlamak için koyu bir arka plan üzerinde çalışırken bu versiyonu kullan.",
+    "light_version": "Açık sürüm",
+    "light_background": "Açık bir arka planla çalışırken tercih edilen seçenektir.",
+    "monogram": "Monogram",
+    "wordmark_colors": "Kelime markası renkleri arka plana göre uyarlanırken, simge koyu bir arka plana yerleştirildiğinde arka plansız kalır.",
+    "download_logos": "Logo Paketini İndir",
+    "this_task_has": "Bu Task'ın",
+    "deleted_label": "Silindi",
+    "fold_all_multi_lines": "Tüm Çoklu Satırları Daralt",
+    "watch": "İzle",
+    "for flow": "Flow için",
+    "forbidden system labels": "Yalnızca system.correlationId bir sistem Label'ı olarak kullanılabilir",
+    "confirm": "Onayla",
+    "taskRunners": "Task Çalıştırıcıları",
+    "additionalPlugins": "Ek Plugin'ler",
+    "appBlocks": "Uygulama Blokları",
+    "charts": "Grafikler",
+    "dataFilters": "Veri Filtreleri",
+    "logExporters": "Log Dışa Aktarıcılar",
+    "empty": {
+      "secrets": {
+        "title": "Henüz hiç Secret'ın yok!",
+        "content": "API anahtarları, parolalar ve token'lar, Flow'larınızda sabit kodlanmak yerine Secret olarak saklanabilir. Her Secret bir Namespace'e aittir, alt Namespace'leri tarafından devralınır ve herhangi bir Task'tan referans alınabilir."
+      },
+      "namespaceFiles": {
+        "title": "Bu namespace'te henüz dosya yok",
+        "content": "Namespace Dosyaları, bu Namespace için bir proje klasörü gibi çalışır. Python, SQL, dbt veya Terraform kodunu depola, ardından Flow'larındaki herhangi bir dosyaya şununla referans ver:"
+      },
+      "announcements": {
+        "title": "Henüz duyurun yok!",
+        "content": "Duyurular, kullanıcılarına herhangi bir değişiklik hakkında bildirimde bulunmana veya planlanan bakım kesintileri hakkında bilgi vermene olanak tanır. Duyuru türünü, görüntüleneceği tarih aralığını seç ve duyuru mesajını yaz."
+      },
+      "kill_switches": {
+        "title": "Henüz Kill Switch'in yok!",
+        "content": "Kill Switch özelliği, sorunlu çalıştırmaları durdurmak için UI tabanlı bir mekanizma sağlar. CLI'ye özel <code>--skip-executions</code> ve <code>--skip-flows</code> komutlarını kapsamlı bir yönetim arayüzüyle değiştirir."
+      },
+      "apps": {
+        "title": "Henüz bir App'in yok!",
+        "content": "Kestra ile dış dünyadan etkileşim kurmak için Uygulamalar oluşturmaya başla."
+      },
+      "testSuites": {
+        "title": "Henüz Test'in yok!",
+        "content": "Flow'larınızdaki kaliteyi doğrulamak ve regresyonları önlemek için testler ekle."
+      },
+      "assets": {
+        "title": "Henüz Asset'in yok!",
+        "content": "Veri Asset'lerini, servislerini ve altyapını takip etmek ve yönetmek için Asset'ler ekle."
+      },
+      "cases": {
+        "title": "Henüz bir Case'in yok!",
+        "content": "Bir olayı önceliklendirmek ve takip etmek için bir Case aç veya başarısız bir çalıştırmadan otomatik olarak bir Case bağla."
+      },
+      "apiTokens": {
+        "title": "API Token'larını yönet",
+        "content": "API token'ları, Kestra API'sine programatik erişim vermek istediğin her zaman kullanılır."
+      },
+      "concurrency_executions": {
+        "title": "Bu Flow için devam eden çalıştırma yok.",
+        "content": "Dokümantasyonumuzdaki <strong><a href=\"https://kestra.io/docs/workflow-components/execution?utm_source=app&utm_medium=referral&utm_campaign=concurrency-inlinedoc\" target=\"_blank\">Çalıştırmalar</a></strong> hakkında daha fazla bilgi edinin."
+      },
+      "concurrency_limit": {
+        "title": "Bu Flow için limit belirlenmemiş.",
+        "content": "Dokümantasyonumuzdaki <strong><a href=\"https://kestra.io/docs/workflow-components/concurrency?utm_source=app&utm_medium=referral&utm_campaign=concurrency-inlinedoc\" target=\"_blank\">Eşzamanlılık Limitleri</a></strong> hakkında daha fazla bilgi edinin."
+      },
+      "concurrency_limits": {
+        "title": "Eşzamanlılık limitleri ayarlanmadı.",
+        "content": "Dokümantasyonumuzdaki <strong><a href=\"https://kestra.io/docs/workflow-components/concurrency?utm_source=app&utm_medium=referral&utm_campaign=concurrency-inlinedoc\" target=\"_blank\">Eşzamanlılık Limitleri</a></strong> hakkında daha fazla bilgi edinin."
+      },
+      "variables": {
+        "title": "Henüz değişken yok",
+        "content": "Flow'lar arasında yapılandırmayı paylaşmak için KV çiftleri ekle. Alt namespace'ler bunları otomatik olarak devralır ve herhangi bir değeri şununla referans alabilirsin:"
+      },
+      "workerRegistrationTokens": {
+        "title": "Henüz kayıt token'ın yok!",
+        "content": "Kayıt token'ları, uzak Worker'ların Kestra örneğine güvenli bir şekilde kimlik doğrulaması yapmasını ve kaydolmasını sağlar. Bir token oluştur, ardından yeni Worker'ları bu kümeye bağlamak için kullan."
+      },
+      "groups": {
+        "title": "Henüz grubun yok!",
+        "content": "Gruplar, kullanıcıları bir araya getirerek tenant genelinde izinleri ve rol bağlamalarını toplu olarak yönetmenizi sağlar."
+      },
+      "dependencies": {
+        "FLOW": {
+          "title": "Şu anda bağımlılık yok.",
+          "content": "Dokümantasyonumuzdaki <a href=\"https://kestra.io/docs/ui/flows?utm_source=app&utm_medium=referral&utm_campaign=dependencies-inlinedoc#dependencies\" target=\"_blank\">Flow Bağımlılıkları</a> hakkında daha fazla bilgi edinin."
+        },
+        "EXECUTION": {
+          "title": "Şu anda bağımlılık yok.",
+          "content": "Dokümantasyonumuzdaki <a href=\"https://kestra.io/docs/ui/executions?utm_source=app&utm_medium=referral&utm_campaign=dependencies-inlinedoc#dependencies\" target=\"_blank\">Çalıştırma Bağımlılıkları</a> hakkında daha fazla bilgi edinin."
+        },
+        "NAMESPACE": {
+          "title": "Şu anda bağımlılık yok.",
+          "content": "Dokümanlarımızdaki <a href=\"https://kestra.io/docs/ui/namespaces?utm_source=app&utm_medium=referral&utm_campaign=dependencies-inlinedoc#dependencies\" target=\"_blank\">Namespace Bağımlılıkları</a> hakkında daha fazla bilgi edinin."
+        },
+        "ASSET": {
+          "title": "Şu anda bağımlılık yok.",
+          "content": "Bu Asset'in Flow'lar veya diğer Asset'lerle yukarı veya aşağı yönlü bağımlılıkları yok."
+        }
+      },
+      "triggers": {
+        "title": "Flow'unuzda hiç Trigger yok.",
+        "content": "Dokümantasyonumuzdaki <strong><a href=\"https://kestra.io/docs/workflow-components/triggers?utm_source=app&utm_medium=referral&utm_campaign=trigger-inlinedoc\" target=\"_blank\">Trigger'lar</a></strong> hakkında daha fazla bilgi edinin."
+      },
+      "mcpToolFlows": {
+        "title": "Bu sunucuda henüz hiçbir araç Flow'u kayıtlı değil.",
+        "content": "Bir <code>McpToolTrigger</code> ekleyerek bir Flow'u bir MCP aracı olarak kullanıma sun. Dokümantasyonumuzdaki <strong><a href=\"https://kestra.io/docs/workflow-components/triggers/mcp-tool-trigger?utm_source=app&utm_medium=referral&utm_campaign=mcp-tool-trigger-inlinedoc\" target=\"_blank\">MCP Tool Trigger</a></strong> hakkında daha fazla bilgi edin."
+      },
+      "versionPlugin": {
+        "title": "Henüz sürüm kontrollü Plugin'in yok!",
+        "content": "Burada Kestra instancena yüklenmiş tüm Plugin'leri yönetebilirsin. Yeni yüklenen Plugin'ler, instancenin yapılandırmasına bağlı olarak tüm Kestra servislerinde hemen kullanılamayabilir."
+      },
+      "panels": {
+        "title": "Açık panel yok",
+        "content": "Tüm panelleri kapattın.\nDevam etmek için yukarıdan bir sekme seç."
+      }
+    },
+    "toggle_word_wrap": "Sözcük Kaydırmayı Aç/Kapat",
+    "copied_logs_to_clipboard": "Log'lar panoya kopyalandı.",
+    "multi_panel_editor": {
+      "move_right": "Sağa taşı",
+      "move_left": "Sola taşı",
+      "close_all_tabs": "Tüm sekmeleri kapat",
+      "close_all_panels": "Tüm panelleri kapat",
+      "exit_fullscreen": "Tam ekrandan çık",
+      "fullscreen": "Tam Ekran",
+      "split_panel": "Paneli böl",
+      "split_panel_no_room": "Başka bir panel için yeterli alan yok"
+    },
+    "search_docs": "Ara",
+    "no_results_found": "Sonuç bulunamadı",
+    "searching": "Aranıyor...",
+    "worker information": "Worker Bilgileri",
+    "test-badge-text": "Test",
+    "test-badge-tooltip": "Bu çalıştırma bir Test tarafından oluşturuldu",
+    "no_results": {
+      "executions": "Çalıştırma bulunamadı",
+      "triggers": "Hiç Trigger bulunamadı",
+      "flows": "Flow bulunamadı",
+      "kv_pairs": "KV çifti bulunamadı",
+      "secrets": "Hiç Secret bulunamadı",
+      "all_columns_hidden": "Tüm sütunlar gizli",
+      "all_columns_hidden_description": "Verileri tekrar görmek için Tablo sütunlarını özelleştir bölümünde en az bir sütunu tekrar aç."
+    },
+    "duplicate-pair": "{label} \"{key}\" yineleniyor, ilk key yok sayıldı.",
+    "dashboards": {
+      "labels": {
+        "plural": "Dashboard'lar"
+      },
+      "default": "Varsayılan Dashboard",
+      "set_default": "Varsayılan olarak ayarla",
+      "empty": "Gösterilecek sonuç yok.",
+      "overdue": "Gecikmiş — {date}",
+      "edition": {
+        "label": "Dashboard'u Düzenle",
+        "chart": "Bu grafiği düzenle"
+      },
+      "creation": {
+        "label": "Dashboard Oluştur"
+      },
+      "no_description": "Açıklama yok",
+      "no_description_hint": "Bu Flow'a ne işe yaradığını belgelemek için bir açıklama ekle.<br>Markdown desteklenir.",
+      "others": "Diğerleri",
+      "viewAll": "Tümünü görüntüle",
+      "exportTo": {
+        "csv": "CSV'ye Aktar"
+      },
+      "ignoredFilters": "{filters} filtresi bu grafiğe uygulanmaz. | {filters} filtreleri bu grafiğe uygulanmaz.",
+      "dataFrom": "{date} tarihinde güncellendi",
+      "dataUnavailable": "Veri kullanılamıyor",
+      "dataTruncated": "Output dosyası ilk {rows} satırına kadar kısaltıldı. Daha fazla ayrıntı için dokümantasyona bak.",
+      "show_all_statuses": "Tüm durumları göster",
+      "quick_filters": {
+        "all": "Tümü",
+        "running": "Çalışıyor",
+        "paused": "Duraklatıldı",
+        "success": "Başarılı",
+        "warning": "Uyarı",
+        "failed": "Başarısız",
+        "upcoming": "Yaklaşan"
+      }
+    },
+    "setup": {
+      "login": "Giriş Yap",
+      "login_title": "Kestra'ya giriş yap",
+      "logout": "Çıkış Yap",
+      "troubleshooting": "Giriş yaparken sorun mu yaşıyorsun?",
+      "steps": {
+        "user": "Yönetici kullanıcı oluştur",
+        "survey": "Daha fazla bilgi ver",
+        "complete": "Kestra UI'yi Başlat"
+      },
+      "titles": {
+        "user": "Yönetici kullanıcı oluştur",
+        "survey": "Kestra OSS'i geliştirmemize yardım et"
+      },
+      "subtitles": {
+        "user": "Başlamak için instanceni güvene al."
+      },
+      "form": {
+        "password": "Parola",
+        "username": "Kullanıcı adı",
+        "username_hint": "Geçerli bir e-posta adresi olmalı."
+      },
+      "validation": {
+        "email_required": "E-posta gerekli",
+        "email_invalid": "Geçersiz e-posta",
+        "email_temporary_not_allowed": "Geçici veya tek kullanımlık e-posta adreslerine izin verilmez",
+        "password_required": "Parola gerekli",
+        "incorrect_creds": "Geçersiz kullanıcı adı veya parola. Kimlik bilgilerinin doğru olduğundan emin ol.",
+        "config_message": "Bu hata mesajını düzeltmek için yapılandırmanı güncellediğinden emin ol"
+      },
+      "confirm": {
+        "confirm": "Yönetici kullanıcı oluştur"
+      },
+      "survey": {
+        "skip": "Atla",
+        "company_size": "Kestra ile ana hedefin nedir?",
+        "company_1_10": "Öğrenme / keşfetme",
+        "company_11_50": "Kişisel proje",
+        "company_50_250": "Ekibim/şirketim için değerlendiriyorum",
+        "company_250_plus": "Üretim dağıtımı",
+        "company_personal": "Diğer",
+        "use_case": "Ne için kullanmayı planlıyorsun?",
+        "use_case_infrastructure": "Altyapı otomasyonu",
+        "use_case_business": "İş akışları",
+        "use_case_data": "Veri Flow'ları",
+        "use_case_ml": "ML işlem hatları",
+        "use_case_scheduling": "Zamanlama ve yinelenen işler",
+        "use_case_other": "Diğer",
+        "newsletter_heading": "Haberdar kal",
+        "newsletter": "E-posta ile ürün güncellemelerini al.",
+        "continue": "Devam"
+      },
+      "success": {
+        "title": "Tebrikler!",
+        "subtitle": "Hazırsın!"
+      }
+    },
+    "ai": {
+      "flow": {
+        "title": "AI Copilot"
+      },
+      "copilot": {
+        "title": "AI Copilot",
+        "placeholder": "Ne inşa edeceğimi söyle…",
+        "send": "Gönder",
+        "stop": "Durdur",
+        "usage": {
+          "remaining": "%{percent} kaldı",
+          "help": "Bu sağlayıcının mevcut pencerede kalan AI kullanım limitinin payı.",
+          "warning": "Bu sağlayıcının AI kullanım limitine yaklaştın. Limite ulaşıldığında istekler reddedilir.",
+          "exceeded": "Bu sağlayıcının AI kullanım limitine ulaşıldı. Mevcut dönem sona erdiğinde sıfırlanır.",
+          "exceededUntil": "Bu sağlayıcının AI kullanım limitine ulaşıldı. {when} tarihinde sıfırlanacak."
+        },
+        "mode": {
+          "ask": "Sor",
+          "edit": "Düzenle",
+          "plan": "Plan"
+        },
+        "empty": {
+          "title": "Fikrini bir Flow'a dönüştür"
+        },
+        "toolCall": "{tool} çalışıyor",
+        "context": {
+          "app": "Uygulama: {app}",
+          "blueprint": "Blueprint: {blueprint}",
+          "dashboard": "Dashboard: {dashboard}",
+          "execution": "Çalıştırma: {id}",
+          "flow": "Flow: {flow}",
+          "namespace": "Namespace: {namespace}",
+          "plugin": "Plugin: {plugin}",
+          "test": "Test: {test}"
+        },
+        "contextAdded": "{type} {id} bağlama eklendi.",
+        "contextNoun": {
+          "app": "uygulama",
+          "blueprint": "Blueprint",
+          "dashboard": "Dashboard",
+          "execution": "çalıştırma",
+          "flow": "Flow",
+          "namespace": "Namespace",
+          "plugin": "Plugin",
+          "test": "test"
+        },
+        "contextRemoved": "{type} {id} bağlamdan kaldırıldı.",
+        "modelChanged": "{model} modeline geçildi.",
+        "toolResult": {
+          "detail": "Ayrıntılar",
+          "error": "{tool} başarısız oldu",
+          "ok": "{tool} tamamlandı",
+          "rejected": "{tool} reddedildi"
+        },
+        "confirm": {
+          "planTitle": "Önerilen plan",
+          "actionTitle": "Önerilen eylem",
+          "approve": "Onayla",
+          "approvePlan": "Planı onayla",
+          "reject": "Reddet",
+          "pending": "Onay bekliyor",
+          "revise": "Revize etmek için yanıtla"
+        },
+        "notice": {
+          "emptyTurn": "Asistan bir yanıt döndürmedi. Lütfen tekrar dene.",
+          "outputLimit": "Asistan, yanıt vermeden önce çıktı token'larını tüketti. Mesajını kısalt veya yeni bir sohbet başlat.",
+          "contentFiltered": "AI sağlayıcısı yanıtı engelledi. Mesajını yeniden ifade et veya sağlayıcının filtrelerini tetiklemiş olabilecek içeriği kaldır.",
+          "retry": "Tekrar Dene"
+        },
+        "cancelled": "İptal edildi",
+        "error": {
+          "turnCap": "Bu konuşma limitine ulaştı: yeni bir sohbet başlat.",
+          "turnInProgress": "Bir tur zaten devam ediyor.",
+          "request": "İstek başarısız oldu. Lütfen tekrar dene.",
+          "generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
+        },
+        "emptyHelper": "Bu Flow'u düzenleyebilir, testler oluşturabilir, ilgili dosyaları iskeletini çıkarabilir veya nasıl çalıştığını açıklayabilirim.",
+        "emptyHelperNoFlow": "Flow'lar oluşturabilir veya düzenleyebilir, testler oluşturabilir, ilgili dosyaları iskeletini çıkarabilir veya Kestra'nın nasıl çalıştığını açıklayabilirim.",
+        "suggestions": {
+          "errorHandling": "Hata işlemeyi ekle",
+          "unitTest": "Birim testi oluştur",
+          "explain": "Bu Flow'u açıkla",
+          "dbt": "Bir dbt pipeline'ı çalıştır",
+          "createFlow": "Şunları yapan bir Flow oluştur…",
+          "createFlowPrefill": "Şunu yapan bir Flow oluştur",
+          "pythonSchedule": "Her gün bir Python script'i çalıştır",
+          "triggers": "Trigger'lar nasıl çalışır?"
+        },
+        "voice": {
+          "start": "Sesli girişi başlat",
+          "stop": "Durdur ve ekle",
+          "cancel": "Sesli girişi iptal et"
+        },
+        "unavailable": {
+          "title": "AI Copilot kullanılamıyor",
+          "detail": "Bu instanceta hiçbir AI sağlayıcısı yapılandırılmamış. AI Copilot'ı etkinleştirmek için Kestra yapılandırma dosyanızda bir tane yapılandırın.",
+          "docs": "Dokümanları görüntüle",
+          "sendTooltip": "Hiçbir AI sağlayıcısı yapılandırılmadığı için gönderme devre dışı bırakıldı.",
+          "notSent": "İstemin gönderilemedi"
+        },
+        "mcpTip": {
+          "title": "Claude Code, Cursor ve diğer MCP istemcilerinden Kestra'yı kullan",
+          "description": "Copilot'un yanı sıra Kestra, bir MCP sunucusu da sağlar. Mevcut araçlarından Flow'larını ve çalıştırmalarını yönetmek için harici bir MCP istemcisini buna bağla.",
+          "docs": "Dokümantasyonu görüntüle",
+          "dismiss": "Tekrar gösterme"
+        },
+        "thinkingWords": [
+          "Orkestrasyon",
+          "Zamanlama",
+          "Sıralama",
+          "Yönlendirme",
+          "Gönderiliyor",
+          "Sıraya Alınıyor",
+          "Tetikleniyor",
+          "Çalıştırılıyor",
+          "Koordinasyon",
+          "Provisioning",
+          "Çözümleniyor",
+          "Oluşturuluyor",
+          "Birleştiriliyor",
+          "Planlama",
+          "Eşleme",
+          "Kablolama",
+          "Dallanma",
+          "Senkronize ediliyor",
+          "Uyumlaştırılıyor",
+          "Somutlaştırılıyor",
+          "Derleniyor",
+          "Doğrulanıyor",
+          "Yayılıyor",
+          "Yakınsıyor"
+        ],
+        "newChat": "Yeni sohbet",
+        "fixThread": {
+          "flow": "Flow {id} düzeltildi",
+          "task": "Task {id} düzeltildi",
+          "execution": "{id} çalıştırmasını düzelt",
+          "generic": "Flow hatalarını düzelt"
+        },
+        "draft": {
+          "openInEditor": "Editörde aç",
+          "apply": "Uygula",
+          "dismiss": "Kapat",
+          "dismissed": "Reddedildi",
+          "applied": "Uygulandı",
+          "previewBanner": "Yapay zeka tarafından önerilen bir değişikliği inceliyorsun. Sen uygulayana veya reddedene kadar düzenleyici salt okunurdur.",
+          "applyTitle": "Flow uygula",
+          "applyDraftTitle": "Uygulamak bir taslak revizyonu kaydeder.",
+          "applyDraftHint": "Henüz hiçbir şey yayına girmedi. Yayınlayana kadar Trigger'lar ve Subflow'lar taslakları yok sayar.",
+          "applyConfirmDashboard": "Dashboard {id} uygulansın mı? Oluşturulacak veya zaten varsa üzerine yazılacak.",
+          "applyError": "Flow uygulanamadı. Lütfen tekrar dene.",
+          "applyErrorDashboard": "Dashboard uygulanamadı. Lütfen tekrar dene.",
+          "applyNoTarget": "Bu taslağın uygulanacak bir namespace'i veya ID'si yok.",
+          "applyTitleDashboard": "Dashboard uygula",
+          "title": {
+            "flow": "Önerilen Flow",
+            "dashboard": "Önerilen Dashboard",
+            "app": "Önerilen uygulama",
+            "test_suite": "Önerilen birim testi"
+          },
+          "valid": "Geçerli",
+          "invalid": "Değişiklik gerekiyor"
+        },
+        "tray": {
+          "title": "Bekleyen değişiklikler",
+          "applyFirst": "Önce {flow} uygula"
+        }
+      }
+    },
+    "playground": {
+      "title": "Playground",
+      "run_task_info": "Flow Kodu düzenleyicisindeki herhangi bir Task'ın üzerine gel ve Task'ını test etmek için \"Task'ı çalıştır\" düğmesine tıkla.",
+      "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
+      "toggle": "Playground",
+      "run_task": "Task'ı çalıştır",
+      "run_this_task": "Bu Task'ı çalıştır",
+      "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
+      "run_all_tasks": "Tüm Task'ları Çalıştır",
+      "history": "Son 10 çalıştırma",
+      "clear_history": "Geçmişi temizle",
+      "tooltip_persistence": "Playground'u kapatıp tekrar açarsan, sayfada kaldığın sürece bilgiler korunur."
+    },
+    "submit": "Gönder",
+    "accept": "Kabul Et",
+    "reject": "Reddet",
+    "last modified": "Son düzenleme",
+    "run task in playground": "Task'ı Playground'da çalıştır",
+    "defaultsToNamespaceFile": "Varsayılan olarak namespace dosyası: {name}",
+    "no_file_choosen": "Dosya seçilmedi",
+    "dependency": {
+      "controls": {
+        "zoom_in": "Yakınlaştır",
+        "zoom_out": "Uzaklaştır",
+        "clear_selection": "Seçimi temizle",
+        "fit_view": "Ekrana sığdır"
+      },
+      "dag": {
+        "force": "Ağaç",
+        "layered": "DAG",
+        "system": "Sistem",
+        "last_update": "Son güncelleme",
+        "status": {
+          "fresh": "Yeni",
+          "stale": "Eski",
+          "failed": "Başarısız",
+          "unknown": "Takip edilmiyor"
+        },
+        "kind": {
+          "produces": "Üretir",
+          "consumed_by": "Tüketildi",
+          "upstream_of": "Yukarı akışında",
+          "part_of": "Parçası",
+          "related": "İlgili"
+        },
+        "summary": {
+          "fresh": "Tüm {n} Asset yeni",
+          "issues": "{n} eski",
+          "failed": "{n} başarısız oldu",
+          "last_run": "son çalıştırma {ago}",
+          "unknown": "{n} takip edilmiyor"
+        },
+        "recent_runs": "Son çalıştırmalar",
+        "group_by": "Grupla",
+        "groups": "Gruplar",
+        "group_none": "Gruplama yok",
+        "group_dataset": "Dataset",
+        "group_consumer": "Tüketici",
+        "no_consumer": "Tüketici yok",
+        "hidden_consumer": "Gizli Flow",
+        "ungrouped": "Gruplandırılmamış",
+        "hub": {
+          "notice": "Bu düğümün {count} ilişkisi var. Grafiği okunabilir tutmak için yalnızca en sonuncular gösterilir.",
+          "expand": "Daha fazla ilişki yükle",
+          "expand_failed": "Daha fazla ilişki yüklenemedi. Lütfen tekrar dene."
+        },
+        "truncated": "Bu grafik tam olarak gösterilemeyecek kadar büyük; bazı ilişkiler dışarıda bırakıldı."
+      },
+      "search": {
+        "placeholders": {
+          "default": "Flow veya Namespace'e göre ara...",
+          "asset": "Asset'e, Flow'a veya Namespace'e göre ara..."
+        },
+        "namespace": {
+          "select": "Namespace seç",
+          "no_namespace": "Namespace olmadan"
+        },
+        "flow": {
+          "display": "Flow bağımlılıklarını dahil et"
+        },
+        "no_results": "{term} için sonuç bulunamadı"
+      }
+    },
+    "preview": {
+      "label": "Önizleme",
+      "force-editor": "Editör görünümünü zorla",
+      "auto-view": "Otomatik görünüm",
+      "view": "Görünüm",
+      "expand": "Genişlet",
+      "collapse": "Daralt"
+    },
+    "delete triggers": "Trigger'ları sil",
+    "bulk delete triggers": "{count} Trigger'ı silmek istediğine emin misin?",
+    "bulk success delete triggers": "{count} Trigger başarıyla silindi",
+    "delete trigger confirmation": "{id} Trigger'ını silmek istediğine emin misin? WARNING: Bir Trigger'ı silmek, Trigger bir Flow'da hala aktifse yinelenen çalıştırmalara yol açabilir",
+    "delete trigger still declared": "Bu Trigger hala Flow üzerinde tanımlı. Flow'dan kaldır ya da Yeniden Başlat'ı kullan.",
+    "delete trigger success": "Trigger {id} başarıyla silindi",
+    "delete trigger error": "{id} Trigger'ı silinirken hata oluştu",
+    "delete triggers orphans only": "Yalnızca bir Flow'da artık tanımlı olmayan Trigger durumu silinecektir. Bir Flow'da hala tanımlı olan Trigger'lar korunur.",
+    "revision deleted": "Revizyon {revision} başarıyla silindi",
+    "delete revision confirm": "{revision} revizyonunu silmek istediğine emin misin?",
+    "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
+    "no_history": "Geçmiş yok",
+    "export_as": ".{format} olarak dışa aktar",
+    "save_and_execute": "Kaydet ve Çalıştır",
+    "welcome_copilot": {
+      "button_cta": "Sıfırdan Flow oluştur",
+      "need_help": "Yardıma mı ihtiyacın var?",
+      "success_page": {
+        "items": {
+          "blueprints": {
+            "title": "Blueprint'ler",
+            "description": "Yaygın kullanım durumları için önceden oluşturulmuş Flow şablonları"
+          },
+          "slack": {
+            "title": "Slack Topluluğu",
+            "description": "Diğer kullanıcılarla bağlantı kur ve topluluktan yardım al"
+          },
+          "videos": {
+            "title": "Video eğitimleri",
+            "description": "Adım adım video rehberleri"
+          },
+          "demo": {
+            "title": "Demo Al",
+            "description": "Kestra Enterprise Edition'ı kişiselleştirilmiş bir demo ile keşfet"
+          }
+        }
+      }
+    },
+    "mcp": {
+      "your_servers": "Sunucuların",
+      "servers_count": "{count} MCP Sunucusu | {count} MCP Sunucusu",
+      "managed_by_kestra": "Kestra tarafından yönetiliyor",
+      "servers": "MCP Sunucuları",
+      "client_setup": "İstemci kurulumu",
+      "page_description": "Kestra Flow'larını MCP uyumlu AI ajanları için araç olarak kullanıma sun",
+      "create": "Bir Sunucu Oluştur",
+      "instructions": "Talimatlar",
+      "auth_type": "Kimlik Doğrulama",
+      "private": "Özel",
+      "private_server": "Özel sunucu",
+      "public": "Herkese Açık",
+      "public_hint": "Uyarı: Genel sunucular kimlik doğrulama gerektirmez. URL'ye sahip herkes, herhangi bir namespace veya izin kontrolü olmaksızın bu sunucu tarafından sunulan her aracı çağırabilir. Yalnızca harici olarak açılması güvenli olan sunucular için kullan.",
+      "basic_auth": "Temel Kimlik Doğrulama",
+      "api_token": "API Token",
+      "oauth": "OAuth",
+      "username_password": "Kullanıcı adı ve parola",
+      "bearer_token": "Bearer token kimlik doğrulaması",
+      "oauth_hint": "OIDC sağlayıcınızdan Bearer JWT",
+      "oauth_provider": "OAuth Sağlayıcısı",
+      "oauth_provider_placeholder": "Yapılandırılmış bir OIDC sağlayıcısı seç",
+      "oauth_provider_required": "Kimlik doğrulama türü OAuth olduğunda OAuth sağlayıcısı gereklidir",
+      "scopes_supported": "Desteklenen kapsamlar",
+      "scopes_supported_placeholder": "openid, profile, email",
+      "scopes_supported_hint": "Bu sunucunun Korumalı Kaynak Metadata belgesinde belirtilen kapsamlar. Spec uyumlu MCP istemcileri, yetkilendirme isteklerini bu listeyle sınırlar. Alanı atlamak ve istemcilerin IdP'nin belirtilen kapsamlarına geri dönmesini sağlamak için boş bırak.",
+      "no_oauth_providers": "Bu instanceda yapılandırılmış OIDC sağlayıcısı yok",
+      "delete_confirm": "Bu MCP sunucusunu silmek istediğine emin misin?",
+      "no_servers": "Hiç MCP sunucusu bulunamadı. Harici AI ajanlarına MCP Tool Trigger'larını göstermek için ilk sunucunu oluştur.",
+      "server_id": "Sunucu ID'si",
+      "id_placeholder": "örn. benim-mcp-sunucum",
+      "id_invalid": "ID küçük harf veya rakamla başlamalı ve yalnızca küçük harfler, rakamlar, kısa çizgiler veya alt çizgiler içermelidir",
+      "main_tenant": "ana",
+      "tab_edit": "Düzenle",
+      "tab_connect": "Bağlan",
+      "tab_tool_flows": "Araç Flow'ları",
+      "tools": {
+        "no_tools": "Arama kriterlerinize uyan bir araç Flow'u bulunamadı.",
+        "create_tool_flow": "Bir araç Flow'u oluştur",
+        "tool_name": "Araç Adı",
+        "trigger_id": "Trigger ID",
+        "title": "Başlık",
+        "description": "Açıklama",
+        "annotations": "Ek Açıklamalar",
+        "flow": "Flow",
+        "state": "Durum",
+        "read_only": "Salt okunur",
+        "open_world": "Açık dünya",
+        "destructive": "Yıkıcı",
+        "idempotent": "İdempotent",
+        "return_direct": "Doğrudan döndür"
+      },
+      "connect_tab": {
+        "server_url": "Sunucu URL'si",
+        "claude_desktop": "Claude Desktop",
+        "claude_desktop_hint": "Aşağıdakileri claude_desktop_config.json dosyana ekle:",
+        "claude_desktop_mac": "macOS: ~/Library/Application Support/Claude/claude_desktop_config.json",
+        "claude_desktop_win": "Windows: %APPDATA%\\Claude\\claude_desktop_config.json",
+        "claude_code": "Claude Kodu",
+        "claude_code_hint": "Terminalinde aşağıdaki komutu çalıştır:",
+        "cursor": "İmleç",
+        "cursor_hint": "Aşağıdakileri ~/.cursor/mcp.json dosyasına ekle:",
+        "codex": "Codex (OpenAI)",
+        "codex_hint": "Aşağıdakileri ~/.codex/config.toml dosyasına ekle:",
+        "auth_basic_hint": "İstemciyi başlatmadan önce base64 kodlu bir <code>kullanıcı adı:parola</code> dizesi içeren <code>KESTRA_BASIC_AUTH</code> ortam değişkenini ayarla.",
+        "auth_api_token_hint": "İstemciyi başlatmadan önce <code>KESTRA_TOKEN</code>'ı bir ortam değişkeni olarak ayarla.",
+        "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> yerine OAuth client ID'sini yaz ve <code>http://localhost:7777</code> adresini o client'ta geçerli bir redirect URI olarak kaydet.",
+        "auth_oauth_browser_hint": "İlk bağlantıda tarayıcın kimlik sağlayıcının giriş sayfasını açacaktır."
+      }
+    },
+    "flow_editor_stats": {
+      "revisions": {
+        "suffix": "Revizyon(lar)",
+        "tooltip": "Flow revizyonlarını görüntüle"
+      },
+      "dependencies": {
+        "suffix": "Bağımlılıklar",
+        "tooltip": "Flow bağımlılıklarını görüntüle"
+      },
+      "apps": {
+        "suffix": "Uygulama(lar)",
+        "tooltip": "Bu Flow'u kullanan uygulamaları görüntüle"
+      },
+      "tests": {
+        "suffix": "Test(ler)",
+        "tooltip": "Flow testlerini görüntüle"
+      },
+      "errors": {
+        "label": "{count} Hata",
+        "action": "{count} hata, bir sonraki hataya git"
+      }
+    },
+    "invalid_source_code": "Geçersiz kaynak kodu",
+    "source_search": {
+      "cannot_select_read_only": "Seçilemiyor: {namespace} / {id} üzerinde düzenleme iznin yok",
+      "collapse_all": "Tümünü daralt",
+      "confirm_bar_excluded": "{count} eşleşme daha değiştirilmeyecek.",
+      "confirm_bar_message": "{flows} düzenlenebilir Flow'daki {matches} eşleşmeyi değiştir. {skipped} salt okunur Flow atlanacak.",
+      "count_flows": "{count} Flow | {count} Flow",
+      "count_keys": "{count} anahtar | {count} anahtar",
+      "count_namespaces": "{count} namespace | {count} namespace",
+      "count_paths": "{count} yol | {count} yol",
+      "count_resources": "{count} kaynak | {count} kaynak",
+      "count_types": "{count} tür | {count} tür",
+      "diff_preview_aria": "Değişim farkı önizlemesi",
+      "diff_preview_label": "fark önizlemesi · henüz uygulanmadı",
+      "empty_description": "Flow'lar kaynaklarının içinde aranır. Namespace dosyaları yollarına göre, KV ve Secret'lar anahtar adlarına göre eşleşir. Yukarıdaki türleri seç, ardından bir sorgu yaz.",
+      "empty_title": "Flow'lar, dosyalar ve anahtarlar arasında bir değer bul",
+      "error_title": "Geçersiz düzenli ifade",
+      "examples_aria": "Örnek sorgular",
+      "exclusion_flows_readonly": "Flow'lar · {count} salt okunur eşleşme: FLOW · UPDATE iznine ihtiyacın var.",
+      "exclusion_search_only": "{type} · {count} eşleşme: yalnızca arama, değiştirilemez.",
+      "exclusion_title": "{count} eşleşme Hepsini Değiştir'den hariç tutuldu | {count} eşleşme Hepsini Değiştir'den hariç tutuldu",
+      "expand_all": "Tümünü genişlet",
+      "file_match_notice": "Dosya yolu eşleşti. Dosya içeriği aranmadı. İçinde arama yapmak için dosyayı aç.",
+      "files_progress_banner_failed": "Namespace dosyaları tek tek namespace'lerde aranır. {total} taneden {done} tanesi tamamlandı, {failed} tanesi başarısız oldu. Toplam hala değişecektir.",
+      "files_progress_banner_ok": "Namespace dosyaları tek tek aranıyor. {total} taneden {done} tanesi tamamlandı. Toplam hala değişecek.",
+      "flow_only_toggle_hint": "Büyük/küçük harf eşleştirme, tüm kelime ve düzenli ifade yalnızca Flow'lar için geçerlidir. Dosya yolları ve anahtarlar her zaman düz metinle eşleşir.",
+      "flow_section": "Flow bölümü",
+      "flow_update_permission": "FLOW · GÜNCELLE",
+      "hide_replace": "Değiştir'i gizle",
+      "key_only_hint": "Yalnızca anahtar adlarını arar. Değiştirilemez.",
+      "kv_match_notice": "Yalnızca anahtar adı arandı. Değeri okumak için KV store'u aç.",
+      "line_label": "satır {line}",
+      "match_case": "Büyük/küçük harf eşleştir",
+      "match_count": "{count} eşleşme | {count} eşleşme",
+      "match_nav": "{current} / {total}",
+      "match_nav_empty": "0/0",
+      "match_whole_word": "Tüm kelimeyi eşleştir",
+      "meta_created": "Oluşturuldu",
+      "meta_expires": "Süresi doluyor",
+      "meta_never": "Asla",
+      "meta_updated": "Güncellendi",
+      "namespace_search_failed": "{namespace} aranamadı",
+      "namespace_search_failed_detail": "İstek başarısız oldu. Diğer namespace'ler etkilenmedi.",
+      "next_match": "Sonraki eşleşme",
+      "no_results_description": "Namespace'i genişletmeyi, kapsamı tekrar Tüm kaynaklara geçirmeyi veya Büyük/küçük harf eşleştir ve Tüm kelimeyi eşleştir seçeneklerini kapatmayı dene.",
+      "no_results_hidden_type": "Seçmediğin {type} içinde {count} eşleşme bulundu.",
+      "no_results_title": "\"{query}\" için eşleşme bulunamadı",
+      "did_you_mean": "{suggestion} demek mi istedin?",
+      "open_flow": "Flow'u aç",
+      "open_in_editor": "Editörde aç",
+      "open_in_kv": "KV Store'da aç",
+      "open_in_secrets": "Secret'larda aç",
+      "options_aria": "Arama seçenekleri",
+      "path_only_hint": "Yalnızca dosya yolunu arar, dosya içeriğini değil. Değiştirilemez.",
+      "preview_empty_title": "Önizlemek için bir sonuç seç.",
+      "preview_empty_description": "Kaynak kodunu görmek için sonuç listesinden bir Flow'a tıkla.",
+      "preview_error": "Flow kaynağı yüklenemedi",
+      "previous_match": "Önceki eşleşme",
+      "rbac_banner": "{count} Flow değiştirme işleminden hariç tutuldu. {namespace} üzerinde okuma erişimin var ancak düzenleme erişimin yok. Bunları dahil etmek için bir namespace yöneticisinden {permission} iznini iste.",
+      "read_only": "Salt okunur",
+      "read_only_tooltip": "Bu Namespace'te okuma erişimin var ancak düzenleme erişimin yok",
+      "replace_all": "Tümünü değiştir",
+      "replace_all_in_flow": "Flow'daki tümünü değiştir",
+      "replace_all_tooltip": "Düzenlenebilir Flow'lardaki tüm eşleşmeleri değiştir",
+      "replace_apply_failed": "Değiştirme uygulanamadı",
+      "replace_apply_skipped": "{count} Flow atlandı ({reasons})",
+      "replace_apply_success": "{count} Flow güncellendi | {count} Flow güncellendi",
+      "replace_aria": "Şununla değiştir",
+      "replace_placeholder": "Değiştir…",
+      "replace_preview_failed": "Değiştirme önizlemesi hesaplanamadı",
+      "replace_scope_hint": "Değiştirme yalnızca Flow'lar için geçerlidir. Diğer üç tür yalnızca arama içindir.",
+      "replace_skip_reason": {
+        "INVALID_FLOW": "geçersiz olur",
+        "NOT_FOUND": "artık mevcut değil",
+        "NO_CHANGE": "Zaten güncel",
+        "NO_MATCH": "Eşleşme bulunamadı",
+        "READ_ONLY": "salt okunur",
+        "UNKNOWN": "kaydedilemedi"
+      },
+      "replace_this": "Değiştir",
+      "replace_this_match": "Bu eşleşmeyi değiştir",
+      "retry_namespace": "Bu namespace'i yeniden dene",
+      "retry_search": "Aramayı tekrar dene",
+      "scope": "Kapsam",
+      "scope_all": "Tüm kaynak",
+      "scope_inputs": "Input'lar",
+      "scope_tasks": "Task'lar",
+      "scope_triggers": "Trigger'lar",
+      "search_aria": "Flow kaynağını ara",
+      "search_failed": "Arama başarısız oldu",
+      "search_in": "Şurada ara",
+      "search_placeholder": "Flow kaynağını, dosya yollarını, KV ve Secret Key'lerini ara…",
+      "searching_namespace": "{namespace} aranıyor",
+      "secret_match_notice": "Secret değerleri arama tarafından asla okunmaz. Yalnızca key adları eşleştirilir.",
+      "select_all_in_flow": "{namespace} / {id} içindeki tüm eşleşmeleri seç",
+      "select_all_types": "Tüm türleri seç",
+      "select_match": "{line}. satırdaki eşleşmeyi seç",
+      "show_replace": "Değiştirilenleri göster",
+      "summary": "{matches} eşleşme, {flows} Flow'da",
+      "summary_cross": "{matches}, {types} genelindeki {resources} içinde",
+      "tag_keys_only_never": "Yalnızca anahtarlar: değerler asla gösterilmez veya aranmaz",
+      "tag_keys_only_values": "Yalnızca anahtarlar: değerler aranmaz",
+      "tag_paths_only": "Yalnızca yollar: dosya içeriği aranmaz",
+      "tag_search_only": "Yalnızca ara: değiştirilmedi",
+      "tag_source_code": "Kaynak kodu",
+      "truncated_flows": "Gösterilen {total} eşleşmeden ilk {shown} tanesi gösteriliyor. Tümünü değiştirme yalnızca gösterilen eşleşmeler için geçerlidir. Önce sorguyu daralt.",
+      "truncated_type": "{total} tanesinden ilk {shown}",
+      "turn_off": "{option} kapat",
+      "type_files": "Namespace dosyaları",
+      "type_flows": "Flow'lar",
+      "type_kv": "KV anahtarları",
+      "type_meta": "{matches} · {resources}",
+      "type_search_failed": "{type} aranamadı",
+      "type_secrets": "Secret anahtarları",
+      "use_regex": "Normal ifade kullan",
+      "value_never_shown": "Asla gösterilmez veya aranmaz",
+      "value_withheld": "Gösterilmiyor"
+    },
+    "open source": "Açık Kaynak",
+    "pricing": "Fiyatlandırma",
+    "license": "Lisans",
+    "block_editor": {
+      "add_switch_case": "Durum ekle",
+      "adding_to": "{section} içinde yeni giriş",
+      "add_task": "Task ekle",
+      "add_to_lane": "{lane} alanına ekle",
+      "add_trigger": "Trigger ekle",
+      "all_apps": "Tüm uygulamalar",
+      "app_actions": "{count} eylem",
+      "block_deleted": "{name} silindi",
+      "card_aria_label": "{type} türündeki {id} bloğu",
+      "canvas_aria": "Flow blokları tuvali",
+      "chip_copied": "Panoya kopyalandı",
+      "chip_hint": "Odaklanılan alana eklemek için bir çipe tıkla veya sürükle",
+      "chip_inserted": "Alana eklendi",
+      "cluster_collapse_aria": "{id} öğesini daralt",
+      "cluster_expand_aria": "{id} ({count} Task) genişlet",
+      "collapsed_summary": "{count} Task",
+      "command_menu": {
+        "context_flow": "bağlam: Flow",
+        "context_selected": "bağlam: {name}",
+        "copy": "{name} öğesini kopyala",
+        "cut": "{name} öğesini kes",
+        "delete": "{name} sil",
+        "duplicate": "{name} öğesini çoğalt",
+        "goto": "{section} bölümüne git",
+        "group_block": "Bu blok",
+        "group_flow": "Flow",
+        "group_goto": "Git",
+        "group_insert": "Ekle",
+        "group_types": "Task türleri",
+        "insert_after": "{name} sonrasına ekle",
+        "insert_at_end": "Task'ların sonuna ekle",
+        "insert_before": "{name} öncesine ekle",
+        "insert_in_section": "{section} içine ekle",
+        "insert_kind": "{kind} ekle",
+        "no_match": "Eşleşme yok",
+        "open": "{name} aç",
+        "paste": "Yapıştır",
+        "save": "Taslağı kaydet",
+        "search_placeholder": "Bir komut yaz veya bir Task ara…",
+        "title": "Komut menüsü"
+      },
+      "configure": "Yapılandır",
+      "confirm_delete": {
+        "message": "Bu, {name} öğesini Flow'dan kaldırır. Hemen sonra yine de geri alabilirsin.",
+        "message_group": "Bu işlem {name} grubunu ve içindeki her şeyi kaldırır. Hemen sonra yine de geri alabilirsin.",
+        "title": "{name} silinsin mi?"
+      },
+      "declared_outputs": "Bildirilen Output'lar",
+      "delete": "Sil",
+      "depends_on_label": "Bağlı olduğu",
+      "depends_on_placeholder": "Task'ları seç…",
+      "depth_pill": "Derinlik {depth}",
+      "drag_reorder": "Yeniden sıralamak için sürükle",
+      "drop_forbidden": "Buraya bırakılamaz",
+      "duplicate": "Çoğalt",
+      "empty_add_hint": "veya Task'ları aramak için / tuşuna bas",
+      "empty_add_lead": "{label} eklemek için tıkla",
+      "execution_context": "Çalıştırma bağlamı",
+      "filter_data": "Mevcut verileri filtrele…",
+      "flow_inputs": "Flow input'ları",
+      "footer": {
+        "canvas": "Canvas",
+        "command_menu": "Komut menüsü",
+        "inserting": "Ekleniyor",
+        "selected": "Seçilen · {name}"
+      },
+      "inline_add": "{label} ekle",
+      "inputs": "Input'lar",
+      "inputs_sub": "burada kullanabileceğin veriler",
+      "inserting_into": "{section} içine ekleniyor",
+      "kbd_add": "ekle",
+      "kbd_close": "kapat",
+      "kbd_navigate": "gezin",
+      "lane_case": "Durum: {key}",
+      "lane_defaults": "Varsayılan",
+      "lane_else": "Diğer",
+      "lane_errors": "Hatalar",
+      "lane_finally": "Son olarak",
+      "lane_tasks": "Task'lar",
+      "lane_then": "Sonra",
+      "move_down": "Aşağı taşı",
+      "move_up": "Yukarı taşı",
+      "namespace_files": "Namespace dosyaları",
+      "namespace_kv": "KV store anahtarları",
+      "namespace_secrets": "Secret'lar",
+      "no_data_matches": "Filtrenle eşleşen bir şey yok",
+      "no_recent": "Henüz yakın zamanda kullanılan Task türü yok",
+      "no_task_results": "Eşleşen Task türü yok.",
+      "open_in_split": "Bölünmüş görünümde aç",
+      "output": "Output",
+      "output_sub": "bu Task'ın ürettiği",
+      "pick_task_type": "Bir Task türü seç",
+      "picker_more_results": "{count} tane daha, aramanı daralt",
+      "plugin_default": "varsayılan: {value}",
+      "plugin_default_tooltip": "Flow'un pluginDefaults'ından varsayılan değer",
+      "plugin_implementation": {
+        "change": "Değiştir",
+        "choose_title": "{label} seç",
+        "count_available": "{count} mevcut",
+        "exactly_one": "1 uygulama",
+        "items_set": "{count} küme",
+        "no_results_description": "Bu instanceda {count} uygulama yüklü. Yüklemediğin bir Plugin tarafından gönderilen bir uygulama burada görünmez.",
+        "no_results_title": "\"{query}\" ile eşleşen bir uygulama yok",
+        "picker_count": "{total} tanesinden {shown}",
+        "remove": "{label} kaldır",
+        "remove_from": "{field} alanından {name} öğesini kaldır",
+        "replace": "Değiştir…",
+        "search_placeholder": "Ara…",
+        "secret_summary": "Secret'tan {label}",
+        "stored_value": "Depolanan değer",
+        "summary_overflow": "+{count}",
+        "unresolved_message": "{type}, bu instancenin {label} için bildiği {count} implementasyondan biri değil. Plugin yüklü olmayabilir veya bir yükseltmede kaldırılmış olabilir.",
+        "unresolved_name": "Bilinmeyen uygulama",
+        "unresolved_untouched": "YAML'iniz dokunulmadı. Uygulamayı değiştirene kadar Flow'a hiçbir şey geri yazılmaz."
+      },
+      "required_missing": "Gerekli alan ayarlanmadı",
+      "required_unset_jump": "İlkine atla",
+      "required_unset_plural": "{count} zorunlu alan henüz ayarlanmadı",
+      "required_unset_singular": "1 gerekli alan henüz ayarlanmadı",
+      "save_blocked": {
+        "message": "Kaydetmeden önce hataları düzelt.",
+        "title": "Flow kaydedilemiyor"
+      },
+      "schema_default_tooltip": "Alan ayarlanmadığında kullanılan varsayılan değer",
+      "search_task_placeholder": "Bir Task ara veya tanımla…",
+      "shortcuts": {
+        "add_after": "Seçimden sonra bir blok ekle",
+        "add_before": "Seçimden önce bir blok ekle",
+        "add_task": "İmlece hızlı ekleme",
+        "clear": "Seçimi kapat / temizle",
+        "collapse_expand": "Daralt / genişlet",
+        "command_palette": "Komut menüsü (bağlamsal)",
+        "copy": "Kopyala",
+        "cut": "Kes",
+        "group_edit": "Düzenle",
+        "group_global": "Genel",
+        "group_insert": "Ekle",
+        "group_navigate": "Gezin",
+        "move_between": "Seçimi taşı",
+        "open": "Seçili bloğu aç",
+        "open_split": "Seçili bloğu bölünmüş görünümde aç",
+        "or": "veya",
+        "paste": "Yapıştır",
+        "redo": "Yinele",
+        "reorder": "Yukarı / aşağı yeniden sırala",
+        "save": "Taslağı kaydet",
+        "step_into": "Grubu genişlet / içine adım at",
+        "step_out": "Daralt / üst öğeye çık",
+        "title": "Klavye kısayolları",
+        "toggle": "Bu yardım",
+        "undo": "Geri al"
+      },
+      "switch_case_key_placeholder": "Yeni Case anahtarı",
+      "switch_case_key_taken": "{key} durumu zaten mevcut",
+      "tab_apps": "Uygulamaya göre",
+      "tab_recent": "Son",
+      "tab_suggested": "Önerilen",
+      "task_noun": "bir Task",
+      "then_required_warning": "Then dalı gerekli",
+      "trigger_noun": "bir Trigger",
+      "undo": "Geri Al",
+      "upstream_outputs": "Yukarı akış Output'ları",
+      "open_in_tabs": "Sekmelerde aç",
+      "open_mode_hint": "Bu düzenleyici varsayılan olarak bir modal içinde açılır. Sekmeleri {settings} bölümünden varsayılan yapabilirsin."
+    },
+    "blocks": "Bloklar",
+    "move_panel_to_bottom": "Paneli alta taşı",
+    "move_panel_to_side": "Paneli yana taşı",
+    "pwa": {
+      "install_title": "Kestra'yı Yükle",
+      "install_description": "Daha hızlı erişim ve tam ekran deneyimi için Kestra'yı bir uygulama olarak yükle.",
+      "install": "Yükle",
+      "dismiss": "Şimdi değil"
+    },
+    "iteration": "İterasyon",
+    "iteration_number": "İterasyon {number}",
+    "delete_log_iteration": "{iteration} için Log'u silmek istediğine emin misin?",
+    "not started": "Başlatılmadı",
+    "executionsTimeline": {
+      "bar": {
+        "label": "{flow}: {state}"
+      },
+      "breadcrumb": {
+        "all": "Tümü",
+        "total": "{count} çalıştırma | {count} çalıştırma",
+        "failed": "{count} başarısız"
+      },
+      "toolbar": {
+        "panBack": "Geri kaydır",
+        "panForward": "Panoramayı ileri taşı",
+        "zoomIn": "Yakınlaştır",
+        "zoomOut": "Uzaklaştır",
+        "range": "{start} → {end} ({duration})"
+      },
+      "row": {
+        "openOwnPage": "Bu sayfayı aç",
+        "runsCount": "{count} çalıştırma",
+        "failedCount": "{count} başarısız"
+      },
+      "bucket": {
+        "hint": "Toplu: çalıştırma düzeyindeki ayrıntılar için yakınlaştır",
+        "stateCount": "{state}: {count}"
+      },
+      "popover": {
+        "openExecution": "Çalıştırmayı aç",
+        "showOnlyFlow": "Sadece bu Flow'u göster"
+      },
+      "empty": {
+        "description": "Seçilen aralıkta ve filtrelerde çalıştırma yok.",
+        "resetFilters": "Filtreleri sıfırla",
+        "widenRange": "7 güne genişlet"
+      },
+      "error": {
+        "title": "Zaman çizelgesi yüklenemedi",
+        "description": "Bu aralık için çalıştırmalar yüklenirken bir sorun oluştu."
+      },
+      "truncated": {
+        "description": "{total} çalıştırmadan son {shown} tanesi gösteriliyor. Tümünü görmek için zaman aralığını veya filtreleri daralt."
+      },
+      "scrubber": {
+        "label": "Zaman içindeki çalıştırma yoğunluğu, aralık seçmek için sürükle",
+        "ignoredFilters": "Yoğunluk çubuğu bu filtreleri uygulamaz: {filters}"
+      }
+    },
+    "chart mode": {
+      "counts": "Sayılar",
+      "timeline": "Zaman çizelgesi"
+    },
+    "search_in_flow_source": "Flow kaynağında \"{query}\" ara",
+    "flows_matched_query": "ID'sinde veya namespace'inde \"{query}\" bulunan {count} Flow."
+  }
+}

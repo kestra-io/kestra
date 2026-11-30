@@ -77,4 +77,10 @@ export default {
             "message": "您有未保存的更改。确定要放弃它们吗？",
         },
     },
+    "tr": {
+        "ks_discard_guard": {
+            "title": "Onay",
+            "message": "Kaydedilmemiş değişikliklerin var. Bunları atmak istediğine emin misin?",
+        },
+    },
 }

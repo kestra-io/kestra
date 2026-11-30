@@ -90,4 +90,11 @@ export default {
             "will_appear": "一旦有内容可显示，就会显示在这里。",
         },
     },
+    "tr": {
+        "ks_no_data": {
+            "no_results": "Gösterilecek sonuç yok.",
+            "nothing_here": "Burada henüz hiçbir şey yok gibi görünüyor!",
+            "will_appear": "Görüntülenecek bir şey olduğunda burada görünecektir.",
+        },
+    },
 }

@@ -142,4 +142,15 @@ export default {
             "custom duration": "自定义持续时间",
         },
     },
+    "tr": {
+        "days": "Gün",
+        "hours": "Saat",
+        "minutes": "Dakika",
+        "seconds": "Saniye",
+        "input_custom_duration": "veya özel süre gir:",
+        "invalid_duration": "Geçersiz ISO 8601 süresi: {value}",
+        "datepicker": {
+            "custom duration": "Özel süre",
+        },
+    },
 }

@@ -18,6 +18,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.events.ExecutionResumedEvent;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -32,6 +33,7 @@ import io.kestra.core.models.executions.statistics.TaskRunStatistic;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.input.InputAndValue;
 import io.kestra.core.models.hierarchies.AbstractGraphTask;
@@ -375,10 +377,16 @@ public class ExecutionService {
     }
 
     /**
-     * Resume a flowable task: set both the taskrun and the execution to {@link State.Type#RUNNING}.
+     * Resume a flowable task: set both the taskrun and the execution to {@link State.Type#RUNNING},
+     * unless a loop sub-execution other than the resumed one is still paused, in which case the execution is returned unchanged.
      */
-    public Execution resumeFlowable(Execution execution, TaskRun updateFlowableTaskRun) throws InternalException {
-        return execution.withTaskRun(updateFlowableTaskRun.withStateAndAttempt(State.Type.RUNNING)).withState(State.Type.RUNNING);
+    public Execution resumeFlowable(Execution execution, TaskRun updateFlowableTaskRun, String resumedSubExecutionId) throws InternalException {
+        // the resumed sub-execution is excluded as its new state is not persisted yet when the restart event is handled
+        List<Execution> loopSubExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), updateFlowableTaskRun.getTaskId());
+        if (loopSubExecutions.stream().noneMatch(e -> e.getState().isPaused() && !e.getId().equals(resumedSubExecutionId))) {
+            return execution.withTaskRun(updateFlowableTaskRun.withStateAndAttempt(State.Type.RUNNING)).withState(State.Type.RUNNING);
+        }
+        return execution;
     }
 
     public Execution create(Create createCommand, ProcessedFlow processedFlow) {
@@ -715,8 +723,13 @@ public class ExecutionService {
 
     private void copySearchableData(Execution original, Execution replayed) {
         try {
+            Set<String> alreadyIndexed = searchableDataRepository.findByExecutionId(replayed.getTenantId(), replayed.getId(), Pageable.UNPAGED)
+                .stream()
+                .map(SearchableData::dataId)
+                .collect(Collectors.toSet());
             List<SearchableData> copied = searchableDataRepository.findByExecutionId(original.getTenantId(), original.getId(), Pageable.UNPAGED)
                 .stream()
+                .filter(it -> !alreadyIndexed.contains(it.dataId()))
                 .map(it -> new SearchableData(it.tenantId(), replayed.getId(), it.dataId(), it.index(), it.value()))
                 .toList();
             searchableDataRepository.saveBatch(copied);
@@ -899,7 +912,7 @@ public class ExecutionService {
         Execution decidedExecution = this.markAs(execution, flowWithSource, taskRunId, State.Type.RUNNING, inputs, _resumed, decision);
         TaskRun decidedTaskRun = decidedExecution.findTaskRunByTaskRunId(taskRunId);
 
-        this.eventPublisher.publishEvent(CrudEvent.of(execution, decidedExecution));
+        this.eventPublisher.publishEvent(new ExecutionResumedEvent(execution, decidedExecution, decidedTaskRun, decision, State.Type.RUNNING, inputs, approval.resumeInputs()));
         approvalRequestHandler.decided(decidedExecution, decidedTaskRun, approval, decision, _resumed);
         if (notifyLoopParent) {
             this.notifyLoopParent(decidedExecution, decidedExecution.getState().getCurrent());
@@ -919,7 +932,7 @@ public class ExecutionService {
         final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);
         Execution cancelled = this.markAs(execution, flowWithSource, taskRunId, State.Type.CANCELLED, null, resumed != null ? resumed : PausableTask.Resumed.now(State.Type.CANCELLED));
         TaskRun cancelledTaskRun = cancelled.findTaskRunByTaskRunId(taskRunId);
-        this.eventPublisher.publishEvent(CrudEvent.of(execution, cancelled));
+        this.eventPublisher.publishEvent(new ExecutionResumedEvent(execution, cancelled, cancelledTaskRun, null, State.Type.CANCELLED, null, null));
         approvalRequestHandler.closed(cancelled, cancelledTaskRun, approval, ApprovalRequestHandler.Resolution.CANCELLED, resumed, bulk);
         this.notifyLoopParent(cancelled, State.Type.RESTARTED);
         this.notifyLoopParent(cancelled, cancelled.getState().getCurrent());
@@ -1311,6 +1324,7 @@ public class ExecutionService {
         var pausedTaskRun = newState == State.Type.KILLING ? execution.findFirstByState(State.Type.PAUSED) : this.findPausedTaskRunToResume(execution, flow);
 
         Execution unpausedExecution;
+        List<Input<?>> inputDefinitions = null;
         if (pausedTaskRun.isPresent()) {
             final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);
             Task task = flowWithSource.findTaskByTaskId(pausedTaskRun.get().getTaskId());
@@ -1327,6 +1341,7 @@ public class ExecutionService {
                     throw new IllegalArgumentException(APPROVAL_RESUME_REFUSED.formatted(execution.getId()));
                 }
                 unpausedExecution = this.markAs(execution, flow, pausedTaskRun.get().getId(), newState, inputs, resumed);
+                inputDefinitions = task instanceof PausableTask pausableTask ? pausableTask.resumeInputs() : null;
             }
         } else {
             // we are in a manual execution pause, not triggered by the Pause task, so we just switch the execution to the new state.
@@ -1336,7 +1351,9 @@ public class ExecutionService {
             unpausedExecution = execution.withState(newState);
         }
 
-        this.eventPublisher.publishEvent(CrudEvent.of(execution, unpausedExecution));
+        this.eventPublisher.publishEvent(newState == State.Type.KILLING
+            ? CrudEvent.of(execution, unpausedExecution)
+            : new ExecutionResumedEvent(execution, unpausedExecution, pausedTaskRun.orElse(null), null, newState, inputs, inputDefinitions));
         this.notifyLoopParent(unpausedExecution, unpausedExecution.getState().getCurrent());
         return unpausedExecution;
     }

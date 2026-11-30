@@ -1093,7 +1093,7 @@ class ExecutionControllerTest {
         // Then
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
         assertThat(ExecutionControllerRunnerTest.ExecutionCrudEventListener.events())
-            .anySatisfy(event -> assertThat(event.getModel().getId()).isEqualTo(execution.getId()));
+            .anyMatch(event -> event.getModel() != null && execution.getId().equals(event.getModel().getId()));
         assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
         // The terminated child and the task run of another branch are left alone.
         assertThat(interrupted.get().getTaskRunIds()).containsExactlyInAnyOrder(parentTaskRunId, runningChildTaskRunId);
@@ -1183,6 +1183,28 @@ class ExecutionControllerTest {
         );
 
         assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+    }
+
+    @Test
+    void shouldAllowResumeWhenTheExecutionExists() {
+        Execution execution = runningExecution();
+
+        Map<?, ?> response = client.toBlocking().retrieve(
+            GET("/api/v1/main/executions/" + execution.getId() + "/actions/resume/allowed"),
+            Map.class
+        );
+
+        assertThat(response.get("allowed")).isEqualTo(true);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCheckingResumeOfAnUnknownExecution() {
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + IdUtils.create() + "/actions/resume/allowed"))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
     }
 
     /**

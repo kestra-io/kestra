@@ -694,12 +694,13 @@
                     }
                     return
                 }
-                const taskType = flowParsed?.tasks?.find((e) => e.id === event.id)?.type
+                const taskType = section === SECTIONS.TRIGGERS.toLowerCase()
+                    ? flowParsed?.triggers?.find((e) => e.id === event.id)?.type
+                    : flowParsed?.tasks?.find((e) => e.id === event.id)?.type
                 deleteWithUndo(event.id, () => {
                     const source = flowSource.value ?? ""
-                    // A trigger is not a task, so it resolves to no task lane and takes the section path.
                     const updatedYmlSource =
-                        removeTaskById(source, event.id) ??
+                        (section === SECTIONS.TRIGGERS.toLowerCase() ? undefined : removeTaskById(source, event.id)) ??
                         YAML_UTILS.deleteBlock({source, section, key: event.id})
                     applyGraphYaml(updatedYmlSource)
                     trackAuthoringAction("task_deleted", "topology", {task_type: taskType})
@@ -1071,7 +1072,7 @@
     }
 
     async function saveFlow() {
-        const outcome = await flowStore.save?.()
+        const outcome = await flowStore.save?.(true)
         if (outcome === "blocked") {
             coreStore.message = {
                 variant: "error",
@@ -1291,12 +1292,6 @@
     height: 100%;
     width: 100%;
     position: relative;
-
-    /* Anchor the state icon (playground-button) to the node header area, not */
-    /* the full VueFlow node element, so it doesn't overlap plugin UI details. */
-    & :deep(.main-content) {
-        position: relative;
-    }
 }
 
 </style>

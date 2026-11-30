@@ -1,7 +1,7 @@
 import {computed, ref, watch} from "vue"
 import {defineStore} from "pinia"
 
-import {TOUR_FLOW_ID, TOUR_NAMESPACE, TOUR_REPORT_FLOW_ID} from "../components/onboarding/tour/tourFlows"
+import {TOUR_FLOW_ID, TOUR_NAMESPACE, TOUR_REPORT_FLOW_ID, type TourTaskRunner} from "../components/onboarding/tour/tourFlows"
 
 export type ProductTourStatus = "not_started" | "in_progress" | "completed" | "skipped";
 export type ProductTourMode = "guided" | null;
@@ -11,6 +11,7 @@ export interface TourProgress {
     flowId: string;
     reportFlowId: string;
     introSeen: boolean;
+    minimized: boolean;
     menuDismissed: boolean;
     blueprintsNudgeDismissed: boolean;
     webhookKey: string | null;
@@ -22,6 +23,8 @@ export interface TourProgress {
     failedExecutionId: string | null;
     restartedExecutionId: string | null;
     eventExecutionId: string | null;
+    rejectedExecutionId: string | null;
+    taskRunner: TourTaskRunner;
 }
 
 interface ProductTourState {
@@ -44,6 +47,7 @@ const defaultTourState = (): TourProgress => ({
     flowId: TOUR_FLOW_ID,
     reportFlowId: TOUR_REPORT_FLOW_ID,
     introSeen: false,
+    minimized: false,
     menuDismissed: false,
     blueprintsNudgeDismissed: false,
     webhookKey: null,
@@ -55,6 +59,8 @@ const defaultTourState = (): TourProgress => ({
     failedExecutionId: null,
     restartedExecutionId: null,
     eventExecutionId: null,
+    rejectedExecutionId: null,
+    taskRunner: "docker",
 })
 
 const defaultState = (): ProductTourState => ({
@@ -78,6 +84,10 @@ export const useProductTourStore = defineStore("productTour", () => {
 
     const isDismissed = computed(
         () => state.value.status === "completed" || state.value.tour.menuDismissed,
+    )
+
+    const canAutoStart = computed(
+        () => state.value.status === "not_started" && !isDismissed.value,
     )
 
     const dismissMenuEntry = () => {
@@ -171,6 +181,7 @@ export const useProductTourStore = defineStore("productTour", () => {
         state,
         isGuidedActive,
         isDismissed,
+        canAutoStart,
         reset,
         startGuided,
         skip,

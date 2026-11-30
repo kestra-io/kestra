@@ -33,6 +33,7 @@ import {useCoreStore} from "./core"
 import {useApiStore} from "./api"
 import {handled, sseData} from "../utils/kestraHttp"
 import {toFlowGraph} from "../utils/flowGraph"
+import {latestRequest} from "../utils/latestRequest"
 
 export type {Label, StateHistory as Histories} from "@kestra-io/kestra-sdk"
 
@@ -97,6 +98,13 @@ export interface InputMetaData {
     allowRowDuplication?: boolean;
     /** The indexes of the rows of `defaults` matching the rendered filters, set by the server. */
     matchingDefaults?: number[];
+    /** Set on an ASSET input only: the filters of the assets that can be picked, rendered by the server. */
+    assetType?: string;
+    assetId?: string;
+    namespace?: string;
+    metadata?: Record<string, unknown>;
+    multiple?: boolean;
+    status?: string;
 }
 
 export interface TableFilter {
@@ -332,6 +340,15 @@ export const useExecutionsStore = defineStore("executions", () => {
         }).then(response => response.data)
     }
 
+    const isResumeAllowed = (id: string) => {
+        return axios.get<{allowed: boolean}>(`${apiUrl()}/executions/${id}/actions/resume/allowed`)
+            .then(response => response.data.allowed)
+            .catch((e: unknown) => {
+                handled(e)
+                return false
+            })
+    }
+
     /** Multipart with file inputs, so it stays on the raw client. Never set Content-Type: the browser adds the boundary. */
     const validateResume = (options: { id: string; formData?: FormData }) => {
         return axios.post<ValidationResponse>(`${apiUrl()}/executions/${options.id}/actions/resume/validate`, Utils.toFormData(options.formData ?? {}), {
@@ -401,14 +418,20 @@ export const useExecutionsStore = defineStore("executions", () => {
         return ExecutionsAPI.pauseExecutionsByQuery({filters: routeQueryToQueryFilters(options)})
     }
 
-    let latestExecutionLoad = 0
+    const startExecutionLoad = latestRequest()
 
     /** A superseded load is dropped, as in `stores/logs.ts`, and cancels the pending throttled update so a
-     *  trailing event from the previous execution's stream cannot land on top of this one. */
-    const loadExecution = (options: { id: string }) => {
-        const load = ++latestExecutionLoad
+     *  trailing event from the previous execution's stream cannot land on top of this one.
+     *  `store: false` reads without touching the shared ref or that sequence, for a caller that polls an
+     *  execution the user is not looking at. */
+    const loadExecution = (options: { id: string, store?: boolean }) => {
+        if (options.store === false) {
+            return ExecutionsAPI.execution({executionId: options.id})
+        }
+
+        const isLatestLoad = startExecutionLoad()
         return ExecutionsAPI.execution({executionId: options.id}).then(data => {
-            if (load !== latestExecutionLoad) return data
+            if (!isLatestLoad()) return data
 
             throttledExecutionUpdate.cancel()
             execution.value = data
@@ -427,15 +450,15 @@ export const useExecutionsStore = defineStore("executions", () => {
 
     /** Sequence number for committing searches: a response that is no longer the newest may
      * resolve after it and must not overwrite the list (same rule as `stores/logs.ts`). */
-    let latestExecutionsSearch = 0
+    const startExecutionsSearch = latestRequest()
 
     /** With `onlyTotal`, resolves to the number of matches instead of the page of results. */
     function findExecutions(options: ExecutionSearchOptions & { onlyTotal: true }): Promise<number>
     function findExecutions(options: ExecutionSearchOptions): Promise<PagedResultsApiLightExecution>
     function findExecutions(options: ExecutionSearchOptions): Promise<PagedResultsApiLightExecution | number> {
-        const search = options.commit === false ? undefined : ++latestExecutionsSearch
+        const isLatestSearch = options.commit === false ? undefined : startExecutionsSearch()
         return ExecutionsAPI.searchExecutions(toExecutionSearchParams(options)).then(response => {
-            if (options.commit !== false && search === latestExecutionsSearch) {
+            if (isLatestSearch?.()) {
                 executions.value = response.results
                 total.value = response.total ?? 0
             }
@@ -522,7 +545,7 @@ export const useExecutionsStore = defineStore("executions", () => {
 
     const bulkDeleteExecution = (options: { executionsId: string[] } & DeleteExecutionOptions) => {
         const {executionsId, ...rest} = options
-        return ExecutionsAPI.deleteExecutionsByIds({body: executionsId, ...rest})
+        return ExecutionsAPI.deleteExecutionsByIds({body: executionsId, ...rest, async: true})
     }
 
     const queryDeleteExecution = (options: FilterQuery & DeleteExecutionOptions) => {
@@ -532,6 +555,7 @@ export const useExecutionsStore = defineStore("executions", () => {
             deleteLogs: options.deleteLogs,
             deleteMetrics: options.deleteMetrics,
             deleteStorage: options.deleteStorage,
+            async: true,
         })
     }
 
@@ -1053,6 +1077,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         isReviewAllowed,
         resumeFromBreakpoint,
         validateResume,
+        isResumeAllowed,
         pause,
         bulkPauseExecution,
         queryPauseExecution,

@@ -1811,7 +1811,12 @@
           "running": "Çalışıyor",
           "finish_now": "Turu bitir",
           "dismiss": "Bunu gizle",
-          "skipped_hint": "Sonra devam etmek istersen ürün turu sol menüde duruyor."
+          "skipped_hint": "Sonra devam etmek istersen ürün turu sol menüde duruyor.",
+          "run_without_docker": "Docker olmadan çalıştır",
+          "enable_docker": "Docker nasıl etkinleştirilir"
+        },
+        "notices": {
+          "still_running": "Çalıştırma hala devam ediyor. Bazı çalıştırmalar, örneğin Python bağımlılıkları yüklenirken birkaç dakika sürebilir. Çalıştırma bittiğinde tur devam edecek."
         },
         "intro": {
           "kicker": "Kestra'ya hoş geldin",
@@ -1955,7 +1960,8 @@
           "no_execution_to_replay": "Henüz yeniden oynatılacak bir çalıştırma yok. Önceki adımda Flow'u çalıştır, sonra tekrar dene.",
           "replay": "Replay {state} olarak tamamlandı. {task} Task'ının ne bildirdiğini görmek için bu sayfadaki Log'ları aç, sonra tekrar dene.",
           "save_flow": "Tur Flow'u kaydedilemedi. {reason}",
-          "test_event": "Webhook {status} yanıtını döndürdü. Flow'un kaydedildiğinden ve Trigger'ın etkin olduğundan emin ol, sonra tekrar dene."
+          "test_event": "Webhook {status} yanıtını döndürdü. Flow'un kaydedildiğinden ve Trigger'ın etkin olduğundan emin ol, sonra tekrar dene.",
+          "docker_unavailable": "Kestra Docker'a erişemiyor, bu yüzden Python Task'ı başlatılamadı. Docker olmadan çalıştır ya da Kestra'ya Docker erişimi ver ve tekrar dene."
         },
         "steps": {
           "1": "Bir Flow yaz ve çalıştır",
@@ -2197,6 +2203,7 @@
       },
       "sections": {
         "deprecated": "Kullanımdan kaldırılan özellikler",
+        "operators": "Operatörler",
         "tasks": "Task'lar",
         "triggers": "Trigger'lar",
         "errors": "Hata işleyiciler",
@@ -3181,6 +3188,7 @@
         "unresolved_untouched": "YAML'ına dokunulmadı. Sen implementasyonu değiştirene kadar Flow'a hiçbir şey yazılmaz."
       },
       "required_missing": "Zorunlu alan ayarlanmadı",
+      "required_group_missing": "Bu özelliklerden en az birini ayarla",
       "required_unset_jump": "İlkine atla",
       "required_unset_plural": "{count} zorunlu alan henüz ayarlanmadı",
       "required_unset_singular": "1 zorunlu alan henüz ayarlanmadı",

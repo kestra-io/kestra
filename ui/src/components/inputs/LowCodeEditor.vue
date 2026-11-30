@@ -694,7 +694,9 @@
                     }
                     return
                 }
-                const taskType = flowParsed?.tasks?.find((e) => e.id === event.id)?.type
+                const taskType = section === SECTIONS.TRIGGERS.toLowerCase()
+                    ? flowParsed?.triggers?.find((e) => e.id === event.id)?.type
+                    : flowParsed?.tasks?.find((e) => e.id === event.id)?.type
                 deleteWithUndo(event.id, () => {
                     const source = flowSource.value ?? ""
                     const updatedYmlSource =

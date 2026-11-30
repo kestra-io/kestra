@@ -16,6 +16,11 @@ vi.mock("../../stores/executions", () => ({
 vi.mock("../../stores/playground", () => ({
     usePlaygroundStore: () => ({enabled: false, readyToStart: false, runUntilTask: vi.fn()}),
 }))
+const tabTracking = vi.hoisted(() => ({trackAuthoringAction: vi.fn()}))
+vi.mock("../../utils/tabTracking", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../utils/tabTracking")>()),
+    trackAuthoringAction: tabTracking.trackAuthoringAction,
+}))
 vi.mock("../../stores/core", () => ({useCoreStore: () => ({message: undefined})}))
 vi.mock("../../stores/plugins", () => ({
     usePluginsStore: () => ({icons: {}, loadIcon: vi.fn(), fetchIcons: vi.fn(), flowSchema: undefined}),
@@ -82,5 +87,6 @@ describe("LowCodeEditor delete", () => {
         const parsed = YAML_UTILS.parse<ParsedIds>(flowStore.current.flowYaml)
         expect(parsed?.tasks?.map((task) => task.id)).toEqual(["report", "notify"])
         expect(parsed?.triggers ?? []).toEqual([])
+        expect(tabTracking.trackAuthoringAction).toHaveBeenCalledWith("task_deleted", "topology", {task_type: "io.kestra.plugin.core.trigger.Webhook"})
     })
 })

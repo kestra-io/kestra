@@ -2739,7 +2739,9 @@
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_all_tasks": "Alle Tasks ausführen",
       "history": "Letzte 10 Runs",
-      "clear_history": "Verlauf löschen"
+      "clear_history": "Verlauf löschen",
+      "context": "Kontext",
+      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden."
     },
     "submit": "Absenden",
     "accept": "Akzeptieren",

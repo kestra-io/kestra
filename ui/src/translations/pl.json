@@ -2739,7 +2739,9 @@
       "run_task_and_downstream": "Uruchom Task i downstream",
       "run_all_tasks": "Uruchom wszystkie Taski",
       "history": "Ostatnie 10 uruchomień",
-      "clear_history": "Wyczyść historię"
+      "clear_history": "Wyczyść historię",
+      "context": "Kontekst",
+      "context_error": "Nie można załadować kontekstu tego uruchomienia."
     },
     "submit": "Wyślij",
     "accept": "Zaakceptuj",

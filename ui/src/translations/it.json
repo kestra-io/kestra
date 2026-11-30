@@ -2731,9 +2731,10 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Passa il mouse su qualsiasi task nell'editor del Flow Code e fai clic sul pulsante \"Run task\" per testare il tuo task.",
+      "run_task_info": "Fai clic sul triangolo verde accanto a un task nell'editor del codice Flow per testarlo.",
       "play_icon_info": "Puoi anche fare clic sull'icona Play nelle viste No Code o Topology.",
       "run_task": "Esegui il task",
+      "run_task_glyph": "Esegui task (Maiusc+clic per eseguire anche i task a valle)",
       "run_this_task": "Esegui questo task",
       "run_task_and_downstream": "Esegui task e downstream",
       "run_all_tasks": "Esegui Tutti i Task",

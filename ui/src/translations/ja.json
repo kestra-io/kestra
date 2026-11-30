@@ -2731,9 +2731,10 @@
     },
     "playground": {
       "title": "プレイグラウンド",
-      "run_task_info": "Flow Codeエディタ内の任意のtaskにカーソルを合わせ、「Run task」ボタンをクリックしてtaskをテストします。",
+      "run_task_info": "Flow CodeエディターでTaskの横にある緑色の三角形をクリックしてテストします。",
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
       "run_task": "タスクを実行",
+      "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_all_tasks": "すべてのタスクを実行",

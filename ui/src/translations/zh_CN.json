@@ -2731,9 +2731,10 @@
     },
     "playground": {
       "title": "游乐场",
-      "run_task_info": "将鼠标悬停在Flow Code编辑器中的任何task上，然后点击“Run task”按钮以测试您的task。",
+      "run_task_info": "点击 Flow 代码编辑器中 Task 旁边的绿色三角形进行测试。",
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
       "run_task": "运行 task",
+      "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
       "run_all_tasks": "运行所有Tasks",

@@ -2731,9 +2731,10 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Bewege den Mauszeiger über einen Task im Flow-Code-Editor und klicke auf „Run task“, um deinen Task zu testen.",
+      "run_task_info": "Klicke auf das grüne Dreieck neben einem Task im Flow-Code-Editor, um ihn zu testen.",
       "play_icon_info": "Du kannst auch auf das Play-Symbol in der No-Code- oder Topologie-Ansicht klicken.",
       "run_task": "Task ausführen",
+      "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_all_tasks": "Alle Tasks ausführen",

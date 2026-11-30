@@ -418,6 +418,10 @@
                 emit("ready")
             }
             await nextTick()
+            const lastPage = Math.max(1, Math.ceil(props.total / currentSizeValue.value))
+            if (!loadError.value && props.data.length === 0 && currentPageValue.value > lastPage) {
+                onPageChange(lastPage)
+            }
             emit("loaded")
         }
     }

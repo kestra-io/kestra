@@ -374,6 +374,64 @@ export const PaginationRoundtrip: Story = {
     },
 }
 
+export const DeleteLastRowOfLastPage: Story = {
+    name: "Pagination — deleting the only row of the last page",
+    render: () => ({
+        components: {KsDataTable, KsTableColumn, KsButton},
+        setup() {
+            const rows = ref(SAMPLE_DATA.slice(0, 21))
+            const page = ref(3)
+            const size = ref(10)
+            const pagedData = ref<typeof SAMPLE_DATA>([])
+            const total = ref(0)
+            const table = ref<{reload: () => Promise<void>}>()
+            const loadData = async ({page: p, size: s}: {page: number; size: number}) => {
+                pagedData.value = rows.value.slice((p - 1) * s, p * s)
+                total.value = pagedData.value.length ? rows.value.length : 0
+            }
+            const onPageChanged = ({page: p, size: s}: {page: number; size: number}) => {
+                page.value = p
+                size.value = s
+            }
+            const remove = (id: string) => {
+                rows.value = rows.value.filter((row) => row.id !== id)
+                table.value?.reload()
+            }
+            return {pagedData, total, page, size, table, loadData, onPageChanged, remove}
+        },
+        template: `
+            <div style="padding: 24px">
+                <ks-data-table
+                    ref="table"
+                    :data="pagedData"
+                    :total="total"
+                    :load-data="loadData"
+                    :current-page="page"
+                    :page-size="size"
+                    @page-changed="onPageChanged"
+                >
+                    <ks-table-column prop="id" label="Flow ID" />
+                    <ks-table-column label="Actions">
+                        <template #default="{row}">
+                            <ks-button size="small" @click="remove(row.id)">Delete</ks-button>
+                        </template>
+                    </ks-table-column>
+                </ks-data-table>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await canvas.findByText("flow-021")
+
+        await userEvent.click(canvas.getByRole("button", {name: "Delete"}))
+
+        await canvas.findByText("flow-001")
+        expect(canvas.getAllByRole("button", {name: "Delete"})).toHaveLength(10)
+        expect(canvasElement.querySelector(".kel-pager")).not.toBeNull()
+    },
+}
+
 export const FitHeight: Story = {
     name: "fitHeight — bounded container with tall slot content",
     parameters: {

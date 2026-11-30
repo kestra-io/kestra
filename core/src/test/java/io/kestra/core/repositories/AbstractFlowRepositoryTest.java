@@ -49,6 +49,7 @@ import io.kestra.plugin.core.debug.Return;
 import io.micronaut.context.event.ApplicationEventListener;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.validation.ConstraintViolationException;
@@ -2173,6 +2174,13 @@ public abstract class AbstractFlowRepositoryTest {
 
         public static void reset() {
             emits = new CopyOnWriteArrayList<>();
+        }
+
+        // The list is static and the bean lives in every context that has the core test artifacts: release the
+        // recorded events (and the requests and contexts they reference) when this context stops.
+        @PreDestroy
+        void clearOnShutdown() {
+            reset();
         }
 
         public static List<CrudEvent<AbstractFlow>> filterByTenant(String tenantId) {

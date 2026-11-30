@@ -118,75 +118,37 @@ function forwardEdges(edges: Edge[]): Edge[] {
     return edges.filter((edge) => !edge.data?.loopReturn)
 }
 
-function findNode(nodes: Node[], nodeUid: string): Node | undefined {
-    return nodes.find((node) => node.id === nodeUid)
-}
+type EdgeEnd = "source" | "target"
 
-export function predecessorsEdge(edges: Edge[], nodeUid: string): Edge[] {
-    const nodes = []
-    for (const edge of forwardEdges(edges)) {
-        if (edge.target === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = predecessorsEdge(edges, edge.source)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
+function reachableFrom(edges: Edge[], startUid: string, from: EdgeEnd, to: EdgeEnd) {
+    const edgesByUid = new Map<string, Edge[]>()
+    for (const edge of edges) {
+        const list = edgesByUid.get(edge[from]) ?? []
+        list.push(edge)
+        edgesByUid.set(edge[from], list)
+    }
+
+    const uids = new Set([startUid])
+    const reachedEdges = new Set<Edge>()
+    for (const uid of uids) {
+        for (const edge of edgesByUid.get(uid) ?? []) {
+            reachedEdges.add(edge)
+            uids.add(edge[to])
         }
     }
-    return nodes
+    return {uids, edges: reachedEdges}
 }
 
-export function successorsEdge(edges: Edge[], nodeUid: string): Edge[] {
-    const nodes = []
-    for (const edge of forwardEdges(edges)) {
-        if (edge.source === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = successorsEdge(edges, edge.target)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
+export function linkedElements(nodes: Node[], edges: Edge[], nodeUid: string): (Edge | Node)[] {
+    const forward = forwardEdges(edges)
+    const ancestors = reachableFrom(forward, nodeUid, "target", "source")
+    const descendants = reachableFrom(forward, nodeUid, "source", "target")
 
-export function predecessorsNode(nodes: Node[], edges: Edge[], nodeUid: string): Node[] {
-    const foundNode = findNode(nodes, nodeUid)
-    const linked = foundNode ? [foundNode] : []
-    for (const edge of forwardEdges(edges)) {
-        if (edge.target === nodeUid) {
-            const sourceNode = findNode(nodes, edge.source)
-            if (sourceNode) linked.push(sourceNode)
-            const recursiveEdge = predecessorsNode(nodes, edges, edge.source)
-            if (recursiveEdge.length > 0) {
-                linked.push(...recursiveEdge)
-            }
-        }
-    }
-    return linked
-}
-
-export function successorsNode(nodes: Node[], edges: Edge[], nodeUid: string) {
-    const linked = [findNode(nodes, nodeUid)]
-    for (const edge of forwardEdges(edges)) {
-        if (edge.source === nodeUid) {
-            linked.push(findNode(nodes, edge.target))
-            const recursiveEdge = successorsNode(nodes, edges, edge.target)
-            if (recursiveEdge.length > 0) {
-                linked.push(...recursiveEdge)
-            }
-        }
-    }
-    return linked
-}
-
-export function linkedElements(nodes: Node[], edges: Edge[], nodeUid: string) {
-    return [
-        ...predecessorsEdge(edges, nodeUid),
-        ...predecessorsNode(nodes, edges, nodeUid),
-        ...successorsEdge(edges, nodeUid),
-        ...successorsNode(nodes, edges, nodeUid),
-    ]
+    const nodeByUid = new Map(nodes.map((node) => [node.id, node]))
+    const linkedNodes = [...new Set([...ancestors.uids, ...descendants.uids])]
+        .map((uid) => nodeByUid.get(uid))
+        .filter((node): node is Node => Boolean(node))
+    return [...ancestors.edges, ...descendants.edges, ...linkedNodes]
 }
 
 export function generateDagreGraph(

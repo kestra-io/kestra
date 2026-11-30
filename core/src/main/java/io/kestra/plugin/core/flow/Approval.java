@@ -216,6 +216,16 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         return this.onApprove;
     }
 
+    /** The tasks run once denied, {@code onDeny} unless a subclass runs its own first. */
+    protected List<Task> denyTasks() {
+        return this.onDeny;
+    }
+
+    /** What happens to the execution after a denial, {@code denyBehavior} unless a subclass decides it from elsewhere. */
+    protected Property<Behavior> denyBehavior() {
+        return this.denyBehavior;
+    }
+
     /** The tasks run last whatever happened, {@code finally} unless a subclass runs its own first. */
     protected List<Task> finallyTasks() {
         return this._finally;
@@ -230,7 +240,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     public GraphCluster tasksTree(Execution execution, TaskRun taskRun, List<String> parentValues) throws IllegalVariableEvaluationException {
         GraphCluster subGraph = new GraphCluster(this, taskRun, parentValues, RelationType.CHOICE);
         List<Task> beforeBranch = ListUtils.emptyOnNull(ListUtils.concat(this.beforeDecision(), this.onWait));
-        if (ListUtils.isEmpty(beforeBranch) && ListUtils.isEmpty(this.approveTasks()) && ListUtils.isEmpty(this.onDeny)) {
+        if (ListUtils.isEmpty(beforeBranch) && ListUtils.isEmpty(this.approveTasks()) && ListUtils.isEmpty(this.denyTasks())) {
             subGraph.addEdge(subGraph.getTaskNode(), subGraph.getFinally(), new Relation());
         }
 
@@ -239,7 +249,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
             beforeBranch,
             Map.of(
                 "approve", ListUtils.emptyOnNull(this.approveTasks()),
-                "deny", ListUtils.emptyOnNull(this.onDeny)
+                "deny", ListUtils.emptyOnNull(this.denyTasks())
             ),
             this.errors,
             this.finallyTasks(),
@@ -252,7 +262,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
     @Override
     public List<Task> allChildTasks() {
-        return ListUtils.concat(this.beforeDecision(), this.onWait, this.approveTasks(), this.onDeny, this.errors, this.finallyTasks());
+        return ListUtils.concat(this.beforeDecision(), this.onWait, this.approveTasks(), this.denyTasks(), this.errors, this.finallyTasks());
     }
 
     @Override
@@ -272,7 +282,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     private List<Task> branchTasks(Decision.Type decision) {
         return switch (decision) {
             case APPROVED -> ListUtils.emptyOnNull(this.approveTasks());
-            case DENIED -> ListUtils.emptyOnNull(this.onDeny);
+            case DENIED -> ListUtils.emptyOnNull(this.denyTasks());
             case EXPIRED -> Collections.emptyList();
         };
     }
@@ -478,7 +488,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     private Property<Behavior> behaviorFor(Decision.Type decision) {
         return switch (decision) {
             case APPROVED -> this.approveBehavior;
-            case DENIED -> this.denyBehavior;
+            case DENIED -> this.denyBehavior();
             case EXPIRED -> this.expireBehavior;
         };
     }

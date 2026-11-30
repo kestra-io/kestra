@@ -16,6 +16,7 @@ vi.mock("../../utils/toast", async (importOriginal) => ({
 
 vi.mock("@kestra-io/kestra-sdk/kv", () => ({
     listAllKeys: (...args: Parameters<typeof SdkListAllKeys>) => listAllKeys(...args),
+    keyValue: () => Promise.reject({status: 404}),
 }))
 
 import KVTable from "./KVTable.vue"

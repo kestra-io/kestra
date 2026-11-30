@@ -133,6 +133,12 @@ describe("turkishRegisterProblems", () => {
         ["Task çıktılarını göster", "Show task outputs"],
         ["UYARI: bu işlem geri alınamaz", "WARNING: this cannot be undone"],
         ["{name}'i kopyala", "Copy {name}"],
+        ["Çalıştırma Ayrıntıları", "Execution Details"],
+        ["Lütfen tekrar dene", "Please try again"],
+        ["ML işlem hatları", "ML pipelines"],
+        ["Kod Düzenleyici Yok", "No Code Editor"],
+        ["Şifreyi göster", "Show password"],
+        ["Flow'ları zamanlamana olanak tanır", "Lets you schedule flows"],
     ])("flags %s", (translated, english) => {
         expect(turkishRegisterProblems(translated, english)).not.toHaveLength(0)
     })
@@ -145,6 +151,13 @@ describe("turkishRegisterProblems", () => {
         ["Yeni bir uyarı oluştur", "Create a new alert"],
         ["{name} öğesini kopyala", "Copy {name}"],
         ["Dashboard günlük özeti", "Daily dashboard summary"],
+        ["Çalıştırma ayrıntıları", "Execution Details"],
+        ["Yeni Flow oluştur", "Create new flow"],
+        ["Daha az Label göster", "Show fewer labels"],
+        ["Kestra Enterprise Edition ile kullan", "Use with Kestra Enterprise Edition"],
+        ["Son sürümün ayrıntıları için Revizyonlar sekmesine bak.", "See the Revisions tab for details of the latest version."],
+        ["ML pipeline'ları", "ML pipelines"],
+        ["Şifreleme anahtarı", "Encryption key"],
     ])("accepts %s", (translated, english) => {
         expect(turkishRegisterProblems(translated, english)).toHaveLength(0)
     })

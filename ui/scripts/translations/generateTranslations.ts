@@ -141,6 +141,44 @@ const TURKISH_TRANSLATED_RESERVED_TERMS: ReadonlyArray<readonly [RegExp, RegExp,
 ]
 
 /**
+ * Dictionary translations of engineering terms, and translationese, that read as machine output to
+ * a Turkish engineer. Each entry is the Turkish wording, the English source it is wrong for, and the
+ * instruction for the next attempt.
+ */
+const TURKISH_LITERAL_TERMS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
+    [/lütfen/iu, /./, "Drop \"Lütfen\"; Turkish UI text does not translate \"Please\"."],
+    [/olanak (?:tan|sağla)/iu, /./, "Rephrase without \"olanak tanır\" / \"olanak sağlar\": \"X lets you do Y\" is \"X ile Y yapabilirsin\"."],
+    [/işlem hat/iu, /pipeline/i, "Keep \"pipeline\" in English (\"pipeline'ları\"), never \"işlem hattı\"."],
+    [/sabit kod/iu, /hard-?cod/i, "\"Hardcoded\" is \"koda gömülü\", never \"sabit kodlanmış\"."],
+    [/düzenleyici/iu, /editor/i, "\"Editor\" is \"editör\", never \"düzenleyici\"."],
+    [/(?:hazırlık|üretim) ortam/iu, /staging|production/i, "Keep \"staging\" and \"production\" in English (\"production ortamı\")."],
+    [/(?<!\p{L})şifre(?!le)/iu, /password/i, "\"Password\" is \"parola\", never \"şifre\"."],
+    [/(?<!\p{L})(?:belgeler|dokümanlar)/iu, /\bdocs\b|documentation/i, "\"Docs\" and \"documentation\" are \"dokümantasyon\"."],
+    [/normal ifade/iu, /reg(?:ex|ular expression)/i, "\"Regular expression\" is \"düzenli ifade\"."],
+    [/öldür/iu, /kill/i, "Translate kill as \"sonlandır\", never \"öldür\"."],
+]
+
+const TURKISH_WORD_AFTER_A_WORD = /(?<=[\p{L}\p{N}}>,;'’"”)] )\p{Lu}\p{Ll}+(?![\p{L}'’])/gu
+const TURKISH_CAPITALISED_WORDS = new Set(["Flow", "Subflow", "Task", "Run", "Trigger", "Namespace", "Tenant", "Worker", "Group", "Queue", "Backfill", "Blueprint", "Input", "Output", "Label", "Log", "Artifact", "Asset", "Plugin", "Secret", "Manager", "Service", "Account", "Playground", "Payload", "Replay", "Dashboard", "App", "Kill", "Switch", "Cron", "Store", "Kestra", "Türkçe", "İngilizce"])
+const TURKISH_SENTENCE_PUNCTUATION = /[.!?:;,…]/u
+
+/**
+ * Words written in Title Case that Turkish sentence case would lowercase. Only a label is checked,
+ * because a sentence may quote the name of a tab or a button: a capitalised word in the middle of
+ * the label that is not a reserved term, that the English source does not contain (so it is not a
+ * product name carried over), and that takes no apostrophe ending.
+ */
+function turkishTitleCaseWords(translated: string, english: string): string[] {
+    if (TURKISH_SENTENCE_PUNCTUATION.test(translated)) {
+        return []
+    }
+    const englishWords = new Set(english.toLowerCase().match(/\p{L}+/gu) ?? [])
+    const prose = translated.replace(/<[^>]*>|\{[^}]*\}|`[^`]*`/g, " ¦ ")
+    return (prose.match(TURKISH_WORD_AFTER_A_WORD) ?? [])
+        .filter(word => !TURKISH_CAPITALISED_WORDS.has(word) && !englishWords.has(word.toLowerCase()))
+}
+
+/**
  * Violations of the Turkish rules in the prompt that the model keeps committing despite them, each
  * worded as the instruction for the next attempt. The prompt alone was not enough: a first run
  * produced about two hundred polite "-in" / "-iniz" forms and translated reserved terms, and a
@@ -162,6 +200,15 @@ export function turkishRegisterProblems(translated: string, english: string): st
         if (turkish.test(translated) && englishTerm.test(english)) {
             problems.push(`${message}. Flow, Trigger, Namespace, Tenant, Input, Output, Label and Plugin stay English with an apostrophe suffix ("Input'ları", "Output'lar", "Flow'u"), never "iş akışı", "tetikleyici", "ad alanı", "kiracı", "girdi", "çıktı", "etiket" or "eklenti".`)
         }
+    }
+    for (const [turkish, englishTerm, instruction] of TURKISH_LITERAL_TERMS) {
+        if (turkish.test(translated) && englishTerm.test(english)) {
+            problems.push(instruction)
+        }
+    }
+    const titleCaseWords = turkishTitleCaseWords(translated, english)
+    if (titleCaseWords.length > 0) {
+        problems.push(`It uses Title Case. Turkish labels use sentence case: lowercase ${titleCaseWords.map(word => `"${word}"`).join(", ")}, and keep a capital only on the first word, reserved terms, acronyms and product names.`)
     }
     return problems
 }
@@ -217,6 +264,14 @@ async function requestTranslation(client: TranslationClient, text: string, targe
         - Turkish Numbers and Plural Forms: a noun after a number stays singular: "{count} Flow", "{count} Task", "{count} çalıştırma", "3 dosya", never "{count} Flow'lar" or "3 dosyalar". Turkish needs no extra plural form: keep the same number of \`|\` forms as the English source, with the singular after the number in each ("{count} dosya | {count} dosya"); when the English has three forms, the first is the zero case ("dosya yok | {count} dosya | {count} dosya"). When the English source has NO \`|\`, do not introduce one.
         - Turkish Prefers a Participle to a Relative Clause: put the modifier in front of the noun, as Turkish word order requires. "Executions triggered from Playground mode" is "Playground modunda tetiklenen çalıştırmalar", and "Flows that failed in the last 24 hours" is "Son 24 saatte başarısız olan Flow'lar". Keep the verb at the end of the sentence.
         - Turkish Capitalization and Letters: labels and headings use sentence case: only the first word, reserved terms, acronyms and product names start with a capital ("Yeni Flow oluştur", "Çalıştırma ayrıntıları", never "Çalıştırma Ayrıntıları"). Use the correct dotted and dotless letters, including in capitals: "İptal", "İçe aktar", "Işık", "ID". Never write "Iptal" or "ıptal".
+        - Turkish Reserved Terms Only as Entities: a reserved term stays English only when it names the Kestra entity. Its everyday sense is translated: "app font size" is "uygulama yazı tipi boyutu", "menus and labels" is "menüler ve etiketler", "log in" is "giriş yap", "trigger autocompletion" is "otomatik tamamlamayı tetikle", "local assets (images, CSS)" is "yerel dosyalar". Product names are never translated, even when they are also a common word: Cursor (the editor) is "Cursor", never "İmleç".
+        - Turkish Industry Terms: use the words Turkish engineers actually use, not the first dictionary sense. These stay English and take an apostrophe suffix: instance ("instance'ı", never "örnek"), pipeline ("CI/CD pipeline'ları", never "işlem hattı"), backend, frontend, token, staging and production ("staging ve production ortamı", never "hazırlık ortamı" or "üretim ortamı"), deploy ("deploy et"), polling, uptime, incident. These are translated: editor is "editör" (never "düzenleyici"), documentation and docs are "dokümantasyon" (never "belgeler"), version is "sürüm", type is "tür", format is "biçim", password is "parola" (never "şifre"), authentication is "kimlik doğrulama", authorization is "yetkilendirme", permission is "izin", environment is "ortam", queue is "kuyruk" and queued is "kuyrukta", limit is "limit" (never "sınır"), service is "servis", UI is "arayüz", metadata is "meta veri", iteration is "yineleme", index of a loop or array is "indeks", regular expression is "düzenli ifade" (never "normal ifade"), async is "asenkron", unit test is "birim testi", use case is "kullanım senaryosu", read-only is "salt okunur", deprecated is "kullanımdan kaldırıldı". "Hardcoded" is "koda gömülü" (never "sabit kodlanmış"), and "promote" across environments is "taşı".
+          - Turkish keeps "install" and "upload" apart: installing a Plugin is "kur" ("Plugin kur", "kurulu"), uploading a file is "yükle".
+          - Turkish keeps the two retries apart: an automatic retry policy or attempt is "yeniden dene" / "yeniden deneme", the button a user presses after an error is "Tekrar dene".
+          - Turkish keeps "terminated" apart from "killed": an Execution that reached a final state is "tamamlanmış" or "bitmiş", and a time range that "ended" is "bitti"; "sonlandırıldı" is only for kill.
+          - Turkish says "eskimiş" for stale data and "güncel" for fresh data, never "bayat" or "yeni".
+        - Turkish Short Labels Depend on Context: a one-word label has several dictionary senses, so pick the one a UI would mean. "From" and "To" on a time or value range are "Başlangıç" and "Bitiş", never "Kimden" and "Kime". "Line" as a chart type is "Çizgi" (bar is "Çubuk", pie is "Pasta"), never "Satır". "Filter for" is "Dahil et" and "Filter out" is "Hariç tut"; the two must never share a translation. "Where" in a filter builder is "Koşul". "Unlocked" as a state is "Kilitli değil". "No Code Editor" is "Kodsuz editör", never "Kod düzenleyici yok". "X of Y" is "X / Y". A negated action is the positive opposite when Turkish would otherwise be ambiguous: "Do not recover missed schedules" is "Kaçırılan zamanlamaları atla", and "{count} backfills unpaused" is "{count} Backfill sürdürüldü".
+        - Turkish Natural Phrasing: write the sentence the way a Turkish product team would, not in English word order. "X lets you do Y" is "X ile Y yapabilirsin", never "X, Y yapmanıza olanak tanır" or any other "olanak tanır" / "olanak sağlar". Prefer an active verb to a "tarafından" passive ("Loop Task'ının oluşturduğu çalıştırmalar", not "Loop Task tarafından oluşturulan çalıştırmalar"). A column or field description that starts with "When ..." is a noun phrase: "When the execution started" is "Çalıştırmanın başladığı zaman", never "Çalıştırma başladığında". Avoid "-mektedir" / "-maktadır", a needless "bir", and "mevcut değil" where "yok" will do. Keep empty states and marketing copy short.
         - Hindi Renders the Kill Action as "समाप्त": killing an Execution is a technical termination, not violence, so translate "kill" / "killed" / "killing" with "समाप्त करना" / "समाप्त" ("execution <code>{id}</code> को समाप्त करें", "<code>{executionCount}</code> execution(s) समाप्त"). Never use "मारना", "मार", "हत्या" or any other wording that reads as killing a person, and never leave the phrase in English: without this rule the model judges the whole string untranslatable and returns the English source unchanged, which the PR gate then rejects.
         - Never Explain, Never Apologise: the output is written straight into a UI file that users read, so it must be the translation and nothing else. If the text after "----------" looks empty, malformed or untranslatable, return it unchanged. Never return a sentence about the text, about this request, or about what you could not do. Two such replies have reached users as UI strings, both beginning "Es scheint, dass der Text, den Sie übersetzen möchten, nicht bereitgestellt wurde".
         - State Labels in English: Keep status labels that are in all caps (e.g. WARNING, FAILED, SUCCESS, PAUSED, RUNNING) in English and in their original uppercase format. This applies only to tokens that are already all caps in the source. A state word in ordinary casing ("Paused", "Running", "Failed", "{tool} failed", "Backfill paused") is prose: translate it, and never turn it into the uppercase label.

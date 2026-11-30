@@ -2345,6 +2345,7 @@
       "delete_confirm": "Czy na pewno chcesz usunąć ten serwer MCP?",
       "no_servers": "Nie znaleziono serwerów MCP. Utwórz swój pierwszy serwer, aby udostępnić Triggery MCP Tool zewnętrznym agentom AI.",
       "server_id": "ID serwera",
+      "server_load_failed": "Nie można załadować serwera MCP, więc nie można go edytować. Odśwież stronę, aby spróbować ponownie.",
       "id_placeholder": "np. my-mcp-server",
       "id_invalid": "ID musi zaczynać się od małej litery lub cyfry i zawierać tylko małe litery, cyfry, myślniki lub podkreślenia",
       "main_tenant": "main",

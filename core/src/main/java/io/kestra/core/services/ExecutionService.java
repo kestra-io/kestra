@@ -1097,11 +1097,12 @@ public class ExecutionService {
                 }
 
                 if (purgeStorage) {
-                    executions.forEach(throwConsumer(execution ->
-                    {
+                    int storagesCount = 0;
+                    for (Execution execution : executions) {
                         URI uri = StorageContext.forExecution(execution).getExecutionStorageURI(StorageContext.KESTRA_SCHEME);
-                        builder.storagesCount(storageInterface.deleteByPrefix(execution.getTenantId(), execution.getNamespace(), uri).size());
-                    }));
+                        storagesCount += storageInterface.deleteByPrefix(execution.getTenantId(), execution.getNamespace(), uri).size();
+                    }
+                    builder.storagesCount(storagesCount);
                 }
 
                 return (PurgeResult) builder.build();
@@ -1116,6 +1117,7 @@ public class ExecutionService {
                     .executionOutputsCount(a.getExecutionOutputsCount() + b.getExecutionOutputsCount())
                     .taskOutputsCount(a.getTaskOutputsCount() + b.getTaskOutputsCount())
                     .checkpointsCount(a.getCheckpointsCount() + b.getCheckpointsCount())
+                    .searchableOutputsCount(a.getSearchableOutputsCount() + b.getSearchableOutputsCount())
                     .build()
             )
             .block();

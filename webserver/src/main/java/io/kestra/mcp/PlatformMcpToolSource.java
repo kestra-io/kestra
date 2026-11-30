@@ -14,10 +14,11 @@ import io.kestra.core.ai.agent.models.AgentPrincipal;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.MapUtils;
 import io.kestra.webserver.services.ai.agent.AgentCallContext;
 import io.kestra.webserver.services.ai.agent.AgentPrincipalResolver;
 import io.kestra.webserver.services.ai.agent.tool.AgentToolPermissionEvaluator;
-import io.kestra.webserver.services.ai.agent.tool.McpPlatformTool;
+import io.kestra.webserver.services.ai.agent.tool.McpExposedTool;
 import io.kestra.webserver.services.ai.agent.tool.ToolCatalog;
 
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -34,7 +35,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 /**
- * The {@link McpToolSource.Kind#PLATFORM} tool source: exposes every {@link McpPlatformTool} of the
+ * The {@link McpToolSource.Kind#PLATFORM} tool source: exposes every {@link McpExposedTool} of the
  * {@link ToolCatalog} across tenants, with an extra {@value #TENANT_ARGUMENT} argument naming the tenant a call
  * acts on.
  * <p>
@@ -79,7 +80,7 @@ public class PlatformMcpToolSource implements McpToolSource {
         tenants.forEach(tenant -> principals.put(tenant, principalResolver.resolve(context.getUserId(), tenant)));
 
         List<AllowedTool> allowed = toolCatalog.entries().stream()
-            .filter(entry -> entry.tool() instanceof McpPlatformTool)
+            .filter(entry -> entry.tool() instanceof McpExposedTool)
             .sorted(Comparator.comparing(ToolCatalog.ToolEntry::name))
             .map(entry -> new AllowedTool(
                 entry,
@@ -95,7 +96,7 @@ public class PlatformMcpToolSource implements McpToolSource {
             .name(entry.name())
             .description(entry.specification().description())
             .inputSchema(inputSchema(entry.specification(), tenants))
-            .annotations(McpToolAnnotationsMapper.toToolAnnotations(((McpPlatformTool) entry.tool()).annotations()))
+            .annotations(McpToolAnnotationsMapper.toToolAnnotations(((McpExposedTool) entry.tool()).annotations()))
             .build();
         return new McpServerFeatures.AsyncToolSpecification(
             tool,
@@ -105,7 +106,7 @@ public class PlatformMcpToolSource implements McpToolSource {
     }
 
     private McpSchema.CallToolResult call(String toolName, KestraMcpTransportContext context, McpSchema.CallToolRequest request) {
-        Map<String, Object> arguments = new LinkedHashMap<>(request.arguments() == null ? Map.of() : request.arguments());
+        Map<String, Object> arguments = new LinkedHashMap<>(MapUtils.emptyOnNull(request.arguments()));
         Object requestedTenant = arguments.remove(TENANT_ARGUMENT);
         try {
             String tenant = tenant(requestedTenant, tenants(context.getUserId()));
@@ -113,6 +114,7 @@ public class PlatformMcpToolSource implements McpToolSource {
                 .tenant(tenant)
                 .principal(principalResolver.resolve(context.getUserId(), tenant))
                 .actor(context.getActor())
+                .originLabels(McpExecutionLabels.of(context))
                 .build();
             ToolExecutionRequest execution = ToolExecutionRequest.builder()
                 .id(IdUtils.create())

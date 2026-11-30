@@ -120,6 +120,15 @@ describe("ReviewDialog", () => {
         expect(wrapper.find("[data-test='review-title']").text()).toBe("Deploy release 1.4 to prod")
     })
 
+    it("names the decisions as the approval request rendered them", async () => {
+        loadTaskRunOutputs.mockResolvedValue({decisionNames: {approve: "Revert the drift", deny: "Keep the drift"}})
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='review-approve']").text()).toBe("Revert the drift")
+        expect(wrapper.find("[data-test='review-deny']").text()).toBe("Keep the drift")
+    })
+
     it("validates the inputs against this approval's task run, not against whichever task resume would pick", async () => {
         mountDialog(undefined, [{id: "confirmed", type: "BOOL"}])
         await flushPromises()

@@ -2014,6 +2014,7 @@
       "valuePlaceholder": "Insira o valor do segredo",
       "description": "Descrição",
       "descriptionPlaceholder": "Descreva este segredo",
+      "duplicate": "Já existe um segredo com este nome",
       "tags": "Etiquetas",
       "addTag": "Adicionar tag"
     },

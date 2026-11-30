@@ -248,6 +248,7 @@
     import {useApiStore} from "../../stores/api"
     import {useSecretsFilter} from "../filter/configurations/secretsFilter"
     import {latestRequest} from "../../utils/latestRequest"
+    import {handledIf} from "../../utils/kestraHttp"
     import {sortFromQuery, useTableColumns} from "@kestra-io/design-system"
 
     const secretsFilter = useSecretsFilter()
@@ -413,9 +414,24 @@
         }
     }
 
+    /** The table only holds the current page, so the key is looked up on the server before a create overwrites it. */
+    const checkSecretKeyDuplicate = (_rule: unknown, value: string | undefined, callback: (error?: Error) => void) => {
+        const namespace = secret.value.namespace
+        if (secret.value.update || !value || !namespace) {
+            return callback()
+        }
+        SecretsAPI.listSecrets({filters: [...namespaceFilter(namespace), {field: "q", operation: "EQUALS", value}]})
+            .then(response => callback(response.results?.some(s => s.key === value) ? new Error(t("secret.duplicate")) : undefined))
+            .catch((e: unknown) => {
+                handledIf(e, [403, 404])
+                callback()
+            })
+    }
+
     const rules = {
         key: [
             {required: true, trigger: "change"},
+            {validator: checkSecretKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {

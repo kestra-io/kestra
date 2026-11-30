@@ -2014,6 +2014,7 @@
       "valuePlaceholder": "Saisir la valeur secrète",
       "description": "Description",
       "descriptionPlaceholder": "Décrire ce secret",
+      "duplicate": "Un secret portant ce nom existe déjà",
       "tags": "Tags",
       "addTag": "Ajouter une étiquette"
     },

@@ -162,7 +162,18 @@ public class PluginInstallCommand extends AbstractCommand {
                         installed.add(artifact);
                     }
                 } catch (ExecutionException e) {
-                    throw new KestraRuntimeException(e.getCause());
+                    executor.shutdownNow();
+                    Throwable cause = e.getCause();
+                    if (cause instanceof RuntimeException runtimeException) {
+                        throw runtimeException;
+                    }
+                    if (cause instanceof Error error) {
+                        throw error;
+                    }
+                    throw new KestraRuntimeException(cause);
+                } catch (InterruptedException e) {
+                    executor.shutdownNow();
+                    throw e;
                 }
             }
             return installed;

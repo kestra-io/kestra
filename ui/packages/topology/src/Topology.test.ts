@@ -1,9 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {nextTick} from "vue"
-import {useVueFlow} from "@vue-flow/core"
+import {useVueFlow, type ViewportTransform} from "@vue-flow/core"
 import Topology from "./Topology.vue"
-import {NODE_DETAILS_PEEK} from "./utils/constants"
-import type {FlowGraph} from "./utils/vueFlowUtils"
+import {NODE_DETAILS_PEEK, OPENING_VIEW, READABLE_ZOOM} from "./utils/constants"
+import type {FlowGraph, GraphTaskRun} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
 const EMPTY_GRAPH: FlowGraph = {nodes: [], edges: [], clusters: []}
@@ -119,7 +119,7 @@ describe("Topology view refit", () => {
         expect(fitView).toHaveBeenCalledTimes(1)
     })
 
-    it("should refit when a subflow expansion reloads the graph", async () => {
+    it("should not recentre the view when a subflow expansion reloads the graph", async () => {
         const id = `topology-${Math.random()}`
         const vueFlow = useVueFlow(id)
         const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
@@ -134,7 +134,7 @@ describe("Topology view refit", () => {
         await settle()
         vueFlow.emits.nodesInitialized([])
 
-        expect(fitView).toHaveBeenCalledTimes(2)
+        expect(fitView).toHaveBeenCalledTimes(1)
     })
 
     describe("when the panel is resized", () => {
@@ -178,6 +178,17 @@ describe("Topology view refit", () => {
             expect(fitView).toHaveBeenCalledTimes(2)
         })
 
+        it("should keep a focused task in view on resize instead of refitting the whole graph", async () => {
+            const {fitView, wrapper} = await mountFitted(`topology-${Math.random()}`)
+
+            await wrapper.vm.focusTask("2")
+            resize(500, 600)
+            vi.runAllTimers()
+
+            expect(fitView).toHaveBeenCalledTimes(3)
+            expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({nodes: ["2"]}))
+        })
+
         it("should refit again once a layout change fits a moved view", async () => {
             const {vueFlow, fitView, wrapper} = await mountFitted(`topology-${Math.random()}`)
 
@@ -208,6 +219,130 @@ describe("Topology view refit", () => {
         vueFlow.emits.nodesInitialized([])
 
         expect(fitView).toHaveBeenCalledTimes(2)
+    })
+})
+
+const CONTAINER = {width: 1000, height: 600}
+
+const LARGE_FLOW_GRAPH: FlowGraph = {
+    nodes: Array.from({length: 80}, (_, index) => ({
+        uid: `t${index}`,
+        type: "task",
+        task: {id: `t${index}`, type: "io.kestra.plugin.core.log.Log"},
+    })),
+    edges: Array.from({length: 79}, (_, index) => ({source: `t${index}`, target: `t${index + 1}`})),
+    clusters: [],
+}
+
+function taskRun(taskId: string, state: string): GraphTaskRun {
+    return {id: `run-${taskId}`, taskId, state: {current: state}} as GraphTaskRun
+}
+
+describe("Topology opening view", () => {
+    async function open(props: Record<string, unknown>) {
+        const id = `topology-${Math.random()}`
+        const vueFlow = useVueFlow(id)
+        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
+        const setViewport = vi.spyOn(vueFlow, "setViewport").mockImplementation(async (viewport) => {
+            vueFlow.viewport.value = viewport as ViewportTransform
+            return true
+        })
+        vueFlow.dimensions.value = {...CONTAINER}
+        const wrapper = i18nMount(Topology, {
+            props: {id, source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
+            global: {stubs: {VueFlow: {template: "<div></div>"}}},
+        })
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+        await settle()
+        return {vueFlow, fitView, setViewport, wrapper}
+    }
+
+    function screenCentreX(vueFlow: ReturnType<typeof useVueFlow>, uid: string) {
+        const node = vueFlow.findNode(uid)!
+        const {x, zoom} = vueFlow.viewport.value
+        return (node.position.x + parseFloat(String((node.style as Record<string, string>).width)) / 2) * zoom + x
+    }
+
+    it("should fit a small flow as before", async () => {
+        const {fitView, setViewport} = await open({flowGraph: FLOW_GRAPH})
+
+        expect(fitView).toHaveBeenCalledTimes(1)
+        expect(setViewport).not.toHaveBeenCalled()
+    })
+
+    it("should open a large flow at the readable zoom on its start", async () => {
+        const {vueFlow, fitView} = await open({})
+
+        const leftmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.x))
+        expect(fitView).not.toHaveBeenCalled()
+        expect(vueFlow.viewport.value.zoom).toBe(READABLE_ZOOM)
+        expect(leftmost * READABLE_ZOOM + vueFlow.viewport.value.x).toBeCloseTo(OPENING_VIEW.PADDING_PX)
+    })
+
+    it("should open a large execution on its failed task", async () => {
+        const {vueFlow} = await open({
+            execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING"), taskRun("t60", "FAILED")]},
+            openingTaskId: "t60",
+        })
+
+        expect(screenCentreX(vueFlow, "t60")).toBeCloseTo(CONTAINER.width / 2)
+    })
+
+    it("should open a large execution on its running task when nothing failed", async () => {
+        const {vueFlow} = await open({execution: {id: "e", taskRunList: [taskRun("t0", "SUCCESS"), taskRun("t50", "RUNNING")]}})
+
+        expect(screenCentreX(vueFlow, "t50")).toBeCloseTo(CONTAINER.width / 2)
+    })
+
+    it("should keep the start when the target is already visible from it", async () => {
+        const {vueFlow} = await open({execution: {id: "e", taskRunList: [taskRun("t1", "RUNNING")]}})
+
+        const leftmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.x))
+        expect(leftmost * READABLE_ZOOM + vueFlow.viewport.value.x).toBeCloseTo(OPENING_VIEW.PADDING_PX)
+    })
+
+    it("should not open on a running task in the playground", async () => {
+        const {vueFlow} = await open({playgroundEnabled: true, execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING")]}})
+
+        const leftmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.x))
+        expect(leftmost * READABLE_ZOOM + vueFlow.viewport.value.x).toBeCloseTo(OPENING_VIEW.PADDING_PX)
+    })
+
+    it("should not move the view when a running task fails while it is watched", async () => {
+        const {vueFlow, setViewport, wrapper} = await open({execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING")]}})
+        const opened = {...vueFlow.viewport.value}
+
+        await wrapper.setProps({
+            execution: {id: "e", taskRunList: [taskRun("t50", "FAILED")]},
+            openingTaskId: "t50",
+            taskDetailsVersion: 1,
+        })
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+
+        expect(setViewport).toHaveBeenCalledTimes(1)
+        expect(vueFlow.viewport.value).toEqual(opened)
+    })
+
+    it("should apply the opening rule again when the orientation changes", async () => {
+        const {vueFlow, setViewport, wrapper} = await open({})
+
+        await wrapper.setProps({isHorizontal: false})
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+        await settle()
+
+        const topmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.y))
+        expect(setViewport).toHaveBeenCalledTimes(2)
+        expect(topmost * READABLE_ZOOM + vueFlow.viewport.value.y).toBeCloseTo(OPENING_VIEW.PADDING_PX)
+    })
+
+    it("should keep the caller's default viewport", async () => {
+        const {fitView, setViewport} = await open({defaultViewport: {x: 0, y: 0, zoom: 1}})
+
+        expect(fitView).not.toHaveBeenCalled()
+        expect(setViewport).not.toHaveBeenCalled()
     })
 })
 
@@ -372,6 +507,29 @@ describe("Topology collapse all", () => {
         const before = wrapper.findAll("button").length
         await wrapper.find("[data-test='topology-collapse-all']").trigger("click")
         expect(wrapper.findAll("button").length).toBe(before + 1)
+    })
+
+    it.each([
+        ["collapsing a lane", (vm: any) => vm.collapseCluster("cluster_parallel", true)],
+        ["expanding a lane", (vm: any) => vm.expand({id: "parallel"})],
+        ["expanding every lane", (vm: any) => vm.uncollapseAll()],
+        ["collapsing every lane", (vm: any) => vm.collapseAll()],
+    ])("should not move the view when %s", async (_label, toggle) => {
+        const id = `topology-${Math.random()}`
+        const vueFlow = useVueFlow(id)
+        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
+        const wrapper = i18nMount(Topology, {
+            props: {id, source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true},
+            global: {stubs: {VueFlow: {template: "<div></div>"}}},
+        })
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+
+        toggle(wrapper.vm)
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+
+        expect(fitView).toHaveBeenCalledTimes(1)
     })
 
     it("offers nothing to collapse when the graph has no flowable lane", () => {

@@ -309,6 +309,7 @@ public final class ExecutorTestHarness {
                 Mockito.mock(AsyncOperationWaiter.class),
                 Mockito.mock(AsyncOperationsConfiguration.class),
                 Mockito.mock(TriggerEventQueue.class),
+                Optional.empty(),
                 Optional.empty()
             )
         );

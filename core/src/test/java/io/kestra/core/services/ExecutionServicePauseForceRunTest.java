@@ -69,6 +69,7 @@ class ExecutionServicePauseForceRunTest {
             mock(AsyncOperationWaiter.class),
             mock(AsyncOperationsConfiguration.class),
             mock(TriggerEventQueue.class),
+            Optional.empty(),
             Optional.empty()
         );
     }

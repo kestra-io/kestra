@@ -50,6 +50,7 @@ import io.kestra.core.repositories.CheckpointRepositoryInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.repositories.MetricRepositoryInterface;
+import io.kestra.core.repositories.SpanRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.ExecutableUtils;
 import io.kestra.core.runners.FlowInputOutput;
@@ -119,6 +120,7 @@ public class ExecutionService {
     private final AsyncOperationsConfiguration asyncOperationsConfiguration;
     private final TriggerEventQueue triggerEventQueue;
     private final Optional<OpenTelemetry> openTelemetry;
+    private final Optional<SpanRepositoryInterface> spanRepository;
 
     @Inject
     public ExecutionService(
@@ -142,7 +144,9 @@ public class ExecutionService {
         AsyncOperationWaiter asyncOperationWaiter,
         AsyncOperationsConfiguration asyncOperationsConfiguration,
         TriggerEventQueue triggerEventQueue,
-        Optional<OpenTelemetry> openTelemetry) {
+        Optional<OpenTelemetry> openTelemetry,
+        Optional<SpanRepositoryInterface> spanRepository) {
+        this.spanRepository = Objects.requireNonNull(spanRepository);
         this.storageInterface = Objects.requireNonNull(storageInterface);
         this.executionRepository = Objects.requireNonNull(executionRepository);
         this.logRepository = Objects.requireNonNull(logRepository);
@@ -1088,6 +1092,7 @@ public class ExecutionService {
                     builder.executionOutputsCount(this.executionOutputService.purge(executions));
                     builder.checkpointsCount(this.checkpointRepository.purge(executions));
                     builder.searchableOutputsCount(this.searchableDataRepository.purge(executions));
+                    builder.spansCount(this.spanRepository.map(repository -> repository.purge(executions)).orElse(0));
                 }
 
                 if (purgeLog) {
@@ -1118,6 +1123,7 @@ public class ExecutionService {
                     .executionOutputsCount(a.getExecutionOutputsCount() + b.getExecutionOutputsCount())
                     .taskOutputsCount(a.getTaskOutputsCount() + b.getTaskOutputsCount())
                     .checkpointsCount(a.getCheckpointsCount() + b.getCheckpointsCount())
+                    .spansCount(a.getSpansCount() + b.getSpansCount())
                     .build()
             )
             .block();
@@ -1135,6 +1141,7 @@ public class ExecutionService {
         boolean deleteMetrics,
         boolean deleteStorage) throws IOException {
         this.executionRepository.purge(execution);
+        this.spanRepository.ifPresent(repository -> repository.purge(execution));
 
         // A deleted execution never terminates, so release the trigger lock it may still hold.
         if (!execution.getState().isTerminated()) {
@@ -1710,6 +1717,9 @@ public class ExecutionService {
 
         @Builder.Default
         private int metricsCount = 0;
+
+        @Builder.Default
+        private int spansCount = 0;
     }
 
     private Set<String> removeWorkerTask(Flow flow, Execution execution, Set<String> taskRunToRestart, Map<String, String> mappingTaskRunId) throws InternalException {

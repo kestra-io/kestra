@@ -437,6 +437,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.CONTAINS, Op.STARTS_WITH, Op.ENDS_WITH, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("traceId")
+        TRACE_ID("traceId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         @JsonProperty("taskId")
         TASK_ID("taskId") {
             @Override
@@ -688,6 +695,12 @@ public record QueryFilter(
                     Field.END_DATE, Field.FLOW_ID, Field.TRIGGER_ID, Field.LEVEL, Field.EXECUTION_ID,
                     Field.TASK_ID, Field.TASK_RUN_ID, Field.ATTEMPT_NUMBER, Field.KIND
                 );
+            }
+        },
+        TRACE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.FLOW_ID, Field.EXECUTION_ID, Field.TRACE_ID, Field.START_DATE, Field.END_DATE);
             }
         },
         TASK {

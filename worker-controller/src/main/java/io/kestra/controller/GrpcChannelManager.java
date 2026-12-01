@@ -109,9 +109,10 @@ public class GrpcChannelManager {
      * retry, and retrying in-call delays that cadence while briefly masking a real disconnect.</li>
      * <li>{@code getMaintenanceMode} — no client caller anywhere; only a server-side implementation.</li>
      * <li>{@code sendWorkerTaskResults} / {@code sendWorkerTriggerResults} / {@code sendWorkerLogEntries} /
-     * {@code sendWorkerMetricEntries} — {@code GrpcWorkerIOSender} owns redelivery, re-queuing results and
-     * deliberately dropping logs and metrics so a high-volume stream cannot back-pressure the worker; a
-     * channel policy would multiply attempts inside every redrive and duplicate the dropped log lines.</li>
+     * {@code sendWorkerMetricEntries} / {@code sendWorkerSpanEntries} — {@code GrpcWorkerIOSender} owns
+     * redelivery, re-queuing results and deliberately dropping logs, metrics and spans so a high-volume stream
+     * cannot back-pressure the worker; a channel policy would multiply attempts inside every redrive and
+     * duplicate the dropped log lines.</li>
      * <li>{@code sendReport} — best-effort telemetry whose failures are already swallowed at debug level.</li>
      * <li>{@code KVMetadataService.save} / {@code deleteByName}, {@code NamespaceFileMetadataService.save},
      * {@code CheckpointService.set} — mutations.</li>

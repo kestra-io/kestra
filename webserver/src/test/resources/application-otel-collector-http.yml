@@ -1,0 +1,15 @@
+micronaut:
+  otel:
+    enabled: true
+
+kestra:
+  traces:
+    root: DEFAULT
+    collector:
+      enabled: true
+      http:
+        enabled: true
+
+otel:
+  traces:
+    exporter: none

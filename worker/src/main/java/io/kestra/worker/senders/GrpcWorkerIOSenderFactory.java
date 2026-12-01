@@ -7,6 +7,7 @@ import org.slf4j.event.Level;
 import io.kestra.controller.grpc.WorkerControllerServiceGrpc.WorkerControllerServiceStub;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
+import io.kestra.core.models.executions.SpanEntry;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.runners.LogEntryEmitter;
@@ -130,6 +131,26 @@ public class GrpcWorkerIOSenderFactory {
             controllerServiceStub::sendWorkerMetricEntries,
             null,
             // Metrics are best-effort and high-volume: drop on failure rather than back-pressure the worker.
+            false,
+            null
+        );
+    }
+
+    /**
+     * Creates a sender for {@link SpanEntry} events (sent as a batch).
+     */
+    @Singleton
+    public GrpcWorkerIOSender<SpanEntry> spansSender(
+        final WorkerControllerServiceStub controllerServiceStub,
+        final WorkerQueueRegistry workerQueueRegistry) {
+        return new GrpcWorkerIOSender<>(
+            workerQueueRegistry,
+            "SpansWorkerIOSender",
+            SpanEntry.class,
+            SendStrategy.BATCH,
+            controllerServiceStub::sendWorkerSpanEntries,
+            null,
+            // Spans are best-effort and high-volume: drop on failure rather than back-pressure the worker.
             false,
             null
         );

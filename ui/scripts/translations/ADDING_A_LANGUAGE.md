@@ -95,6 +95,8 @@ So before running the generator for a new language, add a rule block for it to t
 
 Have a native speaker review the rule block and the first generated batch - the rules are cheap to write before generation and expensive to retrofit after.
 
+Review the **whole generated file**, not just a sample. A regex audit of the output (formal-address verbs, translated reserved terms, suffixes on placeholders) only catches the slips you thought of: for Turkish a native speaker still corrected about a third of the keys, mostly meaning errors the model repeated at low temperature, for example context-dependent short labels (`from` / `to`, `Line`, `filter for`) that per-key generation cannot get right because it never sees the screen. Feed what the reviewer corrects back into the rule block (fixed phrases and negative examples), and add a check like `turkishRegisterProblems` that makes the generator reroll a rendering the model keeps choosing, so the next batch does not reintroduce it.
+
 ### 3.6 Generate
 
 ```bash
@@ -174,6 +176,7 @@ Manual smoke test on an EE-only surface (IAM, Tenants, Apps) to confirm the merg
 - **Merge OSS first.** EE CI checks out OSS `develop` (or passes `--oss-root`), and the EE wrapper imports `kestra/src/translations/tr.json` from the sibling checkout - until the OSS PR is merged, EE CI cannot resolve the new locale and both the build and the translation gate fail.
 - The gate (`check-translations.mjs`) runs on both PRs before `npm ci`, and again on the pushes that merge them; `npm run translations:check` runs the gate and then the compiler-backed comparer, locally and at the end of the auto-translate workflow.
 - After both merge, the scheduled auto-translate bot (every 3h on weekdays, both repos) keeps the new language filled as English keys evolve - no ongoing manual work.
+- **Regenerate right before merging.** `develop` keeps gaining keys while the PRs are open, and the gate compares the merge result with `develop`, so a locale generated a few days ago fails with "missing key" errors. Merge `develop` into the branch and re-run `translations:generate` in both repos (the EE run takes `--oss-root` when the OSS checkout is not the sibling `kestra`), then `translations:check`, immediately before merging. The EE Turkish PR missed 33 `EE` keys this way and needed a follow-up.
 - No backport: a new language is a feature and ships from `develop` only.
 
 ## 6. Checklist
@@ -204,5 +207,5 @@ EE:
 - **Fingerprint conflicts**: two branches touching `en.json` always conflict on `fingerprints.json`. Never hand-merge or pick a side - take one side as a placeholder, re-run `translations:generate`, confirm `translations:check` is clean.
 - **Reserved terms stay English** (`flow`, `namespace`, `tenant`, `task`, `trigger`, `id`, ...) and ALL-CAPS status labels stay English - the generator prompt enforces this, but review the first generated batch of a new language for it anyway.
 - **Placeholders**: single-brace `{name}` only; each translation must carry exactly the English source's placeholders. `{{name}}` is a vue-i18n compile error that throws at render time.
-- **Element Plus is not localized per language** - the only `ElConfigProvider` (in `KsPagination`) is pinned to English on purpose. No per-language work there.
+- **Element Plus is localized per language** - the `ElConfigProvider` in `KsPagination` takes its pack from `elementLocales`, so a language missing there shows an English pagination footer ("Total 100"). Section 3.2 says how to add it.
 - The fingerprint key paths join with `|` while checker key paths join with `.` - they are not interchangeable; mixing them once reported 1,249 healthy keys as stale.

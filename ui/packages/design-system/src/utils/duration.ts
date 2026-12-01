@@ -22,6 +22,16 @@ const humanizeDurationLanguages = {
         s: () => "s",
         ms: () => "ms",
     },
+    tr: {
+        y: () => "y",
+        mo: () => "ay",
+        w: () => "hf",
+        d: () => "g",
+        h: () => "sa",
+        m: () => "dk",
+        s: () => "sn",
+        ms: () => "ms",
+    },
     "zh_CN": {
         y: () => "年",
         mo: () => "月",

@@ -122,7 +122,8 @@ export function useFilesPanels(panels: Ref<Panel[]>, namespace: Ref<string | und
                 })
             }
         }
-        focusTab(generateUid(tab))
+        lastActivatedUid.value = uid
+        focusTab(uid)
     })
 
     provide(FILES_CLOSE_TAB_INJECTION_KEY, (tab) => {

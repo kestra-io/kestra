@@ -63,7 +63,7 @@
     const route = useRoute()
     const theme = useTheme()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)

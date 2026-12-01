@@ -118,9 +118,12 @@ export function resolveSubflowLinks(source: string): SubflowLink[] {
             }
 
             const revisionNode = node.get("revision", true)
-            const revisionSource = isScalar(revisionNode) ? revisionNode.source : undefined
+            if (revisionNode !== undefined && !isScalar(revisionNode)) {
+                return
+            }
+            const revisionSource = isScalar(revisionNode) && revisionNode.value !== null ? revisionNode.source : undefined
             const hasLiteralRevision = revisionSource !== undefined && !isTemplated(revisionSource)
-            if (hasLiteralRevision && !REVISION_PATTERN.test(revisionSource)) {
+            if (hasLiteralRevision && parseRevision(revisionSource) === undefined) {
                 return
             }
             const target = toSubflowReference({namespace, flowId, revision: hasLiteralRevision ? revisionSource : undefined})

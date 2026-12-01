@@ -279,6 +279,17 @@ describe("resolveSubflowLinks revision", () => {
         expect(links[0].target).not.toHaveProperty("revision")
     })
 
+    it.each(["revision:", "revision: null", "revision: ~"])("links the latest revision when the task sets %s", (revisionLine) => {
+        const links = resolveSubflowLinks(subflowSource([
+            "    namespace: other.namespace",
+            "    flowId: child_flow",
+            `    ${revisionLine}`,
+        ]))
+
+        expect(links).toHaveLength(1)
+        expect(links[0].target).not.toHaveProperty("revision")
+    })
+
     it.each([
         "revision: 0",
         "revision: -2",
@@ -290,6 +301,8 @@ describe("resolveSubflowLinks revision", () => {
         "revision: +5",
         "revision: \"01\"",
         "revision: latest",
+        "revision: 99999999999999999999",
+        "revision: *r",
     ])("emits no link when the task sets the invalid literal %s", (revisionLine) => {
         const links = resolveSubflowLinks(subflowSource([
             "    namespace: other.namespace",

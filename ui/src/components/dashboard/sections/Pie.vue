@@ -60,7 +60,7 @@
 
     const route = useRoute()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {chartOptions} = props.chart
     const columns = props.chart.data?.columns ?? {}

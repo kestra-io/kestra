@@ -29,7 +29,12 @@
             </div>
         </div>
 
-        <p class="tour-lead" v-html="namespaceNote" />
+        <i18n-t keypath="onboarding.tour.finale.namespace_note" tag="p" scope="global" class="tour-lead">
+            <template #namespace>{{ TOUR_NAMESPACE }}</template>
+            <template #secrets>
+                <a :href="docsUrl('secret')" target="_blank" rel="noopener">{{ $t("onboarding.tour.finale.docs.secret") }}</a>
+            </template>
+        </i18n-t>
 
         <p class="resources-title">
             {{ $t("onboarding.tour.finale.keep_going") }}
@@ -49,12 +54,11 @@
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
-    import {useI18n} from "vue-i18n"
     import {useRoute, useRouter} from "vue-router"
     import {useOnboardingResources} from "../useOnboardingResources"
     import OnboardingResourceList from "../OnboardingResourceList.vue"
     import {TOUR_NAMESPACE} from "./tourFlows"
+    import {tourDocsUrl} from "./tourDocs"
 
     const emit = defineEmits<{
         restart: [];
@@ -62,7 +66,6 @@
 
     const isOpen = defineModel<boolean>()
 
-    const {t} = useI18n()
     const route = useRoute()
     const router = useRouter()
     const {onboardingResources: resources} = useOnboardingResources()
@@ -81,18 +84,7 @@
         secret: "https://kestra.io/docs/concepts/secret",
     }
 
-    const DOCS_UTM = "?utm_source=app&utm_medium=referral&utm_campaign=product-tour"
-
-    const docsUrl = (name: keyof typeof DOCS) => {
-        const [base, fragment] = DOCS[name].split("#")
-        return `${base}${DOCS_UTM}${fragment ? `#${fragment}` : ""}`
-    }
-
-    const namespaceNote = computed(() =>
-        t("onboarding.tour.finale.namespace_note", {
-            namespace: TOUR_NAMESPACE,
-            secrets: `<a href="${docsUrl("secret")}" target="_blank" rel="noopener">${t("onboarding.tour.finale.docs.secret")}</a>`,
-        }))
+    const docsUrl = (name: keyof typeof DOCS) => tourDocsUrl(DOCS[name])
 
     const TAKEAWAYS = [
         {key: "copilot", docs: ["copilot", "agentSkills", "autocompletion"]},
@@ -111,7 +103,7 @@
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .tour-title {
         font-size: var(--ks-font-size-2xl);
     }
@@ -130,7 +122,7 @@
         color: var(--ks-text-secondary);
         font-size: var(--ks-font-size-sm);
 
-        :deep(a) {
+        & a {
             color: var(--ks-text-link);
             text-decoration: none;
 

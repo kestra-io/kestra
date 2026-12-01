@@ -1,4 +1,4 @@
-import {defineAsyncComponent} from "vue"
+import {defineAsyncComponent, nextTick} from "vue"
 import type {App, AsyncComponentLoader, Component} from "vue"
 import {
     INSTALLED_KEY,
@@ -13,11 +13,27 @@ import {
 import type {I18n} from "vue-i18n"
 import {registerDesignSystemI18n} from "./i18n"
 
+type InstalledApp = App & {
+    [INSTALLED_KEY]?: boolean
+}
 // defineAsyncComponent names its wrapper "AsyncComponentWrapper"; keeping the
 // real name lets consumers stub the component by name in tests and read it in
 // devtools, exactly as they could before it was made async.
-const asyncComponent = (name: string, loader: AsyncComponentLoader) =>
-    Object.assign(defineAsyncComponent(loader), {name})
+// Shared through globalThis because unit tests reset the module registry per file, which leaves several copies of this module alive in one worker.
+// Holds the wrappers whose import has started (a bounded set, one entry per lazy component), not the import promises: a promise dropped from a
+// set once it settled would let `designSystemAsyncComponentsReady` miss the few microtasks Vue still needs to render the loaded component.
+const ASYNC_LOADER = "__asyncLoader"
+type AsyncWrapper = Component & {[ASYNC_LOADER]?: () => Promise<unknown>}
+const STARTED_LOADS_KEY = Symbol.for("kestra.designSystem.startedAsyncComponents")
+const startedAsyncComponents: Set<AsyncWrapper> = ((globalThis as Record<symbol, unknown>)[STARTED_LOADS_KEY] ??= new Set<AsyncWrapper>()) as Set<AsyncWrapper>
+// Pure so a consumer that never renders these components drops their lazy chunks from its build.
+const asyncComponent = /* @__NO_SIDE_EFFECTS__ */ (name: string, loader: AsyncComponentLoader) => {
+    const wrapper: AsyncWrapper = defineAsyncComponent(() => {
+        startedAsyncComponents.add(wrapper)
+        return loader()
+    })
+    return Object.assign(wrapper, {name})
+}
 
 import KsAlert from "./components/Feedback/KsAlert.vue"
 // Async on purpose: every chart statically pulls ECharts, which the barrel would
@@ -50,13 +66,19 @@ import KsNewBadge from "./components/Data/KsNewBadge.vue"
 import KsBreadcrumb from "./components/Navigation/KsBreadcrumb/KsBreadcrumb.vue"
 import KsDrillRow from "./components/Navigation/KsDrillRow/KsDrillRow.vue"
 import KsButton from "./components/Basic/KsButton/KsButton.vue"
+export type {KsButtonProps, KsButtonType} from "./components/Basic/KsButton/KsButton.vue"
+export type {KsTooltipProps} from "./components/Feedback/KsTooltip.vue"
+export type {NativeAttributes} from "./utils/nativeAttributes"
 import KsButtonGroup from "./components/Basic/KsButton/KsButtonGroup.vue"
 import KsCard from "./components/Data/KsCard.vue"
 import KsTopologyDetails from "./components/Data/KsTopologyDetails.vue"
 import KsDateAgo from "./components/Data/KsDateAgo.vue"
 import KsDataTable from "./components/Data/KsDataTable/KsDataTable.vue"
-export type {SortItem} from "./components/Data/KsDataTable/KsDataTable.vue"
+export type {SortItem, KsDataTableInstance} from "./components/Data/KsDataTable/KsDataTable.vue"
 import KsCascaderPanel from "./components/Form/KsCascaderPanel.vue"
+import KsChangeReview from "./components/Data/KsChangeReview.vue"
+export type {KsChangeReviewTone, KsChangeReviewSegment, KsChangeReviewTab} from "./components/Data/KsChangeReview.vue"
+export {KS_CHANGE_REVIEW_ALL} from "./components/Data/KsChangeReview.vue"
 import KsCheckbox from "./components/Form/KsCheckbox/KsCheckbox.vue"
 import KsCheckboxButton from "./components/Form/KsCheckbox/KsCheckboxButton.vue"
 import KsCheckboxGroup from "./components/Form/KsCheckbox/KsCheckboxGroup.vue"
@@ -84,7 +106,7 @@ const KsEditor = asyncComponent("KsEditor",
 ) as unknown as typeof KsEditorSfc
 export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions} from "./utils/editorTypes"
 export {TASK_ICON_INJECTION_KEY, useTaskIcon} from "./composables/taskIcon"
-export type {TaskIconProps} from "./composables/taskIcon"
+export type {TaskIconProps, PluginIconData, PluginIconMap} from "./composables/taskIcon"
 export {findDuplicateTaskIds} from "./utils/yamlValidation"
 export type {EditorMarker} from "./utils/yamlValidation"
 export {isOffsetInPebbleBlock} from "./utils/pebbleBlock"
@@ -133,6 +155,7 @@ import KsSelect from "./components/Form/KsSelect/KsSelect.vue"
 import KsSideBar from "./components/Navigation/KsSideBar/KsSideBar.vue"
 import KsSideBarItem from "./components/Navigation/KsSideBar/KsSideBarItem.vue"
 import KsSideBarSection from "./components/Navigation/KsSideBar/KsSideBarSection.vue"
+import KsSelectableListItem from "./components/Navigation/KsSelectableListItem.vue"
 import KsSkeleton from "./components/Data/KsSkeleton.vue"
 import KsSplitter from "./components/Basic/KsSplitter/KsSplitter.vue"
 import KsSplitterPanel from "./components/Basic/KsSplitter/KsSplitterPanel.vue"
@@ -147,6 +170,8 @@ import KsNoData from "./components/Data/KsNoData.vue"
 import KsTag from "./components/Data/KsTag/KsTag.vue"
 export type {KsTagType} from "./components/Data/KsTag/KsTag.vue"
 import KsText from "./components/Basic/KsText.vue"
+import KsThemePicker from "./components/Form/KsThemePicker/KsThemePicker.vue"
+export type {ThemeOption} from "./components/Form/KsThemePicker/KsThemePicker.vue"
 import KsTimeline from "./components/Data/KsTimeline/KsTimeline.vue"
 import KsTimelineItem from "./components/Data/KsTimeline/KsTimelineItem.vue"
 import KsTimePicker from "./components/Form/KsTimePicker.vue"
@@ -154,6 +179,8 @@ import KsTooltip from "./components/Feedback/KsTooltip.vue"
 import KsTopNavBar from "./components/Navigation/KsTopNavBar/KsTopNavBar.vue"
 import KsLogoBadge from "./components/Kestra/KsLogoBadge.vue"
 import KsTree from "./components/Data/KsTree.vue"
+export type {KsTreeNode, KsTreeInstance} from "./components/Data/KsTree.vue"
+export type {TreeOptionProps} from "element-plus"
 import KsJsonTree from "./components/Data/KsJsonTree.vue"
 import KsUpload from "./components/Form/KsUpload.vue"
 import KsSubMenu from "./components/Navigation/KsMenu/KsSubMenu.vue"
@@ -178,25 +205,59 @@ export {copyToClipboard} from "./utils/clipboard"
 export * as dateUtils from "./utils/date"
 export * as stringUtils from "./utils/string"
 export {rowKey} from "./utils/rowKey"
+export {sortFromQuery} from "./utils/tableSort"
 export * as fileUtils from "./utils/file"
 export * as durationUtils from "./utils/duration"
+export {
+    cloneDeep,
+    debounce,
+    deepMerge,
+    escapeHtml,
+    getPath,
+    groupBy,
+    isDeepEqual,
+    isPlainObject,
+    mapValues,
+    setPath,
+    throttle,
+} from "./utils/lang"
+export type {PathSegments, Scheduled} from "./utils/lang"
 export * as State from "./utils/state"
 export {LOG_LEVELS, STATES} from "./utils/state"
 export {SECTIONS, CLUSTER_PREFIX} from "./utils/constants"
-export {setMomentInstance, setDateFormatter} from "./date/index"
+export {editorFontFamily} from "./utils/editorFont"
+export {dayjs, type Dayjs} from "./date/index"
 export type {KsChartSeriesItem} from "./components/Charts/KsEchart.vue"
 export type {KsGraphNode, KsGraphEdge} from "./components/Charts/KsGraph.vue"
-export type {KsBreadcrumbItem} from "./components/Navigation/KsBreadcrumb/types"
+export type {KsBreadcrumbItem, KsBreadcrumbLoader} from "./components/Navigation/KsBreadcrumb/types"
 export {Comparators} from "./components/Data/KsDataTable/filter/utils/filterTypes"
+export {ALL_TIME_RANGE} from "./components/Data/KsDataTable/filter/utils/constants"
+export {normalizeRelativeDate} from "./components/Data/KsDataTable/filter/utils/relativeDates"
 export type {InputInstance, FormItemRule, FormRules, FormInstance, CascaderOption, CascaderProps} from "element-plus"
-export {TooltipType, ChartRenderer, ChartFeature} from "./utils/chart"
+export {TooltipType, ChartRenderer, ChartFeature, categoryLabel} from "./utils/chart"
 export {designSystemLocale, setDesignSystemLocale, registerDesignSystemI18n} from "./i18n"
 
 let i18nRegistration: Promise<void> = Promise.resolve()
 
 /** The registration `install` started, so a caller can await it rather than leave it in flight. */
 export const designSystemI18nReady = (): Promise<void> => i18nRegistration
+
+/**
+ * The lazy component imports (`KsMarkdown`, charts, `KsEditor`) still in flight, and the render of what they loaded, so a caller can await them
+ * rather than leave them in flight. `ASYNC_LOADER` is Vue's own handle on the wrapper's load: it returns the same promise Vue chained its
+ * `loaded` flag on, so once it settles the re-render is already queued and `nextTick` waits for it. A component the load itself mounts can start
+ * a further lazy import, hence the loop.
+ */
+export const designSystemAsyncComponentsReady = async (): Promise<void> => {
+    let started: number
+    do {
+        started = startedAsyncComponents.size
+        await Promise.allSettled([...startedAsyncComponents].map(component => component[ASYNC_LOADER]?.()))
+        await nextTick()
+    } while (startedAsyncComponents.size !== started)
+}
 export {useDiscardGuard} from "./composables/useDiscardGuard"
+export {useTopLayer} from "./composables/useTopLayer"
 export type {FilterContext} from "./components/Data/KsDataTable/filter/utils/filterInjectionKeys"
 export {SAVED_FILTER_ANALYTICS_INJECTION_KEY} from "./components/Data/KsDataTable/filter/utils/filterAnalytics"
 export type {SavedFilterAction, SavedFilterAnalyticsEvent, SavedFilterAnalyticsTracker} from "./components/Data/KsDataTable/filter/utils/filterAnalytics"
@@ -231,6 +292,7 @@ export {
     validStructureSignature,
     parseFilterKey,
     decodeFilterValue,
+    type DecodedParam,
     type ParsedFilterKey,
     type PrefixSegment,
 } from "./components/Data/KsDataTable/filter/utils/helpers"
@@ -289,6 +351,7 @@ const components: Record<string, Component> = {
     KsDateAgo,
     KsDataTable,
     KsCascaderPanel,
+    KsChangeReview,
     KsCheckbox,
     KsCheckboxButton,
     KsCheckboxGroup,
@@ -348,6 +411,7 @@ const components: Record<string, Component> = {
     KsSideBar,
     KsSideBarItem,
     KsSideBarSection,
+    KsSelectableListItem,
     KsSkeleton,
     KsSplitter,
     KsSplitterPanel,
@@ -362,6 +426,7 @@ const components: Record<string, Component> = {
     KsTag,
     KsLogoBadge,
     KsText,
+    KsThemePicker,
     KsTimeline,
     KsTimelineItem,
     KsTimePicker,
@@ -400,6 +465,7 @@ export {
     KsDateAgo,
     KsDataTable,
     KsCascaderPanel,
+    KsChangeReview,
     KsCheckbox,
     KsCheckboxButton,
     KsCheckboxGroup,
@@ -459,6 +525,7 @@ export {
     KsSideBar,
     KsSideBarItem,
     KsSideBarSection,
+    KsSelectableListItem,
     KsSkeleton,
     KsSplitter,
     KsSplitterPanel,
@@ -473,6 +540,7 @@ export {
     KsTag,
     KsLogoBadge,
     KsText,
+    KsThemePicker,
     KsTimeline,
     KsTimelineItem,
     KsTimePicker,
@@ -494,13 +562,14 @@ export {
 
 const KestraDesignSystem = {
     install(app: App) {
-        if (!(app as any)[INSTALLED_KEY]) {
+        const installedApp = app as InstalledApp
+        if (!installedApp[INSTALLED_KEY]) {
             // Every Ks* component imports its own El* dependency directly, so global registration
             // is unneeded and only defeats tree-shaking of the ~96 Element Plus components. The
             // services below still need app.use(): it's what wires their _context to this app, so
             // their detached render trees (e.g. an ElNotification's content) can still resolve
             // globally-registered Ks* components like KsButton/KsMarkdown.
-            (app as any)[INSTALLED_KEY] = true
+            installedApp[INSTALLED_KEY] = true
             provideGlobalConfig({namespace: "kel"}, app, true)
             for (const plugin of [ElInfiniteScroll, ElLoading, ElMessage, ElMessageBox, ElNotification, ElPopoverDirective]) {
                 app.use(plugin)
@@ -513,7 +582,12 @@ const KestraDesignSystem = {
 
         const symbol = (app as unknown as {__VUE_I18N_SYMBOL__?: symbol}).__VUE_I18N_SYMBOL__
         const i18n = symbol ? (app._context.provides[symbol] as I18n | undefined) : undefined
-        if (i18n) i18nRegistration = registerDesignSystemI18n(i18n)
+        // Chained rather than replaced, so a second install cannot drop a pending registration and
+        // leave its locale imports unawaitable; settled either way, so one failure blocks no other.
+        if (i18n) {
+            const register = () => registerDesignSystemI18n(i18n)
+            i18nRegistration = i18nRegistration.then(register, register)
+        }
     },
 }
 
@@ -540,6 +614,7 @@ declare module "vue" {
         KsDateAgo: typeof KsDateAgo
         KsDataTable: typeof KsDataTable
         KsCascaderPanel: typeof KsCascaderPanel
+        KsChangeReview: typeof KsChangeReview
         KsCheckbox: typeof KsCheckbox
         KsCheckboxButton: typeof KsCheckboxButton
         KsCheckboxGroup: typeof KsCheckboxGroup
@@ -555,10 +630,13 @@ declare module "vue" {
         KsListingPage: typeof KsListingPage
         KsMain: typeof KsMain
         KsDatePicker: typeof KsDatePicker
+        KsDescriptions: typeof KsDescriptions
+        KsDescriptionsItem: typeof KsDescriptionsItem
         KsDialog: typeof KsDialog
         KsDivider: typeof KsDivider
         KsDrawer: typeof KsDrawer
         KsDurationPicker: typeof KsDurationPicker
+        KsEditor: typeof KsEditor
         KsDropdown: typeof KsDropdown
         KsDropdownItem: typeof KsDropdownItem
         KsDropdownMenu: typeof KsDropdownMenu
@@ -598,6 +676,7 @@ declare module "vue" {
         KsSideBar: typeof KsSideBar
         KsSideBarItem: typeof KsSideBarItem
         KsSideBarSection: typeof KsSideBarSection
+        KsSelectableListItem: typeof KsSelectableListItem
         KsSkeleton: typeof KsSkeleton
         KsSplitter: typeof KsSplitter
         KsSplitterPanel: typeof KsSplitterPanel
@@ -612,6 +691,7 @@ declare module "vue" {
         KsTag: typeof KsTag
         KsLogoBadge: typeof KsLogoBadge
         KsText: typeof KsText
+        KsThemePicker: typeof KsThemePicker
         KsTimeline: typeof KsTimeline
         KsTimelineItem: typeof KsTimelineItem
         KsTimePicker: typeof KsTimePicker
@@ -620,5 +700,9 @@ declare module "vue" {
         KsTree: typeof KsTree
         KsJsonTree: typeof KsJsonTree
         KsUpload: typeof KsUpload
+    }
+
+    interface GlobalDirectives {
+        vKsLoading: typeof vKsLoading
     }
 }

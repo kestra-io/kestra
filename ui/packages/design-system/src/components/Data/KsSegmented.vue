@@ -1,9 +1,10 @@
 <template>
     <ElSegmented
-        v-model="model"
-        :class="props.disabled ? 'is-disabled' : undefined"
-        v-bind="({...filteredProps(), ...$attrs} as any)"
-        @change="emit('change', $event)"
+        :modelValue="props.modelValue"
+        @update:modelValue="(value: string | number | boolean) => emit('update:modelValue', value as T)"
+        :class="[props.disabled ? 'is-disabled' : undefined, props.variant === 'neutral' ? 'ks-segmented-neutral' : undefined, {'ks-segmented-equal': props.equalWidth}]"
+        v-bind="({...filteredProps(), ...$attrs} as SegmentedProps)"
+        @change="(value: string | number | boolean) => emit('change', value as T)"
     >
         <template v-if="$slots.default" #default="scope">
             <slot v-bind="scope" />
@@ -17,30 +18,34 @@
     </ElSegmented>
 </template>
 
-<script setup lang="ts">
-    import {computed, type Component} from "vue"
-    import {ElSegmented} from "element-plus"
+<script setup lang="ts" generic="T extends string | number | boolean = string">
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
+    import {computed, type Component, type HTMLAttributes} from "vue"
+    import {ElSegmented, type SegmentedProps} from "element-plus"
     import KsIcon from "../Basic/KsIcon.vue"
     import {useFilteredProps} from "../../utils/filteredProps"
 
     defineOptions({inheritAttrs: false})
 
-    const model = defineModel<string | number | boolean>()
-
     type SegmentedObjectOption = {label: string; value: string | number | boolean; disabled?: boolean; icon?: Component}
 
     const props = defineProps<{
+        modelValue?: T
         options?: Array<string | number | SegmentedObjectOption>
         size?: "large" | "default" | "small"
         disabled?: boolean
         block?: boolean
-    }>()
+        variant?: "primary" | "neutral"
+        /** Every item takes the width of the widest one, in a control that still shrink-wraps its content. */
+        equalWidth?: boolean
+    } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>()
 
     const emit = defineEmits<{
-        change: [value: string | number | boolean]
+        "update:modelValue": [value: T]
+        change: [value: T]
     }>()
 
-    const filteredProps = useFilteredProps(props)
+    const filteredProps = useFilteredProps(props, ["variant", "equalWidth", "modelValue"])
 
     // Only take over the item rendering when an icon is actually in play, so options without one
     // keep Element Plus's own markup.
@@ -67,7 +72,9 @@
 <style lang="scss">
     @use '../../assets/styles/el-ns';
     @use 'element-plus/theme-chalk/src/segmented';
+</style>
 
+<style>
     .el-segmented__item-selected {
         font-weight: 500;
     }
@@ -78,12 +85,35 @@
         gap: var(--ks-spacing-1);
     }
 
-    // In light theme --ks-bg-hover-elevated equals --ks-bg-base, so the track
-    // background is invisible against the page; --ks-bg-elevated gives contrast.
+    /* In light theme --ks-bg-hover-elevated equals --ks-bg-base, so the track */
+    /* background is invisible against the page; --ks-bg-elevated gives contrast. */
+
     html:not(.dark) .el-segmented,
     html:not(.dark) .kel-segmented {
         --el-fill-color-light: var(--ks-bg-elevated);
         --kel-fill-color-light: var(--ks-bg-elevated);
+    }
+
+    .kel-segmented.ks-segmented-neutral {
+        --kel-segmented-bg-color: var(--ks-bg-elevated);
+        --kel-segmented-color: var(--ks-text-secondary);
+        --kel-segmented-item-selected-bg-color: var(--ks-bg-hover);
+        --kel-segmented-item-selected-color: var(--ks-text-primary);
+
+        & .kel-segmented__item {
+            padding: var(--ks-spacing-1) var(--ks-spacing-3);
+        }
+    }
+
+    .kel-segmented.ks-segmented-equal .kel-segmented__group {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+    }
+
+    html:not(.dark) .kel-segmented.ks-segmented-neutral {
+        --kel-segmented-bg-color: var(--ks-bg-hover);
+        --kel-segmented-item-selected-bg-color: var(--ks-bg-elevated);
     }
 
     .el-segmented.is-disabled .el-segmented__item-selected,

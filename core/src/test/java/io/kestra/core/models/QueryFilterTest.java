@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
@@ -23,8 +24,8 @@ import io.kestra.core.models.dashboards.filters.StartsWith;
 import io.kestra.core.serializers.JacksonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class QueryFilterTest {
 
@@ -55,6 +56,25 @@ public class QueryFilterTest {
     }
 
     @Test
+    void shouldThrowExceptionWhenOperationOutcomeIsFilteredWithoutOperationId() {
+        QueryFilter filter = QueryFilter.builder().field(Field.OPERATION_OUTCOME).operation(Op.EQUALS).value("FAILED").build();
+        InvalidQueryFiltersException e = assertThrows(
+            InvalidQueryFiltersException.class,
+            () -> QueryFilter.validateQueryFilters(List.of(filter), Resource.EXECUTION)
+        );
+        assertThat(e.getMessage()).contains("OPERATION_OUTCOME", "OPERATION_ID");
+    }
+
+    @Test
+    void shouldNotThrowWhenOperationOutcomeIsFilteredWithOperationId() {
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(Field.OPERATION_ID).operation(Op.EQUALS).value("op-1").build(),
+            QueryFilter.builder().field(Field.OPERATION_OUTCOME).operation(Op.EQUALS).value("FAILED").build()
+        );
+        assertDoesNotThrow(() -> QueryFilter.validateQueryFilters(filters, Resource.EXECUTION));
+    }
+
+    @Test
     void shouldThrowExceptionWhenFieldIsNotSupportedForPromotionTargets() {
         QueryFilter filter = QueryFilter.builder().field(Field.NAMESPACE).operation(Op.EQUALS).value("io.kestra").build();
         InvalidQueryFiltersException e = assertThrows(
@@ -62,6 +82,12 @@ public class QueryFilterTest {
             () -> QueryFilter.validateQueryFilters(List.of(filter), Resource.PROMOTION_TARGETS)
         );
         assertThat(e.getMessage()).contains("NAMESPACE", "PROMOTION_TARGETS");
+    }
+
+    @Test
+    void shouldSupportPrefixOpsOnFlowNamespaceAndParentIdOnAsset() {
+        assertThat(QueryFilter.Field.FLOW_NAMESPACE.supportedOp()).contains(QueryFilter.Op.STARTS_WITH, QueryFilter.Op.PREFIX);
+        assertThat(QueryFilter.Resource.ASSET.supportedField()).contains(QueryFilter.Field.PARENT_ID);
     }
 
     static Stream<Arguments> validOperationFilters() {
@@ -176,6 +202,19 @@ public class QueryFilterTest {
             ),
 
             buildQueryFiltersForOperations(
+                Field.TRIGGER_ID, Resource.EXECUTION,
+                Set.of(
+                    Op.EQUALS,
+                    Op.NOT_EQUALS,
+                    Op.IN,
+                    Op.NOT_IN,
+                    Op.STARTS_WITH,
+                    Op.ENDS_WITH,
+                    Op.CONTAINS
+                )
+            ),
+
+            buildQueryFiltersForOperations(
                 Field.TRIGGER_ID, Resource.LOG,
                 Set.of(
                     Op.EQUALS,
@@ -218,6 +257,17 @@ public class QueryFilterTest {
                     Op.NOT_EQUALS
                 )
             ),
+
+            buildQueryFiltersForOperations(
+                Field.OPERATION_ID, Resource.EXECUTION,
+                Set.of(
+                    Op.EQUALS
+                )
+            ),
+
+            // OPERATION_OUTCOME is intentionally not exercised here: a standalone OPERATION_OUTCOME
+            // filter always fails validation (it requires a sibling OPERATION_ID leaf), so it cannot
+            // be tested through this single-field harness — see shouldNotThrowWhenOperationOutcomeIsFilteredWithOperationId.
 
             buildQueryFiltersForOperations(
                 Field.WORKER_ID, Resource.TRIGGER,
@@ -550,6 +600,16 @@ public class QueryFilterTest {
             ),
 
             buildQueryFiltersForOperations(
+                Field.EXECUTION_KIND, Resource.CASE,
+                Set.of(
+                    Op.EQUALS,
+                    Op.NOT_EQUALS,
+                    Op.IN,
+                    Op.NOT_IN
+                )
+            ),
+
+            buildQueryFiltersForOperations(
                 Field.EXPIRED_AT, Resource.INVITATION,
                 Set.of()
             ),
@@ -774,6 +834,7 @@ public class QueryFilterTest {
             buildQueryFiltersForOperations(
                 Field.RESOURCES, Resource.AUDIT_LOG,
                 Set.of(
+                    Op.EQUALS,
                     Op.IN
                 )
             ),
@@ -1154,6 +1215,42 @@ public class QueryFilterTest {
             ),
 
             buildQueryFiltersForOperations(
+                Field.OPERATION_ID, Resource.EXECUTION,
+                Set.of(
+                    Op.NOT_EQUALS,
+                    Op.GREATER_THAN,
+                    Op.LESS_THAN,
+                    Op.GREATER_THAN_OR_EQUAL_TO,
+                    Op.LESS_THAN_OR_EQUAL_TO,
+                    Op.IN,
+                    Op.NOT_IN,
+                    Op.STARTS_WITH,
+                    Op.ENDS_WITH,
+                    Op.CONTAINS,
+                    Op.REGEX,
+                    Op.PREFIX
+                )
+            ),
+
+            buildQueryFiltersForOperations(
+                Field.OPERATION_OUTCOME, Resource.EXECUTION,
+                Set.of(
+                    Op.NOT_EQUALS,
+                    Op.GREATER_THAN,
+                    Op.LESS_THAN,
+                    Op.GREATER_THAN_OR_EQUAL_TO,
+                    Op.LESS_THAN_OR_EQUAL_TO,
+                    Op.IN,
+                    Op.NOT_IN,
+                    Op.STARTS_WITH,
+                    Op.ENDS_WITH,
+                    Op.CONTAINS,
+                    Op.REGEX,
+                    Op.PREFIX
+                )
+            ),
+
+            buildQueryFiltersForOperations(
                 Field.WORKER_ID, Resource.TRIGGER,
                 Set.of(
                     Op.GREATER_THAN,
@@ -1490,6 +1587,21 @@ public class QueryFilterTest {
             ),
 
             buildQueryFiltersForOperations(
+                Field.EXECUTION_KIND, Resource.CASE,
+                Set.of(
+                    Op.GREATER_THAN,
+                    Op.LESS_THAN,
+                    Op.GREATER_THAN_OR_EQUAL_TO,
+                    Op.LESS_THAN_OR_EQUAL_TO,
+                    Op.STARTS_WITH,
+                    Op.ENDS_WITH,
+                    Op.CONTAINS,
+                    Op.REGEX,
+                    Op.PREFIX
+                )
+            ),
+
+            buildQueryFiltersForOperations(
                 Field.EXPIRED_AT, Resource.INVITATION,
                 Set.of(
                     Op.EQUALS,
@@ -1778,7 +1890,6 @@ public class QueryFilterTest {
             buildQueryFiltersForOperations(
                 Field.RESOURCES, Resource.AUDIT_LOG,
                 Set.of(
-                    Op.EQUALS,
                     Op.NOT_EQUALS,
                     Op.GREATER_THAN,
                     Op.LESS_THAN,
@@ -1873,6 +1984,19 @@ public class QueryFilterTest {
 
         // Then
         assertThat(filter.field()).isEqualTo(Field.FLOW_ID);
+    }
+
+    @Test
+    void shouldDeclareJsonPropertyMatchingWireValueForEveryField() throws Exception {
+        for (Field field : Field.values()) {
+            JsonProperty annotation = Field.class.getField(field.name()).getAnnotation(JsonProperty.class);
+
+            assertThat(annotation)
+                .as("Field.%s must carry @JsonProperty so that the OpenAPI enum lists its wire value", field.name())
+                .isNotNull();
+            assertThat(annotation.value()).isEqualTo(field.value());
+            assertThat(Field.fromString(annotation.value())).isEqualTo(field);
+        }
     }
 
     @Test

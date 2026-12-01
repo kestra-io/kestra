@@ -21,6 +21,7 @@ import io.kestra.core.models.tasks.*;
 import io.kestra.core.runners.FlowableUtils;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.utils.GraphUtils;
+import io.kestra.core.utils.ListUtils;
 import io.kestra.core.validations.DagTaskValidation;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -103,24 +104,21 @@ public class Dag extends Task implements FlowableTask<VoidOutput>, OnChildFailur
     @Schema(
         title = "What to do with the other still-running tasks when one task fails.",
         description = """
-            `CONTINUE` (default): other tasks keep running to completion, as today.
+            `CONTINUE`: other tasks keep running to completion, as today.
 
-            `CANCELLED` / `FAILED`: as soon as a task fails with no retry left, every other still-running task in this DAG is interrupted and lands in the given state. The DAG itself still resolves to `FAILED` and its `errors`/`finally` tasks still run normally."""
+            `CANCEL` / `FAIL` (default): as soon as a task fails with no retry left, every other still-running task in this DAG is interrupted and lands in the given state. The DAG itself still resolves to `FAILED` and its `errors`/`finally` tasks still run normally."""
     )
-    private final Property<OnChildFailure> onChildFailure = Property.ofValue(OnChildFailure.CONTINUE);
+    private final Property<OnChildFailure> onChildFailure = Property.ofValue(OnChildFailure.FAIL);
 
-    @Valid
     @NotEmpty
-    private List<DagTask> tasks;
+    private List<@Valid DagTask> tasks;
 
-    @Valid
     @PluginProperty
-    protected List<Task> errors;
+    protected List<@Valid Task> errors;
 
-    @Valid
     @JsonProperty("finally")
     @Getter(AccessLevel.NONE)
-    protected List<Task> _finally;
+    protected List<@Valid Task> _finally;
 
     public List<Task> getFinally() {
         return this._finally;
@@ -228,7 +226,7 @@ public class Dag extends Task implements FlowableTask<VoidOutput>, OnChildFailur
             .collect(
                 Collectors.toMap(
                     t -> t.getTask().getId(),
-                    t -> t.getDependsOn() != null ? t.getDependsOn() : List.of(),
+                    t -> ListUtils.emptyOnNull(t.getDependsOn()),
                     (first, second) -> first
                 )
             );

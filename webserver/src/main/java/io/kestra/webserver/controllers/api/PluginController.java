@@ -3,6 +3,7 @@ package io.kestra.webserver.controllers.api;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.jar.Manifest;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -14,13 +15,13 @@ import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.EeOnly;
 import io.kestra.core.models.tasks.FlowableTask;
+import io.kestra.core.models.tasks.TicketingTaskInterface;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.ui.PluginDistribution;
 import io.kestra.core.models.ui.PluginUiManifest;
 import io.kestra.core.models.ui.PluginUiModuleWithGroup;
 import io.kestra.core.models.ui.TaskWithVersion;
 import io.kestra.core.plugins.PluginArtifact;
-import io.kestra.core.plugins.PluginAutoInstallDetectResult;
 import io.kestra.core.plugins.PluginAutoInstallService;
 import io.kestra.core.plugins.PluginCatalogService;
 import io.kestra.core.plugins.PluginInstallJob;
@@ -32,6 +33,7 @@ import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.utils.EditionProvider;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.MapUtils;
+import io.kestra.core.utils.Strings;
 import io.kestra.core.utils.VersionProvider;
 import io.kestra.webserver.converters.QueryFilterFormat;
 import io.kestra.webserver.responses.PagedResults;
@@ -68,7 +70,6 @@ import jakarta.validation.constraints.Max;
 
 import static io.kestra.core.models.Plugin.isDeprecated;
 import static io.kestra.core.models.Plugin.isInternal;
-import static io.kestra.core.utils.Rethrow.throwFunction;
 
 @Controller("/api/v1/plugins/")
 public class PluginController {
@@ -124,27 +125,14 @@ public class PluginController {
         @Parameter(description = "Whether to merge the pre-baked plugin schema bundle for un-installed types") @Nullable
         @QueryValue(value = "includeCatalog", defaultValue = "false") Boolean includeCatalog,
         @Parameter(hidden = true) @Nullable @Header(HttpHeaders.IF_NONE_MATCH) String ifNoneMatch) {
-        if (Boolean.TRUE.equals(includeCatalog)) {
-            // Same ETag revalidation as the plain schema (#12102): the browser re-downloads the big
-            // merged JSON only when the installed plugin set or the bundle actually changed, and
-            // gets a cheap 304 otherwise — a newly-installed plugin shows up on the next request.
-            final String catalogEtag = schemaETag("schema-catalog-" + pluginSchemaBundleService.fingerprint(), type, arrayOf);
-            if (catalogEtag.equals(ifNoneMatch)) {
-                return notModified(catalogEtag);
-            }
-            Map<String, Object> merged = pluginSchemaBundleService.mergeWithBundle(type, jsonSchemaCache.getSchemaForType(type, arrayOf));
-            return HttpResponse.ok(merged)
-                .header(HttpHeaders.ETAG, catalogEtag)
-                .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
-        }
-
-        // Non-merged schema: revalidate on every use via ETag so the editor never validates against a
-        // stale schema after a plugin is added/removed (#12102).
-        final String etag = schemaETag("schema", type, arrayOf);
+        // Revalidated via ETag on every use, so an added or removed plugin is never masked by a cached schema (#12102).
+        final boolean mergeCatalog = Boolean.TRUE.equals(includeCatalog) && isCatalogMergeAllowed();
+        final String etag = schemaETag(mergeCatalog ? "schema-catalog-" + pluginSchemaBundleService.fingerprint() : "schema", type, arrayOf);
         if (etag.equals(ifNoneMatch)) {
             return notModified(etag);
         }
-        return HttpResponse.ok(jsonSchemaCache.getSchemaForType(type, arrayOf))
+        Map<String, Object> schema = jsonSchemaCache.getSchemaForType(type, arrayOf);
+        return HttpResponse.ok(mergeCatalog ? pluginSchemaBundleService.mergeWithBundle(type, schema) : schema)
             .header(HttpHeaders.ETAG, etag)
             .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
     }
@@ -250,6 +238,11 @@ public class PluginController {
             .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
     }
 
+    /** Whether {@code includeCatalog} may merge the plugin schema bundle; an edition without auto-install turns it off. */
+    protected boolean isCatalogMergeAllowed() {
+        return true;
+    }
+
     /**
      * Builds a strong ETag for a plugin schema response. The tag changes whenever the installed plugin
      * set changes (via {@link PluginRegistry#hash()}) or the server version changes, so browsers holding a
@@ -271,11 +264,11 @@ public class PluginController {
         tags = { "Plugins" },
         summary = "Get all types for an inputs"
     )
-    public List<InputType> getAllInputTypes() throws ClassNotFoundException {
+    public List<InputType> getAllInputTypes() {
         return Stream.of(Type.values())
             // exclude edition-restricted (@EeOnly) input types (e.g. REUSABLE_INPUTS) from the open-source listing
             .filter(type -> !type.cls().isAnnotationPresent(EeOnly.class))
-            .map(throwFunction(type -> new InputType(type.name(), type.cls().getName())))
+            .map(type -> new InputType(type.name(), type.cls().getName()))
             .toList();
     }
 
@@ -379,6 +372,61 @@ public class PluginController {
             triggerClass.getName(),
             deprecated
         );
+    }
+
+    @Get(uri = "ticketing-systems")
+    @ExecuteOn(TaskExecutors.IO)
+    @Operation(
+        tags = { "Plugins" },
+        summary = "Get the list of installed ticketing systems",
+        description = "Feeds the ticketing-system picker on a Case. Returns one entry per installed plugin that " +
+            "exposes at least one task implementing TicketingTaskInterface, named after the plugin manifest's " +
+            "X-Kestra-Title."
+    )
+    public PagedResults<ApiTicketingSystem> listTicketingSystems() {
+        List<ApiTicketingSystem> all = toTicketingSystemCatalog(pluginRegistry.plugins());
+
+        return PagedResults.of(new ArrayListTotal<>(all, all.size()));
+    }
+
+    // One entry per system, not per class: two ticketing tasks in one plugin are one system, and a
+    // plugin installed in several versions registers one RegisteredPlugin per version.
+    protected List<ApiTicketingSystem> toTicketingSystemCatalog(List<RegisteredPlugin> plugins) {
+        return plugins.stream()
+            .flatMap(registeredPlugin ->
+            {
+                String title = declaredTitle(registeredPlugin);
+                if (title == null) {
+                    return Stream.<ApiTicketingSystem> empty();
+                }
+
+                return registeredPlugin.getTasks().stream()
+                    .filter(TicketingTaskInterface.class::isAssignableFrom)
+                    .filter(c -> !isInternal(c))
+                    .map(c -> new ApiTicketingSystem(title, c.getName()));
+            })
+            .collect(Collectors.toMap(ApiTicketingSystem::name, dto -> dto, (kept, duplicate) -> kept, LinkedHashMap::new))
+            .values().stream()
+            .sorted(Comparator.comparing(ApiTicketingSystem::name, String.CASE_INSENSITIVE_ORDER))
+            .toList();
+    }
+
+    /**
+     * The manifest's declared title, or {@code null} when the module declares none.
+     *
+     * <p>
+     * {@link RegisteredPlugin#title()} falls back to the jar basename and then to {@code "Core"}, so an
+     * uber-jar that stripped its module manifest would publish {@code plugin-github-0.24.0} as a system
+     * name. That name would be stored verbatim on a case and would never group with {@code GitHub}, so
+     * the defined fallback here is to omit the system: the field accepts free typing, which makes a
+     * missing suggestion recoverable and a wrong one permanent.
+     * </p>
+     */
+    private static String declaredTitle(RegisteredPlugin registeredPlugin) {
+        Manifest manifest = registeredPlugin.getManifest();
+        String title = manifest == null ? null : manifest.getMainAttributes().getValue("X-Kestra-Title");
+
+        return Strings.nullIfBlank(title);
     }
 
     /**
@@ -516,6 +564,7 @@ public class PluginController {
                     plugin.getApps().stream(),
                     plugin.getAppBlocks().stream(),
                     plugin.getRules().stream(),
+                    plugin.getAssets().stream(),
                     plugin.getAdditionalPlugins().stream()
                 )
                     .flatMap(i -> i)
@@ -709,7 +758,7 @@ public class PluginController {
             return HttpResponse.badRequest();
         }
 
-        RegisteredPlugin plugin = pluginRegistry.plugins(p -> p.group().equals(group))
+        RegisteredPlugin plugin = pluginRegistry.plugins(p -> group.equals(p.group()))
             .stream()
             .findFirst()
             .orElseThrow(NotFoundException::new);
@@ -837,5 +886,16 @@ public class PluginController {
         boolean ee,
         String icon,
         Boolean deprecated) {
+    }
+
+    /**
+     * A ticketing system offered by an installed plugin.
+     *
+     * @param name the plugin manifest's declared title ({@code X-Kestra-Title}), stored verbatim on a
+     *        case when a user picks it
+     * @param icon icon key resolvable via {@code GET /api/v1/plugins/icons} — the class of one task in
+     *        this plugin that opens a ticket
+     */
+    public record ApiTicketingSystem(String name, String icon) {
     }
 }

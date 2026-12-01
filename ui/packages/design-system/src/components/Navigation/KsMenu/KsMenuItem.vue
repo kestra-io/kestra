@@ -1,7 +1,7 @@
 <template>
     <ElMenuItem
-        v-bind="({...filteredProps(), ...$attrs} as any)"
-        @click="emit('click', $event)"
+        v-bind="({...filteredProps(), ...$attrs} as MenuItemProps)"
+        @click="(item) => emit('click', item as MenuItemRegistered)"
     >
         <template v-if="$slots.default" #default>
             <slot />
@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-    import {ElMenuItem} from "element-plus"
+    import {ElMenuItem, type MenuItemProps, type MenuItemRegistered} from "element-plus"
     import {useFilteredProps} from "../../../utils/filteredProps"
 
     defineOptions({inheritAttrs: false})
@@ -25,7 +25,7 @@
     }>()
 
     const emit = defineEmits<{
-        click: [item: any]
+        click: [item: MenuItemRegistered]
     }>()
 
     defineSlots<{
@@ -39,4 +39,7 @@
 <style lang="scss">
     @use '../../../assets/styles/el-ns';
     @use 'element-plus/theme-chalk/src/menu-item';
+</style>
+
+<style>
 </style>

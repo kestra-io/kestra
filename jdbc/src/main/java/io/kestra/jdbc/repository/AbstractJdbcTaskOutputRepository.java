@@ -39,7 +39,8 @@ public class AbstractJdbcTaskOutputRepository extends io.kestra.jdbc.repository.
 
     @Override
     public Optional<TaskOutput> findById(String tenantId, String taskRunId) {
-        var condition = TASK_RUN_ID_FIELD.eq(taskRunId);
+        // the key of a task output is its task run id, so this hits the primary key instead of scanning the table
+        var condition = KEY_FIELD.eq(taskRunId);
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(configuration ->
@@ -72,6 +73,19 @@ public class AbstractJdbcTaskOutputRepository extends io.kestra.jdbc.repository.
 
                 return select.fetch().map(record -> map(record));
             });
+    }
+
+    @Override
+    public void deleteById(String tenantId, String taskRunId) {
+        this.jdbcRepository
+            .getDslContextWrapper()
+            .transaction(configuration -> DSL
+                .using(configuration)
+                .delete(this.jdbcRepository.getTable())
+                .where(buildTenantCondition(tenantId))
+                .and(KEY_FIELD.eq(taskRunId))
+                .execute()
+            );
     }
 
     @Override

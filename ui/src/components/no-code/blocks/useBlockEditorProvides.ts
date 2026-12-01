@@ -1,4 +1,4 @@
-import {computed, provide, type ComputedRef, type Ref} from "vue"
+import {computed, provide, type ComputedRef} from "vue"
 import {useFlowStore} from "../../../stores/flow"
 import {usePluginsStore} from "../../../stores/plugins"
 import {defaultNamespace} from "../../../composables/useNamespaces"
@@ -16,13 +16,13 @@ import {
     FIELDNAME_INJECTION_KEY,
     FULL_SCHEMA_INJECTION_KEY,
     FULL_SOURCE_INJECTION_KEY,
-    PANEL_INJECTION_KEY,
     PARENT_PATH_INJECTION_KEY,
     POSITION_INJECTION_KEY,
     REF_PATH_INJECTION_KEY,
     ROOT_SCHEMA_INJECTION_KEY,
     SAVE_FLOW_FUNCTION_INJECTION_KEY,
     SCHEMA_DEFINITIONS_INJECTION_KEY,
+    SCHEMA_LOADER_INJECTION_KEY,
     UPDATE_YAML_FUNCTION_INJECTION_KEY,
 } from "../injectionKeys"
 
@@ -32,7 +32,6 @@ export interface BlockEditorProvideContext {
     props: NoCodeProps
     flowYaml: ComputedRef<string>
     validationIssuesByTask: ComputedRef<Map<string, string[]>>
-    inlineEditPanel: Ref<unknown>
     createTask: (parentPath: string, blockSchemaPath: string, refPath: number | undefined, anchorEl?: HTMLElement) => void
     editTask: (parentPath: string, blockSchemaPath: string, refPath: number | undefined, split?: boolean) => void
     closeTask: () => void
@@ -49,7 +48,6 @@ export function useBlockEditorProvides(ctx: BlockEditorProvideContext) {
     provide(BLOCK_VALIDATION_ISSUES_INJECTION_KEY, ctx.validationIssuesByTask)
     provide(PARENT_PATH_INJECTION_KEY, props.parentPath ?? "")
     provide(REF_PATH_INJECTION_KEY, props.refPath)
-    provide(PANEL_INJECTION_KEY, ctx.inlineEditPanel)
     provide(POSITION_INJECTION_KEY, props.position ?? "after")
     provide(CREATING_FLOW_INJECTION_KEY, flowStore.isCreating ?? false)
     provide(DEFAULT_NAMESPACE_INJECTION_KEY, computed(() => flowStore.flow?.namespace ?? defaultNamespace() ?? FALLBACK_NAMESPACE))
@@ -60,6 +58,8 @@ export function useBlockEditorProvides(ctx: BlockEditorProvideContext) {
     provide(FULL_SCHEMA_INJECTION_KEY, computed(() => pluginsStore.flowSchema ?? {}))
     provide(ROOT_SCHEMA_INJECTION_KEY, computed(() => pluginsStore.flowRootSchema ?? {}))
     provide(SCHEMA_DEFINITIONS_INJECTION_KEY, computed(() => pluginsStore.flowDefinitions ?? {}))
+    // Loaded on demand: topology also renders read-only (an execution's graph) and must not fetch it then.
+    provide(SCHEMA_LOADER_INJECTION_KEY, pluginsStore.flowSchemaLoader)
     provide(CREATE_TASK_FUNCTION_INJECTION_KEY, (parentPath, blockSchemaPath, refPath, anchorEl) => {
         ctx.createTask(parentPath, blockSchemaPath, refPath, anchorEl)
     })

@@ -23,7 +23,6 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.jdbc.JdbcTableConfigs;
 import io.kestra.jdbc.JooqDSLContextWrapper;
 import io.kestra.jdbc.repository.AbstractJdbcRepository;
-import io.kestra.queue.QueueService;
 
 import io.micronaut.context.annotation.Replaces;
 import io.micronaut.test.annotation.MockBean;
@@ -101,6 +100,11 @@ public abstract class AbstractJdbcDeserializationIssuesTest {
 
             @Override
             public Optional<FlowInterface> findById(String tenantId, String namespace, String id, Optional<Integer> revision) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<Integer> findLatestRevision(String tenantId, String namespace, String id) {
                 return Optional.empty();
             }
 

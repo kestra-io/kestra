@@ -25,7 +25,7 @@
     import TaskEditor from "../components/TaskEditor.vue"
     import ValidationError from "../../../components/flows/ValidationError.vue"
     import {useFlowStore} from "../../../stores/flow"
-    import {splitValidationErrors} from "../../../utils/validationErrors"
+    import {validationErrorLines} from "../../../utils/validationErrors"
 
     const flow = inject(FULL_SOURCE_INJECTION_KEY, ref(""))
     const parentPath = inject(PARENT_PATH_INJECTION_KEY, "")
@@ -56,7 +56,7 @@
         position?: "before" | "after",
     }
 
-    const yaml = ref("")
+    const yaml = ref<string | undefined>("")
 
     /**
      * build the path to extract or replace the task in the flow yaml, depending on the parentPath and refPath
@@ -102,16 +102,16 @@
                         section: validationSection.value,
                     })
                 }
-            }, 500) as any
+            }, 500)
         }
     }
 
-    const timer = ref<number>()
+    const timer = ref<ReturnType<typeof setTimeout>>()
     const lastValidatedValue = ref<string>()
 
 
     const errors = computed(() => {
-        const split = splitValidationErrors(flowStore.taskError)
+        const split = validationErrorLines(flowStore.taskErrors)
         return split.length === 0 ? undefined : split
     })
 
@@ -135,7 +135,7 @@
             }
 
             const task = {
-                newBlock: yaml.value,
+                newBlock: yaml.value ?? "",
                 parentPath,
                 refPath,
                 position,

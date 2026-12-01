@@ -1,6 +1,8 @@
 import {useRoute, useRouter} from "vue-router"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
+import type {Flow} from "@kestra-io/kestra-sdk"
 import {State} from "@kestra-io/design-system"
+import {handledIf} from "../../../utils/kestraHttp"
 
 import {useFlowStore} from "../../../stores/flow"
 import {useExecutionsStore} from "../../../stores/executions"
@@ -9,7 +11,9 @@ import {useProductTourStore} from "../../../stores/productTour"
 import {FLOW_PARENT_ROUTE} from "../../flows/flowTabs"
 import {EXECUTION_PARENT_ROUTE} from "../../executions/executionTabs"
 import {sendWebhookTestEvent} from "../../flows/testEvent"
+import {STORED_PANELS_RELOAD_EVENT} from "../../../composables/useStoredPanels"
 import {TourSceneError} from "./tourScenes"
+import {isDockerSocketFailure} from "./tourDocker"
 import {
     TOUR_FLOW_ID,
     TOUR_MANUAL_LABEL,
@@ -27,8 +31,15 @@ const FLOW_TAB = {
     triggers: `${FLOW_PARENT_ROUTE}/triggers`,
 } as const
 
-// Not State.isRunning: QUEUED/RETRYING/RESTARTED are non-running yet not a final outcome.
-const TERMINAL_STATES: readonly string[] = [State.SUCCESS, State.WARNING, State.FAILED, State.KILLED, State.CANCELLED]
+const STILL_RUNNING_AFTER_MS = 180_000
+const DOCKER_LOGS_ATTEMPTS = 4
+const DOCKER_LOGS_RETRY_MS = 1000
+const DOCKER_LOGS_SIZE = 50
+
+export interface WaitForExecutionOptions {
+    signal: AbortSignal;
+    onStillRunning?: () => void;
+}
 
 const randomWebhookKey = () => {
     const random = Math.random().toString(36).slice(2, 10)
@@ -52,7 +63,7 @@ export function useTourActions() {
     const tourFlowExists = async (id: string = TOUR_FLOW_ID) => {
         try {
             const flows = await FlowsAPI.listFlowsByNamespace({namespace: TOUR_NAMESPACE})
-            return (flows ?? []).some((flow: any) => flow?.id === id)
+            return (flows ?? []).some((flow: Flow) => flow?.id === id)
         } catch {
             return false
         }
@@ -64,7 +75,7 @@ export function useTourActions() {
             return
         }
 
-        sessionStorage.setItem(ONBOARDING_FLOW_PRESET_KEY, tourFlowSource.generated())
+        sessionStorage.setItem(ONBOARDING_FLOW_PRESET_KEY, tourFlowSource.generated(tour().taskRunner))
         await router.push({
             name: "flows/create",
             query: {onboardingPreset: "true"},
@@ -127,12 +138,7 @@ export function useTourActions() {
         )
 
         localStorage.setItem(editorPanelsKey(), layout)
-        // Synthetic event so an already-open editor (this same tab raises none) picks up the change.
-        window.dispatchEvent(new StorageEvent("storage", {
-            key: editorPanelsKey(),
-            newValue: layout,
-            storageArea: localStorage,
-        }))
+        window.dispatchEvent(new CustomEvent(STORED_PANELS_RELOAD_EVENT, {detail: editorPanelsKey()}))
     }
 
     const restoreEditorPanels = () => {
@@ -150,7 +156,7 @@ export function useTourActions() {
 
     const showTaskDocs = async (cls: string) => {
         if (!pluginsStore.plugins?.length) {
-            await pluginsStore.listWithSubgroup({includeDeprecated: false})
+            await pluginsStore.listWithSubgroup()
         }
         await pluginsStore.updateDocumentation({cls})
     }
@@ -221,8 +227,10 @@ export function useTourActions() {
         } else {
             await FlowsAPI.createFlow({
                 body: source,
-                showMessageOnError: false,
-            } as Parameters<typeof FlowsAPI.createFlow>[0])
+            } as Parameters<typeof FlowsAPI.createFlow>[0]).catch((e: unknown) => {
+                handledIf(e, [409])
+                throw e
+            })
             await flowStore.loadFlow({namespace: TOUR_NAMESPACE, id: TOUR_FLOW_ID})
         }
         await flowStore.initYamlSource()
@@ -256,22 +264,30 @@ export function useTourActions() {
         return flow?.revision as number | undefined
     }
 
-    const waitForExecution = async (executionId: string, timeoutMs = 180_000) => {
+    const waitForExecution = async (
+        executionId: string,
+        {signal, onStillRunning}: WaitForExecutionOptions,
+    ) => {
         const startedAt = Date.now()
+        let hasNotified = false
         for (;;) {
-            const execution = await executionsStore.loadExecution({id: executionId})
+            if (signal.aborted) {
+                throw new DOMException("The wait was aborted.", "AbortError")
+            }
+            const execution = await executionsStore.loadExecution({id: executionId, store: false})
             const current = execution?.state?.current
-            if (current && TERMINAL_STATES.includes(current)) {
+            if (current && State.isTerminated(current)) {
                 return execution
             }
-            if (Date.now() - startedAt > timeoutMs) {
-                return execution
+            if (!hasNotified && Date.now() - startedAt > STILL_RUNNING_AFTER_MS) {
+                hasNotified = true
+                onStillRunning?.()
             }
             await wait(1000)
         }
     }
 
-    const executeFlow = async (flowId: string = TOUR_FLOW_ID) => {
+    const executeFlow = async (flowId: string = TOUR_FLOW_ID, options: WaitForExecutionOptions) => {
         const execution = await executionsStore.triggerExecution({
             namespace: TOUR_NAMESPACE,
             id: flowId,
@@ -281,11 +297,29 @@ export function useTourActions() {
         })
         tourStore.setTourState({lastExecutionId: execution.id})
         await openExecution(execution.id, flowId)
-        return waitForExecution(execution.id)
+        return waitForExecution(execution.id, options)
+    }
+
+    const dockerUnavailable = async (executionId: string, signal: AbortSignal) => {
+        for (let attempt = 0; attempt < DOCKER_LOGS_ATTEMPTS && !signal.aborted; attempt++) {
+            const logs = await executionsStore.loadLogs({
+                executionId,
+                filters: [{field: "level", operation: "GREATER_THAN_OR_EQUAL_TO", value: "ERROR"}],
+                size: DOCKER_LOGS_SIZE,
+                store: false,
+            }).catch(() => [])
+            if (isDockerSocketFailure(logs ?? [])) {
+                return true
+            }
+            if (attempt < DOCKER_LOGS_ATTEMPTS - 1) {
+                await wait(DOCKER_LOGS_RETRY_MS)
+            }
+        }
+        return false
     }
 
     // Replay, not restart: only replay copies successful task-run outputs, which the fixed message needs.
-    const replayFromFailedTask = async () => {
+    const replayFromFailedTask = async (options: WaitForExecutionOptions) => {
         const executionId = tour().failedExecutionId ?? tour().lastExecutionId
         if (!executionId) {
             throw new TourSceneError("onboarding.tour.errors.no_execution_to_replay")
@@ -293,7 +327,7 @@ export function useTourActions() {
 
         const execution = await executionsStore.loadExecution({id: executionId})
         const failedTaskRun = (execution?.taskRunList ?? []).find(
-            (taskRun: any) => taskRun?.state?.current === "FAILED",
+            (taskRun) => taskRun?.state?.current === "FAILED",
         )
         const revision = await latestRevision()
 
@@ -306,7 +340,7 @@ export function useTourActions() {
         const replayedId = replayed?.id ?? executionId
         tourStore.setTourState({restartedExecutionId: replayedId, lastExecutionId: replayedId})
         await openExecution(replayedId)
-        return waitForExecution(replayedId)
+        return waitForExecution(replayedId, options)
     }
 
     const ensureWebhookKey = () => {
@@ -394,8 +428,10 @@ export function useTourActions() {
         } else {
             await FlowsAPI.createFlow({
                 body: TOUR_REPORT_FLOW,
-                showMessageOnError: false,
-            } as Parameters<typeof FlowsAPI.createFlow>[0])
+            } as Parameters<typeof FlowsAPI.createFlow>[0]).catch((e: unknown) => {
+                handledIf(e, [409])
+                throw e
+            })
         }
         tourStore.setTourState({reportFlowCreated: true})
         await openFlowEditor(TOUR_REPORT_FLOW_ID)
@@ -421,6 +457,7 @@ export function useTourActions() {
         replayFromFailedTask,
         latestRevision,
         waitForExecution,
+        dockerUnavailable,
         waitForReportExecution,
         findEventExecution,
         ensureWebhookKey,

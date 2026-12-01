@@ -13,9 +13,10 @@ import {useCoreStore} from "../../stores/core"
 import {useToast} from "../../utils/toast"
 import {KsNotification} from "@kestra-io/design-system"
 import {asProblem} from "@kestra-io/kestra-sdk"
-import {isReportedCentrally} from "../../utils/kestraHttp"
+import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
 
+import {storageKeys} from "../../utils/constants"
 export function useFlowEditorActions() {
     const flowStore = useFlowStore()
     const executionsStore = useExecutionsStore()
@@ -43,7 +44,7 @@ export function useFlowEditorActions() {
         }
     }
 
-    async function persistAll(draft?: boolean) {
+    async function persistAll(draft: boolean) {
         const isCreating = flowStore.isCreating
         const outcome = await flowStore.saveAll(draft)
 
@@ -55,7 +56,10 @@ export function useFlowEditorActions() {
                     namespace: flowStore.flow?.namespace,
                     tenant: tenant.value,
                 },
-                query: route.query,
+                query: {
+                    ...route.query,
+                    playground: playgroundStore.enabled ? "on" : undefined,
+                },
             })
         }
 
@@ -137,7 +141,7 @@ export function useFlowEditorActions() {
             notificationHandle = KsNotification({
                 title: t("plugins.autoInstall.title", count),
                 message: h(PluginInstallToast, {
-                    jobId: job.id,
+                    jobId: job.id ?? "",
                     onSuccess: () => {
                         pluginsStore.list()
                         setTimeout(() => notificationHandle?.close(), 3000)
@@ -160,33 +164,36 @@ export function useFlowEditorActions() {
         })
     }
 
-    function reportSaveError(error: any) {
-        if (error?.status === 401) {
-            toast.error("401 Unauthorized", undefined, {duration: 2000})
-        } else if (!isReportedCentrally(error)) {
+    function reportSaveError(error: unknown) {
+        const httpError = error as KestraHttpError
+        if (httpError?.status === 401) {
+            toast.error(t("errors.401.content"), t("errors.401.title"), {duration: 2000})
+        } else {
             // A validation error and a lost connection reach here unreported; anything the
             // interceptor toasted, a 404 on a flow deleted under the editor included, is on screen
             // already with its problem title and its own remedies.
-            toast.error(asProblem(error)?.detail ?? t("error"))
+            toast.requestError(error, asProblem(error)?.detail ?? t("error"))
         }
     }
 
-    async function save() {
+    /** Publishes the editor's content, unsaved changes included, without saving a draft first. */
+    async function publish() {
+        await saveFlow(false)
+    }
+
+    /** Saves the editor's content as a draft, the Ctrl/Cmd+S shortcut; a no-op without unsaved changes. */
+    async function saveAsDraft() {
+        await saveFlow(true)
+    }
+
+    async function saveFlow(draft: boolean) {
         try {
             // Skip the save when the install did not succeed: it would only fail downstream as an
             // unknown type, burying the real cause under a second, unrelated-looking error.
             const outcome = await triggerPluginInstallIfNeeded()
             if (outcome === "failed" || outcome === "timeout") return
-            await persistAll(false)
-        } catch (error: any) {
-            reportSaveError(error)
-        }
-    }
-
-    async function saveAsDraft() {
-        try {
-            await persistAll(true)
-        } catch (error: any) {
+            await persistAll(draft)
+        } catch (error) {
             reportSaveError(error)
         }
     }
@@ -195,9 +202,9 @@ export function useFlowEditorActions() {
         try {
             await flowStore.publishDraft()
             await flushDirtyFiles()
-        } catch (error: any) {
-            if (error?.status === 401) {
-                toast.error("401 Unauthorized", undefined, {duration: 2000})
+        } catch (error) {
+            if ((error as KestraHttpError)?.status === 401) {
+                toast.error(t("errors.401.content"), t("errors.401.title"), {duration: 2000})
             }
         }
     }
@@ -256,7 +263,10 @@ export function useFlowEditorActions() {
                         namespace: flowStore.flow?.namespace,
                         tenant: tenant.value,
                     },
-                    query: route.query,
+                    query: {
+                        ...route.query,
+                        playground: playgroundStore.enabled ? "on" : undefined,
+                    },
                 })
             }
 
@@ -267,7 +277,7 @@ export function useFlowEditorActions() {
             }
 
             await flushDirtyFiles()
-        } catch (error: any) {
+        } catch (error) {
             reportSaveError(error)
         }
     }
@@ -275,8 +285,7 @@ export function useFlowEditorActions() {
     function exportYaml() {
         if (!flowStore.flow || !flowStore.flowYaml) return
         const {id, namespace} = flowStore.flow
-        const blob = new Blob([flowStore.flowYaml], {type: "text/yaml"})
-        localUtils.downloadUrl(window.URL.createObjectURL(blob), `${namespace}.${id}.yaml`)
+        localUtils.downloadBlob(new Blob([flowStore.flowYaml], {type: "text/yaml"}), `${namespace}.${id}.yaml`)
     }
 
     function copyFlow() {
@@ -289,16 +298,16 @@ export function useFlowEditorActions() {
 
     function deleteFlow() {
         const flowId = flowStore.flowYamlMetadata?.id
-        return flowStore.deleteFlowAndDependencies()
+        return flowStore.deleteFlowAndDependencies(router)
             .then(() => {
-                toast.deleted(flowId)
+                toast.deleted(flowId ?? "")
                 return router.push({
                     name: "flows/list",
                     params: {tenant: tenant.value},
                 })
             })
-            .catch((error: any) => {
-                if (!isReportedCentrally(error)) toast.error(t("delete flow error", {id: flowId}))
+            .catch((error: unknown) => {
+                toast.requestError(error, t("delete flow error", {id: flowId}))
             })
     }
 
@@ -308,7 +317,7 @@ export function useFlowEditorActions() {
 
     const isPlaygroundEnabled = computed(() => playgroundStore.enabled)
     const isPlaygroundAllowed = computed(
-        () => localStorage.getItem("editorPlayground") !== "false"
+        () => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
             && !tourStore.isGuidedActive,
     )
 
@@ -324,7 +333,9 @@ export function useFlowEditorActions() {
         isPlaygroundEnabled,
         isPlaygroundAllowed,
         // actions
-        save,
+        publish,
+        /** @deprecated since 2.1, use `publish` instead. */
+        save: publish,
         saveAsDraft,
         publishDraft,
         saveAndExecute,

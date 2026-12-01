@@ -60,7 +60,7 @@
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .plugin-toc-elements {
         list-style: none;
         padding: 0;
@@ -91,11 +91,16 @@
             color: var(--ks-text-primary);
         }
 
-        &--active {
-            background-color: var(--ks-bg-active);
-            color: var(--ks-text-primary);
-            font-weight: 600;
+        &:focus-visible {
+            outline: var(--ks-border-width-base) solid var(--ks-border-focus);
+            outline-offset: calc(-1 * var(--ks-border-width-base));
         }
+    }
+
+    .plugin-toc-elements__link--active {
+        background-color: var(--ks-bg-active);
+        color: var(--ks-text-primary);
+        font-weight: 600;
     }
 
     .plugin-toc-elements__icon {

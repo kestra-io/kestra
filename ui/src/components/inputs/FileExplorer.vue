@@ -995,8 +995,7 @@
         }))
 
         await filesStore.loadNodes()
-        selectedNodes.value = []
-        lastClickedIndex.value = null
+        revealActiveFile(activePath?.value)
 
         const failedCount = results.filter(r => r.status === "rejected").length
 
@@ -1038,9 +1037,7 @@
         } finally {
             (event.target as HTMLInputElement).value = ""
             dialog.value = {...DIALOG_DEFAULTS}
-            selectedNodes.value = []
-            lastClickedIndex.value = null
-            syncTreeCurrentKey()
+            revealActiveFile(activePath?.value)
         }
     }
 

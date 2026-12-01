@@ -1,0 +1,100 @@
+import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent, waitFor, within} from "storybook/test"
+import PlaygroundReuseSource from "./PlaygroundReuseSource.vue"
+import {useFlowStore, type Flow} from "../../../stores/flow"
+import {usePlaygroundStore} from "../../../stores/playground"
+import {ReuseMode} from "../../../stores/playgroundReuse"
+import {mockStoryApiRoutes} from "../../../../.storybook/apiMock"
+
+const flow = {
+    id: "etl",
+    namespace: "company.team",
+    revision: 3,
+    disabled: false,
+    draft: true,
+    deleted: false,
+    inputs: [],
+    labels: [],
+    variables: {table: "orders"},
+    tasks: [],
+} as unknown as Flow
+
+const taskRun = (id: string, taskId: string, current: string) =>
+    ({id, taskId, state: {current, startDate: "2026-11-30T11:29:00Z", histories: []}})
+
+const failed = {
+    id: "3fRt9BqLx2", namespace: flow.namespace, flowId: flow.id, flowRevision: 2,
+    state: {current: "FAILED", startDate: "2026-11-30T11:29:00Z", histories: []},
+    taskRunList: [taskRun("tr-1", "extract", "SUCCESS"), taskRun("tr-2", "assert", "FAILED")],
+}
+const running = {
+    id: "7hYp2LmQa1", namespace: flow.namespace, flowId: flow.id, flowRevision: 3,
+    state: {current: "RUNNING", startDate: "2026-11-30T11:40:00Z", histories: []},
+    taskRunList: [taskRun("tr-3", "extract", "RUNNING")],
+}
+const olderRevision = {
+    id: "9kWe4NvRt0", namespace: flow.namespace, flowId: flow.id, flowRevision: 1,
+    state: {current: "SUCCESS", startDate: "2026-11-29T08:00:00Z", histories: []},
+    taskRunList: [taskRun("tr-4", "extract", "SUCCESS")],
+}
+
+const meta: Meta<typeof PlaygroundReuseSource> = {
+    title: "Components/Flows/Playground/PlaygroundReuseSource",
+    component: PlaygroundReuseSource,
+    render: () => ({
+        components: {PlaygroundReuseSource},
+        setup() {
+            useFlowStore().flow = flow
+            usePlaygroundStore().reuseMode = ReuseMode.NONE
+            const light = (execution: typeof failed) => ({...execution, taskRunList: undefined})
+            mockStoryApiRoutes({
+                "GET /executions/search": {results: [running, failed, olderRevision].map(light), total: 3},
+                [`GET /executions/${failed.id}`]: failed,
+                [`GET /executions/${running.id}`]: running,
+                [`GET /executions/${olderRevision.id}`]: olderRevision,
+                "GET /flows/company.team/etl": ({query}: {query: URLSearchParams}) =>
+                    query.get("revision") === "1" ? {...flow, revision: 1, variables: {table: "customers"}} : flow,
+                "GET /flows/company.team/etl/graph": {nodes: [], edges: [], clusters: []},
+            })
+            return {}
+        },
+        template: "<PlaygroundReuseSource />",
+    }),
+}
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const byTest = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-test='${id}']`)
+
+export const PickAnExecution: Story = {
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        const body = within(canvasElement.ownerDocument.body)
+
+        await userEvent.click(canvas.getByRole("combobox"))
+        await userEvent.click(await body.findByRole("option", {name: "A previous execution"}))
+
+        await waitFor(() => expect(byTest(canvasElement.ownerDocument.body, "playground-reuse-picker")).not.toBeNull())
+        const picker = byTest(canvasElement.ownerDocument.body, "playground-reuse-picker")!
+        const rows = () => [...picker.querySelectorAll("tbody tr")]
+        await waitFor(() => expect(rows()).toHaveLength(3))
+        await waitFor(() => expect(byTest(rows()[0], "playground-reuse-blocker")).toHaveTextContent("has not ended"))
+        expect(byTest(rows()[0], "playground-reuse-use")).toBeDisabled()
+        expect(byTest(rows()[2], "playground-reuse-blocker")).toHaveTextContent("variables of the flow changed")
+        expect(byTest(rows()[1], "playground-reuse-blocker")).toBeNull()
+
+        await userEvent.click(byTest(rows()[1], "playground-reuse-use")!)
+
+        await waitFor(() => expect(byTest(canvasElement, "playground-reuse-execution")).toHaveTextContent("Execution 3fRt9BqL, FAILED at assert"))
+        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.EXECUTION)
+    },
+}
+
+export const NoPreviousRun: Story = {
+    async play({canvasElement}) {
+        usePlaygroundStore().reuseMode = ReuseMode.LAST_RUN
+
+        await waitFor(() => expect(byTest(canvasElement, "playground-reuse-no-last-run")).toHaveTextContent("every task runs"))
+    },
+}

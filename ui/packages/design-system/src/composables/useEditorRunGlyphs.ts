@@ -62,6 +62,8 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
             render(h(EditorRunGlyph, {
                 label: glyph.label,
                 disabled: glyph.disabled,
+                mark: glyph.mark,
+                markLabel: glyph.markLabel,
                 onRun: ({shiftKey}: {shiftKey: boolean}) => ctx.onRun({id: glyph.id, shiftKey}),
             }), entry.node)
         }

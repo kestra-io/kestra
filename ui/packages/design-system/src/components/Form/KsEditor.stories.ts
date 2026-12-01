@@ -6,6 +6,7 @@ import KsEditor from "./KsEditor.vue"
 import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
+import type {KsEditorRunGlyph} from "../../utils/editorTypes"
 
 const meta: Meta<typeof KsEditor> = {
     title: "Components/Form/KsEditor",
@@ -460,9 +461,9 @@ export const RunGlyphs: Story = {
         setup() {
             const runs = ref<string[]>([])
             const glyphs = [
-                {id: "hello", line: 4, label: "Run task"},
+                {id: "hello", line: 4, label: "Run task", mark: "reused", markLabel: "Outputs reused from execution 3fRt9BqL (FAILED)"},
                 {id: "locked", line: 1, label: "Run task", disabled: true},
-            ]
+            ] satisfies KsEditorRunGlyph[]
             const onRun = ({id, shiftKey}: {id: string, shiftKey: boolean}) => runs.value.push(`${id}${shiftKey ? "+shift" : ""}`)
             return {value: ref(YAML_SAMPLE), glyphs, runs, onRun}
         },
@@ -479,6 +480,9 @@ export const RunGlyphs: Story = {
         }, {timeout: 15000})
         const [enabled, disabled] = buttons.sort((a, b) => Number(a.disabled) - Number(b.disabled))
         await expect(enabled).toHaveAccessibleName("Run task")
+        await expect(enabled).toHaveAccessibleDescription(/Outputs reused from execution 3fRt9BqL \(FAILED\)/)
+        await expect(enabled.querySelector("[data-test='ks-editor-run-mark']")).toHaveAttribute("data-mark", "reused")
+        await expect(disabled.querySelector("[data-test='ks-editor-run-mark']")).toBeNull()
         await expect(disabled).toBeDisabled()
 
         enabled.click()
@@ -488,5 +492,5 @@ export const RunGlyphs: Story = {
         const runs = canvasElement.querySelector("[data-testid='runs']")!
         await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. Leaving the prop undefined hides the glyph margin."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `mark` draws a bar beside the button for how the line last ran, described by `markLabel`. Leaving the prop undefined hides the glyph margin."}}},
 }

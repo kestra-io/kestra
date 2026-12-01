@@ -239,6 +239,8 @@
     .playground-details {
         display: flex;
         flex-direction: column;
+        align-items: flex-start;
+        text-align: start;
         gap: var(--ks-spacing-2);
         padding: var(--ks-spacing-2);
         border-bottom: 1px solid var(--ks-border-default);

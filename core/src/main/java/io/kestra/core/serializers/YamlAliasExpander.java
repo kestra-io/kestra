@@ -5,6 +5,7 @@ import java.io.Reader;
 import java.io.StringReader;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -18,8 +19,13 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.emitter.Emitter;
+import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.events.CollectionEndEvent;
+import org.yaml.snakeyaml.events.CollectionStartEvent;
+import org.yaml.snakeyaml.events.Event;
+import org.yaml.snakeyaml.events.ScalarEvent;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.NodeTuple;
@@ -37,6 +43,8 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 
+import jakarta.annotation.Nullable;
+
 final class YamlAliasExpander {
     static final int MAX_ALIASES_FOR_COLLECTIONS = 50;
     static final int MAX_DEPTH = 500;
@@ -50,12 +58,13 @@ final class YamlAliasExpander {
     private YamlAliasExpander() {
     }
 
-    static Reader expand(Reader reader, boolean closeSource) throws IOException {
+    static ExpandedYaml expand(Reader reader, boolean closeSource) throws IOException {
         boolean passThrough = false;
         try {
             String head = readAtMost(reader, MAX_CODE_POINTS + 1);
             if (head.length() <= MAX_CODE_POINTS) {
-                return new StringReader(expand(head));
+                ExpandedText expanded = expandText(head);
+                return new ExpandedYaml(new StringReader(expanded.text()), expanded.sourceLocations());
             }
             if (ANCHOR_OR_ALIAS.matcher(head).find()) {
                 throw new StreamConstraintsException(
@@ -63,7 +72,7 @@ final class YamlAliasExpander {
                 );
             }
             passThrough = true;
-            return new SequenceReader(new StringReader(head), reader);
+            return new ExpandedYaml(new SequenceReader(new StringReader(head), reader), null);
         } finally {
             if (closeSource && !passThrough) {
                 reader.close();
@@ -82,19 +91,23 @@ final class YamlAliasExpander {
     }
 
     static String expand(String source) throws JsonProcessingException {
+        return expandText(source).text();
+    }
+
+    private static ExpandedText expandText(String source) throws JsonProcessingException {
         if (!ANCHOR_OR_ALIAS.matcher(source).find()) {
-            return source;
+            return new ExpandedText(source, null);
         }
 
         Expansion expansion = new Expansion();
         List<Node> documents = new ArrayList<>();
         try {
             for (Node document : new Yaml(loaderOptions()).composeAll(new StringReader(source))) {
-                documents.add(expansion.copy(document, 1));
+                documents.add(expansion.copy(document, 1, false));
             }
         } catch (ScannerException | ParserException | ReaderException e) {
             if (documents.isEmpty()) {
-                return source;
+                return new ExpandedText(source, null);
             }
             throw invalidYaml(e);
         } catch (MarkedYAMLException e) {
@@ -109,10 +122,11 @@ final class YamlAliasExpander {
         }
 
         if (!expansion.expanded) {
-            return source;
+            return new ExpandedText(source, null);
         }
 
-        return emit(documents);
+        String text = emit(documents);
+        return new ExpandedText(text, new SourceLocations(text, documents));
     }
 
     private static JsonParseException invalidYaml(YAMLException e) {
@@ -159,6 +173,92 @@ final class YamlAliasExpander {
         return writer.toString();
     }
 
+    record ExpandedYaml(Reader reader, @Nullable SourceLocations sourceLocations) {
+    }
+
+    private record ExpandedText(String text, @Nullable SourceLocations sourceLocations) {
+    }
+
+    static final class SourceLocations {
+        private final String text;
+        private final List<Node> documents;
+        private int[] emittedIndexes;
+        private Mark[] sourceMarks;
+
+        private SourceLocations(String text, List<Node> documents) {
+            this.text = text;
+            this.documents = documents;
+        }
+
+        Mark toSource(Mark emitted) {
+            if (sourceMarks == null) {
+                index();
+            }
+            int position = Arrays.binarySearch(emittedIndexes, emitted.getIndex());
+            int floor = position >= 0 ? lastWithIndex(position) : -position - 2;
+            return floor < 0 ? emitted : sourceMarks[floor];
+        }
+
+        private int lastWithIndex(int position) {
+            int last = position;
+            while (last + 1 < emittedIndexes.length && emittedIndexes[last + 1] == emittedIndexes[position]) {
+                last++;
+            }
+            return last;
+        }
+
+        private void index() {
+            List<Node> nodes = new ArrayList<>();
+            List<Boolean> closings = new ArrayList<>();
+            documents.forEach(document -> walk(document, nodes, closings));
+
+            List<Integer> indexes = new ArrayList<>();
+            List<Mark> marks = new ArrayList<>();
+            int position = 0;
+            for (Event event : new Yaml(loaderOptions()).parse(new StringReader(text))) {
+                if (!(event instanceof ScalarEvent || event instanceof CollectionStartEvent || event instanceof CollectionEndEvent)) {
+                    continue;
+                }
+                if (position >= nodes.size()) {
+                    break;
+                }
+                Node node = nodes.get(position);
+                boolean closing = closings.get(position++);
+                if (!closing) {
+                    indexes.add(event.getStartMark().getIndex());
+                    marks.add(node.getStartMark());
+                }
+                if (closing || event instanceof ScalarEvent) {
+                    indexes.add(event.getEndMark().getIndex());
+                    marks.add(node.getEndMark());
+                }
+            }
+            if (position != nodes.size()) {
+                indexes.clear();
+                marks.clear();
+            }
+            emittedIndexes = indexes.stream().mapToInt(Integer::intValue).toArray();
+            sourceMarks = marks.toArray(Mark[]::new);
+        }
+
+        private static void walk(Node node, List<Node> nodes, List<Boolean> closings) {
+            nodes.add(node);
+            closings.add(false);
+            if (node instanceof SequenceNode sequence) {
+                sequence.getValue().forEach(item -> walk(item, nodes, closings));
+            } else if (node instanceof MappingNode mapping) {
+                mapping.getValue().forEach(tuple -> {
+                    walk(tuple.getKeyNode(), nodes, closings);
+                    walk(tuple.getValueNode(), nodes, closings);
+                });
+            } else {
+                return;
+            }
+            nodes.add(node);
+            closings.add(true);
+        }
+    }
+
     private static final class BoundedWriter extends Writer {
         private final StringBuilder buffer = new StringBuilder();
         private final int limit;
@@ -198,19 +298,22 @@ final class YamlAliasExpander {
         private long codePoints;
         private boolean expanded;
 
-        Node copy(Node node, int depth) throws JsonProcessingException {
-            if (depth > MAX_DEPTH) {
-                throw new StreamConstraintsException(
-                    "The YAML document exceeds the maximum nesting depth of %d after resolving aliases and merge keys. Reduce the nesting of the document.".formatted(MAX_DEPTH)
-                );
-            }
-            if (++nodes > MAX_NODES) {
+        Node copy(Node node, int depth, boolean viaAlias) throws JsonProcessingException {
+            boolean aliased = !seen.add(node);
+            boolean counted = viaAlias || aliased;
+            expanded |= aliased;
+            if (counted && ++nodes > MAX_NODES) {
                 throw new StreamConstraintsException(
                     "The YAML document expands to more than %d nodes after resolving aliases and merge keys. Reduce the use of anchors, aliases and merge keys.".formatted(MAX_NODES)
                 );
             }
-            if (!seen.add(node)) {
-                expanded = true;
+            if (node instanceof ScalarNode scalar) {
+                return copyScalar(scalar, counted);
+            }
+            if (depth > MAX_DEPTH) {
+                throw new StreamConstraintsException(
+                    "The YAML document exceeds the maximum nesting depth of %d after resolving aliases and merge keys. Reduce the nesting of the document.".formatted(MAX_DEPTH)
+                );
             }
             if (!inProgress.add(node)) {
                 throw new JsonParseException(
@@ -219,44 +322,43 @@ final class YamlAliasExpander {
                 );
             }
             try {
-                if (node instanceof ScalarNode scalar) {
-                    return copyScalar(scalar);
-                }
                 if (node instanceof SequenceNode sequence) {
                     List<Node> items = new ArrayList<>(sequence.getValue().size());
                     for (Node item : sequence.getValue()) {
-                        items.add(copy(item, depth + 1));
+                        items.add(copy(item, depth + 1, counted));
                     }
-                    return new SequenceNode(sequence.getTag(), true, items, null, null, sequence.getFlowStyle());
+                    return new SequenceNode(sequence.getTag(), true, items, sequence.getStartMark(), sequence.getEndMark(), sequence.getFlowStyle());
                 }
                 MappingNode mapping = (MappingNode) node;
-                return new MappingNode(mapping.getTag(), true, copyTuples(mapping, depth), null, null, mapping.getFlowStyle());
+                return new MappingNode(mapping.getTag(), true, copyTuples(mapping, depth, counted), mapping.getStartMark(), mapping.getEndMark(), mapping.getFlowStyle());
             } finally {
                 inProgress.remove(node);
             }
         }
 
-        private Node copyScalar(ScalarNode scalar) throws JsonProcessingException {
-            codePoints += scalar.getValue().codePointCount(0, scalar.getValue().length());
-            if (codePoints > MAX_CODE_POINTS) {
-                throw new StreamConstraintsException(
-                    "The YAML document expands to more than %d characters of scalar content after resolving aliases and merge keys. Reduce the use of anchors, aliases and merge keys.".formatted(MAX_CODE_POINTS)
-                );
+        private Node copyScalar(ScalarNode scalar, boolean counted) throws JsonProcessingException {
+            if (counted) {
+                codePoints += scalar.getValue().codePointCount(0, scalar.getValue().length());
+                if (codePoints > MAX_CODE_POINTS) {
+                    throw new StreamConstraintsException(
+                        "The YAML document expands to more than %d characters of scalar content after resolving aliases and merge keys. Reduce the use of anchors, aliases and merge keys.".formatted(MAX_CODE_POINTS)
+                    );
+                }
             }
-            return new ScalarNode(scalar.getTag(), scalar.getValue(), null, null, scalar.getScalarStyle());
+            return new ScalarNode(scalar.getTag(), scalar.getValue(), scalar.getStartMark(), scalar.getEndMark(), scalar.getScalarStyle());
         }
 
-        private List<NodeTuple> copyTuples(MappingNode mapping, int depth) throws JsonProcessingException {
+        private List<NodeTuple> copyTuples(MappingNode mapping, int depth, boolean viaAlias) throws JsonProcessingException {
             List<NodeTuple> own = new ArrayList<>(mapping.getValue().size());
             List<MappingNode> mergeSources = new ArrayList<>();
             for (NodeTuple tuple : mapping.getValue()) {
                 Node key = tuple.getKeyNode();
                 if (key instanceof ScalarNode && Tag.MERGE.equals(key.getTag())) {
                     expanded = true;
-                    collectMergeSources(tuple.getValueNode(), depth, mergeSources);
+                    collectMergeSources(tuple.getValueNode(), depth, viaAlias, mergeSources);
                 } else {
-                    Node copiedKey = copy(key, depth + 1);
-                    own.add(new NodeTuple(copiedKey, copy(tuple.getValueNode(), depth + 1)));
+                    Node copiedKey = copy(key, depth + 1, viaAlias);
+                    own.add(new NodeTuple(copiedKey, copy(tuple.getValueNode(), depth + 1, viaAlias)));
                 }
             }
             if (mergeSources.isEmpty()) {
@@ -278,15 +380,15 @@ final class YamlAliasExpander {
             return result;
         }
 
-        private void collectMergeSources(Node value, int depth, List<MappingNode> sources) throws JsonProcessingException {
+        private void collectMergeSources(Node value, int depth, boolean viaAlias, List<MappingNode> sources) throws JsonProcessingException {
             if (value instanceof MappingNode) {
-                sources.add((MappingNode) copy(value, depth + 1));
+                sources.add((MappingNode) copy(value, depth + 1, viaAlias));
             } else if (value instanceof SequenceNode sequence) {
                 for (Node item : sequence.getValue()) {
                     if (!(item instanceof MappingNode)) {
                         throw invalidMerge(item);
                     }
-                    sources.add((MappingNode) copy(item, depth + 1));
+                    sources.add((MappingNode) copy(item, depth + 1, viaAlias));
                 }
             } else {
                 throw invalidMerge(value);

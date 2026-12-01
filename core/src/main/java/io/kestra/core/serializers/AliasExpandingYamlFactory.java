@@ -5,7 +5,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.error.Mark;
+
+import com.fasterxml.jackson.core.JsonLocation;
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.ObjectCodec;
 import com.fasterxml.jackson.core.io.IOContext;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactoryBuilder;
@@ -29,25 +34,46 @@ final class AliasExpandingYamlFactory extends YAMLFactory {
 
     @Override
     protected YAMLParser _createParser(InputStream in, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(_createReader(in, null, ctxt), shouldCloseSource(ctxt)), ctxt);
+        return createParser(YamlAliasExpander.expand(_createReader(in, null, ctxt), shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(Reader r, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(r, shouldCloseSource(ctxt)), ctxt);
+        return createParser(YamlAliasExpander.expand(r, shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(char[] data, int offset, int len, IOContext ctxt, boolean recyclable) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len), false), ctxt);
+        return createParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len), false), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(byte[] data, int offset, int len, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt), false), ctxt);
+        return createParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt), false), ctxt);
+    }
+
+    private YAMLParser createParser(YamlAliasExpander.ExpandedYaml expanded, IOContext ctxt) throws IOException {
+        if (expanded.sourceLocations() == null) {
+            return super._createParser(expanded.reader(), ctxt);
+        }
+        return new SourceMappedYamlParser(ctxt, _parserFeatures, _yamlParserFeatures, _loaderOptions, _objectCodec, expanded.reader(), expanded.sourceLocations());
     }
 
     private boolean shouldCloseSource(IOContext ctxt) {
         return ctxt.isResourceManaged() || isEnabled(JsonParser.Feature.AUTO_CLOSE_SOURCE);
+    }
+
+    private static final class SourceMappedYamlParser extends YAMLParser {
+        private final YamlAliasExpander.SourceLocations sourceLocations;
+
+        SourceMappedYamlParser(IOContext ctxt, int parserFeatures, int yamlFeatures, LoaderOptions loaderOptions, ObjectCodec codec, Reader reader, YamlAliasExpander.SourceLocations sourceLocations) {
+            super(ctxt, parserFeatures, yamlFeatures, loaderOptions, codec, reader);
+            this.sourceLocations = sourceLocations;
+        }
+
+        @Override
+        protected JsonLocation _locationFor(Mark mark) {
+            return super._locationFor(mark == null ? null : sourceLocations.toSource(mark));
+        }
     }
 }

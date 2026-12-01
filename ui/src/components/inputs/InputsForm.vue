@@ -15,6 +15,7 @@
 
         <template v-for="input in visibleInputs" :key="input.id">
             <KsFormItem
+                :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
                 :prop="input.id.includes('.') ? [input.id] : input.id"
@@ -406,6 +407,7 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
 
     const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
@@ -457,6 +459,16 @@
     const inputsValidated = ref<Set<string>>(new Set())
     // Blanking an edited input's error until the server answers lets KsFormItem show it again even when the message is unchanged.
     const revalidatingInputs = ref<Set<string>>(new Set())
+    const formItems = new Map<string, FormItemHandle>()
+
+    function setFormItem(id: string, el: unknown): void {
+        if (el) {
+            formItems.set(id, el as FormItemHandle)
+        } else {
+            formItems.delete(id)
+        }
+    }
+
     const editingArrayId = ref<string | null>(null)
     const editableItems = reactive<Record<string, string[]>>({})
     const isComputingValues = ref(false)
@@ -629,6 +641,8 @@
         modelValue.value = {...inputsValues}
         emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
         revalidatingInputs.value.add(input.id)
+        // KsForm reads the value from the parent's model, which v-model only updates on the next tick.
+        nextTick(() => formItems.get(input.id)?.validate("change")?.catch(() => {}))
     }
 
     function onSubmit(): void {
@@ -837,7 +851,6 @@
                 return
             }
             emit("update:checks", response.checks || [])
-            revalidatingInputs.value.clear()
             inputsMetaData.value = response.inputs.reduce((acc: InputMetaData[], it) => {
                 if (it.enabled) {
                     acc.push({
@@ -892,6 +905,9 @@
             validated = true
         } finally {
             isComputingValues.value = false
+            if (requestGeneration === inputGeneration) {
+                revalidatingInputs.value.clear()
+            }
             if (pendingValidation?.signature === signature) {
                 pendingValidation = undefined
             }

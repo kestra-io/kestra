@@ -217,4 +217,59 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
             expect(wrapper.text()).toContain(errorMessage)
         })
     })
+
+    describe("required error clears after a value is entered in a control that does not validate itself", () => {
+        async function mountRequired(id: string, type: InputMetaData["type"]) {
+            const store = useExecutionsStore()
+            store.validateExecution = vi.fn().mockResolvedValue({
+                checks: [],
+                inputs: [{enabled: true, isDefault: false, input: {id, type, required: true}, errors: []}],
+            })
+            const wrapper = i18nMount(createTestHarness([{id, type, required: true}]), {
+                global: {plugins: [KestraDesignSystem]},
+            })
+            await flushPromises()
+            await wrapper.vm.formRef?.validate(() => {})
+            await flushPromises()
+            await vi.waitFor(() => expect(wrapper.text()).toContain(`${id} is required`))
+            return wrapper
+        }
+
+        async function expectNoFieldError(wrapper: Awaited<ReturnType<typeof mountRequired>>, id: string) {
+            await vi.waitFor(() => {
+                expect(wrapper.text()).not.toContain(`${id} is required`)
+                expect(wrapper.text()).not.toContain(`${id} is not`)
+            }, {timeout: 2000})
+        }
+
+        test("FILE", async () => {
+            const wrapper = await mountRequired("document", "FILE")
+            const fileInput = wrapper.find("[data-testid='input-form-document']")
+            Object.defineProperty(fileInput.element, "files", {value: [new File(["content"], "report.txt", {type: "text/plain"})]})
+            await fileInput.trigger("change")
+
+            await expectNoFieldError(wrapper, "document")
+        })
+
+        test("DURATION", async () => {
+            const wrapper = await mountRequired("timeout", "DURATION")
+            wrapper.findComponent({name: "KsDurationPicker"}).vm.$emit("update:modelValue", "PT1H")
+            await flushPromises()
+
+            await expectNoFieldError(wrapper, "timeout")
+        })
+
+        test("ARRAY", async () => {
+            const wrapper = await mountRequired("tags", "ARRAY")
+            const button = (label: string) => wrapper.findAll("button").find(b => b.text() === label)!
+            await button("edit").trigger("click")
+            await button("add_new_item").trigger("click")
+            const cell = wrapper.find("[data-testid='array-item-field-tags-0'] input")
+            await cell.setValue("prod")
+            await button("save").trigger("click")
+            await flushPromises()
+
+            await expectNoFieldError(wrapper, "tags")
+        })
+    })
 })

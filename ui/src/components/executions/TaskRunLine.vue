@@ -56,9 +56,9 @@
         </div>
 
         <div v-if="executionsStore.isReusedTaskRun(followedExecution.id, currentTaskRun.id)">
-            <KsTooltip :content="$t('reused_task_run.tooltip', {date: formatAttemptDate(currentTaskRun.state.startDate)})">
+            <KsTooltip :content="`${reusedSource ? `${$t('playground.reuse.outputs_reused_from', reusedSource)}. ` : ''}${$t('reused_task_run.tooltip', {date: formatAttemptDate(currentTaskRun.state.startDate)})}`">
                 <KsTag size="small" truncate data-test="task-run-reused">
-                    {{ reusedSource ? $t("playground.reuse.outputs_reused_from", reusedSource) : $t("reused_task_run.label") }}
+                    {{ reusedSource ? $t("playground.reuse.outputs_reused_from", {...reusedSource, id: reusedSource.id.slice(0, 8)}) : $t("reused_task_run.label") }}
                 </KsTag>
             </KsTooltip>
         </div>

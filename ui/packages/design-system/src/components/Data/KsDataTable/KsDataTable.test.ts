@@ -440,6 +440,15 @@ describe("KsDataTable", () => {
         expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10}]])
     })
 
+    test("steps back one page when a page loads empty without a total", async () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, pageSize: 25, currentPage: 3, loadData: async () => {}},
+        })
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+        expect(wrapper.emitted("update:currentPage")).toEqual([[2]])
+    })
+
     test("emits loaded after every load, not only the first", async () => {
         const wrapper = i18nMount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 100, pageSize: 25, currentPage: 1, loadData: async () => {}},

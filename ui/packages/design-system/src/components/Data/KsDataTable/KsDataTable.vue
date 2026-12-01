@@ -418,7 +418,7 @@
                 emit("ready")
             }
             await nextTick()
-            const lastPage = Math.max(1, Math.ceil(props.total / currentSizeValue.value))
+            const lastPage = Math.max(1, props.total > 0 ? Math.ceil(props.total / currentSizeValue.value) : currentPageValue.value - 1)
             if (!loadError.value && props.data.length === 0 && currentPageValue.value > lastPage) {
                 onPageChange(lastPage)
             }

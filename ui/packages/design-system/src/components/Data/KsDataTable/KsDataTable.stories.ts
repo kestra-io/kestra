@@ -426,7 +426,8 @@ export const DeleteLastRowOfLastPage: Story = {
 
         await userEvent.click(canvas.getByRole("button", {name: "Delete"}))
 
-        await canvas.findByText("flow-001")
+        await canvas.findByText("flow-011")
+        expect(canvas.queryByText("flow-001")).toBeNull()
         expect(canvas.getAllByRole("button", {name: "Delete"})).toHaveLength(10)
         expect(canvasElement.querySelector(".kel-pager")).not.toBeNull()
     },

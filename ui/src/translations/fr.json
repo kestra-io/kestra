@@ -171,6 +171,11 @@
         "details": "Enregistrer pour remplacer et créer une nouvelle révision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow supprimé",
+      "description": "Ce flow a été supprimé après son ouverture. Voulez-vous le recréer avec vos modifications ?",
+      "recreate": "Recréer"
+    },
     "override": {
       "title": "Vous allez écraser le flow actuel",
       "details": "Le flow précédent peut être restauré depuis l'onglet Revisions."
@@ -1271,6 +1276,7 @@
     "collapse all": "Masquer tout",
     "expand": "Afficher",
     "collapse": "Masquer",
+    "checks_failing": "{count} vérification échouée | {count} vérifications échouées",
     "filter_for": "Filtrer pour",
     "filter_out": "Filtrer",
     "copy_value": "Copier la valeur",

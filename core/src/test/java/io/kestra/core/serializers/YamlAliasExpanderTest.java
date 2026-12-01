@@ -22,6 +22,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class YamlAliasExpanderTest {
@@ -165,7 +167,8 @@ class YamlAliasExpanderTest {
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(() -> read(source))
             .isInstanceOf(StreamConstraintsException.class)
             .hasMessageNotContaining("snakeyaml")
-            .hasMessageContaining("limit"));
+            .hasMessageContaining("limit")
+            .hasMessageContaining("max=%d".formatted(YamlAliasExpander.MAX_ALIASES_FOR_COLLECTIONS)));
     }
 
     @Test
@@ -241,18 +244,25 @@ class YamlAliasExpanderTest {
     }
 
     @Test
-    void shouldFailWhenAnchoredInputExceedsMaxSize() {
+    void shouldFailLikePlainDocumentWhenAnchoredInputExceedsMaxSize() {
         // Given
-        String source = "a: &a {k: v}\nb: *a\nc: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+        String filler = "c: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+        String anchored = "a: &a {k: v}\nb: *a\n" + filler;
+        String plain = "a: {k: v}\nb: {k: v}\n" + filler;
 
-        // When / Then
-        assertThatThrownBy(() -> YAML.readValue(new StringReader(source), Map.class))
-            .isInstanceOf(StreamConstraintsException.class)
-            .hasMessageContaining("characters");
+        // When
+        Throwable anchoredFailure = catchThrowable(() -> YAML.readValue(new StringReader(anchored), Map.class));
+        Throwable plainFailure = catchThrowable(() -> YAML.readValue(new StringReader(plain), Map.class));
+
+        // Then
+        assertThat(plainFailure).isInstanceOf(JsonProcessingException.class);
+        assertThat(anchoredFailure).isExactlyInstanceOf(plainFailure.getClass());
+        assertThat(((JsonProcessingException) anchoredFailure).getOriginalMessage())
+            .isEqualTo(((JsonProcessingException) plainFailure).getOriginalMessage());
     }
 
     @Test
-    void shouldFailWhenLaterDocumentIsInvalidAndAnchorsAreUsed() {
+    void shouldReadFirstDocumentWhenLaterDocumentIsInvalidAndAnchorsAreUsed() throws JsonProcessingException {
         // Given
         String source = """
             a: &a {k: v}
@@ -261,10 +271,44 @@ class YamlAliasExpanderTest {
             c: [unclosed
             """;
 
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result).containsEntry("b", Map.of("k", "v"));
+    }
+
+    @Test
+    void shouldReportSourceLineWhenLaterDocumentIsInvalidAndAnchorsAreUsed() {
+        // Given
+        String anchored = """
+            a: &a {k: v}
+            b: *a
+            ---
+            c: [unclosed
+            d: 1
+            """;
+        String plain = anchored.replace("&a ", "").replace("*a", "{k: v}");
+
+        // When
+        JsonProcessingException anchoredFailure = catchThrowableOfType(JsonProcessingException.class, () -> readAll(anchored));
+        JsonProcessingException plainFailure = catchThrowableOfType(JsonProcessingException.class, () -> readAll(plain));
+
+        // Then
+        assertThat(plainFailure.getLocation().getLineNr()).isGreaterThan(3);
+        assertThat(anchoredFailure.getLocation().getLineNr()).isEqualTo(plainFailure.getLocation().getLineNr());
+        assertThat(anchoredFailure.getLocation().getColumnNr()).isEqualTo(plainFailure.getLocation().getColumnNr());
+    }
+
+    @Test
+    void shouldFailWhenDocumentUsingAliasesHasTooManyNodes() {
+        // Given
+        String source = "base: &base {k: v}\ncopy: *base\nitems:\n" + "  - 1\n".repeat(YamlAliasExpander.MAX_ANCHORED_DOCUMENT_NODES);
+
         // When / Then
-        assertThatThrownBy(() -> read(source))
-            .isInstanceOf(JsonProcessingException.class)
-            .hasMessageContaining("Invalid YAML at line");
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(() -> read(source))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("nodes"));
     }
 
     @Test
@@ -477,6 +521,7 @@ class YamlAliasExpanderTest {
         // Then
         assertThat(result.get("list")).isEqualTo(List.of("item &0", "&1", "*2"));
     }
+
     @ParameterizedTest
     @ValueSource(strings = {"- **note**", "SELECT a, *count FROM t", "- &bullet text"})
     void shouldReturnSameTextWhenLargeDocumentOnlyLooksLikeItUsesAnchors(String line) throws JsonProcessingException {
@@ -523,6 +568,42 @@ class YamlAliasExpanderTest {
                 assertThat(e.getLocation().getLineNr()).isEqualTo(7);
                 assertThat(e.getLocation().getColumnNr()).isEqualTo(10);
             });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x: 1\na: *missing\n", "a: &a [1]\nt:\n  <<: *a\n", "x: 1\na: &a [*a]\n"})
+    void shouldReportSourceLocationWhenAliasOrMergeCannotBeResolved(String source) {
+        // When
+        JsonProcessingException failure = catchThrowableOfType(JsonProcessingException.class, () -> read(source));
+
+        // Then
+        assertThat(failure.getLocation()).isNotNull();
+        assertThat(failure.getLocation().getLineNr()).isEqualTo((int) source.lines().count());
+        assertThat(failure.getOriginalMessage()).doesNotContain("at line");
+    }
+
+    @Test
+    void shouldKeepOnlyOwnKeyWhenMergedKeyDiffersOnlyByQuoting() throws IOException {
+        // Given
+        String source = """
+            base: &base {'1': merged}
+            t:
+              <<: *base
+              1: own
+            """;
+
+        // When
+        String result = YamlAliasExpander.expand(source);
+
+        // Then
+        assertThat(result).contains("own");
+        assertThat(result.lines().filter(line -> line.contains("merged"))).hasSize(1);
+    }
+
+    private static List<Map<String, Object>> readAll(String source) throws IOException {
+        try (MappingIterator<Map<String, Object>> it = YAML.readerFor(Map.class).readValues(source)) {
+            return it.readAll();
+        }
     }
 
     private static String largeList() {

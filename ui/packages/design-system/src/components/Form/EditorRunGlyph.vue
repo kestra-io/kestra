@@ -40,10 +40,6 @@
         color: var(--ks-icon-success);
         cursor: pointer;
 
-        &:hover:not(:disabled) {
-            background: var(--ks-bg-hover);
-        }
-
         &:disabled {
             color: var(--ks-icon-inactive);
             cursor: not-allowed;

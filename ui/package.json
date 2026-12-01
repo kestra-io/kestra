@@ -59,7 +59,7 @@
         "js-yaml": "^5.5.0",
         "mailchecker": "^6.0.21",
         "material-file-icons": "^2.4.0",
-        "monaco-editor": "^0.57.0",
+        "monaco-editor": "^0.58.0",
         "monaco-yaml": "5.5.1",
         "motion-v": "^2.8.0",
         "nprogress": "^0.2.0",

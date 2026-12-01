@@ -151,7 +151,7 @@ class VNodeControllerTest {
             lockService,
             serviceLivenessStore,
             eventQueue,
-            new SchedulerConfiguration(16, Duration.ofSeconds(1), 0)
+            new SchedulerConfiguration(16, Duration.ofSeconds(1), 0, Duration.ofMinutes(5))
         );
     }
 }

@@ -308,7 +308,7 @@
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import {useDiscardGuard} from "../../composables/useDiscardGuard"
     import InheritedKVs from "./InheritedKVs.vue"
-    import {formatKvValueForDisplay, hydrateKvValueForForm, serializeKvValueForSave} from "./kvValue"
+    import {formatKvValueForDisplay, hydrateKvValueForForm, kvValueSource, serializeKvValueForSave} from "./kvValue"
     import TimeSelect from "../executions/date-select/TimeSelect.vue"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"
     import useRestoreUrl from "../../composables/useRestoreUrl"
@@ -624,11 +624,13 @@
     async function updateKvModal(entry: any) {
         kv.value.namespace = entry.namespace
         kv.value.key = entry.key
-        const {type, value} = await namespacesStore.kv({namespace: entry.namespace, key: entry.key}) as {type: string, value: any}
+        const body = await namespacesStore.kvBody({namespace: entry.namespace, key: entry.key})
+        const {type, value} = JSON.parse(body) as {type: string, value: any}
         kv.value.type = type
         // Force the type reset before setting the value
         await nextTick()
-        kv.value.value = hydrateKvValueForForm(type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
+        const source = type === "JSON" || type === "NUMBER" ? kvValueSource(body) : undefined
+        kv.value.value = source ?? hydrateKvValueForForm(type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
         kv.value.update = true
         kv.value.description = entry.description
         kv.value.expirationDate = entry.expirationDate

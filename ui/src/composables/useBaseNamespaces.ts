@@ -95,6 +95,12 @@ export const useBaseNamespacesStore = () => {
         return KvAPI.keyValue(payload)
     }
 
+    /** The KV detail as its raw response body: `parseAs: "text"` yields the string, though the SDK still types it as the parsed detail. */
+    async function kvBody(payload: {namespace: string; key: string}): Promise<string> {
+        const body: unknown = await KvAPI.keyValue(payload, {parseAs: "text"})
+        return typeof body === "string" ? body : JSON.stringify(body)
+    }
+
     async function loadInheritedKVs(id: string) {
         inheritedKVs.value = await KvAPI.listKeysWithInheritence({namespace: id})
     }
@@ -277,6 +283,7 @@ export const useBaseNamespacesStore = () => {
         addKvModalVisible,
         kvsList,
         kv,
+        kvBody,
         loadInheritedKVs,
         inheritedKVs,
         createKv,

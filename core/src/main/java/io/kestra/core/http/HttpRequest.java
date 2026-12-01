@@ -115,8 +115,9 @@ public class HttpRequest {
                 );
         }
 
-        if (runContext.getTraceParent() != null) {
-            builder.addHeader("traceparent", runContext.getTraceParent());
+        String traceParent = runContext.getTraceParent();
+        if (traceParent != null) {
+            builder.addHeader("traceparent", traceParent);
         }
 
         // body

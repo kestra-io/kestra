@@ -1,10 +1,13 @@
 package io.kestra.core.models.flows;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import io.kestra.core.exceptions.KestraRuntimeException;
+import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.TaskForExecution;
 import io.kestra.core.models.triggers.AbstractTriggerForExecution;
 import io.kestra.core.runners.ReusableInputsExpander;
@@ -40,32 +43,17 @@ public class FlowForExecution extends AbstractFlow {
     List<AbstractTriggerForExecution> triggers;
 
     /**
-     * Like {@link #of(Flow)} but inlines every {@code REUSABLE_INPUTS} reference (FORM grouping preserved) so the
-     * execute form receives — and submits — the block's resolved inputs under the reference id. Use this on the
-     * execute-form endpoints; {@link #of(Flow)} stays a pure projection for callers without an expander.
+     * Like {@link #of(Flow)} with every {@code REUSABLE_INPUTS} reference inlined, in the flow's inputs (FORM grouping
+     * preserved) and in its Pause tasks' resume inputs, so the execute and resume forms submit the block's resolved inputs.
      */
     public static FlowForExecution of(Flow flow, ReusableInputsExpander reusableInputsExpander) {
-        return of(flow).toBuilder()
+        return project(flow, resumeInputs -> inlinedResumeInputs(flow, reusableInputsExpander, resumeInputs)).toBuilder()
             .inputs(flow.inlinedInputs(reusableInputsExpander))
             .build();
     }
 
     public static FlowForExecution of(Flow flow) {
-        return FlowForExecution.builder()
-            .id(flow.getId())
-            .tenantId((flow.getTenantId()))
-            .namespace(flow.getNamespace())
-            .revision(flow.getRevision())
-            .inputs(flow.getInputs())
-            .tasks(flow.getTasks().stream().map(TaskForExecution::of).toList())
-            .errors(ListUtils.emptyOnNull(flow.getErrors()).stream().map(TaskForExecution::of).toList())
-            ._finally(ListUtils.emptyOnNull(flow.getFinally()).stream().map(TaskForExecution::of).toList())
-            .afterExecution(ListUtils.emptyOnNull(flow.getAfterExecution()).stream().map(TaskForExecution::of).toList())
-            .triggers(ListUtils.emptyOnNull(flow.getTriggers()).stream().map(AbstractTriggerForExecution::of).toList())
-            .disabled(flow.isDisabled())
-            .deleted(flow.isDeleted())
-            .draft(flow.isDraft())
-            .build();
+        return project(flow, UnaryOperator.identity());
     }
 
     @JsonIgnore
@@ -77,5 +65,39 @@ public class FlowForExecution extends AbstractFlow {
     @Override
     public FlowForExecution toDeleted() {
         throw new UnsupportedOperationException("Can't delete a FlowForExecution");
+    }
+
+    private static FlowForExecution project(Flow flow, UnaryOperator<List<Input<?>>> resumeInputsMapper) {
+        return FlowForExecution.builder()
+            .id(flow.getId())
+            .tenantId((flow.getTenantId()))
+            .namespace(flow.getNamespace())
+            .revision(flow.getRevision())
+            .inputs(flow.getInputs())
+            .tasks(tasksForExecution(flow.getTasks(), resumeInputsMapper))
+            .errors(tasksForExecution(flow.getErrors(), resumeInputsMapper))
+            ._finally(tasksForExecution(flow.getFinally(), resumeInputsMapper))
+            .afterExecution(tasksForExecution(flow.getAfterExecution(), resumeInputsMapper))
+            .triggers(ListUtils.emptyOnNull(flow.getTriggers()).stream().map(AbstractTriggerForExecution::of).toList())
+            .disabled(flow.isDisabled())
+            .deleted(flow.isDeleted())
+            .draft(flow.isDraft())
+            .build();
+    }
+
+    private static List<TaskForExecution> tasksForExecution(List<Task> tasks, UnaryOperator<List<Input<?>>> resumeInputsMapper) {
+        return ListUtils.emptyOnNull(tasks).stream().map(task -> TaskForExecution.of(task, resumeInputsMapper)).toList();
+    }
+
+    private static List<Input<?>> inlinedResumeInputs(Flow flow, ReusableInputsExpander reusableInputsExpander, List<Input<?>> resumeInputs) {
+        if (reusableInputsExpander == null) {
+            return resumeInputs;
+        }
+        try {
+            return reusableInputsExpander.expand(flow.getTenantId(), flow.getNamespace(), resumeInputs);
+        } catch (IllegalArgumentException | IllegalStateException | KestraRuntimeException e) {
+            // Resume inputs are not validated when the flow is saved, so an unresolvable reference is left for the resume to report.
+            return resumeInputs;
+        }
     }
 }

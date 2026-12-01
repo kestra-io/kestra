@@ -171,6 +171,11 @@
         "details": "Üzerine yazıp yeni bir revizyon oluşturmak için kaydet."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow silindi",
+      "description": "Bu Flow, sen açtıktan sonra silinmiş. Değişikliklerinle yeniden oluşturmak ister misin?",
+      "recreate": "Yeniden oluştur"
+    },
     "override": {
       "title": "Mevcut Flow'un üzerine yazacaksın",
       "details": "Önceki Flow, Revizyonlar sekmesinden geri yüklenebilir."

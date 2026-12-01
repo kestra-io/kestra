@@ -3,7 +3,7 @@ import {defineComponent, h} from "vue"
 import {mount} from "@vue/test-utils"
 import {LANES_WRITE_DELAY_MS, MAX_STORED_LANES, useCollapsedLanesStorage} from "./useCollapsedLanesStorage"
 
-const KEY = "topology.collapsedLanes.main/company.team/my_flow"
+const KEY = "topology-collapsed-lanes:main:company.team:my_flow"
 
 function withStorage(storageKey: () => string | undefined) {
     let storage!: ReturnType<typeof useCollapsedLanesStorage>
@@ -107,7 +107,7 @@ describe("useCollapsedLanesStorage", () => {
         const {storage} = withStorage(() => key)
 
         storage.write(["parallel"])
-        key = "topology.collapsedLanes.main/company.team/other_flow"
+        key = "topology-collapsed-lanes:main:company.team:other_flow"
         vi.advanceTimersByTime(LANES_WRITE_DELAY_MS)
 
         expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(["parallel"])

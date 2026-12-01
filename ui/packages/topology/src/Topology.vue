@@ -824,6 +824,7 @@
         hiddenNodes.value = []
         clusterToNode.value = []
         collapsed.value.delete(expandData.id)
+        forgetLanesKeptOpen([expandData.id])
 
         collapsed.value.forEach(n => collapseCluster(CLUSTER_PREFIX + n, false))
 
@@ -846,13 +847,26 @@
         uids.filter((uid) => !uids.some((other) => other !== uid && uid.startsWith(`${other}.`)))
 
     const lanesStorage = useCollapsedLanesStorage(() => props.lanesStorageKey)
-    const storedLanes = lanesStorage.read()
     let areStoredLanesRestored = false
     let lanesKeptOpenForTarget = new Set<string>()
 
+    watch(() => props.lanesStorageKey, () => {
+        areStoredLanesRestored = false
+        lanesKeptOpenForTarget = new Set()
+        collapsed.value = new Set()
+    })
+
+    const isLaneOrNested = (uid: string, laneUid: string) => uid === laneUid || uid.startsWith(`${laneUid}.`)
+
+    function forgetLanesKeptOpen(laneUidsToForget: string[]) {
+        lanesKeptOpenForTarget = new Set([...lanesKeptOpenForTarget].filter((uid) => !laneUidsToForget.some((laneUid) => isLaneOrNested(uid, laneUid))))
+    }
+
     function restoreStoredLanes() {
-        if (areStoredLanesRestored || !storedLanes.length || !props.flowGraph.nodes.length) return
+        if (areStoredLanesRestored || !props.lanesStorageKey || !props.flowGraph.nodes.length) return
         areStoredLanesRestored = true
+        const storedLanes = lanesStorage.read()
+        if (!storedLanes.length) return
         const targetUid = openingTaskUid()
         const targetLanes = new Set(targetUid ? ancestorLaneUids(targetUid) : [])
         const lanes = outermostLaneUids(storedLanes)
@@ -878,7 +892,7 @@
     const setLanesCollapsed = (uids: string[], shouldCollapse: boolean) => {
         const next = new Set(collapsed.value)
         uids.forEach((uid) => (shouldCollapse ? next.add(uid) : next.delete(uid)))
-        if (!shouldCollapse) uids.forEach((uid) => lanesKeptOpenForTarget.delete(uid))
+        if (!shouldCollapse) forgetLanesKeptOpen(uids)
         collapsed.value = new Set(outermostLaneUids([...next]))
         rememberLanes()
         generateGraph()

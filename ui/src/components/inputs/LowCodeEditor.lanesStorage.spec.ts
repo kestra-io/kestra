@@ -36,9 +36,9 @@ vi.mock("@kestra-io/topology", async (importOriginal) => ({
 import LowCodeEditor from "./LowCodeEditor.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
-async function lanesStorageKey(props: {namespace?: string, flowId?: string}) {
+async function lanesStorageKey(props: {namespace?: string, flowId?: string, remembersLanes?: boolean}) {
     const wrapper = i18nMount(LowCodeEditor, {
-        props: {flowGraph: {nodes: [], edges: [], clusters: []}, isReadOnly: true, ...props},
+        props: {flowGraph: {nodes: [], edges: [], clusters: []}, isReadOnly: true, remembersLanes: true, ...props},
         global: {stubs: {teleport: true}},
     })
     await flushPromises()
@@ -58,9 +58,13 @@ describe("LowCodeEditor collapsed lanes storage key", () => {
             .toBe("topology-collapsed-lanes:acme:company.team:etl")
     })
 
-    it("shouldFallBackToTheDefaultTenantWhenTheRouteHasNone", async () => {
+    it("shouldLeaveTheTenantEmptyWhenTheRouteHasNone", async () => {
         expect(await lanesStorageKey({namespace: "company.team", flowId: "etl"}))
-            .toBe("topology-collapsed-lanes:default:company.team:etl")
+            .toBe("topology-collapsed-lanes::company.team:etl")
+    })
+
+    it("shouldNotRememberLanesOfAFlowPreview", async () => {
+        expect(await lanesStorageKey({namespace: "company.team", flowId: "etl", remembersLanes: false})).toBeUndefined()
     })
 
     it("shouldNotRememberLanesWithoutAFlow", async () => {

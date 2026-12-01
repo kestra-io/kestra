@@ -116,7 +116,7 @@ The canvas keeps its view when the graph or the execution changes. It only reope
 
 ### Collapsed lanes
 
-With `lanesStorageKey`, the lanes the user collapses are kept in `localStorage` under that key and collapsed again the next time a topology opens with the same key. Give one key per flow, so that the editor and the execution views share it. The lanes opened around `openingTaskId` stay collapsed in storage. Collapsing or expanding a lane never moves the view.
+With `lanesStorageKey`, the lanes the user collapses are kept in `localStorage` under that key and collapsed again the next time a topology opens with the same key. Give one key per flow, so that the editor and the execution views share it. The lanes opened around `openingTaskId` stay collapsed in storage. Only the outermost collapsed lanes are kept, so a lane collapsed inside a collapsed lane opens again when its parent is expanded. Changing the key starts again from the lanes stored under the new one. Collapsing or expanding a lane never moves the view.
 
 ## Props
 

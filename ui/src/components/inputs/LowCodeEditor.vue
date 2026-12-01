@@ -444,9 +444,9 @@
     })
 
     const lanesStorageKey = computed(() => {
-        if (!props.namespace || !props.flowId) return undefined
+        if (!props.remembersLanes || !props.namespace || !props.flowId) return undefined
         const tenant = route.params.tenant
-        return [storageKeys.TOPOLOGY_COLLAPSED_LANES_PREFIX, typeof tenant === "string" && tenant ? tenant : "default", props.namespace, props.flowId].join(":")
+        return [storageKeys.TOPOLOGY_COLLAPSED_LANES_PREFIX, typeof tenant === "string" ? tenant : "", props.namespace, props.flowId].join(":")
     })
 
     const effectiveFlowGraph = computed(() =>
@@ -552,6 +552,7 @@
             horizontalDefault?: boolean;
             toggleOrientationButton?: boolean;
             expandedSubflows?: string[];
+            remembersLanes?: boolean;
         }>(),
         {
             flowId: undefined,
@@ -562,6 +563,7 @@
             horizontalDefault: undefined,
             toggleOrientationButton: true,
             expandedSubflows: () => [],
+            remembersLanes: false,
         })
 
     const loopScoping = useLoopScoping(computed(() => augmentedFlowGraph.value), computed(() => props.isReadOnly && Boolean(exec.value?.id)))

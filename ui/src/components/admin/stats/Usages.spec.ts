@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from "vitest"
+import {createMemoryHistory, createRouter} from "vue-router"
 import {flushPromises, RouterLinkStub} from "@vue/test-utils"
 import {dateUtils, dayjs} from "@kestra-io/design-system"
 import {useMiscStore} from "override/stores/misc"
@@ -21,7 +22,7 @@ const messages = {
 
 const dayStartingAgo = (days: number, count: number) => ({
     groupBy: "day",
-    startDate: dayjs().subtract(days, "day").startOf("day").toISOString(),
+    startDate: dayjs.utc().subtract(days, "day").startOf("day").toISOString(),
     duration: {count, sum: "PT1M"},
     taskRunsDuration: {count, sum: "PT1M"},
 })
@@ -32,9 +33,23 @@ async function mountUsages(props: object) {
     return wrapper
 }
 
+async function cardLinks(fetchedUsages: object, period: 1 | 7 | 30 = 1) {
+    const wrapper = i18nMount(Usages, {props: {fetchedUsages, period}, messages, global: {plugins: [routedPinia()], stubs: {RouterLink: RouterLinkStub}}})
+    await flushPromises()
+    return Object.fromEntries(
+        wrapper.findAllComponents(RouterLinkStub).map((link) => [
+            link.find("[data-test=usage-card-label]").text(),
+            link.props("to") as {name: string; query?: Record<string, string>},
+        ]),
+    )
+}
+
 async function subtitles(props: object) {
     const wrapper = await mountUsages(props)
-    return wrapper.findAll(".subtitle").map((subtitle) => subtitle.text())
+    return wrapper
+        .findAll(".subtitle")
+        .map((subtitle) => subtitle.text())
+        .filter((text) => !text.startsWith("usage hint"))
 }
 
 async function cardValues(fetchedUsages: object) {
@@ -55,9 +70,74 @@ describe("Usages", () => {
         const links = Object.fromEntries(wrapper.findAllComponents(RouterLinkStub).map((link) => [link.text().split(/\d/)[0].trim(), link.props("to")]))
         const withoutTutorial = {name: "flows/list", query: {"filters[namespace][NOT_IN]": "tutorial"}}
         expect(links.flows).toEqual(withoutTutorial)
-        expect(links.tasks).toEqual(withoutTutorial)
-        expect(links.taskRunners).toEqual(withoutTutorial)
-        expect(links.executions).toEqual({name: "executions/list", query: undefined})
+        expect(links["usage tasks"]).toEqual(withoutTutorial)
+        expect(links["usage task runners"]).toEqual(withoutTutorial)
+    })
+
+    it("shouldOpenTheManageTabWhenTheTriggersCardIsClicked", async () => {
+        const links = await cardLinks({})
+
+        expect(links.triggers).toEqual({name: "admin/triggers", params: {tab: "manage"}, query: undefined})
+    })
+
+    it("shouldStartTheExecutionLinksAtTheBeginningOfTheWindowAndLeaveDurationsUnlinked", async () => {
+        const windowStart = dayjs.utc().startOf("day").subtract(6, "day").toISOString()
+        const links = await cardLinks({}, 7)
+
+        const withWindow = {name: "executions/list", query: {"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": windowStart}}
+        expect(links.executions).toEqual(withWindow)
+        expect(links["task runs"]).toEqual(withWindow)
+        expect(links["executions duration (in minutes)"]).toBeUndefined()
+        expect(links["task runs duration (in minutes)"]).toBeUndefined()
+    })
+
+    it("shouldStartTheExecutionLinksAtTheFirstDayWithDataWhenTheDataIsYoungerThanTheWindow", async () => {
+        const fetchedUsages = {executions: {dailyExecutionsCount: [dayStartingAgo(11, 2), dayStartingAgo(1, 5)]}}
+        const links = await cardLinks(fetchedUsages, 30)
+
+        expect(links.executions?.query).toEqual({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": dayjs.utc().startOf("day").subtract(11, "day").toISOString(),
+        })
+    })
+
+    it("shouldCountTheParentNamespacesWhenTheBackendReturnsTheTreeCount", async () => {
+        const values = await cardValues({flows: {namespacesCount: 3, namespacesTreeCount: 6}})
+
+        expect(values.namespaces).toBe("6")
+    })
+
+    it("shouldFallBackToTheLeafNamespacesCountWhenTheBackendHasNoTreeCount", async () => {
+        const values = await cardValues({flows: {namespacesCount: 3}})
+
+        expect(values.namespaces).toBe("3")
+    })
+
+    it("shouldDescribeWhatEachFlowBasedCardCounts", async () => {
+        const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesTreeCount: 6}}})
+        const hints = Object.fromEntries(
+            wrapper.findAll("[data-test=usage-card]").map((card) => [
+                card.find("[data-test=usage-card-label]").text(),
+                card.find(".subtitle").exists() ? card.find(".subtitle").text() : undefined,
+            ]),
+        )
+
+        expect(hints.namespaces).toBe("usage hint namespaces")
+        expect(hints.flows).toBe("usage hint flows")
+        expect(hints["usage tasks"]).toBe("usage hint tasks")
+        expect(hints["usage task runners"]).toBe("usage hint task runners")
+        expect(hints.triggers).toBe("usage hint triggers")
+    })
+
+    it("shouldLeaveEveryCardUnlinkedOnTheInstanceView", async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{name: "admin/stats", path: "/:tenant?/admin/stats/:type?", component: {render: () => null}}],
+        })
+        await router.push({name: "admin/stats", params: {type: "instance"}})
+        const wrapper = i18nMount(Usages, {props: {fetchedUsages: {}}, messages, global: {plugins: [router, routedPinia()], stubs: {RouterLink: RouterLinkStub}}})
+        await flushPromises()
+
+        expect(wrapper.findAllComponents(RouterLinkStub)).toHaveLength(0)
     })
 
     it("shouldSumDurationsInMinutesWhenTotalExceedsOneHour", async () => {

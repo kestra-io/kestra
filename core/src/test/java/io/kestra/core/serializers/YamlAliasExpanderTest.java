@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
@@ -23,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class YamlAliasExpanderTest {
+    private static final int LARGE_LIST_SIZE = 110_000;
     private static final ObjectMapper YAML = JacksonMapper.ofYaml();
 
     @SuppressWarnings("unchecked")
@@ -473,5 +476,61 @@ class YamlAliasExpanderTest {
 
         // Then
         assertThat(result.get("list")).isEqualTo(List.of("item &0", "&1", "*2"));
+    }
+    @ParameterizedTest
+    @ValueSource(strings = {"- **note**", "SELECT a, *count FROM t", "- &bullet text"})
+    void shouldReturnSameTextWhenLargeDocumentOnlyLooksLikeItUsesAnchors(String line) throws JsonProcessingException {
+        // Given
+        String source = largeList() + "description: |\n  " + line + "\n";
+
+        // When
+        String result = YamlAliasExpander.expand(source);
+
+        // Then
+        assertThat(result).isSameAs(source);
+        assertThat((List<?>) read(source).get("items")).hasSize(LARGE_LIST_SIZE);
+    }
+
+    @Test
+    void shouldExpandAliasWhenLargeDocumentUsesFewAliases() throws JsonProcessingException {
+        // Given
+        String source = largeList() + "base: &base {k: v}\ncopy: *base\n";
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result.get("copy")).isEqualTo(Map.of("k", "v"));
+        assertThat((List<?>) result.get("items")).hasSize(LARGE_LIST_SIZE);
+    }
+
+    @Test
+    void shouldReportSourceLocationWhenAnchoredDocumentHasInvalidValue() {
+        // Given
+        String source = """
+            # shared settings
+            # reused below
+
+            defaults: &defaults
+              timeout: 10
+            copy: *defaults
+            retries: many
+            """;
+
+        // When / Then
+        assertThatThrownBy(() -> YAML.readValue(source, Retries.class))
+            .isInstanceOfSatisfying(JsonProcessingException.class, e -> {
+                assertThat(e.getLocation().getLineNr()).isEqualTo(7);
+                assertThat(e.getLocation().getColumnNr()).isEqualTo(10);
+            });
+    }
+
+    private static String largeList() {
+        StringBuilder source = new StringBuilder("items:\n");
+        IntStream.range(0, LARGE_LIST_SIZE).forEach(i -> source.append("  - ").append(i).append('\n'));
+        return source.toString();
+    }
+
+    private record Retries(Map<String, Object> defaults, Map<String, Object> copy, int retries) {
     }
 }

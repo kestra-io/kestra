@@ -2,6 +2,8 @@ package io.kestra.core.serializers;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,8 +14,11 @@ import io.kestra.core.services.FlowParsingService;
 import io.kestra.plugin.core.log.Log;
 
 import jakarta.inject.Inject;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 @KestraTest
 class YamlAnchorsParsePathsTest {
@@ -69,5 +74,34 @@ class YamlAnchorsParsePathsTest {
 
         assertThat(executed.getTasks()).extracting(t -> t.getId()).containsExactly("first", "second");
         assertThat(executed.getTasks()).allSatisfy(task -> assertThat(task).isInstanceOf(Log.class));
+    }
+    @Test
+    void shouldReportSameLinesAsPlainFlowWhenAnchoredFlowHasInvalidTaskType() {
+        // Given
+        String anchored = """
+            # shared namespace
+            # reused as description
+            id: anchored
+            namespace: &ns io.kestra.unittest
+            description: *ns
+            tasks:
+              - id: first
+                type: io.kestra.plugin.core.log.Unknown
+                message: hello
+            """;
+        String plain = anchored.replace("&ns ", "").replace("*ns", "io.kestra.unittest");
+
+        // When
+        Set<String> anchoredMessages = violationMessages(anchored);
+        Set<String> plainMessages = violationMessages(plain);
+
+        // Then
+        assertThat(plainMessages).anySatisfy(message -> assertThat(message).contains("line: "));
+        assertThat(anchoredMessages).isEqualTo(plainMessages);
+    }
+
+    private static Set<String> violationMessages(String source) {
+        ConstraintViolationException exception = catchThrowableOfType(ConstraintViolationException.class, () -> YamlParser.parse(source, Flow.class));
+        return exception.getConstraintViolations().stream().map(ConstraintViolation::getMessage).collect(Collectors.toSet());
     }
 }

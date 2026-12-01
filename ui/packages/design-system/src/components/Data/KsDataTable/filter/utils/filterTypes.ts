@@ -112,6 +112,9 @@ export interface FilterKeyConfig {
 export const isPickableKey = (key: FilterKeyConfig, currentKey?: string): boolean =>
     !key.hidden || key.key === currentKey
 
+export const hasStaticOptions = (key?: FilterKeyConfig | null): boolean =>
+    !!key?.valueProvider && key.valueProvider.length === 0
+
 export interface FilterValue {
     label: string;
     value: string;

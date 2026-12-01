@@ -1,5 +1,6 @@
 import {describe, test, expect} from "vitest"
 import {nextTick, type ComponentPublicInstance} from "vue"
+import {flushPromises} from "@vue/test-utils"
 import ConditionRow from "./ConditionRow.vue"
 import FilterMultiSelect from "./layout/FilterMultiSelect.vue"
 import FilterNumber from "./layout/FilterNumber.vue"
@@ -264,5 +265,31 @@ describe("ConditionRow number field", () => {
 
         expect(keyOptions(baseFilter)).toEqual(["state"])
         expect(keyOptions({...baseFilter, key: "scope", keyLabel: "Scope"})).toEqual(["state", "scope"])
+    })
+})
+
+describe("ConditionRow value labels", () => {
+    const originKey: FilterKeyConfig = {
+        key: "origin",
+        label: "Origin",
+        valueType: "multi-select",
+        comparators: [Comparators.IN, Comparators.NOT_IN],
+        valueProvider: async () => [
+            {label: "Manual", value: "ui"},
+            {label: "Triggered", value: "trigger"},
+        ],
+    }
+
+    test("shouldShowTheOptionLabelsOfAStaticListBeforeItsPopoverOpens", async () => {
+        const wrapper = i18nMount(ConditionRow, {
+            props: {
+                filter: {id: "f1", key: "origin", keyLabel: "Origin", comparator: Comparators.IN, comparatorLabel: "In", value: ["ui", "trigger"], valueLabel: "ui, trigger"},
+                allKeys: [originKey],
+            },
+            global: globalConfig,
+        })
+        await flushPromises()
+
+        expect(wrapper.find(".cond-value-trigger").text()).toContain("Manual, Triggered")
     })
 })

@@ -153,6 +153,7 @@
         type FilterKeyConfig,
         type FilterValue,
         isPickableKey,
+        hasStaticOptions,
     } from "./utils/filterTypes"
     import {ChevronDown, Delete} from "./utils/icons"
     import {formatCount} from "./utils/helpers"
@@ -240,6 +241,8 @@
         emit("update", {...props.filter, value, valueLabel})
 
     const optionsLoaded = ref(false)
+
+    const shouldLoadOptionsUpFront = computed(() => !isMulti.value || hasStaticOptions(keyConfig.value))
 
     const ensureOptions = async () => {
         if (optionsLoaded.value || !keyConfig.value?.valueProvider) return
@@ -369,7 +372,7 @@
     watch(() => props.filter.key, () => {
         optionsLoaded.value = false
         options.value = []
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 
     watch(popoverOpen, (visible) => {
@@ -382,7 +385,7 @@
     })
 
     onMounted(() => {
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 </script>
 

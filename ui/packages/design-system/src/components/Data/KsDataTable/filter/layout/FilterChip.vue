@@ -40,14 +40,16 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, h, ref} from "vue"
+    import {computed, h, onMounted, ref} from "vue"
     import {useI18n} from "vue-i18n"
     import KsTag from "../../../KsTag/KsTag.vue"
     import {Close} from "../utils/icons"
     import {
         type AppliedFilter,
         type FilterKeyConfig,
+        type FilterValue,
         Comparators,
+        hasStaticOptions,
     } from "../utils/filterTypes"
     import {formatFilterDate, formatFilterDateRange, isDateRangeValue} from "../utils/filterChipFactory"
     import {normalizeRelativeDate} from "../utils/relativeDates"
@@ -108,12 +110,25 @@
         () => (props.filterKey?.comparators?.length ?? 0) >= 2,
     )
 
+    const options = ref<FilterValue[]>([])
+
+    onMounted(async () => {
+        if (!hasStaticOptions(props.filterKey)) return
+        try {
+            options.value = await props.filterKey!.valueProvider!()
+        } catch {
+            options.value = []
+        }
+    })
+
+    const optionLabel = (value: string) => options.value.find((option) => option.value === value)?.label ?? value
+
     const formatValue = (value: FilterValueType) => {
         switch (true) {
         case Array.isArray(value):
             return value.length === 1
-                ? value[0]
-                : [value[0], h(KsTag, {size: "small"}, () => `+${value.length - 1}`)]
+                ? optionLabel(value[0])
+                : [optionLabel(value[0]), h(KsTag, {size: "small"}, () => `+${value.length - 1}`)]
         case value instanceof Date:
             return formatFilterDate(value)
         case value && typeof value === "object" && "startDate" in value:
@@ -121,13 +136,13 @@
         case typeof value === "string" && (value === ALL_TIME_RANGE || /^P(T?\d+[HMD]|\d+[YMDW])/.test(value)):
             return getRelativeDateLabel(value)
         default:
-            return String(value)
+            return optionLabel(String(value))
         }
     }
 
     const formatTooltipValue = (value: FilterValueType) =>
         Array.isArray(value)
-            ? value.join(", ")
+            ? value.map(optionLabel).join(", ")
             : String(formatValue(value))
 
     const hasValue = (value: FilterValueType) => {

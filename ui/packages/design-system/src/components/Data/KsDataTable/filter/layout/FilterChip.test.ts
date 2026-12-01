@@ -1,6 +1,7 @@
 import {afterEach, describe, test, expect} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import FilterChip from "./FilterChip.vue"
-import {Comparators, type AppliedFilter} from "../utils/filterTypes"
+import {Comparators, type AppliedFilter, type FilterKeyConfig} from "../utils/filterTypes"
 import {i18nMount} from "../../../../../../tests/units/i18nMount"
 import {TIMEZONE_STORAGE_KEY} from "../../../../../utils/date"
 
@@ -74,5 +75,43 @@ describe("FilterChip remove action", () => {
 
     test("keeps the remove button on a regular chip", () => {
         expect(mountWithKey().find("[data-test='filter-chip-remove']").exists()).toBe(true)
+    })
+})
+
+describe("FilterChip option labels", () => {
+    const originKey = (valueProvider: NonNullable<FilterKeyConfig["valueProvider"]>): FilterKeyConfig => ({
+        key: "origin",
+        label: "Origin",
+        valueType: "multi-select",
+        comparators: [Comparators.IN, Comparators.NOT_IN],
+        valueProvider,
+    })
+    const originChip = (value: string[]): AppliedFilter => ({
+        id: "f1",
+        key: "origin",
+        keyLabel: "Origin",
+        comparator: Comparators.IN,
+        comparatorLabel: "In",
+        value,
+        valueLabel: value.join(", "),
+    })
+    const staticOptions = async () => [
+        {label: "Manual", value: "ui"},
+        {label: "Triggered", value: "trigger"},
+    ]
+
+    test("shouldShowTheOptionLabelOfAStaticListRatherThanTheRawValue", async () => {
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(staticOptions)}})
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("Manual")
+    })
+
+    test("shouldKeepTheRawValueWhenTheListSearchesServerSide", async () => {
+        const searched = (options?: {search?: string}) => staticOptions().then(list => options?.search ? [] : list)
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(searched)}})
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("ui")
     })
 })

@@ -780,9 +780,9 @@ export const ComparatorDateRange = comparatorStory(
     /between/i,
     formatFilterDateRange(new Date("2026-01-15T10:00:00.000Z"), new Date("2026-01-20T18:00:00.000Z")),
 )
-export const ComparatorSelect = comparatorStory(SELECT_KEY, {"filters[triggerState][NOT_EQUALS]": "DISABLED"}, "Not Equals", "DISABLED")
-export const ComparatorRadio = comparatorStory(RADIO_KEY, {"filters[childFilter][EQUALS]": "CHILD"}, null, "CHILD")
-export const ComparatorMultiValue = comparatorStory(MULTI_VALUE_KEY, {"filters[level][IN]": "WARN,ERROR"}, "In", "WARN+1")
-export const ComparatorThreshold = comparatorStory(MULTI_VALUE_KEY, {"filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN"}, "At or Above", "WARN")
+export const ComparatorSelect = comparatorStory(SELECT_KEY, {"filters[triggerState][NOT_EQUALS]": "DISABLED"}, "Not Equals", "Disabled")
+export const ComparatorRadio = comparatorStory(RADIO_KEY, {"filters[childFilter][EQUALS]": "CHILD"}, null, "Child")
+export const ComparatorMultiValue = comparatorStory(MULTI_VALUE_KEY, {"filters[level][IN]": "WARN,ERROR"}, "In", "Warn+1")
+export const ComparatorThreshold = comparatorStory(MULTI_VALUE_KEY, {"filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN"}, "At or Above", "Warn")
 export const ComparatorKeyValue = comparatorStory(KEY_VALUE_KEY, {"filters[labels][EQUALS][team]": "core"}, "Equals", "team:core")
 export const ComparatorNull = comparatorStory(KEY_VALUE_KEY, {"filters[labels][IS_NULL]": "team"}, "Is Not Set", "team")

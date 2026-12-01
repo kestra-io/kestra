@@ -18,10 +18,12 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+
 import io.kestra.core.exceptions.AlreadyExistsException;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.collectors.FlowUsage;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.FlowWithSource;
@@ -383,5 +385,35 @@ public abstract class AbstractJdbcFlowRepositoryTest extends io.kestra.core.repo
             assertThat(e.getCause()).isInstanceOfAny(expectedFailures);
             return Optional.empty();
         }
+    }
+
+    @Test
+    void shouldCountUnreadableFlowLikeAReadableOneWhenUsagesAreComputedForATenant() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = "unreadable-" + IdUtils.create();
+        String namespace = "io.kestra.unittest";
+
+        dslContextWrapper.transaction(configuration -> DSL.using(configuration)
+            .insertInto(flowRepository.jdbcRepository.getTable())
+            .set(field("key"), tenant + "_" + namespace + "_" + flowId)
+            .set(field("source_code"), "id: " + flowId)
+            .set(
+                field("value"), (Object) JSONB.valueOf(JacksonMapper.ofJson().writeValueAsString(
+                    Map.of(
+                        "id", flowId,
+                        "namespace", namespace,
+                        "tenantId", tenant,
+                        "revision", 1,
+                        "deleted", false,
+                        "disabled", false,
+                        "tasks", List.of(Map.of("id", "broken", "type", "io.kestra.invalid.Unknown"))
+                    )
+                ))
+            )
+            .execute());
+
+        assertThat(flowRepository.findAll(tenant)).singleElement().isInstanceOf(FlowWithException.class);
+        assertThat(flowRepository.count(tenant)).isEqualTo(1);
+        assertThat(FlowUsage.of(tenant, flowRepository).getCount()).isEqualTo(1L);
     }
 }

@@ -28,7 +28,23 @@ Volume per new language (as of 2026-08): **~1,900 OSS keys** (`ui/src/translatio
 ## 2. Prerequisites
 
 - OSS (`kestra/`) and EE (`kestra-ee/`) checked out side by side - the EE tooling resolves the OSS checkout at runtime.
-- `GOOGLE_CLOUD_PROJECT` set and Application Default Credentials available (`gcloud auth application-default login`), since Gemini is reached through Vertex AI.
+- `GOOGLE_CLOUD_PROJECT` set and Application Default Credentials available (`gcloud auth application-default login`), since Gemini is reached through Vertex AI. This is Kestra's own cloud project, so only maintainers can run `translations:generate`; see the next section for what an external contributor does instead.
+
+### 2.1 For external contributors (and the AI agents they use)
+
+Adding a language is a good contribution, but it is split between you and the maintainers, because generation needs Kestra's Vertex AI access and `EE` lives in a private repository.
+
+**You do** (all in `kestra/`, sections 3.1 to 3.5):
+
+- declare the locale, and wire the locale-aware pieces: `languages.ts`, the settings selector, `dayjs` (`date.ts` and `vite.config.js`), cron sentences, pagination, durations, and the plural rule if the language needs one
+- write the language's rule block in `generateTranslations.ts` (form of address, reserved-term suffixing, entity glossary), because the generator reads it
+- open the PR. It is expected that `translations:check` fails at this point, since the locale files do not exist yet and the generate job never runs on a pull request from a fork.
+
+**Maintainers do:** run `translations:generate` for `OSS` and push the generated `tr.json`, the design-system `*.locale.ts` sections and the fingerprints files to your branch, then do the whole `EE` side (section 4), which needs the private `kestra-ee` repository. You will not be asked to touch `EE`; the `EE` strings are generated with the same rule block, so the rules you write shape them too.
+
+**Then you review** (this is the most valuable part): read the whole generated `tr.json` and the design-system strings as a native speaker, push your corrections on top of the branch, and feed what you corrected back into the rule block (section 3.5). Run `npm run translations:check` and `npm run check:types` in `ui/` before pushing.
+
+**If you use an AI agent**, give it this guide and tell it to: do the wiring checklist in section 6 for the `OSS` items only, write the rule block, never write or edit a non-English locale file by hand (they are generated, a hand-written one fails the checks), never put credentials in the repository, and stop after opening the PR so a maintainer can generate. When the generated files arrive, use the agent to list suspicious strings (formal address, translated reserved terms, wrong placeholders), but the correction itself needs a native speaker.
 
 ## 3. OSS steps (`kestra/`)
 
@@ -94,6 +110,8 @@ So before running the generator for a new language, add a rule block for it to t
 - **Entity glossary** - which Kestra entity nouns beyond the reserved list stay English vs get a native equivalent (use the German and Polish blocks as templates; the two made different calls, e.g. Execution stays English in German but is "egzekucja" in Polish).
 
 Have a native speaker review the rule block and the first generated batch - the rules are cheap to write before generation and expensive to retrofit after.
+
+Review the **whole generated file**, not just a sample. A regex audit of the output (formal-address verbs, translated reserved terms, suffixes on placeholders) only catches the slips you thought of: for Turkish a native speaker still corrected about a third of the keys, mostly meaning errors the model repeated at low temperature, for example context-dependent short labels (`from` / `to`, `Line`, `filter for`) that per-key generation cannot get right because it never sees the screen. Feed what the reviewer corrects back into the rule block (fixed phrases and negative examples), and add a check like `turkishRegisterProblems` that makes the generator reroll a rendering the model keeps choosing, so the next batch does not reintroduce it.
 
 ### 3.6 Generate
 
@@ -174,6 +192,7 @@ Manual smoke test on an EE-only surface (IAM, Tenants, Apps) to confirm the merg
 - **Merge OSS first.** EE CI checks out OSS `develop` (or passes `--oss-root`), and the EE wrapper imports `kestra/src/translations/tr.json` from the sibling checkout - until the OSS PR is merged, EE CI cannot resolve the new locale and both the build and the translation gate fail.
 - The gate (`check-translations.mjs`) runs on both PRs before `npm ci`, and again on the pushes that merge them; `npm run translations:check` runs the gate and then the compiler-backed comparer, locally and at the end of the auto-translate workflow.
 - After both merge, the scheduled auto-translate bot (every 3h on weekdays, both repos) keeps the new language filled as English keys evolve - no ongoing manual work.
+- **Regenerate right before merging.** `develop` keeps gaining keys while the PRs are open, and the gate compares the merge result with `develop`, so a locale generated a few days ago fails with "missing key" errors. Merge `develop` into the branch and re-run `translations:generate` in both repos (the EE run takes `--oss-root` when the OSS checkout is not the sibling `kestra`), then `translations:check`, immediately before merging. The EE Turkish PR missed 33 `EE` keys this way and needed a follow-up.
 - No backport: a new language is a feature and ships from `develop` only.
 
 ## 6. Checklist
@@ -204,5 +223,5 @@ EE:
 - **Fingerprint conflicts**: two branches touching `en.json` always conflict on `fingerprints.json`. Never hand-merge or pick a side - take one side as a placeholder, re-run `translations:generate`, confirm `translations:check` is clean.
 - **Reserved terms stay English** (`flow`, `namespace`, `tenant`, `task`, `trigger`, `id`, ...) and ALL-CAPS status labels stay English - the generator prompt enforces this, but review the first generated batch of a new language for it anyway.
 - **Placeholders**: single-brace `{name}` only; each translation must carry exactly the English source's placeholders. `{{name}}` is a vue-i18n compile error that throws at render time.
-- **Element Plus is not localized per language** - the only `ElConfigProvider` (in `KsPagination`) is pinned to English on purpose. No per-language work there.
+- **Element Plus is localized per language** - the `ElConfigProvider` in `KsPagination` takes its pack from `elementLocales`, so a language missing there shows an English pagination footer ("Total 100"). Section 3.2 says how to add it.
 - The fingerprint key paths join with `|` while checker key paths join with `.` - they are not interchangeable; mixing them once reported 1,249 healthy keys as stale.

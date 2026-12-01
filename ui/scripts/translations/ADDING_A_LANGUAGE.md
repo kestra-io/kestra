@@ -28,7 +28,23 @@ Volume per new language (as of 2026-08): **~1,900 OSS keys** (`ui/src/translatio
 ## 2. Prerequisites
 
 - OSS (`kestra/`) and EE (`kestra-ee/`) checked out side by side - the EE tooling resolves the OSS checkout at runtime.
-- `GOOGLE_CLOUD_PROJECT` set and Application Default Credentials available (`gcloud auth application-default login`), since Gemini is reached through Vertex AI.
+- `GOOGLE_CLOUD_PROJECT` set and Application Default Credentials available (`gcloud auth application-default login`), since Gemini is reached through Vertex AI. This is Kestra's own cloud project, so only maintainers can run `translations:generate`; see the next section for what an external contributor does instead.
+
+### 2.1 For external contributors (and the AI agents they use)
+
+Adding a language is a good contribution, but it is split between you and the maintainers, because generation needs Kestra's Vertex AI access and `EE` lives in a private repository.
+
+**You do** (all in `kestra/`, sections 3.1 to 3.5):
+
+- declare the locale, and wire the locale-aware pieces: `languages.ts`, the settings selector, `dayjs` (`date.ts` and `vite.config.js`), cron sentences, pagination, durations, and the plural rule if the language needs one
+- write the language's rule block in `generateTranslations.ts` (form of address, reserved-term suffixing, entity glossary), because the generator reads it
+- open the PR. It is expected that `translations:check` fails at this point, since the locale files do not exist yet and the generate job never runs on a pull request from a fork.
+
+**Maintainers do:** run `translations:generate` for `OSS` and push the generated `tr.json`, the design-system `*.locale.ts` sections and the fingerprints files to your branch, then do the whole `EE` side (section 4), which needs the private `kestra-ee` repository. You will not be asked to touch `EE`; the `EE` strings are generated with the same rule block, so the rules you write shape them too.
+
+**Then you review** (this is the most valuable part): read the whole generated `tr.json` and the design-system strings as a native speaker, push your corrections on top of the branch, and feed what you corrected back into the rule block (section 3.5). Run `npm run translations:check` and `npm run check:types` in `ui/` before pushing.
+
+**If you use an AI agent**, give it this guide and tell it to: do the wiring checklist in section 6 for the `OSS` items only, write the rule block, never write or edit a non-English locale file by hand (they are generated, a hand-written one fails the checks), never put credentials in the repository, and stop after opening the PR so a maintainer can generate. When the generated files arrive, use the agent to list suspicious strings (formal address, translated reserved terms, wrong placeholders), but the correction itself needs a native speaker.
 
 ## 3. OSS steps (`kestra/`)
 

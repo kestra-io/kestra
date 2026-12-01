@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KestraTest
 class CommandsWrapperKotlpTest {
+    private static final String TRACE_PARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
     private static final Task TASK = new Task() {
         @Override
@@ -183,6 +184,78 @@ class CommandsWrapperKotlpTest {
         List<String> finalCommands = runContext.render(wrapper.getCommands()).asList(String.class);
         assertThat(finalCommands).containsExactly("/bin/sh", "-c", "echo hello");
         assertThat(runContext.workingDir().path().resolve(KotlpUtils.BINARY_NAME)).doesNotExist();
+    }
+
+    @Test
+    void shouldPassTraceParentToKotlpWhenRunContextHasOne() throws Exception {
+        // Given
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        runContext.setTraceParent(TRACE_PARENT);
+        CommandsWrapper wrapper = new CommandsWrapper(runContext)
+            .withTaskRunner(Process.instance())
+            .withKotlp(new KotlpOptions(true, null, null))
+            .withInterpreter(Property.ofValue(List.of("/bin/sh", "-c")))
+            .withCommands(Property.ofValue(List.of("echo hello")));
+
+        // When
+        wrapper.run();
+
+        // Then
+        assertThat(wrapper.getEnv()).containsEntry(KotlpUtils.TRACEPARENT_ENV, TRACE_PARENT);
+    }
+
+    @Test
+    void shouldKeepTheEnvWhenPassingTraceParentToKotlpWithAnImmutableEnv() throws Exception {
+        // Given
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        runContext.setTraceParent(TRACE_PARENT);
+        CommandsWrapper wrapper = new CommandsWrapper(runContext)
+            .withTaskRunner(Process.instance())
+            .withKotlp(new KotlpOptions(true, null, null))
+            .withEnv(Map.of("FOO", "bar"))
+            .withInterpreter(Property.ofValue(List.of("/bin/sh", "-c")))
+            .withCommands(Property.ofValue(List.of("echo hello")));
+
+        // When
+        wrapper.run();
+
+        // Then
+        assertThat(wrapper.getEnv()).containsEntry("FOO", "bar").containsEntry(KotlpUtils.TRACEPARENT_ENV, TRACE_PARENT);
+    }
+
+    @Test
+    void shouldNotPassTraceParentWhenRunContextHasNone() throws Exception {
+        // Given
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        runContext.setTraceParent(null);
+        CommandsWrapper wrapper = new CommandsWrapper(runContext)
+            .withTaskRunner(Process.instance())
+            .withKotlp(new KotlpOptions(true, null, null))
+            .withInterpreter(Property.ofValue(List.of("/bin/sh", "-c")))
+            .withCommands(Property.ofValue(List.of("echo hello")));
+
+        // When
+        wrapper.run();
+
+        // Then
+        assertThat(wrapper.getEnv()).doesNotContainKey(KotlpUtils.TRACEPARENT_ENV);
+    }
+
+    @Test
+    void shouldNotPassTraceParentWhenKotlpIsDisabled() throws Exception {
+        // Given
+        RunContext runContext = TestsUtils.mockRunContext(runContextFactory, TASK, ImmutableMap.of());
+        runContext.setTraceParent(TRACE_PARENT);
+        CommandsWrapper wrapper = new CommandsWrapper(runContext)
+            .withTaskRunner(Process.instance())
+            .withInterpreter(Property.ofValue(List.of("/bin/sh", "-c")))
+            .withCommands(Property.ofValue(List.of("echo hello")));
+
+        // When
+        wrapper.run();
+
+        // Then
+        assertThat(wrapper.getEnv()).doesNotContainKey(KotlpUtils.TRACEPARENT_ENV);
     }
 
     @Test

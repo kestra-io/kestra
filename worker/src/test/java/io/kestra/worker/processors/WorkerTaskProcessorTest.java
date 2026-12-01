@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ import io.kestra.core.runners.WorkerTaskData;
 import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.server.ServerConfig;
+import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -55,6 +57,12 @@ import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.services.ExecutionKilledManager;
 
 import io.micronaut.test.annotation.MockBean;
+import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Scope;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.Min;
 import lombok.Builder;
@@ -72,6 +80,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @KestraTest
 class WorkerTaskProcessorTest {
+    private static final String EXECUTOR_TRACE_PARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+
 
     @Inject
     private WorkingDirFactory workingDirFactory;
@@ -169,6 +179,18 @@ class WorkerTaskProcessorTest {
         assertThat(results)
             .as("an interrupted task's failure must be deferred for resubmission, not reported")
             .noneMatch(result -> result.getTaskRun().getState().isFailed());
+    }
+
+    @Test
+    void shouldSetTheTraceParentOfTheRunContextToTheWorkerSpanWhenTheTaskRuns() throws Exception {
+        // Given
+        WorkerTaskProcessor processor = newProcessor(new InMemoryWorkerQueue<>(100), new RecordingTracer());
+
+        // When
+        processor.process(capturingTraceParentWorkerTask());
+
+        // Then what the task starts is a child of the worker span, not of the executor span it was dispatched from
+        assertThat(CapturesTraceParent.TRACE_PARENT.get()).isEqualTo(RecordingTracer.WORKER_TRACE_PARENT).isNotEqualTo(EXECUTOR_TRACE_PARENT);
     }
 
     @Test
@@ -725,13 +747,17 @@ class WorkerTaskProcessorTest {
     }
 
     private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue) {
+        return newProcessor(resultQueue, tracerFactory.getTracer(Worker.class, "WORKER"));
+    }
+
+    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Tracer tracer) {
         return new WorkerTaskProcessor(
             "test-worker",
             WorkerGroups.DEFAULT_ID,
             serverConfig,
             metricRegistry,
             workerSecurityService,
-            tracerFactory.getTracer(Worker.class, "WORKER"),
+            tracer,
             runContextInitializer,
             runContextLoggerFactory,
             resultQueue,
@@ -739,6 +765,29 @@ class WorkerTaskProcessorTest {
             executionKilledManager,
             workingDirFactory
         );
+    }
+
+    private WorkerTask capturingTraceParentWorkerTask() {
+        CapturesTraceParent task = CapturesTraceParent.builder()
+            .type(CapturesTraceParent.class.getName())
+            .id("capture-task")
+            .build();
+
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .namespace("io.kestra.unit-test")
+            .tasks(List.of(task))
+            .build();
+
+        Execution execution = TestsUtils.mockExecution(flow, Map.of());
+        RunContext runContext = runContextFactory.of(Map.of("key", "value"));
+        runContext.setTraceParent(EXECUTOR_TRACE_PARENT);
+
+        return WorkerTask.builder()
+            .data(WorkerTaskData.from(runContext))
+            .task(task)
+            .taskRun(TaskRun.of(execution, ResolvedTask.of(task)))
+            .build();
     }
 
     private WorkerTask failingWorkerTask() {
@@ -1024,6 +1073,62 @@ class WorkerTaskProcessorTest {
             results.add(result);
         }
         return results;
+    }
+
+    /**
+     * A task that records the trace parent its run context holds while it runs.
+     */
+    @SuperBuilder
+    @Getter
+    @NoArgsConstructor
+    public static class CapturesTraceParent extends Task implements RunnableTask<VoidOutput> {
+        static final AtomicReference<String> TRACE_PARENT = new AtomicReference<>();
+
+        @Override
+        public VoidOutput run(RunContext runContext) {
+            TRACE_PARENT.set(runContext.getTraceParent());
+            return null;
+        }
+    }
+
+    /**
+     * A tracer that makes a fixed worker span current around the job, like the default one does with the span it starts.
+     */
+    private static final class RecordingTracer implements Tracer {
+        private static final String WORKER_TRACE_PARENT = "00-0af7651916cd43dd8448eb211c80319c-00f067aa0ba902b7-01";
+
+        @Override
+        public <V> V inCurrentContext(RunContext runContext, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            Span span = Span.wrap(SpanContext.create("0af7651916cd43dd8448eb211c80319c", "00f067aa0ba902b7", TraceFlags.getSampled(), TraceState.getDefault()));
+            try (Scope ignored = span.makeCurrent()) {
+                return callable.call();
+            }
+        }
+
+        @Override
+        public <V> V inCurrentContext(RunContext runContext, String spanName, Callable<V> callable) {
+            return inCurrentContext(runContext, spanName, null, callable);
+        }
+
+        @Override
+        public <V> V inCurrentContext(Execution execution, String spanName, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inCurrentContext(Execution execution, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inNewContext(Execution execution, String spanName, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> V inNewContext(Execution execution, String spanName, Attributes additionalAttributes, Callable<V> callable) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     /**

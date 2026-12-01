@@ -1,11 +1,14 @@
 package io.kestra.core.serializers;
 
 import java.io.ByteArrayInputStream;
+import java.io.CharArrayWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -675,6 +678,132 @@ class YamlAliasExpanderTest {
 
         // Then
         assertThat(result.get("n")).isEqualTo(12);
+    }
+
+    @Test
+    void shouldKeepMergedKeysAtMergeKeyPositionWhenMergeKeyIsBetweenOwnKeys() throws JsonProcessingException {
+        // Given
+        String source = """
+            base: &base {a: 1, b: 2}
+            t: {id: x, <<: *base, type: y}
+            """;
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        @SuppressWarnings("unchecked")
+        Map<String, Object> merged = (Map<String, Object>) result.get("t");
+        assertThat(merged.keySet()).containsExactly("id", "a", "b", "type");
+    }
+
+    @Test
+    void shouldLetOwnKeyWinWhenOwnKeyFollowsMergeKey() throws JsonProcessingException {
+        // Given
+        String source = """
+            base: &base {a: 1, b: 2}
+            t: {<<: *base, a: 3}
+            """;
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        @SuppressWarnings("unchecked")
+        Map<String, Object> merged = (Map<String, Object>) result.get("t");
+        assertThat(merged).containsExactly(Map.entry("b", 2), Map.entry("a", 3));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{k: , j: 1}", "{k: ~, j: 1}", "{k: null, j: 1}", "{k, j: 1}"})
+    void shouldKeepNullWhenAliasedFlowMappingHasNullValue(String mapping) throws JsonProcessingException {
+        // Given
+        String source = "a: &a " + mapping + "\nb: *a\n";
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result.get("b")).isEqualTo(result.get("a"));
+        assertThat((Map<String, Object>) result.get("b")).containsEntry("k", null).containsEntry("j", 1);
+    }
+
+    @Test
+    void shouldKeepNullWhenAliasedFlowSequenceHasEmptyValue() throws JsonProcessingException {
+        // Given
+        String source = """
+            a: &a [{k: }, x]
+            b: *a
+            """;
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result.get("b")).isEqualTo(result.get("a"));
+        assertThat((List<?>) result.get("b")).first().isEqualTo(Collections.singletonMap("k", null));
+    }
+
+    @Test
+    void shouldLetOwnKeyOverrideMergedKeyWhenKeysHaveSameText() throws JsonProcessingException {
+        // Given
+        String source = """
+            base: &base {1: a}
+            t: {<<: *base, "1": b}
+            """;
+
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result.get("t")).isEqualTo(Map.of("1", "b"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "t:\n  ? <<\n  : {k: v}\n",
+        "t:\n  ?\n    <<\n  : {k: v}\n",
+        "t:\n  !<tag:yaml.org,2002:merge> m: {k: v}\n",
+        "%TAG !m! tag:yaml.org,2002:\n---\nt:\n  !m!merge m: {k: v}\n"
+    })
+    void shouldMergeWhenMergeKeyUsesExplicitKeyOrTagSyntax(String source) throws JsonProcessingException {
+        // When
+        Map<String, Object> result = read(source);
+
+        // Then
+        assertThat(result).containsEntry("t", Map.of("k", "v"));
+    }
+
+    @Test
+    void shouldPassThroughWhenOversizedContentHasNoAnchorSyntax() throws IOException {
+        // Given
+        String source = "c: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+
+        // When
+        String passedThrough;
+        try (Reader reader = YamlAliasExpander.expand(new StringReader(source), true).reader()) {
+            passedThrough = new String(readFully(reader));
+        }
+
+        // Then
+        assertThat(passedThrough).isEqualTo(source);
+    }
+
+    @Test
+    void shouldExplainPossibleAnchorSyntaxWhenOversizedContentIsRejected() {
+        // Given
+        String source = "a: &a {k: v}\nb: *a\nc: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+
+        // When / Then
+        assertThatThrownBy(() -> YamlAliasExpander.expand(new StringReader(source), true))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("may contain anchor, alias or merge key syntax");
+    }
+
+    private static char[] readFully(Reader reader) throws IOException {
+        CharArrayWriter writer = new CharArrayWriter();
+        reader.transferTo(writer);
+        return writer.toCharArray();
     }
 
     private static List<Map<String, Object>> readAll(String source) throws IOException {

@@ -34,25 +34,25 @@ final class AliasExpandingYamlFactory extends YAMLFactory {
 
     @Override
     protected YAMLParser _createParser(InputStream in, IOContext ctxt) throws IOException {
-        return createParser(YamlAliasExpander.expand(_createReader(in, null, ctxt), shouldCloseSource(ctxt)), ctxt);
+        return newParser(YamlAliasExpander.expand(_createReader(in, null, ctxt), shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(Reader r, IOContext ctxt) throws IOException {
-        return createParser(YamlAliasExpander.expand(r, shouldCloseSource(ctxt)), ctxt);
+        return newParser(YamlAliasExpander.expand(r, shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(char[] data, int offset, int len, IOContext ctxt, boolean recyclable) throws IOException {
-        return createParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len), false), ctxt);
+        return newParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len), false), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(byte[] data, int offset, int len, IOContext ctxt) throws IOException {
-        return createParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt), false), ctxt);
+        return newParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt), false), ctxt);
     }
 
-    private YAMLParser createParser(YamlAliasExpander.ExpandedYaml expanded, IOContext ctxt) throws IOException {
+    private YAMLParser newParser(YamlAliasExpander.ExpandedYaml expanded, IOContext ctxt) throws IOException {
         if (expanded.sourceLocations() == null) {
             return super._createParser(expanded.reader(), ctxt);
         }

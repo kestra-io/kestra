@@ -75,6 +75,7 @@ class YamlAnchorsParsePathsTest {
         assertThat(executed.getTasks()).extracting(t -> t.getId()).containsExactly("first", "second");
         assertThat(executed.getTasks()).allSatisfy(task -> assertThat(task).isInstanceOf(Log.class));
     }
+
     @Test
     void shouldReportSameLinesAsPlainFlowWhenAnchoredFlowHasInvalidTaskType() {
         // Given
@@ -98,6 +99,31 @@ class YamlAnchorsParsePathsTest {
         // Then
         assertThat(plainMessages).anySatisfy(message -> assertThat(message).contains("line: "));
         assertThat(anchoredMessages).isEqualTo(plainMessages);
+    }
+
+    @Test
+    void shouldReportSameLinesAsPlainFlowWhenInvalidTaskTypeIsMerged() {
+        // Given
+        String merged = """
+            id: anchored
+            namespace: io.kestra.unittest
+            variables:
+              shared: &defaults
+                type: io.kestra.plugin.core.log.Unknown
+            tasks:
+              - id: first
+                <<: *defaults
+                message: hello
+            """;
+        String plain = merged.replace("&defaults", "").replace("<<: *defaults", "type: io.kestra.plugin.core.log.Unknown");
+
+        // When
+        Set<String> mergedMessages = violationMessages(merged);
+        Set<String> plainMessages = violationMessages(plain);
+
+        // Then
+        assertThat(plainMessages).anySatisfy(message -> assertThat(message).contains("line: "));
+        assertThat(mergedMessages).isEqualTo(plainMessages);
     }
 
     private static Set<String> violationMessages(String source) {

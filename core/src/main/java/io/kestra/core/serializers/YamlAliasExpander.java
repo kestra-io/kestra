@@ -60,11 +60,11 @@ final class YamlAliasExpander {
     static final int MAX_NODES = 100_000;
     static final int MAX_ANCHORED_DOCUMENT_NODES = 250_000;
 
-    private static final int MAX_BUFFERED_CHARS = 2 * MAX_CODE_POINTS;
     private static final String MERGE_KEY = "<<";
+    private static final String NULL_VALUE = "null";
 
     private static final Pattern ANCHOR_OR_ALIAS = Pattern.compile(
-        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]|<<[ \\t]*+:|!!merge"
+        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]|<<[ \\t]*+(?:[:#]|$)|!!merge|tag:yaml\\.org,2002:|^%TAG"
     );
 
     private YamlAliasExpander() {
@@ -73,22 +73,18 @@ final class YamlAliasExpander {
     static ExpandedYaml expand(Reader reader, boolean closeSource) throws IOException {
         boolean passThrough = false;
         try {
-            String head = readAtMost(reader, MAX_BUFFERED_CHARS + 1);
-            boolean tooLong = head.length() > MAX_BUFFERED_CHARS || head.codePointCount(0, head.length()) > MAX_CODE_POINTS;
-            if (tooLong && ANCHOR_OR_ALIAS.matcher(head).find()) {
+            String head = readCodePointsAtMost(reader, MAX_CODE_POINTS + 1);
+            if (head.codePointCount(0, head.length()) <= MAX_CODE_POINTS) {
+                ExpandedText expanded = expandText(head);
+                return new ExpandedYaml(new StringReader(expanded.text()), expanded.sourceLocations());
+            }
+            if (ANCHOR_OR_ALIAS.matcher(head).find()) {
                 throw new StreamConstraintsException(
-                    "The YAML content is longer than %d characters and contains anchor, alias or merge key syntax. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
+                    "The YAML content is longer than %d characters and may contain anchor, alias or merge key syntax, which is only supported below this size. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
                 );
             }
-            if (head.length() > MAX_BUFFERED_CHARS) {
-                passThrough = true;
-                return new ExpandedYaml(new SequenceReader(new StringReader(head), reader), null);
-            }
-            if (tooLong) {
-                return new ExpandedYaml(new StringReader(head), null);
-            }
-            ExpandedText expanded = expandText(head);
-            return new ExpandedYaml(new StringReader(expanded.text()), expanded.sourceLocations());
+            passThrough = true;
+            return new ExpandedYaml(new SequenceReader(new StringReader(head), reader), null);
         } finally {
             if (closeSource && !passThrough) {
                 reader.close();
@@ -96,11 +92,19 @@ final class YamlAliasExpander {
         }
     }
 
-    private static String readAtMost(Reader reader, int limit) throws IOException {
+    private static String readCodePointsAtMost(Reader reader, int limit) throws IOException {
         StringBuilder head = new StringBuilder();
         char[] buffer = new char[8192];
+        int codePoints = 0;
+        char previous = 0;
         int read;
-        while (head.length() < limit && (read = reader.read(buffer, 0, Math.min(buffer.length, limit - head.length()))) != -1) {
+        while (codePoints < limit && (read = reader.read(buffer, 0, Math.min(buffer.length, limit - codePoints))) != -1) {
+            for (int i = 0; i < read; i++) {
+                if (!Character.isSurrogatePair(previous, buffer[i])) {
+                    codePoints++;
+                }
+                previous = buffer[i];
+            }
             head.append(buffer, 0, read);
         }
         return head.toString();
@@ -177,8 +181,8 @@ final class YamlAliasExpander {
 
     private static boolean isMergeKey(Event event) {
         return event instanceof ScalarEvent scalar
-            && MERGE_KEY.equals(scalar.getValue())
-            && (scalar.getImplicit().canOmitTagInPlainScalar() || Tag.MERGE.getValue().equals(scalar.getTag()));
+            && (Tag.MERGE.getValue().equals(scalar.getTag())
+                || MERGE_KEY.equals(scalar.getValue()) && scalar.getImplicit().canOmitTagInPlainScalar());
     }
 
     private static JsonParseException invalidYaml(MarkedYAMLException e) {
@@ -460,24 +464,27 @@ final class YamlAliasExpander {
                     );
                 }
             }
+            if (Tag.NULL.equals(scalar.getTag()) && scalar.getValue().isEmpty()) {
+                return new ScalarNode(Tag.NULL, NULL_VALUE, scalar.getStartMark(), scalar.getEndMark(), DumperOptions.ScalarStyle.PLAIN);
+            }
             return new ScalarNode(scalar.getTag(), scalar.getValue(), scalar.getStartMark(), scalar.getEndMark(), scalar.getScalarStyle());
         }
 
         private List<NodeTuple> copyTuples(MappingNode mapping, int depth, boolean viaAlias) throws JsonProcessingException {
             List<NodeTuple> own = new ArrayList<>(mapping.getValue().size());
             List<MappingNode> mergeSources = new ArrayList<>();
-            boolean merged = false;
+            int mergePosition = -1;
             for (NodeTuple tuple : mapping.getValue()) {
                 Node key = tuple.getKeyNode();
                 if (key instanceof ScalarNode && Tag.MERGE.equals(key.getTag())) {
-                    if (merged) {
+                    if (mergePosition >= 0) {
                         throw parseException(
                             "The mapping has more than one merge key '<<'. Use a single merge key with a sequence of mappings.",
                             key.getStartMark(),
                             null
                         );
                     }
-                    merged = true;
+                    mergePosition = own.size();
                     expanded = true;
                     collectMergeSources(key, tuple.getValueNode(), depth, viaAlias, mergeSources);
                 } else {
@@ -491,7 +498,7 @@ final class YamlAliasExpander {
 
             Set<String> taken = new HashSet<>();
             own.forEach(tuple -> addKeyIdentity(taken, tuple));
-            List<NodeTuple> result = new ArrayList<>();
+            List<NodeTuple> result = new ArrayList<>(own.subList(0, mergePosition));
             for (MappingNode source : mergeSources) {
                 Set<String> sourceKeys = new HashSet<>();
                 for (NodeTuple tuple : source.getValue()) {
@@ -503,7 +510,7 @@ final class YamlAliasExpander {
                 }
                 taken.addAll(sourceKeys);
             }
-            result.addAll(own);
+            result.addAll(own.subList(mergePosition, own.size()));
             return result;
         }
 

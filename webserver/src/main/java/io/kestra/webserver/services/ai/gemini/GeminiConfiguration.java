@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record GeminiConfiguration(
     @Nullable String baseUrl,
     String apiKey,
-    @Bindable(defaultValue = "gemini-2.5-flash") String modelName,
+    @Bindable(defaultValue = "gemini-3.8-flash") String modelName,
     @Bindable(defaultValue = "0.7") Double temperature,
     @Nullable Double topP,
     @Nullable Integer topK,
@@ -33,7 +33,7 @@ public record GeminiConfiguration(
     Duration timeout) implements AiConfiguration {
     public GeminiConfiguration {
         if (modelName == null)
-            modelName = "gemini-2.5-flash";
+            modelName = "gemini-3.8-flash";
         if (temperature == null)
             temperature = 0.7;
         if (maxOutputTokens == 0)

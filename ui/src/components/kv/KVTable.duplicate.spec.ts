@@ -17,6 +17,28 @@ vi.mock("@kestra-io/kestra-sdk/kv", () => ({
 
 import KVTable from "./KVTable.vue"
 
+async function mountTable() {
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [{name: "kv/list", path: "/:tenant?/kv", component: {template: "<div/>"}}],
+    })
+    await router.push({name: "kv/list", params: {tenant: "main"}})
+    await router.isReady()
+    const i18n = createI18n({legacy: false, locale: "en", messages: {en: {}}, missingWarn: false, fallbackWarn: false})
+    const wrapper = mount(KVTable, {
+        props: {namespace: "company.team"},
+        global: {
+            plugins: [i18n, createPinia(), router, KestraDesignSystem],
+            stubs: {
+                KsFilter: true,
+                KsDrawer: {props: ["title"], template: "<div><h2 data-test='kv-drawer-title'>{{ title }}</h2><slot /><slot name='footer' /></div>"},
+            },
+        },
+    })
+    await flushPromises()
+    return wrapper
+}
+
 describe("KVTable create", () => {
     beforeEach(() => {
         window.sessionStorage.clear()
@@ -33,24 +55,7 @@ describe("KVTable create", () => {
 
     it("refuses a key that exists on another page instead of overwriting it", async () => {
         keyValue.mockResolvedValue({type: "STRING"})
-        const router = createRouter({
-            history: createMemoryHistory(),
-            routes: [{name: "kv/list", path: "/:tenant?/kv", component: {template: "<div/>"}}],
-        })
-        await router.push({name: "kv/list", params: {tenant: "main"}})
-        await router.isReady()
-        const i18n = createI18n({legacy: false, locale: "en", messages: {en: {}}, missingWarn: false, fallbackWarn: false})
-        const wrapper = mount(KVTable, {
-            props: {namespace: "company.team"},
-            global: {
-                plugins: [i18n, createPinia(), router, KestraDesignSystem],
-                stubs: {
-                    KsFilter: true,
-                    KsDrawer: {template: "<div><slot /><slot name='footer' /></div>"},
-                },
-            },
-        })
-        await flushPromises()
+        const wrapper = await mountTable()
         const store = useNamespacesStore()
         const createKv = vi.spyOn(store, "createKv").mockResolvedValue(undefined as never)
         store.addKvModalVisible = true
@@ -64,5 +69,26 @@ describe("KVTable create", () => {
         expect(keyValue).toHaveBeenCalledWith({namespace: "company.team", key: "key30"}, expect.anything())
         expect(createKv).not.toHaveBeenCalled()
         await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("kv.duplicate"))
+    })
+
+    it("keeps the Create title while creating, also after a refused key, and names the key when editing", async () => {
+        keyValue.mockResolvedValue({type: "STRING"})
+        const wrapper = await mountTable()
+        const store = useNamespacesStore()
+        vi.spyOn(store, "createKv").mockResolvedValue(undefined as never)
+        const title = () => wrapper.get("[data-test='kv-drawer-title']").text()
+
+        store.addKvModalVisible = true
+        await flushPromises()
+        await wrapper.get("[data-test='kv-key'] input").setValue("key30")
+        await wrapper.get("[data-test='kv-save']").trigger("click")
+        await flushPromises()
+        expect(title()).toBe("kv.add")
+
+        store.addKvModalVisible = false
+        await flushPromises()
+        await wrapper.get("[data-test='kv-edit']").trigger("click")
+        await flushPromises()
+        expect(title()).toBe("kv.update")
     })
 })

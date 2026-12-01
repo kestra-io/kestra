@@ -79,7 +79,7 @@
     const theme = useTheme()
     const {t} = useI18n()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const expanded = ref(false)
 

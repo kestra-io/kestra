@@ -35,8 +35,8 @@
         execution: Execution
     }>()
 
-    // null until the baseline request answers, and when the flow has no execution history to
-    // estimate from — both cases skip rendering the progress bar.
+    // null until the baseline request answers or when the flow has no execution history to
+    // estimate from, and 0 when there is no measurable baseline — both hide the progress bar.
     const averageDurationMs = ref<number | null>(null)
 
     const isRunning = computed(() => props.execution.state?.current === State.RUNNING)
@@ -143,13 +143,6 @@
         border-top: 1px solid var(--ks-border-default);
 
         &.execution-progress--mobile {
-            border-top: none;
-            padding: 0;
-        }
-    }
-
-    @media (max-width: 768px) {
-        .execution-progress {
             border-top: none;
             padding: 0;
         }

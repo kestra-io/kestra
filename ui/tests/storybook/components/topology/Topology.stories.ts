@@ -1,6 +1,7 @@
 import type {Meta, StoryFn, StoryObj} from "@storybook/vue3-vite"
 import {expect, userEvent, waitFor} from "storybook/test"
-import {NODE_SIZES, Topology, type FlowGraph} from "@kestra-io/topology"
+import {ref} from "vue"
+import {NODE_SIZES, READABLE_ZOOM, Topology, type FlowGraph} from "@kestra-io/topology"
 import allowFailureDemo from "../../../fixtures/flowgraphs/allow-failure-demo.json"
 import eachSequential from "../../../fixtures/flowgraphs/each-sequential.json"
 import switchCaseLabels from "../../../fixtures/flowgraphs/switch-case-labels.json"
@@ -926,5 +927,211 @@ export const PanelBottomOffset: StoryObj<typeof Topology> = {
     async play({canvasElement}) {
         await waitFor(() => expect(canvasElement.querySelector(".vue-flow__panel.bottom")).not.toBeNull())
         await expect(getComputedStyle(canvasElement.querySelector(".vue-flow__panel.bottom")!).bottom).toBe("32px")
+    },
+}
+
+function largeFlow(taskCount: number) {
+    const taskIds = Array.from({length: taskCount}, (_, index) => `task_${index + 1}`)
+    const rootUid = "root.root-large"
+    const endUid = "root.end-large"
+    const taskUids = taskIds.map((taskId) => `root.${taskId}`)
+    const chain = [rootUid, ...taskUids, endUid]
+    const flowGraph = {
+        nodes: [
+            {uid: rootUid, type: "io.kestra.core.models.hierarchies.GraphClusterRoot"},
+            {uid: endUid, type: "io.kestra.core.models.hierarchies.GraphClusterEnd"},
+            ...taskIds.map((taskId) => ({
+                uid: `root.${taskId}`,
+                type: "io.kestra.core.models.hierarchies.GraphTask",
+                task: {id: taskId, type: "io.kestra.plugin.core.log.Log", message: taskId},
+                relationType: "SEQUENTIAL",
+            })),
+        ],
+        edges: chain.slice(1).map((target, index) => ({source: chain[index], target, relation: {relationType: "SEQUENTIAL"}})),
+        clusters: [],
+    }
+    const source = [
+        `id: large_flow_${taskCount}`,
+        "namespace: qa.topology",
+        "tasks:",
+        ...taskIds.flatMap((taskId) => [`  - id: ${taskId}`, "    type: io.kestra.plugin.core.log.Log", `    message: ${taskId}`]),
+    ].join("\n")
+    return {flowGraph: flowGraph as unknown as FlowGraph, source}
+}
+
+function largeExecution(id: string, states: Record<number, string>, lastTask: number) {
+    return {
+        id,
+        state: {current: Object.values(states).includes("RUNNING") ? "RUNNING" : "FAILED"},
+        taskRunList: Array.from({length: lastTask}, (_, index) => taskRun(`task_${index + 1}`, states[index + 1] ?? "SUCCESS")),
+    }
+}
+
+function viewportOf(canvasElement: HTMLElement) {
+    const pane = canvasElement.querySelector<HTMLElement>(".vue-flow__transformationpane")!
+    const [x, y, zoom] = pane.style.transform.match(/-?\d+(\.\d+)?/g)!.map(Number)
+    return {x, y, zoom}
+}
+
+function canvasRect(canvasElement: HTMLElement) {
+    return canvasElement.querySelector<HTMLElement>(".vue-flow")!.getBoundingClientRect()
+}
+
+function nodeRect(canvasElement: HTMLElement, uid: string) {
+    return canvasElement.querySelector<HTMLElement>(`[data-id="${uid}"]`)!.getBoundingClientRect()
+}
+
+function isInside(inner: DOMRect, outer: DOMRect) {
+    return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom
+}
+
+async function untilOpened(canvasElement: HTMLElement, uid: string) {
+    await waitFor(() => expect(canvasElement.querySelector(`[data-id="${uid}"]`)).not.toBeNull(), {timeout: 10000})
+    await waitFor(() => expect(viewportOf(canvasElement).zoom).toBeCloseTo(READABLE_ZOOM, 3), {timeout: 10000})
+}
+
+const LARGE_FLOW = largeFlow(300)
+
+export const LargeFlowOpensAtStart: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-start",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        const canvas = canvasRect(canvasElement)
+        const first = nodeRect(canvasElement, "root.task_1")
+
+        expect(isInside(first, canvas)).toBe(true)
+        expect(first.left - canvas.left).toBeLessThan(canvas.width / 3)
+        expect(nodeRect(canvasElement, "root.root-large").left).toBeGreaterThanOrEqual(canvas.left)
+    },
+}
+
+export const LargeFlowVertical: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-vertical",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: false,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        const canvas = canvasRect(canvasElement)
+        const first = nodeRect(canvasElement, "root.task_1")
+
+        expect(isInside(first, canvas)).toBe(true)
+        expect(first.top - canvas.top).toBeLessThan(canvas.height / 3)
+        expect(Math.abs((first.left + first.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+    },
+}
+
+export const LargeExecutionFailedTask: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-execution-failed",
+        ...LARGE_FLOW,
+        flowGraph: withExecutionId(LARGE_FLOW.flowGraph, "story-large-failed") as unknown as FlowGraph,
+        execution: largeExecution("story-large-failed", {150: "FAILED"}, 150),
+        openingTaskId: "task_150",
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_150")
+        const canvas = canvasRect(canvasElement)
+        const failed = nodeRect(canvasElement, "root.task_150")
+
+        expect(isInside(failed, canvas)).toBe(true)
+        expect(Math.abs((failed.left + failed.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+    },
+}
+
+const RUNNING_EXECUTION_ID = "story-large-running"
+
+export const LargeExecutionRunning: StoryObj<typeof Topology> = {
+    render: (args) => ({
+        components: {Topology},
+        setup() {
+            const execution = ref(largeExecution(RUNNING_EXECUTION_ID, {200: "RUNNING"}, 200))
+            function advance() {
+                execution.value = largeExecution(RUNNING_EXECUTION_ID, {200: "FAILED", 201: "RUNNING"}, 201)
+            }
+            return {args, execution, advance}
+        },
+        template: `
+            <button data-test="advance-execution" @click="advance">advance</button>
+            <div style="height: 600px; width: 100%;"><Topology v-bind="args" :execution="execution" /></div>
+        `,
+    }),
+    args: {
+        id: "story-large-execution-running",
+        ...LARGE_FLOW,
+        flowGraph: withExecutionId(LARGE_FLOW.flowGraph, RUNNING_EXECUTION_ID) as unknown as FlowGraph,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_200")
+        const canvas = canvasRect(canvasElement)
+        const running = nodeRect(canvasElement, "root.task_200")
+        expect(Math.abs((running.left + running.right) / 2 - (canvas.left + canvas.right) / 2)).toBeLessThan(2)
+        const opened = viewportOf(canvasElement)
+
+        await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-test='advance-execution']")!)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+
+        expect(viewportOf(canvasElement)).toEqual(opened)
+    },
+}
+
+export const SmallFlowUnchanged: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-small-flow",
+        source: ALLOW_FAILURE_SOURCE,
+        flowGraph: allowFailureDemo as unknown as FlowGraph,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await waitFor(() => expect(canvasElement.querySelector("[data-id='root.print_to_console']")).not.toBeNull())
+        await waitFor(() => expect(viewportOf(canvasElement).zoom).toBeGreaterThan(READABLE_ZOOM))
+        const canvas = canvasRect(canvasElement)
+
+        for (const node of canvasElement.querySelectorAll<HTMLElement>(".vue-flow__node")) {
+            expect(isInside(node.getBoundingClientRect(), canvas)).toBe(true)
+        }
+    },
+}
+
+const HUGE_FLOW = largeFlow(1000)
+const HUGE_FLOW_BUDGET_MS = 8000
+let hugeFlowMountedAt = 0
+
+export const LargeFlow1000Nodes: StoryObj<typeof Topology> = {
+    render: (args) => ({
+        components: {Topology},
+        setup() {
+            hugeFlowMountedAt = performance.now()
+            return {args}
+        },
+        template: "<div style=\"height: 600px; width: 100%;\"><Topology v-bind=\"args\" /></div>",
+    }),
+    args: {
+        id: "story-large-flow-1000",
+        ...HUGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+
+        expect(performance.now() - hugeFlowMountedAt).toBeLessThan(HUGE_FLOW_BUDGET_MS)
+        expect(isInside(nodeRect(canvasElement, "root.task_1"), canvasRect(canvasElement))).toBe(true)
     },
 }

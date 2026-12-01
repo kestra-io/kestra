@@ -63,6 +63,8 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
             const vnode = h(EditorRunGlyph, {
                 label: glyph.label,
                 disabled: glyph.disabled,
+                mark: glyph.mark,
+                markLabel: glyph.markLabel,
                 onRun: ({shiftKey}: {shiftKey: boolean}) => ctx.onRun({id: glyph.id, shiftKey}),
             })
             // render() mounts outside the app, so globally registered components need its context.

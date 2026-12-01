@@ -105,7 +105,12 @@ export interface FilterKeyConfig {
     clearedValue?: string;
     /** When `false`, the chip has no remove action; clearing all filters puts back its {@link clearedValue}. */
     removable?: boolean;
+    /** When `true`, the filter is left out of every "add filter" picker but still decodes from the URL and renders as a chip. */
+    hidden?: boolean;
 }
+
+export const isPickableKey = (key: FilterKeyConfig, currentKey?: string): boolean =>
+    !key.hidden || key.key === currentKey
 
 export interface FilterValue {
     label: string;

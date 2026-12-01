@@ -136,6 +136,14 @@ export default {
                 "label": "Scope",
                 "description": "Filter by execution scope",
             },
+            "origin": {
+                "label": "Origin",
+                "description": "Filter by how the execution was started",
+                "manual": "Manual",
+                "manual_description": "Executions started manually from the UI",
+                "triggered": "Triggered",
+                "triggered_description": "Executions started by a trigger",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Filter by namespace",

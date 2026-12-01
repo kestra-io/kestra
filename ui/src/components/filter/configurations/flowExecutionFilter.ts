@@ -5,6 +5,7 @@ import {defaultTimeRange} from "../../executions/timeRangeWiden"
 import {useValues} from "../composables/useValues"
 import {useI18n} from "vue-i18n"
 import {labelComparatorLabels} from "./labelComparatorLabels"
+import {ORIGIN_FILTER_KEY} from "../../../utils/executionOrigin"
 
 export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
     const {t} = useI18n()
@@ -29,6 +30,18 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     colored: true,
                 },
                 {
+                    key: ORIGIN_FILTER_KEY,
+                    label: t("filter.origin.label"),
+                    description: t("filter.origin.description"),
+                    comparators: [Comparators.IN, Comparators.NOT_IN],
+                    valueType: "multi-select",
+                    valueProvider: async () => {
+                        const {VALUES} = useValues("executions", t)
+                        return VALUES.ORIGINS
+                    },
+                    showComparatorSelection: true,
+                },
+                {
                     key: "scope",
                     label: t("filter.scope.label"),
                     description: t("filter.scope.description"),
@@ -39,6 +52,7 @@ export const useFlowExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                         return VALUES.SCOPES
                     },
                     showComparatorSelection: false,
+                    hidden: true,
                 },
                 {
                     key: "childFilter",

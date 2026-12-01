@@ -818,6 +818,21 @@ describe("Topology collapsed lanes persistence", () => {
         expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(["second"])
     })
 
+    it("should keep the last gesture on a flow when another flow opens right after", async () => {
+        const {wrapper, gestures} = await mountPersisted()
+
+        gestures.collapseCluster("cluster_first", true)
+        await settle()
+        await wrapper.setProps({lanesStorageKey: OTHER_FLOW_KEY, flowGraph: {...graph}})
+        await settle()
+        gestures.collapseCluster("cluster_second", true)
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(["first"])
+        expect(JSON.parse(localStorage.getItem(OTHER_FLOW_KEY)!)).toEqual(["second"])
+    })
+
     it("should not write the lanes when the graph is regenerated", async () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
         const setItem = vi.spyOn(Storage.prototype, "setItem")

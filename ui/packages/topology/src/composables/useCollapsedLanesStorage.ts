@@ -39,5 +39,5 @@ export function useCollapsedLanesStorage(storageKey: () => string | undefined) {
         if (key) scheduleWrite(key, uids)
     }
 
-    return {read, write}
+    return {read, write, flush: () => scheduleWrite.flush()}
 }

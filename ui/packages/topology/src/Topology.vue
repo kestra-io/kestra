@@ -851,6 +851,7 @@
     let lanesKeptOpenForTarget = new Set<string>()
 
     watch(() => props.lanesStorageKey, () => {
+        lanesStorage.flush()
         areStoredLanesRestored = false
         lanesKeptOpenForTarget = new Set()
         collapsed.value = new Set()

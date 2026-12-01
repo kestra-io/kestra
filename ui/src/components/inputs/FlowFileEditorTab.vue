@@ -59,6 +59,8 @@
                 @save="flow ? saveFlowYaml(): saveFileContent()"
                 @execute="execute"
                 @editor-warnings="onKsEditorWarnings"
+                :runGlyphs="runGlyphs"
+                @run-glyph="onRunGlyph"
             >
                 <template #absolute>
                     <ContentSave v-if="!flow" data-test="file-save" :class="{'save-disabled': !isDirty || source === sendingContent}" @click="isDirty && saveFileContent()" />
@@ -484,12 +486,10 @@
         flowStore.executeFlow = true
     }
 
-    useRunTaskGlyphs({
-        editor: monacoEditor,
-        monaco: () => editorRefElement.value?.monaco,
-        enabled: computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
+    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+        computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
         source,
-    })
+    )
 </script>
 
 <style scoped>
@@ -524,17 +524,6 @@
         align-items: end;
         gap: var(--ks-spacing-4);
         margin: var(--ks-spacing-6);
-    }
-
-    .editor-tab :global(.run-task-glyph) {
-        cursor: pointer;
-        background: var(--ks-icon-success);
-        clip-path: polygon(30% 20%, 30% 80%, 80% 50%);
-    }
-
-    .editor-tab :global(.run-task-glyph.is-disabled) {
-        cursor: not-allowed;
-        background: var(--ks-icon-inactive);
     }
 
     .save-disabled {

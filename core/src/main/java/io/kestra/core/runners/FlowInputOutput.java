@@ -412,6 +412,21 @@ public class FlowInputOutput {
         return resolveInputs(inputs, flow, execution, data, true, false, false);
     }
 
+    /**
+     * Resolves the inputs of the execution a trigger would create with secrets MASKED, those used to render {@code data} included: SAFE to return to a client.
+     */
+    public List<InputAndValue> resolveTriggerInputsMasked(
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final RunContext triggerRunContext) {
+        List<InputAndValue> resolved = resolveInputs(flow.getInputs(), flow, execution, data, false, false, true);
+        if (triggerRunContext instanceof DefaultRunContext context && context.hasSecrets()) {
+            return resolved.stream().map(it -> maskSecrets(it, context::maskSecrets)).toList();
+        }
+        return resolved;
+    }
+
     /** Resolves Pause resume form defaults and descriptions with secrets masked. */
     public List<InputAndValue> resolveResumeInputs(
         final List<Input<?>> inputs,

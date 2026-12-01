@@ -2745,7 +2745,40 @@
       "run_task_and_downstream": "Run task & downstream",
       "run_all_tasks": "Run All Tasks",
       "history": "Last 10 runs",
-      "clear_history": "Clear history"
+      "clear_history": "Clear history",
+      "flow_triggers": {
+        "would_start": "Would start {count} flow | Would start {count} flows",
+        "none_would_start": "No flow would start",
+        "may_start_count": "{count} may start",
+        "would_fail_count": "{count} would fail to start",
+        "listening": "{count} flow listens to this flow | {count} flows listen to this flow",
+        "not_started": "Not started",
+        "may_start": "May start",
+        "would_fail": "Would fail to start",
+        "ended_in": "This run ended in {state}. A Playground run never starts other flows.",
+        "paused": "This run is paused. A Playground run never starts other flows.",
+        "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run all tasks to see which flows a normal execution would start.",
+        "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
+        "only_readable": "Only flows you can view are listed.",
+        "trigger_of": "Trigger {trigger} of {flow}",
+        "waits_for": "It also waits for {flows}.",
+        "time_window": "It only starts inside its time window.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "No inputs",
+        "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",
+        "error": "Could not check which flows a normal execution would start.",
+        "source": {
+          "expression": "from {expression}",
+          "trigger": "set by the trigger",
+          "default": "default of {flow}",
+          "none": "optional, no default"
+        },
+        "value": {
+          "hidden": "Hidden",
+          "not_set": "Not set",
+          "pending": "Resolved when the trigger starts"
+        }
+      }
     },
     "submit": "Submit",
     "accept": "Accept",

@@ -224,6 +224,44 @@ class YamlAliasExpanderTest {
     }
 
     @Test
+    void shouldFailFastWhenAnchoredContentNestsBeyondMaxDepthBeforeExpansion() {
+        // Given
+        String source = "a: &x 1\nb: " + "[".repeat(YamlAliasExpander.MAX_DEPTH * 2_000) + "\n";
+
+        // When / Then
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(() -> read(source))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("nesting depth of %d".formatted(YamlAliasExpander.MAX_DEPTH)));
+    }
+
+    @Test
+    void shouldReportAliasedContentNestedBeyondMaxDepthWithoutParserDetails() {
+        // Given
+        String source = "a: &x 1\nb: *x\nc: " + "[".repeat(YamlAliasExpander.MAX_DEPTH + 1) + "]".repeat(YamlAliasExpander.MAX_DEPTH + 1) + "\n";
+
+        // When / Then
+        assertThatThrownBy(() -> read(source))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("nesting depth of %d".formatted(YamlAliasExpander.MAX_DEPTH))
+            .hasMessageNotContaining("cannot be expanded");
+    }
+
+    @Test
+    void shouldReportInvalidYamlWhenAnchoredContentHasControlCharacter() {
+        // Given
+        String source = "a: &x 1\nb: *x\nc: \"\u0001\"\n";
+
+        // When
+        Throwable failure = catchThrowable(() -> read(source));
+
+        // Then
+        assertThat(failure)
+            .isInstanceOf(JsonProcessingException.class)
+            .isNotInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("Invalid YAML");
+    }
+
+    @Test
     void shouldFailWhenExpandedTextExceedsMaxSize() {
         // Given
         int depth = 440;

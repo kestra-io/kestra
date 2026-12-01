@@ -57,7 +57,7 @@ final class YamlAliasExpander {
     static final int MAX_ALIASES_FOR_COLLECTIONS = 100_000;
     static final int MAX_DEPTH = 500;
     static final int MAX_CODE_POINTS = 3 * 1024 * 1024;
-    static final int MAX_NODES = 100_000;
+    static final int MAX_EXPANDED_NODES = 100_000;
     static final int MAX_ANCHORED_DOCUMENT_NODES = 250_000;
 
     private static final String MERGE_KEY = "<<";
@@ -154,6 +154,8 @@ final class YamlAliasExpander {
             return new ExpandedText(emitted + tail, new SourceLocations(emitted, documents, scan.tailStart()));
         } catch (MarkedYAMLException e) {
             throw invalidYaml(e);
+        } catch (ReaderException e) {
+            throw parseException("Invalid YAML: %s.".formatted(e.getMessage()), null, e);
         } catch (YAMLException e) {
             StreamConstraintsException exception = new StreamConstraintsException(
                 "The YAML document cannot be expanded: %s. Simplify the document or reduce the use of anchors and aliases.".formatted(e.getMessage())
@@ -165,6 +167,7 @@ final class YamlAliasExpander {
 
     private static Scan scan(String source) throws StreamConstraintsException {
         int nodes = 0;
+        int depth = 0;
         boolean usesAliases = false;
         boolean expandableUsesAliases = false;
         Mark lastDocumentEnd = null;
@@ -178,6 +181,14 @@ final class YamlAliasExpander {
                     throw new StreamConstraintsException(
                         "The YAML content uses anchors, aliases or merge keys and has more than %d nodes in total. Reduce the size of the content or stop using anchors and aliases.".formatted(MAX_ANCHORED_DOCUMENT_NODES)
                     );
+                }
+                if (event instanceof CollectionStartEvent && ++depth > MAX_DEPTH) {
+                    throw new StreamConstraintsException(
+                        "The YAML content uses anchor syntax and exceeds the maximum nesting depth of %d. Reduce the nesting of the document.".formatted(MAX_DEPTH)
+                    );
+                }
+                if (event instanceof CollectionEndEvent) {
+                    depth--;
                 }
                 if (event instanceof DocumentEndEvent) {
                     lastDocumentEnd = event.getStartMark();
@@ -503,9 +514,9 @@ final class YamlAliasExpander {
             boolean aliased = !seen.add(node);
             boolean counted = viaAlias || aliased;
             expanded |= aliased;
-            if (counted && ++nodes > MAX_NODES) {
+            if (counted && ++nodes > MAX_EXPANDED_NODES) {
                 throw new StreamConstraintsException(
-                    "The YAML document expands to more than %d nodes after resolving aliases and merge keys. Reduce the use of anchors, aliases and merge keys.".formatted(MAX_NODES)
+                    "The YAML document expands to more than %d nodes after resolving aliases and merge keys. Reduce the use of anchors, aliases and merge keys.".formatted(MAX_EXPANDED_NODES)
                 );
             }
             if (node instanceof ScalarNode scalar) {
@@ -624,17 +635,13 @@ final class YamlAliasExpander {
         }
 
         private static boolean isTaken(Set<String> taken, NodeTuple tuple) {
-            return tuple.getKeyNode() instanceof ScalarNode scalar && taken.contains(identity(scalar));
+            return tuple.getKeyNode() instanceof ScalarNode scalar && taken.contains(scalar.getValue());
         }
 
         private static void addKeyIdentity(Set<String> taken, NodeTuple tuple) {
             if (tuple.getKeyNode() instanceof ScalarNode scalar) {
-                taken.add(identity(scalar));
+                taken.add(scalar.getValue());
             }
-        }
-
-        private static String identity(ScalarNode scalar) {
-            return scalar.getValue();
         }
 
         private static JsonProcessingException invalidMerge(Node key) {

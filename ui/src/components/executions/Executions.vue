@@ -1,7 +1,10 @@
 <template>
     <TopNavBar v-if="topbar" :title="routeInfo.title" :breadcrumb="routeInfo.breadcrumb">
-        <template #actions v-if="displayButtons">
+        <template #actions v-if="displayButtons || $slots.actions">
             <ul>
+                <li v-if="$slots.actions">
+                    <slot name="actions" />
+                </li>
                 <template v-if="$route.name === 'executions/list'">
                     <li>
                         <NavBarActionsDropdown>

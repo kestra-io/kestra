@@ -908,6 +908,28 @@ export const NestedFlowableLanes: StoryObj<typeof Topology> = {
     },
 }
 
+const NESTED_LOOP_LANES_KEY = "topology-collapsed-lanes:main:company.team:nested-loop"
+
+export const RemembersCollapsedLanes: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        ...NestedFlowableLanes.args,
+        id: "story-remembers-collapsed-lanes",
+        lanesStorageKey: NESTED_LOOP_LANES_KEY,
+    },
+    beforeEach: () => {
+        localStorage.setItem(NESTED_LOOP_LANES_KEY, JSON.stringify(["root.per_region.per_quarter"]))
+    },
+    play: async ({canvasElement}) => {
+        const nodeOf = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-id="${id}"]`)
+
+        await waitFor(() => expect(nodeOf("root.per_region.per_quarter")).not.toBeNull())
+        expect(nodeOf("cluster_root.per_region")).not.toBeNull()
+        expect(nodeOf("cluster_root.per_region.per_quarter")).toBeNull()
+        expect(nodeOf("root.per_region.per_quarter.fetch_sales")).toBeNull()
+    },
+}
+
 /** `--ks-topology-panel-bottom` lifts the bottom panels (the zoom controls) off the canvas edge, set on the topology or an ancestor */
 export const PanelBottomOffset: StoryObj<typeof Topology> = {
     render: (args) => ({

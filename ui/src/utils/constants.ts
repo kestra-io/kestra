@@ -57,6 +57,7 @@ export const storageKeys = {
     LOGS_VIEW_TYPE: "logsViewType",
     SCROLL_MEMORY_PREFIX: "scroll",
     TOPOLOGY_ORIENTATION: "topology-orientation",
+    TOPOLOGY_COLLAPSED_LANES_PREFIX: "topology-collapsed-lanes",
     DEFAULT_TOPOLOGY_ORIENTATION: "defaultTopologyOrientation",
     DEFAULT_LOG_LEVEL: "defaultLogLevel",
     LOG_DISPLAY: "logDisplay",

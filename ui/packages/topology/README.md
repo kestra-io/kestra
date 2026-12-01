@@ -114,6 +114,10 @@ A flow that fits the canvas at `READABLE_ZOOM` (0.75) or closer opens fitted to 
 
 The canvas keeps its view when the graph or the execution changes. It only reopens when the orientation changes, and on a resize when the user has not moved the view since it was set.
 
+### Collapsed lanes
+
+With `lanesStorageKey`, the lanes the user collapses are kept in `localStorage` under that key and collapsed again the next time a topology opens with the same key. Give one key per flow, so that the editor and the execution views share it. The lanes opened around `openingTaskId` stay collapsed in storage. Collapsing or expanding a lane never moves the view.
+
 ## Props
 
 | Prop | Type | Default | |
@@ -132,6 +136,7 @@ The canvas keeps its view when the graph or the execution changes. It only reope
 | `icons` | `PluginIconMap` | `{}` | Plugin icons, passed to the task icon component |
 | `loadIcon` | `(cls: string) => Promise<PluginIconData \| undefined>` | | Loads an icon missing from `icons` |
 | `openingTaskId` | `string` | | Task to open a large flow on, see [Opening view](#opening-view) |
+| `lanesStorageKey` | `string` | | `localStorage` key that remembers the collapsed lanes, see [Collapsed lanes](#collapsed-lanes) |
 
 The component accepts a few more props for the Kestra UI's own features (playground, validation, loop lanes, artifacts). [`Topology.vue`](https://github.com/kestra-io/kestra/blob/develop/ui/packages/topology/src/Topology.vue) lists them all.
 

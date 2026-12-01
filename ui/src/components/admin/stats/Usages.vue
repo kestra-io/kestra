@@ -40,6 +40,7 @@
     import {useI18n} from "vue-i18n"
     import {useMiscStore} from "override/stores/misc"
     import UsageCard from "./UsageCard.vue"
+    import {START_QUERY_KEY} from "../../../composables/useTimelineRange"
     import {dateUtils, dayjs, KsOption, KsSelect} from "@kestra-io/design-system"
     import type {MiscControllerApiUsage, DailyExecutionStatistics} from "@kestra-io/kestra-sdk"
 
@@ -47,8 +48,6 @@
 
     /** Usage statistics leave out the Getting Started flows, so the Flows list they link to does too. */
     const WITHOUT_TUTORIAL_FLOWS: LocationQueryRaw = {"filters[namespace][NOT_IN]": "tutorial"}
-
-    const STARTED_AT_QUERY_KEY = "filters[startDate][GREATER_THAN_OR_EQUAL_TO]"
 
     type UsageFlows = NonNullable<MiscControllerApiUsage["flows"]> & {namespacesTreeCount?: number}
 
@@ -124,7 +123,7 @@
     })
 
     const executionsQuery = computed<LocationQueryRaw>(() => ({
-        [STARTED_AT_QUERY_KEY]: (dataStart.value ?? windowStart.value).toISOString(),
+        [START_QUERY_KEY]: (dataStart.value ?? windowStart.value).toISOString(),
     }))
 
     const subtitle = computed(() => {

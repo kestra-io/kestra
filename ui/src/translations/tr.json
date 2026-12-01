@@ -1276,6 +1276,7 @@
     "collapse all": "Tümünü daralt",
     "expand": "Genişlet",
     "collapse": "Daralt",
+    "checks_failing": "{count} kontrol başarısız | {count} kontrol başarısız",
     "filter_for": "Dahil et",
     "filter_out": "Hariç tut",
     "copy_value": "Değeri kopyala",

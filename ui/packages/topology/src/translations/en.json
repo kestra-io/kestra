@@ -8,6 +8,7 @@
         "zoom-out": "Zoom out",
         "zoom-reset": "Reset zoom",
         "zoom-fit": "Fit",
+        "minimap": "Overview of the whole graph. Click or drag to move the view.",
         "invalid": "Graph error",
         "invalid_description": "An error occurred while loading the graph. Please check the source code for errors.",
         "load_error": "Could not load the topology graph. Please try again.",

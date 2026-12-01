@@ -114,6 +114,10 @@ A flow that fits the canvas at `READABLE_ZOOM` (0.75) or closer opens fitted to 
 
 The canvas keeps its view when the graph or the execution changes. It only reopens when the orientation changes, and on a resize when the user has not moved the view since it was set.
 
+### Minimap
+
+A flow too large to open fitted shows a minimap in the bottom-right corner of a canvas at least 480 pixels wide. It draws the lanes and the tasks of the whole graph, each task tinted with the worst state of its runs in `execution`, and the part of the graph the canvas shows. Clicking or dragging in the minimap centres the canvas on that point and keeps the zoom. The choice is made once, when the flow first opens: it does not change when lanes are collapsed or the graph grows. A flow that fits the canvas, or a topology given `defaultViewport`, has no minimap.
+
 ### Collapsed lanes
 
 With `lanesStorageKey`, the lanes the user collapses are kept in `localStorage` under that key and collapsed again the next time a topology opens with the same key. Give one key per flow, so that the editor and the execution views share it. The lanes opened around `openingTaskId` stay collapsed in storage. Only the outermost collapsed lanes are kept, so a lane collapsed inside a collapsed lane opens again when its parent is expanded. Changing the key starts again from the lanes stored under the new one. Collapsing or expanding a lane never moves the view.

@@ -74,7 +74,7 @@
     const route = useRoute()
     const verticalLayout = useBreakpoints(breakpointsElement).smallerOrEqual("sm")
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {data, chartOptions} = props.chart
 

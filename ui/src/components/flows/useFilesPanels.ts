@@ -1,11 +1,12 @@
-import {h, markRaw, onScopeDispose, provide, ref, Ref, watchEffect} from "vue"
+import {computed, h, markRaw, onScopeDispose, provide, ref, Ref, watch, watchEffect} from "vue"
 import FlowFileEditorTab, {EditorTabProps, FILES_REFRESH_CONTENT_INJECTION_KEY, FILES_SET_DIRTY_INJECTION_KEY, FILES_UPDATE_CONTENT_INJECTION_KEY} from "../inputs/FlowFileEditorTab.vue"
 import TypeIcon from "../utils/icons/Type.vue"
 import {EditorElement, Panel, Tab, TabLive} from "../../utils/multiPanelTypes"
-import {FILES_CLOSE_TAB_INJECTION_KEY, FILES_MOVE_TABS_INJECTION_KEY, FILES_OPEN_TAB_INJECTION_KEY} from "../inputs/FileExplorer.vue"
+import {FILES_ACTIVE_PATH_INJECTION_KEY, FILES_CLOSE_TAB_INJECTION_KEY, FILES_MOVE_TABS_INJECTION_KEY, FILES_OPEN_TAB_INJECTION_KEY} from "../inputs/FileExplorer.vue"
 import {useNamespacesStore} from "override/stores/namespaces"
 import {usePanelDefaultSize} from "../../composables/usePanelDefaultSize"
 import {useFlowStore} from "../../stores/flow"
+import {PANEL_TAB_CLICK_INJECTION_KEY} from "../no-code/injectionKeys"
 
 export const CODE_PREFIX = "code"
 
@@ -69,6 +70,34 @@ export function useFilesPanels(panels: Ref<Panel[]>, namespace: Ref<string | und
     }
 
     const flowStore = useFlowStore()
+
+    const isEditorUid = (uid?: string): uid is string => uid === CODE_PREFIX || !!uid?.startsWith(`${CODE_PREFIX}-`)
+
+    const lastActivatedUid = ref<string>()
+    watch(() => panels.value.map(p => p.activeTab?.uid), (uids, previous) => {
+        const rearranged = uids.some((uid, index) => uid && previous?.includes(uid) && previous.indexOf(uid) !== index)
+        if (rearranged) {
+            return
+        }
+        const activated = uids.find(uid => isEditorUid(uid) && !previous?.includes(uid))
+        if (activated) {
+            lastActivatedUid.value = activated
+        }
+    }, {immediate: true})
+
+    provide(PANEL_TAB_CLICK_INJECTION_KEY, (uid) => {
+        if (isEditorUid(uid)) {
+            lastActivatedUid.value = uid
+        }
+    })
+
+    provide(FILES_ACTIVE_PATH_INJECTION_KEY, computed(() => {
+        const last = lastActivatedUid.value
+        const uid = last && panels.value.some(p => p.tabs.some(t => t.uid === last))
+            ? last
+            : panels.value.map(p => p.activeTab?.uid).find(isEditorUid)
+        return uid?.startsWith(`${CODE_PREFIX}-`) ? uid.substring(CODE_PREFIX.length + 1) : undefined
+    }))
 
     provide(FILES_OPEN_TAB_INJECTION_KEY, (tab) => {
         if(!tab.path){
@@ -142,6 +171,9 @@ export function useFilesPanels(panels: Ref<Panel[]>, namespace: Ref<string | und
                 panel.tabs[index] = moved
                 if (panel.activeTab?.uid === tab.uid) {
                     panel.activeTab = moved
+                }
+                if (lastActivatedUid.value === tab.uid) {
+                    lastActivatedUid.value = moved.uid
                 }
             })
         }

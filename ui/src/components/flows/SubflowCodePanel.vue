@@ -38,7 +38,7 @@
                         <RefreshIcon />
                     </KsIconButton>
                     <KsIconButton
-                        v-if="state !== 'forbidden'"
+                        v-if="canOpenInNewTab"
                         :tooltip="$t('subflowPanel.openInNewTab')"
                         :ariaLabel="$t('subflowPanel.openInNewTab')"
                         placement="bottom"
@@ -186,6 +186,8 @@
         await Utils.copy(target.value.flowId)
         toast.success(t("copied"))
     }
+
+    const canOpenInNewTab = computed(() => target.value?.revision === undefined && state.value !== "forbidden" && state.value !== "notFound")
 
     function openInNewTab() {
         if (!target.value) return

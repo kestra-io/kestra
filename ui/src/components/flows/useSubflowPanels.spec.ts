@@ -173,7 +173,8 @@ describe("useSubflowPanels", () => {
         expect(unregister).toHaveBeenCalledOnce()
     })
 
-    it("builds a tab labelled with the flow id", () => {
-        expect(getTabFromSubflow({...child, revision: 5}).button.label).toBe("child")
+    it("labels the tab with the flow id and the pinned revision", () => {
+        expect(getTabFromSubflow(child).button.label).toBe("child")
+        expect(getTabFromSubflow({...child, revision: 5}).button.label).toBe("child@5")
     })
 })

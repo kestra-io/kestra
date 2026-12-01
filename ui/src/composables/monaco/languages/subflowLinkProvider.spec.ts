@@ -130,7 +130,7 @@ describe("createSubflowLinkOpener", () => {
             name: "flows/update/edit",
             params: {namespace: "ns", id: "f", tenant: "main"},
         })
-        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank")
+        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank", "noopener")
     })
 
     it("hands the target to the registered handler instead of opening a browser tab", () => {
@@ -156,7 +156,7 @@ describe("createSubflowLinkOpener", () => {
         opener.open({scheme: SUBFLOW_LINK_SCHEME, query: encodeSubflowTarget({namespace: "ns", flowId: "f"})})
 
         expect(handler).not.toHaveBeenCalled()
-        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank")
+        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank", "noopener")
     })
 
     it("keeps the newer handler when a stale one unregisters", () => {

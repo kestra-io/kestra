@@ -40,7 +40,7 @@ export function getTabFromSubflow(target: SubflowReference): Tab {
     return {
         uid: generateSubflowUid(target),
         button: {
-            label: target.flowId,
+            label: target.revision === undefined ? target.flowId : `${target.flowId}@${target.revision}`,
             icon: markRaw(FileCodeOutlineIcon),
         },
         component: () => h(markRaw(SubflowCodePanel), {...target}),

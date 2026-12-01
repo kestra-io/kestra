@@ -54,7 +54,7 @@ import com.fasterxml.jackson.core.io.ContentReference;
 import jakarta.annotation.Nullable;
 
 final class YamlAliasExpander {
-    static final int MAX_ALIASES_FOR_COLLECTIONS = 50;
+    static final int MAX_ALIASES_FOR_COLLECTIONS = 100_000;
     static final int MAX_DEPTH = 500;
     static final int MAX_CODE_POINTS = 3 * 1024 * 1024;
     static final int MAX_NODES = 100_000;
@@ -64,7 +64,7 @@ final class YamlAliasExpander {
     private static final String MERGE_KEY = "<<";
 
     private static final Pattern ANCHOR_OR_ALIAS = Pattern.compile(
-        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]"
+        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]|<<[ \\t]*+:|!!merge"
     );
 
     private YamlAliasExpander() {
@@ -74,11 +74,17 @@ final class YamlAliasExpander {
         boolean passThrough = false;
         try {
             String head = readAtMost(reader, MAX_BUFFERED_CHARS + 1);
+            boolean tooLong = head.length() > MAX_BUFFERED_CHARS || head.codePointCount(0, head.length()) > MAX_CODE_POINTS;
+            if (tooLong && ANCHOR_OR_ALIAS.matcher(head).find()) {
+                throw new StreamConstraintsException(
+                    "The YAML content is longer than %d characters and contains anchor, alias or merge key syntax. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
+                );
+            }
             if (head.length() > MAX_BUFFERED_CHARS) {
                 passThrough = true;
                 return new ExpandedYaml(new SequenceReader(new StringReader(head), reader), null);
             }
-            if (head.codePointCount(0, head.length()) > MAX_CODE_POINTS) {
+            if (tooLong) {
                 return new ExpandedYaml(new StringReader(head), null);
             }
             ExpandedText expanded = expandText(head);
@@ -126,7 +132,7 @@ final class YamlAliasExpander {
             }
 
             String tail = source.substring(scan.expandableEnd());
-            String emitted = emit(documents, MAX_CODE_POINTS - tail.length());
+            String emitted = emit(documents, MAX_CODE_POINTS - tail.codePointCount(0, tail.length()));
             return new ExpandedText(emitted + tail, new SourceLocations(emitted, documents, scan.tailStart()));
         } catch (MarkedYAMLException e) {
             throw invalidYaml(e);
@@ -152,7 +158,7 @@ final class YamlAliasExpander {
                 }
                 if (usesAliases && nodes > MAX_ANCHORED_DOCUMENT_NODES) {
                     throw new StreamConstraintsException(
-                        "The YAML document uses anchors, aliases or merge keys and has more than %d nodes. Reduce the size of the document or stop using anchors and aliases.".formatted(MAX_ANCHORED_DOCUMENT_NODES)
+                        "The YAML content uses anchors, aliases or merge keys and has more than %d nodes in total. Reduce the size of the content or stop using anchors and aliases.".formatted(MAX_ANCHORED_DOCUMENT_NODES)
                     );
                 }
                 if (event instanceof DocumentEndEvent) {
@@ -216,7 +222,7 @@ final class YamlAliasExpander {
         } catch (StreamConstraintsException e) {
             throw e;
         } catch (IOException | YAMLException e) {
-            throw new JsonParseException((JsonParser) null, "Unable to expand YAML anchors and aliases: %s".formatted(e.getMessage()), e);
+            throw new JsonParseException((JsonParser) null, "Unable to expand YAML anchors and aliases: %s.".formatted(e.getMessage()), e);
         }
         return writer.toString();
     }
@@ -460,9 +466,18 @@ final class YamlAliasExpander {
         private List<NodeTuple> copyTuples(MappingNode mapping, int depth, boolean viaAlias) throws JsonProcessingException {
             List<NodeTuple> own = new ArrayList<>(mapping.getValue().size());
             List<MappingNode> mergeSources = new ArrayList<>();
+            boolean merged = false;
             for (NodeTuple tuple : mapping.getValue()) {
                 Node key = tuple.getKeyNode();
                 if (key instanceof ScalarNode && Tag.MERGE.equals(key.getTag())) {
+                    if (merged) {
+                        throw parseException(
+                            "The mapping has more than one merge key '<<'. Use a single merge key with a sequence of mappings.",
+                            key.getStartMark(),
+                            null
+                        );
+                    }
+                    merged = true;
                     expanded = true;
                     collectMergeSources(key, tuple.getValueNode(), depth, viaAlias, mergeSources);
                 } else {

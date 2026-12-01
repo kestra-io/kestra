@@ -345,6 +345,7 @@ async function translateText(client: TranslationClient, key: string, text: strin
         const dottedKey = key.split(KEY_SEPARATOR).join(".")
         if (untranslatedKeys(languageCode, {[dottedKey]: translated}, {[dottedKey]: text}).length > 0) {
             console.log(`[${languageCode}] '${key}': the model returned the English text unchanged - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            retryHint = `Your previous answer was rejected because it returned the English text unchanged: "${text}" is ordinary UI prose, not a reserved term or a name, so translate it into ${targetLanguage}.`
             continue
         }
         const registerProblems = languageCode === "tr" ? turkishRegisterProblems(translated, text) : []

@@ -108,6 +108,29 @@ describe("generateTranslations", () => {
         }
     })
 
+    it("tells the model its English copy was rejected before rerolling a non-Latin translation", async () => {
+        const dir = mkdtempSync(join(tmpdir(), "translations-"))
+        writeFileSync(join(dir, "en.json"), JSON.stringify({en: {origin: "Origin"}}))
+        const prompts: string[] = []
+        const client = {
+            models: {
+                generateContent: async ({contents}: {contents: string}) => {
+                    prompts.push(contents)
+                    return {text: contents.includes("returned the English text unchanged") ? "起動元" : "Origin"}
+                },
+            },
+        } as unknown as TranslationClient
+
+        try {
+            await generateTranslations({client, translationsDir: dir, languages: [["ja", "Japanese"]]})
+
+            expect(prompts).toHaveLength(2)
+            expect(JSON.parse(readFileSync(join(dir, "ja.json"), "utf-8"))).toEqual({ja: {origin: "起動元"}})
+        } finally {
+            rmSync(dir, {recursive: true, force: true})
+        }
+    })
+
     it("leaves the exit code alone when every key was translated", async () => {
         const dir = mkdtempSync(join(tmpdir(), "translations-"))
         writeFileSync(join(dir, "en.json"), JSON.stringify({en: {greeting: "Hello"}}))

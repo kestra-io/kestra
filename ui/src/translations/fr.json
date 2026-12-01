@@ -2745,7 +2745,40 @@
       "run_task_and_downstream": "Exécuter la task et en aval",
       "run_all_tasks": "Exécuter toutes les tasks",
       "history": "Dernières 10 exécutions",
-      "clear_history": "Effacer l'historique"
+      "clear_history": "Effacer l'historique",
+      "flow_triggers": {
+        "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
+        "none_would_start": "Aucun flow ne démarrerait",
+        "may_start_count": "{count} peut démarrer",
+        "would_fail_count": "{count} ne démarreraient pas",
+        "listening": "{count} flow écoute ce flow | {count} flows écoutent ce flow",
+        "not_started": "Non démarré",
+        "may_start": "Peut démarrer",
+        "would_fail": "Ne démarrerait pas",
+        "ended_in": "Cette exécution s'est terminée en {state}. Une exécution Playground ne démarre jamais d'autres Flows.",
+        "paused": "Cette exécution est en pause. Une exécution Playground ne démarre jamais d'autres flows.",
+        "stopped_before_end": "Cette exécution s'est arrêtée avant la fin, donc aucun Trigger de Flow ne s'applique encore. Exécute toutes les Tasks pour voir quels Flows une exécution normale démarrerait.",
+        "other_listeners": "{count} Flow supplémentaire écoute un autre résultat. | {count} Flows supplémentaires écoutent un autre résultat.",
+        "only_readable": "Seuls les flows que vous pouvez voir sont listés.",
+        "trigger_of": "Écoute via le trigger {trigger} de {flow}",
+        "waits_for": "Il attend également {flows}.",
+        "time_window": "Il ne démarre que dans sa fenêtre temporelle.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Aucun input",
+        "would_fail_reason": "Une exécution normale démarrerait le {flow} en tant que FAILED, car ses inputs sont invalides.",
+        "error": "Impossible de vérifier quels flows une exécution normale démarrerait.",
+        "source": {
+          "expression": "de {expression}",
+          "trigger": "défini par le trigger",
+          "default": "par défaut de {flow}",
+          "none": "facultatif, pas de valeur par défaut"
+        },
+        "value": {
+          "hidden": "Masqué",
+          "not_set": "Non défini",
+          "pending": "Résolu au démarrage du Trigger"
+        }
+      }
     },
     "submit": "Soumettre",
     "accept": "Accepter",

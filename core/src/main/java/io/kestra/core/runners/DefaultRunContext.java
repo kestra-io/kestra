@@ -93,7 +93,7 @@ public class DefaultRunContext extends RunContext {
     private Storage storage;
     private Map<String, Object> pluginConfiguration;
     private List<String> secretOutputs;
-    private String traceParent;
+    private volatile String traceParent;
 
     // those are only used to validate dynamic properties inside the RunContextProperty
     private Task task;

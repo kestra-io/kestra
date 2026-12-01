@@ -1,18 +1,18 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="runAction" :disabled="actionDisabled">
+            <slot name="button" :execute="onClick" :disabled="isDisabled()">
                 <KsButton
-                    :id="actionId"
+                    id="execute-button"
                     :icon="PlayIcon"
                     :type="type"
-                    :disabled="actionDisabled"
+                    :disabled="isDisabled()"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? actionLabel : undefined"
-                    @click="runAction()"
+                    :aria-label="iconOnly ? $t('execute') : undefined"
+                    @click="onClick()"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ actionLabel }}
+                        {{ $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
@@ -209,11 +209,6 @@
             isSelectFlowOpen.value = !isSelectFlowOpen.value
         }
     }
-
-    const runAction = onClick
-    const actionId = "execute-button"
-    const actionDisabled = computed(() => isDisabled())
-    const actionLabel = computed(() => t("execute"))
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,

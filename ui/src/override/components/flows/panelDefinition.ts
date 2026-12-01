@@ -15,7 +15,6 @@ import LowCodeEditorWrapper from "../../../components/inputs/LowCodeEditorWrappe
 import FileExplorerWrapper from "../../../components/inputs/FileExplorerWrapper.vue"
 import BlueprintsWrapper from "../../../components/flows/blueprints/BlueprintsWrapper.vue"
 import FlowPlayground from "../../../components/flows/FlowPlayground.vue"
-import {storageKeys} from "../../../utils/constants"
 import {EditorElement} from "../../../utils/multiPanelTypes"
 
 export const EDITOR_ELEMENTS: EditorElement[] = [
@@ -77,14 +76,14 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
         uid: "blueprints",
         component: markRaw(BlueprintsWrapper),
     },
-    ...(localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) === "false" ? [] : [{
+    {
         button: {
             icon: markRaw(FlaskOutline),
             label: "Playground",
         },
         uid: "playground",
         component: markRaw(FlowPlayground),
-    }]),
+    },
 ].map((e): EditorElement => ({
     // add a default deserializer
     deserialize: (value: string) => {

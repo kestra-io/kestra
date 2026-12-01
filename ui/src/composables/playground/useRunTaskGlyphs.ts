@@ -18,8 +18,10 @@ export default function useRunTaskGlyphs({editor, monaco: getMonaco, enabled, so
     const {t} = useI18n()
     const playgroundStore = usePlaygroundStore()
 
+    const active = computed(() => enabled.value && playgroundStore.available)
+
     const taskIdByStartLine = computed(() => {
-        if (!enabled.value || !playgroundStore.available) return new Map<number, string>()
+        if (!active.value) return new Map<number, string>()
         const lines = YAML_UTILS.getTasksLines(source.value)
         return new Map(Object.entries(lines).map(([taskId, {start}]) => [start, taskId]))
     })
@@ -28,6 +30,7 @@ export default function useRunTaskGlyphs({editor, monaco: getMonaco, enabled, so
     let mouseDown: monaco.IDisposable | undefined
 
     function render() {
+        editor.value?.updateOptions({glyphMargin: active.value})
         const className = playgroundStore.readyToStart ? RUN_TASK_GLYPH_CLASS : `${RUN_TASK_GLYPH_CLASS} is-disabled`
         decorations?.set([...taskIdByStartLine.value.keys()].map(line => ({
             range: {startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1},
@@ -50,7 +53,6 @@ export default function useRunTaskGlyphs({editor, monaco: getMonaco, enabled, so
         const m = getMonaco()
         if (!instance || !m) return
 
-        instance.updateOptions({glyphMargin: true})
         decorations = instance.createDecorationsCollection()
         mouseDown = instance.onMouseDown((event) => {
             if (event.target.type !== m.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return

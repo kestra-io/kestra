@@ -5,7 +5,7 @@
                 type="primary"
                 size="small"
                 :icon="Play"
-                :disabled="!playgroundStore.readyToStart"
+                :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
                 data-test="playground-run-all"
                 @click="playgroundStore.runUntilTask()"
             >

@@ -3,7 +3,7 @@
         <MultiPanelGenericEditorView
             ref="editorView"
             :key="`${route.params.namespace}/${route.params.id}`"
-            :editorElements="EDITOR_ELEMENTS"
+            :editorElements="editorElements"
             :defaultActiveTabs="tabs"
             :saveKey
             :preSerializePanels="preSerializePanels"
@@ -151,6 +151,10 @@
             editorView.value?.setTabValue(uid)
         }
     }
+
+    const editorElements = computed(() => playgroundStore.available
+        ? EDITOR_ELEMENTS
+        : EDITOR_ELEMENTS.filter(element => element.uid !== "playground"))
 
     watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
 

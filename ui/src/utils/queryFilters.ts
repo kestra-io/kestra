@@ -109,8 +109,17 @@ class FilterNodeBuilder {
 const wireKey = (filter: QueryFilter): string =>
     filter.logical ?? `${filter.field}[${filter.operation}]`
 
-const isAmbiguousOnTheWire = (filters: QueryFilter[]): boolean =>
-    new Set(filters.map(wireKey)).size < filters.length
+const groupWireCollisions = (filters: QueryFilter[]): QueryFilter[] => {
+    const wireKeyCounts = new Map<string, number>()
+    filters.forEach(filter => wireKeyCounts.set(wireKey(filter), (wireKeyCounts.get(wireKey(filter)) ?? 0) + 1))
+    const collides = (filter: QueryFilter) => (wireKeyCounts.get(wireKey(filter)) ?? 0) > 1
+    if (!filters.some(collides)) return filters
+
+    return [
+        ...filters.filter(filter => !collides(filter)),
+        queryFilterNode("AND", filters.filter(collides)),
+    ]
+}
 
 /**
  * Converts a route's raw `filters[...]` query params (as produced by the design system's
@@ -148,8 +157,7 @@ export const routeQueryToQueryFilters = (query: Record<string, unknown>): QueryF
         )
     }
 
-    const filters = root.build()
-    return isAmbiguousOnTheWire(filters) ? [queryFilterNode("AND", filters)] : filters
+    return groupWireCollisions(root.build())
 }
 
 /**

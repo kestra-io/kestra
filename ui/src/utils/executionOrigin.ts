@@ -11,7 +11,9 @@ export enum ExecutionOrigin {
 }
 
 const ORIGIN_KEY_PATTERN = new RegExp(`^(filters(?:\\[(?:and|or)]\\[\\d+])*)\\[${ORIGIN_FILTER_KEY}]\\[([^\\]]+)]$`)
-const ORIGIN_OPERATIONS = new Set(["IN", "NOT_IN"])
+type OriginOperation = Extract<QueryFilter["operation"], "IN" | "NOT_IN">
+const ORIGIN_OPERATIONS: ReadonlySet<string> = new Set<OriginOperation>(["IN", "NOT_IN"])
+const isOriginOperation = (operation?: string): operation is OriginOperation => !!operation && ORIGIN_OPERATIONS.has(operation)
 
 const isOriginKey = (key: string): boolean => ORIGIN_KEY_PATTERN.test(key)
 
@@ -57,8 +59,8 @@ const originChartFilters = (query: LocationQuery): QueryFilter[] =>
     Object.entries(query).flatMap(([key, value]) => {
         const operation = key.match(ORIGIN_KEY_PATTERN)?.[2]
         const values = originValues(value)
-        if (!operation || !ORIGIN_OPERATIONS.has(operation) || values.length === 0) return []
-        return [{field: "labels", operation, value: {[SYSTEM_FROM_KEY]: values}} as QueryFilter]
+        if (!isOriginOperation(operation) || values.length === 0) return []
+        return [{field: "labels", operation, value: {[SYSTEM_FROM_KEY]: values}} satisfies QueryFilter]
     })
 
 export const chartFiltersFromQuery = (query: LocationQuery): QueryFilter[] => [

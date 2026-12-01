@@ -109,6 +109,7 @@ describe("execution origin filter", () => {
         })
 
         expect(origin.comparators).toEqual([Comparators.IN, Comparators.NOT_IN])
+        expect(origin.staticOptions).toBe(true)
         expect((await options).map(option => option.value)).toEqual(["ui", "trigger"])
         expect(scope.hidden).toBe(true)
     })

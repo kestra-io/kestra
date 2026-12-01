@@ -728,9 +728,9 @@ describe("routeQueryToQueryFilters", () => {
 
         expect(params.getAll("filters[labels][IN][team]")).toEqual([])
         expect([...params.entries()]).toEqual([
-            ["filters[and][0][namespace][IN]", "company.team"],
-            ["filters[and][1][labels][IN][team]", "data"],
-            ["filters[and][2][labels][IN][system.from]", "trigger"],
+            ["filters[namespace][IN]", "company.team"],
+            ["filters[and][0][labels][IN][team]", "data"],
+            ["filters[and][1][labels][IN][system.from]", "trigger"],
         ])
     })
 
@@ -746,6 +746,30 @@ describe("routeQueryToQueryFilters", () => {
             ["filters[and][0][or][1][flowId][EQUALS]", "parent"],
             ["filters[and][1][or][0][labels][IN][system.from]", "ui"],
             ["filters[and][1][or][1][labels][IN][system.from]", "trigger"],
+        ])
+    })
+
+    it("keeps a filter that does not collide at the top level when it groups the colliding ones", () => {
+        expect(routeQueryToQueryFilters({
+            "filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN",
+            "filters[or][0][state][IN]": "FAILED",
+            "filters[or][1][flowId][EQUALS]": "parent",
+            "filters[and][0][labels][IN][system.from]": ["ui", "trigger"],
+        })).toEqual([
+            {field: "level", operation: "GREATER_THAN_OR_EQUAL_TO", value: "WARN"},
+            {
+                logical: "and",
+                children: [
+                    {logical: "or", children: [
+                        {field: "state", operation: "IN", value: "FAILED"},
+                        {field: "flowId", operation: "EQUALS", value: "parent"},
+                    ]},
+                    {logical: "or", children: [
+                        {field: "labels", operation: "IN", value: {"system.from": "ui"}},
+                        {field: "labels", operation: "IN", value: {"system.from": "trigger"}},
+                    ]},
+                ],
+            },
         ])
     })
 

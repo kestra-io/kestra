@@ -79,12 +79,13 @@ describe("FilterChip remove action", () => {
 })
 
 describe("FilterChip option labels", () => {
-    const originKey = (valueProvider: NonNullable<FilterKeyConfig["valueProvider"]>): FilterKeyConfig => ({
+    const originKey = (valueProvider: NonNullable<FilterKeyConfig["valueProvider"]>, staticOptions = true): FilterKeyConfig => ({
         key: "origin",
         label: "Origin",
         valueType: "multi-select",
         comparators: [Comparators.IN, Comparators.NOT_IN],
         valueProvider,
+        staticOptions,
     })
     const originChip = (value: string[]): AppliedFilter => ({
         id: "f1",
@@ -107,11 +108,35 @@ describe("FilterChip option labels", () => {
         expect(wrapper.find(".value").text()).toBe("Manual")
     })
 
-    test("shouldKeepTheRawValueWhenTheListSearchesServerSide", async () => {
-        const searched = (options?: {search?: string}) => staticOptions().then(list => options?.search ? [] : list)
-        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(searched)}})
+    test("shouldNotCallTheValueProviderOfAKeyThatDoesNotDeclareStaticOptions", async () => {
+        let calls = 0
+        const remoteList = async () => {
+            calls++
+            return staticOptions()
+        }
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(remoteList, false)}})
+        await flushPromises()
+
+        expect(calls).toBe(0)
+        expect(wrapper.find(".value").text()).toBe("ui")
+    })
+
+    test("shouldKeepTheRawValueWhenTheStaticListFailsToLoad", async () => {
+        const failing = async (): Promise<never> => { throw new Error("unavailable") }
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(failing)}})
         await flushPromises()
 
         expect(wrapper.find(".value").text()).toBe("ui")
+    })
+
+    test("shouldRelabelTheChipWhenItsKeyChanges", async () => {
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: undefined}})
+        await flushPromises()
+        expect(wrapper.find(".value").text()).toBe("ui")
+
+        await wrapper.setProps({filterKey: originKey(staticOptions)})
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("Manual")
     })
 })

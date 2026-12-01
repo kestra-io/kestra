@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest"
+import {decodeSearchParams} from "@kestra-io/design-system"
 import {chartFiltersFromQuery, originFiltersAsLabelFilters} from "./executionOrigin"
 import {routeQueryToQueryFilters} from "./queryFilters"
 
@@ -62,6 +63,11 @@ describe("originFiltersAsLabelFilters", () => {
 })
 
 describe("chartFiltersFromQuery", () => {
+    it("should leave the chart filters of a query without origin as they were", () => {
+        const query = {"filters[state][IN]": "FAILED", "filters[labels][EQUALS][env]": "prod"}
+        expect(chartFiltersFromQuery(query)).toEqual(decodeSearchParams(query))
+    })
+
     it("should send the origin to charts as a keyed system.from label filter", () => {
         expect(chartFiltersFromQuery({
             "filters[state][IN]": "FAILED",

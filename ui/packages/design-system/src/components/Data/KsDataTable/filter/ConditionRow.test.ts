@@ -278,6 +278,7 @@ describe("ConditionRow value labels", () => {
             {label: "Manual", value: "ui"},
             {label: "Triggered", value: "trigger"},
         ],
+        staticOptions: true,
     }
 
     test("shouldShowTheOptionLabelsOfAStaticListBeforeItsPopoverOpens", async () => {
@@ -291,5 +292,20 @@ describe("ConditionRow value labels", () => {
         await flushPromises()
 
         expect(wrapper.find(".cond-value-trigger").text()).toContain("Manual, Triggered")
+    })
+
+    test("shouldNotLoadAMultiSelectListUpFrontWithoutStaticOptions", async () => {
+        let calls = 0
+        const remoteKey: FilterKeyConfig = {...originKey, staticOptions: undefined, valueProvider: async () => { calls++; return [] }}
+        i18nMount(ConditionRow, {
+            props: {
+                filter: {id: "f1", key: "origin", keyLabel: "Origin", comparator: Comparators.IN, comparatorLabel: "In", value: ["ui"], valueLabel: "ui"},
+                allKeys: [remoteKey],
+            },
+            global: globalConfig,
+        })
+        await flushPromises()
+
+        expect(calls).toBe(0)
     })
 })

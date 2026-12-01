@@ -10,5 +10,6 @@ export const originFilterKey = (t: ReturnType<typeof useI18n>["t"]): FilterKeyCo
     comparators: [Comparators.IN, Comparators.NOT_IN],
     valueType: "multi-select",
     valueProvider: async () => useValues("executions", t).VALUES.ORIGINS,
+    staticOptions: true,
     showComparatorSelection: true,
 })

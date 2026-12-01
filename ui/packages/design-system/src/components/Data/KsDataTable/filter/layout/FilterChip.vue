@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, h, onMounted, ref} from "vue"
+    import {computed, h, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import KsTag from "../../../KsTag/KsTag.vue"
     import {Close} from "../utils/icons"
@@ -112,14 +112,12 @@
 
     const options = ref<FilterValue[]>([])
 
-    onMounted(async () => {
-        if (!hasStaticOptions(props.filterKey)) return
-        try {
-            options.value = await props.filterKey!.valueProvider!()
-        } catch {
-            options.value = []
-        }
-    })
+    const loadStaticOptions = async (filterKey?: FilterKeyConfig | null): Promise<FilterValue[]> =>
+        hasStaticOptions(filterKey) ? filterKey.valueProvider().catch(() => []) : []
+
+    watch(() => props.filterKey, async (filterKey) => {
+        options.value = await loadStaticOptions(filterKey)
+    }, {immediate: true})
 
     const optionLabel = (value: string) => options.value.find((option) => option.value === value)?.label ?? value
 

@@ -15,6 +15,7 @@
 
         <template v-for="input in visibleInputs" :key="input.id">
             <KsFormItem
+                :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
                 :prop="input.id.includes('.') ? [input.id] : input.id"
@@ -406,6 +407,7 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
 
     const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
@@ -443,7 +445,6 @@
         "validation": [payload: ValidationEventPayload];
         "update:onRecap": [value: boolean];
         "ready": [];
-        "clearValidation": [fieldId: string];
     }>()
 
     const executionsStore = useExecutionsStore()
@@ -456,6 +457,18 @@
     const inputsMetaData: Ref<InputMetaData[]> = ref([])
     const multiSelectInputs = reactive<Record<string, unknown[]>>({})
     const inputsValidated = ref<Set<string>>(new Set())
+    // Blanking an edited input's error until the server answers lets KsFormItem show it again even when the message is unchanged.
+    const revalidatingInputs = ref<Set<string>>(new Set())
+    const formItems = new Map<string, FormItemHandle>()
+
+    function setFormItem(id: string, el: unknown): void {
+        if (typeof (el as Partial<FormItemHandle> | null)?.validate === "function") {
+            formItems.set(id, el as FormItemHandle)
+        } else {
+            formItems.delete(id)
+        }
+    }
+
     const editingArrayId = ref<string | null>(null)
     const editableItems = reactive<Record<string, string[]>>({})
     const isComputingValues = ref(false)
@@ -556,7 +569,7 @@
     }
 
     function inputError(id: string): string | undefined {
-        if (isLoadingInput(id)) {
+        if (isLoadingInput(id) || revalidatingInputs.value.has(id)) {
             return undefined
         }
         const meta = inputsMetaData.value.find((it) => it.id === id && it.errors && it.errors.length > 0)
@@ -627,9 +640,9 @@
         input.isDefault = false
         modelValue.value = {...inputsValues}
         emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
-        if (!inputError(input.id)) {
-            emit("clearValidation", input.id)
-        }
+        revalidatingInputs.value.add(input.id)
+        // KsForm reads the value from the parent's model, which v-model only updates on the next tick.
+        nextTick(() => formItems.get(input.id)?.validate("change")?.catch(() => {}))
     }
 
     function onSubmit(): void {
@@ -824,6 +837,7 @@
         const signature = formData ? formDataSignature(formData) : ""
 
         if (signature === lastValidatedSignature) {
+            revalidatingInputs.value.clear()
             return
         }
         if (pendingValidation?.signature === signature) {
@@ -832,8 +846,11 @@
 
         const requestGeneration = inputGeneration
 
+        // An edit reverted to the values in flight joins this check, which then answers for the current values.
+        const isCurrentRequest = () => requestGeneration === inputGeneration || currentSignature() === signature
+
         const metadataCallback = async (response: ValidationResponse): Promise<void> => {
-            if (requestGeneration !== inputGeneration) {
+            if (!isCurrentRequest()) {
                 return
             }
             emit("update:checks", response.checks || [])
@@ -891,18 +908,24 @@
             validated = true
         } finally {
             isComputingValues.value = false
+            if (isCurrentRequest()) {
+                revalidatingInputs.value.clear()
+            }
             if (pendingValidation?.signature === signature) {
                 pendingValidation = undefined
             }
         }
 
         if (validated) {
-            const latest = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
-            const latestSignature = latest ? formDataSignature(latest) : ""
-            if (latestSignature !== lastValidatedSignature) {
+            if (currentSignature() !== lastValidatedSignature) {
                 return validateInputs()
             }
         }
+    }
+
+    function currentSignature(): string {
+        const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
+        return formData ? formDataSignature(formData) : ""
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
@@ -1071,6 +1094,8 @@
                     modelValue.value = {...inputsValues}
                     emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
                     persistValues()
+                } else {
+                    revalidatingInputs.value.clear()
                 }
                 previousInputsValues.value = JSON.parse(JSON.stringify(val))
             },
@@ -1113,6 +1138,7 @@
     function invalidateValidationCache(): void {
         lastValidatedSignature = undefined
         pendingValidation = undefined
+        revalidatingInputs.value.clear()
         // A newly selected flow or execution brings its own inputs, which must take their defaults again.
         userEditedInputs.clear()
     }

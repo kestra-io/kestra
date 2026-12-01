@@ -151,7 +151,8 @@
         "undici@^7": "^7.30.1",
         "storybook-vue3-router": {
             "@storybook/vue3": "^11.0.0-rc.1"
-        }
+        },
+        "cross-spawn": "^7.1.0"
     },
     "lint-staged": {
         "**/*.scss": [

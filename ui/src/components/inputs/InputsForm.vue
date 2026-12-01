@@ -462,7 +462,7 @@
     const formItems = new Map<string, FormItemHandle>()
 
     function setFormItem(id: string, el: unknown): void {
-        if (el) {
+        if (typeof (el as Partial<FormItemHandle> | null)?.validate === "function") {
             formItems.set(id, el as FormItemHandle)
         } else {
             formItems.delete(id)

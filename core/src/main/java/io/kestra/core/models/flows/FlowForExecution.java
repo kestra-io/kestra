@@ -105,7 +105,7 @@ public class FlowForExecution extends AbstractFlow {
         }
         try {
             return reusableInputsExpander.expand(flow.getTenantId(), flow.getNamespace(), resumeInputs);
-        } catch (IllegalArgumentException | KestraRuntimeException e) {
+        } catch (IllegalArgumentException | IllegalStateException | KestraRuntimeException e) {
             // Resume inputs are not validated when the flow is saved, so an unresolvable reference is left for the resume to report.
             return resumeInputs;
         }

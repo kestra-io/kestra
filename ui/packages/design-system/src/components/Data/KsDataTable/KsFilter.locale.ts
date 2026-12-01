@@ -2687,7 +2687,7 @@ export default {
                 "description": "実行範囲でフィルター",
             },
             "origin": {
-                "label": "起点",
+                "label": "起動元",
                 "description": "実行の開始方法で絞り込む",
                 "manual": "手動",
                 "manual_description": "UI から手動で開始された実行",
@@ -3112,7 +3112,7 @@ export default {
                 "description": "실행 범위별 필터",
             },
             "origin": {
-                "label": "출처",
+                "label": "실행 출처",
                 "description": "실행이 시작된 방식으로 필터링",
                 "manual": "수동",
                 "manual_description": "UI에서 수동으로 시작된 실행",

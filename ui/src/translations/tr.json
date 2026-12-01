@@ -2133,7 +2133,6 @@
     "items": "öğe",
     "iterations": "Yinelemeler",
     "load_10_more": "10 tane daha yükle",
-    "show_all_executions": "Tüm çalıştırmaları göster",
     "loop_iterations_shown": "{shown} / {total} gösteriliyor",
     "loop_iterations_load_error": "Yinelemeler yüklenemedi",
     "retry": "Tekrar dene",
@@ -2157,7 +2156,7 @@
       "lineage": "Flow'daki konum",
       "previous_iteration": "Önceki yineleme",
       "next_iteration": "Sonraki yineleme",
-      "open_iteration": "Yinelemeyi aç",
+      "open_execution": "Çalıştırmayı aç",
       "iteration_position": "{loop} içinde {position} / {total}",
       "first_failure": "İlk hata",
       "go_to_failure": "Hataya git",
@@ -2172,6 +2171,14 @@
       "filter_success": "Başarılı {count}",
       "search_value": "Tam değere göre ara",
       "range": "{from}–{to} / {total}"
+    },
+    "gantt_subflow": {
+      "loading": "Subflow çalıştırması yükleniyor…",
+      "load_error": "Subflow çalıştırması yüklenemedi",
+      "none": "Subflow çalıştırması bulunamadı",
+      "no_tasks": "Bu Subflow çalıştırmasında henüz Task Run yok",
+      "task_runs": "Subflow Task çalıştırmaları",
+      "executions": "Subflow çalıştırmaları"
     },
     "loop_iterations_notice": {
       "logs": "Döngü yinelemeleri ayrı alt çalıştırmalar olarak çalışır, bu nedenle Log'ları burada görüntülenmez.",

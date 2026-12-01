@@ -846,8 +846,11 @@
 
         const requestGeneration = inputGeneration
 
+        // An edit reverted to the values in flight joins this check, which then answers for the current values.
+        const isCurrentRequest = () => requestGeneration === inputGeneration || currentSignature() === signature
+
         const metadataCallback = async (response: ValidationResponse): Promise<void> => {
-            if (requestGeneration !== inputGeneration) {
+            if (!isCurrentRequest()) {
                 return
             }
             emit("update:checks", response.checks || [])
@@ -905,7 +908,7 @@
             validated = true
         } finally {
             isComputingValues.value = false
-            if (requestGeneration === inputGeneration) {
+            if (isCurrentRequest()) {
                 revalidatingInputs.value.clear()
             }
             if (pendingValidation?.signature === signature) {
@@ -914,12 +917,15 @@
         }
 
         if (validated) {
-            const latest = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
-            const latestSignature = latest ? formDataSignature(latest) : ""
-            if (latestSignature !== lastValidatedSignature) {
+            if (currentSignature() !== lastValidatedSignature) {
                 return validateInputs()
             }
         }
+    }
+
+    function currentSignature(): string {
+        const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
+        return formData ? formDataSignature(formData) : ""
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {

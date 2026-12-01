@@ -272,4 +272,39 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
             await expectNoFieldError(wrapper, "tags")
         })
     })
+
+    test("shows the server error when an edit is reverted to the value whose check is still in flight", async () => {
+        const store = useExecutionsStore()
+        const errorMessage = "Invalid value: must match pattern ^[0-9]+$"
+        const withError = {
+            checks: [],
+            inputs: [{enabled: true, isDefault: false, input: {id: "code", type: "STRING", required: true}, errors: [{message: errorMessage, renderError: false}]}],
+        }
+        let answerInFlight: (value: typeof withError) => void = () => {}
+        store.validateExecution = vi.fn()
+            .mockResolvedValueOnce({checks: [], inputs: [{enabled: true, isDefault: false, input: {id: "code", type: "STRING", required: true}, errors: []}]})
+            .mockImplementationOnce(() => new Promise(resolve => { answerInFlight = resolve }))
+            .mockResolvedValue(withError)
+
+        const wrapper = i18nMount(createTestHarness([{id: "code", type: "STRING", required: true}]), {
+            global: {plugins: [KestraDesignSystem]},
+        })
+        await flushPromises()
+        const textarea = wrapper.find("textarea")
+
+        textarea.element.value = "A"
+        await textarea.trigger("input")
+        await vi.waitFor(() => expect(store.validateExecution).toHaveBeenCalledTimes(2), {timeout: 2000})
+
+        textarea.element.value = "B"
+        await textarea.trigger("input")
+        textarea.element.value = "A"
+        await textarea.trigger("input")
+        await new Promise(resolve => setTimeout(resolve, 2100))
+
+        answerInFlight(withError)
+        await flushPromises()
+
+        await vi.waitFor(() => expect(wrapper.text()).toContain(errorMessage), {timeout: 2000})
+    })
 })

@@ -123,6 +123,7 @@
                 :icon="Plus"
                 size="default"
                 class="add-global-btn"
+                data-test="filter-add-global-key"
                 @click="addGlobalFilter(key)"
             >
                 {{ key.label }}

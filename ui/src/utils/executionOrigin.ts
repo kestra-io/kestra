@@ -45,7 +45,7 @@ export const originFiltersAsLabelFilters = (query: Record<string, unknown>): Rec
 
         const [, prefix, operation] = match
         const values = originValues(value)
-        if (!ORIGIN_OPERATIONS.has(operation) || values.length === 0) continue
+        if (!isOriginOperation(operation) || values.length === 0) continue
 
         const slot = slots.get(prefix) ?? nextAndSlot(query, prefix)
         slots.set(prefix, slot + 1)

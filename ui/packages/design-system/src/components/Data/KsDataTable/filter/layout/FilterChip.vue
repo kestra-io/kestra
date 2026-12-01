@@ -115,8 +115,11 @@
     const loadStaticOptions = async (filterKey?: FilterKeyConfig | null): Promise<FilterValue[]> =>
         hasStaticOptions(filterKey) ? filterKey.valueProvider().catch(() => []) : []
 
-    watch(() => props.filterKey, async (filterKey) => {
-        options.value = await loadStaticOptions(filterKey)
+    watch(() => props.filterKey, async (filterKey, _, onCleanup) => {
+        let isSuperseded = false
+        onCleanup(() => { isSuperseded = true })
+        const loaded = await loadStaticOptions(filterKey)
+        if (!isSuperseded) options.value = loaded
     }, {immediate: true})
 
     const optionLabel = (value: string) => options.value.find((option) => option.value === value)?.label ?? value

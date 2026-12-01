@@ -139,4 +139,17 @@ describe("FilterChip option labels", () => {
 
         expect(wrapper.find(".value").text()).toBe("Manual")
     })
+
+    test("shouldIgnoreTheOptionsOfAKeyReplacedBeforeTheyLoaded", async () => {
+        let resolveSlowList: (options: Awaited<ReturnType<typeof staticOptions>>) => void = () => {}
+        const slowList = () => new Promise<Awaited<ReturnType<typeof staticOptions>>>((resolve) => { resolveSlowList = resolve })
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(slowList)}})
+
+        await wrapper.setProps({filterKey: originKey(async () => [{label: "From the UI", value: "ui"}])})
+        await flushPromises()
+        resolveSlowList([{label: "Manual", value: "ui"}])
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("From the UI")
+    })
 })

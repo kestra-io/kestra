@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.io.IOContext;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactoryBuilder;
@@ -28,21 +29,25 @@ final class AliasExpandingYamlFactory extends YAMLFactory {
 
     @Override
     protected YAMLParser _createParser(InputStream in, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(_createReader(in, null, ctxt)), ctxt);
+        return super._createParser(YamlAliasExpander.expand(_createReader(in, null, ctxt), shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(Reader r, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(r), ctxt);
+        return super._createParser(YamlAliasExpander.expand(r, shouldCloseSource(ctxt)), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(char[] data, int offset, int len, IOContext ctxt, boolean recyclable) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len)), ctxt);
+        return super._createParser(YamlAliasExpander.expand(new CharArrayReader(data, offset, len), false), ctxt);
     }
 
     @Override
     protected YAMLParser _createParser(byte[] data, int offset, int len, IOContext ctxt) throws IOException {
-        return super._createParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt)), ctxt);
+        return super._createParser(YamlAliasExpander.expand(_createReader(data, offset, len, null, ctxt), false), ctxt);
+    }
+
+    private boolean shouldCloseSource(IOContext ctxt) {
+        return ctxt.isResourceManaged() || isEnabled(JsonParser.Feature.AUTO_CLOSE_SOURCE);
     }
 }

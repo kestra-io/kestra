@@ -19,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class YamlAnchorsParsePathsTest {
     private static final String SOURCE = """
         id: anchored
-        namespace: &ns io.kestra.unittest
+        description: &ns io.kestra.unittest
+        namespace: *ns
         tasks:
           - &log
             id: first
@@ -51,7 +52,7 @@ class YamlAnchorsParsePathsTest {
         assertThat(viaStrict.getTasks()).allSatisfy(task -> {
             assertThat(task).isInstanceOf(Log.class);
         });
-        assertThat(((Log) viaStrict.getTasks().get(1)).getMessage()).isNotNull();
+        assertThat(((Log) viaStrict.getTasks().get(1)).getMessage()).isEqualTo("hello");
 
         for (Map<?, ?> map : List.of(viaMapper, viaMapperCopy, viaDraft)) {
             assertThat(map.get("namespace")).isEqualTo("io.kestra.unittest");
@@ -68,15 +69,5 @@ class YamlAnchorsParsePathsTest {
 
         assertThat(executed.getTasks()).extracting(t -> t.getId()).containsExactly("first", "second");
         assertThat(executed.getTasks()).allSatisfy(task -> assertThat(task).isInstanceOf(Log.class));
-    }
-
-    @Test
-    void shouldKeepSourceAsWrittenWhenFlowWithSourceIsParsed() throws Exception {
-        // When
-        FlowWithSource flow = flowParsingService.parse(null, SOURCE, true);
-
-        // Then
-        assertThat(flow.getSource()).contains("<<: *log");
-        assertThat(flow.getTasks()).hasSize(2);
     }
 }

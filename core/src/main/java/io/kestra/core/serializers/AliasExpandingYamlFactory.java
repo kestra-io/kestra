@@ -3,7 +3,6 @@ package io.kestra.core.serializers;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
-import java.io.StringReader;
 
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.error.Mark;
@@ -30,15 +29,6 @@ final class AliasExpandingYamlFactory extends YAMLFactory {
     @Override
     public YAMLFactory copy() {
         return new AliasExpandingYamlFactory(this);
-    }
-
-    @Override
-    public YAMLParser createParser(String content) throws IOException {
-        if (_inputDecorator != null) {
-            return super.createParser(content);
-        }
-        YamlAliasExpander.ExpandedYaml expanded = YamlAliasExpander.expand(content);
-        return newParser(expanded, _createContext(_createContentReference(new StringReader(content)), true));
     }
 
     @Override

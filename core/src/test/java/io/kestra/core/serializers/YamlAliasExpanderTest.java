@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
@@ -139,15 +140,17 @@ class YamlAliasExpanderTest {
     }
 
     @Test
-    void shouldReturnOriginalTextWhenSyntaxIsInvalid() throws IOException {
+    void shouldReportProblemPositionWhenAnchoredSyntaxIsInvalid() {
         // Given
         String source = "a: &x [unclosed\n";
 
         // When
-        String result = expandedText(source);
+        JsonProcessingException failure = catchThrowableOfType(JsonProcessingException.class, () -> read(source));
 
         // Then
-        assertThat(result).isEqualTo(source);
+        assertThat(failure).hasMessageContaining("Invalid YAML");
+        assertThat(failure.getLocation().getLineNr()).isEqualTo(2);
+        assertThat(failure.getLocation().getColumnNr()).isEqualTo(1);
     }
 
     @Test
@@ -871,6 +874,87 @@ class YamlAliasExpanderTest {
         })
             .isInstanceOf(StreamConstraintsException.class)
             .hasMessageContaining("line longer than");
+    }
+
+    @Test
+    void shouldReportSourceLineWhenMultiLineAnchoredDocumentPrecedesInvalidDocument() {
+        // Given
+        String anchored = """
+            a: &a
+              x: 1
+              y: 2
+            b: *a
+            ---
+            c: [unclosed
+            d: 1
+            """;
+        String plain = """
+            a:
+              x: 1
+              y: 2
+            b:
+              x: 1
+              y: 2
+            ---
+            c: [unclosed
+            d: 1
+            """;
+
+        // When
+        JsonProcessingException anchoredFailure = catchThrowableOfType(JsonProcessingException.class, () -> readAll(anchored));
+        JsonProcessingException plainFailure = catchThrowableOfType(JsonProcessingException.class, () -> readAll(plain));
+
+        // Then
+        assertThat(anchoredFailure.getLocation().getLineNr()).isEqualTo(plainFailure.getLocation().getLineNr() - 2);
+        assertThat(anchoredFailure.getLocation().getColumnNr()).isEqualTo(plainFailure.getLocation().getColumnNr());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\n  a: &x {k: v},\n  b: *x\n}\n@\n",
+        "{\n  base: &b {k: v},\n  t: {<<: *b}\n}\n@\n"
+    })
+    void shouldReportTrailingInvalidContentWhenDocumentUsesAliases(String source) {
+        // When
+        JsonProcessingException failure = catchThrowableOfType(JsonProcessingException.class, () -> read(source));
+
+        // Then
+        assertThat(failure.getLocation().getLineNr()).isEqualTo(5);
+    }
+
+    @Test
+    void shouldReportTrailingInvalidContentWhenDocumentAfterLastCompleteDocumentUsesAliases() {
+        // Given
+        String source = "a: &x 1\nb: *x\n---\n{ c: &y {k: v}, d: *y }\n@\n";
+
+        // When
+        JsonProcessingException failure = catchThrowableOfType(JsonProcessingException.class, () -> readAll(source));
+
+        // Then
+        assertThat(failure.getLocation().getLineNr()).isEqualTo(5);
+    }
+
+    @Test
+    void shouldNotReleaseOversizedContentLineBeforeCheckingItForAliases() {
+        // Given
+        String aliasLine = "b: *x # " + "y".repeat(100_000) + "\n";
+        String source = "k: v\n".repeat(YamlAliasExpander.MAX_CODE_POINTS / 5 + 10) + aliasLine;
+        StringBuilder released = new StringBuilder();
+
+        // When
+        Throwable failure = catchThrowable(() -> {
+            try (Reader reader = YamlAliasExpander.expand(new StringReader(source), true).reader()) {
+                char[] chunk = new char[4096];
+                int read;
+                while ((read = reader.read(chunk)) != -1) {
+                    released.append(chunk, 0, read);
+                }
+            }
+        });
+
+        // Then
+        assertThat(failure).isInstanceOf(StreamConstraintsException.class);
+        assertThat(released.indexOf("b: *x")).isEqualTo(-1);
     }
 
     private static String expandedText(String source) throws IOException {

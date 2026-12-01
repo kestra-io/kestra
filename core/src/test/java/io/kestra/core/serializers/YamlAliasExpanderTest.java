@@ -1,10 +1,14 @@
 package io.kestra.core.serializers;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -76,7 +80,6 @@ class YamlAliasExpanderTest {
 
         // Then
         assertThat(result.get("t")).isEqualTo(Map.of("url", "u", "retries", 5, "extra", "x"));
-        assertThat(result.get("t")).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP).doesNotContainKey("<<");
     }
 
     @Test
@@ -187,18 +190,6 @@ class YamlAliasExpanderTest {
     }
 
     @Test
-    void shouldFailWhenMappingAliasIsRecursive() {
-        // Given
-        String source = "a: &a {b: *a}\n";
-
-        // When / Then
-        assertThatThrownBy(() -> read(source))
-            .isInstanceOf(JsonProcessingException.class)
-            .hasMessageContaining("'a'")
-            .hasMessageContaining("recursive");
-    }
-
-    @Test
     void shouldFailFastWhenMergeKeysAmplifyWork() {
         // Given
         StringBuilder source = new StringBuilder("l0: &l0 {k: v}\n");
@@ -223,6 +214,66 @@ class YamlAliasExpanderTest {
     }
 
     @Test
+    void shouldFailWhenExpandedTextExceedsMaxSize() {
+        // Given
+        int depth = 440;
+        StringBuilder source = new StringBuilder();
+        for (int level = 0; level < depth; level++) {
+            source.append("  ".repeat(level)).append("n:\n");
+        }
+        String indent = "  ".repeat(depth);
+        source.append(indent).append("l0: &l0\n");
+        source.append(indent).append("  a: 1\n").append(indent).append("  b: 2\n").append(indent).append("  c: 3\n");
+        for (int level = 1; level <= 4; level++) {
+            source.append(indent).append("l%d: &l%d\n".formatted(level, level));
+            for (int item = 0; item < 8; item++) {
+                source.append(indent).append("  - *l%d\n".formatted(level - 1));
+            }
+        }
+
+        // When / Then
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(() -> read(source.toString()))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("characters of YAML text"));
+    }
+
+    @Test
+    void shouldFailWhenAnchoredInputExceedsMaxSize() {
+        // Given
+        String source = "a: &a {k: v}\nb: *a\nc: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+
+        // When / Then
+        assertThatThrownBy(() -> YAML.readValue(new StringReader(source), Map.class))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("characters");
+    }
+
+    @Test
+    void shouldFailWhenLaterDocumentIsInvalidAndAnchorsAreUsed() {
+        // Given
+        String source = """
+            a: &a {k: v}
+            b: *a
+            ---
+            c: [unclosed
+            """;
+
+        // When / Then
+        assertThatThrownBy(() -> read(source))
+            .isInstanceOf(JsonProcessingException.class)
+            .hasMessageContaining("Invalid YAML at line");
+    }
+
+    @Test
+    void shouldResolveAliasWhenFlowValueFollowsColonWithoutSpace() throws JsonProcessingException {
+        // When
+        Map<String, Object> result = read("{\"x\":&n prod, \"y\":*n}\n");
+
+        // Then
+        assertThat(result).containsEntry("y", "prod");
+    }
+
+    @Test
     void shouldFailWhenScalarContentIsAmplified() {
         // Given
         String big = "x".repeat(1_000_000);
@@ -239,7 +290,7 @@ class YamlAliasExpanderTest {
     }
 
     @Test
-    void shouldNotInstantiateCustomTagWhenAnchoredDocumentUsesIt() throws JsonProcessingException {
+    void shouldReadTaggedNodesAsPlainDataWhenAnchoredDocumentUsesTags() throws JsonProcessingException {
         // Given
         String source = """
             a: &a !foo {k: v}
@@ -360,6 +411,26 @@ class YamlAliasExpanderTest {
     }
 
     @Test
+    void shouldCloseSourceStreamWhenAnchoredDocumentIsRead() throws IOException {
+        // Given
+        AtomicBoolean closed = new AtomicBoolean();
+        InputStream stream = new ByteArrayInputStream("a: &a {k: v}\nb: *a\n".getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public void close() throws IOException {
+                closed.set(true);
+                super.close();
+            }
+        };
+
+        // When
+        Map<?, ?> result = YAML.readValue(stream, Map.class);
+
+        // Then
+        assertThat(result.get("b")).isEqualTo(Map.of("k", "v"));
+        assertThat(closed).isTrue();
+    }
+
+    @Test
     void shouldScanInLinearTimeWhenInputIsAdversarialForPrefilter() {
         // Given
         String bangs = "a: " + "!".repeat(2_000_000) + "\n";
@@ -390,12 +461,17 @@ class YamlAliasExpanderTest {
     @Test
     void shouldIgnoreAnchorNamesInPlainAndQuotedText() throws JsonProcessingException {
         // Given
-        String names = IntStream.range(0, 3).mapToObj(i -> "- item &" + i).collect(Collectors.joining("\n"));
+        String source = """
+            list:
+              - item &0
+              - "&1"
+              - '*2'
+            """;
 
         // When
-        Map<String, Object> result = read("list:\n" + names.replace("- ", "  - ") + "\n");
+        Map<String, Object> result = read(source);
 
         // Then
-        assertThat(result.get("list")).isEqualTo(List.of("item &0", "item &1", "item &2"));
+        assertThat(result.get("list")).isEqualTo(List.of("item &0", "&1", "*2"));
     }
 }

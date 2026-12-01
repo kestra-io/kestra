@@ -117,10 +117,10 @@ class YamlAliasExpanderTest {
             """;
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
-        assertThat(result).isSameAs(source);
+        assertThat(result).isEqualTo(source);
     }
 
     @Test
@@ -132,10 +132,10 @@ class YamlAliasExpanderTest {
             """;
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
-        assertThat(result).isSameAs(source);
+        assertThat(result).isEqualTo(source);
     }
 
     @Test
@@ -144,10 +144,10 @@ class YamlAliasExpanderTest {
         String source = "a: &x [unclosed\n";
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
-        assertThat(result).isSameAs(source);
+        assertThat(result).isEqualTo(source);
     }
 
     @Test
@@ -413,7 +413,7 @@ class YamlAliasExpanderTest {
             """;
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
         assertThat(result).contains("dup: 1").contains("dup: 2");
@@ -468,8 +468,8 @@ class YamlAliasExpanderTest {
 
         // When / Then
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
-            assertThat(YamlAliasExpander.expand(bangs)).isSameAs(bangs);
-            assertThat(YamlAliasExpander.expand(dashes)).isSameAs(dashes);
+            assertThat(expandedText(bangs)).isEqualTo(bangs);
+            assertThat(expandedText(dashes)).isEqualTo(dashes);
         });
     }
 
@@ -507,15 +507,15 @@ class YamlAliasExpanderTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"- **note**", "SELECT a, *count FROM t", "- &bullet text"})
-    void shouldReturnSameTextWhenLargeDocumentOnlyLooksLikeItUsesAnchors(String line) throws JsonProcessingException {
+    void shouldReturnSameTextWhenLargeDocumentOnlyLooksLikeItUsesAnchors(String line) throws IOException {
         // Given
         String source = largeList() + "description: |\n  " + line + "\n";
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
-        assertThat(result).isSameAs(source);
+        assertThat(result).isEqualTo(source);
         assertThat((List<?>) read(source).get("items")).hasSize(LARGE_LIST_SIZE);
     }
 
@@ -576,7 +576,7 @@ class YamlAliasExpanderTest {
             """;
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
         assertThat(result).contains("own");
@@ -595,7 +595,7 @@ class YamlAliasExpanderTest {
             """;
 
         // When
-        String result = YamlAliasExpander.expand(source);
+        String result = expandedText(source);
 
         // Then
         assertThat(result).contains("k: 1").contains("k: 2");
@@ -763,10 +763,11 @@ class YamlAliasExpanderTest {
     @ValueSource(strings = {
         "t:\n  ? <<\n  : {k: v}\n",
         "t:\n  ?\n    <<\n  : {k: v}\n",
-        "t:\n  !<tag:yaml.org,2002:merge> m: {k: v}\n",
-        "%TAG !m! tag:yaml.org,2002:\n---\nt:\n  !m!merge m: {k: v}\n"
+        "t:\n  !<tag:yaml.org,2002:merge> <<: {k: v}\n",
+        "t:\n  !!m%65rge <<: {k: v}\n",
+        "%TAG !m! tag:yaml.org,2002:\n---\nt:\n  !m!merge <<: {k: v}\n"
     })
-    void shouldMergeWhenMergeKeyUsesExplicitKeyOrTagSyntax(String source) throws JsonProcessingException {
+    void shouldMergeWhenPlainMergeKeyUsesExplicitKeyOrTagSyntax(String source) throws JsonProcessingException {
         // When
         Map<String, Object> result = read(source);
 
@@ -777,7 +778,7 @@ class YamlAliasExpanderTest {
     @Test
     void shouldPassThroughWhenOversizedContentHasNoAnchorSyntax() throws IOException {
         // Given
-        String source = "c: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+        String source = "k: v\n".repeat(YamlAliasExpander.MAX_CODE_POINTS / 5 + 10);
 
         // When
         String passedThrough;
@@ -798,6 +799,84 @@ class YamlAliasExpanderTest {
         assertThatThrownBy(() -> YamlAliasExpander.expand(new StringReader(source), true))
             .isInstanceOf(StreamConstraintsException.class)
             .hasMessageContaining("may contain anchor, alias or merge key syntax");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"!!merge m", "!!m%65rge m", "!<tag:yaml.org,2002:merge> m", "!!merge \"<<\""})
+    void shouldReadSameKeyWithOrWithoutAliasesWhenTaggedKeyIsNotPlainMergeKey(String key) throws JsonProcessingException {
+        // Given
+        String plain = "t:\n  " + key + ": {k: v}\n";
+        String withAliases = "a: &a 1\nb: *a\n" + plain;
+
+        // When
+        Map<String, Object> plainResult = read(plain);
+        Map<String, Object> aliasedResult = read(withAliases);
+
+        // Then
+        assertThat(aliasedResult.get("t")).isEqualTo(plainResult.get("t"));
+        assertThat(((Map<?, ?>) aliasedResult.get("t")).containsKey("k")).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"labels: {? : v}", "labels:\n  ? \n  : v"})
+    void shouldKeepEmptyKeyWhenDocumentIsExpanded(String mapping) throws JsonProcessingException {
+        // Given
+        String plain = mapping + "\n";
+        String withAliases = "a: &a 1\nb: *a\n" + plain;
+
+        // When
+        Map<String, Object> plainResult = read(plain);
+        Map<String, Object> aliasedResult = read(withAliases);
+
+        // Then
+        assertThat(aliasedResult.get("labels")).isEqualTo(plainResult.get("labels"));
+    }
+
+    @Test
+    void shouldFailWhenOversizedReaderContentHasAliasAfterBufferedHead() {
+        // Given
+        String source = "k: v\n".repeat(YamlAliasExpander.MAX_CODE_POINTS / 5 + 10) + "a: &a 1\nb: *a\n";
+
+        // When / Then
+        assertThatThrownBy(() -> {
+            try (Reader reader = YamlAliasExpander.expand(new StringReader(source), true).reader()) {
+                readFully(reader);
+            }
+        })
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("may contain anchor, alias or merge key syntax");
+    }
+
+    @Test
+    void shouldFailWhenOversizedStringContentHasAliasAfterBufferedHead() {
+        // Given
+        String source = "k: v\n".repeat(YamlAliasExpander.MAX_CODE_POINTS / 5 + 10) + "a: &a 1\nb: *a\n";
+
+        // When / Then
+        assertThatThrownBy(() -> YamlAliasExpander.expand(source))
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("may contain anchor, alias or merge key syntax");
+    }
+
+    @Test
+    void shouldFailWhenOversizedContentHasLineLongerThanLimit() {
+        // Given
+        String source = "c: " + "x".repeat(YamlAliasExpander.MAX_CODE_POINTS) + "\n";
+
+        // When / Then
+        assertThatThrownBy(() -> {
+            try (Reader reader = YamlAliasExpander.expand(new StringReader(source), true).reader()) {
+                readFully(reader);
+            }
+        })
+            .isInstanceOf(StreamConstraintsException.class)
+            .hasMessageContaining("line longer than");
+    }
+
+    private static String expandedText(String source) throws IOException {
+        try (Reader reader = YamlAliasExpander.expand(source).reader()) {
+            return new String(readFully(reader));
+        }
     }
 
     private static char[] readFully(Reader reader) throws IOException {

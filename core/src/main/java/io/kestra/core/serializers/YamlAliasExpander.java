@@ -64,7 +64,7 @@ final class YamlAliasExpander {
     private static final String NULL_VALUE = "null";
 
     private static final Pattern ANCHOR_OR_ALIAS = Pattern.compile(
-        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]|<<[ \\t]*+(?:[:#]|$)|!!merge|tag:yaml\\.org,2002:|^%TAG"
+        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]|<<[ \\t]*+(?:[:#]|$)"
     );
 
     private YamlAliasExpander() {
@@ -75,20 +75,36 @@ final class YamlAliasExpander {
         try {
             String head = readCodePointsAtMost(reader, MAX_CODE_POINTS + 1);
             if (head.codePointCount(0, head.length()) <= MAX_CODE_POINTS) {
-                ExpandedText expanded = expandText(head);
-                return new ExpandedYaml(new StringReader(expanded.text()), expanded.sourceLocations());
+                return expandFitting(head);
             }
-            if (ANCHOR_OR_ALIAS.matcher(head).find()) {
-                throw new StreamConstraintsException(
-                    "The YAML content is longer than %d characters and may contain anchor, alias or merge key syntax, which is only supported below this size. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
-                );
-            }
+            rejectAnchorSyntax(head);
             passThrough = true;
-            return new ExpandedYaml(new SequenceReader(new StringReader(head), reader), null);
+            return new ExpandedYaml(new SequenceReader(new StringReader(head), new AnchorSyntaxGuard(reader, head)), null);
         } finally {
             if (closeSource && !passThrough) {
                 reader.close();
             }
+        }
+    }
+
+    static ExpandedYaml expand(String source) throws JsonProcessingException {
+        if (source.codePointCount(0, source.length()) <= MAX_CODE_POINTS) {
+            return expandFitting(source);
+        }
+        rejectAnchorSyntax(source);
+        return new ExpandedYaml(new StringReader(source), null);
+    }
+
+    private static ExpandedYaml expandFitting(String source) throws JsonProcessingException {
+        ExpandedText expanded = expandText(source);
+        return new ExpandedYaml(new StringReader(expanded.text()), expanded.sourceLocations());
+    }
+
+    private static void rejectAnchorSyntax(CharSequence oversized) throws StreamConstraintsException {
+        if (ANCHOR_OR_ALIAS.matcher(oversized).find()) {
+            throw new StreamConstraintsException(
+                "The YAML content is longer than %d characters and may contain anchor, alias or merge key syntax, which is only supported below this size. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
+            );
         }
     }
 
@@ -108,10 +124,6 @@ final class YamlAliasExpander {
             head.append(buffer, 0, read);
         }
         return head.toString();
-    }
-
-    static String expand(String source) throws JsonProcessingException {
-        return expandText(source).text();
     }
 
     private static ExpandedText expandText(String source) throws JsonProcessingException {
@@ -181,8 +193,9 @@ final class YamlAliasExpander {
 
     private static boolean isMergeKey(Event event) {
         return event instanceof ScalarEvent scalar
-            && (Tag.MERGE.getValue().equals(scalar.getTag())
-                || MERGE_KEY.equals(scalar.getValue()) && scalar.getImplicit().canOmitTagInPlainScalar());
+            && MERGE_KEY.equals(scalar.getValue())
+            && scalar.getScalarStyle() == DumperOptions.ScalarStyle.PLAIN
+            && (scalar.getImplicit().canOmitTagInPlainScalar() || Tag.MERGE.getValue().equals(scalar.getTag()));
     }
 
     private static JsonParseException invalidYaml(MarkedYAMLException e) {
@@ -377,6 +390,50 @@ final class YamlAliasExpander {
         }
     }
 
+    private static final class AnchorSyntaxGuard extends Reader {
+        private final Reader delegate;
+        private final StringBuilder line = new StringBuilder();
+
+        AnchorSyntaxGuard(Reader delegate, String head) {
+            this.delegate = delegate;
+            int lineStart = Math.max(head.lastIndexOf('\n'), head.lastIndexOf('\r')) + 1;
+            line.append(head, lineStart, head.length());
+        }
+
+        @Override
+        public int read(char[] chars, int offset, int length) throws IOException {
+            int read = delegate.read(chars, offset, length);
+            if (read == -1) {
+                endLine();
+                return -1;
+            }
+            for (int i = offset; i < offset + read; i++) {
+                char c = chars[i];
+                if (c == '\n' || c == '\r') {
+                    endLine();
+                } else {
+                    line.append(c);
+                    if (line.length() > MAX_CODE_POINTS) {
+                        throw new StreamConstraintsException(
+                            "The YAML content has a line longer than %d characters. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
+                        );
+                    }
+                }
+            }
+            return read;
+        }
+
+        private void endLine() throws StreamConstraintsException {
+            rejectAnchorSyntax(line);
+            line.setLength(0);
+        }
+
+        @Override
+        public void close() throws IOException {
+            delegate.close();
+        }
+    }
+
     private static final class BoundedWriter extends Writer {
         private final StringBuilder buffer = new StringBuilder();
         private final int limit;
@@ -444,7 +501,7 @@ final class YamlAliasExpander {
                 if (node instanceof SequenceNode sequence) {
                     List<Node> items = new ArrayList<>(sequence.getValue().size());
                     for (Node item : sequence.getValue()) {
-                        items.add(copy(item, depth + 1, counted));
+                        items.add(asValue(copy(item, depth + 1, counted)));
                     }
                     return new SequenceNode(sequence.getTag(), true, items, sequence.getStartMark(), sequence.getEndMark(), sequence.getFlowStyle());
                 }
@@ -464,9 +521,6 @@ final class YamlAliasExpander {
                     );
                 }
             }
-            if (Tag.NULL.equals(scalar.getTag()) && scalar.getValue().isEmpty()) {
-                return new ScalarNode(Tag.NULL, NULL_VALUE, scalar.getStartMark(), scalar.getEndMark(), DumperOptions.ScalarStyle.PLAIN);
-            }
             return new ScalarNode(scalar.getTag(), scalar.getValue(), scalar.getStartMark(), scalar.getEndMark(), scalar.getScalarStyle());
         }
 
@@ -476,7 +530,7 @@ final class YamlAliasExpander {
             int mergePosition = -1;
             for (NodeTuple tuple : mapping.getValue()) {
                 Node key = tuple.getKeyNode();
-                if (key instanceof ScalarNode && Tag.MERGE.equals(key.getTag())) {
+                if (isMergeKey(key)) {
                     if (mergePosition >= 0) {
                         throw parseException(
                             "The mapping has more than one merge key '<<'. Use a single merge key with a sequence of mappings.",
@@ -489,7 +543,7 @@ final class YamlAliasExpander {
                     collectMergeSources(key, tuple.getValueNode(), depth, viaAlias, mergeSources);
                 } else {
                     Node copiedKey = copy(key, depth + 1, viaAlias);
-                    own.add(new NodeTuple(copiedKey, copy(tuple.getValueNode(), depth + 1, viaAlias)));
+                    own.add(new NodeTuple(copiedKey, asValue(copy(tuple.getValueNode(), depth + 1, viaAlias))));
                 }
             }
             if (mergeSources.isEmpty()) {
@@ -527,6 +581,20 @@ final class YamlAliasExpander {
             } else {
                 throw invalidMerge(key);
             }
+        }
+
+        private static boolean isMergeKey(Node key) {
+            return key instanceof ScalarNode scalar
+                && Tag.MERGE.equals(scalar.getTag())
+                && MERGE_KEY.equals(scalar.getValue())
+                && scalar.getScalarStyle() == DumperOptions.ScalarStyle.PLAIN;
+        }
+
+        private static Node asValue(Node node) {
+            if (node instanceof ScalarNode scalar && Tag.NULL.equals(scalar.getTag()) && scalar.getValue().isEmpty()) {
+                return new ScalarNode(Tag.NULL, NULL_VALUE, scalar.getStartMark(), scalar.getEndMark(), DumperOptions.ScalarStyle.PLAIN);
+            }
+            return node;
         }
 
         private static boolean isTaken(Set<String> taken, NodeTuple tuple) {

@@ -3310,6 +3310,20 @@
       "timeline": "Zeitachse"
     },
     "search_in_flow_source": "„{query}“ im Flow-Quelltext suchen",
-    "flows_matched_query": "{count} Flow mit „{query}“ in der ID oder im Namespace. | {count} Flows mit „{query}“ in der ID oder im Namespace."
+    "flows_matched_query": "{count} Flow mit „{query}“ in der ID oder im Namespace. | {count} Flows mit „{query}“ in der ID oder im Namespace.",
+    "subflowPanel": {
+      "emptyTitle": "Kein Subflow geöffnet",
+      "emptyDescription": "Klicke mit Cmd/Strg auf eine Subflow-ID im Code oder verwende \"Öffnen\" auf einem Subflow-Node in der Topologie, um dessen Definition hier zu lesen.",
+      "pinned": "Angepinnt · Rev. {revision}",
+      "latest": "Neueste",
+      "latestRevision": "Neueste · Rev. {revision}",
+      "copyFlowId": "Flow-ID kopieren",
+      "openInNewTab": "In neuem Tab öffnen",
+      "forbiddenTitle": "Du hast keine Berechtigung, diesen Flow zu lesen.",
+      "notFoundTitle": "Dieser Flow existiert nicht.",
+      "revisionNotFoundTitle": "Revision {revision} dieses Flows existiert nicht.",
+      "closeTab": "Tab schließen",
+      "errorTitle": "Der Flow konnte nicht geladen werden."
+    }
   }
 }

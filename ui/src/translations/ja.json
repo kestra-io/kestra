@@ -3310,6 +3310,20 @@
       "timeline": "タイムライン"
     },
     "search_in_flow_source": "フローソースで「{query}」を検索",
-    "flows_matched_query": "IDまたは名前空間に「{query}」を含む {count} 件のフロー。 | IDまたは名前空間に「{query}」を含む {count} 件のフロー。"
+    "flows_matched_query": "IDまたは名前空間に「{query}」を含む {count} 件のフロー。 | IDまたは名前空間に「{query}」を含む {count} 件のフロー。",
+    "subflowPanel": {
+      "emptyTitle": "開いているSubflowがありません",
+      "emptyDescription": "コード内のsubflow IDをCmd/Ctrl+クリックするか、トポロジー内のsubflowノードで「開く」を使用して、ここでその定義を読みます。",
+      "pinned": "固定済み · rev {revision}",
+      "latest": "最新",
+      "latestRevision": "最新 · rev {revision}",
+      "copyFlowId": "Flow IDをコピー",
+      "openInNewTab": "新しいタブで開く",
+      "forbiddenTitle": "このFlowを読み取る権限がありません。",
+      "notFoundTitle": "このFlowは存在しません。",
+      "revisionNotFoundTitle": "このFlowのRevision {revision} は存在しません。",
+      "closeTab": "タブを閉じる",
+      "errorTitle": "Flowを読み込めませんでした。"
+    }
   }
 }

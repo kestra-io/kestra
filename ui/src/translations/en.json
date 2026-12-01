@@ -3310,6 +3310,20 @@
       "timeline": "Timeline"
     },
     "search_in_flow_source": "Search \"{query}\" in flow source",
-    "flows_matched_query": "{count} flow with \"{query}\" in the id or namespace. | {count} flows with \"{query}\" in the id or namespace."
+    "flows_matched_query": "{count} flow with \"{query}\" in the id or namespace. | {count} flows with \"{query}\" in the id or namespace.",
+    "subflowPanel": {
+      "emptyTitle": "No subflow open",
+      "emptyDescription": "Cmd/Ctrl+click a subflow id in the code, or use Open on a subflow node in the topology, to read its definition here.",
+      "pinned": "Pinned · rev {revision}",
+      "latest": "Latest",
+      "latestRevision": "Latest · rev {revision}",
+      "copyFlowId": "Copy flow id",
+      "openInNewTab": "Open in a new tab",
+      "forbiddenTitle": "You do not have permission to read this flow.",
+      "notFoundTitle": "This flow does not exist.",
+      "revisionNotFoundTitle": "Revision {revision} of this flow does not exist.",
+      "closeTab": "Close tab",
+      "errorTitle": "The flow could not be loaded."
+    }
   }
 }

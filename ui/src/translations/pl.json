@@ -3310,6 +3310,20 @@
       "timeline": "Oś czasu"
     },
     "search_in_flow_source": "Szukaj „{query}” w kodzie źródłowym przepływu",
-    "flows_matched_query": "{count} przepływ z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływy z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływów z „{query}” w identyfikatorze lub przestrzeni nazw."
+    "flows_matched_query": "{count} przepływ z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływy z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływów z „{query}” w identyfikatorze lub przestrzeni nazw.",
+    "subflowPanel": {
+      "emptyTitle": "Brak otwartego Subflow",
+      "emptyDescription": "Kliknij ID Subflowa w kodzie z wciśniętym klawiszem Cmd/Ctrl lub użyj opcji Otwórz na węźle Subflowa w topologii, aby odczytać jego definicję tutaj.",
+      "pinned": "Przypięte · wersja {revision}",
+      "latest": "Najnowsze",
+      "latestRevision": "Najnowsza · wersja {revision}",
+      "copyFlowId": "Kopiuj ID Flow",
+      "openInNewTab": "Otwórz w nowej zakładce",
+      "forbiddenTitle": "Nie masz uprawnień do odczytu tego Flow.",
+      "notFoundTitle": "Ten Flow nie istnieje.",
+      "revisionNotFoundTitle": "Wersja {revision} tego Flow nie istnieje.",
+      "closeTab": "Zamknij zakładkę",
+      "errorTitle": "Nie można załadować Flow."
+    }
   }
 }

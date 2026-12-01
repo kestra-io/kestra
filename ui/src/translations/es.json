@@ -3310,6 +3310,20 @@
       "timeline": "Cronología"
     },
     "search_in_flow_source": "Buscar \"{query}\" en el código del flujo",
-    "flows_matched_query": "{count} flujo con \"{query}\" en el id o namespace. | {count} flujos con \"{query}\" en el id o namespace."
+    "flows_matched_query": "{count} flujo con \"{query}\" en el id o namespace. | {count} flujos con \"{query}\" en el id o namespace.",
+    "subflowPanel": {
+      "emptyTitle": "Ningún subflow abierto",
+      "emptyDescription": "Haz Cmd/Ctrl+clic en un ID de subflow en el código, o usa Abrir en un nodo de subflow en la topología, para leer su definición aquí.",
+      "pinned": "Fijado · rev {revision}",
+      "latest": "Más reciente",
+      "latestRevision": "Última · rev {revision}",
+      "copyFlowId": "Copiar ID del Flow",
+      "openInNewTab": "Abrir en una nueva pestaña",
+      "forbiddenTitle": "No tienes permiso para leer este flow.",
+      "notFoundTitle": "Este flow no existe.",
+      "revisionNotFoundTitle": "La revisión {revision} de este flow no existe.",
+      "closeTab": "Cerrar pestaña",
+      "errorTitle": "No se pudo cargar el Flow."
+    }
   }
 }

@@ -37,8 +37,8 @@ describe("subflow link Uri round-trip", () => {
         expect(decodeSubflowTarget(reparsed.query)).toEqual(target)
     })
 
-    it("survives special characters in the target", () => {
-        const target = {namespace: "a.b-c", flowId: "child flow & x?y=z"}
+    it("survives every character a flow identifier allows, with a pinned revision", () => {
+        const target = {namespace: "a.b-c_d", flowId: "Child.flow_2-x", revision: 12}
         const uri = monaco.Uri.from({scheme: SUBFLOW_LINK_SCHEME, path: "/open", query: encodeSubflowTarget(target)})
         const reparsed = monaco.Uri.parse(uri.toString())
         expect(decodeSubflowTarget(reparsed.query)).toEqual(target)

@@ -15,7 +15,7 @@ This directory holds the tooling that keeps the Kestra UI translated. This READM
 | Path | Role |
 |------|------|
 | [`ui/src/translations/en.json`](../../src/translations/en.json) | OSS English source of truth |
-| `ui/src/translations/{de,es,fr,hi,it,ja,ko,pl,pt,pt_BR,ru,zh_CN}.json` | Generated - never edit by hand |
+| `ui/src/translations/{de,es,fr,hi,it,ja,ko,pl,pt,pt_BR,ru,tr,zh_CN}.json` | Generated - never edit by hand |
 | `ui/packages/design-system/**/*.locale.ts` | Design-system strings, all languages in one file per component; phase 2 of the generator |
 | [`fingerprints.json`](fingerprints.json) | English text each translation was generated from |
 | [`fingerprints-design-system.json`](fingerprints-design-system.json) | Same, for the `*.locale.ts` files |
@@ -218,7 +218,7 @@ npm run translations:check               # must be fully clean
 
 ### Adding a whole new language
 
-Adding a new locale touches more than the pipeline (locale declaration, moment locale loader, settings selector, plural rules, per-language generator rules, the EE wrapper file). The full step-by-step checklist lives in [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md).
+Adding a new locale touches more than the pipeline (locale declaration, dayjs locale loader, cron, pagination and dev-server pre-bundle entries, settings selector, plural rules, per-language generator rules, the EE wrapper file). The full step-by-step checklist lives in [ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md).
 
 ## History: why it works this way
 

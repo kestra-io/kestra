@@ -354,15 +354,18 @@
             </KsButton>
         </div>
 
-        <div v-if="isWizard && !isOnRecap" class="wizard-progress">
-            <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
-                <KsStep
-                    v-for="section in recapSections"
-                    :key="section.index"
-                    :title="section.title"
-                    :status="stepStatus(section.index)"
-                />
-            </KsSteps>
+        <div class="inputs-form-footer">
+            <slot name="footer" />
+            <div v-if="isWizard && !isOnRecap" class="wizard-progress">
+                <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
+                    <KsStep
+                        v-for="section in recapSections"
+                        :key="section.index"
+                        :title="section.title"
+                        :status="stepStatus(section.index)"
+                    />
+                </KsSteps>
+            </div>
         </div>
     </template>
 
@@ -846,8 +849,11 @@
 
         const requestGeneration = inputGeneration
 
+        // An edit reverted to the values in flight joins this check, which then answers for the current values.
+        const isCurrentRequest = () => requestGeneration === inputGeneration || currentSignature() === signature
+
         const metadataCallback = async (response: ValidationResponse): Promise<void> => {
-            if (requestGeneration !== inputGeneration) {
+            if (!isCurrentRequest()) {
                 return
             }
             emit("update:checks", response.checks || [])
@@ -905,7 +911,7 @@
             validated = true
         } finally {
             isComputingValues.value = false
-            if (requestGeneration === inputGeneration) {
+            if (isCurrentRequest()) {
                 revalidatingInputs.value.clear()
             }
             if (pendingValidation?.signature === signature) {
@@ -914,12 +920,15 @@
         }
 
         if (validated) {
-            const latest = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
-            const latestSignature = latest ? formDataSignature(latest) : ""
-            if (latestSignature !== lastValidatedSignature) {
+            if (currentSignature() !== lastValidatedSignature) {
                 return validateInputs()
             }
         }
+    }
+
+    function currentSignature(): string {
+        const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
+        return formData ? formDataSignature(formData) : ""
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
@@ -1181,12 +1190,15 @@
     gap: var(--ks-spacing-1);
 }
 
-.wizard-progress {
+.inputs-form-footer {
     position: sticky;
     bottom: 0;
+    background: var(--ks-bg-surface);
+}
+
+.wizard-progress {
     margin-top: 1rem;
     padding: 0.75rem 0 0.25rem;
-    background: var(--ks-bg-surface);
     border-top: 1px solid var(--ks-border-default);
 }
 

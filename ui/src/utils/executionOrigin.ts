@@ -2,7 +2,6 @@ import type {LocationQuery} from "vue-router"
 import {decodeSearchParams} from "@kestra-io/design-system"
 import type {QueryFilter} from "@kestra-io/kestra-sdk"
 import {SYSTEM_FROM_KEY} from "./executionLabels"
-import {routeQueryToQueryFilters} from "./queryFilters"
 
 export const ORIGIN_FILTER_KEY = "origin"
 
@@ -54,7 +53,15 @@ export const originFiltersAsLabelFilters = (query: Record<string, unknown>): Rec
     return rewritten
 }
 
-export const chartFiltersFromQuery = (query: LocationQuery): QueryFilter[] =>
-    Object.keys(query).some(isOriginKey)
-        ? routeQueryToQueryFilters(originFiltersAsLabelFilters(query))
-        : decodeSearchParams(query) as QueryFilter[]
+const originChartFilters = (query: LocationQuery): QueryFilter[] =>
+    Object.entries(query).flatMap(([key, value]) => {
+        const operation = key.match(ORIGIN_KEY_PATTERN)?.[2]
+        const values = originValues(value)
+        if (!operation || !ORIGIN_OPERATIONS.has(operation) || values.length === 0) return []
+        return [{field: "labels", operation, value: {[SYSTEM_FROM_KEY]: values}} as QueryFilter]
+    })
+
+export const chartFiltersFromQuery = (query: LocationQuery): QueryFilter[] => [
+    ...decodeSearchParams(Object.fromEntries(Object.entries(query).filter(([key]) => !isOriginKey(key)))) as QueryFilter[],
+    ...originChartFilters(query),
+]

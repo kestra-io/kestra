@@ -719,6 +719,52 @@ describe("routeQueryToQueryFilters", () => {
         ])
     })
 
+    it("keeps a label filter of an AND slot apart from a top-level label filter on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[namespace][IN]": "company.team",
+            "filters[labels][IN][team]": "data",
+            "filters[and][0][labels][IN][system.from]": "trigger",
+        })))
+
+        expect(params.getAll("filters[labels][IN][team]")).toEqual([])
+        expect([...params.entries()]).toEqual([
+            ["filters[and][0][namespace][IN]", "company.team"],
+            ["filters[and][1][labels][IN][team]", "data"],
+            ["filters[and][2][labels][IN][system.from]", "trigger"],
+        ])
+    })
+
+    it("keeps two top-level OR groups apart on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[or][0][state][IN]": "FAILED",
+            "filters[or][1][flowId][EQUALS]": "parent",
+            "filters[and][0][labels][IN][system.from]": ["ui", "trigger"],
+        })))
+
+        expect([...params.entries()]).toEqual([
+            ["filters[and][0][or][0][state][IN]", "FAILED"],
+            ["filters[and][0][or][1][flowId][EQUALS]", "parent"],
+            ["filters[and][1][or][0][labels][IN][system.from]", "ui"],
+            ["filters[and][1][or][1][labels][IN][system.from]", "trigger"],
+        ])
+    })
+
+    it("leaves an unambiguous top level untouched on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[state][IN]": "FAILED",
+            "filters[labels][IN][team]": "data",
+            "filters[or][0][flowId][EQUALS]": "a",
+            "filters[or][1][flowId][EQUALS]": "b",
+        })))
+
+        expect([...params.keys()]).toEqual([
+            "filters[state][IN]",
+            "filters[labels][IN][team]",
+            "filters[or][0][flowId][EQUALS]",
+            "filters[or][1][flowId][EQUALS]",
+        ])
+    })
+
     it("ignores non-filters keys", () => {
         expect(routeQueryToQueryFilters({page: "1", size: "25", sort: "id:asc"})).toEqual([])
     })

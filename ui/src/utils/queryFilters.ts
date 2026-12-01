@@ -106,6 +106,12 @@ class FilterNodeBuilder {
     }
 }
 
+const wireKey = (filter: QueryFilter): string =>
+    filter.logical ?? `${filter.field}[${filter.operation}]`
+
+const isAmbiguousOnTheWire = (filters: QueryFilter[]): boolean =>
+    new Set(filters.map(wireKey)).size < filters.length
+
 /**
  * Converts a route's raw `filters[...]` query params (as produced by the design system's
  * `encodeFiltersToQuery` / `encodeFilterGroupsToQuery`) into the `QueryFilter[]` array shape the
@@ -142,7 +148,8 @@ export const routeQueryToQueryFilters = (query: Record<string, unknown>): QueryF
         )
     }
 
-    return root.build()
+    const filters = root.build()
+    return isAmbiguousOnTheWire(filters) ? [queryFilterNode("AND", filters)] : filters
 }
 
 /**
@@ -165,3 +172,26 @@ export const keepTopLevelFilters = (query: LocationQuery, fields: string[]): Loc
             return parsed !== null && parsed.chain.length === 0 && fields.includes(parsed.field)
         }),
     )
+
+const isKeyedLabelLeaf = (filter: QueryFilter): filter is QueryFilter & {value: Record<string, unknown>} =>
+    filter.logical === undefined && filter.field === "labels" && typeof filter.value === "object" && filter.value !== null && !Array.isArray(filter.value)
+
+const mergeKeyedLabelLeaves = (leaves: Array<QueryFilter & {value: Record<string, unknown>}>): QueryFilter => {
+    const valuesByKey: Record<string, unknown[]> = {}
+    leaves.flatMap(leaf => Object.entries(leaf.value)).forEach(([key, value]) => {
+        valuesByKey[key] = [...(valuesByKey[key] ?? []), ...(Array.isArray(value) ? value : [value])]
+    })
+    return {field: "labels", operation: leaves[0].operation, value: valuesByKey}
+}
+
+export const flattenLogicalFilters = (filters: QueryFilter[]): QueryFilter[] =>
+    filters.flatMap((filter) => {
+        if (filter.logical === undefined) return [filter]
+        const children = filter.children ?? []
+        const keyedLabelLeaves = children.filter(isKeyedLabelLeaf)
+        const isRepeatedLabelIn = filter.logical === "or"
+            && children.length > 0
+            && keyedLabelLeaves.length === children.length
+            && children.every(child => child.operation === "IN")
+        return isRepeatedLabelIn ? [mergeKeyedLabelLeaves(keyedLabelLeaves)] : flattenLogicalFilters(children)
+    })

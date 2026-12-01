@@ -549,6 +549,64 @@ class FlowControllerTest {
     }
 
     @Test
+    void shouldCreateFlowWithExpandedTasksWhenSourceUsesAnchors() {
+        // Given
+        String id = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - &log
+                id: first
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+              - <<: *log
+                id: second
+            """.formatted(id, TEST_NAMESPACE);
+
+        // When
+        FlowWithSource created = client.toBlocking().retrieve(POST(FLOW_PATH, source).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+
+        // Then
+        assertThat(created.getTasks()).hasSize(2);
+        assertThat(created.getTasks().get(1).getType()).isEqualTo("io.kestra.plugin.core.log.Log");
+        assertThat(created.getTasks().get(1).getId()).isEqualTo("second");
+        assertThat(created.getSource()).contains("<<: *log");
+
+        String stored = client.toBlocking().retrieve(GET("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + id + "?source=true"), String.class);
+        assertThat(stored).contains("<<: *log");
+    }
+
+    @Test
+    void shouldReturnUnprocessableEntityWhenSourceIsYamlBomb() {
+        // Given
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]
+            b: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]
+            c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]
+            d: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]
+            e: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]
+            f: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]
+            """.formatted(IdUtils.create(), TEST_NAMESPACE);
+
+        // When
+        HttpClientResponseException exception = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(POST(FLOW_PATH, source).contentType(MediaType.APPLICATION_YAML), Flow.class)
+        );
+
+        // Then
+        assertThat(exception.getStatus().getCode()).isEqualTo(UNPROCESSABLE_ENTITY.getCode());
+        assertThat(exception.getResponse().getBody(String.class).get()).contains("expands to more than");
+    }
+
+    @Test
     void updateFlowFlowsInNamespaceAsString() {
         // initial création
         String flows = String.join(

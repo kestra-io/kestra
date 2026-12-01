@@ -76,8 +76,10 @@ public class WebhookBodyService {
         this.formFactory = Objects.requireNonNull(formFactory);
     }
 
-    /** Bind the parts in the order they were sent: a bound {@link MultipartBody} emits each part once it is buffered,
-     * so a part that was streamed can come after the one that follows it. */
+    /**
+     * Bind the parts in the order they were sent: a bound {@link MultipartBody} emits each part once it is buffered,
+     * so a part that was streamed can come after the one that follows it.
+     */
     public @Nullable MultipartBody parts(io.micronaut.http.HttpRequest<?> request) {
         FormCapableHttpRequest<?> form = request instanceof FormCapableHttpRequest<?> formRequest ? formRequest : NettyHttpRequest.findBodyRequest(request);
         if (form == null || !form.hasFormBody()) {

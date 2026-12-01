@@ -167,7 +167,7 @@ function whereToFilters(descriptor: DrillDownDescriptor, where?: unknown): Recor
 function scopeToFilters(descriptor: DrillDownDescriptor, filters?: QueryFilter[]): Record<string, string> {
     const out: Record<string, string> = {}
     for (const {field, operation, value} of filters ?? []) {
-        if (!field || !operation || value == null || !Object.values(descriptor.fieldKey).includes(field)) continue
+        if (!field || field === "labels" || !operation || value == null || !Object.values(descriptor.fieldKey).includes(field)) continue
         const comparator = operation === "EQUALS" && descriptor.multiSelect.includes(field) ? "IN" : operation
         out[`filters[${field}][${comparator}]`] = asString(value)
     }

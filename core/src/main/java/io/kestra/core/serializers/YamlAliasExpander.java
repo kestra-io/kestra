@@ -132,7 +132,7 @@ final class YamlAliasExpander {
             throw invalidYaml(e);
         } catch (YAMLException e) {
             StreamConstraintsException exception = new StreamConstraintsException(
-                "The YAML document exceeds a size or complexity limit: %s. Simplify the document or reduce the use of anchors and aliases.".formatted(e.getMessage())
+                "The YAML document cannot be expanded: %s. Simplify the document or reduce the use of anchors and aliases.".formatted(e.getMessage())
             );
             exception.initCause(e);
             throw exception;
@@ -247,7 +247,7 @@ final class YamlAliasExpander {
         private static final byte SCALAR = 1;
         private static final byte CLOSING = 2;
 
-        private final String emitted;
+        private @Nullable String emitted;
         private final byte[] kinds;
         private final int[] sourcePoints;
         private final @Nullable Position sourceTail;
@@ -297,10 +297,12 @@ final class YamlAliasExpander {
         }
 
         private void index() {
+            String text = emitted;
+            emitted = null;
             IntStream.Builder indexes = IntStream.builder();
             int entry = 0;
             try {
-                for (Event event : new Yaml(loaderOptions()).parse(new StringReader(emitted))) {
+                for (Event event : new Yaml(loaderOptions()).parse(new StringReader(text))) {
                     if (event instanceof StreamEndEvent) {
                         emittedTail = Position.of(event.getStartMark());
                     }
@@ -476,12 +478,15 @@ final class YamlAliasExpander {
             own.forEach(tuple -> addKeyIdentity(taken, tuple));
             List<NodeTuple> result = new ArrayList<>();
             for (MappingNode source : mergeSources) {
+                Set<String> sourceKeys = new HashSet<>();
                 for (NodeTuple tuple : source.getValue()) {
-                    if (isDuplicate(taken, tuple)) {
+                    if (isTaken(taken, tuple)) {
                         continue;
                     }
+                    addKeyIdentity(sourceKeys, tuple);
                     result.add(tuple);
                 }
+                taken.addAll(sourceKeys);
             }
             result.addAll(own);
             return result;
@@ -502,11 +507,8 @@ final class YamlAliasExpander {
             }
         }
 
-        private static boolean isDuplicate(Set<String> taken, NodeTuple tuple) {
-            if (!(tuple.getKeyNode() instanceof ScalarNode scalar)) {
-                return false;
-            }
-            return !taken.add(identity(scalar));
+        private static boolean isTaken(Set<String> taken, NodeTuple tuple) {
+            return tuple.getKeyNode() instanceof ScalarNode scalar && taken.contains(identity(scalar));
         }
 
         private static void addKeyIdentity(Set<String> taken, NodeTuple tuple) {

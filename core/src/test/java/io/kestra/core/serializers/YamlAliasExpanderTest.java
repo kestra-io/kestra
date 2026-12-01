@@ -167,7 +167,6 @@ class YamlAliasExpanderTest {
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(() -> read(source))
             .isInstanceOf(StreamConstraintsException.class)
             .hasMessageNotContaining("snakeyaml")
-            .hasMessageContaining("limit")
             .hasMessageContaining("max=%d".formatted(YamlAliasExpander.MAX_ALIASES_FOR_COLLECTIONS)));
     }
 
@@ -598,6 +597,24 @@ class YamlAliasExpanderTest {
         // Then
         assertThat(result).contains("own");
         assertThat(result.lines().filter(line -> line.contains("merged"))).hasSize(1);
+    }
+
+    @Test
+    void shouldKeepDuplicateKeysWhenSingleMergeSourceRepeatsKey() throws IOException {
+        // Given
+        String source = """
+            a: &a 1
+            b: *a
+            t:
+              <<: {k: 1, k: 2}
+              own: 3
+            """;
+
+        // When
+        String result = YamlAliasExpander.expand(source);
+
+        // Then
+        assertThat(result).contains("k: 1").contains("k: 2");
     }
 
     private static List<Map<String, Object>> readAll(String source) throws IOException {

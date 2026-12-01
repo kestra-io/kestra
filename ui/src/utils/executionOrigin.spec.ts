@@ -71,4 +71,33 @@ describe("chartFiltersFromQuery", () => {
             {field: "labels", operation: "IN", value: {"system.from": "trigger"}},
         ])
     })
+
+    it("should keep an origin set in an OR group inside that group, as the list does", () => {
+        expect(chartFiltersFromQuery({
+            "filters[or][0][state][IN]": "FAILED",
+            "filters[or][1][origin][IN]": "ui",
+        })).toEqual([
+            {
+                logical: "or",
+                children: [
+                    {field: "state", operation: "IN", value: "FAILED"},
+                    {field: "labels", operation: "IN", value: {"system.from": "ui"}},
+                ],
+            },
+        ])
+    })
+})
+
+describe("originFiltersAsLabelFilters with several origin filters", () => {
+    it("should give IN and NOT_IN their own AND slots and accept arrays and spaced lists", () => {
+        expect(originFiltersAsLabelFilters({
+            "filters[and][2][state][IN]": "FAILED",
+            "filters[origin][IN]": ["ui", "trigger"],
+            "filters[origin][NOT_IN]": "ui, trigger",
+        })).toEqual({
+            "filters[and][2][state][IN]": "FAILED",
+            "filters[and][3][labels][IN][system.from]": ["ui", "trigger"],
+            "filters[and][4][labels][NOT_IN][system.from]": ["ui", "trigger"],
+        })
+    })
 })

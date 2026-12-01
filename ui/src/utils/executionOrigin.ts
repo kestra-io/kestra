@@ -54,13 +54,7 @@ export const originFiltersAsLabelFilters = (query: Record<string, unknown>): Rec
     return rewritten
 }
 
-export const chartFiltersFromQuery = (query: LocationQuery): QueryFilter[] => {
-    const entries = Object.entries(query)
-    const originQuery = Object.fromEntries(entries.filter(([key]) => isOriginKey(key)))
-    const otherQuery = Object.fromEntries(entries.filter(([key]) => !isOriginKey(key)))
-
-    return [
-        ...decodeSearchParams(otherQuery) as QueryFilter[],
-        ...routeQueryToQueryFilters(originFiltersAsLabelFilters(originQuery)),
-    ]
-}
+export const chartFiltersFromQuery = (query: LocationQuery): QueryFilter[] =>
+    Object.keys(query).some(isOriginKey)
+        ? routeQueryToQueryFilters(originFiltersAsLabelFilters(query))
+        : decodeSearchParams(query) as QueryFilter[]

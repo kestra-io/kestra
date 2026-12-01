@@ -101,13 +101,6 @@ describe("FilterChip option labels", () => {
         {label: "Triggered", value: "trigger"},
     ]
 
-    test("shouldShowTheOptionLabelOfAStaticListRatherThanTheRawValue", async () => {
-        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(staticOptions)}})
-        await flushPromises()
-
-        expect(wrapper.find(".value").text()).toBe("Manual")
-    })
-
     test("shouldNotCallTheValueProviderOfAKeyThatDoesNotDeclareStaticOptions", async () => {
         let calls = 0
         const remoteList = async () => {

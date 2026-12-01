@@ -509,11 +509,18 @@ describe("Topology collapse all", () => {
         expect(wrapper.findAll("button").length).toBe(before + 1)
     })
 
+    interface LaneToggles {
+        collapseCluster: (clusterUid: string, regenerate: boolean) => void
+        expand: (expandData: {id: string}) => void
+        uncollapseAll: () => void
+        collapseAll: () => void
+    }
+
     it.each([
-        ["collapsing a lane", (vm: any) => vm.collapseCluster("cluster_parallel", true)],
-        ["expanding a lane", (vm: any) => vm.expand({id: "parallel"})],
-        ["expanding every lane", (vm: any) => vm.uncollapseAll()],
-        ["collapsing every lane", (vm: any) => vm.collapseAll()],
+        ["collapsing a lane", (vm: LaneToggles) => vm.collapseCluster("cluster_parallel", true)],
+        ["expanding a lane", (vm: LaneToggles) => vm.expand({id: "parallel"})],
+        ["expanding every lane", (vm: LaneToggles) => vm.uncollapseAll()],
+        ["collapsing every lane", (vm: LaneToggles) => vm.collapseAll()],
     ])("should not move the view when %s", async (_label, toggle) => {
         const id = `topology-${Math.random()}`
         const vueFlow = useVueFlow(id)
@@ -525,7 +532,7 @@ describe("Topology collapse all", () => {
         await settle()
         vueFlow.emits.nodesInitialized([])
 
-        toggle(wrapper.vm)
+        toggle(wrapper.vm as unknown as LaneToggles)
         await settle()
         vueFlow.emits.nodesInitialized([])
 

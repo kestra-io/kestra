@@ -58,8 +58,8 @@
 
         <div v-if="executionsStore.isReusedTaskRun(followedExecution.id, currentTaskRun.id)">
             <KsTooltip :content="$t('reused_task_run.tooltip', {date: formatAttemptDate(currentTaskRun.state.startDate)})">
-                <KsTag size="small" data-test="task-run-reused">
-                    {{ $t("reused_task_run.label") }}
+                <KsTag size="small" truncate data-test="task-run-reused">
+                    {{ reusedSource ? $t("playground.reuse.outputs_reused_from", reusedSource) : $t("reused_task_run.label") }}
                 </KsTag>
             </KsTooltip>
         </div>
@@ -180,6 +180,8 @@
     }>()
 
     // computed
+    const reusedSource = computed(() => executionsStore.reusedTaskRunSourceOf(props.followedExecution?.id))
+
     const currentTaskRuns = computed(() =>
         props.followedExecution?.taskRunList?.filter((tr) => props.taskRunId ? tr.id === props.taskRunId : true) ?? [],
     )

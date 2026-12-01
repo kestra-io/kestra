@@ -79,7 +79,9 @@ final class YamlAliasExpander {
             }
             rejectAnchorSyntax(head);
             passThrough = true;
-            return new ExpandedYaml(new SequenceReader(new StringReader(head), new AnchorSyntaxGuard(reader, head)), null);
+            int partialLineStart = Math.max(head.lastIndexOf('\n'), head.lastIndexOf('\r')) + 1;
+            Reader guarded = new AnchorSyntaxGuard(reader, head.substring(partialLineStart));
+            return new ExpandedYaml(new SequenceReader(new StringReader(head.substring(0, partialLineStart)), guarded), null);
         } finally {
             if (closeSource && !passThrough) {
                 reader.close();
@@ -184,6 +186,10 @@ final class YamlAliasExpander {
             }
             return new Scan(usesAliases, source.length(), null);
         } catch (ScannerException | ParserException | ReaderException e) {
+            int invalidSegmentStart = lastDocumentEnd == null ? 0 : source.offsetByCodePoints(0, lastDocumentEnd.getIndex());
+            if (ANCHOR_OR_ALIAS.matcher(source).region(invalidSegmentStart, source.length()).find()) {
+                throw e;
+            }
             if (lastDocumentEnd == null || !expandableUsesAliases) {
                 return new Scan(false, 0, null);
             }
@@ -392,39 +398,59 @@ final class YamlAliasExpander {
 
     private static final class AnchorSyntaxGuard extends Reader {
         private final Reader delegate;
+        private final char[] buffer = new char[8192];
         private final StringBuilder line = new StringBuilder();
+        private final StringBuilder checked = new StringBuilder();
+        private int served;
+        private boolean ended;
 
-        AnchorSyntaxGuard(Reader delegate, String head) {
+        AnchorSyntaxGuard(Reader delegate, String partialLine) {
             this.delegate = delegate;
-            int lineStart = Math.max(head.lastIndexOf('\n'), head.lastIndexOf('\r')) + 1;
-            line.append(head, lineStart, head.length());
+            line.append(partialLine);
         }
 
         @Override
         public int read(char[] chars, int offset, int length) throws IOException {
-            int read = delegate.read(chars, offset, length);
-            if (read == -1) {
-                endLine();
-                return -1;
+            if (length == 0) {
+                return 0;
             }
-            for (int i = offset; i < offset + read; i++) {
-                char c = chars[i];
-                if (c == '\n' || c == '\r') {
-                    endLine();
-                } else {
-                    line.append(c);
-                    if (line.length() > MAX_CODE_POINTS) {
-                        throw new StreamConstraintsException(
-                            "The YAML content has a line longer than %d characters. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
-                        );
-                    }
+            while (served == checked.length()) {
+                checked.setLength(0);
+                served = 0;
+                if (ended) {
+                    return -1;
                 }
+                fill();
             }
-            return read;
+            int count = Math.min(length, checked.length() - served);
+            checked.getChars(served, served + count, chars, offset);
+            served += count;
+            return count;
         }
 
-        private void endLine() throws StreamConstraintsException {
+        private void fill() throws IOException {
+            int read = delegate.read(buffer);
+            if (read == -1) {
+                release();
+                ended = true;
+                return;
+            }
+            for (int i = 0; i < read; i++) {
+                char c = buffer[i];
+                line.append(c);
+                if (c == '\n' || c == '\r') {
+                    release();
+                } else if (line.length() > MAX_CODE_POINTS) {
+                    throw new StreamConstraintsException(
+                        "The YAML content has a line longer than %d characters. Reduce the size of the content.".formatted(MAX_CODE_POINTS)
+                    );
+                }
+            }
+        }
+
+        private void release() throws StreamConstraintsException {
             rejectAnchorSyntax(line);
+            checked.append(line);
             line.setLength(0);
         }
 

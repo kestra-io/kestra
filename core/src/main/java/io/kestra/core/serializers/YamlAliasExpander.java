@@ -3,12 +3,13 @@ package io.kestra.core.serializers;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
-import java.io.StringWriter;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -44,27 +45,41 @@ final class YamlAliasExpander {
     static final int MAX_NODES = 100_000;
 
     private static final Pattern ANCHOR_OR_ALIAS = Pattern.compile(
-        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]"
+        "(?m)(?:^[ \\t]*+|[:?,\\[{-][ \\t]++|[\\[{,:]|![^\\s\\[\\]{},!]*+[ \\t]++)[&*][^\\s\\[\\]{},]"
     );
 
     private YamlAliasExpander() {
     }
 
-    static Reader expand(Reader reader) throws IOException {
+    static Reader expand(Reader reader, boolean closeSource) throws IOException {
+        boolean passThrough = false;
+        try {
+            String head = readAtMost(reader, MAX_CODE_POINTS + 1);
+            if (head.length() <= MAX_CODE_POINTS) {
+                return new StringReader(expand(head));
+            }
+            if (ANCHOR_OR_ALIAS.matcher(head).find()) {
+                throw new StreamConstraintsException(
+                    "The YAML document uses anchors or aliases and is longer than %d characters. Reduce the size of the document.".formatted(MAX_CODE_POINTS)
+                );
+            }
+            passThrough = true;
+            return new SequenceReader(new StringReader(head), reader);
+        } finally {
+            if (closeSource && !passThrough) {
+                reader.close();
+            }
+        }
+    }
+
+    private static String readAtMost(Reader reader, int limit) throws IOException {
         StringBuilder head = new StringBuilder();
         char[] buffer = new char[8192];
         int read;
-        while (head.length() <= MAX_CODE_POINTS && (read = reader.read(buffer, 0, Math.min(buffer.length, MAX_CODE_POINTS + 1 - head.length()))) != -1) {
+        while (head.length() < limit && (read = reader.read(buffer, 0, Math.min(buffer.length, limit - head.length()))) != -1) {
             head.append(buffer, 0, read);
         }
-
-        if (head.length() > MAX_CODE_POINTS) {
-            return new SequenceReader(new StringReader(head.toString()), reader);
-        }
-
-        String source = head.toString();
-        String expanded = expand(source);
-        return expanded == source ? new StringReader(source) : new StringReader(expanded);
+        return head.toString();
     }
 
     static String expand(String source) throws JsonProcessingException {
@@ -79,17 +94,19 @@ final class YamlAliasExpander {
                 documents.add(expansion.copy(document, 1));
             }
         } catch (ScannerException | ParserException | ReaderException e) {
-            return source;
+            if (documents.isEmpty()) {
+                return source;
+            }
+            throw invalidYaml(e);
         } catch (MarkedYAMLException e) {
-            throw new JsonParseException(
-                (JsonParser) null,
-                "Invalid YAML at line %d: %s.".formatted(e.getProblemMark() == null ? 0 : e.getProblemMark().getLine() + 1, e.getProblem())
-            );
+            throw invalidYaml(e);
         } catch (YAMLException e) {
-            throw new StreamConstraintsException(
+            StreamConstraintsException exception = new StreamConstraintsException(
                 "The YAML document exceeds a size or complexity limit (at most %d aliases to collections, a nesting depth of %d and %d characters). Simplify the document or reduce the use of anchors and aliases."
                     .formatted(MAX_ALIASES_FOR_COLLECTIONS, MAX_DEPTH, MAX_CODE_POINTS)
             );
+            exception.initCause(e);
+            throw exception;
         }
 
         if (!expansion.expanded) {
@@ -97,6 +114,16 @@ final class YamlAliasExpander {
         }
 
         return emit(documents);
+    }
+
+    private static JsonParseException invalidYaml(YAMLException e) {
+        int line = e instanceof MarkedYAMLException marked && marked.getProblemMark() != null ? marked.getProblemMark().getLine() + 1 : 0;
+        String problem = e instanceof MarkedYAMLException marked ? marked.getProblem() : e.getMessage();
+        return new JsonParseException(
+            (JsonParser) null,
+            "Invalid YAML at line %d: %s".formatted(line, Objects.requireNonNullElse(problem, "the document cannot be composed")),
+            e
+        );
     }
 
     private static LoaderOptions loaderOptions() {
@@ -117,7 +144,7 @@ final class YamlAliasExpander {
         options.setMaxSimpleKeyLength(1024);
         options.setAllowUnicode(true);
 
-        StringWriter writer = new StringWriter();
+        BoundedWriter writer = new BoundedWriter(MAX_CODE_POINTS);
         try {
             Serializer serializer = new Serializer(new Emitter(writer, options), new Resolver(), options, null);
             serializer.open();
@@ -125,10 +152,44 @@ final class YamlAliasExpander {
                 serializer.serialize(document);
             }
             serializer.close();
+        } catch (StreamConstraintsException e) {
+            throw e;
         } catch (IOException | YAMLException e) {
-            throw new JsonParseException((JsonParser) null, "Unable to expand YAML anchors and aliases: " + e.getMessage());
+            throw new JsonParseException((JsonParser) null, "Unable to expand YAML anchors and aliases: %s".formatted(e.getMessage()), e);
         }
         return writer.toString();
+    }
+
+    private static final class BoundedWriter extends Writer {
+        private final StringBuilder buffer = new StringBuilder();
+        private final int limit;
+
+        BoundedWriter(int limit) {
+            this.limit = limit;
+        }
+
+        @Override
+        public void write(char[] chars, int offset, int length) throws IOException {
+            if (buffer.length() + length > limit) {
+                throw new StreamConstraintsException(
+                    "The YAML document expands to more than %d characters of YAML text after resolving aliases and merge keys. Reduce the nesting of aliased content or the use of anchors and aliases.".formatted(limit)
+                );
+            }
+            buffer.append(chars, offset, length);
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+
+        @Override
+        public String toString() {
+            return buffer.toString();
+        }
     }
 
     private static final class Expansion {

@@ -2760,7 +2760,7 @@
         "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run all tasks to see which flows a normal execution would start.",
         "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
         "only_readable": "Only flows you can view are listed.",
-        "trigger_of": "Trigger {trigger} of {flow}",
+        "trigger_of": "Listens through the trigger {trigger} of {flow}",
         "waits_for": "It also waits for {flows}.",
         "time_window": "It only starts inside its time window.",
         "input_count": "{count} input | {count} inputs",

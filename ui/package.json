@@ -125,7 +125,8 @@
         "js-yaml@^4": "^4.3.2",
         "@swagger-api/apidom-reference": {
             "minimatch": "^11.0.1"
-        }
+        },
+        "cross-spawn": "^7.1.0"
     },
     "lint-staged": {
         "**/*.{js,mjs,cjs,ts,vue}": [

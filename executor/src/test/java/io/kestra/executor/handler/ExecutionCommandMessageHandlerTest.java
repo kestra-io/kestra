@@ -37,6 +37,7 @@ import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionId;
+import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
@@ -447,6 +448,32 @@ class ExecutionCommandMessageHandlerTest {
         // resolved as the executor will run it
         verify(flowMetaStore).findByIdForRuntime("tenant", "ns", "flow-id", Optional.of(3));
         verify(flowMetaStore, never()).findById(any(), any(), any(), any());
+    }
+
+    @Test
+    void replayShouldCreateTheReplayAsTheRequestedKind() throws Exception {
+        // Given
+        var source = Execution.builder()
+            .id("source-exec-id").tenantId("tenant").namespace("ns").flowId("flow-id").flowRevision(1)
+            .state(new State().withState(State.Type.FAILED))
+            .build();
+        var command = Replay.from(source, "new-exec-id", null, 2, null).withKind(ExecutionKind.PLAYGROUND);
+        var flow = mock(FlowWithSource.class);
+        var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(source);
+        when(flowMetaStore.findByIdForRuntime("tenant", "ns", "flow-id", Optional.of(2))).thenReturn(Optional.of(ProcessedFlow.of(flow)));
+        var replayedFrom = new AtomicReference<Execution>();
+        when(executionService.replay(any(), eq(flow), isNull(), eq(2), any(), eq(true), eq("new-exec-id"))).thenAnswer(invocation -> {
+            replayedFrom.set(invocation.getArgument(0));
+            return newExecution;
+        });
+
+        // When
+        handler.handle(command);
+
+        // Then
+        assertThat(replayedFrom.get().getKind()).isEqualTo(ExecutionKind.PLAYGROUND);
+        assertThat(replayedFrom.get().getId()).isEqualTo("source-exec-id");
     }
 
     // ---- lock-path command dispatch ----

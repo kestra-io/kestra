@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.EventId;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.executions.ExecutionKind;
 
 import jakarta.annotation.Nullable;
 import lombok.With;
@@ -16,7 +17,7 @@ import lombok.With;
 /**
  * Command to replay an existing execution, optionally from a specific task run with new inputs.
  * The new execution is created with a pre-generated {@code executionId}, and the source execution
- * is identified by {@code sourceExecutionId}.
+ * is identified by {@code sourceExecutionId}. A non-null {@code kind} replaces the source execution's kind.
  */
 public record Replay(
     String tenantId,
@@ -32,7 +33,8 @@ public record Replay(
     @With @JsonProperty @Nullable Integer revision,
     @With @JsonProperty @Nullable String breakpoints,
     @With @JsonInclude(JsonInclude.Include.NON_EMPTY) @Nullable Map<String, Object> inputs,
-    @With @Nullable Actor actor) implements ExecutionCommand {
+    @With @Nullable Actor actor,
+    @With @JsonProperty @Nullable ExecutionKind kind) implements ExecutionCommand {
 
     /**
      * Creates a {@code Replay} command from the given source execution and pre-generated new execution ID.
@@ -59,6 +61,7 @@ public record Replay(
             revision,
             breakpoints,
             sourceExecution.getInputs(),
+            null,
             null
         );
     }

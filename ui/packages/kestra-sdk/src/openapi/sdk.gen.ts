@@ -1970,13 +1970,15 @@ export const _02Fbc290f = <ThrowOnError extends boolean = true>(parameters: {
     taskRunId?: string | null;
     revision?: number | null;
     breakpoints?: string | null;
+    kind?: ExecutionKind | null;
 }, options?: Options<never, ThrowOnError>): RequestResult<ReplayExecutionResponses, ReplayExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'taskRunId' },
                 { in: 'query', key: 'revision' },
-                { in: 'query', key: 'breakpoints' }
+                { in: 'query', key: 'breakpoints' },
+                { in: 'query', key: 'kind' }
             ] }]);
     return (options?.client ?? client).post<ReplayExecutionResponses, ReplayExecutionErrors, ThrowOnError>({
         url: '/api/v1/{tenant}/executions/{executionId}/actions/replay',
@@ -1994,6 +1996,7 @@ export const f43A000 = <ThrowOnError extends boolean = true>(parameters: {
     taskRunId?: string | null;
     revision?: number | null;
     breakpoints?: string | null;
+    kind?: ExecutionKind | null;
     body: Array<Blob | File>;
 }, options?: Options<never, ThrowOnError>): RequestResult<ReplayExecutionWithinputsResponses, ReplayExecutionWithinputsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
@@ -2002,6 +2005,7 @@ export const f43A000 = <ThrowOnError extends boolean = true>(parameters: {
                 { in: 'query', key: 'taskRunId' },
                 { in: 'query', key: 'revision' },
                 { in: 'query', key: 'breakpoints' },
+                { in: 'query', key: 'kind' },
                 { key: 'body', map: 'body' }
             ] }]);
     return (options?.client ?? client).post<ReplayExecutionWithinputsResponses, ReplayExecutionWithinputsErrors, ThrowOnError>({
@@ -2025,12 +2029,14 @@ export const _6Fa166Fb = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     taskRunId?: string | null;
     revision?: number | null;
+    kind?: ExecutionKind | null;
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateReplayExecutionResponses, ValidateReplayExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'taskRunId' },
-                { in: 'query', key: 'revision' }
+                { in: 'query', key: 'revision' },
+                { in: 'query', key: 'kind' }
             ] }]);
     return (options?.client ?? client).post<ValidateReplayExecutionResponses, ValidateReplayExecutionErrors, ThrowOnError>({
         url: '/api/v1/{tenant}/executions/{executionId}/actions/replay/validate',

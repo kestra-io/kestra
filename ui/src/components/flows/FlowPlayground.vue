@@ -11,6 +11,7 @@
             >
                 {{ $t("playground.run_all_tasks") }}
             </KsButton>
+            <PlaygroundReuseSource />
             <div class="extra-options">
                 <Kill
                     v-if="executionsStore.execution"
@@ -27,6 +28,27 @@
                     </template>
                 </KsDropdown>
             </div>
+        </div>
+        <div class="playground-details">
+            <KsText v-if="summary" size="small" data-test="playground-run-summary">
+                {{ summary }}
+            </KsText>
+            <KsAlert
+                v-if="playgroundStore.reuseBlocked"
+                type="warning"
+                showIcon
+                :title="$t('playground.reuse.blocked_title', {task: playgroundStore.reuseBlocked.taskId})"
+                :description="$t(`playground.reuse.blocker.${playgroundStore.reuseBlocked.blocker}`, {id: playgroundStore.reuseBlocked.sourceId, task: playgroundStore.reuseBlocked.taskId})"
+                data-test="playground-reuse-blocked"
+                @close="playgroundStore.reuseBlocked = undefined"
+            >
+                <template #action>
+                    <KsButton size="small" data-test="playground-run-every-task" @click="runEveryTask">
+                        {{ $t("playground.reuse.run_every_task") }}
+                    </KsButton>
+                </template>
+            </KsAlert>
+            <PlaygroundInputs />
         </div>
         <div class="content">
             <div class="current-run">
@@ -113,6 +135,10 @@
     import Kill from "../executions/overview/components/actions/Kill.vue"
     import FlowRun from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
+    import PlaygroundReuseSource from "./playground/PlaygroundReuseSource.vue"
+    import PlaygroundInputs from "./playground/PlaygroundInputs.vue"
+    import {runSummary} from "../../stores/playgroundReuse"
+    import {State} from "@kestra-io/design-system"
 
     const {t} = useI18n()
 
@@ -159,6 +185,21 @@
     })
 
     const historyVisible = ref(false)
+
+    const summary = computed(() => {
+        const latest = playgroundStore.latestExecution
+        if (!latest) return undefined
+        const {state, taskId, ran, reused} = runSummary(latest, executionsStore.reusedTaskRunIdsOf(latest.id))
+        if (taskId && state === State.BREAKPOINT) return t("playground.reuse.summary_stopped", {task: taskId, ran, reused})
+        if (taskId && State.isFailed(state)) return t("playground.reuse.summary_failed", {task: taskId, ran, reused})
+        return t("playground.reuse.summary_other", {state, ran, reused})
+    })
+
+    function runEveryTask() {
+        const blocked = playgroundStore.reuseBlocked
+        if (!blocked) return
+        playgroundStore.runUntilTask(blocked.taskId, blocked.runDownstreamTasks, undefined, {reuse: false})
+    }
 </script>
 
 <style scoped>
@@ -184,8 +225,8 @@
 
     .playground-header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
         border-bottom: 1px solid var(--ks-border-default);
         padding: 8px;
         position: sticky;
@@ -193,6 +234,18 @@
         top: 0;
         z-index: var(--ks-z-sticky);
         gap: 1rem;
+    }
+
+    .playground-details {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ks-spacing-2);
+        padding: var(--ks-spacing-2);
+        border-bottom: 1px solid var(--ks-border-default);
+    }
+
+    .playground-details:empty {
+        display: none;
     }
 
     .content{
@@ -208,6 +261,7 @@
     }
 
 .extra-options{
+        margin-left: auto;
         display: flex;
         gap: 8px;
         align-items: center;

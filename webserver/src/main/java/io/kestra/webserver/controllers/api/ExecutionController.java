@@ -1500,12 +1500,13 @@ public class ExecutionController {
         @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
-        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints) throws Exception {
+        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
+        @Parameter(description = "The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind") @QueryValue Optional<ExecutionKind> kind) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
-        executionReplayService.validateReplay(execution, taskRunId, revision);
+        executionReplayService.validateReplay(execution, taskRunId, revision, kind.orElse(null));
 
-        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints);
+        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints, kind.orElse(null));
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1527,6 +1528,7 @@ public class ExecutionController {
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
         @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
+        @Parameter(description = "The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind") @QueryValue Optional<ExecutionKind> kind,
         @RequestBody(
             description = "The inputs (multipart map)",
             content = @Content(
@@ -1541,12 +1543,12 @@ public class ExecutionController {
         return MultipartUtils.guard(inputs, () -> {
             Execution current = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
-            Flow flow = executionReplayService.validateReplay(current, taskRunId, revision);
+            Flow flow = executionReplayService.validateReplay(current, taskRunId, revision, kind.orElse(null));
 
             String newExecutionId = IdUtils.create();
 
             return flowInputOutput.readExecutionInputs(flow, current.toBuilder().id(newExecutionId).build(), inputs)
-                .flatMap(newInputs -> Mono.fromCallable(() -> blockingReplay(current.withInputs(newInputs), newExecutionId, taskRunId, revision, breakpoints)));
+                .flatMap(newInputs -> Mono.fromCallable(() -> blockingReplay(current.withInputs(newInputs), newExecutionId, taskRunId, revision, breakpoints, kind.orElse(null))));
         });
     }
 
@@ -1561,15 +1563,18 @@ public class ExecutionController {
     public HttpResponse<Void> validateReplayExecution(
         @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
-        @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision) throws Exception {
+        @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
+        @Parameter(description = "The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind") @QueryValue Optional<ExecutionKind> kind) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
-        executionReplayService.validateReplay(execution, taskRunId, revision);
+        executionReplayService.validateReplay(execution, taskRunId, revision, kind.orElse(null));
 
         return HttpResponse.ok();
     }
 
-    private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints) {
+    private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints,
+        @Nullable ExecutionKind kind) {
+        ExecutionKind kindOverride = ExecutionReplayService.kindOverride(execution, kind);
         if (taskRunId != null) {
             if (execution.getTaskRunList().stream().noneMatch(tr -> tr.getId().equals(taskRunId))) {
                 throw new IllegalArgumentException("Task run id '" + taskRunId + "' not found in execution '" + execution.getId() + "'");
@@ -1590,16 +1595,20 @@ public class ExecutionController {
                         // emit Replay command; signals completion via operationId when new execution is created
                         executionCommandQueue.emit(
                             Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null))
+                                .withKind(kindOverride)
                                 .withOperationId(operationId)
                                 .withActor(actor)
                         );
 
-                        // update parent exec with replayed label (fire-and-forget)
-                        List<Label> newLabels = new ArrayList<>(execution.getLabels());
-                        if (!newLabels.contains(new Label(Label.REPLAYED, "true"))) {
-                            newLabels.add(new Label(Label.REPLAYED, "true"));
+                        // A playground run reusing another kind's results reads the original execution, it does not replay it.
+                        if (kindOverride == null) {
+                            // update parent exec with replayed label (fire-and-forget)
+                            List<Label> newLabels = new ArrayList<>(execution.getLabels());
+                            if (!newLabels.contains(new Label(Label.REPLAYED, "true"))) {
+                                newLabels.add(new Label(Label.REPLAYED, "true"));
+                            }
+                            executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withActor(actor));
                         }
-                        executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withActor(actor));
                     } catch (QueueException e) {
                         throw new RuntimeException(e);
                     }

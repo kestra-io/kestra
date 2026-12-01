@@ -4,15 +4,18 @@ import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
 import {normalize} from "../utils/inputs"
 import {useRoute, useRouter} from "vue-router"
-import {State, isDeepEqual} from "@kestra-io/design-system"
+import {State} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
 import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 import {useFileExplorerStore} from "./fileExplorer"
 import {useProductTourStore} from "./productTour"
 import type {KestraHttpError} from "../utils/kestraHttp"
+import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
+import {toFlowGraph} from "../utils/flowGraph"
 
 import {storageKeys} from "../utils/constants"
 import {routeQueryToQueryFilters} from "../utils/queryFilters"
+import {checkReuse, checkSource, ReuseBlocker, ReuseMode, type ReuseCheck, type ReusePlan} from "./playgroundReuse"
 // Loaded on demand: this store is reachable from the top nav bar, and statically
 // its graph helpers put Vue Flow and dagre in the bundle every page loads.
 const graphUtils = () => import("@kestra-io/topology/vue-flow-utils")
@@ -63,6 +66,23 @@ export const usePlaygroundStore = defineStore("playground", () => {
     /** Bumped on every run so the flow editor opens or focuses the Playground tab. */
     const openTabRequest = ref(0)
 
+    const reuseMode = ref<ReuseMode>(storedReuseMode())
+    watch(reuseMode, (mode) => {
+        try {
+            localStorage.setItem(storageKeys.PLAYGROUND_REUSE_MODE, mode)
+        } catch {
+            // the choice only lasts for this page then
+        }
+    })
+    /** The execution picked in the "Reuse data from" selector, loaded whole for its task runs. */
+    const reuseExecution = ref<Execution>()
+    /** Inputs the user edited for the next run; earlier results cannot be reused with them. */
+    const inputsOverride = ref<Record<string, unknown>>()
+    /** Why the last task clicked was not run, rather than running every task instead. */
+    const reuseBlocked = ref<{taskId: string; runDownstreamTasks: boolean; blocker: ReuseBlocker; sourceId?: string}>()
+    /** The last task a run was asked for, which the execution picker checks each execution against. */
+    const lastTaskId = ref<string>()
+
     const route = useRoute()
     const router = useRouter()
 
@@ -90,13 +110,12 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     function clearExecutions() {
         executions.value = []
+        reuseBlocked.value = undefined
         executionsStore.execution = undefined
         executionsStore.clearReusedTaskRuns()
     }
 
     const executionsStore = useExecutionsStore()
-
-    const taskIdToTaskRunIdMap: Map<string, string>  = new Map()
 
     async function triggerExecution(flow: Flow, breakpoints?: string[], customFormData?: Record<string, unknown>) {
         let formData = customFormData
@@ -132,54 +151,58 @@ export const usePlaygroundStore = defineStore("playground", () => {
         })
     }
 
-    async function checkCanReplay(taskId?: string, graph?: FlowGraph) {
-        const lastExecution = executions.value.length ? executions.value[0] : undefined
+    const reuseSource = computed<Execution | undefined>(() => {
+        if (reuseMode.value === ReuseMode.LAST_RUN) return executions.value[0]
+        if (reuseMode.value === ReuseMode.EXECUTION) return reuseExecution.value
+        return undefined
+    })
 
-        if(lastExecution && lastExecution.flowRevision && flowStore.flow?.revision
-            && lastExecution.flowRevision < flowStore.flow.revision){
-            const lastExecutionFlow = await flowStore.loadFlow({
-                namespace: flowStore.flow.namespace || "",
-                id: flowStore.flow.id || "",
-                revision: lastExecution.flowRevision.toString(),
-                store: false,
-            })
-
-            if(!isDeepEqual(lastExecutionFlow.inputs, flowStore.flow.inputs)
-                || !isDeepEqual(lastExecutionFlow.labels, flowStore.flow.labels)
-                || !isDeepEqual(lastExecutionFlow.variables, flowStore.flow.variables)){
-                return false
-            };
-        }
-
-        if (lastExecution && taskId && graph
-            && lastExecution.graph
-            && (await graphUtils()).areTasksIdenticalInGraphUntilTask(lastExecution.graph, graph, taskId)
-            && taskIdToTaskRunIdMap.has(taskId)) {
-            return true
-        }
-
-        return false
+    async function chooseReuseExecution(executionId: string) {
+        reuseExecution.value = await executionsStore.loadExecution({id: executionId, store: false})
+        reuseMode.value = ReuseMode.EXECUTION
+        reuseBlocked.value = undefined
     }
 
-    async function replayOrTriggerExecution(taskId?: string, breakpoints?: string[], graph?: FlowGraph, customFormData?: Record<string, unknown>) {
-        const canReplay = await checkCanReplay(taskId, graph)
-        const lastExecution = executions.value.length ? executions.value[0] : undefined
+    /** Published revisions never change, so their flow and graph are fetched once; a draft one is fetched each time. */
+    const revisionCache = new Map<string, Promise<{flow?: Flow, graph?: FlowGraph}>>()
+    function sourceRevision(revision: number, published: boolean) {
+        const namespace = flowStore.flow?.namespace ?? ""
+        const id = flowStore.flow?.id ?? ""
+        const key = `${namespace}/${id}/${revision}`
+        const load = () => Promise.all([
+            flowStore.loadFlow({namespace, id, revision: String(revision), store: false}).catch(() => undefined),
+            FlowsAPI.generateFlowGraph({namespace, id, revision}).then(toFlowGraph).catch(() => undefined),
+        ]).then(([sourceFlow, graph]) => ({flow: sourceFlow, graph}))
+        if (!published) return load()
+        if (!revisionCache.has(key)) revisionCache.set(key, load())
+        return revisionCache.get(key)!
+    }
 
-        if (canReplay && lastExecution && taskId) {
-            return await executionsStore.replayExecution({
-                executionId: lastExecution.id,
-                taskRunId: taskIdToTaskRunIdMap.get(taskId),
-                revision: flowStore.flow?.revision,
-                breakpoints,
-            })
-        }
+    async function sourceDefinitions(source: Execution | undefined) {
+        const sameRevision = !source?.flowRevision || source.flowRevision === flowStore.flow?.revision
+        const {flow: sourceFlow, graph} = !source || sameRevision && (source as ExecutionWithGraph).graph
+            ? {flow: flowStore.flow, graph: undefined}
+            : await sourceRevision(source.flowRevision, source.kind !== "PLAYGROUND")
+        return {sourceFlow, sourceGraph: (source as ExecutionWithGraph | undefined)?.graph ?? graph}
+    }
 
-        if(!flowStore.flow) {
-            console.warn("Flow is not defined, cannot trigger execution")
-            return
-        }
+    /** Checks `source` for a run up to `taskId`, or only what holds for every task without one. */
+    async function checkExecution(source: Execution, taskId: string | undefined, graph?: FlowGraph): Promise<ReuseBlocker | undefined> {
+        const {sourceFlow, sourceGraph} = await sourceDefinitions(source)
+        if (!taskId) return checkSource({source, sourceFlow, currentFlow: flowStore.flow})
+        const check = checkReuse({source, sourceFlow, sourceGraph, currentFlow: flowStore.flow, currentGraph: graph, taskId, utils: await graphUtils()})
+        return "blocker" in check ? check.blocker : undefined
+    }
 
-        return await triggerExecution(flowStore.flow, breakpoints, customFormData)
+    /** Checks the selected reuse source for a run up to `taskId`; undefined means every task runs. */
+    async function checkReuseFor(taskId: string, graph?: FlowGraph): Promise<ReuseCheck | undefined> {
+        const source = reuseSource.value
+        if (reuseMode.value === ReuseMode.NONE || inputsOverride.value) return undefined
+        // Nothing ran yet in this playground, so there is nothing to reuse and nothing is lost by running it all.
+        if (reuseMode.value === ReuseMode.LAST_RUN && !source) return undefined
+
+        const {sourceFlow, sourceGraph} = await sourceDefinitions(source)
+        return checkReuse({source, sourceFlow, sourceGraph, currentFlow: flowStore.flow, currentGraph: graph, taskId, utils: await graphUtils()})
     }
 
     async function getNextTaskIds(taskId?: string) {
@@ -280,7 +303,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
         }
     }
 
-    async function runUntilTask(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>) {
+    /** With `reuse: false`, runs every task once whatever the "Reuse data from" selector says. */
+    async function runUntilTask(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>, {reuse = true} = {}) {
         openTabRequest.value++
         if(readyToStart.value === false) {
             console.warn("Playground is not ready to start, latest execution is still in progress")
@@ -304,20 +328,29 @@ export const usePlaygroundStore = defineStore("playground", () => {
         }
         starting.value = true
         try {
-            await startRun(taskId, runDownstreamTasks, customFormData)
+            await startRun(taskId, runDownstreamTasks, customFormData, reuse)
         } finally {
             starting.value = false
         }
     }
 
-    async function startRun(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>) {
+    async function startRun(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>, reuseResults = true) {
+        reuseBlocked.value = undefined
+        lastTaskId.value = taskId ?? lastTaskId.value
         await flowStore.saveAsDraft()
         // get the next task id to break on. If current task is provided to breakpoint,
         // the task specified by the user will not be executed.
         const {nextTasksIds, graph} = await getNextTaskIds(runDownstreamTasks ? undefined : taskId) ?? {}
 
-        const willReplay = await checkCanReplay(taskId, graph)
-        if (!willReplay && !customFormData && flowStore.flow) {
+        const reuse = taskId && reuseResults ? await checkReuseFor(taskId, graph) : undefined
+        if (taskId && reuse && "blocker" in reuse) {
+            reuseBlocked.value = {taskId, runDownstreamTasks, blocker: reuse.blocker, sourceId: reuseSource.value?.id}
+            return
+        }
+        const plan: ReusePlan | undefined = reuse && "plan" in reuse ? reuse.plan : undefined
+        const formData = customFormData ?? inputsOverride.value
+
+        if (!plan && !formData && flowStore.flow) {
             // Check if we need to prompt for inputs
             let hasMissing = false
             for (const input of (flowStore.flow.inputs || [])) {
@@ -337,13 +370,23 @@ export const usePlaygroundStore = defineStore("playground", () => {
             }
         }
 
-        const previousExecution = latestExecution.value
+        const breakpoints = runDownstreamTasks ? undefined : nextTasksIds
         let execution: Execution | undefined = undefined
         try {
-            execution = await replayOrTriggerExecution(taskId, runDownstreamTasks ? undefined : nextTasksIds, graph, customFormData)
+            if (plan) {
+                execution = await executionsStore.replayExecution({
+                    executionId: plan.source.id,
+                    taskRunId: plan.taskRunId,
+                    revision: flowStore.flow?.revision,
+                    breakpoints,
+                    kind: "PLAYGROUND",
+                })
+            } else if (flowStore.flow) {
+                execution = await triggerExecution(flowStore.flow, breakpoints, formData)
+            }
         } catch (error: unknown) {
             if ((error as KestraHttpError | undefined)?.response?.status === 422) {
-                if (!customFormData && flowStore.flow && flowStore.flow.inputs?.length) {
+                if (!plan && !customFormData && flowStore.flow && flowStore.flow.inputs?.length) {
                     actionOptions.value = {taskId, runDownstreamTasks}
                     executionsStore.flow = forExecution(flowStore.flow)
                     showInputPrompt.value = true
@@ -354,17 +397,13 @@ export const usePlaygroundStore = defineStore("playground", () => {
             throw error
         }
 
-        // don't keep taskRunIds from previous executions
-        // because of https://github.com/kestra-io/kestra/issues/10462
-        taskIdToTaskRunIdMap.clear()
-
         executionsStore.execution = execution
 
         if(execution)
             addExecution(execution, graph)
 
-        if (willReplay && previousExecution && execution) {
-            await carryOverReusedTaskRuns(previousExecution, execution)
+        if (plan && execution) {
+            await carryOverReusedTaskRuns(plan.source, execution)
         }
     }
 
@@ -377,20 +416,15 @@ export const usePlaygroundStore = defineStore("playground", () => {
         // The replay is already running, so a failed fetch only costs the carried-over logs, not the run.
         const ownLogs = await executionsStore.loadLogs({executionId: previous.id, filters: routeQueryToQueryFilters(kind), store: false})
             .catch(() => [])
-        executionsStore.setReusedTaskRuns(replay.id, [...sourceToReused.values()], [...executionsStore.reusedLogsOf(previous.id), ...ownLogs].flatMap(log => {
+        const logs = [...executionsStore.reusedLogsOf(previous.id), ...ownLogs].flatMap(log => {
             const taskRunId = log.taskRunId ? sourceToReused.get(log.taskRunId) : undefined
             return taskRunId ? [{...log, executionId: replay.id, taskRunId}] : []
-        }))
+        })
+        executionsStore.setReusedTaskRuns(replay.id, [...sourceToReused.values()], logs, {id: previous.id, state: previous.state.current})
     }
 
     function updateExecution(execution: ExecutionWithGraph) {
         const index = executions.value.findIndex(e => e.id === execution.id)
-        if(execution.taskRunList){
-            for(const taskRun of execution.taskRunList) {
-                // map taskId to taskRunId for later use in replayExecution()
-                taskIdToTaskRunIdMap.set(taskRun.taskId, taskRun.id)
-            }
-        }
         if (index !== -1) {
             const graph = executions.value[index].graph
             execution.graph = graph // keep the graph reference
@@ -420,5 +454,22 @@ export const usePlaygroundStore = defineStore("playground", () => {
         runUntilTask,
         runFromQuery,
         executionState,
+        reuseMode,
+        reuseSource,
+        reuseExecution,
+        chooseReuseExecution,
+        reuseBlocked,
+        inputsOverride,
+        lastTaskId,
+        checkExecution,
     }
 })
+
+function storedReuseMode(): ReuseMode {
+    try {
+        const stored = localStorage.getItem(storageKeys.PLAYGROUND_REUSE_MODE)
+        return Object.values(ReuseMode).find(mode => mode === stored) ?? ReuseMode.NONE
+    } catch {
+        return ReuseMode.NONE
+    }
+}

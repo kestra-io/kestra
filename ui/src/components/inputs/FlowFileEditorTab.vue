@@ -537,6 +537,20 @@
         background: var(--ks-icon-inactive);
     }
 
+    .editor-tab :global(.playground-task-mark) {
+        margin-left: var(--ks-spacing-1);
+        width: var(--ks-spacing-1) !important;
+        border-radius: var(--ks-spacing-1);
+    }
+
+    .editor-tab :global(.playground-task-mark.is-ran) {
+        background: var(--ks-icon-success);
+    }
+
+    .editor-tab :global(.playground-task-mark.is-reused) {
+        border: 1px dashed var(--ks-icon-muted);
+    }
+
     .save-disabled {
         opacity: 0.4;
         cursor: not-allowed;

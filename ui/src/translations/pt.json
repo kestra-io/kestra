@@ -504,11 +504,11 @@
       "refused_description": "Uma task, input ou variável cujo resultado seria reutilizado é definida de forma diferente nesta revisão.",
       "error_title": "Não foi possível verificar se a revisão {revision} pode ser reproduzida a partir da Task {taskId}.",
       "error_description": "Você ainda pode fazer o replay. O servidor aplica as mesmas regras quando o replay começa e o recusa se a revisão for incompatível.",
-      "whole_action": "Reproduzir a execução inteira em vez disso",
-      "whole_title": "A revisão {revision} pode ser reproduzida como uma execução completa.",
+      "whole_action": "Reproduzir desde o início",
+      "whole_title": "A revisão {revision} pode ser reproduzida desde o início.",
       "whole_description": "Nenhum resultado anterior é reutilizado, então cada Task é executada novamente na revisão {revision}. A execução original é mantida e vinculada.",
       "confirm_from_task": "Replay de {taskId}",
-      "confirm_whole": "Reproduzir toda a execução"
+      "confirm_whole": "Replay do início"
     },
     "change execution state done": "Estado de execução atualizado",
     "mark as": "Marcar como {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "Não foi possível localizar a iteração com falha.",
         "failure-unknown": "Não foi possível carregar as iterações.",
         "scope": "Âmbito",
-        "whole-execution": "Execução completa",
-        "clear-scopes": "Limpar âmbitos",
+        "whole-execution": "Todas as iterações",
+        "clear-scopes": "Mostrar todas as iterações",
         "jump-to-first-failure": "Ir para a primeira falha",
         "loops-with-failures": "Ciclos com falhas",
         "task-runs": "{runs} execução | {runs} execuções",
@@ -1811,7 +1811,12 @@
           "running": "Em execução",
           "finish_now": "Finalizar tour",
           "dismiss": "Ocultar isto",
-          "skipped_hint": "O tour do produto fica no menu esquerdo se você quiser retomá-lo mais tarde."
+          "skipped_hint": "O tour do produto fica no menu esquerdo se você quiser retomá-lo mais tarde.",
+          "run_without_docker": "Executar sem Docker",
+          "enable_docker": "Como habilitar o Docker"
+        },
+        "notices": {
+          "still_running": "A execução ainda está em andamento. Algumas execuções levam alguns minutos, por exemplo, enquanto as dependências do Python são instaladas. O tour continua quando terminar."
         },
         "intro": {
           "kicker": "Bem-vindo ao Kestra",
@@ -1955,7 +1960,8 @@
           "no_execution_to_replay": "Não há execuções para reproduzir ainda. Execute o flow na etapa anterior e tente novamente.",
           "replay": "A repetição terminou como {state}. Abra os logs nesta página para ver o que a {task} relatou e tente novamente.",
           "save_flow": "O flow do tour não pôde ser salvo. {reason}",
-          "test_event": "O webhook respondeu com {status}. Verifique se o flow está salvo e o trigger está habilitado, e tente novamente."
+          "test_event": "O webhook respondeu com {status}. Verifique se o flow está salvo e o trigger está habilitado, e tente novamente.",
+          "docker_unavailable": "O Kestra não consegue aceder ao Docker, por isso a Task Python não pôde ser iniciada. Executa-a sem Docker, ou dá ao Kestra acesso ao Docker e tenta novamente."
         },
         "steps": {
           "1": "Escrever e executar um flow",
@@ -2197,6 +2203,7 @@
       },
       "sections": {
         "deprecated": "Propriedades obsoletas",
+        "operators": "Operadores",
         "tasks": "Tarefas",
         "triggers": "Triggers",
         "errors": "Manipuladores de Erro",
@@ -2635,7 +2642,11 @@
           "errorHandling": "Adicionar tratamento de erros",
           "unitTest": "Gerar um teste unitário",
           "explain": "Explicar este flow",
-          "dbt": "Executar uma pipeline dbt"
+          "dbt": "Executar uma pipeline dbt",
+          "createFlow": "Crie um flow que…",
+          "createFlowPrefill": "Criar um flow que",
+          "pythonSchedule": "Executar um script Python todos os dias",
+          "triggers": "Como os triggers funcionam?"
         },
         "voice": {
           "start": "Iniciar entrada de voz",
@@ -3177,6 +3188,7 @@
         "unresolved_untouched": "O seu YAML permanece inalterado. Nada é escrito no flow até substituir a implementação."
       },
       "required_missing": "Campo obrigatório não preenchido",
+      "required_group_missing": "Defina pelo menos uma destas propriedades",
       "required_unset_jump": "Ir para o primeiro",
       "required_unset_plural": "{count} campos obrigatórios ainda não foram definidos",
       "required_unset_singular": "1 campo obrigatório ainda não foi definido",

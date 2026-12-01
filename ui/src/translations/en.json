@@ -504,11 +504,11 @@
         "refused_description": "A task, input or variable whose result would be reused is defined differently in this revision.",
         "error_title": "Could not check whether revision {revision} can be replayed from task {taskId}.",
         "error_description": "You can still replay. The server applies the same rules when the replay starts and refuses it if the revision is incompatible.",
-        "whole_action": "Replay the whole execution instead",
-        "whole_title": "Revision {revision} can be replayed as a whole execution.",
+        "whole_action": "Replay from start instead",
+        "whole_title": "Revision {revision} can be replayed from the start.",
         "whole_description": "No earlier results are reused, so every task runs again on revision {revision}. The original execution is kept and linked.",
         "confirm_from_task": "Replay from {taskId}",
-        "confirm_whole": "Replay whole execution"
+        "confirm_whole": "Replay from start"
     },
     "change execution state done": "Execution state updated",
     "mark as": "Mark as {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "The failed iteration could not be located.",
         "failure-unknown": "Iterations could not be loaded.",
         "scope": "Scope",
-        "whole-execution": "Whole execution",
-        "clear-scopes": "Clear scopes",
+        "whole-execution": "All iterations",
+        "clear-scopes": "Show all iterations",
         "jump-to-first-failure": "Jump to first failure",
         "loops-with-failures": "Loops with failures",
         "task-runs": "{runs} run | {runs} runs",
@@ -1811,7 +1811,12 @@
           "running": "Running",
           "finish_now": "Finish tour",
           "dismiss": "Hide this",
-          "skipped_hint": "The product tour stays in the left menu if you want to pick it up later."
+          "skipped_hint": "The product tour stays in the left menu if you want to pick it up later.",
+          "run_without_docker": "Run without Docker",
+          "enable_docker": "How to enable Docker"
+        },
+        "notices": {
+          "still_running": "The execution is still running. Some runs take a few minutes, for example while Python dependencies install. The tour continues when it finishes."
         },
         "intro": {
           "kicker": "Welcome to Kestra",
@@ -1955,7 +1960,8 @@
           "no_execution_to_replay": "There is no execution to replay yet. Run the flow on the previous step, then try again.",
           "replay": "The replay finished as {state}. Open the logs on this page to see what {task} reported, then try again.",
           "save_flow": "The tour flow could not be saved. {reason}",
-          "test_event": "The webhook responded with {status}. Check that the flow is saved and the trigger is enabled, then try again."
+          "test_event": "The webhook responded with {status}. Check that the flow is saved and the trigger is enabled, then try again.",
+          "docker_unavailable": "Kestra can't reach Docker, so the Python task couldn't start. Run it without Docker, or give Kestra access to Docker and try again."
         },
         "steps": {
           "1": "Write and run a flow",
@@ -2197,6 +2203,7 @@
       },
       "sections": {
         "deprecated": "Deprecated properties",
+        "operators": "Operators",
         "tasks": "Tasks",
         "triggers": "Triggers",
         "errors": "Error Handlers",
@@ -2635,7 +2642,11 @@
           "errorHandling": "Add error handling",
           "unitTest": "Generate a unit test",
           "explain": "Explain this flow",
-          "dbt": "Run a dbt pipeline"
+          "dbt": "Run a dbt pipeline",
+          "createFlow": "Create a flow that…",
+          "createFlowPrefill": "Create a flow that",
+          "pythonSchedule": "Run a Python script every day",
+          "triggers": "How do triggers work?"
         },
         "voice": {
           "start": "Start voice input",
@@ -3177,6 +3188,7 @@
         "unresolved_untouched": "Your YAML is untouched. Nothing is written back to the flow until you replace the implementation."
       },
       "required_missing": "Required field not set",
+      "required_group_missing": "Set at least one of these properties",
       "required_unset_jump": "Jump to first",
       "required_unset_plural": "{count} required fields are not set yet",
       "required_unset_singular": "1 required field is not set yet",

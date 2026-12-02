@@ -90,6 +90,9 @@
 
     const flowUsage = computed(() => usages.value?.flows as UsageFlows | undefined)
     const namespaces = computed(() => flowUsage.value?.namespacesTreeCount ?? flowUsage.value?.namespacesCount ?? 0)
+    const namespacesHint = computed(() =>
+        flowUsage.value?.namespacesTreeCount === undefined ? undefined : t("usage hint namespaces"),
+    )
     const flows = computed(() => usages.value?.flows?.count ?? 0)
     const tasks = computed(() => sumValues(usages.value?.flows?.taskTypeCount))
     const taskRunners = computed(() => sumValues(usages.value?.flows?.taskRunnerTypeCount))
@@ -108,7 +111,7 @@
         (usages.value?.executions?.dailyExecutionsCount ?? []).filter((entry) => entry.groupBy === "day"),
     )
 
-    const windowStart = computed(() => dayjs.utc().startOf("day").subtract(period.value - 1, "day"))
+    const windowStart = computed(() => dayjs.utc().subtract(period.value, "day"))
 
     // When the first day with any execution comes noticeably after the window start, the instance
     // (or tenant) is younger than the window, so the figures only cover what exists since then.
@@ -159,7 +162,7 @@
             key: "namespaces",
             labelKey: "namespaces",
             value: namespaces.value,
-            subtitle: t("usage hint namespaces"),
+            subtitle: namespacesHint.value,
             route: namespaceRoute.value,
         },
         {

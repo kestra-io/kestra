@@ -3,7 +3,6 @@
         <div class="playground-header">
             <div class="extra-options">
                 <KsButton
-                    type="primary"
                     size="small"
                     :icon="Play"
                     :disabled="!playgroundStore.available || !playgroundStore.readyToStart"

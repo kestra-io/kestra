@@ -146,6 +146,7 @@
     function handleSubflowsSSE() {
         Object.keys(sseBySubflow.value).filter(subflow => !expandedSubflows.value.includes(subflow))
             .forEach(closeSSE)
+        forgetCollapsedFollowedTaskRuns()
 
         // resolve parent subflows' execution first
         const subflowsWithoutSSE = expandedSubflows.value.filter(subflow => !(subflow in sseBySubflow.value))
@@ -154,6 +155,12 @@
         subflowsWithoutSSE.forEach(subflow => {
             addSSE(subflow, true)
         })
+    }
+
+    function forgetCollapsedFollowedTaskRuns() {
+        [...followedTaskRunIds.keys()]
+            .filter(subflow => !expandedSubflows.value.includes(subflow))
+            .forEach(subflow => followedTaskRunIds.delete(subflow))
     }
 
     function delaySSE(generateGraphBeforeDelay: boolean, subflow: string, delay = 500) {
@@ -251,6 +258,7 @@
             const response = await executionsStore.findExecutions({
                 "filters[triggerExecutionId][EQUALS]": parentExecutionId,
                 "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": taskRun.state?.startDate,
+                "filters[endDate][LESS_THAN_OR_EQUAL_TO]": isTaskRunning ? undefined : taskRun.state?.endDate,
                 "filters[kind][IN]": kind && kind !== "NORMAL" ? kind : undefined,
                 sort: "state.startDate:desc",
                 page,

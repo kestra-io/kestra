@@ -271,7 +271,7 @@ describe("executions/Topology subflow inside ForEach or Parallel", () => {
         executionId: "root",
         taskId: "call",
         value: `value-${index}`,
-        state: {current: state, startDate: `2026-10-28T10:0${index}:00Z`},
+        state: {current: state, startDate: `2026-10-28T10:0${index}:00Z`, endDate: state === "RUNNING" ? undefined : `2026-10-28T10:0${index}:30Z`},
     })
     const allChildren = [child("child-2", "call-run-2"), child("child-1", "call-run-1"), child("child-0", "call-run-0")]
 
@@ -295,7 +295,10 @@ describe("executions/Topology subflow inside ForEach or Parallel", () => {
         expand(["each.call"])
         await flushPromises()
 
-        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:02:00Z"}))
+        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:02:00Z",
+            "filters[endDate][LESS_THAN_OR_EQUAL_TO]": "2026-10-28T10:02:30Z",
+        }))
         expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-2"])
     })
 
@@ -311,6 +314,23 @@ describe("executions/Topology subflow inside ForEach or Parallel", () => {
         await flushPromises()
 
         expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+    })
+
+    it("shouldNotBoundTheSearchByAnEndDateWhileTheRunIsInProgress", async () => {
+        const {store, expand} = setup({
+            taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        await flushPromises()
+
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:01:00Z",
+            "filters[endDate][LESS_THAN_OR_EQUAL_TO]": undefined,
+        }))
     })
 
     it("shouldSwitchToTheChildOfTheNextRunWhenItStarts", async () => {
@@ -329,6 +349,28 @@ describe("executions/Topology subflow inside ForEach or Parallel", () => {
 
         expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0", "child-1"])
         expect(subscriptions[0].close).toHaveBeenCalled()
+    })
+
+    it("shouldFollowTheCurrentRunWhenASubflowIsExpandedAgainAfterBeingCollapsed", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        const root = store.execution
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0"])
+
+        expand([])
+        await flushPromises()
+        store.execution = {...root, taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING")]} as never
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0", "child-1"])
     })
 
     it("shouldKeepFollowingARunStillInProgressWhenAnotherRunStarts", async () => {

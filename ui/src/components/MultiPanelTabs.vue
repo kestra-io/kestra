@@ -230,9 +230,9 @@
 </template>
 
 <script setup lang="ts">
-    import {nextTick, ref, watch, provide, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
+    import {nextTick, ref, watch, provide, inject, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
 
-    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY} from "./no-code/injectionKeys"
+    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY, PANEL_TAB_CLICK_INJECTION_KEY} from "./no-code/injectionKeys"
     import {useKeyShortcuts} from "../utils/useKeyShortcuts"
     import {useElementSize} from "@vueuse/core"
 
@@ -361,10 +361,13 @@
     const leftPanelDragover = ref(false)
     const rightPanelDragover = ref(false)
 
+    const onTabClick = inject(PANEL_TAB_CLICK_INJECTION_KEY, undefined)
+
     const handleTabClick = (panelIndex: number, panel: Panel, tab: Tab) => {
         trackTabOpen(tab)
 
         panel.activeTab = tab
+        onTabClick?.(tab.uid)
 
         nextTick(() => ensureActiveTabVisible(panelIndex, tab.uid))
     }

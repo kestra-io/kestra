@@ -16,7 +16,9 @@
       "title": "将脚本作为 namespace 文件管理",
       "description": "无需内联编写脚本，打开文件面板，将其添加为文件（例如 main.py），然后从您的 flow 中运行：",
       "open_files": "打开文件",
-      "dont_show_again": "不再显示"
+      "dont_show_again": "不再显示",
+      "show_example": "显示示例",
+      "hide_example": "隐藏示例"
     },
     "more actions": "更多操作",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "保存以覆盖并创建新版本。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow 已删除",
+      "description": "此 Flow 在您打开后已被删除。要使用您的更改重新创建它吗？",
+      "recreate": "重新创建"
+    },
     "override": {
       "title": "你将覆盖当前流程",
       "details": "先前的flow可以从Revisions标签页恢复。"
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
       "done_title": "已发布",
-      "failed": "无法发布此草稿。",
       "done": "{name} 的 {revision} 版本已上线：触发器会启动它，其他 flow 可以调用它，并且它的失败会触达警报 flow。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "此 Flow 为草稿",
-        "description": "它没有已发布的 revision，因此 triggers 和其他 flows 不会启动它。请从 Playground 运行它，或发布它以使其生效。"
-      },
-      "over_published": {
-        "title": "最新版本是草稿",
-        "description": "日程、webhook 和其他 flow 仍会运行已发布的修订版本，直到您发布此 draft。Flow trigger 在此期间不会启动 flow。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "此 Flow 是草稿。它没有已发布的修订版本，因此 Trigger 和其他 Flow 不会启动它。从 Playground 运行它，或发布它以使其生效。",
+      "over_published": "最新版本是草稿。在你发布此草稿之前，Schedules、webhooks 和其他 Flow 仍将运行已发布的版本。Flow Trigger 在此期间不会启动 Flow。"
     },
     "save task": "保存任务",
     "saved": "保存成功",
@@ -504,11 +504,11 @@
       "refused_description": "此版本中，将要重用的 Task、input 或变量的结果定义不同。",
       "error_title": "无法检查版本 {revision} 是否可以从 Task {taskId} 重放。",
       "error_description": "您仍然可以重放。服务器在重放开始时应用相同的规则，如果版本不兼容则拒绝重放。",
-      "whole_action": "改为重放整个 execution",
-      "whole_title": "版本 {revision} 可以作为整个执行进行重放。",
+      "whole_action": "从头开始重播",
+      "whole_title": "版本 {revision} 可以从头开始重放。",
       "whole_description": "没有重用早期结果，因此每个 Task 都会在版本 {revision} 上再次运行。原始 Execution 将被保留并链接。",
       "confirm_from_task": "从 {taskId} Replay",
-      "confirm_whole": "重放整个 Execution"
+      "confirm_whole": "从头开始 Replay"
     },
     "change execution state done": "执行状态已更新",
     "mark as": "标记为 {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "无法定位失败的迭代。",
         "failure-unknown": "无法加载迭代。",
         "scope": "范围",
-        "whole-execution": "整个执行",
-        "clear-scopes": "清除范围",
+        "whole-execution": "所有迭代",
+        "clear-scopes": "显示所有迭代",
         "jump-to-first-failure": "跳转到第一个失败",
         "loops-with-failures": "存在失败的循环",
         "task-runs": "{runs} 次运行 | {runs} 次运行",
@@ -1271,6 +1271,7 @@
     "collapse all": "折叠所有",
     "expand": "展开",
     "collapse": "折叠",
+    "checks_failing": "{count} 个检查失败 | {count} 个检查失败",
     "filter_for": "筛选",
     "filter_out": "筛选",
     "copy_value": "复制值",
@@ -1811,7 +1812,12 @@
           "running": "运行中",
           "finish_now": "完成导览",
           "dismiss": "隐藏",
-          "skipped_hint": "产品导览将保留在左侧菜单中，如果您想稍后继续。"
+          "skipped_hint": "产品导览将保留在左侧菜单中，如果您想稍后继续。",
+          "run_without_docker": "在没有 Docker 的情况下运行",
+          "enable_docker": "如何启用 Docker"
+        },
+        "notices": {
+          "still_running": "Execution仍在运行。有些运行需要几分钟，例如在Python依赖项安装时。完成后，导览将继续。"
         },
         "intro": {
           "kicker": "欢迎使用 Kestra",
@@ -1955,7 +1961,8 @@
           "no_execution_to_replay": "尚无可重放的执行。请在上一步运行该 flow，然后重试。",
           "replay": "Replay 以 {state} 状态完成。打开此页面上的 log 以查看 {task} 报告了什么，然后重试。",
           "save_flow": "导览 flow 无法保存。{reason}",
-          "test_event": "Webhook 响应了 {status}。请检查 flow 已保存并且 trigger 已启用，然后重试。"
+          "test_event": "Webhook 响应了 {status}。请检查 flow 已保存并且 trigger 已启用，然后重试。",
+          "docker_unavailable": "Kestra 无法连接到 Docker，因此 Python task 无法启动。请在没有 Docker 的情况下运行，或授予 Kestra 访问 Docker 的权限，然后重试。"
         },
         "steps": {
           "1": "编写和运行一个 flow",
@@ -2008,6 +2015,7 @@
       "valuePlaceholder": "输入秘密值",
       "description": "描述",
       "descriptionPlaceholder": "描述此 secret",
+      "duplicate": "已存在同名 secret",
       "tags": "标签",
       "addTag": "添加标签"
     },
@@ -2198,6 +2206,7 @@
       },
       "sections": {
         "deprecated": "不推荐使用的属性",
+        "operators": "操作员",
         "tasks": "任务",
         "triggers": "触发器",
         "errors": "错误处理程序",
@@ -2725,16 +2734,15 @@
     },
     "playground": {
       "title": "游乐场",
-      "run_task_info": "将鼠标悬停在Flow Code编辑器中的任何task上，然后点击“Run task”按钮以测试您的task。",
+      "run_task_info": "点击 Flow 代码编辑器中 Task 旁边的绿色三角形进行测试。",
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
-      "toggle": "游乐场",
       "run_task": "运行 task",
+      "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
-      "run_all_tasks": "运行所有Tasks",
+      "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
-      "clear_history": "清除历史记录",
-      "tooltip_persistence": "如果您关闭并重新打开Playground，只要您停留在页面上，信息将保持不变。"
+      "clear_history": "清除历史记录"
     },
     "submit": "提交",
     "accept": "接受",
@@ -2882,6 +2890,7 @@
       "delete_confirm": "您确定要删除此MCP服务器吗？",
       "no_servers": "未找到MCP服务器。创建您的第一个服务器以向外部AI代理公开MCP Tool triggers。",
       "server_id": "服务器 ID",
+      "server_load_failed": "MCP 服务器无法加载，因此无法编辑。请刷新页面重试。",
       "id_placeholder": "例如 my-mcp-server",
       "id_invalid": "ID必须以小写字母或数字开头，并且只能包含小写字母、数字、连字符或下划线。",
       "main_tenant": "主页",
@@ -3182,6 +3191,7 @@
         "unresolved_untouched": "您的 YAML 未被修改。在您替换该实现之前，不会向 flow 写入任何内容。"
       },
       "required_missing": "必填字段未设置",
+      "required_group_missing": "设置这些属性中的至少一个",
       "required_unset_jump": "跳转到第一个",
       "required_unset_plural": "还有 {count} 个必填字段未设置",
       "required_unset_singular": "还有 1 个必填字段未设置",
@@ -3232,8 +3242,6 @@
       "open_mode_hint": "此编辑器默认在模态框中打开。你可以在 {settings} 中将选项卡设为默认。"
     },
     "blocks": "区块",
-    "move_panel_to_bottom": "将面板移到底部",
-    "move_panel_to_side": "将面板移至侧面",
     "pwa": {
       "install_title": "安装 Kestra",
       "install_description": "将 Kestra 安装为应用,以获得更快的访问速度和全屏体验。",

@@ -26,6 +26,7 @@ export const SAVE_FLOW_FUNCTION_INJECTION_KEY = Symbol("save-flow-function-injec
 export const TOPOLOGY_CLICK_INJECTION_KEY = Symbol("topology-click-injection-key") as InjectionKey<Ref<TopologyClickParams | undefined>>
 export const VISIBLE_PANELS_INJECTION_KEY = Symbol("visible-panels-injection-key") as InjectionKey<Ref<Panel[]>>
 export const PANEL_MAXIMIZED_INJECTION_KEY = Symbol("panel-maximized-injection-key") as InjectionKey<ComputedRef<boolean>>
+export const PANEL_TAB_CLICK_INJECTION_KEY = Symbol("panel-tab-click-injection-key") as InjectionKey<(uid: string) => void>
 export const EDITOR_CURSOR_INJECTION_KEY = Symbol("editor-cursor-injection-key") as InjectionKey<Ref<number | undefined>>
 export const EDITOR_HIGHLIGHT_INJECTION_KEY = Symbol("editor-highlight-injection-key") as InjectionKey<Ref<number | undefined>>
 export const EDITOR_WRAPPER_INJECTION_KEY = Symbol("editor-wrapper-injection-key") as InjectionKey<boolean>

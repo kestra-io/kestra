@@ -695,8 +695,17 @@ export type ChartMetadata = {
 };
 
 export type ChartChartOption = {
+    /**
+     * Identifier of the chart, unique within the dashboard.
+     */
     id: string;
+    /**
+     * Type of the chart, such as `io.kestra.plugin.core.dashboard.chart.TimeSeries`.
+     */
     type: string;
+    /**
+     * Title, width and display settings of the chart.
+     */
     chartOptions?: {
         [key: string]: unknown;
     };
@@ -926,6 +935,13 @@ export type Execution = {
     kind?: ExecutionKind | null;
     breakpoints?: Array<Breakpoint> | null;
     loopRun?: LoopRun | null;
+};
+
+export type ExecutionControllerApiResumeAllowed = {
+    /**
+     * Whether the current user may resume the paused execution
+     */
+    allowed?: boolean;
 };
 
 export type ExecutionControllerApiReviewAllowed = {
@@ -2655,7 +2671,13 @@ export type TenantInterface = {
 };
 
 export type TimeWindow = {
+    /**
+     * Time range the charts show when the dashboard opens, such as `P7D`.
+     */
     default?: string;
+    /**
+     * Longest time range allowed for `default`.
+     */
     max?: string;
 };
 
@@ -7897,6 +7919,49 @@ export type ResumeExecutionFromBreakpointResponses = {
 };
 
 export type ResumeExecutionFromBreakpointResponse = ResumeExecutionFromBreakpointResponses[keyof ResumeExecutionFromBreakpointResponses];
+
+export type IsResumeAllowedData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resume/allowed';
+};
+
+export type IsResumeAllowedErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution does not exist
+     */
+    404: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type IsResumeAllowedError = IsResumeAllowedErrors[keyof IsResumeAllowedErrors];
+
+export type IsResumeAllowedResponses = {
+    /**
+     * On success
+     */
+    200: ExecutionControllerApiResumeAllowed;
+};
+
+export type IsResumeAllowedResponse = IsResumeAllowedResponses[keyof IsResumeAllowedResponses];
 
 export type ValidateResumeExecutionInputsData = {
     /**

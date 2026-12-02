@@ -262,4 +262,8 @@ public abstract class RunContext implements PropertyContext {
      * This is available only for flowable tasks as they are called multiple times, and for retried tasks (attempt > 1)
      */
     public abstract Map<String, Object> currentOutput();
+    /**
+     * Get access to the traces handler (OpenTelemetry, Tracer and span creation helper).
+     */
+    public abstract Traces traces();
 }

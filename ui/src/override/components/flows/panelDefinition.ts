@@ -80,6 +80,7 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
         button: {
             icon: markRaw(FlaskOutline),
             label: "Playground",
+            divided: true,
         },
         uid: "playground",
         component: markRaw(FlowPlayground),

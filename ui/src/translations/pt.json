@@ -615,6 +615,7 @@
       "zoom-in": "Aumentar zoom",
       "zoom-out": "Diminuir zoom",
       "zoom-fit": "Ajustar",
+      "minimap": "Visão geral de todo o gráfico. Clique ou arraste para mover a visualização.",
       "invalid": "Erro no gráfico",
       "invalid_description": "Ocorreu um erro ao carregar o gráfico. Por favor, verifique o código-fonte para erros.",
       "load_error": "Não foi possível carregar o gráfico de topologia. Tente novamente.",

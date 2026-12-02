@@ -38,7 +38,7 @@
                 <template #table>
                     <div v-ks-loading="isLoading">
                         <div
-                            v-if="(selection.length > 0 || queryBulkAction) && logsStore.logs && logsStore.logs.length > 0"
+                            v-if="canDelete && (selection.length > 0 || queryBulkAction) && logsStore.logs && logsStore.logs.length > 0"
                             class="logs-bulk-actions"
                             data-test="logs-bulk-actions"
                         >
@@ -81,7 +81,7 @@
                                 :class="{'log-0': i === 0, 'log-row--selected': log.key && selection.includes(log.key)}"
                             >
                                 <KsCheckbox
-                                    v-if="log.key"
+                                    v-if="canDelete && log.key"
                                     class="log-row__checkbox"
                                     data-test="log-row-checkbox"
                                     :aria-label="$t('select')"
@@ -203,6 +203,9 @@
     import {useCanViewDashboardCharts} from "../../composables/useCanViewDashboardCharts"
     import * as Utils from "../../utils/utils"
     import {useToast} from "../../utils/toast"
+    import {useAuthStore} from "override/stores/auth"
+    import action from "../../models/action"
+    import resource from "../../models/resource"
     import Download from "vue-material-design-icons/Download.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import LogDisplaySettings from "./LogDisplaySettings.vue"
@@ -327,6 +330,16 @@
 
     const isFlowEdit = computed(() => routeFamily(route.name) === "flows/update")
     const isNamespaceEdit = computed(() => routeFamily(route.name) === "namespaces/update")
+    const authStore = useAuthStore()
+    const deleteScopeNamespace = computed(() => {
+        if (props.namespace) return props.namespace
+        if (isFlowEdit.value) return String(route.params.namespace)
+        if (isNamespaceEdit.value) return String(route.params.id)
+        return undefined
+    })
+    const canDelete = computed(() => deleteScopeNamespace.value
+        ? authStore.user?.isAllowed(resource.EXECUTION, action.DELETE, deleteScopeNamespace.value)
+        : authStore.user?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.DELETE))
     const hasLevelFilterUI = computed(() => !props.embed || props.showFilters)
     const defaultLogLevel = computed(() =>
         typeof window !== "undefined"

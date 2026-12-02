@@ -5,6 +5,7 @@ import {i18nMount} from "../../../tests/unit/i18nMount"
 
 import {createPinia} from "pinia"
 import {useLogsStore} from "../../stores/logs"
+import {Me, useAuthStore} from "override/stores/auth"
 import {createMemoryHistory, createRouter} from "vue-router"
 import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
 
@@ -49,7 +50,19 @@ const logEntry = (key: string) => ({
     message: "hello",
 })
 
-async function mountWithLogs({ids = [LOG_ID], total = ids.length}: {ids?: string[]; total?: number} = {}) {
+interface MountOptions {
+    ids?: string[]
+    total?: number
+    canDelete?: boolean
+    namespace?: string
+}
+
+const deniedUser = (allowedNamespace?: string) => Object.assign(new Me(), {
+    isAllowed: (_resource: string, _action: string, namespace?: string) => namespace === allowedNamespace,
+    hasAnyActionOnAnyNamespace: () => false,
+})
+
+async function mountWithLogs({ids = [LOG_ID], total = ids.length, canDelete = true, namespace}: MountOptions = {}) {
     let deleted = false
     searchLogs.mockImplementation((params: SearchLogsParams) => {
         if (params.size === 1) {
@@ -72,14 +85,18 @@ async function mountWithLogs({ids = [LOG_ID], total = ids.length}: {ids?: string
     await router.push({name: "logs/list", params: {tenant: "main"}})
     await router.isReady()
     const pinia = createPinia()
+    if (!canDelete) {
+        useAuthStore(pinia).user = deniedUser()
+    }
     const wrapper = i18nMount(LogsWrapper, {
+        props: {namespace},
         global: {
             plugins: [pinia, router, KestraDesignSystem],
             stubs: {Sections: {template: "<div/>", methods: {refreshCharts: () => undefined}}, TopNavBar: true},
         },
     })
     await settle()
-    return {wrapper, router, logsStore: useLogsStore(pinia)}
+    return {wrapper, router, pinia, logsStore: useLogsStore(pinia)}
 }
 
 const levelCountCalls = () => searchLogs.mock.calls.filter(([params]) => (params as SearchLogsParams).size === 1).length
@@ -186,5 +203,30 @@ describe("LogsWrapper bulk delete", () => {
         await settle()
 
         expect(wrapper.find("[data-test=logs-bulk-actions]").exists()).toBe(false)
+    })
+
+    it("renders the row checkboxes when the user can delete executions", async () => {
+        const {wrapper} = await mountWithLogs()
+
+        expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(true)
+    })
+
+    it("hides the row checkboxes and the bulk bar when the user cannot delete executions", async () => {
+        const {wrapper, logsStore} = await mountWithLogs({canDelete: false})
+
+        expect(wrapper.find("[data-test=log-row]").exists()).toBe(true)
+        expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(false)
+
+        logsStore.logs = [logEntry(LOG_ID)]
+        await settle()
+        expect(wrapper.find("[data-test=logs-bulk-actions]").exists()).toBe(false)
+    })
+
+    it("checks the delete permission against the namespace prop when one is given", async () => {
+        const {wrapper, pinia} = await mountWithLogs({canDelete: false, namespace: "ns"})
+        useAuthStore(pinia).user = deniedUser("ns")
+        await settle()
+
+        expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(true)
     })
 })

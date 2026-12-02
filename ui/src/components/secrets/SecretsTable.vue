@@ -415,9 +415,35 @@
         }
     }
 
+    /** The table only holds the current page, so the key is looked up on the server before a create overwrites it. */
+    const checkSecretKeyDuplicate = async (_rule: unknown, value: string | undefined, callback: (error?: Error) => void) => {
+        const namespace = secret.value.namespace
+        if (secret.value.update || !value || !namespace) {
+            return callback()
+        }
+        const size = 1000
+        try {
+            for (let page = 1; ; page++) {
+                const {results = [], total = 0} = await SecretsAPI.listSecrets(
+                    {filters: [...namespaceFilter(namespace), {field: "q", operation: "EQUALS", value}], page, size},
+                    {showMessageOnError: false} as Parameters<typeof SecretsAPI.listSecrets>[1],
+                )
+                if (results.some(s => s.key === value)) {
+                    return callback(new Error(t("secret.duplicate")))
+                }
+                if (results.length === 0 || page * size >= total) {
+                    return callback()
+                }
+            }
+        } catch {
+            callback()
+        }
+    }
+
     const rules = {
         key: [
             {required: true, trigger: "change"},
+            {validator: checkSecretKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {

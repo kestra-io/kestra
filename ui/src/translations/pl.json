@@ -2744,7 +2744,6 @@
       "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
-      "run_all_tasks": "Uruchom wszystkie Taski",
       "history": "Ostatnie 10 uruchomień",
       "clear_history": "Wyczyść historię"
     },

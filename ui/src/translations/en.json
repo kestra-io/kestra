@@ -2744,7 +2744,7 @@
       "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
-      "run_all_tasks": "Run All Tasks",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history"
     },

@@ -2744,7 +2744,6 @@
       "run_task_glyph": "Task चलाएँ (डाउनस्ट्रीम Task चलाने के लिए Shift+क्लिक भी करें)",
       "run_this_task": "इस task को चलाएं",
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
-      "run_all_tasks": "सभी Tasks चलाएं",
       "history": "पिछले 10 रन",
       "clear_history": "इतिहास साफ़ करें"
     },

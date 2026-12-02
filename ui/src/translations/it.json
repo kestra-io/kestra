@@ -2744,7 +2744,6 @@
       "run_task_glyph": "Esegui task (Maiusc+clic per eseguire anche i task a valle)",
       "run_this_task": "Esegui questo task",
       "run_task_and_downstream": "Esegui task e downstream",
-      "run_all_tasks": "Esegui Tutti i Task",
       "history": "Ultime 10 esecuzioni",
       "clear_history": "Cancella cronologia"
     },

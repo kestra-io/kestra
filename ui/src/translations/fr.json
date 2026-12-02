@@ -2744,7 +2744,6 @@
       "run_task_glyph": "Exécuter la task (Maj+clic pour exécuter également les tasks en aval)",
       "run_this_task": "Exécuter cette task",
       "run_task_and_downstream": "Exécuter la task et en aval",
-      "run_all_tasks": "Exécuter toutes les tasks",
       "history": "Dernières 10 exécutions",
       "clear_history": "Effacer l'historique"
     },

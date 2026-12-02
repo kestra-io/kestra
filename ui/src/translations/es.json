@@ -2744,7 +2744,6 @@
       "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
-      "run_all_tasks": "Ejecutar Todas las Tasks",
       "history": "Últimas 10 ejecuciones",
       "clear_history": "Borrar historial"
     },

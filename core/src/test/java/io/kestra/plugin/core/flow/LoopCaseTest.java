@@ -690,7 +690,8 @@ public class LoopCaseTest {
             )
         );
         assertThat(subflowExecutions).hasSize(4);
-        assertThat(subflowExecutions).allSatisfy(e -> {
+        assertThat(subflowExecutions).allSatisfy(e ->
+        {
             assertThat(e.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
             assertThat(ExecutionKind.isNormal(e)).isTrue();
         });

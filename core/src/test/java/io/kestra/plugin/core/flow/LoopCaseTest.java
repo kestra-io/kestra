@@ -96,7 +96,8 @@ public class LoopCaseTest {
         assertThat(loopTaskRun.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(taskOutputService.getOutputs(loopTaskRun))
             .containsEntry(Loop.ITERATION_COUNT_OUTPUT, 2)
-            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2));
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2))
+            .containsEntry(Loop.TASK_RUN_STATE_COUNTS_OUTPUT, Map.of("first", Map.of("SUCCESS", 2), "second", Map.of("SUCCESS", 2)));
 
         // 2 loop sub-executions, one per iteration, each running 2 child tasks
         List<Execution> subExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);
@@ -164,7 +165,8 @@ public class LoopCaseTest {
         assertThat(loopTaskRun.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(taskOutputService.getOutputs(loopTaskRun))
             .containsEntry(Loop.ITERATION_COUNT_OUTPUT, 3)
-            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 3));
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 3))
+            .containsEntry(Loop.TASK_RUN_STATE_COUNTS_OUTPUT, Map.of("fail", Map.of("FAILED", 3)));
 
         // All 3 sub-executions ran and each failed individually (failure not propagated to the loop)
         List<Execution> subExecutions = executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), null);

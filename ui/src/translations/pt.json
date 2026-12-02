@@ -2753,7 +2753,7 @@
         "would_fail": "Falharia ao iniciar",
         "ended_in": "Esta execução terminou em {state}. Uma execução do Playground nunca inicia outros flows.",
         "paused": "Esta execução está pausada. Uma execução do Playground nunca inicia outros flows.",
-        "stopped_before_end": "Esta execução parou antes do fim, então nenhum Trigger de Flow se aplica ainda. Execute todas as Tasks para ver quais Flows uma execução normal iniciaria.",
+        "stopped_before_end": "Esta execução parou antes do fim, portanto nenhum Flow trigger é aplicado ainda. Execute todo o flow para ver quais flows uma execução normal iniciaria.",
         "other_listeners": "{count} Flow escuta por outro resultado. | {count} Flows escutam por outro resultado.",
         "only_readable": "Apenas os Flows que você pode visualizar estão listados.",
         "trigger_of": "Escuta através do trigger {trigger} de {flow}",

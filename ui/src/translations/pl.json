@@ -2753,7 +2753,7 @@
         "would_fail": "Nie uruchomi się",
         "ended_in": "Ta egzekucja zakończyła się w stanie {state}. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
         "paused": "Ta egzekucja jest wstrzymana. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
-        "stopped_before_end": "To uruchomienie zostało zatrzymane przed końcem, więc żaden Trigger Flow nie ma jeszcze zastosowania. Uruchom wszystkie Taski, aby zobaczyć, które Flowy uruchomiłaby normalna egzekucja.",
+        "stopped_before_end": "Ten przebieg zatrzymał się przed końcem, więc żaden Flow Trigger nie ma jeszcze zastosowania. Uruchom cały Flow, aby zobaczyć, które Flowy uruchomiłaby normalna egzekucja.",
         "other_listeners": "{count} kolejny Flow nasłuchuje na inny rezultat | {count} kolejne Flowy nasłuchują na inny rezultat | {count} kolejnych Flowów nasłuchuje na inny rezultat",
         "only_readable": "Wyświetlane są tylko Flowy, które możesz przeglądać.",
         "trigger_of": "Nasłuchuje poprzez Trigger {trigger} Flow {flow}",

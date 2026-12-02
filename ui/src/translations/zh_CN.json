@@ -2753,7 +2753,7 @@
         "would_fail": "启动失败",
         "ended_in": "此运行以 {state} 结束。Playground 运行永远不会启动其他 Flow。",
         "paused": "此运行已暂停。Playground 运行从不启动其他 Flow。",
-        "stopped_before_end": "此运行在结束前停止，因此尚无 Flow trigger 适用。运行所有 Task 以查看正常执行会启动哪些 Flow。",
+        "stopped_before_end": "本次运行在结束前已停止，因此尚未应用任何 Flow trigger。请运行整个 flow，以查看正常 execution 会启动哪些 flow。",
         "other_listeners": "{count} 个 Flow 正在监听另一个结果。",
         "only_readable": "仅列出您可查看的 Flow。",
         "trigger_of": "通过 {flow} 的 {trigger} 触发器监听",

@@ -2753,7 +2753,7 @@
         "would_fail": "Başlatılamazdı",
         "ended_in": "Bu çalıştırma {state} durumunda sona erdi. Bir Playground çalıştırması asla başka Flow'ları başlatmaz.",
         "paused": "Bu çalıştırma duraklatıldı. Bir Playground çalıştırması asla başka Flow'ları başlatmaz.",
-        "stopped_before_end": "Bu çalıştırma bitmeden durduruldu, bu nedenle henüz hiçbir Flow Trigger'ı uygulanmadı. Normal bir çalıştırmanın hangi Flow'ları başlatacağını görmek için tüm Task'ları çalıştır.",
+        "stopped_before_end": "Bu çalıştırma bitmeden durduruldu, bu nedenle henüz hiçbir Flow Trigger'ı uygulanmıyor. Normal bir çalıştırmanın hangi Flow'ları başlatacağını görmek için Flow'un tamamını çalıştır.",
         "other_listeners": "{count} Flow daha başka bir sonuç bekliyor. | {count} Flow daha başka bir sonuç bekliyor.",
         "only_readable": "Yalnızca görüntüleyebileceğin Flow'lar listelenir.",
         "trigger_of": "{flow} Flow'unun {trigger} Trigger'ı aracılığıyla dinler",

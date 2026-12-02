@@ -2753,7 +2753,7 @@
         "would_fail": "Würde nicht starten",
         "ended_in": "Dieser Run endete in {state}. Ein Playground-Run startet niemals andere Flows.",
         "paused": "Dieser Run ist pausiert. Ein Playground-Run startet niemals andere Flows.",
-        "stopped_before_end": "Dieser Run wurde vor dem Ende gestoppt, daher werden noch keine Flow-Trigger angewendet. Führe alle Tasks aus, um zu sehen, welche Flows eine normale Execution starten würde.",
+        "stopped_before_end": "Dieser Run wurde vor dem Ende gestoppt, daher greift noch kein Flow-Trigger. Führe den gesamten Flow aus, um zu sehen, welche Flows eine normale Execution starten würde.",
         "other_listeners": "{count} weiterer Flow wartet auf ein anderes Ergebnis. | {count} weitere Flows warten auf ein anderes Ergebnis.",
         "only_readable": "Es werden nur Flows aufgelistet, die du anzeigen kannst.",
         "trigger_of": "Listet über den Trigger {trigger} von {flow}",

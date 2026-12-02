@@ -2753,7 +2753,7 @@
         "would_fail": "시작 실패",
         "ended_in": "이 실행은 {state} 상태로 종료되었습니다. Playground 실행은 다른 flow를 시작하지 않습니다.",
         "paused": "이 실행은 일시 중지되었습니다. Playground 실행은 다른 Flow를 시작하지 않습니다.",
-        "stopped_before_end": "이 실행은 끝까지 완료되지 않았으므로 Flow trigger가 아직 적용되지 않습니다. 모든 Task를 실행하여 일반적인 실행이 어떤 Flow를 시작할지 확인하세요.",
+        "stopped_before_end": "이 실행은 완료 전에 중지되었으므로 아직 어떤 Flow trigger도 적용되지 않습니다. 정상적인 실행 시 어떤 flow들이 시작되는지 확인하려면 전체 flow를 실행하세요.",
         "other_listeners": "다른 결과에 대해 {count}개의 Flow가 더 수신 대기 중입니다.",
         "only_readable": "볼 수 있는 Flow만 나열됩니다.",
         "trigger_of": "{flow}의 Trigger {trigger}를 통해 수신 대기",

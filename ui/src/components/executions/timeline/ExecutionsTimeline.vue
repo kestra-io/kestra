@@ -433,15 +433,20 @@
 
     async function fetchRowDensitySafely(...args: Parameters<typeof fetchRowDensity>): Promise<ExecutionsRowDensity | undefined> {
         try {
-            const result = await fetchRowDensity(...args)
-            return result.isCapped || result.ignoredFilters.length > 0 ? undefined : result
+            return await fetchRowDensity(...args)
         } catch (rowsError) {
             console.error("Failed to load timeline aggregated rows", rowsError)
             return undefined
         }
     }
 
-    let cachedAggregation: {key: string; result: ExecutionsRowDensity | undefined} | undefined
+    function drawableAggregation(rows: ExecutionsRowDensity | undefined): ExecutionsRowDensity | undefined {
+        return rows && !rows.isCapped && rows.ignoredFilters.length === 0 ? rows : undefined
+    }
+
+    const AGGREGATION_CACHE_TTL_MS = 30_000
+
+    let cachedAggregation: {key: string; rows: ExecutionsRowDensity; fetchedAtMs: number} | undefined
 
     const startFetch = latestRequest()
 
@@ -473,13 +478,15 @@
             if (resolveFetchMode(total, fetchMode.value) === "aggregated") {
                 const {[STATE_EXCLUDE_KEY]: _excluded, ...rowsQuery} = query
                 const aggregationKey = JSON.stringify({rowsQuery, visibleStartMs, visibleEndMs})
-                if (cachedAggregation?.key === aggregationKey) {
-                    aggregated = cachedAggregation.result
-                } else {
-                    aggregated = await fetchRowDensitySafely(rowsQuery, visibleStartMs, visibleEndMs, Date.now(), isStale)
+                const isCacheFresh = cachedAggregation?.key === aggregationKey
+                    && Date.now() - cachedAggregation.fetchedAtMs < AGGREGATION_CACHE_TTL_MS
+                if (!isCacheFresh) {
+                    const fetchedAtMs = Date.now()
+                    const rows = await fetchRowDensitySafely(rowsQuery, visibleStartMs, visibleEndMs, fetchedAtMs, isStale)
                     if (isStale()) return
-                    cachedAggregation = {key: aggregationKey, result: aggregated}
+                    cachedAggregation = rows ? {key: aggregationKey, rows, fetchedAtMs} : undefined
                 }
+                aggregated = drawableAggregation(cachedAggregation?.rows)
             }
 
             let legend: StateCount[] = []

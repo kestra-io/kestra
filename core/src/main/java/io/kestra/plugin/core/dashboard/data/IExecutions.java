@@ -100,11 +100,12 @@ public interface IExecutions extends IData<IExecutions.Fields> {
 
         if (startDate != null || endDate != null) {
             if (startDate != null) {
-                updatedWhere.removeIf(f -> f.getField().equals(Fields.START_DATE));
+                updatedWhere.removeIf(f -> Fields.START_DATE.equals(f.getField()));
                 updatedWhere.add(GreaterThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(startDate.toInstant()).build());
             }
             if (endDate != null) {
-                updatedWhere.removeIf(f -> f.getField().equals(Fields.END_DATE));
+                updatedWhere.removeIf(f -> Fields.END_DATE.equals(f.getField()));
+                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(endDate.toInstant()).build());
                 updatedWhere.add(Or.<Fields> builder()
                     .field(Fields.END_DATE)
                     .values(List.of(

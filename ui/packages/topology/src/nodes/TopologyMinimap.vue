@@ -19,6 +19,7 @@
     import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue"
     import type {Viewport} from "@xyflow/vue"
     import {cssVar} from "@kestra-io/design-system"
+    import {useThemeRevision} from "../composables/useThemeRevision"
     import {MINIMAP} from "../utils/constants"
     import {minimapTransform, toFlowPoint, toMinimapRect, visibleFlowRect, type MinimapItem, type Point} from "../utils/minimap"
     import type {Rect, Size} from "../utils/openingView"
@@ -45,6 +46,7 @@
     const graphCanvas = ref<HTMLCanvasElement>()
     const viewportCanvas = ref<HTMLCanvasElement>()
     const transform = computed(() => minimapTransform(props.bounds, SIZE))
+    const themeRevision = useThemeRevision()
     let pendingFrame: number | undefined
     let activePointerId: number | undefined
 
@@ -119,8 +121,8 @@
         ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
     }
 
-    watch(() => [props.items, props.bounds, props.stateTokens], scheduleGraphDraw)
-    watch(() => [props.viewport, props.container, transform.value], drawViewport, {deep: true})
+    watch(() => [props.items, props.bounds, props.stateTokens, themeRevision.value], scheduleGraphDraw)
+    watch(() => [props.viewport, props.container, transform.value, themeRevision.value], drawViewport, {deep: true})
 
     onMounted(() => {
         drawGraph()

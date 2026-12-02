@@ -3235,7 +3235,7 @@ public class ExecutionController {
     }
 
     public record ApiFlowTriggerPreview(
-        @Schema(description = "False when the execution stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty") boolean evaluated,
+        @Schema(description = "False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty") boolean evaluated,
         @Schema(description = "The number of flows whose Flow trigger listens to the flow of the execution") int listeners,
         @NotNull @Schema(description = "The flows a normal execution with the same result would have started") List<ApiFlow> flows) {
 

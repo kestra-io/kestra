@@ -129,6 +129,8 @@
                 >
                     <div
                         class="tree-node-hitbox"
+                        data-test="file-tree-node"
+                        :data-selected="selectedNodes.includes(data.id)"
                         @mousedown.stop
                         @click.stop="(e) => { if(!selectionMode) onRowClickWrapper(data, node, e) }"
                     >
@@ -373,7 +375,7 @@
 </template>
 
 <script lang="ts">
-    import {InjectionKey} from "vue"
+    import {InjectionKey, Ref} from "vue"
     import {EditorTabProps} from "./FlowFileEditorTab.vue"
 
     export const FILES_OPEN_TAB_INJECTION_KEY = Symbol("files-open-tab-injection-key") as InjectionKey<(tab: EditorTabProps) => void>
@@ -381,6 +383,7 @@
     export const FILES_CLOSE_TAB_INJECTION_KEY = Symbol("files-close-tab-injection-key") as InjectionKey<(tab: {path: string; folder?: boolean}) => boolean>
     /** Points the tabs open at `from`, or under it when it is a folder, at `to`, keeping unsaved edits. */
     export const FILES_MOVE_TABS_INJECTION_KEY = Symbol("files-move-tabs-injection-key") as InjectionKey<(move: {from: string; to: string}) => void>
+    export const FILES_ACTIVE_PATH_INJECTION_KEY = Symbol("files-active-path-injection-key") as InjectionKey<Readonly<Ref<string | undefined>>>
 </script>
 
 <script lang="ts" setup>
@@ -441,6 +444,7 @@
     const closeTab = inject(FILES_CLOSE_TAB_INJECTION_KEY)
     const moveTabs = inject(FILES_MOVE_TABS_INJECTION_KEY, undefined)
     const refreshTabContent = inject(FILES_REFRESH_CONTENT_INJECTION_KEY, undefined)
+    const activePath = inject(FILES_ACTIVE_PATH_INJECTION_KEY, undefined)
 
     // exposed so parents (e.g. the dedicated empty state) can reuse the
     // create dialog instead of duplicating file-creation logic
@@ -688,6 +692,36 @@
             treeRef.setCurrentKey(null)
         }
     }
+
+    let revealRequest = 0
+
+    async function revealActiveFile(path: string | undefined) {
+        const request = ++revealRequest
+        const segments = path?.split("/") ?? []
+        for (let depth = 1; depth < segments.length; depth++) {
+            const folder = filesStore.findNodeByPath(segments.slice(0, depth).join("/"))
+            const node = folder ? tree.value?.getNode(folder.id) : undefined
+            if (!node) break
+            if (!node.expanded) {
+                await new Promise<void>(resolve => node.expand(resolve))
+                if (request !== revealRequest) return
+            }
+        }
+        const file = path ? filesStore.findNodeByPath(path) : null
+        selectedNodes.value = file ? [file.id] : []
+        lastClickedIndex.value = file ? flatTree.value.findIndex(i => i.id === file.id) : null
+        syncTreeCurrentKey()
+    }
+
+    watch(
+        () => [activePath?.value, filesStore.rootLoaded, tree.value] as const,
+        ([path, rootLoaded, treeRef]) => {
+            if (activePath && rootLoaded && treeRef) {
+                revealActiveFile(path)
+            }
+        },
+        {immediate: true, flush: "post"},
+    )
 
     function toggleCheckboxSelection(checked: boolean, node: ElTreeNode) {
         const path = filesStore.getPath(node.data.id) ?? ""
@@ -968,8 +1002,7 @@
         }))
 
         await filesStore.loadNodes()
-        selectedNodes.value = []
-        lastClickedIndex.value = null
+        revealActiveFile(activePath?.value)
 
         const failedCount = results.filter(r => r.status === "rejected").length
 
@@ -1011,9 +1044,7 @@
         } finally {
             (event.target as HTMLInputElement).value = ""
             dialog.value = {...DIALOG_DEFAULTS}
-            selectedNodes.value = []
-            lastClickedIndex.value = null
-            syncTreeCurrentKey()
+            revealActiveFile(activePath?.value)
         }
     }
 

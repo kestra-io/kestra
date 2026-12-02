@@ -16,7 +16,9 @@
       "title": "Manage your scripts as Namespace Files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
       "open_files": "Open Files",
-      "dont_show_again": "Don't show again"
+      "dont_show_again": "Don't show again",
+      "show_example": "Show example",
+      "hide_example": "Hide example"
     },
     "more actions": "More actions",
     "recipe": {

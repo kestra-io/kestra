@@ -1187,6 +1187,7 @@
     "restore": "Geri yükle",
     "restore confirm": "<code>{revision}</code> revizyonunu geri yüklemek istediğine emin misin?",
     "bulk delete": "<code>{executionCount}</code> çalıştırma silinsin mi?",
+    "bulk delete logs": "{count} log silmek istediğine emin misin?",
     "bulk replay": "{executionCount} çalıştırmayı yeniden oynatmak istediğine emin misin?",
     "bulk change state": "{executionCount} çalıştırmanın durumunu değiştirmek istediğine emin misin?",
     "bulk resume": "<code>{executionCount}</code> çalıştırmayı sürdürmek istediğine emin misin?",

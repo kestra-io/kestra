@@ -131,6 +131,31 @@ describe("generateTranslations", () => {
         }
     })
 
+    it("drops a rejection hint once a later attempt fails for another reason", async () => {
+        const dir = mkdtempSync(join(tmpdir(), "translations-"))
+        writeFileSync(join(dir, "en.json"), JSON.stringify({en: {origin: "Origin of {id}"}}))
+        const replies = ["Origin of {id}", "{id} の起動元 {extra}", "{id} の起動元"]
+        const prompts: string[] = []
+        const client = {
+            models: {
+                generateContent: async ({contents}: {contents: string}) => {
+                    prompts.push(contents)
+                    return {text: replies.shift()}
+                },
+            },
+        } as unknown as TranslationClient
+
+        try {
+            await generateTranslations({client, translationsDir: dir, languages: [["ja", "Japanese"]]})
+
+            expect(prompts).toHaveLength(3)
+            expect(prompts[1]).toContain("returned the English text unchanged")
+            expect(prompts[2]).not.toContain("returned the English text unchanged")
+        } finally {
+            rmSync(dir, {recursive: true, force: true})
+        }
+    })
+
     it("leaves the exit code alone when every key was translated", async () => {
         const dir = mkdtempSync(join(tmpdir(), "translations-"))
         writeFileSync(join(dir, "en.json"), JSON.stringify({en: {greeting: "Hello"}}))

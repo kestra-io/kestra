@@ -330,6 +330,7 @@ async function translateText(client: TranslationClient, key: string, text: strin
     let retryHint = ""
     for (let attempt = 0; attempt <= PLACEHOLDER_RETRIES; attempt++) {
         const translated = await requestTranslation(client, text, targetLanguage, `${pluralFormsInstruction(expectedForms)} ${retryHint}`.trim())
+        retryHint = ""
         if (translated === undefined) return undefined
 
         if (expectedForms !== undefined && pluralFormCount(translated) !== expectedForms) {

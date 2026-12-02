@@ -20,6 +20,7 @@ export interface FlowTriggerPreviewFlow {
     flowId: string
     triggerId: string
     outcome: FlowTriggerOutcome
+    uncertainty?: "OTHER_FLOWS" | "CONDITION" | "TIME_WINDOW"
     waitsFor: {namespace?: string, flowId?: string}[]
     inputs: FlowTriggerPreviewInput[]
 }
@@ -30,10 +31,8 @@ export interface FlowTriggerPreview {
     flows: FlowTriggerPreviewFlow[]
 }
 
-// A killed run shows nothing, and every other state is one the run is still moving through.
 const PREVIEWED_STATES: string[] = [State.SUCCESS, State.WARNING, State.FAILED, State.PAUSED, State.BREAKPOINT]
 
-/** The flows a normal execution would have started for the given Playground run, reloaded each time the run settles. */
 export function usePlaygroundFlowTriggers(execution: MaybeRefOrGetter<Execution | undefined>) {
     const axios = useClient()
     const preview = ref<FlowTriggerPreview>()

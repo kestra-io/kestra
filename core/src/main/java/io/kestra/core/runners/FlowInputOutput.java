@@ -413,18 +413,16 @@ public class FlowInputOutput {
     }
 
     /**
-     * Resolves the inputs of the execution a trigger would create with secrets MASKED, those used to render {@code data} included: SAFE to return to a client.
+     * Resolves the inputs an execution would get, rendering the expressions they declare with {@code renderer}:
+     * SAFE to return to someone who only reads the flow when the renderer is a restricted one.
      */
-    public List<InputAndValue> resolveTriggerInputsMasked(
+    public List<InputAndValue> resolveInputsMasked(
+        final List<Input<?>> inputs,
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data,
-        final RunContext triggerRunContext) {
-        List<InputAndValue> resolved = resolveInputs(flow.getInputs(), flow, execution, data, false, false, true);
-        if (triggerRunContext instanceof DefaultRunContext context && context.hasSecrets()) {
-            return resolved.stream().map(it -> maskSecrets(it, context::maskSecrets)).toList();
-        }
-        return resolved;
+        final VariableRenderer renderer) {
+        return resolveInputs(inputs, flow, execution, data, false, false, true, renderer);
     }
 
     /** Resolves Pause resume form defaults and descriptions with secrets masked. */
@@ -444,6 +442,18 @@ public class FlowInputOutput {
         final boolean decryptSecrets,
         final boolean renderDescriptions,
         final boolean forExecution) {
+        return resolveInputs(inputs, flow, execution, data, decryptSecrets, renderDescriptions, forExecution, null);
+    }
+
+    private List<InputAndValue> resolveInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final boolean decryptSecrets,
+        final boolean renderDescriptions,
+        final boolean forExecution,
+        final @Nullable VariableRenderer renderer) {
         if (inputs == null) {
             return Collections.emptyList();
         }
@@ -458,10 +468,13 @@ public class FlowInputOutput {
                 .collect(Collectors.toMap(it -> it.get().input().getId(), Function.identity(), (o1, o2) -> o1, LinkedHashMap::new))
         );
 
-        // Inputs are always rendered with the real secret values (e.g. `secret('X') | length` must be right), the
-        // secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
+        // Unless a renderer is given, inputs are rendered with the real secret values (e.g. `secret('X') | length` must be
+        // right), the secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
         final Map<String, Object> nullDefaults = nullDefaultInputs(flow);
-        final DefaultRunContext runContext = (DefaultRunContext) runContextFactory.get().of(flow, execution, vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults)));
+        final Function<RunVariables.Builder, RunVariables.Builder> withNullDefaults = vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults));
+        final DefaultRunContext runContext = (DefaultRunContext) (renderer == null
+            ? runContextFactory.get().of(flow, execution, withNullDefaults)
+            : runContextFactory.get().of(flow, execution, withNullDefaults, false, renderer));
         final InputRendering rendering = new InputRendering(runContext, nullDefaults);
 
         resolvableInputMap.values().forEach(input -> resolveInputValue(input, flow, execution, resolvableInputMap, rendering, renderDescriptions, forExecution));

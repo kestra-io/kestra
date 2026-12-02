@@ -113,9 +113,12 @@ public class RunContextFactory {
     }
 
     public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables) {
-        RunContextLogger runContextLogger = runContextLoggerFactory.create(execution);
+        return of(flow, execution, runVariableModifier, decryptVariables, decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet());
+    }
 
-        VariableRenderer variableRenderer = decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet();
+    /** Renders with the given renderer instead of the default one, e.g. a restricted one for a preview that must have no side effect. */
+    public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables, VariableRenderer variableRenderer) {
+        RunContextLogger runContextLogger = runContextLoggerFactory.create(execution);
 
         RunVariables.Builder runVariablesBuilder = runVariableModifier.apply(
             newRunVariablesBuilder()

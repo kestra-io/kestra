@@ -1,5 +1,6 @@
 package io.kestra.webserver.services;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,9 +16,11 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.triggers.Window;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
+import io.kestra.core.runners.RestrictedVariableRendererFactory;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ConditionService;
@@ -32,12 +35,14 @@ import io.kestra.webserver.services.FlowTriggerPreviewService.Outcome;
 import io.kestra.webserver.services.FlowTriggerPreviewService.Preview;
 import io.kestra.webserver.services.FlowTriggerPreviewService.PreviewFlow;
 import io.kestra.webserver.services.FlowTriggerPreviewService.PreviewInput;
+import io.kestra.webserver.services.FlowTriggerPreviewService.Uncertainty;
 import io.kestra.webserver.services.FlowTriggerPreviewService.WaitsFor;
 
 import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -57,6 +62,8 @@ class FlowTriggerPreviewServiceTest {
     private FlowInputOutput flowInputOutput;
     @Inject
     private ExecutionDepthConfiguration executionDepthConfiguration;
+    @Inject
+    private RestrictedVariableRendererFactory restrictedVariableRendererFactory;
 
     private FlowMetaStoreInterface flowMetaStore;
     private FlowRepositoryInterface flowRepository;
@@ -70,7 +77,8 @@ class FlowTriggerPreviewServiceTest {
         executionOutputService = mock(ExecutionOutputService.class);
         when(executionOutputService.getOutputs(any())).thenReturn(Map.of());
         service = new FlowTriggerPreviewService(
-            flowMetaStore, flowRepository, flowService, conditionService, runContextFactory, executionOutputService, flowInputOutput, executionDepthConfiguration
+            flowMetaStore, flowRepository, flowService, conditionService, runContextFactory, executionOutputService, flowInputOutput, executionDepthConfiguration,
+            restrictedVariableRendererFactory
         );
     }
 
@@ -86,7 +94,7 @@ class FlowTriggerPreviewServiceTest {
 
         assertThat(preview.evaluated()).isTrue();
         assertThat(preview.listeners()).isEqualTo(2);
-        assertThat(preview.flows()).extracting(PreviewFlow::flowId, PreviewFlow::outcome).containsExactly(org.assertj.core.groups.Tuple.tuple("on-failure", Outcome.WOULD_START));
+        assertThat(preview.flows()).extracting(PreviewFlow::flowId, PreviewFlow::outcome).containsExactly(tuple("on-failure", Outcome.WOULD_START));
     }
 
     @Test
@@ -114,8 +122,52 @@ class FlowTriggerPreviewServiceTest {
 
         assertThat(preview.flows()).singleElement().satisfies(flow -> {
             assertThat(flow.outcome()).isEqualTo(Outcome.MAY_START);
+            assertThat(flow.uncertainty()).isEqualTo(Uncertainty.OTHER_FLOWS);
             assertThat(flow.waitsFor()).containsExactly(new WaitsFor(NAMESPACE, "other-upstream"));
         });
+    }
+
+    @Test
+    void shouldMarkFlowAsMayStartWhenTriggerOnlyStartsInsideADailyWindow() throws Exception {
+        Flow upstream = upstream();
+        Window daily = Window.builder().from(LocalTime.of(9, 0)).to(LocalTime.of(17, 0)).build();
+        givenFlows(listener("office-hours", trigger(upstream, State.Type.SUCCESS).window(daily).build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.flows()).extracting(PreviewFlow::outcome, PreviewFlow::uncertainty).containsExactly(tuple(Outcome.MAY_START, Uncertainty.TIME_WINDOW));
+    }
+
+    @Test
+    void shouldMarkFlowAsMayStartWhenConditionCallsAFunctionThePreviewDoesNotRun() throws Exception {
+        Flow upstream = upstream();
+        givenFlows(listener("kv-gated", trigger(upstream, State.Type.SUCCESS).when("{{ kv('enabled') == 'true' }}").build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.flows()).extracting(PreviewFlow::outcome, PreviewFlow::uncertainty).containsExactly(tuple(Outcome.MAY_START, Uncertainty.CONDITION));
+    }
+
+    @Test
+    void shouldListNoFlowWhenTheExecutionChainIsAtItsMaximumDepth() throws Exception {
+        Flow upstream = upstream();
+        givenFlows(listener("on-success", trigger(upstream, State.Type.SUCCESS).build()));
+        Execution execution = execution(upstream, State.Type.SUCCESS);
+
+        Preview preview = service.preview(execution.withMetadata(execution.getMetadata().withExecutionDepth(executionDepthConfiguration.maxDepth())));
+
+        assertThat(preview.listeners()).isEqualTo(1);
+        assertThat(preview.flows()).isEmpty();
+    }
+
+    @Test
+    void shouldReportNothingWhenRunWasKilled() throws Exception {
+        Flow upstream = upstream();
+        givenFlows(listener("on-killed", trigger(upstream, State.Type.KILLED).build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.KILLED));
+
+        assertThat(preview).isEqualTo(new Preview(false, 0, List.of()));
     }
 
     @Test
@@ -181,24 +233,47 @@ class FlowTriggerPreviewServiceTest {
         assertThat(preview.flows()).singleElement().satisfies(flow -> {
             assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_FAIL);
             assertThat(flow.inputs()).extracting(PreviewInput::id, PreviewInput::value).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("total", null),
-                org.assertj.core.groups.Tuple.tuple("customer", null)
+                tuple("total", null),
+                tuple("customer", null)
             );
-            assertThat(flow.inputs()).allSatisfy(input -> assertThat(input.error()).isNotBlank());
+            assertThat(flow.inputs()).extracting(PreviewInput::error).containsExactly(
+                "Unable to find `trigger` used in the expression `{{ trigger.outputs.total }}` at line 1",
+                "Missing required input:customer"
+            );
         });
     }
 
     @Test
-    void shouldMaskSecretsRenderedByTheTriggerInputs() throws Exception {
+    void shouldRenderTriggerInputsWithoutReadingSecrets() throws Exception {
         Flow upstream = upstream();
         List<Input<?>> inputs = List.of(StringInput.builder().id("token").type(Type.STRING).build());
-        givenFlows(listener("with-secret", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("token", "{{ secret('PASSWORD') }}")).build()));
+        givenFlows(listener("with-secret", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("token", "{{ secret('PASSWORD') | upper }}")).build()));
 
         Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
 
         assertThat(preview.flows()).singleElement().satisfies(flow -> {
             assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
-            assertThat(flow.inputs()).singleElement().satisfies(input -> assertThat(input.value()).asString().isNotEmpty().doesNotContain("password"));
+            assertThat(flow.inputs()).extracting(PreviewInput::value).containsExactly("[SECRET: PASSWORD]");
+        });
+    }
+
+    @Test
+    void shouldLeaveUnresolvedTheExpressionsCallingAFunctionThePreviewDoesNotRun() throws Exception {
+        Flow upstream = upstream();
+        List<Input<?>> inputs = List.of(
+            StringInput.builder().id("page").type(Type.STRING).build(),
+            StringInput.builder().id("region").type(Type.STRING).defaults(Property.ofExpression("{{ kv('region') }}")).build()
+        );
+        givenFlows(listener("with-io", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("page", "{{ http(uri = 'http://localhost:1/') }}")).build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.flows()).singleElement().satisfies(flow -> {
+            assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
+            assertThat(flow.inputs()).containsExactly(
+                new PreviewInput("page", Type.STRING, null, InputSource.TRIGGER, "{{ http(uri = 'http://localhost:1/') }}", null),
+                new PreviewInput("region", Type.STRING, null, InputSource.DEFAULT, "{{ kv('region') }}", null)
+            );
         });
     }
 

@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -17,19 +19,19 @@ import io.kestra.core.exceptions.InputOutputValidationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.Flow;
-import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.InputAndValue;
-import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TimeWindow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.FlowMetaStores;
+import io.kestra.core.runners.RestrictedVariableRendererFactory;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
+import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ConditionService;
 import io.kestra.core.services.ExecutionOutputService;
@@ -41,12 +43,10 @@ import io.kestra.plugin.core.trigger.Flow.Dependency;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 
-/**
- * Computes the flows a normal execution would start through their Flow trigger, without starting any.
- * The guards mirror the executor's {@code FlowTriggerService}: a guard added there has to be added here too.
- */
 @Singleton
+@Slf4j
 public class FlowTriggerPreviewService {
     private final FlowMetaStoreInterface flowMetaStore;
     private final FlowRepositoryInterface flowRepository;
@@ -56,6 +56,7 @@ public class FlowTriggerPreviewService {
     private final ExecutionOutputService executionOutputService;
     private final FlowInputOutput flowInputOutput;
     private final ExecutionDepthConfiguration executionDepthConfiguration;
+    private final RestrictedVariableRendererFactory restrictedVariableRendererFactory;
 
     @Inject
     public FlowTriggerPreviewService(
@@ -66,7 +67,8 @@ public class FlowTriggerPreviewService {
         RunContextFactory runContextFactory,
         ExecutionOutputService executionOutputService,
         FlowInputOutput flowInputOutput,
-        ExecutionDepthConfiguration executionDepthConfiguration) {
+        ExecutionDepthConfiguration executionDepthConfiguration,
+        RestrictedVariableRendererFactory restrictedVariableRendererFactory) {
         this.flowMetaStore = Objects.requireNonNull(flowMetaStore);
         this.flowRepository = Objects.requireNonNull(flowRepository);
         this.flowService = Objects.requireNonNull(flowService);
@@ -75,28 +77,33 @@ public class FlowTriggerPreviewService {
         this.executionOutputService = Objects.requireNonNull(executionOutputService);
         this.flowInputOutput = Objects.requireNonNull(flowInputOutput);
         this.executionDepthConfiguration = Objects.requireNonNull(executionDepthConfiguration);
+        this.restrictedVariableRendererFactory = Objects.requireNonNull(restrictedVariableRendererFactory);
     }
 
     /**
-     * Previews the Flow triggers of the flows the current user can read. Only an execution that is terminated or
-     * paused is evaluated, as no Flow trigger listens to an execution stopped anywhere else.
+     * Previews the Flow triggers of the flows the current user can read, without starting any flow. Their expressions
+     * are rendered by a restricted renderer: what it cannot evaluate is reported as unknown instead of being run.
      */
     public Preview preview(Execution execution) throws InternalException {
+        State.Type state = execution.getState().getCurrent();
+        if (State.Type.KILLED == state) {
+            return new Preview(false, 0, List.of());
+        }
+
         List<Listener> listeners = listeners(execution);
         int listenerCount = (int) listeners.stream().map(listener -> listener.flow().uidWithoutRevision()).distinct().count();
 
-        State.Type state = execution.getState().getCurrent();
         boolean evaluated = state.isTerminated() || state.isPaused();
-        boolean tooDeep = execution.getMetadata().executionDepthOrZero() + 1 > executionDepthConfiguration.maxDepth();
-        if (!evaluated || tooDeep || listeners.isEmpty()) {
+        if (!evaluated || executionDepthConfiguration.isExceededByTriggering(execution) || listeners.isEmpty()) {
             return new Preview(evaluated, listenerCount, List.of());
         }
 
-        RunContext runContext = runContextFactory.of(null, execution);
+        VariableRenderer renderer = restrictedVariableRendererFactory.createOrGet();
+        RunContext runContext = runContextFactory.of(null, execution, Function.identity(), false, renderer);
         Map<String, Object> outputs = executionOutputService.getOutputs(execution);
 
         List<PreviewFlow> flows = listeners.stream()
-            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs)).stream())
+            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs, renderer)).stream())
             .sorted(Comparator.comparing(PreviewFlow::outcome).thenComparing(PreviewFlow::namespace).thenComparing(PreviewFlow::flowId).thenComparing(PreviewFlow::triggerId))
             .toList();
         return new Preview(true, listenerCount, flows);
@@ -106,12 +113,7 @@ public class FlowTriggerPreviewService {
         Map<String, Boolean> readable = new HashMap<>();
         return flowMetaStore.allLastVersion().stream()
             .filter(flow -> Objects.equals(flow.getTenantId(), execution.getTenantId()))
-            .filter(flow -> !flow.isDisabled() && !flow.isDraft() && !(flow instanceof FlowWithException))
-            .filter(flow -> flowService.removeUnwanted(flow, execution))
-            .flatMap(flow -> ListUtils.emptyOnNull(flow.getTriggers()).stream()
-                .filter(Predicate.not(AbstractTrigger::isDisabled))
-                .filter(io.kestra.plugin.core.trigger.Flow.class::isInstance)
-                .map(io.kestra.plugin.core.trigger.Flow.class::cast)
+            .flatMap(flow -> flowService.flowTriggersReachableBy(flow, execution).stream()
                 .filter(trigger -> listensTo(trigger, execution))
                 .map(trigger -> new Listener(flow, trigger)))
             .filter(listener -> flowService.findNamespaceBlockingFlowTrigger(listener.flow(), execution).isEmpty())
@@ -138,48 +140,56 @@ public class FlowTriggerPreviewService {
         if (!trigger.getStates().contains(execution.getState().getCurrent())) {
             return Optional.empty();
         }
-        try {
-            if (!conditionService.isTriggerConditionMet(trigger, runContext)) {
-                return Optional.empty();
-            }
-        } catch (IllegalVariableEvaluationException e) {
+        Verdict when = verdict(() -> conditionService.isTriggerConditionMet(trigger, runContext));
+        if (Verdict.UNMET == when) {
             return Optional.empty();
         }
 
         List<Dependency> dependencies = ListUtils.emptyOnNull(trigger.getDependsOn());
-        if (dependencies.isEmpty()) {
-            return Optional.of(new Match(Outcome.WOULD_START, List.of()));
-        }
-
-        List<Dependency> unmet = dependencies.stream().filter(dependency -> !isMet(dependency, listener.flow(), execution, runContext)).toList();
+        Map<Dependency, Verdict> verdicts = new LinkedHashMap<>();
+        dependencies.forEach(dependency -> verdicts.put(dependency, verdict(() -> conditionService.isConditionMet(dependency.asCondition(), listener.flow(), execution, runContext))));
+        List<Dependency> unmet = dependencies.stream().filter(dependency -> Verdict.UNMET == verdicts.get(dependency)).toList();
         int met = dependencies.size() - unmet.size();
-        if (met == 0) {
+        if (!dependencies.isEmpty() && met == 0) {
             return Optional.empty();
         }
 
-        int required = switch (trigger.getMode()) {
+        int required = dependencies.isEmpty() ? 0 : switch (trigger.getMode()) {
             case ALL -> dependencies.size();
             case ANY -> 1;
             case AT_LEAST -> trigger.getMinSatisfied();
         };
         if (met < required) {
-            return Optional.of(new Match(Outcome.MAY_START, unmet.stream().map(dependency -> new WaitsFor(dependency.getNamespace(), dependency.getFlowId())).toList()));
+            return Optional.of(new Match(Outcome.MAY_START, Uncertainty.OTHER_FLOWS, unmet.stream().map(dependency -> new WaitsFor(dependency.getNamespace(), dependency.getFlowId())).toList()));
+        }
+        if (Verdict.UNKNOWN == when || verdicts.containsValue(Verdict.UNKNOWN)) {
+            return Optional.of(new Match(Outcome.MAY_START, Uncertainty.CONDITION, List.of()));
         }
         // a daily window or deadline only lets the trigger start at some hours, which one run cannot tell
-        boolean timeBound = trigger.getWindow() != null
+        boolean timeBound = !dependencies.isEmpty() && trigger.getWindow() != null
             && List.of(TimeWindow.Type.DAILY_TIME_DEADLINE, TimeWindow.Type.DAILY_TIME_WINDOW).contains(trigger.getWindow().toTimeWindow().getType());
-        return Optional.of(new Match(timeBound ? Outcome.MAY_START : Outcome.WOULD_START, List.of()));
+        return Optional.of(timeBound ? new Match(Outcome.MAY_START, Uncertainty.TIME_WINDOW, List.of()) : new Match(Outcome.WOULD_START, null, List.of()));
     }
 
-    private boolean isMet(Dependency dependency, Flow flow, Execution execution, RunContext runContext) {
+    private static Verdict verdict(Condition condition) {
         try {
-            return conditionService.isConditionMet(dependency.asCondition(), flow, execution, runContext);
-        } catch (InternalException | RuntimeException e) {
-            return false;
+            return condition.isMet() ? Verdict.MET : Verdict.UNMET;
+        } catch (InternalException e) {
+            return isNotPreviewable(e) ? Verdict.UNKNOWN : Verdict.UNMET;
+        } catch (RuntimeException e) {
+            return Verdict.UNMET;
         }
     }
 
-    private PreviewFlow previewFlow(Listener listener, Match match, Execution execution, Map<String, Object> outputs) {
+    /**
+     * A render error carrying a cause comes from Pebble itself, e.g. a function the restricted renderer does not run.
+     * Without one, it is a missing variable: a real failure, whose message only quotes the expression.
+     */
+    private static boolean isNotPreviewable(InternalException e) {
+        return e.getCause() != null;
+    }
+
+    private PreviewFlow previewFlow(Listener listener, Match match, Execution execution, Map<String, Object> outputs, VariableRenderer renderer) {
         Flow flow = listener.flow();
         io.kestra.plugin.core.trigger.Flow trigger = listener.trigger();
         Map<String, Object> triggerInputs = MapUtils.emptyOnNull(trigger.getInputs());
@@ -189,51 +199,68 @@ public class FlowTriggerPreviewService {
             List<PreviewInput> declared = triggerInputs.entrySet().stream()
                 .map(entry -> new PreviewInput(entry.getKey(), null, expression(entry.getValue()) == null ? entry.getValue() : null, InputSource.TRIGGER, expression(entry.getValue()), null))
                 .toList();
-            return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), Outcome.MAY_START, match.waitsFor(), declared);
+            return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), Outcome.MAY_START, match.uncertainty(), match.waitsFor(), declared);
         }
 
         List<PreviewInput> inputs;
         try {
-            inputs = resolveInputs(flow, trigger, triggerInputs, execution, outputs);
+            inputs = resolveInputs(flow, trigger, triggerInputs, execution, outputs, renderer);
         } catch (Exception e) {
-            return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), Outcome.WOULD_FAIL, List.of(), List.of());
+            log.warn("Unable to preview the inputs the Flow trigger '{}' would give to the flow '{}.{}'.", trigger.getId(), flow.getNamespace(), flow.getId(), e);
+            return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), Outcome.WOULD_FAIL, null, List.of(), List.of());
         }
         boolean failing = inputs.stream().anyMatch(input -> input.error() != null);
-        return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), failing ? Outcome.WOULD_FAIL : Outcome.WOULD_START, List.of(), inputs);
+        return new PreviewFlow(flow.getNamespace(), flow.getId(), trigger.getId(), failing ? Outcome.WOULD_FAIL : Outcome.WOULD_START, null, List.of(), inputs);
     }
 
-    private List<PreviewInput> resolveInputs(Flow flow, io.kestra.plugin.core.trigger.Flow trigger, Map<String, Object> triggerInputs, Execution execution, Map<String, Object> outputs) {
+    private List<PreviewInput> resolveInputs(Flow flow, io.kestra.plugin.core.trigger.Flow trigger, Map<String, Object> triggerInputs, Execution execution, Map<String, Object> outputs,
+        VariableRenderer renderer) {
         Flow resolved = FlowMetaStores.findForRuntimeOrRaw(flowMetaStore, flow).flow();
         Map<String, Object> triggerOutputs = MapUtils.isEmpty(outputs) ? null : outputs;
-        RunContext runContext = runContextFactory.of(resolved, execution);
+        RunContext runContext = runContextFactory.of(resolved, execution, Function.identity(), false, renderer);
         Execution created = trigger.newExecution(runContext, resolved, execution, triggerOutputs);
 
         Map<String, Object> variables = io.kestra.plugin.core.trigger.Flow.inputVariables(triggerOutputs);
         Map<String, Object> rendered = new LinkedHashMap<>();
         Map<String, String> renderErrors = new LinkedHashMap<>();
+        Set<String> notPreviewable = new HashSet<>();
         triggerInputs.forEach((id, value) -> {
             try {
                 Map<String, Object> entry = Collections.singletonMap(id, value);
                 rendered.putAll(variables.isEmpty() ? runContext.render(entry) : runContext.render(entry, variables));
             } catch (IllegalVariableEvaluationException e) {
-                renderErrors.put(id, e.getMessage());
+                if (isNotPreviewable(e)) {
+                    log.debug("The input '{}' of the Flow trigger '{}' on '{}.{}' is not rendered in a preview.", id, trigger.getId(), flow.getNamespace(), flow.getId(), e);
+                    notPreviewable.add(id);
+                } else {
+                    renderErrors.put(id, e.getMessage());
+                }
             }
         });
 
         List<PreviewInput> inputs = new ArrayList<>();
-        for (InputAndValue resolvedInput : flowInputOutput.resolveTriggerInputsMasked(resolved, created, rendered, runContext)) {
+        for (InputAndValue resolvedInput : flowInputOutput.resolveInputsMasked(resolved.getInputs(), resolved, created, rendered, renderer)) {
             if (!resolvedInput.enabled()) {
                 continue;
             }
             Input<?> input = resolvedInput.input();
             String key = triggerKey(input.getId(), triggerInputs);
-            String renderError = key == null ? null : renderErrors.remove(key);
-            InputSource source = key != null ? InputSource.TRIGGER : resolvedInput.isDefault() ? InputSource.DEFAULT : InputSource.NONE;
-            String error = renderError != null ? renderError : errorOf(resolvedInput);
-            Object value = renderError != null || Type.SECRET == input.getType() ? null : resolvedInput.value();
-            inputs.add(new PreviewInput(input.getId(), input.getType(), value, source, key == null ? null : expression(triggerInputs.get(key)), error));
+            String triggerExpression = key == null ? null : expression(triggerInputs.get(key));
+            InputSource source = key != null ? InputSource.TRIGGER : resolvedInput.isDefault() || input.getDefaults() != null ? InputSource.DEFAULT : InputSource.NONE;
+            if (key != null && notPreviewable.remove(key)) {
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression, null));
+            } else if (key != null && renderErrors.containsKey(key)) {
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression, renderErrors.remove(key)));
+            } else if (hasRenderError(resolvedInput)) {
+                // a default the restricted renderer does not evaluate, such as one reading the KV store
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, expression(Objects.toString(input.getDefaults(), null)), null));
+            } else {
+                Object value = Type.SECRET == input.getType() ? null : resolvedInput.value();
+                inputs.add(new PreviewInput(input.getId(), input.getType(), value, source, triggerExpression, errorOf(resolvedInput)));
+            }
         }
-        // an expression that fails on an input the flow does not declare still fails the creation
+        // an expression on an input the flow does not declare is still rendered when the execution is created
+        notPreviewable.forEach(id -> inputs.add(new PreviewInput(id, null, null, InputSource.TRIGGER, expression(triggerInputs.get(id)), null)));
         renderErrors.forEach((id, error) -> inputs.add(new PreviewInput(id, null, null, InputSource.TRIGGER, expression(triggerInputs.get(id)), error)));
         return inputs;
     }
@@ -245,6 +272,10 @@ public class FlowTriggerPreviewService {
         }
         int dot = inputId.indexOf('.');
         return dot > 0 && triggerInputs.containsKey(inputId.substring(0, dot)) ? inputId.substring(0, dot) : null;
+    }
+
+    private static boolean hasRenderError(InputAndValue input) {
+        return input.exceptions() != null && input.exceptions().stream().anyMatch(InputOutputValidationException::isRenderError);
     }
 
     private static String errorOf(InputAndValue input) {
@@ -261,13 +292,31 @@ public class FlowTriggerPreviewService {
     private record Listener(Flow flow, io.kestra.plugin.core.trigger.Flow trigger) {
     }
 
-    private record Match(Outcome outcome, List<WaitsFor> waitsFor) {
+    private record Match(Outcome outcome, Uncertainty uncertainty, List<WaitsFor> waitsFor) {
+    }
+
+    @FunctionalInterface
+    private interface Condition {
+        boolean isMet() throws InternalException;
+    }
+
+    private enum Verdict {
+        MET,
+        UNMET,
+        UNKNOWN
     }
 
     public enum Outcome {
         WOULD_START,
         MAY_START,
         WOULD_FAIL
+    }
+
+    /** Why a flow only may start: other flows it waits for, a condition the preview cannot evaluate, or its time window. */
+    public enum Uncertainty {
+        OTHER_FLOWS,
+        CONDITION,
+        TIME_WINDOW
     }
 
     public enum InputSource {
@@ -277,13 +326,13 @@ public class FlowTriggerPreviewService {
     }
 
     /**
-     * @param evaluated false when the execution stopped where no Flow trigger listens, {@code flows} is then empty.
+     * @param evaluated false when the execution was killed or stopped where no Flow trigger listens, {@code flows} is then empty.
      * @param listeners the number of readable flows whose Flow trigger listens to the flow of the execution.
      */
     public record Preview(boolean evaluated, int listeners, List<PreviewFlow> flows) {
     }
 
-    public record PreviewFlow(String namespace, String flowId, String triggerId, Outcome outcome, List<WaitsFor> waitsFor, List<PreviewInput> inputs) {
+    public record PreviewFlow(String namespace, String flowId, String triggerId, Outcome outcome, Uncertainty uncertainty, List<WaitsFor> waitsFor, List<PreviewInput> inputs) {
     }
 
     public record WaitsFor(String namespace, String flowId) {

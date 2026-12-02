@@ -91,6 +91,9 @@ class FlowInputOutputTest {
     FlowInputOutput flowInputOutput;
 
     @Inject
+    RestrictedVariableRendererFactory restrictedVariableRendererFactory;
+
+    @Inject
     StorageInterface storageInterface;
 
     @Inject
@@ -508,6 +511,31 @@ class FlowInputOutputTest {
         // Then
         assertThat(inputs).containsEntry("secret", TEST_SECRET_VALUE);
         assertThat(inputs).containsEntry("length", String.valueOf(TEST_SECRET_VALUE.length()));
+    }
+
+    @Test
+    void shouldNeitherReadSecretsNorRunIoFunctionsWhenResolvingInputsWithARestrictedRenderer() {
+        // Given
+        StringInput secret = StringInput.builder()
+            .id("secret")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("prefix-{{ secret('???') }}"))
+            .required(false)
+            .build();
+        StringInput kv = StringInput.builder()
+            .id("kv")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ kv('???') }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(List.of(secret, kv), null, DEFAULT_TEST_EXECUTION, Map.of(), restrictedVariableRendererFactory.createOrGet());
+
+        // Then
+        assertThat(results.get(0).value()).isEqualTo("prefix-[secret: ???]");
+        assertThat(results.get(1).value()).isNull();
+        assertThat(results.get(1).exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
     }
 
     @Test

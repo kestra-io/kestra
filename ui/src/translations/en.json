@@ -2763,6 +2763,7 @@
         "trigger_of": "Listens through the trigger {trigger} of {flow}",
         "waits_for": "It also waits for {flows}.",
         "time_window": "It only starts inside its time window.",
+        "condition": "Whether it starts depends on a condition this preview does not evaluate.",
         "input_count": "{count} input | {count} inputs",
         "no_inputs": "No inputs",
         "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",

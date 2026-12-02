@@ -1,5 +1,7 @@
 package io.kestra.core.runners.configuration;
 
+import io.kestra.core.models.executions.Execution;
+
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.core.bind.annotation.Bindable;
 
@@ -15,4 +17,9 @@ import io.micronaut.core.bind.annotation.Bindable;
 @ConfigurationProperties("kestra.execution.depth")
 public record ExecutionDepthConfiguration(
     @Bindable(defaultValue = "100") int maxDepth) {
+
+    /** Whether an execution started by the given one, through a Subflow or a Flow trigger, would go past the cap. */
+    public boolean isExceededByTriggering(Execution execution) {
+        return execution.getMetadata().executionDepthOrZero() + 1 > maxDepth;
+    }
 }

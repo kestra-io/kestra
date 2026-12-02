@@ -3243,7 +3243,8 @@ public class ExecutionController {
             @NotNull String namespace,
             @NotNull String flowId,
             @NotNull @Schema(description = "The id of the Flow trigger") String triggerId,
-            @NotNull @Schema(description = "WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when it depends on other flows or on the time of day") FlowTriggerPreviewService.Outcome outcome,
+            @NotNull @Schema(description = "WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell") FlowTriggerPreviewService.Outcome outcome,
+            @Schema(description = "Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window") FlowTriggerPreviewService.Uncertainty uncertainty,
             @NotNull @Schema(description = "The other flows a MAY_START trigger waits for") List<ApiWaitsFor> waitsFor,
             @NotNull @Schema(description = "The inputs the execution would have received") List<ApiInput> inputs) {
         }
@@ -3254,9 +3255,9 @@ public class ExecutionController {
         public record ApiInput(
             @NotNull String id,
             @Schema(description = "Null for an input the trigger sets and the flow does not declare") Type type,
-            @Schema(description = "The resolved value, secrets masked. Null for a SECRET input and when `error` is set") Object value,
+            @Schema(description = "The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`") Object value,
             @NotNull @Schema(description = "Where the value comes from: the trigger, the default of the flow, or nowhere") FlowTriggerPreviewService.InputSource source,
-            @Schema(description = "The expression of the trigger the value is rendered from") String expression,
+            @Schema(description = "The expression the value is rendered from") String expression,
             @Schema(description = "Why the value cannot be resolved") String error) {
         }
 
@@ -3271,6 +3272,7 @@ public class ExecutionController {
                             flow.flowId(),
                             flow.triggerId(),
                             flow.outcome(),
+                            flow.uncertainty(),
                             flow.waitsFor().stream().map(waitsFor -> new ApiWaitsFor(waitsFor.namespace(), waitsFor.flowId())).toList(),
                             flow.inputs().stream().map(input -> new ApiInput(input.id(), input.type(), input.value(), input.source(), input.expression(), input.error())).toList()
                         )

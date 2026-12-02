@@ -33,6 +33,7 @@ import io.kestra.core.junit.assertions.Problems;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -45,6 +46,9 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
+import io.kestra.core.runners.FlowMetaStoreInterface;
+import io.kestra.core.services.FlowService;
+import io.kestra.core.utils.Await;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.storage.FileMetas;
 import io.kestra.core.models.tasks.TaskForExecution;
@@ -58,6 +62,8 @@ import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.debug.Return;
+import io.kestra.plugin.core.trigger.Flow.Dependency;
+import io.kestra.webserver.controllers.api.ExecutionController.ApiFlowTriggerPreview;
 import io.kestra.webserver.errors.ProblemTypes;
 import io.kestra.webserver.models.api.ApiAsyncOperationResponse;
 import io.kestra.webserver.responses.PagedResults;
@@ -98,6 +104,12 @@ class ExecutionControllerTest {
 
     @Inject
     private FlowRepositoryInterface flowRepository;
+
+    @Inject
+    private FlowService flowService;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Inject
     private StorageInterface storageInterface;
@@ -1037,6 +1049,68 @@ class ExecutionControllerTest {
     private void updateFlow(String flowId, String source) {
         FlowWithSource previous = flowRepository.findByIdWithSource(MAIN_TENANT, TESTS_FLOW_NS, flowId).orElseThrow();
         flowRepository.update(GenericFlow.fromYaml(MAIN_TENANT, source), previous);
+    }
+
+    @Test
+    void shouldPreviewFlowTriggersWithoutStartingTheListeningFlow() throws Exception {
+        // Given - a flow listening to the flow of a Playground run that succeeded
+        String upstreamId = "preview-upstream-" + IdUtils.create().toLowerCase();
+        String listenerId = "preview-listener-" + IdUtils.create().toLowerCase();
+        flowService.create(
+            GenericFlow.of(
+                Flow.builder()
+                    .tenantId(MAIN_TENANT)
+                    .id(listenerId)
+                    .namespace(TESTS_FLOW_NS)
+                    .tasks(List.of(Return.builder().id("only").type(Return.class.getName()).build()))
+                    .triggers(
+                        List.of(
+                            io.kestra.plugin.core.trigger.Flow.builder()
+                                .id("after_upstream")
+                                .type(io.kestra.plugin.core.trigger.Flow.class.getName())
+                                .dependsOn(List.of(Dependency.builder().namespace(TESTS_FLOW_NS).flowId(upstreamId).states(List.of(State.Type.SUCCESS)).build()))
+                                .build()
+                        )
+                    )
+                    .build()
+            )
+        );
+        Await.until(() -> flowMetaStore.allLastVersion().stream().anyMatch(flow -> listenerId.equals(flow.getId())), Duration.ofMillis(100), Duration.ofSeconds(20));
+        Execution playground = saveExecutionOf(upstreamId, ExecutionKind.PLAYGROUND);
+
+        // When
+        ApiFlowTriggerPreview preview = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + playground.getId() + "/flow-triggers"), ApiFlowTriggerPreview.class);
+
+        // Then
+        assertThat(preview.flows()).extracting(ApiFlowTriggerPreview.ApiFlow::flowId).containsExactly(listenerId);
+        assertThat(executionRepository.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, listenerId, Pageable.from(1, 10))).isEmpty();
+    }
+
+    @Test
+    void shouldRejectFlowTriggerPreviewWhenExecutionIsNotAPlaygroundRun() {
+        Execution normal = saveExecutionOf("preview-upstream-" + IdUtils.create().toLowerCase(), ExecutionKind.NORMAL);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + normal.getId() + "/flow-triggers"))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+    }
+
+    private Execution saveExecutionOf(String flowId, ExecutionKind kind) {
+        return executionRepository.save(
+            Execution.builder()
+                .id(IdUtils.create())
+                .tenantId(MAIN_TENANT)
+                .namespace(TESTS_FLOW_NS)
+                .flowId(flowId)
+                .flowRevision(1)
+                .kind(kind)
+                .state(new State().withState(State.Type.RUNNING).withState(State.Type.SUCCESS))
+                .taskRunList(Collections.emptyList())
+                .build()
+        );
     }
 
     private Execution seedReplayExecution(String source, String replayedTaskId, State.Type state) {

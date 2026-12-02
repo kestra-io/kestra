@@ -71,9 +71,9 @@
                                         </template>
                                     </i18n-t>
                                     <KsText v-if="flow.outcome === 'MAY_START'" class="note" type="secondary" size="small">
-                                        {{ flow.waitsFor.length
+                                        {{ flow.uncertainty === "OTHER_FLOWS"
                                             ? $t("playground.flow_triggers.waits_for", {flows: flow.waitsFor.map(waited => waited.flowId ?? waited.namespace).join(", ")})
-                                            : $t("playground.flow_triggers.time_window") }}
+                                            : $t(flow.uncertainty === "CONDITION" ? "playground.flow_triggers.condition" : "playground.flow_triggers.time_window") }}
                                     </KsText>
                                     <PlaygroundFlowTriggerInputs v-if="flow.inputs.length" :inputs="flow.inputs" :flowId="flow.flowId" />
                                     <KsText v-if="flow.outcome === 'WOULD_FAIL'" class="note" size="small">
@@ -132,7 +132,6 @@
 
     const rowKey = (flow: FlowTriggerPreviewFlow) => `${flow.namespace}/${flow.flowId}/${flow.triggerId}`
 
-    // a flow that would fail to start is the one worth reading, so it opens by itself
     const openedFlows = ref<string[]>([])
     watch(preview, value => {
         openedFlows.value = (value?.flows ?? []).filter(flow => flow.outcome === "WOULD_FAIL").map(rowKey)

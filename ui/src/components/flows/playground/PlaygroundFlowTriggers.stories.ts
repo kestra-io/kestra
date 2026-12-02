@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {expect, waitFor, within} from "storybook/test"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 import {vueRouter} from "storybook-vue3-router"
 import PlaygroundFlowTriggers from "./PlaygroundFlowTriggers.vue"
 import {mockStoryApiRoutes} from "../../../../.storybook/apiMock"
@@ -19,7 +19,7 @@ function run(state: Execution["state"]["current"]): Execution {
 
 const ended: FlowTriggerPreview = {
     evaluated: true,
-    listeners: 5,
+    listeners: 6,
     flows: [
         {
             namespace: "company.finance",
@@ -32,6 +32,7 @@ const ended: FlowTriggerPreview = {
                 {id: "report", type: "FILE", value: "kestra:///company/sales/daily_report/executions/run-1/report.pdf", source: "TRIGGER", expression: "{{ trigger.outputs.report }}"},
                 {id: "region", type: "STRING", value: "emea", source: "DEFAULT"},
                 {id: "api_token", type: "SECRET", source: "DEFAULT"},
+                {id: "webhook", type: "STRING", source: "DEFAULT", expression: "{{ kv('webhook') }}"},
                 {id: "comment", type: "STRING", source: "NONE"},
             ],
         },
@@ -41,9 +42,11 @@ const ended: FlowTriggerPreview = {
             flowId: "archive_exports",
             triggerId: "after_exports",
             outcome: "MAY_START",
+            uncertainty: "OTHER_FLOWS",
             waitsFor: [{namespace: "company.sales", flowId: "refunds_export"}],
             inputs: [{id: "day", source: "TRIGGER", expression: "{{ trigger.outputs.date }}"}],
         },
+        {namespace: "company.ops", flowId: "nightly_cleanup", triggerId: "when_enabled", outcome: "MAY_START", uncertainty: "CONDITION", waitsFor: [], inputs: []},
         {
             namespace: "company.crm",
             flowId: "sync_customers",
@@ -82,12 +85,14 @@ export const Ended: Story = {
     async play({canvasElement}) {
         const canvas = within(canvasElement)
         await expect(await canvas.findByText("Would start 2 flows")).toBeVisible()
-        await expect(canvas.getByText("1 may start")).toBeVisible()
+        await expect(canvas.getByText("2 may start")).toBeVisible()
         await expect(canvas.getByText("1 would fail to start")).toBeVisible()
         await expect(canvas.getByText("1 more flow listens for another result.", {exact: false})).toBeVisible()
-        // only the flow that would fail to start opens by itself
         await waitFor(() => expect(canvas.getByText(/Unable to find `total`/)).toBeVisible())
         await expect(canvas.queryByText("2026-11-30")).not.toBeVisible()
+        const conditional = canvasElement.querySelector<HTMLElement>("[data-test='playground-flow-trigger-nightly_cleanup']")!
+        await userEvent.click(within(conditional).getByRole("button"))
+        await expect(await canvas.findByText("Whether it starts depends on a condition this preview does not evaluate.")).toBeVisible()
     },
 }
 

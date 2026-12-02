@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite";
 import {provide, ref} from "vue";
-import {expect, waitFor, within} from "storybook/test";
+import {expect, fireEvent, userEvent, waitFor, within} from "storybook/test";
 import {vueRouter} from "storybook-vue3-router";
 import FileExplorer, {FILES_ACTIVE_PATH_INJECTION_KEY, FILES_OPEN_TAB_INJECTION_KEY, FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue";
 import {setMockClient, type AxiosLikeClient} from "@kestra-io/kestra-sdk"
@@ -47,6 +47,33 @@ export const Default: StoryObj<typeof FileExplorer> = {
             </div>
         }
     })
+};
+
+export const ContextMenuDismissal: StoryObj<typeof FileExplorer> = {
+    ...Default,
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        const file = await canvas.findByText("animals.txt")
+        const explorer = canvasElement.querySelector<HTMLElement>("[data-test='file-explorer']")!
+        const menu = () => canvasElement.querySelector("[data-test='file-explorer-context-menu']")
+
+        const openMenu = async () => {
+            await fireEvent.contextMenu(explorer)
+            await waitFor(() => expect(menu()).toBeInTheDocument())
+        }
+
+        await openMenu()
+        await userEvent.keyboard("{Escape}")
+        await waitFor(() => expect(menu()).not.toBeInTheDocument())
+
+        await openMenu()
+        await userEvent.click(file)
+        await waitFor(() => expect(menu()).not.toBeInTheDocument())
+
+        await openMenu()
+        await fireEvent.contextMenu(file)
+        await waitFor(() => expect(menu()).not.toBeInTheDocument())
+    },
 };
 
 const NESTED_FILES = [

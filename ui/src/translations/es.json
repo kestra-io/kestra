@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "Volver al panel de control",
+    "back_to_home": "Volver a inicio",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Solucionar con IA",
     "download logs": "Descargar logs",

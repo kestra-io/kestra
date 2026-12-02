@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "返回仪表板",
+    "back_to_home": "返回主页",
     "copy logs": "复制日志",
     "fix_with_ai": "使用 AI 修复",
     "download logs": "下载日志",

@@ -50,7 +50,7 @@
     const draftTooltip = computed(() => {
         if (isDeleted.value || flowStore.hasPublishedRevision === undefined) return undefined
         const wording = flowStore.hasPublishedRevision ? "over_published" : "draft_only"
-        return `${t(`flow_draft_banner.${wording}.title`)}. ${t(`flow_draft_banner.${wording}.description`)}`
+        return t(`flow_draft_tooltip.${wording}`)
     })
     const isAllowedToEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flowStore.flow?.namespace),

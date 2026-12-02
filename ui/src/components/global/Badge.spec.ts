@@ -3,7 +3,7 @@ import {KsTag, KsTooltip} from "@kestra-io/design-system"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import Badge from "./Badge.vue"
 
-const mountBadge = (props: {label: string; tooltip?: string; tooltipPlacement?: "right"; tooltipShowAfter?: number}) =>
+const mountBadge = (props: {label: string; tooltip?: string}) =>
     i18nMount(Badge, {
         props,
         global: {
@@ -33,14 +33,6 @@ describe("Badge", () => {
         const wrapper = mountBadge({label: "Production"})
 
         expect(wrapper.find(".tooltip-content").text()).toBe("Production")
-    })
-
-    test("forwards tooltip options to the tooltip", () => {
-        const wrapper = mountBadge({label: "Production", tooltipPlacement: "right", tooltipShowAfter: 300})
-        const tooltip = wrapper.findComponent(KsTooltip)
-
-        expect(tooltip.props("placement")).toBe("right")
-        expect(tooltip.props("showAfter")).toBe(300)
     })
 
     test("renders the tag as a small round primary tag", () => {

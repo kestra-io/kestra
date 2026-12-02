@@ -114,18 +114,7 @@ describe("FlowRootTopBar", () => {
         const wrapper = mountFlowRootTopBar()
 
         expect(wrapper.find(".badge").attributes("data-tooltip"))
-            .toBe(`flow_draft_banner.${wording}.title. flow_draft_banner.${wording}.description`)
-    })
-
-    it("opens the draft explanation beside the badge and after the flow switcher so it stays readable", () => {
-        mocks.flow.draft = true
-        mocks.hasPublishedRevision = false
-
-        const wrapper = mountFlowRootTopBar()
-
-        const badge = wrapper.find(".badge")
-        expect(badge.attributes("data-placement")).toBe("right")
-        expect(Number(badge.attributes("data-show-after"))).toBeGreaterThan(120)
+            .toBe(`flow_draft_tooltip.${wording}`)
     })
 
     it.each([

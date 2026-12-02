@@ -2741,7 +2741,9 @@
       "run_task_and_downstream": "Task 및 다운스트림 실행",
       "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
-      "clear_history": "기록 지우기"
+      "clear_history": "기록 지우기",
+      "context": "컨텍스트",
+      "context_error": "이 실행의 컨텍스트를 불러올 수 없습니다."
     },
     "submit": "제출",
     "accept": "수락",

@@ -2741,7 +2741,9 @@
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
       "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
-      "clear_history": "Geçmişi temizle"
+      "clear_history": "Geçmişi temizle",
+      "context": "Bağlam",
+      "context_error": "Bu çalıştırmanın bağlamı yüklenemedi."
     },
     "submit": "Gönder",
     "accept": "Kabul et",

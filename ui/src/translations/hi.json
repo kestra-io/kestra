@@ -2741,7 +2741,9 @@
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
       "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
-      "clear_history": "इतिहास साफ़ करें"
+      "clear_history": "इतिहास साफ़ करें",
+      "context": "संदर्भ",
+      "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।"
     },
     "submit": "प्रस्तुत करें",
     "accept": "स्वीकारें",

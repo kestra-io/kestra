@@ -2744,6 +2744,7 @@
       "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
+      "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
       "clear_history": "Geçmişi temizle"
     },

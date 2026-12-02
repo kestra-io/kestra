@@ -2744,6 +2744,7 @@
       "run_task_glyph": "Task 실행 (Shift+클릭으로 다운스트림 Task도 실행)",
       "run_this_task": "이 task 실행",
       "run_task_and_downstream": "Task 및 다운스트림 실행",
+      "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
       "clear_history": "기록 지우기"
     },

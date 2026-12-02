@@ -2744,6 +2744,7 @@
       "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
+      "run_whole_flow": "Ganzen Flow ausführen",
       "history": "Letzte 10 Runs",
       "clear_history": "Verlauf löschen"
     },

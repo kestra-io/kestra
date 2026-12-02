@@ -2744,6 +2744,7 @@
       "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
+      "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
       "clear_history": "履歴をクリア"
     },

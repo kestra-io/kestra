@@ -2744,6 +2744,7 @@
       "run_task_glyph": "Запустить Task (Shift+клик, чтобы также запустить последующие Task'и)",
       "run_this_task": "Запустить этот task",
       "run_task_and_downstream": "Запустить task и downstream",
+      "run_whole_flow": "Запустить весь Flow",
       "history": "Последние 10 запусков",
       "clear_history": "Очистить историю"
     },

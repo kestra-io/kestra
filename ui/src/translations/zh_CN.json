@@ -2744,6 +2744,7 @@
       "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
+      "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
       "clear_history": "清除历史记录"
     },

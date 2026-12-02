@@ -2,6 +2,7 @@
     <div
         ref="sidebar"
         class="sidebar"
+        data-test="file-explorer"
         @contextmenu.prevent="onTabContextMenu"
         @click="onRootClick"
     >
@@ -352,11 +353,14 @@
 
         <KsMenu
             v-if="tabContextMenu.visible"
+            ref="tabContextMenuEl"
             :style="{
                 left: `${tabContextMenu.x}px`,
                 top: `${tabContextMenu.y}px`,
             }"
             class="tabs-context"
+            data-test="file-explorer-context-menu"
+            @click="hideTabContextMenu"
         >
             <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
@@ -380,8 +384,9 @@
 </script>
 
 <script lang="ts" setup>
-    import {ref, computed, inject, watch} from "vue"
+    import {ref, computed, inject, watch, useTemplateRef} from "vue"
     import {useRoute} from "vue-router"
+    import {onClickOutside, onKeyStroke} from "@vueuse/core"
     import {apiUrl} from "override/utils/route"
     import {useNamespacesStore} from "override/stores/namespaces"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -496,6 +501,7 @@
         path: string;
     }>()
     const tabContextMenu = ref<{ visible: boolean; x: number; y: number }>({visible: false, x: 0, y: 0})
+    const tabContextMenuEl = useTemplateRef("tabContextMenuEl")
     const selectedNodes = ref<string[]>([])
     const selectionMode = computed(() => selectedNodes.value.length > 1)
     const lastClickedIndex = ref<number | null>(null)
@@ -768,6 +774,7 @@
     }
 
     function toggleDropdown(id: string) {
+        hideTabContextMenu()
         const path = filesStore.getPath(id) ?? ""
         if (!selectedNodes.value.includes(id)) {
             selectedNodes.value = [id]
@@ -1145,13 +1152,17 @@
             x: event.clientX,
             y: event.clientY,
         }
-        document.addEventListener("click", hideTabContextMenu)
     }
 
     function hideTabContextMenu() {
         tabContextMenu.value.visible = false
-        document.removeEventListener("click", hideTabContextMenu)
     }
+
+    onClickOutside(() => tabContextMenuEl.value?.$el, hideTabContextMenu)
+
+    onKeyStroke("Escape", () => {
+        if (tabContextMenu.value.visible) hideTabContextMenu()
+    })
 
 </script>
 

@@ -288,12 +288,14 @@ export function densitySeries(
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS
+const WEEK_MS = 7 * DAY_MS
+const FIRST_EPOCH_MONDAY_MS = 4 * DAY_MS
 
 const DENSITY_LEVELS = [
-    {granularityMs: MINUTE_MS, chunkMs: 3 * HOUR_MS, alignMs: HOUR_MS},
-    {granularityMs: HOUR_MS, chunkMs: 23 * HOUR_MS, alignMs: HOUR_MS},
-    {granularityMs: DAY_MS, chunkMs: 90 * DAY_MS, alignMs: DAY_MS},
-    {granularityMs: 7 * DAY_MS, chunkMs: 182 * DAY_MS, alignMs: DAY_MS},
+    {granularityMs: MINUTE_MS, chunkMs: 3 * HOUR_MS, alignMs: HOUR_MS, alignOffsetMs: 0},
+    {granularityMs: HOUR_MS, chunkMs: 23 * HOUR_MS, alignMs: HOUR_MS, alignOffsetMs: 0},
+    {granularityMs: DAY_MS, chunkMs: 90 * DAY_MS, alignMs: DAY_MS, alignOffsetMs: 0},
+    {granularityMs: WEEK_MS, chunkMs: 26 * WEEK_MS, alignMs: WEEK_MS, alignOffsetMs: FIRST_EPOCH_MONDAY_MS},
 ]
 const MIN_DENSITY_BUCKETS = 24
 export const MAX_DENSITY_REQUESTS = 8
@@ -317,7 +319,7 @@ export function planDensityRequests(rangeStartMs: number, rangeEndMs: number, no
     const endsAtNow = nowMs - rangeEndMs < MINUTE_MS
 
     const requests: DensityRequest[] = []
-    const alignedOriginMs = Math.floor(rangeStartMs / level.alignMs) * level.alignMs
+    const alignedOriginMs = Math.floor((rangeStartMs - level.alignOffsetMs) / level.alignMs) * level.alignMs + level.alignOffsetMs
     let startMs = rangeStartMs
     for (let boundary = alignedOriginMs + level.chunkMs; startMs < rangeEndMs; boundary += level.chunkMs) {
         const endMs = Math.min(boundary, rangeEndMs)

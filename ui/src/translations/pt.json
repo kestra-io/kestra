@@ -3282,7 +3282,8 @@
       },
       "scrubber": {
         "label": "Densidade de Execution ao longo do tempo, arraste para selecionar um intervalo",
-        "ignoredFilters": "A barra de densidade não aplica estes filtros: {filters}"
+        "ignoredFilters": "A barra de densidade não aplica estes filtros: {filters}",
+        "loadError": "Não foi possível carregar a barra de densidade"
       }
     },
     "chart mode": {

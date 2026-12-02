@@ -17,6 +17,9 @@
         <KsText v-if="densityIgnoredFilters.length > 0" size="small" class="density-note" data-test="timeline-density-ignored">
             {{ $t("executionsTimeline.scrubber.ignoredFilters", {filters: densityIgnoredFilters.join(", ")}) }}
         </KsText>
+        <KsText v-if="densityLoadFailed" size="small" class="density-note" data-test="timeline-density-error">
+            {{ $t("executionsTimeline.scrubber.loadError") }}
+        </KsText>
 
         <div class="secondary-controls">
             <span class="range-readout" data-test="timeline-range-readout">
@@ -77,6 +80,7 @@
         density: DensityPoint[];
         densityGranularityMs: number;
         densityIgnoredFilters: string[];
+        densityLoadFailed?: boolean;
         scrubberWidthPx: number;
     }>()
 

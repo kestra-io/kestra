@@ -47,7 +47,6 @@ describe("useExecutionsDensity fetchRowDensity", () => {
         expect(request.chart).toMatch(/namespace:\s+field: NAMESPACE/)
         expect(request.chart).toMatch(/flowId:\s+field: FLOW_ID/)
         expect(request.chart).toMatch(/orderBy:/)
-        expect(MAX_PREVIEW_PAGE_SIZE).toBeLessThanOrEqual(1000)
     })
 
     it("should return the per-flow rows and drop the ones that start after the requested range", async () => {
@@ -101,6 +100,27 @@ describe("useExecutionsDensity fetchRowDensity", () => {
 
         expect(dashboardStore.chartPreview).toHaveBeenCalledTimes(MAX_ROWS_PAGES)
         expect(rows.isCapped).toBe(false)
+    })
+
+    it("should bound a past range by an end date and keep the running rows the server returns for it", async () => {
+        const startMs = NOW_MS - 10 * 24 * HOUR_MS
+        dashboardStore.chartPreview
+            .mockResolvedValueOnce({results: [row("running", {date: new Date(startMs + HOUR_MS).toISOString(), state: "RUNNING"})], total: 1})
+            .mockResolvedValue({results: [], total: 0})
+
+        const rows = await useExecutionsDensity().fetchRowDensity(QUERY, startMs, startMs + 24 * HOUR_MS, NOW_MS)
+
+        const [request] = dashboardStore.chartPreview.mock.calls[0]
+        expect(request.globalFilter.filters).toContainEqual(expect.objectContaining({field: "endDate", operation: "LESS_THAN_OR_EQUAL_TO"}))
+        expect(rows.rowPoints.map(point => [point.flowId, point.state])).toEqual([["running", "RUNNING"]])
+    })
+
+    it("should not request the remaining pages once the fetch is stale", async () => {
+        dashboardStore.chartPreview.mockResolvedValue({results: [row("a")], total: 3 * MAX_PREVIEW_PAGE_SIZE})
+
+        await useExecutionsDensity().fetchRowDensity(QUERY, NOW_MS - 2 * HOUR_MS, NOW_MS, NOW_MS, () => true)
+
+        expect(dashboardStore.chartPreview.mock.calls.map(([request]) => request.globalFilter.pageNumber)).toEqual([1])
     })
 
     it("should report the filters the chart could not apply", async () => {

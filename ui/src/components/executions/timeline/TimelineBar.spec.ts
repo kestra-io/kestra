@@ -1,6 +1,7 @@
 import {describe, expect, it, test, vi} from "vitest"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 import {defineComponent} from "vue"
+import {categoryLabel} from "@kestra-io/design-system"
 import TimelineBar from "./TimelineBar.vue"
 import type {StateBucket, TimelineExecution} from "../../../utils/executionsTimeline"
 
@@ -136,7 +137,7 @@ describe("TimelineBar", () => {
 
         const label = wrapper.get("button.timeline-bucket").attributes("aria-label")
         expect(label).toContain("10 runs")
-        expect(label).toContain(": 8")
+        expect(label).toContain(`${categoryLabel("SUCCESS")}: 8`)
         expect(label).toContain("1970-01-01T00:00:00.000Z → 1970-01-01T00:00:01.000Z (1s)")
     })
 

@@ -100,7 +100,7 @@ public abstract class AbstractChartDataServiceTest {
 
     @Test
     @SuppressWarnings({ "rawtypes", "unchecked" })
-    void shouldPageAnOrderedGroupedExecutionChartWithoutOverlapOrGap() throws IOException {
+    void shouldPageWithoutOverlapOrGapWhenAGroupedExecutionChartIsOrdered() throws IOException {
         for (int namespace = 0; namespace < 6; namespace++) {
             for (int flow = 0; flow < 4; flow++) {
                 for (State.Type state : List.of(State.Type.SUCCESS, State.Type.FAILED)) {
@@ -149,5 +149,35 @@ public abstract class AbstractChartDataServiceTest {
             .thenComparing(row -> String.valueOf(row.get("namespace")))
             .thenComparing(row -> String.valueOf(row.get("flowId"))));
         assertThat(paged).hasSize(all.size()).containsExactlyElementsOf(all);
+    }
+
+    @Test
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    void shouldCountRunningExecutionsWhenTheEndDateIsSet() throws IOException {
+        executionRepository.save(AbstractExecutionRepositoryTest.builder(tenant, State.Type.SUCCESS, "flow", "running.namespace").build());
+        executionRepository.save(AbstractExecutionRepositoryTest.builder(tenant, State.Type.RUNNING, "flow", "running.namespace").build());
+        DataChart chart = (DataChart) YamlParser.parse("""
+                             id: executions_by_state
+                             type: io.kestra.plugin.core.dashboard.chart.Table
+                             chartOptions:
+                               displayName: Executions by state
+                             data:
+                               type: io.kestra.plugin.core.dashboard.data.Executions
+                               columns:
+                                 state:
+                                   field: STATE
+                                 total:
+                                   agg: COUNT
+                               where:
+                                 - field: NAMESPACE
+                                   type: EQUAL_TO
+                                   value: running.namespace
+            """, Chart.class);
+
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusHours(1), ZonedDateTime.now().plusHours(1), Pageable.UNPAGED);
+
+        assertThat(result)
+            .extracting(row -> String.valueOf(row.get("state")))
+            .containsExactlyInAnyOrder("SUCCESS", "RUNNING");
     }
 }

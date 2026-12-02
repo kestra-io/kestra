@@ -7,6 +7,7 @@
             :density="density.points"
             :densityGranularityMs="density.granularityMs"
             :densityIgnoredFilters="densityIgnoredFilterLabels"
+            :densityLoadFailed="densityLoadFailed"
             :scrubberWidthPx="availableWidthPx"
             @custom-range="({startMs, endMs}) => setRange(startMs, endMs)"
             @zoom="zoom"
@@ -399,6 +400,7 @@
     const {fetchDensity, fetchRowDensity} = useExecutionsDensity()
     const EMPTY_DENSITY: ExecutionsDensity = {points: [], granularityMs: 60_000, ignoredFilters: []}
     const density = ref<ExecutionsDensity>(EMPTY_DENSITY)
+    const densityLoadFailed = ref(false)
     const densityIgnoredFilterLabels = computed(() => density.value.ignoredFilters.map(field =>
         field === "q" ? t("search") : activeFilterConfiguration.value.keys?.find(key => key.key === field)?.label ?? field,
     ))
@@ -420,12 +422,12 @@
             }))
     }
 
-    async function fetchDensitySafely(...args: Parameters<typeof fetchDensity>): Promise<ExecutionsDensity> {
+    async function fetchDensitySafely(...args: Parameters<typeof fetchDensity>): Promise<ExecutionsDensity | undefined> {
         try {
             return await fetchDensity(...args)
         } catch (densityError) {
             console.error("Failed to load timeline density", densityError)
-            return EMPTY_DENSITY
+            return undefined
         }
     }
 
@@ -438,6 +440,8 @@
             return undefined
         }
     }
+
+    let cachedAggregation: {key: string; result: ExecutionsRowDensity | undefined} | undefined
 
     const startFetch = latestRequest()
 
@@ -468,8 +472,14 @@
             let aggregated: ExecutionsRowDensity | undefined
             if (resolveFetchMode(total, fetchMode.value) === "aggregated") {
                 const {[STATE_EXCLUDE_KEY]: _excluded, ...rowsQuery} = query
-                aggregated = await fetchRowDensitySafely(rowsQuery, visibleStartMs, visibleEndMs)
-                if (isStale()) return
+                const aggregationKey = JSON.stringify({rowsQuery, visibleStartMs, visibleEndMs})
+                if (cachedAggregation?.key === aggregationKey) {
+                    aggregated = cachedAggregation.result
+                } else {
+                    aggregated = await fetchRowDensitySafely(rowsQuery, visibleStartMs, visibleEndMs, Date.now(), isStale)
+                    if (isStale()) return
+                    cachedAggregation = {key: aggregationKey, result: aggregated}
+                }
             }
 
             let legend: StateCount[] = []
@@ -486,7 +496,8 @@
             fetchedTotal.value = total
             fetchMode.value = aggregated ? "aggregated" : "raw"
             aggregation.value = aggregated && {rowPoints: aggregated.rowPoints, granularityMs: aggregated.granularityMs}
-            density.value = fetchedDensity
+            density.value = fetchedDensity ?? EMPTY_DENSITY
+            densityLoadFailed.value = fetchedDensity === undefined
             rawLegendCounts.value = legend
         } catch (fetchError) {
             if (isStale()) return
@@ -519,6 +530,7 @@
 
     function reload() {
         const previousKey = fetchKey.value
+        cachedAggregation = undefined
         refreshNow()
         if (fetchKey.value === previousKey) fetchExecutions()
     }

@@ -294,6 +294,16 @@ describe("planDensityRequests", () => {
 
         expect(plan.requests.length).toBeLessThanOrEqual(MAX_DENSITY_REQUESTS)
     })
+
+    it("should start every week-level chunk after the first on a UTC Monday so a boundary week is counted once", () => {
+        const plan = planDensityRequests(NOW_MS - 2 * 365 * 24 * HOUR_MS, NOW_MS, NOW_MS)
+
+        expect(plan.granularityMs).toBe(7 * 24 * HOUR_MS)
+        plan.requests.slice(1).forEach(request => {
+            expect(new Date(request.startMs).getUTCDay()).toBe(1)
+            expect(request.startMs % (24 * HOUR_MS)).toBe(0)
+        })
+    })
 })
 
 describe("stateChartColor", () => {

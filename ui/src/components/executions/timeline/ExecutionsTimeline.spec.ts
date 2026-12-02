@@ -86,7 +86,7 @@ const ChartLegendStub = defineComponent({
 
 const TimelineToolbarStub = defineComponent({
     name: "TimelineToolbar",
-    props: ["rangeStartMs", "rangeEndMs", "expanded", "density", "densityGranularityMs", "densityIgnoredFilters", "scrubberWidthPx"],
+    props: ["rangeStartMs", "rangeEndMs", "expanded", "density", "densityGranularityMs", "densityIgnoredFilters", "densityLoadFailed", "scrubberWidthPx"],
     template: "<div />",
 })
 
@@ -423,6 +423,17 @@ describe("ExecutionsTimeline", () => {
         expect(rows).toEqual([["flow-a", "2000"], ["team.flow-b", "1500"]])
     })
 
+    it("should draw a single flow row from the aggregated counts at the flow level", async () => {
+        store.findExecutions.mockResolvedValue({results: [buildExecution("1", "SUCCESS")], total: 3040})
+        density.fetchRowDensity.mockResolvedValue(rowsOf(aggregatedRowPoints.filter(point => point.flowId === "flow-a")))
+
+        const router = createTestRouter()
+        wrapper = await mountTimeline(router, {props: {namespace: "company.team", flowId: "flow-a"}})
+
+        const rows = wrapper.findAll(".stub-row").map(row => [row.attributes("data-label"), row.attributes("data-total"), row.attributes("data-failed"), row.attributes("data-aggregated")])
+        expect(rows).toEqual([["flow-a", "3040", "40", "true"]])
+    })
+
     it("should keep drawing raw executions, without any aggregated request, when the raw fetch holds all of them", async () => {
         const executions = Array.from({length: MAX_RAW_EXECUTIONS}, (_, i) => buildExecution(`exec-${i}`, "SUCCESS"))
         store.findExecutions.mockResolvedValue({results: executions, total: MAX_RAW_EXECUTIONS})
@@ -535,6 +546,20 @@ describe("ExecutionsTimeline", () => {
         expect(wrapper.find("[data-test=\"legend-item-FAILED\"]").text()).toBe("FAILED (40)")
     })
 
+    it("should reuse the aggregated rows when a legend toggle only changes the excluded states", async () => {
+        store.findExecutions.mockResolvedValue({results: [buildExecution("1", "SUCCESS")], total: 3540})
+        density.fetchRowDensity.mockResolvedValue(rowsOf(aggregatedRowPoints))
+
+        const router = createTestRouter()
+        wrapper = await mountTimeline(router)
+        await wrapper.get("[data-test=\"legend-item-FAILED\"]").trigger("click")
+        await settle()
+
+        expect(router.currentRoute.value.query[STATE_EXCLUDE_KEY]).toBe("FAILED")
+        expect(density.fetchRowDensity).toHaveBeenCalledTimes(1)
+        expect(wrapper.findAll(".stub-row").map(row => row.attributes("data-total"))).toEqual(["3000", "500"])
+    })
+
     it("should drop the toolbar density of the previous filters when the density request fails", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {})
         store.findExecutions.mockResolvedValue({results: [buildExecution("1", "SUCCESS")], total: 1})
@@ -549,6 +574,7 @@ describe("ExecutionsTimeline", () => {
         await settle()
 
         expect(wrapper.getComponent(TimelineToolbarStub).props("density")).toEqual([])
+        expect(wrapper.getComponent(TimelineToolbarStub).props("densityLoadFailed")).toBe(true)
         expect(wrapper.find(".stub-row").exists()).toBe(true)
         vi.mocked(console.error).mockRestore()
     })

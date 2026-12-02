@@ -105,7 +105,13 @@ public interface IExecutions extends IData<IExecutions.Fields> {
             }
             if (endDate != null) {
                 updatedWhere.removeIf(f -> f.getField().equals(Fields.END_DATE));
-                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build());
+                updatedWhere.add(Or.<Fields> builder()
+                    .field(Fields.END_DATE)
+                    .values(List.of(
+                        LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build(),
+                        IsNull.<Fields> builder().field(Fields.END_DATE).build()
+                    ))
+                    .build());
             }
         }
 

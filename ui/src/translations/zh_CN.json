@@ -3282,7 +3282,8 @@
       },
       "scrubber": {
         "label": "执行密度随时间变化，拖动以选择范围",
-        "ignoredFilters": "密度条不应用以下筛选条件：{filters}"
+        "ignoredFilters": "密度条不应用以下筛选条件：{filters}",
+        "loadError": "无法加载密度条"
       }
     },
     "chart mode": {

@@ -446,6 +446,17 @@
     "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
     "replay latest revision": "Son revizyonla yeniden oynat",
     "replayed": "Çalıştırma yeniden oynatıldı",
+    "replayOverrides": {
+      "action": "Geçersiz kılmalarla tekrar oynat",
+      "dialog_title": "{taskId} öğesinden geçersiz kılmalarla Replay",
+      "note": "Revizyon {revision} üzerinde çalışır. Önceki Task'lar tekrar çalıştırılmaz. Değiştirdiğin değerler, bu Task ve sonraki her Task için yeni çalıştırmadaki Output'larını değiştirir.",
+      "load_error": "Bu Task'ın okuduğu Output'lar yüklenemedi.",
+      "empty_title": "Geçersiz kılınacak bir şey yok",
+      "empty": "{taskId} sabit bir yol aracılığıyla önceki bir Task'ın Output'unu okumuyor.",
+      "invalid_number": "Bir sayı gir.",
+      "invalid_boolean": "Doğru veya yanlış gir.",
+      "invalid_json": "Geçerli JSON gir."
+    },
     "reused_task_run": {
       "label": "Yeniden kullanıldı",
       "tooltip": "Bu çalıştırmada tekrar çalıştırılmadı. {date} tarihinde çalıştı ve Log'ları ile Output'ları o çalıştırmadan geliyor."

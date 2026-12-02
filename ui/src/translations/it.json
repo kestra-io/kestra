@@ -16,7 +16,9 @@
       "title": "Gestisci i tuoi script come file del namespace",
       "description": "Invece di scrivere lo script inline, apri il pannello File, aggiungilo come file (ad es. main.py) ed eseguilo dal tuo flow:",
       "open_files": "Apri file",
-      "dont_show_again": "Non mostrare più"
+      "dont_show_again": "Non mostrare più",
+      "show_example": "Mostra esempio",
+      "hide_example": "Nascondi esempio"
     },
     "more actions": "Altre azioni",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Rende questa revisione attiva: i trigger la avviano, altri Flow possono chiamarla e i suoi fallimenti raggiungono i Flow di avviso.",
       "done_title": "Pubblicato",
-      "failed": "Impossibile pubblicare questa bozza.",
       "done": "La Revisione {revision} di {name} è attiva: i Trigger la avviano, altri Flow possono richiamarla e i suoi errori raggiungono i Flow di avviso."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Questo flow è una bozza",
-        "description": "Non ha revisioni pubblicate, quindi i trigger e altri Flow non lo avviano. Eseguilo dal Playground o pubblicalo per renderlo attivo."
-      },
-      "over_published": {
-        "title": "L'ultima revisione è una bozza",
-        "description": "Pianificazioni, webhook e altri flow eseguono ancora la revisione pubblicata finché non pubblichi questa bozza. I trigger del Flow non avviano il flow nel frattempo."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Questo Flow è una bozza. Non ha revisioni pubblicate, quindi i Trigger e gli altri Flow non lo avviano. Eseguilo dal Playground o pubblicalo per renderlo attivo.",
+      "over_published": "L'ultima revisione è una bozza. Le pianificazioni, i webhook e gli altri Flow eseguono ancora la revisione pubblicata finché non pubblichi questa bozza. I Trigger del Flow non avviano il Flow nel frattempo."
     },
     "save task": "Salva Task",
     "saved": "Salvato con successo",
@@ -619,7 +614,6 @@
       "graph-orientation": "Orientamento del grafico",
       "zoom-in": "Zoom avanti",
       "zoom-out": "Zoom indietro",
-      "zoom-reset": "Reimposta zoom",
       "zoom-fit": "Adatta",
       "invalid": "Errore del grafico",
       "invalid_description": "Si è verificato un errore durante il caricamento del grafico. Si prega di controllare il codice sorgente per errori.",
@@ -1276,6 +1270,7 @@
     "collapse all": "Comprimi tutto",
     "expand": "Espandi",
     "collapse": "Comprimi",
+    "checks_failing": "{count} controllo fallito | {count} controlli falliti",
     "filter_for": "Filtra per",
     "filter_out": "Filtra",
     "copy_value": "Copia valore",
@@ -2019,6 +2014,7 @@
       "valuePlaceholder": "Inserisci il valore segreto",
       "description": "Descrizione",
       "descriptionPlaceholder": "Descrivi questo segreto",
+      "duplicate": "Esiste già un segreto con questo nome",
       "tags": "Etichette",
       "addTag": "Aggiungi etichetta"
     },
@@ -2893,6 +2889,7 @@
       "delete_confirm": "Sei sicuro di voler eliminare questo server MCP?",
       "no_servers": "Nessun server MCP trovato. Crea il tuo primo server per esporre i trigger dello strumento MCP agli agenti AI esterni.",
       "server_id": "ID server",
+      "server_load_failed": "Il server MCP non può essere caricato, quindi non può essere modificato. Aggiorna la pagina per riprovare.",
       "id_placeholder": "ad es. my-mcp-server",
       "id_invalid": "L'ID deve iniziare con una lettera minuscola o una cifra e contenere solo lettere minuscole, cifre, trattini o underscore.",
       "main_tenant": "principale",

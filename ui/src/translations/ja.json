@@ -16,7 +16,9 @@
       "title": "スクリプトをNamespaceファイルとして管理",
       "description": "スクリプトをインラインで書く代わりに、ファイルパネルを開き、ファイル（例: main.py）として追加して、flowから実行します:",
       "open_files": "ファイルを開く",
-      "dont_show_again": "今後表示しない"
+      "dont_show_again": "今後表示しない",
+      "show_example": "例を表示",
+      "hide_example": "例を非表示"
     },
     "more actions": "その他のアクション",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "このリビジョンを有効にします: Triggerが開始し、他のFlowが呼び出すことができ、その失敗はアラートFlowに到達します。",
       "done_title": "公開済み",
-      "failed": "このドラフトを公開できませんでした。",
       "done": "{name} のリビジョン {revision} が稼働中です: Trigger が開始し、他の Flow が呼び出すことができ、その障害はアラート Flow に到達します。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "このFlowはドラフトです",
-        "description": "公開されたリビジョンがないため、トリガーや他のFlowは開始しません。Playgroundから実行するか、公開してライブにしてください。"
-      },
-      "over_published": {
-        "title": "最新のリビジョンはドラフトです",
-        "description": "スケジュール、Webhook、その他のFlowは、このドラフトを公開するまで公開済みのリビジョンを実行します。その間、Flow triggerはFlowを開始しません。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "このFlowはドラフトです。公開されたリビジョンがないため、Triggerや他のFlowから開始されません。Playgroundから実行するか、公開してライブにしてください。",
+      "over_published": "最新のRevisionはドラフトです。このドラフトを公開するまで、スケジュール、webhook、その他のFlowは公開されたRevisionを実行します。その間、Flow TriggerはFlowを開始しません。"
     },
     "save task": "Taskを保存",
     "saved": "正常に保存されました",
@@ -619,7 +614,6 @@
       "graph-orientation": "グラフの向き",
       "zoom-in": "ズームイン",
       "zoom-out": "ズームアウト",
-      "zoom-reset": "ズームリセット",
       "zoom-fit": "フィット",
       "invalid": "グラフエラー",
       "invalid_description": "グラフの読み込み中にエラーが発生しました。ソースコードにエラーがないか確認してください。",
@@ -1276,6 +1270,7 @@
     "collapse all": "すべて折りたたむ",
     "expand": "展開",
     "collapse": "折りたたむ",
+    "checks_failing": "{count}個のチェックが失敗 | {count}個のチェックが失敗",
     "filter_for": "フィルタ",
     "filter_out": "除外する",
     "copy_value": "値をコピー",
@@ -2019,6 +2014,7 @@
       "valuePlaceholder": "秘密の値を入力",
       "description": "説明",
       "descriptionPlaceholder": "このシークレットの説明",
+      "duplicate": "この名前のシークレットは既に存在します",
       "tags": "タグ",
       "addTag": "タグを追加"
     },
@@ -2893,6 +2889,7 @@
       "delete_confirm": "このMCPサーバーを削除してもよろしいですか？",
       "no_servers": "MCPサーバーが見つかりません。最初のサーバーを作成して、MCP Tool triggerを外部AIエージェントに公開してください。",
       "server_id": "サーバー ID",
+      "server_load_failed": "MCPサーバーを読み込めなかったため、編集できません。ページを更新して再試行してください。",
       "id_placeholder": "例: my-mcp-server",
       "id_invalid": "IDは小文字のアルファベットまたは数字で始まり、小文字のアルファベット、数字、ハイフン、またはアンダースコアのみを含む必要があります。",
       "main_tenant": "メイン",

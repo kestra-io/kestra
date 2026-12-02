@@ -196,15 +196,9 @@
       "done_title": "Publié",
       "done": "La révision {revision} de {name} est active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ce flow est un brouillon",
-        "description": "Il n'a pas de révision publiée, donc les triggers et autres flows ne le démarrent pas. Exécutez-le depuis le Playground, ou publiez-le pour le rendre actif."
-      },
-      "over_published": {
-        "title": "La dernière révision est un brouillon",
-        "description": "Les planifications, les webhooks et les autres flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les triggers de Flow ne démarrent pas le flow pendant ce temps."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ce Flow est un brouillon. Il n'a pas de révision publiée, donc les Triggers et les autres Flows ne le démarrent pas. Exécute-le depuis le Playground, ou publie-le pour le rendre actif.",
+      "over_published": "La dernière révision est un brouillon. Les planifications, les webhooks et les autres Flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les Trigger de Flow ne démarrent pas le Flow entre-temps."
     },
     "save task": "Enregistrer la tâche",
     "saved": "Enregistrement réussi",

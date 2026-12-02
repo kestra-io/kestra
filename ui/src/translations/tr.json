@@ -196,15 +196,9 @@
       "done_title": "Yayınlandı",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Bu Flow bir taslak",
-        "description": "Yayınlanmış bir revizyonu olmadığı için Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlıya almak için yayınla."
-      },
-      "over_published": {
-        "title": "Son revizyon bir taslak",
-        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Bu Flow bir taslak. Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar bunu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla.",
+      "over_published": "Son revizyon bir taslaktır. Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Flow Trigger'ları bu arada Flow'u başlatmaz."
     },
     "save task": "Task'ı kaydet",
     "saved": "Başarıyla kaydedildi",

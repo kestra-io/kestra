@@ -196,15 +196,9 @@
       "done_title": "Opublikowano",
       "done": "Wersja {revision} Flow {name} jest aktywna: Triggery go uruchamiają, inne Flowy mogą go wywoływać, a jego błędy docierają do Flowów alertów."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ten Flow to szkic",
-        "description": "Nie ma opublikowanej wersji, więc triggery i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny."
-      },
-      "over_published": {
-        "title": "Najnowsza wersja to szkic",
-        "description": "Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ten Flow to szkic. Nie ma opublikowanej wersji, więc Trigger'y i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny.",
+      "over_published": "Najnowsza wersja to szkic. Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
     },
     "save task": "Zapisz Task",
     "saved": "Pomyślnie zapisano",

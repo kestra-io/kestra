@@ -196,15 +196,9 @@
       "done_title": "Publicado",
       "done": "A revisão {revision} de {name} está ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas chegam aos flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este flow é um rascunho",
-        "description": "Não tem nenhuma revisão publicada, então os triggers e outros Flows não o iniciam. Execute-o a partir do Playground, ou publique-o para o tornar ativo."
-      },
-      "over_published": {
-        "title": "A revisão mais recente é um rascunho",
-        "description": "Agendamentos, webhooks e outros flows ainda executam a revisão publicada até que você publique este rascunho. Os triggers do Flow não iniciam o flow nesse meio tempo."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este flow é um rascunho. Não tem nenhuma revisão publicada, então triggers e outros flows não o iniciam. Execute-o a partir do Playground, ou publique-o para torná-lo ativo.",
+      "over_published": "A revisão mais recente é um rascunho. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este rascunho. Os Flow triggers não iniciam o Flow nesse meio tempo."
     },
     "save task": "Salvar Task",
     "saved": "Salvo com sucesso",

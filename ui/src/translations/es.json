@@ -196,15 +196,9 @@
       "done_title": "Publicado",
       "done": "La revisión {revision} de {name} está activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este Flow es un borrador",
-        "description": "No tiene una revisión publicada, por lo que los triggers y otros flows no lo inician. Ejecútalo desde el Playground o publícalo para activarlo."
-      },
-      "over_published": {
-        "title": "La última revisión es un borrador",
-        "description": "Los Schedules, webhooks y otros Flows seguirán ejecutando la revisión publicada hasta que publiques este draft. Los Trigger de Flow no iniciarán el Flow mientras tanto."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow es un borrador. No tiene una revisión publicada, por lo que los Trigger y otros Flow no lo inician. Ejecútalo desde el Playground o publícalo para que esté activo.",
+      "over_published": "La última revisión es un borrador. Los schedules, webhooks y otros flows seguirán ejecutando la revisión publicada hasta que publiques este borrador. Los Flow triggers no iniciarán el flow mientras tanto."
     },
     "save task": "Guardar tarea",
     "saved": "Guardado exitosamente",

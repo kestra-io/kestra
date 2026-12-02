@@ -81,8 +81,11 @@ describe("Usages", () => {
     })
 
     it("shouldStartTheExecutionLinksAtTheBeginningOfTheWindowAndLeaveDurationsUnlinked", async () => {
-        const windowStart = dayjs.utc().startOf("day").subtract(6, "day").toISOString()
+        vi.useFakeTimers({toFake: ["Date"]})
+        vi.setSystemTime(new Date("2026-12-02T15:42:10.000Z"))
+        const windowStart = "2026-11-25T15:42:10.000Z"
         const links = await cardLinks({}, 7)
+        vi.useRealTimers()
 
         const withWindow = {name: "executions/list", query: {"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": windowStart}}
         expect(links.executions).toEqual(withWindow)
@@ -112,6 +115,15 @@ describe("Usages", () => {
         expect(values.namespaces).toBe("3")
     })
 
+    it("shouldStartTheExecutionLinksAtTheInstantTheBackendStartsCountingFrom", async () => {
+        vi.useFakeTimers({toFake: ["Date"]})
+        vi.setSystemTime(new Date("2026-12-02T15:42:10.000Z"))
+        const links = await cardLinks({}, 1)
+        vi.useRealTimers()
+
+        expect(links.executions?.query).toEqual({"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-12-01T15:42:10.000Z"})
+    })
+
     it("shouldDescribeWhatEachFlowBasedCardCounts", async () => {
         const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesTreeCount: 6}}})
         const hints = Object.fromEntries(
@@ -126,6 +138,14 @@ describe("Usages", () => {
         expect(hints["usage tasks"]).toBe("usage hint tasks")
         expect(hints["usage task runners"]).toBe("usage hint task runners")
         expect(hints.triggers).toBe("usage hint triggers")
+    })
+
+    it("shouldNotClaimParentNamespacesWhenTheCountIsTheLeafFallback", async () => {
+        const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesCount: 3}}})
+        const namespacesCard = wrapper.findAll("[data-test=usage-card]")
+            .find((card) => card.find("[data-test=usage-card-label]").text() === "namespaces")
+
+        expect(namespacesCard?.find(".subtitle").exists()).toBe(false)
     })
 
     it("shouldLeaveEveryCardUnlinkedOnTheInstanceView", async () => {

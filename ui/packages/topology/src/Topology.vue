@@ -279,7 +279,8 @@
     import {placePeek, type PeekRect} from "./utils/peekPlacement"
     import {untilNodesMeasured, useScreenshot} from "./composables/useScreenshot"
     import {useViewportRefit} from "./composables/useViewportRefit"
-    import {centeredViewport, findTaskUid, firstRunningTaskId, graphBounds, isLargeGraph, isRectInView, layoutRects, startViewport, visibleRect, type Rect} from "./utils/openingView"
+    import {useCollapsedLanesStorage} from "./composables/useCollapsedLanesStorage"
+    import {ancestorLaneUids, centeredViewport, findTaskUid, firstRunningTaskId, graphBounds, isLargeGraph, isRectInView, layoutRects, startViewport, visibleRect, type Rect} from "./utils/openingView"
     import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, LOD_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, PILL_ZOOM_COMPENSATION_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
     import type {TaskDiffStatus} from "./utils/flowDiff"
     import type {LoopLaneData} from "./utils/loopOutcome"
@@ -326,6 +327,7 @@
         // For Storybook / tests only, to start the canvas pre-zoomed at a given level of detail.
         defaultViewport?: Partial<Viewport>;
         openingTaskId?: string;
+        lanesStorageKey?: string;
     }>(), {
         isHorizontal: false,
         isReadOnly: true,
@@ -356,6 +358,7 @@
         selectedNodeUid: undefined,
         defaultViewport: undefined,
         openingTaskId: undefined,
+        lanesStorageKey: undefined,
     })
 
     // The Ks* components render Element Plus markup in the `kel` namespace their styles target.
@@ -641,6 +644,7 @@
         nextTick(() => {
             emit("loading", true)
 
+            restoreStoredLanes()
             const oldCollapsed = collapsed.value
             collapsed.value = new Set<string>()
             hiddenNodes.value = []
@@ -796,6 +800,7 @@
         }
 
         if (regenerate) {
+            rememberLanes()
             generateGraph()
         }
     }
@@ -813,23 +818,63 @@
         hiddenNodes.value = []
         clusterToNode.value = []
         collapsed.value.delete(expandData.id)
+        forgetLanesKeptOpen([expandData.id])
 
         collapsed.value.forEach(n => collapseCluster(CLUSTER_PREFIX + n, false))
 
+        rememberLanes()
         generateGraph()
     }
 
 
     const uncollapseAll = () => {
         collapsed.value = new Set()
+        lanesKeptOpenForTarget = new Set()
         hiddenNodes.value = []
         edgeReplacer.value = {}
         clusterToNode.value = []
+        rememberLanes()
         generateGraph()
     }
 
     const outermostLaneUids = (uids: string[]) =>
         uids.filter((uid) => !uids.some((other) => other !== uid && uid.startsWith(`${other}.`)))
+
+    const lanesStorage = useCollapsedLanesStorage(() => props.lanesStorageKey)
+    let areStoredLanesRestored = false
+    let lanesKeptOpenForTarget = new Set<string>()
+
+    watch(() => props.lanesStorageKey, () => {
+        lanesStorage.flush()
+        areStoredLanesRestored = false
+        lanesKeptOpenForTarget = new Set()
+        collapsed.value = new Set()
+    })
+
+    const isLaneOrNested = (uid: string, laneUid: string) => uid === laneUid || uid.startsWith(`${laneUid}.`)
+
+    function forgetLanesKeptOpen(laneUidsToForget: string[]) {
+        lanesKeptOpenForTarget = new Set([...lanesKeptOpenForTarget].filter((uid) => !laneUidsToForget.some((laneUid) => isLaneOrNested(uid, laneUid))))
+    }
+
+    function restoreStoredLanes() {
+        if (areStoredLanesRestored || !props.lanesStorageKey || !props.flowGraph.nodes.length) return
+        areStoredLanesRestored = true
+        const storedLanes = lanesStorage.read()
+        if (!storedLanes.length) return
+        const targetUid = openingTaskUid()
+        const targetLanes = new Set(targetUid ? ancestorLaneUids(targetUid) : [])
+        const lanes = outermostLaneUids(storedLanes)
+        lanesKeptOpenForTarget = new Set(lanes.filter((uid) => targetLanes.has(uid)))
+        collapsed.value = new Set(lanes.filter((uid) => !targetLanes.has(uid)))
+    }
+
+    const laneUids = computed(() => new Set(collapsibleClusters.value.map((entry) => entry.cluster.uid.replace(CLUSTER_PREFIX, ""))))
+
+    function rememberLanes() {
+        const lanes = outermostLaneUids([...collapsed.value, ...lanesKeptOpenForTarget])
+        lanesStorage.write(lanes.filter((uid) => laneUids.value.has(uid)))
+    }
 
     const collapsibleLaneUids = computed(() =>
         outermostLaneUids(
@@ -842,7 +887,9 @@
     const setLanesCollapsed = (uids: string[], shouldCollapse: boolean) => {
         const next = new Set(collapsed.value)
         uids.forEach((uid) => (shouldCollapse ? next.add(uid) : next.delete(uid)))
+        if (!shouldCollapse) forgetLanesKeptOpen(uids)
         collapsed.value = new Set(outermostLaneUids([...next]))
+        rememberLanes()
         generateGraph()
     }
 

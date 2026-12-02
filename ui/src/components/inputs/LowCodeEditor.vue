@@ -23,6 +23,7 @@
             :validationIssuesByTask="validationIssuesByTask"
             :focusedTaskId="focusedTaskId"
             :openingTaskId="openingTaskId"
+            :lanesStorageKey="lanesStorageKey"
             :loopLanes="loopLanes"
             :artifactCounts="artifactCounts"
             @loop-step="({uid, delta}) => loopScoping.stepLane(uid, delta)"
@@ -250,7 +251,7 @@
 
     import {useI18n} from "vue-i18n"
     import {useStorage} from "@vueuse/core"
-    import {useRouter} from "vue-router"
+    import {useRoute, useRouter} from "vue-router"
     import {storageKeys, topologyOrientations} from "../../utils/constants"
 
     import TaskRunLogs from "../executions/TaskRunLogs.vue"
@@ -373,6 +374,7 @@
     const EXCLUDED_NODE_ACTIONS = ["outputs", "replay", "edit"]
     const POPUP_EXCLUDED_NODE_ACTIONS = [...EXCLUDED_NODE_ACTIONS, "logs", "description"]
 
+    const route = useRoute()
     const router = useRouter()
 
     const vueflowId = ref(Math.random().toString())
@@ -439,6 +441,12 @@
     const openingTaskId = computed(() => {
         if (!props.isReadOnly || !exec.value?.id || playgroundStore.enabled) return undefined
         return findFirstFailedTaskRun(exec.value, (taskId) => FlowUtils.findTaskById(flowStore.flow, taskId)?.type)?.taskId
+    })
+
+    const lanesStorageKey = computed(() => {
+        if (!props.remembersLanes || !props.namespace || !props.flowId) return undefined
+        const tenant = route.params.tenant
+        return [storageKeys.TOPOLOGY_COLLAPSED_LANES_PREFIX, typeof tenant === "string" ? tenant : "", props.namespace, props.flowId].join(":")
     })
 
     const effectiveFlowGraph = computed(() =>
@@ -544,6 +552,7 @@
             horizontalDefault?: boolean;
             toggleOrientationButton?: boolean;
             expandedSubflows?: string[];
+            remembersLanes?: boolean;
         }>(),
         {
             flowId: undefined,
@@ -554,6 +563,7 @@
             horizontalDefault: undefined,
             toggleOrientationButton: true,
             expandedSubflows: () => [],
+            remembersLanes: false,
         })
 
     const loopScoping = useLoopScoping(computed(() => augmentedFlowGraph.value), computed(() => props.isReadOnly && Boolean(exec.value?.id)))

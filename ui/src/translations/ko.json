@@ -16,7 +16,9 @@
       "title": "스크립트를 namespace 파일로 관리하세요",
       "description": "스크립트를 인라인으로 작성하는 대신, 파일 패널을 열어 파일(예: main.py)로 추가한 다음 flow에서 실행하세요:",
       "open_files": "파일 열기",
-      "dont_show_again": "다시 표시하지 않기"
+      "dont_show_again": "다시 표시하지 않기",
+      "show_example": "예시 보기",
+      "hide_example": "예시 숨기기"
     },
     "more actions": "추가 작업",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "이 버전을 활성화합니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다.",
       "done_title": "게시됨",
-      "failed": "이 초안을 게시할 수 없습니다.",
       "done": "{name}의 리비전 {revision}이 활성화되었습니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "이 Flow는 초안입니다.",
-        "description": "게시된 revision이 없으므로 trigger 및 다른 flow가 시작하지 않습니다. Playground에서 실행하거나 게시하여 활성화하세요."
-      },
-      "over_published": {
-        "title": "최신 버전은 초안입니다.",
-        "description": "일정, 웹훅 및 기타 flow는 이 초안을 게시할 때까지 게시된 revision을 계속 실행합니다. Flow trigger는 그동안 flow를 시작하지 않습니다."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "이 Flow는 초안입니다. 게시된 revision이 없으므로 trigger 및 다른 Flow가 시작하지 않습니다. Playground에서 실행하거나 게시하여 활성화하세요.",
+      "over_published": "최신 버전은 draft입니다. 이 draft를 publish할 때까지 스케줄, webhook 및 다른 Flow는 publish된 버전을 계속 실행합니다. Flow Trigger는 이 기간 동안 Flow를 시작하지 않습니다."
     },
     "save task": "Task 저장",
     "saved": "성공적으로 저장됨",
@@ -2020,6 +2015,7 @@
       "valuePlaceholder": "비밀 value 입력",
       "description": "설명",
       "descriptionPlaceholder": "이 비밀을 설명하세요",
+      "duplicate": "이 이름의 비밀이 이미 존재합니다",
       "tags": "태그",
       "addTag": "태그 추가"
     },
@@ -2743,7 +2739,7 @@
       "run_task_glyph": "Task 실행 (Shift+클릭으로 다운스트림 Task도 실행)",
       "run_this_task": "이 task 실행",
       "run_task_and_downstream": "Task 및 다운스트림 실행",
-      "run_all_tasks": "모든 Task 실행",
+      "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
       "clear_history": "기록 지우기",
       "flow_triggers": {
@@ -2927,6 +2923,7 @@
       "delete_confirm": "이 MCP 서버를 삭제하시겠습니까?",
       "no_servers": "MCP 서버를 찾을 수 없습니다. 외부 AI 에이전트에 MCP Tool trigger를 노출하기 위해 첫 번째 서버를 생성하세요.",
       "server_id": "서버 ID",
+      "server_load_failed": "MCP 서버를 로드할 수 없어 편집할 수 없습니다. 페이지를 새로고침하여 다시 시도하세요.",
       "id_placeholder": "예: my-mcp-server",
       "id_invalid": "ID는 소문자 또는 숫자로 시작해야 하며, 소문자, 숫자, 하이픈, 밑줄만 포함할 수 있습니다.",
       "main_tenant": "메인",

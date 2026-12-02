@@ -33,7 +33,7 @@
                             {{ $t("playground.flow_triggers.stopped_before_end") }}
                         </KsText>
                         <KsButton type="primary" size="small" :icon="Play" :disabled="!playgroundStore.readyToStart" @click="playgroundStore.runUntilTask()">
-                            {{ $t("playground.run_all_tasks") }}
+                            {{ $t("playground.run_whole_flow") }}
                         </KsButton>
                     </div>
                     <template v-else>

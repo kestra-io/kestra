@@ -16,7 +16,9 @@
       "title": "Gerencie seus scripts como arquivos do namespace",
       "description": "Em vez de escrever o script inline, abra o painel Arquivos, adicione-o como arquivo (por exemplo, main.py) e execute-o a partir do seu flow:",
       "open_files": "Abrir arquivos",
-      "dont_show_again": "Não mostrar novamente"
+      "dont_show_again": "Não mostrar novamente",
+      "show_example": "Mostrar exemplo",
+      "hide_example": "Ocultar exemplo"
     },
     "more actions": "Mais ações",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Torna esta revisão ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas alcançam flows de alerta.",
       "done_title": "Publicado",
-      "failed": "Não foi possível publicar este rascunho.",
       "done": "A Revision {revision} de {name} está ativa: triggers a iniciam, outros Flows podem chamá-la e suas falhas chegam aos Flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este flow é um rascunho",
-        "description": "Não possui nenhuma revisão publicada, então triggers e outros flows não o iniciam. Execute-o no Playground ou publique-o para ativá-lo."
-      },
-      "over_published": {
-        "title": "A última revisão é um rascunho",
-        "description": "Agendamentos, webhooks e outros Flows ainda executam a revisão publicada até que você publique este rascunho. Os Triggers do Flow não iniciam o Flow nesse meio tempo."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow é um rascunho. Ele não tem nenhuma revisão publicada, então Triggers e outros Flows não o iniciam. Execute-o a partir do Playground ou publique-o para ativá-lo.",
+      "over_published": "A última revisão é um draft. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este draft. Triggers de Flow não iniciam o Flow enquanto isso."
     },
     "save task": "Salvar Task",
     "saved": "Salvo com sucesso",
@@ -2020,6 +2015,7 @@
       "valuePlaceholder": "Insira o valor do segredo",
       "description": "Descrição",
       "descriptionPlaceholder": "Descreva este segredo",
+      "duplicate": "Já existe um segredo com este nome",
       "tags": "Etiquetas",
       "addTag": "Adicionar tag"
     },
@@ -2743,7 +2739,7 @@
       "run_task_glyph": "Executar task (Shift+clique para também executar tasks downstream)",
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
-      "run_all_tasks": "Executar Todas as Tasks",
+      "run_whole_flow": "Executar Flow completo",
       "history": "Últimas 10 execuções",
       "clear_history": "Limpar histórico",
       "flow_triggers": {
@@ -2927,6 +2923,7 @@
       "delete_confirm": "Tem certeza de que deseja excluir este servidor MCP?",
       "no_servers": "Nenhum servidor MCP encontrado. Crie seu primeiro servidor para expor triggers da ferramenta MCP a agentes de IA externos.",
       "server_id": "ID do servidor",
+      "server_load_failed": "O servidor MCP não pôde ser carregado, portanto não pode ser editado. Atualize a página para tentar novamente.",
       "id_placeholder": "por exemplo, meu-servidor-mcp",
       "id_invalid": "O ID deve começar com uma letra minúscula ou dígito, e conter apenas letras minúsculas, dígitos, hífens ou underscores",
       "main_tenant": "principal",

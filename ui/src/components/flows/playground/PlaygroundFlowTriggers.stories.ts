@@ -104,7 +104,7 @@ export const StoppedBeforeTheEnd: Story = {
     async play({canvasElement}) {
         const canvas = within(canvasElement)
         await expect(await canvas.findByText("3 flows listen to this flow")).toBeVisible()
-        await expect(canvas.getByRole("button", {name: "Run All Tasks"})).toBeVisible()
+        await expect(canvas.getByRole("button", {name: "Run whole flow"})).toBeVisible()
         await expect(canvas.queryByText("Not started")).toBeNull()
     },
 }

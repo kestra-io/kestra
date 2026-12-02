@@ -1,17 +1,16 @@
 <template>
     <section class="playground">
         <div class="playground-header">
-            <KsButton
-                type="primary"
-                size="small"
-                :icon="Play"
-                :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
-                data-test="playground-run-all"
-                @click="playgroundStore.runUntilTask()"
-            >
-                {{ $t("playground.run_all_tasks") }}
-            </KsButton>
             <div class="extra-options">
+                <KsButton
+                    size="small"
+                    :icon="Play"
+                    :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
+                    data-test="playground-run-all"
+                    @click="playgroundStore.runUntilTask()"
+                >
+                    {{ $t("playground.run_whole_flow") }}
+                </KsButton>
                 <Kill
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
@@ -187,7 +186,7 @@
     .playground-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-end;
         border-bottom: 1px solid var(--ks-border-default);
         padding: 8px;
         position: sticky;

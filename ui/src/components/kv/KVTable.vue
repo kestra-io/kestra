@@ -326,7 +326,7 @@
     import InheritedKVs from "./InheritedKVs.vue"
     import KeyUsages from "../usages/KeyUsages.vue"
     import KeyUsageCount from "../usages/KeyUsageCount.vue"
-    import {formatKvValueForDisplay, hydrateKvValueForForm, serializeKvValueForSave, type KvFormValue} from "./kvValue"
+    import {formatKvValueForDisplay, hydrateKvValueForForm, kvValueSource, serializeKvValueForSave, type KvFormValue} from "./kvValue"
     import TimeSelect from "../executions/date-select/TimeSelect.vue"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"
     import useRestoreUrl from "../../composables/useRestoreUrl"
@@ -565,7 +565,7 @@
 
 
     const kvModalTitle = computed(() => {
-        return kv.value.key ? t("kv.update", {key: kv.value.key}) : t("kv.add")
+        return kv.value.update ? t("kv.update", {key: kv.value.key}) : t("kv.add")
     })
 
     const addKvDrawerVisible = computed({
@@ -670,11 +670,13 @@
         if (entry.namespace === undefined || entry.key === undefined) return
         kv.value.namespace = entry.namespace
         kv.value.key = entry.key
-        const {type, value}: KvDetail = await namespacesStore.kv({namespace: entry.namespace, key: entry.key})
+        const body = await namespacesStore.kvBody({namespace: entry.namespace, key: entry.key})
+        const {type, value}: KvDetail = JSON.parse(body)
         kv.value.type = type ?? "STRING"
         // Force the type reset before setting the value
         await nextTick()
-        kv.value.value = hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
+        const source = type === "JSON" || type === "NUMBER" ? kvValueSource(body) : undefined
+        kv.value.value = source ?? hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
         kv.value.update = true
         kv.value.description = entry.description ?? undefined
         kv.value.expirationDate = entry.expirationDate ?? undefined

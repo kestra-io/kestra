@@ -58,15 +58,12 @@
                 @editorMounted="onEditorMounted"
                 @save="flow ? saveFlowYaml(): saveFileContent()"
                 @execute="execute"
-                @mouse-move="(e) => highlightHoveredTask(e.target?.position?.lineNumber)"
-                @mouse-leave="() => highlightHoveredTask(-1)"
                 @editor-warnings="onKsEditorWarnings"
+                :runGlyphs="runGlyphs"
+                @run-glyph="onRunGlyph"
             >
                 <template #absolute>
                     <ContentSave v-if="!flow" data-test="file-save" :class="{'save-disabled': !isDirty || source === sendingContent}" @click="isDirty && saveFileContent()" />
-                </template>
-                <template v-if="playgroundStore.enabled" #widget-content>
-                    <PlaygroundRunTaskButton :taskId="highlightedLines?.taskId" />
                 </template>
             </KsEditor>
         </template>
@@ -108,7 +105,7 @@
     import {useMiscStore} from "override/stores/misc"
     import {useAiEnabled} from "../../composables/useAiEnabled"
     import {useProductTourStore} from "../../stores/productTour"
-    import useFlowEditorRunTaskButton from "../../composables/playground/useFlowEditorRunTaskButton"
+    import useRunTaskGlyphs from "../../composables/playground/useRunTaskGlyphs"
     import {useReadOnlyYamlKeys} from "../../composables/useReadOnlyYamlKeys"
     import {useViolationMarkers} from "../../composables/useViolationMarkers"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -120,7 +117,6 @@
     import ContentSave from "vue-material-design-icons/ContentSave.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import {humanFileSize} from "../../utils/utils"
-    import PlaygroundRunTaskButton from "./PlaygroundRunTaskButton.vue"
     import NamespaceFilesTip from "../flows/NamespaceFilesTip.vue"
     import {FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue"
     import {authoringSurfaceAnswersKeyFor} from "../no-code/blocks/useAuthoringSurface"
@@ -493,11 +489,10 @@
         flowStore.executeFlow = true
     }
 
-    const {
-        playgroundStore,
-        highlightHoveredTask,
-        highlightedLines,
-    } = useFlowEditorRunTaskButton(computed(() => props.flow), editorRefElement, source)
+    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+        computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
+        source,
+    )
 </script>
 
 <style scoped>

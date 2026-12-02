@@ -81,6 +81,7 @@ public class DefaultRunContext extends RunContext {
     private LocalPath localPath;
     private SDK sdk;
     private Checkpoints checkpoints;
+    private Traces traces;
 
     private Map<String, Object> variables;
     private boolean decryptVariables = true;
@@ -223,6 +224,7 @@ public class DefaultRunContext extends RunContext {
             this.assetManagerFactory = applicationContext.getBean(AssetManagerFactory.class);
             this.sdk = applicationContext.getBean(RunContextSDKFactory.class).create(applicationContext, this);
             this.checkpoints = applicationContext.getBean(RunContextCheckpointsFactory.class).create(this);
+            this.traces = applicationContext.getBean(RunContextTracesFactory.class).create(applicationContext, this);
         }
     }
 
@@ -791,6 +793,12 @@ public class DefaultRunContext extends RunContext {
     public Checkpoints checkpoints() {
         return this.checkpoints;
     }
+
+    @Override
+    public Traces traces() {
+        return this.traces;
+    }
+
 
     @SuppressWarnings("unchecked")
     @Override

@@ -16,7 +16,9 @@
       "title": "Gestiona tus scripts como archivos de namespace",
       "description": "En lugar de escribir tu script en línea, abre el panel Archivos, añádelo como archivo (p. ej., main.py) y ejecútalo desde tu flow:",
       "open_files": "Abrir archivos",
-      "dont_show_again": "No volver a mostrar"
+      "dont_show_again": "No volver a mostrar",
+      "show_example": "Mostrar ejemplo",
+      "hide_example": "Ocultar ejemplo"
     },
     "more actions": "Más acciones",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Guardar para sobrescribir y crear una nueva revisión."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminado",
+      "description": "Este flow se eliminó después de que lo abrieras. ¿Quieres volver a crearlo con tus cambios?",
+      "recreate": "Volver a crear"
+    },
     "override": {
       "title": "Vas a sobrescribir el flujo actual",
       "details": "El flow anterior se puede restaurar desde la pestaña de Revisions."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Hace que esta revisión esté activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta.",
       "done_title": "Publicado",
-      "failed": "No se pudo publicar este borrador.",
       "done": "La revisión {revision} de {name} está activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este Flow es un borrador",
-        "description": "No tiene una revisión publicada, por lo que los triggers y otros flows no lo inician. Ejecútalo desde el Playground o publícalo para activarlo."
-      },
-      "over_published": {
-        "title": "La última revisión es un borrador",
-        "description": "Los Schedules, webhooks y otros Flows seguirán ejecutando la revisión publicada hasta que publiques este draft. Los Trigger de Flow no iniciarán el Flow mientras tanto."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow es un borrador. No tiene una revisión publicada, por lo que los Trigger y otros Flow no lo inician. Ejecútalo desde el Playground o publícalo para que esté activo.",
+      "over_published": "La última revisión es un borrador. Los schedules, webhooks y otros flows seguirán ejecutando la revisión publicada hasta que publiques este borrador. Los Flow triggers no iniciarán el flow mientras tanto."
     },
     "save task": "Guardar tarea",
     "saved": "Guardado exitosamente",
@@ -1271,6 +1271,7 @@
     "collapse all": "Colapsar todo",
     "expand": "Expandir",
     "collapse": "Colapsar",
+    "checks_failing": "{count} comprobación fallida | {count} comprobaciones fallidas",
     "filter_for": "Filtrar por",
     "filter_out": "Filtrar",
     "copy_value": "Copiar valor",
@@ -2014,6 +2015,7 @@
       "valuePlaceholder": "Introduce el valor secreto",
       "description": "Descripción",
       "descriptionPlaceholder": "Describe este secreto",
+      "duplicate": "Ya existe un secreto con este nombre",
       "tags": "Etiquetas",
       "addTag": "Añadir etiqueta",
       "value_hidden": "Oculto. Los valores Secret nunca se muestran.",
@@ -2748,16 +2750,15 @@
     },
     "playground": {
       "title": "Área de Pruebas",
-      "run_task_info": "Pasa el cursor sobre cualquier task en el editor de Flow Code y haz clic en el botón \"Run task\" para probar tu task.",
+      "run_task_info": "Haz clic en el triángulo verde junto a una task en el editor de código del Flow para probarla.",
       "play_icon_info": "También puedes presionar el ícono de Play en las vistas No Code o Topology.",
-      "toggle": "Área de pruebas",
       "run_task": "Ejecutar task",
+      "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
-      "run_all_tasks": "Ejecutar Todas las Tasks",
+      "run_whole_flow": "Ejecutar Flow completo",
       "history": "Últimas 10 ejecuciones",
-      "clear_history": "Borrar historial",
-      "tooltip_persistence": "Si desactivas y vuelves a activar el Playground, la información permanece mientras te mantengas en la página."
+      "clear_history": "Borrar historial"
     },
     "submit": "Enviar",
     "accept": "Aceptar",
@@ -2905,6 +2906,7 @@
       "delete_confirm": "¿Está seguro de que desea eliminar este servidor MCP?",
       "no_servers": "No se encontraron servidores MCP. Cree su primer servidor para exponer los triggers de la herramienta MCP a agentes de IA externos.",
       "server_id": "ID del servidor",
+      "server_load_failed": "No se pudo cargar el servidor MCP, por lo que no se puede editar. Actualiza la página para intentarlo de nuevo.",
       "id_placeholder": "p. ej. my-mcp-server",
       "id_invalid": "El id debe comenzar con una letra minúscula o un dígito, y contener solo letras minúsculas, dígitos, guiones o guiones bajos.",
       "main_tenant": "principal",
@@ -3256,8 +3258,6 @@
       "open_mode_hint": "Este editor se abre en un modal por defecto. Puedes hacer que las pestañas sean el valor por defecto en {settings}."
     },
     "blocks": "Bloques",
-    "move_panel_to_bottom": "Mover panel a la parte inferior",
-    "move_panel_to_side": "Mover panel a un lado",
     "pwa": {
       "install_title": "Instalar Kestra",
       "install_description": "Instala Kestra como una aplicación para un acceso más rápido y una experiencia a pantalla completa.",

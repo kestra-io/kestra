@@ -8,7 +8,7 @@
             <span :class="{'body-color': isDeleted}">
                 {{ routeInfo.title }}
                 <Badge v-if="routeInfo.beta" :label="$t('plugins.beta')" />
-                <Badge v-if="isDraft" :label="$t('draft')" />
+                <Badge v-if="isDraft" :label="$t('draft')" :tooltip="draftTooltip" tooltipPlacement="right" :tooltipShowAfter="300" />
             </span>
         </template>
         <template #actions>
@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
     import {computed} from "vue"
+    import {useI18n} from "vue-i18n"
     import Alert from "vue-material-design-icons/Alert.vue"
     import Lock from "vue-material-design-icons/Lock.vue"
     import Badge from "../global/Badge.vue"
@@ -42,9 +43,15 @@
 
     const flowStore = useFlowStore()
     const authStore = useAuthStore()
+    const {t} = useI18n()
 
     const isDeleted = computed(() => flowStore.flow?.deleted || false)
     const isDraft = computed(() => flowStore.flow?.draft || false)
+    const draftTooltip = computed(() => {
+        if (isDeleted.value || flowStore.hasPublishedRevision === undefined) return undefined
+        const wording = flowStore.hasPublishedRevision ? "over_published" : "draft_only"
+        return t(`flow_draft_tooltip.${wording}`)
+    })
     const isAllowedToEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flowStore.flow?.namespace),
     )

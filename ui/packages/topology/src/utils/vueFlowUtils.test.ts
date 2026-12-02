@@ -1,5 +1,4 @@
 import {test, expect, describe} from "vitest"
-import {useVueFlow} from "@vue-flow/core"
 import * as VueFlowUtils from "./vueFlowUtils.ts"
 import {
     edgeTurnPosition,
@@ -1416,28 +1415,26 @@ describe("generateGraph loop return path", () => {
 
 describe("linkedElements", () => {
     test("stops at a loop's return edge instead of following the cycle it closes", () => {
-        const {setNodes, setEdges} = useVueFlow("linked-loop")
-        setNodes(["start", "task", "end", "after"].map((id) => ({id, position: {x: 0, y: 0}})))
-        setEdges([
+        const nodes = ["start", "task", "end", "after"].map((id) => ({id, position: {x: 0, y: 0}}))
+        const edges = [
             {id: "start|task", source: "start", target: "task"},
             {id: "task|end", source: "task", target: "end"},
             {id: "end|after", source: "end", target: "after"},
             {id: "loop-return|end|start", source: "end", target: "start", data: {loopReturn: {}}},
-        ])
+        ]
 
-        const linked = VueFlowUtils.linkedElements("linked-loop", "task").map((element) => element?.id)
+        const linked = VueFlowUtils.linkedElements(nodes, edges, "task").map((element) => element?.id)
 
         expect(linked).toEqual(expect.arrayContaining(["start|task", "task|end", "end|after", "after"]))
         expect(linked).not.toContain("loop-return|end|start")
     })
 
     test("returns each ancestor and descendant once and leaves sibling branches out", () => {
-        const {setNodes, setEdges} = useVueFlow("linked-diamond")
-        setNodes(["start", "a", "b", "end", "last"].map((id) => ({id, position: {x: 0, y: 0}})))
-        setEdges([["start", "a"], ["start", "b"], ["a", "end"], ["b", "end"], ["end", "last"]]
-            .map(([source, target]) => ({id: `${source}|${target}`, source, target})))
+        const nodes = ["start", "a", "b", "end", "last"].map((id) => ({id, position: {x: 0, y: 0}}))
+        const edges = [["start", "a"], ["start", "b"], ["a", "end"], ["b", "end"], ["end", "last"]]
+            .map(([source, target]) => ({id: `${source}|${target}`, source, target}))
 
-        const linked = VueFlowUtils.linkedElements("linked-diamond", "a").map((element) => element.id)
+        const linked = VueFlowUtils.linkedElements(nodes, edges, "a").map((element) => element.id)
 
         expect(linked.toSorted()).toEqual(["a", "a|end", "end", "end|last", "last", "start", "start|a"])
     })
@@ -1458,11 +1455,7 @@ describe("linkedElements", () => {
             nodes.push(end)
             previous = end
         }
-        const {setNodes, setEdges} = useVueFlow("linked-fan-out")
-        setNodes(nodes.map((id) => ({id, position: {x: 0, y: 0}})))
-        setEdges(edges)
-
-        const linked = VueFlowUtils.linkedElements("linked-fan-out", previous)
+        const linked = VueFlowUtils.linkedElements(nodes.map((id) => ({id, position: {x: 0, y: 0}})), edges, previous)
 
         expect(linked).toHaveLength(nodes.length + edges.length)
     })

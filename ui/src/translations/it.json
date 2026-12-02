@@ -171,6 +171,11 @@
         "details": "Salva per sovrascrivere e creare una nuova revisione."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminato",
+      "description": "Questo flow è stato eliminato dopo che lo hai aperto. Vuoi ricrearlo con le tue modifiche?",
+      "recreate": "Ricrea"
+    },
     "override": {
       "title": "Stai per sovrascrivere il flow corrente",
       "details": "Il flow precedente può essere ripristinato dalla scheda Revisions."
@@ -1282,6 +1287,7 @@
     "collapse all": "Comprimi tutto",
     "expand": "Espandi",
     "collapse": "Comprimi",
+    "checks_failing": "{count} controllo fallito | {count} controlli falliti",
     "filter_for": "Filtra per",
     "filter_out": "Filtra",
     "copy_value": "Copia valore",
@@ -2025,6 +2031,7 @@
       "valuePlaceholder": "Inserisci il valore segreto",
       "description": "Descrizione",
       "descriptionPlaceholder": "Descrivi questo segreto",
+      "duplicate": "Esiste già un segreto con questo nome",
       "tags": "Etichette",
       "addTag": "Aggiungi etichetta"
     },
@@ -2899,6 +2906,7 @@
       "delete_confirm": "Sei sicuro di voler eliminare questo server MCP?",
       "no_servers": "Nessun server MCP trovato. Crea il tuo primo server per esporre i trigger dello strumento MCP agli agenti AI esterni.",
       "server_id": "ID server",
+      "server_load_failed": "Il server MCP non può essere caricato, quindi non può essere modificato. Aggiorna la pagina per riprovare.",
       "id_placeholder": "ad es. my-mcp-server",
       "id_invalid": "L'ID deve iniziare con una lettera minuscola o una cifra e contenere solo lettere minuscole, cifre, trattini o underscore.",
       "main_tenant": "principale",

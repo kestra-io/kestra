@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import type {Edge, Node} from "@vue-flow/core"
+import type {Edge, Node} from "@xyflow/vue"
 import {minimapItems, minimapTransform, stateTokensByTaskId, toFlowPoint, toMinimapRect, visibleFlowRect} from "./minimap"
 import type {GraphExecution} from "./vueFlowUtils"
 

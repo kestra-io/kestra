@@ -1,4 +1,4 @@
-import {isNode, type Edge, type Node, type ViewportTransform} from "@vue-flow/core"
+import {isNode, type Edge, type Node, type Viewport} from "@xyflow/vue"
 import type {Rect, Size} from "./openingView"
 import {getStatusStyle, pickWorstState} from "./status"
 import {afterLastDot} from "./utils"
@@ -59,7 +59,7 @@ export function toFlowPoint(point: Point, transform: MinimapTransform): Point {
     }
 }
 
-export function visibleFlowRect(viewport: ViewportTransform, container: Size): Rect {
+export function visibleFlowRect(viewport: Viewport, container: Size): Rect {
     return {
         x: -viewport.x / viewport.zoom,
         y: -viewport.y / viewport.zoom,

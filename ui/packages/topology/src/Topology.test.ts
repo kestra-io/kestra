@@ -1,9 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {nextTick} from "vue"
+import {defineComponent, h, inject, nextTick, watch, type ComputedRef} from "vue"
+import {useVueFlow, useVueFlowStore, type VueFlowInstance} from "@xyflow/vue"
 import {flushPromises} from "@vue/test-utils"
-import {useVueFlow, type ViewportTransform} from "@vue-flow/core"
 import Topology from "./Topology.vue"
 import {MINIMAP, NODE_DETAILS_PEEK, OPENING_VIEW, READABLE_ZOOM} from "./utils/constants"
+import {TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
 import type {FlowGraph, GraphTaskRun} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import * as dagre from "dagre"
@@ -62,15 +63,32 @@ const FLOW_GRAPH: FlowGraph = {
     clusters: [],
 }
 
-function mountForRefit(id: string) {
-    return i18nMount(Topology, {
+// Topology owns its store, so a test reaches it from where `<VueFlow>` sits: inside Topology.
+function vueFlowProbe({zoom, rendersContent = false}: {zoom?: number; rendersContent?: boolean} = {}) {
+    const probe = {} as {vueFlow: VueFlowInstance; fitView: ReturnType<typeof vi.fn>; tracedPath: ComputedRef<TracedPath>}
+    const VueFlow = defineComponent({
+        setup(_, {slots}) {
+            probe.vueFlow = useVueFlow()
+            probe.tracedPath = inject(TRACED_PATH_INJECTION_KEY)!
+            probe.fitView = vi.spyOn(probe.vueFlow, "fitView").mockResolvedValue(true)
+            if (zoom !== undefined) probe.vueFlow.setState({transform: [0, 0, zoom]})
+            return () => h("div", rendersContent ? slots.default?.() : undefined)
+        },
+    })
+    return {probe, VueFlow}
+}
+
+function mountForRefit() {
+    const {probe, VueFlow} = vueFlowProbe()
+    const wrapper = i18nMount(Topology, {
         props: {
-            id,
+            id: "vfid",
             flowGraph: FLOW_GRAPH,
             source: "",
         },
-        global: {stubs: {VueFlow: {template: "<div></div>"}}},
+        global: {stubs: {VueFlow}},
     })
+    return {wrapper, ...probe}
 }
 
 async function settle() {
@@ -81,11 +99,7 @@ async function settle() {
 
 describe("Topology view refit", () => {
     it("should fit the view once on the initial render", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        mountForRefit(id)
+        const {vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
 
@@ -93,11 +107,7 @@ describe("Topology view refit", () => {
     })
 
     it("should not recentre the view when the graph data is refreshed", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -110,11 +120,7 @@ describe("Topology view refit", () => {
     })
 
     it("should not recentre the view when live task progress bumps taskDetailsVersion", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -127,11 +133,7 @@ describe("Topology view refit", () => {
     })
 
     it("should not recentre the view when a subflow expansion reloads the graph", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -164,10 +166,8 @@ describe("Topology view refit", () => {
             vi.unstubAllGlobals()
         })
 
-        async function mountFitted(id: string) {
-            const vueFlow = useVueFlow(id)
-            const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-            const wrapper = mountForRefit(id)
+        async function mountFitted() {
+            const {wrapper, vueFlow, fitView} = mountForRefit()
             await settle()
             vueFlow.emits.nodesInitialized([])
             await settle()
@@ -177,7 +177,7 @@ describe("Topology view refit", () => {
         }
 
         it("should refit the graph to the new size", async () => {
-            const {fitView} = await mountFitted(`topology-${Math.random()}`)
+            const {fitView} = await mountFitted()
 
             resize(500, 600)
             vi.runAllTimers()
@@ -193,13 +193,13 @@ describe("Topology view refit", () => {
             vi.runAllTimers()
 
             expect(fitView).toHaveBeenCalledTimes(3)
-            expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({nodes: ["2"]}))
+            expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({nodes: [{id: "2"}]}))
         })
 
         it("should refit again once a layout change fits a moved view", async () => {
-            const {vueFlow, fitView, wrapper} = await mountFitted(`topology-${Math.random()}`)
+            const {vueFlow, fitView, wrapper} = await mountFitted()
 
-            vueFlow.viewport.value = {x: 120, y: 40, zoom: 2}
+            vueFlow.setState({transform: [120, 40, 2]})
             await wrapper.setProps({isHorizontal: true})
             await settle()
             vueFlow.emits.nodesInitialized([])
@@ -212,11 +212,7 @@ describe("Topology view refit", () => {
     })
 
     it("should refit when the orientation is toggled explicitly", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -247,26 +243,31 @@ function taskRun(taskId: string, state: string): GraphTaskRun {
 
 describe("Topology opening view", () => {
     async function open(props: Record<string, unknown>) {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-        const setViewport = vi.spyOn(vueFlow, "setViewport").mockImplementation(async (viewport) => {
-            vueFlow.viewport.value = viewport as ViewportTransform
-            return true
+        const probe = {} as {vueFlow: VueFlowInstance; fitView: ReturnType<typeof vi.fn>; setViewport: ReturnType<typeof vi.fn>}
+        const VueFlow = defineComponent({
+            setup() {
+                probe.vueFlow = useVueFlow()
+                probe.fitView = vi.spyOn(probe.vueFlow, "fitView").mockResolvedValue(true)
+                probe.setViewport = vi.spyOn(probe.vueFlow, "setViewport").mockImplementation(async (viewport) => {
+                    probe.vueFlow.setState({transform: [viewport.x ?? 0, viewport.y ?? 0, viewport.zoom ?? 1]})
+                    return true
+                })
+                Object.assign(useVueFlowStore().dimensions, CONTAINER)
+                return () => h("div")
+            },
         })
-        vueFlow.dimensions.value = {...CONTAINER}
         const wrapper = i18nMount(Topology, {
-            props: {id, source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
-            global: {stubs: {VueFlow: {template: "<div></div>"}}},
+            props: {id: "vfid", source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
+            global: {stubs: {VueFlow}},
         })
         await settle()
-        vueFlow.emits.nodesInitialized([])
+        probe.vueFlow.emits.nodesInitialized([])
         await settle()
-        return {vueFlow, fitView, setViewport, wrapper}
+        return {...probe, wrapper}
     }
 
-    function screenCentreX(vueFlow: ReturnType<typeof useVueFlow>, uid: string) {
-        const node = vueFlow.findNode(uid)!
+    function screenCentreX(vueFlow: VueFlowInstance, uid: string) {
+        const node = vueFlow.getNodes.value.find((candidate) => candidate.id === uid)!
         const {x, zoom} = vueFlow.viewport.value
         return (node.position.x + parseFloat(String((node.style as Record<string, string>).width)) / 2) * zoom + x
     }
@@ -355,20 +356,26 @@ describe("Topology opening view", () => {
 
 describe("Topology minimap", () => {
     async function open(props: Record<string, unknown>, container = CONTAINER) {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-        vi.spyOn(vueFlow, "setViewport").mockImplementation(async (viewport) => {
-            vueFlow.viewport.value = viewport as ViewportTransform
-            return true
+        const probe = {} as {vueFlow: VueFlowInstance; setCenter: ReturnType<typeof vi.fn>; dimensions: Record<string, number>}
+        const VueFlow = defineComponent({
+            setup(_, {slots}) {
+                probe.vueFlow = useVueFlow()
+                probe.dimensions = useVueFlowStore().dimensions
+                vi.spyOn(probe.vueFlow, "fitView").mockResolvedValue(true)
+                vi.spyOn(probe.vueFlow, "setViewport").mockImplementation(async (viewport) => {
+                    probe.vueFlow.setState({transform: [viewport.x ?? 0, viewport.y ?? 0, viewport.zoom ?? 1]})
+                    return true
+                })
+                probe.setCenter = vi.spyOn(probe.vueFlow, "setCenter").mockResolvedValue(true)
+                Object.assign(probe.dimensions, container)
+                return () => h("div", slots.default?.())
+            },
         })
-        const setCenter = vi.spyOn(vueFlow, "setCenter").mockResolvedValue(true)
-        vueFlow.dimensions.value = {...container}
         const wrapper = i18nMount(Topology, {
-            props: {id, source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
+            props: {id: "vfid", source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
             global: {
                 stubs: {
-                    VueFlow: {template: "<div><slot /></div>"},
+                    VueFlow,
                     Panel: {template: "<div><slot /></div>"},
                     Controls: true,
                     Background: true,
@@ -376,11 +383,11 @@ describe("Topology minimap", () => {
             },
         })
         await settle()
-        vueFlow.emits.nodesInitialized([])
+        probe.vueFlow.emits.nodesInitialized([])
         await settle()
         await vi.dynamicImportSettled()
         await flushPromises()
-        return {vueFlow, setCenter, wrapper}
+        return {...probe, wrapper}
     }
 
     const minimap = (wrapper: Awaited<ReturnType<typeof open>>["wrapper"]) => wrapper.find("[data-test='topology-minimap']")
@@ -411,9 +418,9 @@ describe("Topology minimap", () => {
     })
 
     it("should keep its opening decision when the opening rule runs again", async () => {
-        const {vueFlow, wrapper} = await open({})
+        const {vueFlow, dimensions, wrapper} = await open({})
 
-        vueFlow.dimensions.value = {width: 100000, height: 100000}
+        Object.assign(dimensions, {width: 100000, height: 100000})
         await wrapper.setProps({isHorizontal: false})
         await settle()
         vueFlow.emits.nodesInitialized([])
@@ -434,29 +441,23 @@ describe("Topology minimap", () => {
 
 describe("Topology task focus", () => {
     it("should fit the view on the node of the focused task", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, fitView} = mountForRefit()
         await settle()
         wrapper.vm.focusTask("2")
 
-        expect(fitView).toHaveBeenCalledWith(expect.objectContaining({nodes: ["2"]}))
+        expect(fitView).toHaveBeenCalledWith(expect.objectContaining({nodes: [{id: "2"}]}))
     })
 })
 
 describe("Topology details peek", () => {
     function mountWithViewportZoom(zoom: number) {
-        const id = `peek-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        vueFlow.viewport.value = {x: 0, y: 0, zoom}
+        const {probe, VueFlow} = vueFlowProbe({zoom, rendersContent: true})
         const wrapper = i18nMount(Topology, {
-            props: {id, source: "", flowGraph: FLOW_GRAPH},
+            props: {id: "peek", source: "", flowGraph: FLOW_GRAPH},
             slots: {taskDetails: "<div class='peek-marker'>details</div>"},
-            global: {stubs: {VueFlow: {template: "<div><slot /></div>"}, Background: true, Panel: true, Controls: true, ControlButton: true}},
+            global: {stubs: {VueFlow, Background: true, Panel: true, Controls: true, ControlButton: true}},
         })
-        return {wrapper, vueFlow}
+        return {wrapper, ...probe}
     }
 
     const ZOOM_ABOVE_PEEK_THRESHOLD = 1.5
@@ -528,7 +529,7 @@ describe("Topology details peek", () => {
         await nextTick()
         expect(wrapper.find(PEEK).exists()).toBe(false)
 
-        vueFlow.viewport.value = {x: 0, y: 0, zoom: ZOOM_ABOVE_PEEK_THRESHOLD}
+        vueFlow.setState({transform: [0, 0, ZOOM_ABOVE_PEEK_THRESHOLD]})
         await nextTick()
 
         expect(wrapper.find(PEEK).exists()).toBe(false)
@@ -545,7 +546,7 @@ describe("Topology details peek", () => {
             await nextTick()
             expect(wrapper.find(PEEK).exists()).toBe(true)
 
-            vueFlow.removeNodes(vueFlow.getNodes.value)
+            vueFlow.setNodes([])
             await nextTick()
 
             expect(wrapper.find(PEEK).exists()).toBe(true)
@@ -608,13 +609,12 @@ describe("Topology collapse all", () => {
         ["expanding every lane", (vm: LaneToggles) => vm.uncollapseAll()],
         ["collapsing every lane", (vm: LaneToggles) => vm.collapseAll()],
     ])("should not move the view when %s", async (_label, toggle) => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
+        const {probe, VueFlow} = vueFlowProbe()
         const wrapper = i18nMount(Topology, {
-            props: {id, source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true},
-            global: {stubs: {VueFlow: {template: "<div></div>"}}},
+            props: {id: "vfid", source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true},
+            global: {stubs: {VueFlow}},
         })
+        const {vueFlow, fitView} = probe
         await settle()
         vueFlow.emits.nodesInitialized([])
 
@@ -639,42 +639,43 @@ describe("Topology collapse all", () => {
 })
 
 describe("Topology dependency path on hover", () => {
-    const PATH_CLASS = "topology-path-linked"
     const TRACING_CLASS = "topology-tracing-path"
 
-    function classesOf(id: string) {
-        const {findNode, getEdges} = useVueFlow(id)
-        const edge = getEdges.value.find((e) => e.source === "1" && e.target === "2")
-        return {
-            hovered: String(findNode("1")?.class ?? "").split(" "),
-            child: String(findNode("2")?.class ?? "").split(" "),
-            edge: String(edge?.class ?? "").split(" "),
-        }
-    }
-
-    it("should mark the hovered task, its dependents and their edges, then clear them on leave", async () => {
-        const id = `topology-${Math.random()}`
-        const wrapper = mountForRefit(id)
+    it("should trace the hovered task, its dependents and their edges, then clear them on leave", async () => {
+        const {wrapper, tracedPath} = mountForRefit()
         await settle()
 
         wrapper.vm.onMouseOver({uid: "1"})
         await nextTick()
 
         expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
-        expect(classesOf(id).hovered).toEqual(expect.arrayContaining([PATH_CLASS, "topology-node-hovered"]))
-        expect(classesOf(id).child).toContain(PATH_CLASS)
-        expect(classesOf(id).edge).toContain(PATH_CLASS)
+        expect(tracedPath.value.hoveredUid).toBe("1")
+        expect([...tracedPath.value.linkedUids]).toEqual(expect.arrayContaining(["1", "2", "1|2"]))
 
         wrapper.vm.onMouseLeave()
         await nextTick()
 
         expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
-        expect([...classesOf(id).hovered, ...classesOf(id).child, ...classesOf(id).edge]).not.toContain(PATH_CLASS)
+        expect(tracedPath.value.linkedUids.size).toBe(0)
     })
 
-    it("should keep the path marked when the graph is regenerated under the pointer", async () => {
-        const id = `topology-${Math.random()}`
-        const wrapper = mountForRefit(id)
+    // Replacing a node object remounts its card, which on a 276-task flow took hover from 165 ms to 620 ms.
+    it("should leave Vue Flow's nodes and edges untouched when the path changes", async () => {
+        const {wrapper, vueFlow} = mountForRefit()
+        await settle()
+        const writes = vi.fn()
+        watch([vueFlow.getNodes, vueFlow.getEdges], writes, {flush: "sync"})
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await settle()
+        wrapper.vm.onMouseLeave()
+        await settle()
+
+        expect(writes).not.toHaveBeenCalled()
+    })
+
+    it("should keep the path traced when the graph is regenerated under the pointer", async () => {
+        const {wrapper, tracedPath} = mountForRefit()
         await settle()
 
         wrapper.vm.onMouseOver({uid: "1"})
@@ -682,13 +683,11 @@ describe("Topology dependency path on hover", () => {
         await wrapper.setProps({flowGraph: {...FLOW_GRAPH, nodes: [...FLOW_GRAPH.nodes]}})
         await settle()
 
-        expect(classesOf(id).child).toContain(PATH_CLASS)
-        expect(classesOf(id).edge).toContain(PATH_CLASS)
+        expect([...tracedPath.value.linkedUids]).toEqual(expect.arrayContaining(["2", "1|2"]))
     })
 
     it("should clear the path when a task drag starts and trace nothing until it ends", async () => {
-        const id = `topology-${Math.random()}`
-        const wrapper = mountForRefit(id)
+        const {wrapper} = mountForRefit()
         await settle()
 
         wrapper.vm.onMouseOver({uid: "1"})
@@ -743,20 +742,20 @@ describe("Topology collapsed lanes persistence", () => {
     }
 
     async function mountPersisted(props: Record<string, unknown> = {}) {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
+        const {probe, VueFlow} = vueFlowProbe()
         const wrapper = i18nMount(Topology, {
-            props: {id, source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true, lanesStorageKey: STORAGE_KEY, ...props},
-            global: {stubs: {VueFlow: {template: "<div></div>"}}},
+            props: {id: "vfid", source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true, lanesStorageKey: STORAGE_KEY, ...props},
+            global: {stubs: {VueFlow}},
         })
         await settle()
-        vueFlow.emits.nodesInitialized([])
-        return {vueFlow, wrapper, gestures: wrapper.vm as unknown as LaneGestures}
+        probe.vueFlow.emits.nodesInitialized([])
+        return {vueFlow: probe.vueFlow, wrapper, gestures: wrapper.vm as unknown as LaneGestures}
     }
 
-    const isCollapsed = (vueFlow: ReturnType<typeof useVueFlow>, uid: string) =>
-        vueFlow.findNode(uid)?.type === "collapsedcluster" && !vueFlow.findNode(child(uid))
+    const findNode = (vueFlow: VueFlowInstance, uid: string) => vueFlow.getNodes.value.find((node) => node.id === uid)
+
+    const isCollapsed = (vueFlow: VueFlowInstance, uid: string) =>
+        findNode(vueFlow, uid)?.type === "collapsedcluster" && !findNode(vueFlow, child(uid))
 
     const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]")
 

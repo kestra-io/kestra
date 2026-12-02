@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import type {Node} from "@vue-flow/core"
+import type {Node} from "@xyflow/vue"
 import {READABLE_ZOOM, OPENING_VIEW} from "./constants"
 import {
     ancestorLaneUids,
@@ -19,8 +19,8 @@ import type {GraphTaskRun} from "./vueFlowUtils"
 const PAD = OPENING_VIEW.PADDING_PX
 const CONTAINER = {width: 1000, height: 600}
 
-function node(id: string, x: number, y: number, width: number, height: number, parentNode?: string): Node {
-    return {id, position: {x, y}, style: {width: `${width}px`, height: `${height}px`}, parentNode} as Node
+function node(id: string, x: number, y: number, width: number, height: number, parentId?: string): Node {
+    return {id, position: {x, y}, style: {width: `${width}px`, height: `${height}px`}, parentId} as Node
 }
 
 function rects(entries: Record<string, Rect>) {

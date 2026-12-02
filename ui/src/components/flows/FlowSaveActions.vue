@@ -13,10 +13,9 @@
                         {{ $t("save_draft") }}
                     </KsDropdownItem>
                     <KsDropdownItem v-else :icon="Publish" :disabled="hasErrors" data-test="flow-publish" @click="publish">
-                        <div class="publish-item">
-                            {{ $t("publish") }}
-                            <KsText size="small" type="secondary">{{ $t("flow_publish.description") }}</KsText>
-                        </div>
+                        <KsTooltip :content="$t('flow_publish.description')" placement="left">
+                            <span>{{ $t("publish") }}</span>
+                        </KsTooltip>
                     </KsDropdownItem>
                     <KsDropdownItem
                         v-if="haveChange && !flowStore.isCreating"
@@ -45,12 +44,3 @@
 
     const isPublishPrimary = computed(() => isDraft.value && !haveChange.value && !flowStore.isCreating)
 </script>
-
-<style scoped>
-.publish-item {
-    display: flex;
-    flex-direction: column;
-    max-width: 18rem;
-    white-space: normal;
-}
-</style>

@@ -17,7 +17,7 @@
 
 <script lang="ts" setup>
     import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue"
-    import type {ViewportTransform} from "@vue-flow/core"
+    import type {Viewport} from "@xyflow/vue"
     import {cssVar} from "@kestra-io/design-system"
     import {MINIMAP} from "../utils/constants"
     import {minimapTransform, toFlowPoint, toMinimapRect, visibleFlowRect, type MinimapItem, type Point} from "../utils/minimap"
@@ -27,7 +27,7 @@
         items: MinimapItem[];
         bounds: Rect;
         stateTokens: Map<string, string>;
-        viewport: ViewportTransform;
+        viewport: Viewport;
         container: Size;
     }>()
 

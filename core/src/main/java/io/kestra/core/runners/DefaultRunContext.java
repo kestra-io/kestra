@@ -68,6 +68,7 @@ public class DefaultRunContext extends RunContext {
     private Validator validator;
     private LocalPath localPath;
     private SDK sdk;
+    private Traces traces;
 
     private Map<String, Object> variables;
     private List<AbstractMetricEntry<?>> metrics = new ArrayList<>();
@@ -175,6 +176,7 @@ public class DefaultRunContext extends RunContext {
             this.localPath = applicationContext.getBean(LocalPathFactory.class).createLocalPath(this);
             this.assetManagerFactory = applicationContext.getBean(AssetManagerFactory.class);
             this.sdk = applicationContext.getBean(RunContextSDKFactory.class).create(applicationContext, this);
+            this.traces = applicationContext.getBean(RunContextTracesFactory.class).create(applicationContext, this);
         }
     }
 
@@ -731,6 +733,11 @@ public class DefaultRunContext extends RunContext {
     @Override
     public SDK sdk() {
         return this.sdk;
+    }
+
+    @Override
+    public Traces traces() {
+        return this.traces;
     }
 
     /**

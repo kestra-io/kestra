@@ -289,4 +289,8 @@ public abstract class RunContext implements PropertyContext {
      * Get access to the SDK handler which allows to interact easily with the Kestra API via the SDK.
      */
     public abstract SDK sdk();
+    /**
+     * Get access to the traces handler (OpenTelemetry, Tracer and span creation helper).
+     */
+    public abstract Traces traces();
 }

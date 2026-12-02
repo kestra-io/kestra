@@ -75,6 +75,13 @@ describe("FlowSaveActions", () => {
         expect(saveAsDraft).toHaveBeenCalledOnce()
     })
 
+    it("keeps the Publish menu item on a single line like its siblings", async () => {
+        state.haveChange = true
+        await mainButton().trigger("click")
+
+        expect((await publishMenuItem()).text()).toBe("Publish")
+    })
+
     it("puts Save draft first on a flow being created", () => {
         Object.assign(state, {isDraft: true, isCreating: true})
 

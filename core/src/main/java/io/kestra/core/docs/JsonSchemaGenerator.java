@@ -36,6 +36,7 @@ import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
+import io.kestra.core.models.annotations.RequiredGroups;
 import io.kestra.core.models.annotations.ServerOwned;
 import io.kestra.core.models.annotations.TicketingField;
 import io.kestra.core.models.assets.Asset;
@@ -999,6 +1000,12 @@ public class JsonSchemaGenerator {
                 if ((schema != null && schema.deprecated()) || deprecated != null) {
                     collectedTypeAttributes.put("$deprecated", "true");
                 }
+
+                RequiredGroups requiredGroups = scope.getType().getErasedType().getAnnotation(RequiredGroups.class);
+                if (requiredGroups != null) {
+                    ArrayNode groups = collectedTypeAttributes.putArray("$requiredGroups");
+                    Arrays.stream(requiredGroups.value()).forEach(groups::add);
+                }
             });
 
         builder.forFields().withAdditionalPropertiesResolver(target ->
@@ -1164,19 +1171,15 @@ public class JsonSchemaGenerator {
                         }
                     }
 
+                    ObjectNode typeNode = withDocumentationOf(properties.get("type"), context.getGeneratorConfig().createObjectNode());
                     if (allowedTypeValues.size() == 1) {
-                        properties.set(
-                            "type", context.getGeneratorConfig().createObjectNode()
-                                .put("const", allowedTypeValues.iterator().next())
-                        );
+                        typeNode.put("const", allowedTypeValues.iterator().next());
                     } else {
                         ArrayNode enumNode = context.getGeneratorConfig().createArrayNode();
                         allowedTypeValues.forEach(enumNode::add);
-
-                        ObjectNode typeNode = context.getGeneratorConfig().createObjectNode();
                         typeNode.set("enum", enumNode);
-                        properties.set("type", typeNode);
                     }
+                    properties.set("type", typeNode);
                 }
             }
         });
@@ -1236,10 +1239,28 @@ public class JsonSchemaGenerator {
             }
 
             properties.set(
-                property, context.getGeneratorConfig().createObjectNode()
+                property, withDocumentationOf(properties.get(property), context.getGeneratorConfig().createObjectNode())
                     .put("const", defaultValue)
             );
         });
+    }
+
+    private static ObjectNode withDocumentationOf(JsonNode property, ObjectNode target) {
+        if (property == null) {
+            return target;
+        }
+        List<JsonNode> nodes = new ArrayList<>(List.of(property));
+        if (property.get("allOf") instanceof ArrayNode allOf) {
+            allOf.forEach(nodes::add);
+        }
+        for (JsonNode node : nodes) {
+            for (String key : List.of("title", "description")) {
+                if (node.has(key)) {
+                    target.set(key, node.get(key));
+                }
+            }
+        }
+        return target;
     }
 
     protected List<ResolvedType> subtypeResolver(ResolvedType declaredType, TypeContext typeContext, List<String> allowedPluginTypes) {

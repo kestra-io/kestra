@@ -109,6 +109,7 @@
         configureLanguage: undefined,
         loadTaskIcon: undefined,
         options: undefined,
+        runGlyphs: undefined,
     })
 
     const emit = defineEmits<{
@@ -123,6 +124,7 @@
         (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
         (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
         (e: "editor-warnings", warnings: {line: number, message: string}[]): void
+        (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
     }>()
 
     const editorRef = ref<HTMLDivElement | null>(null)

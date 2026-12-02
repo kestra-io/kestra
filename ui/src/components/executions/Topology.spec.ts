@@ -331,6 +331,27 @@ describe("executions/Topology subflow inside ForEach or Parallel", () => {
         expect(subscriptions[0].close).toHaveBeenCalled()
     })
 
+    it("shouldKeepFollowingARunStillInProgressWhenAnotherRunStarts", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "RUNNING"), callRun(1, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        const root = store.execution
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+
+        store.execution = {...root, taskRunList: [callRun(0, "RUNNING"), callRun(1, "RUNNING"), callRun(2, "RUNNING")]} as never
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+
+        store.execution = {...root, taskRunList: [callRun(0, "RUNNING"), callRun(1, "SUCCESS"), callRun(2, "RUNNING")]} as never
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1", "child-2"])
+    })
+
     it("shouldStopPagingAfterAFewPagesWhenTheChildOfAFinishedRunIsNotFound", async () => {
         const unrelatedChildren = Array.from({length: 100}, (_, index) => child(`other-${index}`, `other-run-${index}`))
         const {store, expand} = setup({taskRunList: [callRun(0, "SUCCESS")], graph: forEachGraph, children: unrelatedChildren})

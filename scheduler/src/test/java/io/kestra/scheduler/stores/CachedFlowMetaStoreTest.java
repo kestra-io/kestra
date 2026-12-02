@@ -321,7 +321,7 @@ class CachedFlowMetaStoreTest {
     void shouldLoadAllVNodesWithOneDelegateCall() {
         // GIVEN
         InMemoryFlowMetaStore delegate2 = spy(new InMemoryFlowMetaStore(2, List.of(Fixtures.defaultFlow())));
-        CachedFlowMetaStore cachedStore2 = new CachedFlowMetaStore(delegate2, new SchedulerConfiguration(2, Duration.ofSeconds(5), 100));
+        CachedFlowMetaStore cachedStore2 = new CachedFlowMetaStore(delegate2, new SchedulerConfiguration(2, Duration.ofSeconds(5), 100, Duration.ofMinutes(5)));
 
         // WHEN
         cachedStore2.init(Set.of(0, 1));

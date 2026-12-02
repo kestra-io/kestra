@@ -2195,6 +2195,7 @@
     "no_code": {
       "unknown_schema": "Bilinmeyen şema",
       "toggle_pebble": "Pebble editörünü aç/kapat",
+      "policy_supplied": "Bir politika tarafından ayarlandı",
       "version_oss_placeholder": "Enterprise Edition ile Plugin sürümlemeyi aç",
       "adding": "+ {what} ekle",
       "adding_default": "+ Yeni değer ekle",

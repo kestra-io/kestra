@@ -603,6 +603,40 @@ class InternalNamespaceTest {
      * Writes a directory entry straight to the index, as an object-storage folder marker picked up by a
      * metadata back-fill would, then soft-deletes it as a deletion through the API does.
      */
+    @Test
+    void shouldRejectPutFileGivenAnUnrenderedNamespaceWithoutPersistingAnything() {
+        // Given
+        final String unrenderedNamespace = "{{ flow.namespace | default('" + TestsUtils.randomNamespace() + "') }}";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, unrenderedNamespace, storageInterface, namespaceFileMetadataRepository);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.putFile(Path.of("/sub/file.txt"), new ByteArrayInputStream("1".getBytes())))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(unrenderedNamespace);
+        assertThat(namespaceFileMetadataRepository.find(
+            Pageable.UNPAGED, MAIN_TENANT,
+            List.of(QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value(unrenderedNamespace).build()),
+            true, FetchVersion.ALL
+        )).isEmpty();
+    }
+
+    @Test
+    void shouldRejectCreateDirectoryGivenAnInvalidNamespaceWithoutPersistingAnything() {
+        // Given
+        final String invalidNamespace = "Invalid Namespace";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, invalidNamespace, storageInterface, namespaceFileMetadataRepository);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.createDirectory(Path.of("my-directory")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(invalidNamespace);
+        assertThat(namespaceFileMetadataRepository.find(
+            Pageable.UNPAGED, MAIN_TENANT,
+            List.of(QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value(invalidNamespace).build()),
+            true, FetchVersion.ALL
+        )).isEmpty();
+    }
+
     private void seedDeletedDirectoryAtCollidingPath(String namespaceId) {
         NamespaceFileMetadata directory = namespaceFileMetadataRepository.save(
             NamespaceFileMetadata.builder()

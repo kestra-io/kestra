@@ -1,5 +1,6 @@
 <template>
     <ElFormItem
+        ref="item"
         :class="{'is-inline-row': inline, 'is-stacked': stacked, 'is-wide-label': wideLabel}"
         v-bind="({...filteredProps(), ...$attrs} as FormItemProps)"
     >
@@ -16,8 +17,8 @@
 </template>
 
 <script setup lang="ts">
-    import type {HTMLAttributes} from "vue"
-    import {ElFormItem, type FormItemProps} from "element-plus"
+    import {ref, type HTMLAttributes} from "vue"
+    import {ElFormItem, type FormItemInstance, type FormItemProps} from "element-plus"
     import {usePassedProps} from "../../../utils/filteredProps"
     import type {NativeAttributes} from "../../../utils/nativeAttributes"
 
@@ -39,6 +40,13 @@
     })
 
     const filteredProps = usePassedProps(props, ["inline", "stacked", "wideLabel"])
+
+    const item = ref<FormItemInstance>()
+
+    defineExpose({
+        validate: (...args: Parameters<FormItemInstance["validate"]>) => item.value?.validate(...args),
+        clearValidate: () => item.value?.clearValidate(),
+    })
 
     defineSlots<{
         default?(): unknown

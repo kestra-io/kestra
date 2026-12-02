@@ -171,6 +171,11 @@
         "details": "덮어쓰기를 저장하고 새 버전을 생성합니다."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow 삭제됨",
+      "description": "이 Flow는 연 후에 삭제되었습니다. 변경 사항으로 다시 만드시겠습니까?",
+      "recreate": "다시 만들기"
+    },
     "override": {
       "title": "현재 Flow를 덮어쓸 예정입니다.",
       "details": "이전 flow는 Revisions 탭에서 복원할 수 있습니다."
@@ -504,11 +509,11 @@
       "refused_description": "결과가 재사용될 Task, input 또는 변수가 이 버전에서 다르게 정의되었습니다.",
       "error_title": "리비전 {revision}이 Task {taskId}에서 Replay될 수 있는지 확인할 수 없습니다.",
       "error_description": "그래도 Replay할 수 있습니다. 서버는 Replay가 시작될 때 동일한 규칙을 적용하며, 버전이 호환되지 않으면 거부합니다.",
-      "whole_action": "대신 전체 Execution을 Replay합니다.",
-      "whole_title": "Revision {revision}을 전체 Execution으로 Replay할 수 있습니다.",
+      "whole_action": "대신 처음부터 Replay",
+      "whole_title": "Revision {revision}을 처음부터 다시 재생할 수 있습니다.",
       "whole_description": "이전 결과는 재사용되지 않으므로 모든 Task는 revision {revision}에서 다시 실행됩니다. 원본 Execution은 유지되고 연결됩니다.",
       "confirm_from_task": "{taskId}부터 Replay",
-      "confirm_whole": "전체 Execution Replay"
+      "confirm_whole": "처음부터 Replay"
     },
     "change execution state done": "실행 상태가 업데이트되었습니다",
     "mark as": "{status}로 표시",
@@ -646,8 +651,8 @@
         "failure-not-located": "실패한 반복을 찾을 수 없습니다.",
         "failure-unknown": "반복을 불러오지 못했습니다.",
         "scope": "범위",
-        "whole-execution": "전체 실행",
-        "clear-scopes": "범위 지우기",
+        "whole-execution": "모든 반복",
+        "clear-scopes": "모든 반복 표시",
         "jump-to-first-failure": "첫 번째 실패로 이동",
         "loops-with-failures": "실패가 있는 루프",
         "task-runs": "{runs}회 실행 | {runs}회 실행",
@@ -1271,6 +1276,7 @@
     "collapse all": "모두 축소",
     "expand": "확장",
     "collapse": "축소",
+    "checks_failing": "{count} 확인 실패 | {count}개 확인 실패",
     "filter_for": "필터링",
     "filter_out": "필터링",
     "copy_value": "값 복사",
@@ -1811,7 +1817,12 @@
           "running": "실행 중",
           "finish_now": "투어 완료",
           "dismiss": "숨기기",
-          "skipped_hint": "제품 둘러보기는 나중에 다시 시작하고 싶을 경우 왼쪽 메뉴에 남아 있습니다."
+          "skipped_hint": "제품 둘러보기는 나중에 다시 시작하고 싶을 경우 왼쪽 메뉴에 남아 있습니다.",
+          "run_without_docker": "Docker 없이 실행",
+          "enable_docker": "Docker 활성화 방법"
+        },
+        "notices": {
+          "still_running": "Execution이 아직 실행 중입니다. Python 종속성 설치와 같이 일부 실행은 몇 분 정도 걸릴 수 있습니다. 완료되면 투어가 계속됩니다."
         },
         "intro": {
           "kicker": "Kestra에 오신 것을 환영합니다",
@@ -1955,7 +1966,8 @@
           "no_execution_to_replay": "아직 재실행할 실행 내역이 없습니다. 이전 단계에서 flow를 실행한 다음 다시 시도하세요.",
           "replay": "Replay가 {state}로 완료되었습니다. 이 페이지에서 log를 열어 {task}가 보고한 내용을 확인한 다음 다시 시도하세요.",
           "save_flow": "투어 flow를 저장할 수 없습니다. {reason}",
-          "test_event": "웹훅이 {status}로 응답했습니다. flow가 저장되었고 trigger가 활성화되었는지 확인한 다음, 다시 시도하세요."
+          "test_event": "웹훅이 {status}로 응답했습니다. flow가 저장되었고 trigger가 활성화되었는지 확인한 다음, 다시 시도하세요.",
+          "docker_unavailable": "Kestra가 Docker에 연결할 수 없어 Python task를 시작할 수 없습니다. Docker 없이 실행하거나 Kestra에 Docker 접근 권한을 부여한 후 다시 시도하세요."
         },
         "steps": {
           "1": "flow 작성 및 실행",
@@ -2008,6 +2020,7 @@
       "valuePlaceholder": "비밀 value 입력",
       "description": "설명",
       "descriptionPlaceholder": "이 비밀을 설명하세요",
+      "duplicate": "이 이름의 비밀이 이미 존재합니다",
       "tags": "태그",
       "addTag": "태그 추가"
     },
@@ -2197,6 +2210,7 @@
       },
       "sections": {
         "deprecated": "사용되지 않는 속성",
+        "operators": "운영자",
         "tasks": "작업",
         "triggers": "트리거",
         "errors": "오류 처리기",
@@ -2881,6 +2895,7 @@
       "delete_confirm": "이 MCP 서버를 삭제하시겠습니까?",
       "no_servers": "MCP 서버를 찾을 수 없습니다. 외부 AI 에이전트에 MCP Tool trigger를 노출하기 위해 첫 번째 서버를 생성하세요.",
       "server_id": "서버 ID",
+      "server_load_failed": "MCP 서버를 로드할 수 없어 편집할 수 없습니다. 페이지를 새로고침하여 다시 시도하세요.",
       "id_placeholder": "예: my-mcp-server",
       "id_invalid": "ID는 소문자 또는 숫자로 시작해야 하며, 소문자, 숫자, 하이픈, 밑줄만 포함할 수 있습니다.",
       "main_tenant": "메인",
@@ -3181,6 +3196,7 @@
         "unresolved_untouched": "YAML은 변경되지 않았습니다. 구현체를 교체하기 전까지는 flow에 아무것도 기록되지 않습니다."
       },
       "required_missing": "필수 필드가 설정되지 않았습니다.",
+      "required_group_missing": "이 속성 중 하나 이상을 설정하세요",
       "required_unset_jump": "첫 번째로 이동",
       "required_unset_plural": "{count}개의 필수 필드가 아직 설정되지 않았습니다",
       "required_unset_singular": "필수 필드 1개가 아직 설정되지 않았습니다",

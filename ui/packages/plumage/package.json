@@ -57,7 +57,7 @@
     "devDependencies": {
         "@types/node": "^26.6.6",
         "expressive-code": "0.44.2",
-        "monaco-editor": "^0.57.0",
+        "monaco-editor": "^0.58.0",
         "shiki": "^4.5.0",
         "tsdown": "^0.23.7",
         "typescript": "7.1.0-beta",

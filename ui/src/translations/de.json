@@ -171,6 +171,11 @@
         "details": "Speichern, um zu überschreiben und eine neue Revision zu erstellen."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow gelöscht",
+      "description": "Dieser Flow wurde gelöscht, nachdem du ihn geöffnet hast. Möchtest du ihn mit deinen Änderungen neu erstellen?",
+      "recreate": "Neu erstellen"
+    },
     "override": {
       "title": "Du überschreibst gleich den aktuellen Flow",
       "details": "Der vorherige Flow kann über den Tab „Revisionen“ wiederhergestellt werden."
@@ -1289,6 +1294,7 @@
     "collapse all": "Alle einklappen",
     "expand": "Ausklappen",
     "collapse": "Einklappen",
+    "checks_failing": "{count} Prüfung fehlgeschlagen | {count} Prüfungen fehlgeschlagen",
     "filter_for": "Filtern nach",
     "filter_out": "Herausfiltern",
     "copy_value": "Wert kopieren",
@@ -2032,6 +2038,7 @@
       "valuePlaceholder": "Secret-Wert eingeben",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Beschreibe dieses Secret",
+      "duplicate": "Ein Secret mit diesem Namen existiert bereits",
       "tags": "Tags",
       "addTag": "Tag hinzufügen"
     },
@@ -2905,6 +2912,7 @@
       "delete_confirm": "Möchtest du diesen MCP-Server wirklich löschen?",
       "no_servers": "Keine MCP-Server gefunden. Erstelle deinen ersten Server, um MCP-Tool-Trigger für externe AI-Agenten bereitzustellen.",
       "server_id": "Server-ID",
+      "server_load_failed": "Der MCP-Server konnte nicht geladen werden und kann daher nicht bearbeitet werden. Aktualisiere die Seite, um es erneut zu versuchen.",
       "id_placeholder": "z. B. mein-mcp-server",
       "id_invalid": "Die ID muss mit einem Kleinbuchstaben oder einer Ziffer beginnen und darf nur Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche enthalten",
       "main_tenant": "main",

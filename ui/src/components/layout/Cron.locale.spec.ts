@@ -23,6 +23,7 @@ describe("Cron", () => {
         ["pt_BR", "segunda"],
         ["pt", "segunda"],
         ["ru", "понедельник"],
+        ["tr", "Pazartesi"],
     ])("describes the expression in the UI language (%s)", (lang, monday) => {
         expect(sentence(lang)).toContain(monday)
     })

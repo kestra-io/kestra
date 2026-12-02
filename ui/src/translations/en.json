@@ -171,6 +171,11 @@
         "details": "Save to override and create a new revision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow deleted",
+      "description": "This flow was deleted after you opened it. Do you want to recreate it with your changes?",
+      "recreate": "Recreate"
+    },
     "override": {
       "title": "You are going to override the current flow",
       "details": "Previous flow can be restored from the Revisions tab."
@@ -1289,6 +1294,7 @@
     "collapse all": "Collapse all",
     "expand": "Expand",
     "collapse": "Collapse",
+    "checks_failing": "{count} check failing | {count} checks failing",
     "filter_for": "Filter for",
     "filter_out": "Filter out",
     "copy_value": "Copy value",
@@ -2032,6 +2038,7 @@
       "valuePlaceholder": "Enter the secret value",
       "description": "Description",
       "descriptionPlaceholder": "Describe this secret",
+      "duplicate": "A secret with this name already exists",
       "tags": "Tags",
       "addTag": "Add tag"
     },
@@ -2905,6 +2912,7 @@
       "delete_confirm": "Are you sure you want to delete this MCP server?",
       "no_servers": "No MCP servers found. Create your first server to expose MCP Tool triggers to external AI agents.",
       "server_id": "Server ID",
+      "server_load_failed": "The MCP server could not be loaded, so it cannot be edited. Refresh the page to try again.",
       "id_placeholder": "e.g. my-mcp-server",
       "id_invalid": "ID must start with a lowercase letter or digit, and contain only lowercase letters, digits, hyphens, or underscores",
       "main_tenant": "main",

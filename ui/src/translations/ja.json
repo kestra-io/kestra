@@ -171,6 +171,11 @@
         "details": "上書きして新しいリビジョンを作成するために保存します。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flowが削除されました",
+      "description": "このFlowは開いた後に削除されました。変更内容で再作成しますか？",
+      "recreate": "再作成"
+    },
     "override": {
       "title": "現在のflowを上書きしようとしています",
       "details": "以前のflowはRevisionsタブから復元できます。"
@@ -1289,6 +1294,7 @@
     "collapse all": "すべて折りたたむ",
     "expand": "展開",
     "collapse": "折りたたむ",
+    "checks_failing": "{count}個のチェックが失敗 | {count}個のチェックが失敗",
     "filter_for": "フィルタ",
     "filter_out": "除外する",
     "copy_value": "値をコピー",
@@ -2032,6 +2038,7 @@
       "valuePlaceholder": "秘密の値を入力",
       "description": "説明",
       "descriptionPlaceholder": "このシークレットの説明",
+      "duplicate": "この名前のシークレットは既に存在します",
       "tags": "タグ",
       "addTag": "タグを追加"
     },
@@ -2905,6 +2912,7 @@
       "delete_confirm": "このMCPサーバーを削除してもよろしいですか？",
       "no_servers": "MCPサーバーが見つかりません。最初のサーバーを作成して、MCP Tool triggerを外部AIエージェントに公開してください。",
       "server_id": "サーバー ID",
+      "server_load_failed": "MCPサーバーを読み込めなかったため、編集できません。ページを更新して再試行してください。",
       "id_placeholder": "例: my-mcp-server",
       "id_invalid": "IDは小文字のアルファベットまたは数字で始まり、小文字のアルファベット、数字、ハイフン、またはアンダースコアのみを含む必要があります。",
       "main_tenant": "メイン",

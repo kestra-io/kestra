@@ -254,7 +254,7 @@ export function useFlowEditorActions() {
             if (installOutcome === "failed" || installOutcome === "timeout") return
 
             const isCreating = flowStore.isCreating
-            const outcome = await flowStore.saveAll()
+            const outcome = await flowStore.saveAll(false)
             const hasInputs = Array.isArray(flowStore.flowParsed?.inputs)
                 && flowStore.flowParsed.inputs.length > 0
 
@@ -267,9 +267,7 @@ export function useFlowEditorActions() {
                 const response = await executionsStore.triggerExecution({
                     namespace: flowStore.flow.namespace,
                     id: flowStore.flow.id,
-                    // Run the revision we just saved - except drafts, which are playground-only:
-                    // omit the revision so the backend runs the latest published one.
-                    revision: flowStore.flow.draft ? undefined : flowStore.flow.revision,
+                    revision: flowStore.flow.revision,
                     formData: undefined,
                     kind: "NORMAL",
                     labels: ["system.from:ui"],

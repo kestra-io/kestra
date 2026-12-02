@@ -88,7 +88,7 @@ dependencies {
     implementation "dev.failsafe:failsafe"
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.bouncycastle:bcprov-jdk18on'
-    implementation 'com.github.ksuid:ksuid:1.1.4'
+    implementation 'com.github.ksuid:ksuid:1.1.5'
     api 'org.apache.httpcomponents.client5:httpclient5'
 
     // plugins

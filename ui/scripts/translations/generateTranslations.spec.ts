@@ -3,7 +3,7 @@ import {mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "nod
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 
-import {generateTranslations} from "./generateTranslations.ts"
+import {generateTranslations, turkishRegisterProblems} from "./generateTranslations.ts"
 import type {TranslationClient} from "./generateTranslations.ts"
 
 const clientReturning = (text: string) =>
@@ -123,5 +123,42 @@ describe("generateTranslations", () => {
         } finally {
             rmSync(dir, {recursive: true, force: true})
         }
+    })
+})
+
+describe("turkishRegisterProblems", () => {
+    it.each([
+        ["Bir namespace seçin", "Select a namespace"],
+        ["Kimlik bilgileriniz güncellendi.", "Your credentials have been updated."],
+        ["Task çıktılarını göster", "Show task outputs"],
+        ["UYARI: bu işlem geri alınamaz", "WARNING: this cannot be undone"],
+        ["{name}'i kopyala", "Copy {name}"],
+        ["Çalıştırma Ayrıntıları", "Execution Details"],
+        ["Lütfen tekrar dene", "Please try again"],
+        ["ML işlem hatları", "ML pipelines"],
+        ["Kod Düzenleyici Yok", "No Code Editor"],
+        ["Şifreyi göster", "Show password"],
+        ["Flow'ları zamanlamana olanak tanır", "Lets you schedule flows"],
+    ])("flags %s", (translated, english) => {
+        expect(turkishRegisterProblems(translated, english)).not.toHaveLength(0)
+    })
+
+    it.each([
+        ["Namespace seç", "Select a namespace"],
+        ["Kimlik bilgilerin güncellendi.", "Your credentials have been updated."],
+        ["Bu dosya {size} boyutunda.", "This file is {size}."],
+        ["Task Output'larını göster", "Show task outputs"],
+        ["Yeni bir uyarı oluştur", "Create a new alert"],
+        ["{name} öğesini kopyala", "Copy {name}"],
+        ["Dashboard günlük özeti", "Daily dashboard summary"],
+        ["Çalıştırma ayrıntıları", "Execution Details"],
+        ["Yeni Flow oluştur", "Create new flow"],
+        ["Daha az Label göster", "Show fewer labels"],
+        ["Kestra Enterprise Edition ile kullan", "Use with Kestra Enterprise Edition"],
+        ["Son sürümün ayrıntıları için Revizyonlar sekmesine bak.", "See the Revisions tab for details of the latest version."],
+        ["ML pipeline'ları", "ML pipelines"],
+        ["Şifreleme anahtarı", "Encryption key"],
+    ])("accepts %s", (translated, english) => {
+        expect(turkishRegisterProblems(translated, english)).toHaveLength(0)
     })
 })

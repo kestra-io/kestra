@@ -171,6 +171,11 @@
         "details": "保存以覆盖并创建新版本。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow 已删除",
+      "description": "此 Flow 在您打开后已被删除。要使用您的更改重新创建它吗？",
+      "recreate": "重新创建"
+    },
     "override": {
       "title": "你将覆盖当前流程",
       "details": "先前的flow可以从Revisions标签页恢复。"
@@ -1289,6 +1294,7 @@
     "collapse all": "折叠所有",
     "expand": "展开",
     "collapse": "折叠",
+    "checks_failing": "{count} 个检查失败 | {count} 个检查失败",
     "filter_for": "筛选",
     "filter_out": "筛选",
     "copy_value": "复制值",
@@ -2032,6 +2038,7 @@
       "valuePlaceholder": "输入秘密值",
       "description": "描述",
       "descriptionPlaceholder": "描述此 secret",
+      "duplicate": "已存在同名 secret",
       "tags": "标签",
       "addTag": "添加标签"
     },
@@ -2905,6 +2912,7 @@
       "delete_confirm": "您确定要删除此MCP服务器吗？",
       "no_servers": "未找到MCP服务器。创建您的第一个服务器以向外部AI代理公开MCP Tool triggers。",
       "server_id": "服务器 ID",
+      "server_load_failed": "MCP 服务器无法加载，因此无法编辑。请刷新页面重试。",
       "id_placeholder": "例如 my-mcp-server",
       "id_invalid": "ID必须以小写字母或数字开头，并且只能包含小写字母、数字、连字符或下划线。",
       "main_tenant": "主页",

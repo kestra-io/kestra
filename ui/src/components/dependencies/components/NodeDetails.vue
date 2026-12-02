@@ -101,6 +101,7 @@
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
     import {stringUtils} from "@kestra-io/design-system"
+    import {cardName} from "../utils/cardName"
     import ArrowLeft from "vue-material-design-icons/ArrowLeft.vue"
     import Link from "./Link.vue"
     import AssetTools from "../../assets/AssetTools.vue"
@@ -121,6 +122,7 @@
 
     const metadata = computed(() => props.node.metadata as {
         subtype: Types;
+        displayName?: string;
         assetType?: string;
         producer?: string;
         system?: string;
@@ -136,7 +138,7 @@
 
     const tools = computed(() => (metadata.value.subtype === ASSET ? assetTools(metadata.value.assetMetadata) : []))
 
-    const shortName = computed(() => stringUtils.afterLastDot(props.node.flow) || props.node.flow)
+    const shortName = computed(() => cardName(props.node.flow, metadata.value.displayName))
 
     const isCollapsed = computed(() => Boolean(metadata.value.collapsed))
     const hasUnloadedRelations = computed(() => isCollapsed.value && !metadata.value.exhausted)

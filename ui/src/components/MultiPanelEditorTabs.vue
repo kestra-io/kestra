@@ -1,22 +1,23 @@
 <template>
     <div ref="wrapper" class="tabs-wrapper">
         <div v-if="!isMobile" class="tabs">
-            <KsTooltip
-                v-for="element of tabs"
-                :key="element.uid"
-                :content="element.button.disabled ? (element.button.disabledTooltip ?? element.button.label) : element.button.label"
-                placement="bottom"
-                :showAfter="500"
-            >
-                <button
-                    :class="{active: openTabs.includes(element.uid)}"
-                    :disabled="element.button.disabled"
-                    @click="setTabValue(element.uid)"
+            <template v-for="element of tabs" :key="element.uid">
+                <KsDivider v-if="element.button.divided" direction="vertical" data-test="editor-tabs-divider" />
+                <KsTooltip
+                    :content="element.button.disabled ? (element.button.disabledTooltip ?? element.button.label) : element.button.label"
+                    placement="bottom"
+                    :showAfter="500"
                 >
-                    <component class="tabs-icon" :is="element.button.icon" />
-                    <span class="tab-label">{{ element.button.label }}</span>
-                </button>
-            </KsTooltip>
+                    <button
+                        :class="{active: openTabs.includes(element.uid)}"
+                        :disabled="element.button.disabled"
+                        @click="setTabValue(element.uid)"
+                    >
+                        <component class="tabs-icon" :is="element.button.icon" />
+                        <span class="tab-label">{{ element.button.label }}</span>
+                    </button>
+                </KsTooltip>
+            </template>
         </div>
         <KsDropdown
             v-else
@@ -35,6 +36,7 @@
                         :key="element.uid"
                         :class="{active: openTabs.includes(element.uid)}"
                         :disabled="element.button.disabled"
+                        :divided="element.button.divided"
                         @click="setTabValue(element.uid)"
                     >
                         <component class="tabs-icon" :is="element.button.icon" />

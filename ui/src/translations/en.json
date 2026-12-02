@@ -2762,16 +2762,15 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Hover over any task in the Flow Code editor and click the \"Run task\" button to test your task.",
+      "run_task_info": "Click the green triangle next to a task in the Flow Code editor to test it.",
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
-      "toggle": "Playground",
       "run_task": "Run task",
+      "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
-      "run_all_tasks": "Run All Tasks",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
-      "clear_history": "Clear history",
-      "tooltip_persistence": "If you turn Playground off and back on, the information remains as long as you stay on the page."
+      "clear_history": "Clear history"
     },
     "submit": "Submit",
     "accept": "Accept",
@@ -3266,8 +3265,6 @@
       "open_mode_hint": "This editor opens in a modal by default. You can make tabs the default in {settings}."
     },
     "blocks": "Blocks",
-    "move_panel_to_bottom": "Move panel to bottom",
-    "move_panel_to_side": "Move panel to side",
     "pwa": {
       "install_title": "Install Kestra",
       "install_description": "Install Kestra as an app for quicker access and a full-screen experience.",

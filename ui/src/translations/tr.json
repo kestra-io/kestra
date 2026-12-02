@@ -2764,14 +2764,13 @@
       "title": "Playground",
       "run_task_info": "Flow Kodu editöründe herhangi bir Task'ın üzerine gel ve Task'ı test etmek için \"Task'ı çalıştır\" düğmesine tıkla.",
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
-      "toggle": "Playground",
       "run_task": "Task'ı çalıştır",
+      "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
-      "run_all_tasks": "Tüm Task'ları çalıştır",
+      "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
-      "clear_history": "Geçmişi temizle",
-      "tooltip_persistence": "Playground'u kapatıp tekrar açarsan, sayfada kaldığın sürece bilgiler korunur."
+      "clear_history": "Geçmişi temizle"
     },
     "submit": "Gönder",
     "accept": "Kabul et",
@@ -3266,8 +3265,6 @@
       "open_mode_hint": "Bu editör varsayılan olarak modal pencerede açılır. Sekmeleri {settings} bölümünden varsayılan yapabilirsin."
     },
     "blocks": "Bloklar",
-    "move_panel_to_bottom": "Paneli alta taşı",
-    "move_panel_to_side": "Paneli yana taşı",
     "pwa": {
       "install_title": "Kestra'yı kur",
       "install_description": "Daha hızlı erişim ve tam ekran deneyimi için Kestra'yı uygulama olarak kur.",

@@ -5661,6 +5661,14 @@ export default {
                 "label": "Kapsam",
                 "description": "Çalıştırma kapsamına göre filtrele",
             },
+            "origin": {
+                "label": "Kaynak",
+                "description": "Çalıştırmanın nasıl başlatıldığına göre filtrele",
+                "manual": "Manuel",
+                "manual_description": "Arayüzden manuel olarak başlatılan çalıştırmalar",
+                "triggered": "Tetiklendi",
+                "triggered_description": "Trigger tarafından başlatılan çalıştırmalar",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Namespace'e göre filtrele",

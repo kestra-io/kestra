@@ -23,7 +23,7 @@
     </KsCard>
 </template>
 <script setup lang="ts">
-    import {ref, computed, watch, onMounted, onUnmounted, useTemplateRef} from "vue"
+    import {ref, computed, watch, onMounted, onUnmounted, useTemplateRef, shallowReactive} from "vue"
     import {stringUtils, State, throttle} from "@kestra-io/design-system"
     import {isLoopTaskType} from "@kestra-io/topology"
     import LowCodeEditor from "../inputs/LowCodeEditor.vue"
@@ -67,7 +67,7 @@
 
     const childLookups = new Map<string, number>()
     const lookupAttempts = new Map<string, number>()
-    const followedTaskRunIds = new Map<string, string>()
+    const followedTaskRunIds = shallowReactive(new Map<string, string>())
 
     const throttledExecutionUpdate = throttle(function(subflow: string, subflowExecution: Execution) {
         const previousExecution = executionsStore.subflowsExecutions[subflow]
@@ -302,6 +302,8 @@
             const followedTaskRunId = followedTaskRunIds.get(subflow)
             const parent = parentExecutionOf(subflow)
             if (!followedTaskRunId || !parent || parent === "unscoped-loop") return false
+            const followed = parent.taskRunList?.find(run => run.id === followedTaskRunId)
+            if (followed && isRunning(followed)) return false
             const taskRun = followedTaskRun(parent, subflow)
             return !!taskRun && taskRun.id !== followedTaskRunId
         })

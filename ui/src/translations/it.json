@@ -16,7 +16,9 @@
       "title": "Gestisci i tuoi script come file del namespace",
       "description": "Invece di scrivere lo script inline, apri il pannello File, aggiungilo come file (ad es. main.py) ed eseguilo dal tuo flow:",
       "open_files": "Apri file",
-      "dont_show_again": "Non mostrare più"
+      "dont_show_again": "Non mostrare più",
+      "show_example": "Mostra esempio",
+      "hide_example": "Nascondi esempio"
     },
     "more actions": "Altre azioni",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "Pubblicato",
       "done": "La Revisione {revision} di {name} è attiva: i Trigger la avviano, altri Flow possono richiamarla e i suoi errori raggiungono i Flow di avviso."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Questo Flow è una bozza. Non ha revisioni pubblicate, quindi i Trigger e gli altri Flow non lo avviano. Eseguilo dal Playground o pubblicalo per renderlo attivo.",
+      "over_published": "L'ultima revisione è una bozza. Le pianificazioni, i webhook e gli altri Flow eseguono ancora la revisione pubblicata finché non pubblichi questa bozza. I Trigger del Flow non avviano il Flow nel frattempo."
     },
     "save task": "Salva Task",
     "saved": "Salvato con successo",

@@ -16,7 +16,9 @@
       "title": "Gérez vos scripts comme fichiers du namespace",
       "description": "Au lieu d'écrire votre script en ligne, ouvrez le panneau Fichiers, ajoutez-le comme fichier (par ex. main.py) et exécutez-le depuis votre flow :",
       "open_files": "Ouvrir les fichiers",
-      "dont_show_again": "Ne plus afficher"
+      "dont_show_again": "Ne plus afficher",
+      "show_example": "Afficher l'exemple",
+      "hide_example": "Masquer l'exemple"
     },
     "more actions": "Plus d'actions",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "Publié",
       "done": "La révision {revision} de {name} est active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Ce Flow est un brouillon. Il n'a pas de révision publiée, donc les Triggers et les autres Flows ne le démarrent pas. Exécute-le depuis le Playground, ou publie-le pour le rendre actif.",
+      "over_published": "La dernière révision est un brouillon. Les planifications, les webhooks et les autres Flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les Trigger de Flow ne démarrent pas le Flow entre-temps."
     },
     "save task": "Enregistrer la tâche",
     "saved": "Enregistrement réussi",

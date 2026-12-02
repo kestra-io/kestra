@@ -7,11 +7,12 @@ const mocks = vi.hoisted(() => ({
         draft: false,
         namespace: "company.team",
     },
+    hasPublishedRevision: undefined as boolean | undefined,
     isAllowed: vi.fn(),
 }))
 
 vi.mock("../../stores/flow", () => ({
-    useFlowStore: () => ({flow: mocks.flow}),
+    useFlowStore: () => ({flow: mocks.flow, hasPublishedRevision: mocks.hasPublishedRevision}),
 }))
 
 vi.mock("override/stores/auth", () => ({
@@ -55,8 +56,8 @@ function mountFlowRootTopBar() {
                 },
                 FlowSaveStatus: true,
                 Badge: {
-                    props: ["label"],
-                    template: "<span class=\"badge\">{{ label }}</span>",
+                    props: ["label", "tooltip", "tooltipPlacement", "tooltipShowAfter"],
+                    template: "<span class=\"badge\" :data-tooltip=\"tooltip\" :data-placement=\"tooltipPlacement\" :data-show-after=\"tooltipShowAfter\">{{ label }}</span>",
                 },
                 Alert: {
                     template: "<span class=\"alert-icon\" />",
@@ -76,6 +77,7 @@ describe("FlowRootTopBar", () => {
             draft: false,
             namespace: "company.team",
         }
+        mocks.hasPublishedRevision = undefined
         mocks.isAllowed.mockReset().mockReturnValue(true)
     })
 
@@ -101,6 +103,32 @@ describe("FlowRootTopBar", () => {
         const wrapper = mountFlowRootTopBar()
 
         expect(wrapper.findAll(".badge").map(badge => badge.text())).toContain("draft")
+    })
+
+    it.each([
+        [false, "draft_only"],
+        [true, "over_published"],
+    ])("explains the draft in the badge tooltip when hasPublishedRevision is %s", (hasPublishedRevision, wording) => {
+        mocks.flow.draft = true
+        mocks.hasPublishedRevision = hasPublishedRevision
+
+        const wrapper = mountFlowRootTopBar()
+
+        expect(wrapper.find(".badge").attributes("data-tooltip"))
+            .toBe(`flow_draft_tooltip.${wording}`)
+    })
+
+    it.each([
+        ["the publish state is still loading", false, undefined],
+        ["the flow is deleted", true, false],
+    ])("leaves the draft badge without an explanation when %s", (_case, deleted, hasPublishedRevision) => {
+        mocks.flow.draft = true
+        mocks.flow.deleted = deleted
+        mocks.hasPublishedRevision = hasPublishedRevision
+
+        const wrapper = mountFlowRootTopBar()
+
+        expect(wrapper.find(".badge").attributes("data-tooltip")).toBeUndefined()
     })
 
     it("does not show the draft badge for flows that are not drafts", () => {

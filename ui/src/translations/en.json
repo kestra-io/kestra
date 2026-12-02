@@ -16,7 +16,9 @@
       "title": "Manage your scripts as Namespace Files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
       "open_files": "Open Files",
-      "dont_show_again": "Don't show again"
+      "dont_show_again": "Don't show again",
+      "show_example": "Show example",
+      "hide_example": "Hide example"
     },
     "more actions": "More actions",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "Published",
       "done": "Revision {revision} of {name} is live: triggers start it, other flows can call it, and its failures reach alert flows."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
+      "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
     },
     "save task": "Save Task",
     "saved": "Successfully saved",

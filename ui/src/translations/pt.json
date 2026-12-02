@@ -16,7 +16,9 @@
       "title": "Gerir os seus scripts como ficheiros do namespace",
       "description": "Em vez de escrever o script inline, abra o painel Ficheiros, adicione-o como ficheiro (por ex., main.py) e execute-o a partir do seu flow:",
       "open_files": "Abrir ficheiros",
-      "dont_show_again": "Não mostrar novamente"
+      "dont_show_again": "Não mostrar novamente",
+      "show_example": "Mostrar exemplo",
+      "hide_example": "Ocultar exemplo"
     },
     "more actions": "Mais ações",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "Publicado",
       "done": "A revisão {revision} de {name} está ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas chegam aos flows de alerta."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Este flow é um rascunho. Não tem nenhuma revisão publicada, então triggers e outros flows não o iniciam. Execute-o a partir do Playground, ou publique-o para torná-lo ativo.",
+      "over_published": "A revisão mais recente é um rascunho. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este rascunho. Os Flow triggers não iniciam o Flow nesse meio tempo."
     },
     "save task": "Salvar Task",
     "saved": "Salvo com sucesso",

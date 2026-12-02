@@ -16,7 +16,9 @@
       "title": "Zarządzaj skryptami jako plikami namespace'u",
       "description": "Zamiast pisać skrypt inline, otwórz panel Pliki, dodaj go jako plik (np. main.py) i uruchom go ze swojego flow:",
       "open_files": "Otwórz pliki",
-      "dont_show_again": "Nie pokazuj ponownie"
+      "dont_show_again": "Nie pokazuj ponownie",
+      "show_example": "Pokaż przykład",
+      "hide_example": "Ukryj przykład"
     },
     "more actions": "Więcej akcji",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "Opublikowano",
       "done": "Wersja {revision} Flow {name} jest aktywna: Triggery go uruchamiają, inne Flowy mogą go wywoływać, a jego błędy docierają do Flowów alertów."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Ten Flow to szkic. Nie ma opublikowanej wersji, więc Trigger'y i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny.",
+      "over_published": "Najnowsza wersja to szkic. Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
     },
     "save task": "Zapisz Task",
     "saved": "Pomyślnie zapisano",

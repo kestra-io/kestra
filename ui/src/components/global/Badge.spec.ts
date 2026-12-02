@@ -4,7 +4,17 @@ import {i18nMount} from "../../../tests/unit/i18nMount"
 import Badge from "./Badge.vue"
 
 const mountBadge = (props: {label: string; tooltip?: string}) =>
-    i18nMount(Badge, {props})
+    i18nMount(Badge, {
+        props,
+        global: {
+            stubs: {
+                KsTooltip: {
+                    props: ["placement", "showAfter"],
+                    template: "<div><slot /><div class=\"tooltip-content\"><slot name=\"content\" /></div></div>",
+                },
+            },
+        },
+    })
 
 describe("Badge", () => {
     test("renders the label on the tag", () => {
@@ -16,13 +26,13 @@ describe("Badge", () => {
     test("uses the tooltip as the tooltip content when it is given", () => {
         const wrapper = mountBadge({label: "Production", tooltip: "Live environment"})
 
-        expect(wrapper.findComponent(KsTooltip).props("content")).toBe("Live environment")
+        expect(wrapper.find(".tooltip-content").text()).toBe("Live environment")
     })
 
     test("falls back to the label as the tooltip content when no tooltip is given", () => {
         const wrapper = mountBadge({label: "Production"})
 
-        expect(wrapper.findComponent(KsTooltip).props("content")).toBe("Production")
+        expect(wrapper.find(".tooltip-content").text()).toBe("Production")
     })
 
     test("renders the tag as a small round primary tag", () => {

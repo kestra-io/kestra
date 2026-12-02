@@ -16,7 +16,9 @@
       "title": "스크립트를 namespace 파일로 관리하세요",
       "description": "스크립트를 인라인으로 작성하는 대신, 파일 패널을 열어 파일(예: main.py)로 추가한 다음 flow에서 실행하세요:",
       "open_files": "파일 열기",
-      "dont_show_again": "다시 표시하지 않기"
+      "dont_show_again": "다시 표시하지 않기",
+      "show_example": "예시 보기",
+      "hide_example": "예시 숨기기"
     },
     "more actions": "추가 작업",
     "recipe": {
@@ -191,6 +193,10 @@
     "flow_publish": {
       "done_title": "게시됨",
       "done": "{name}의 리비전 {revision}이 활성화되었습니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "이 Flow는 초안입니다. 게시된 revision이 없으므로 trigger 및 다른 Flow가 시작하지 않습니다. Playground에서 실행하거나 게시하여 활성화하세요.",
+      "over_published": "최신 버전은 draft입니다. 이 draft를 publish할 때까지 스케줄, webhook 및 다른 Flow는 publish된 버전을 계속 실행합니다. Flow Trigger는 이 기간 동안 Flow를 시작하지 않습니다."
     },
     "save task": "Task 저장",
     "saved": "성공적으로 저장됨",

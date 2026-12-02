@@ -86,6 +86,12 @@ public abstract class AbstractScheduler implements Scheduler {
     private final WorkerGroupExecutorInterface workerGroupExecutorInterface;
     private final MaintenanceService maintenanceService;
 
+    /**
+     * How long a trigger can stay locked by an execution that has terminated before the Scheduler releases it.
+     * It leaves the Executor time to reset the trigger itself.
+     */
+    private final Duration terminatedExecutionLockTimeout;
+
     // must be volatile as it's updated by the flow listener thread and read by the scheduleExecutor thread
     private volatile Boolean isReady = false;
 
@@ -136,6 +142,8 @@ public abstract class AbstractScheduler implements Scheduler {
         this.executionEventPublisher = applicationContext.getBean(ApplicationEventPublisher.class);
         this.workerGroupExecutorInterface = applicationContext.getBean(WorkerGroupExecutorInterface.class);
         this.maintenanceService = applicationContext.getBean(MaintenanceService.class);
+        this.terminatedExecutionLockTimeout = applicationContext
+            .getProperty("kestra.scheduler.terminated-execution-lock-timeout", Duration.class, Duration.ofMinutes(5));
 
         setState(ServiceState.CREATED);
     }
@@ -931,6 +939,10 @@ public abstract class AbstractScheduler implements Scheduler {
                     }
                     return;
                 }
+                if (canRelease(execution.get(), lastTrigger.getUpdatedDate(), terminatedExecutionLockTimeout)) {
+                    releaseTerminatedExecutionLock(lastTrigger, execution.get());
+                    return;
+                }
                 if (lastTrigger.getUpdatedDate() != null) {
                     metricRegistry
                         .timer(MetricRegistry.METRIC_SCHEDULER_EXECUTION_LOCK_DURATION, MetricRegistry.METRIC_SCHEDULER_EXECUTION_LOCK_DURATION_DESCRIPTION, metricRegistry.tags(lastTrigger))
@@ -949,6 +961,64 @@ public abstract class AbstractScheduler implements Scheduler {
             });
         } catch (Exception e) {
             log.error("executionMonitor error", e);
+        }
+    }
+
+    /**
+     * Whether the lock of a trigger can be released: its locking execution terminated longer ago than the given
+     * timeout. When the execution has no end date, the lock date is used instead.
+     */
+    @VisibleForTesting
+    static boolean canRelease(Execution execution, @Nullable Instant lockedSince, Duration timeout) {
+        if (!execution.getState().isTerminated()) {
+            return false;
+        }
+        Instant endedAt = execution.getState().getEndDate().orElse(lockedSince);
+        return endedAt != null && endedAt.plus(timeout).isBefore(Instant.now());
+    }
+
+    /**
+     * Releases the lock of a trigger whose execution terminated but was never reset, the Executor's termination
+     * signal having been lost or never applied. The trigger is reset the same way the Executor resets it on
+     * termination, so {@code stopAfter} and {@code recoverMissedSchedules} apply as they would have; it is only
+     * unlocked when the flow or the trigger can no longer be resolved.
+     */
+    private void releaseTerminatedExecutionLock(Trigger lockedTrigger, Execution execution) {
+        Logs.logTrigger(
+            lockedTrigger,
+            Level.WARN,
+            "Execution '{}' terminated in state '{}' but still locks the trigger since '{}', releasing the lock so scheduling can resume",
+            execution.getId(),
+            execution.getState().getCurrent(),
+            lockedTrigger.getUpdatedDate()
+        );
+        metricRegistry
+            .counter(
+                MetricRegistry.METRIC_SCHEDULER_EXECUTION_TERMINATED_RELEASED_COUNT, MetricRegistry.METRIC_SCHEDULER_EXECUTION_TERMINATED_RELEASED_COUNT_DESCRIPTION,
+                metricRegistry.tags(lockedTrigger)
+            )
+            .increment();
+        Trigger released = resetTerminatedExecution(lockedTrigger, execution);
+        try {
+            this.triggerState.update(released);
+            this.triggerQueue.emit(released);
+        } catch (Exception e) {
+            Logs.logTrigger(lockedTrigger, Level.WARN, "Unable to release the trigger lock. Cause: {}", e.getMessage(), e);
+        }
+    }
+
+    private Trigger resetTerminatedExecution(Trigger lockedTrigger, Execution execution) {
+        Optional<FlowWithSource> flow = this.flowListeners.flows().stream()
+            .filter(f -> f.uidWithoutRevision().equals(lockedTrigger.flowUid()))
+            .findFirst();
+        if (flow.isEmpty()) {
+            return lockedTrigger.unlock();
+        }
+        try {
+            return applicationContext.getBean(ExecutionService.class).resetExecution(flow.get(), execution, lockedTrigger);
+        } catch (Exception e) {
+            Logs.logTrigger(lockedTrigger, Level.WARN, "Unable to reset the trigger, falling back to unlock. Cause: {}", e.getMessage());
+            return lockedTrigger.unlock();
         }
     }
 

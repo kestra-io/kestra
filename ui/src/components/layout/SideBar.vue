@@ -40,9 +40,6 @@
                 :collapsed="getSectionCollapsed(section)"
                 @update:collapsed="(value: boolean) => onSectionCollapseChange(section, value)"
             >
-                <template v-if="getSectionCollapsed(section) && sectionHasNewChild(section)" #suffix>
-                    <KsNewBadge>{{ $t("new") }}</KsNewBadge>
-                </template>
                 <MenuLink
                     v-for="item in getDisplayedItems(section)"
                     :key="item.id"
@@ -245,10 +242,6 @@
 
     function isItemNew(item: MenuItem): boolean {
         return featureSpotlightStore.hasUnseenForId(item.id)
-    }
-
-    function sectionHasNewChild(section: MenuItem): boolean {
-        return getDisplayedItems(section).some((item) => isItemNew(item))
     }
 
     const FAVOURITES_SECTION_ID = "favourites"

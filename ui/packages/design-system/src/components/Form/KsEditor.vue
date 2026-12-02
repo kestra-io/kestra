@@ -183,6 +183,7 @@
 
     .ks-readonly-yaml-line {
         background-color: var(--ks-bg-inactive);
+        z-index: -1;
     }
 
     .editor-content-widget-content {

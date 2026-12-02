@@ -16,7 +16,9 @@
       "title": "Script'lerini Namespace dosyaları olarak yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
       "open_files": "Dosyaları aç",
-      "dont_show_again": "Tekrar gösterme"
+      "dont_show_again": "Tekrar gösterme",
+      "show_example": "Örnek göster",
+      "hide_example": "Örneği gizle"
     },
     "more actions": "Diğer eylemler",
     "recipe": {

@@ -16,7 +16,9 @@
       "title": "Gestisci i tuoi script come file del namespace",
       "description": "Invece di scrivere lo script inline, apri il pannello File, aggiungilo come file (ad es. main.py) ed eseguilo dal tuo flow:",
       "open_files": "Apri file",
-      "dont_show_again": "Non mostrare più"
+      "dont_show_again": "Non mostrare più",
+      "show_example": "Mostra esempio",
+      "hide_example": "Nascondi esempio"
     },
     "more actions": "Altre azioni",
     "recipe": {

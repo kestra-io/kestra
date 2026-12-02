@@ -234,9 +234,11 @@ class LoopExecutionEventMessageHandlerTest {
             State.Type state = iterationStates.get(index);
             var subTaskRun = TaskRun.builder().id(IdUtils.create()).taskId("sub").state(new State().withState(state)).build();
             var loopRun = new LoopRun(execution, "loop", loopTaskRunId, index, null, String.valueOf(index), null, false);
-            maybeExecutor = handler.handle(new LoopExecutionEvent(
-                loopRun, IdUtils.create(), state, null, null, TaskRunStateCounts.of(List.of(subTaskRun))
-            ));
+            maybeExecutor = handler.handle(
+                new LoopExecutionEvent(
+                    loopRun, IdUtils.create(), state, null, null, TaskRunStateCounts.of(List.of(subTaskRun))
+                )
+            );
         }
 
         assertThat(maybeExecutor).isPresent();

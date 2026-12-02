@@ -41,15 +41,16 @@ public record TaskRunStateCounts(Map<String, Map<State.Type, Integer>> counts) {
         }
 
         Map<String, Map<State.Type, Integer>> merged = copyOf(this.counts);
-        other.counts.forEach((taskId, byState) ->
-            byState.forEach((state, count) -> increment(merged, taskId, state, count))
+        other.counts.forEach(
+            (taskId, byState) -> byState.forEach((state, count) -> increment(merged, taskId, state, count))
         );
         return new TaskRunStateCounts(merged);
     }
 
     public Map<String, Map<String, Integer>> toMap() {
         Map<String, Map<String, Integer>> map = LinkedHashMap.newLinkedHashMap(counts.size());
-        counts.forEach((taskId, byState) -> {
+        counts.forEach((taskId, byState) ->
+        {
             Map<String, Integer> byStateName = LinkedHashMap.newLinkedHashMap(byState.size());
             byState.forEach((state, count) -> byStateName.put(state.name(), count));
             map.put(taskId, byStateName);
@@ -64,9 +65,9 @@ public record TaskRunStateCounts(Map<String, Map<State.Type, Integer>> counts) {
         }
 
         Map<String, Map<State.Type, Integer>> counts = new LinkedHashMap<>();
-        map.forEach((taskId, byStateName) ->
-            ((Map<String, Object>) byStateName).forEach((state, count) ->
-                increment(counts, taskId, State.Type.valueOf(state), ((Number) count).intValue())
+        map.forEach(
+            (taskId, byStateName) -> ((Map<String, Object>) byStateName).forEach(
+                (state, count) -> increment(counts, taskId, State.Type.valueOf(state), ((Number) count).intValue())
             )
         );
         return counts.isEmpty() ? EMPTY : new TaskRunStateCounts(counts);
@@ -74,7 +75,8 @@ public record TaskRunStateCounts(Map<String, Map<State.Type, Integer>> counts) {
 
     private static Map<String, Map<State.Type, Integer>> copyOf(Map<String, Map<State.Type, Integer>> counts) {
         Map<String, Map<State.Type, Integer>> copy = LinkedHashMap.newLinkedHashMap(counts.size());
-        counts.forEach((taskId, byState) -> {
+        counts.forEach((taskId, byState) ->
+        {
             Map<State.Type, Integer> byStateCopy = new EnumMap<>(State.Type.class);
             byStateCopy.putAll(byState);
             copy.put(taskId, byStateCopy);

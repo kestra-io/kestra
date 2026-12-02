@@ -7,12 +7,12 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.IdUtils;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,25 +20,31 @@ class TaskRunStateCountsTest {
 
     @Test
     void shouldCountTerminatedTaskRunsPerTaskIdAndState() {
-        var counts = TaskRunStateCounts.of(List.of(
-            taskRun("sub", State.Type.SUCCESS),
-            taskRun("sub", State.Type.FAILED),
-            taskRun("sub", State.Type.SUCCESS),
-            taskRun("log", State.Type.WARNING)
-        ));
+        var counts = TaskRunStateCounts.of(
+            List.of(
+                taskRun("sub", State.Type.SUCCESS),
+                taskRun("sub", State.Type.FAILED),
+                taskRun("sub", State.Type.SUCCESS),
+                taskRun("log", State.Type.WARNING)
+            )
+        );
 
-        assertThat(counts.toMap()).isEqualTo(Map.of(
-            "sub", Map.of("SUCCESS", 2, "FAILED", 1),
-            "log", Map.of("WARNING", 1)
-        ));
+        assertThat(counts.toMap()).isEqualTo(
+            Map.of(
+                "sub", Map.of("SUCCESS", 2, "FAILED", 1),
+                "log", Map.of("WARNING", 1)
+            )
+        );
     }
 
     @Test
     void shouldIgnoreNonTerminatedTaskRuns() {
-        var counts = TaskRunStateCounts.of(List.of(
-            taskRun("sub", State.Type.RUNNING),
-            taskRun("sub", State.Type.CREATED)
-        ));
+        var counts = TaskRunStateCounts.of(
+            List.of(
+                taskRun("sub", State.Type.RUNNING),
+                taskRun("sub", State.Type.CREATED)
+            )
+        );
 
         assertThat(counts.isEmpty()).isTrue();
         assertThat(counts.toMap()).isEmpty();
@@ -49,10 +55,12 @@ class TaskRunStateCountsTest {
         var first = TaskRunStateCounts.of(List.of(taskRun("sub", State.Type.SUCCESS)));
         var second = TaskRunStateCounts.of(List.of(taskRun("sub", State.Type.FAILED), taskRun("log", State.Type.SUCCESS)));
 
-        assertThat(first.plus(second).toMap()).isEqualTo(Map.of(
-            "sub", Map.of("SUCCESS", 1, "FAILED", 1),
-            "log", Map.of("SUCCESS", 1)
-        ));
+        assertThat(first.plus(second).toMap()).isEqualTo(
+            Map.of(
+                "sub", Map.of("SUCCESS", 1, "FAILED", 1),
+                "log", Map.of("SUCCESS", 1)
+            )
+        );
         assertThat(first.toMap()).isEqualTo(Map.of("sub", Map.of("SUCCESS", 1)));
     }
 
@@ -98,7 +106,7 @@ class TaskRunStateCountsTest {
     void shouldStayBoundedOverThousandIterationsOfTwentyTasks() throws JsonProcessingException {
         int iterations = 1000;
         int tasks = 20;
-        State.Type[] states = {State.Type.SUCCESS, State.Type.FAILED, State.Type.WARNING, State.Type.SKIPPED};
+        State.Type[] states = { State.Type.SUCCESS, State.Type.FAILED, State.Type.WARNING, State.Type.SKIPPED };
         String sizeAfterTenIterations = null;
 
         var accumulated = TaskRunStateCounts.fromMap(null);

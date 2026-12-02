@@ -7,6 +7,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.openjdk.jmh.annotations.*;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.executions.statistics.TaskRunStateCounts;
 import io.kestra.core.models.executions.statistics.TaskRunStatistic;
@@ -14,15 +16,13 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.IdUtils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 @org.openjdk.jmh.annotations.State(Scope.Thread)
 public class LoopTaskRunStateCountsBenchmark {
-    private static final State.Type[] TERMINAL_STATES = {State.Type.SUCCESS, State.Type.FAILED, State.Type.WARNING, State.Type.SKIPPED};
+    private static final State.Type[] TERMINAL_STATES = { State.Type.SUCCESS, State.Type.FAILED, State.Type.WARNING, State.Type.SKIPPED };
 
-    @Param({"20", "100"})
+    @Param({ "20", "100" })
     private int tasksPerIteration;
 
     private List<TaskRun> iterationTaskRuns;
@@ -35,11 +35,13 @@ public class LoopTaskRunStateCountsBenchmark {
     public void setup() {
         iterationTaskRuns = new ArrayList<>(tasksPerIteration);
         for (int task = 0; task < tasksPerIteration; task++) {
-            iterationTaskRuns.add(TaskRun.builder()
-                .id(IdUtils.create())
-                .taskId("task-" + task)
-                .state(new State().withState(TERMINAL_STATES[task % TERMINAL_STATES.length]))
-                .build());
+            iterationTaskRuns.add(
+                TaskRun.builder()
+                    .id(IdUtils.create())
+                    .taskId("task-" + task)
+                    .state(new State().withState(TERMINAL_STATES[task % TERMINAL_STATES.length]))
+                    .build()
+            );
         }
         iterationStatistic = TaskRunStatistic.of(iterationTaskRuns);
         iterationStateCounts = TaskRunStateCounts.of(iterationTaskRuns);

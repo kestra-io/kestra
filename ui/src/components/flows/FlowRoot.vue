@@ -3,8 +3,8 @@
         <FlowRootTopBar
             :routeInfo="routeInfo"
         />
-        <FlowDraftBanner />
         <Tabs
+            :key="loadedFlowKey"
             :routeName="routeName"
             :tabs="tabs"
         />
@@ -17,11 +17,10 @@
     import useRouteContext from "../../composables/useRouteContext"
     import Tabs from "../../components/Tabs.vue"
     import FlowRootTopBar from "./FlowRootTopBar.vue"
-    import FlowDraftBanner from "./FlowDraftBanner.vue"
 
     withDefaults(defineProps<{embed?: boolean}>(), {embed: false})
 
-    const {tabs, routeName, routeInfo, ready, setupLifecycle} = useFlowRoot()
+    const {tabs, routeName, routeInfo, ready, loadedFlowKey, setupLifecycle} = useFlowRoot()
 
     useRouteContext(routeInfo)
 

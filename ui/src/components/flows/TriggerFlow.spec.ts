@@ -9,9 +9,6 @@ vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({flow: undefined, loadFlowForExecution, loadNamespaces: vi.fn(), flowsExecutable: [], namespaces: []}),
 }))
 
-vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false}),
-}))
 
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => ({executeFlow: false}),

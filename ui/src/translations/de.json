@@ -171,6 +171,11 @@
         "details": "Speichern, um zu überschreiben und eine neue Revision zu erstellen."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow gelöscht",
+      "description": "Dieser Flow wurde gelöscht, nachdem du ihn geöffnet hast. Möchtest du ihn mit deinen Änderungen neu erstellen?",
+      "recreate": "Neu erstellen"
+    },
     "override": {
       "title": "Du überschreibst gleich den aktuellen Flow",
       "details": "Der vorherige Flow kann über den Tab „Revisionen“ wiederhergestellt werden."
@@ -509,11 +514,11 @@
       "refused_description": "Eine Task, ein Input oder eine Variable, deren Ergebnis wiederverwendet werden würde, ist in dieser Revision anders definiert.",
       "error_title": "Konnte nicht prüfen, ob Revision {revision} von Task {taskId} wiedergegeben werden kann.",
       "error_description": "Du kannst immer noch ein Replay durchführen. Der Server wendet dieselben Regeln an, wenn das Replay startet, und lehnt es ab, wenn die Revision inkompatibel ist.",
-      "whole_action": "Die gesamte Execution stattdessen wiederholen",
-      "whole_title": "Revision {revision} kann als ganze Execution wiederholt werden.",
+      "whole_action": "Stattdessen von vorne wiederholen",
+      "whole_title": "Revision {revision} kann von vorne wiederholt werden.",
       "whole_description": "Es werden keine früheren Ergebnisse wiederverwendet, daher wird jeder Task bei Revision {revision} erneut ausgeführt. Die ursprüngliche Execution wird beibehalten und verknüpft.",
       "confirm_from_task": "Replay ab {taskId}",
-      "confirm_whole": "Ganze Execution wiederholen"
+      "confirm_whole": "Replay vom Start"
     },
     "change execution state done": "Execution-Status aktualisiert",
     "mark as": "Als {status} markieren",
@@ -651,8 +656,8 @@
         "failure-not-located": "Die fehlgeschlagene Iteration konnte nicht gefunden werden.",
         "failure-unknown": "Die Iterationen konnten nicht geladen werden.",
         "scope": "Bereich",
-        "whole-execution": "Gesamte Ausführung",
-        "clear-scopes": "Bereiche zurücksetzen",
+        "whole-execution": "Alle Iterationen",
+        "clear-scopes": "Alle Iterationen anzeigen",
         "jump-to-first-failure": "Zum ersten Fehler springen",
         "loops-with-failures": "Schleifen mit Fehlern",
         "task-runs": "{runs} Lauf | {runs} Läufe",
@@ -1276,6 +1281,7 @@
     "collapse all": "Alle einklappen",
     "expand": "Ausklappen",
     "collapse": "Einklappen",
+    "checks_failing": "{count} Prüfung fehlgeschlagen | {count} Prüfungen fehlgeschlagen",
     "filter_for": "Filtern nach",
     "filter_out": "Herausfiltern",
     "copy_value": "Wert kopieren",
@@ -1816,7 +1822,12 @@
           "running": "Wird ausgeführt",
           "finish_now": "Tour beenden",
           "dismiss": "Dies ausblenden",
-          "skipped_hint": "Die Produkttour bleibt im linken Menü, falls du sie später fortsetzen möchtest."
+          "skipped_hint": "Die Produkttour bleibt im linken Menü, falls du sie später fortsetzen möchtest.",
+          "run_without_docker": "Ohne Docker ausführen",
+          "enable_docker": "Docker aktivieren"
+        },
+        "notices": {
+          "still_running": "Die Execution läuft noch. Einige Runs dauern ein paar Minuten, z. B. während Python-Abhängigkeiten installiert werden. Die Tour wird fortgesetzt, wenn sie abgeschlossen ist."
         },
         "intro": {
           "kicker": "Willkommen bei Kestra",
@@ -1960,7 +1971,8 @@
           "no_execution_to_replay": "Es gibt noch keine Execution für einen Replay. Führe den Flow im vorherigen Schritt aus und versuche es dann erneut.",
           "replay": "Das Replay wurde als {state} abgeschlossen. Öffne die Logs auf dieser Seite, um zu sehen, was {task} gemeldet hat, und versuche es dann erneut.",
           "save_flow": "Der Tour-Flow konnte nicht gespeichert werden. {reason}",
-          "test_event": "Der Webhook hat mit {status} geantwortet. Prüfe, ob der Flow gespeichert und der Trigger aktiviert ist, und versuche es dann erneut."
+          "test_event": "Der Webhook hat mit {status} geantwortet. Prüfe, ob der Flow gespeichert und der Trigger aktiviert ist, und versuche es dann erneut.",
+          "docker_unavailable": "Kestra kann Docker nicht erreichen, daher konnte der Python-Task nicht starten. Führe ihn ohne Docker aus oder gib Kestra Zugriff auf Docker und versuche es erneut."
         },
         "steps": {
           "1": "Einen Flow schreiben und ausführen",
@@ -2014,6 +2026,7 @@
       "valuePlaceholder": "Secret-Wert eingeben",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Beschreibe dieses Secret",
+      "duplicate": "Ein Secret mit diesem Namen existiert bereits",
       "tags": "Tags",
       "addTag": "Tag hinzufügen"
     },
@@ -2203,6 +2216,7 @@
       },
       "sections": {
         "deprecated": "Veraltete Eigenschaften",
+        "operators": "Operatoren",
         "tasks": "Tasks",
         "triggers": "Trigger",
         "errors": "Error-Handler",
@@ -2887,6 +2901,7 @@
       "delete_confirm": "Möchtest du diesen MCP-Server wirklich löschen?",
       "no_servers": "Keine MCP-Server gefunden. Erstelle deinen ersten Server, um MCP-Tool-Trigger für externe AI-Agenten bereitzustellen.",
       "server_id": "Server-ID",
+      "server_load_failed": "Der MCP-Server konnte nicht geladen werden und kann daher nicht bearbeitet werden. Aktualisiere die Seite, um es erneut zu versuchen.",
       "id_placeholder": "z. B. mein-mcp-server",
       "id_invalid": "Die ID muss mit einem Kleinbuchstaben oder einer Ziffer beginnen und darf nur Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche enthalten",
       "main_tenant": "main",
@@ -3187,6 +3202,7 @@
         "unresolved_untouched": "Ihr YAML bleibt unverändert. Es wird nichts in den Flow zurückgeschrieben, bis Sie die Implementierung ersetzen."
       },
       "required_missing": "Erforderliches Feld nicht gesetzt",
+      "required_group_missing": "Setze mindestens eine dieser Eigenschaften",
       "required_unset_jump": "Zum ersten springen",
       "required_unset_plural": "{count} Pflichtfelder sind noch nicht gesetzt",
       "required_unset_singular": "1 Pflichtfeld ist noch nicht gesetzt",

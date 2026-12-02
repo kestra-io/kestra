@@ -1,5 +1,5 @@
-import {MarkerType, Position, useVueFlow} from "@vue-flow/core"
-import type {GraphNode, GraphEdge, Elements} from "@vue-flow/core"
+import {MarkerType, Position} from "@vue-flow/core"
+import type {Node, Edge} from "@vue-flow/core"
 import * as dagre from "dagre"
 import * as Utils from "./utils"
 import {
@@ -114,76 +114,41 @@ export type NodeDimensionsFn = (
 ) => {width: number; height: number}
 
 // A loop's return edge closes a cycle, so these walks follow the flow's own direction only.
-function forwardEdges(vueFlowId: string): GraphEdge[] {
-    return useVueFlow(vueFlowId).getEdges.value.filter((edge) => !edge.data?.loopReturn)
+function forwardEdges(edges: Edge[]): Edge[] {
+    return edges.filter((edge) => !edge.data?.loopReturn)
 }
 
-export function predecessorsEdge(vueFlowId: string, nodeUid: string): GraphEdge[] {
-    const nodes = []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.target === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = predecessorsEdge(vueFlowId, edge.source)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
+type EdgeEnd = "source" | "target"
+
+function reachableFrom(edges: Edge[], startUid: string, from: EdgeEnd, to: EdgeEnd) {
+    const edgesByUid = new Map<string, Edge[]>()
+    for (const edge of edges) {
+        const list = edgesByUid.get(edge[from]) ?? []
+        list.push(edge)
+        edgesByUid.set(edge[from], list)
+    }
+
+    const uids = new Set([startUid])
+    const reachedEdges = new Set<Edge>()
+    for (const uid of uids) {
+        for (const edge of edgesByUid.get(uid) ?? []) {
+            reachedEdges.add(edge)
+            uids.add(edge[to])
         }
     }
-    return nodes
+    return {uids, edges: reachedEdges}
 }
 
-export function successorsEdge(vueFlowId: string, nodeUid: string): GraphEdge[] {
-    const nodes = []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.source === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = successorsEdge(vueFlowId, edge.target)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
+export function linkedElements(nodes: Node[], edges: Edge[], nodeUid: string): (Edge | Node)[] {
+    const forward = forwardEdges(edges)
+    const ancestors = reachableFrom(forward, nodeUid, "target", "source")
+    const descendants = reachableFrom(forward, nodeUid, "source", "target")
 
-export function predecessorsNode(vueFlowId: string, nodeUid: string): (GraphEdge | GraphNode)[] {
-    const {findNode} = useVueFlow(vueFlowId)
-    const foundNode = findNode(nodeUid)
-    const nodes: (GraphEdge | GraphNode)[] = foundNode ? [foundNode] : []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.target === nodeUid) {
-            nodes.push(edge.sourceNode)
-            const recursiveEdge = predecessorsNode(vueFlowId, edge.source)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
-
-export function successorsNode(vueFlowId: string, nodeUid: string) {
-    const {findNode} = useVueFlow(vueFlowId)
-    const nodes = [findNode(nodeUid)]
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.source === nodeUid) {
-            nodes.push(edge.targetNode)
-            const recursiveEdge = successorsNode(vueFlowId, edge.target)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
-
-export function linkedElements(vueFlowId: string, nodeUid: string) {
-    return [
-        ...predecessorsEdge(vueFlowId, nodeUid),
-        ...predecessorsNode(vueFlowId, nodeUid),
-        ...successorsEdge(vueFlowId, nodeUid),
-        ...successorsNode(vueFlowId, nodeUid),
-    ]
+    const nodeByUid = new Map(nodes.map((node) => [node.id, node]))
+    const linkedNodes = [...new Set([...ancestors.uids, ...descendants.uids])]
+        .map((uid) => nodeByUid.get(uid))
+        .filter((node): node is Node => Boolean(node))
+    return [...ancestors.edges, ...descendants.edges, ...linkedNodes]
 }
 
 export function generateDagreGraph(
@@ -417,14 +382,6 @@ export function replaceIfCollapsed(
         return null
     }
     return {target: newTarget, source: newSource}
-}
-
-export function cleanGraph(vueflowId: string) {
-    const {getEdges, getNodes, getElements, removeEdges, removeNodes, removeSelectedElements} =
-        useVueFlow(vueflowId)
-    removeEdges(getEdges.value)
-    removeNodes(getNodes.value)
-    removeSelectedElements(getElements.value)
 }
 
 export function flowHaveTasks(source: string): boolean {
@@ -819,8 +776,8 @@ export function generateGraph(
         height: heightFn(node),
     }),
     animated: boolean = true,
-): Elements | undefined {
-    const elements: Elements = []
+): (Node | Edge)[] | undefined {
+    const elements: (Node | Edge)[] = []
 
     if (!flowGraph || (flowSource && !flowHaveTasks(flowSource))) {
         console.warn("No flow graph or tasks found")

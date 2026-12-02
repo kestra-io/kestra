@@ -1,6 +1,19 @@
 <template>
     <div class="mcp-edit">
+        <KsAlert
+            v-if="!serverReady && mcpStore.loadFailed"
+            type="error"
+            :closable="false"
+        >
+            {{ $t("mcp.server_load_failed") }}
+        </KsAlert>
+        <KsSkeleton
+            v-else-if="!serverReady"
+            animated
+            :rows="6"
+        />
         <KsForm
+            v-else
             ref="formRef"
             :model="form"
             labelPosition="top"
@@ -208,6 +221,7 @@
     const noOauthProviders = computed(() => oauthProviders.value.length === 0)
 
     const isUpdate = computed(() => !!route.params.id)
+    const serverReady = computed(() => !isUpdate.value || mcpStore.server?.id === route.params.id)
     const isPrivate = computed(() => form.value.serverType === "PRIVATE")
     const isOAuth = computed(() => isPrivate.value && form.value.authType === "OAUTH")
 
@@ -298,7 +312,7 @@
     }
 
     const save = async (): Promise<void> => {
-        if (readOnly.value || !formRef.value || submitting.value) {
+        if (!serverReady.value || readOnly.value || !formRef.value || submitting.value) {
             return
         }
 

@@ -2350,6 +2350,7 @@
       "delete_confirm": "您确定要删除此MCP服务器吗？",
       "no_servers": "未找到MCP服务器。创建您的第一个服务器以向外部AI代理公开MCP Tool triggers。",
       "server_id": "服务器 ID",
+      "server_load_failed": "MCP 服务器无法加载，因此无法编辑。请刷新页面重试。",
       "id_placeholder": "例如 my-mcp-server",
       "id_invalid": "ID必须以小写字母或数字开头，并且只能包含小写字母、数字、连字符或下划线。",
       "main_tenant": "主页",

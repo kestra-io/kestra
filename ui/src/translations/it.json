@@ -2350,6 +2350,7 @@
       "delete_confirm": "Sei sicuro di voler eliminare questo server MCP?",
       "no_servers": "Nessun server MCP trovato. Crea il tuo primo server per esporre i trigger dello strumento MCP agli agenti AI esterni.",
       "server_id": "ID server",
+      "server_load_failed": "Il server MCP non può essere caricato, quindi non può essere modificato. Aggiorna la pagina per riprovare.",
       "id_placeholder": "ad es. my-mcp-server",
       "id_invalid": "L'ID deve iniziare con una lettera minuscola o una cifra e contenere solo lettere minuscole, cifre, trattini o underscore.",
       "main_tenant": "principale",

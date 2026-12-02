@@ -100,6 +100,34 @@ describe("LogsWrapper initial load", () => {
         expect(listSearches().map(levelOf)).toEqual(["INFO", "WARN"])
     })
 
+    it("keeps the page's at or below level direction in the download", async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{name: "logs/list", path: "/:tenant?/logs", component: {template: "<div/>"}}],
+        })
+        await router.push({name: "logs/list", params: {tenant: "main"}, query: {"filters[level][LESS_THAN_OR_EQUAL_TO]": "INFO"}})
+        await router.isReady()
+
+        const wrapper = mountLogsWrapper(router)
+        await settle()
+        searchLogs.mockReset()
+        searchLogs.mockResolvedValue({results: [LOG], total: 1})
+        vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:logs")
+        vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+        vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+
+        const vm = wrapper.vm as unknown as {openDownload: () => void; downloadLogs: () => void}
+        vm.openDownload()
+        vm.downloadLogs()
+        await settle()
+
+        expect(searchLogs.mock.calls[0][0].filters.filter((filter: {field: string}) => filter.field === "level")).toEqual([
+            {field: "level", operation: "LESS_THAN_OR_EQUAL_TO", value: "INFO"},
+        ])
+        wrapper.unmount()
+        vi.restoreAllMocks()
+    })
+
     it("searches anyway when the navigation writing the default never lands", async () => {
         const router = createRouter({
             history: createMemoryHistory(),

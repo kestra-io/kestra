@@ -384,7 +384,7 @@
     import {useToast} from "../../utils/toast"
     import {storageKeys} from "../../utils/constants"
 
-    import {useFlowStore} from "../../stores/flow"
+    import {useFlowStore, type Flow} from "../../stores/flow"
     import {useAuthStore} from "override/stores/auth"
     import * as TriggersAPI from "@kestra-io/kestra-sdk/triggers"
     import {blockerMessage, searchTriggersForFlow} from "../../utils/triggers"
@@ -520,15 +520,32 @@
             )
     })
 
+    const publishedRevision = ref<Flow>()
+    const liveFlow = computed(() => flowStore.flow?.draft ? publishedRevision.value : flowStore.flow)
+    const draftKey = computed(() => {
+        const flow = flowStore.flow
+        return flow?.draft ? `${flow.namespace}/${flow.id}/${flow.revision}` : undefined
+    })
+
+    watch(draftKey, async key => {
+        publishedRevision.value = undefined
+        const flow = flowStore.flow
+        if (!key || !flow) return
+        const revisions: Flow[] = await flowStore.loadRevisions({namespace: flow.namespace, id: flow.id, store: false})
+        if (draftKey.value !== key) return
+        publishedRevision.value = revisions.findLast(revision => !revision.draft)
+        loadData()
+    }, {immediate: true})
+
     const triggerDefinition = computed(() => {
-        if (!flowStore.flow?.triggers) return undefined
-        return flowStore.flow.triggers.find((trigger: any) => trigger.id === triggerId.value)
+        if (!liveFlow.value?.triggers) return undefined
+        return liveFlow.value.triggers.find((trigger: any) => trigger.id === triggerId.value)
     })
 
     const triggersWithType = computed(() => {
-        if(!flowStore.flow?.triggers) return []
+        if(!liveFlow.value?.triggers) return []
 
-        let flowTriggers = flowStore.flow?.triggers
+        let flowTriggers = liveFlow.value?.triggers
         if (flowTriggers) {
             const trigs = flowTriggers.map((flowTrigger: any) => {
                 let pollingTrigger = triggers.value.find((trigger: any) => trigger.triggerId === flowTrigger.id)

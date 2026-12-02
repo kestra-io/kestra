@@ -14,7 +14,7 @@ import {useNamespacesStore} from "override/stores/namespaces"
 import {useMiscStore} from "override/stores/misc"
 import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET, nodesOf, edgesOf} from "../utils/types"
 import {transformResponse} from "../utils/transform"
-import {edgeKindToken} from "../utils/relationKind"
+import {drawnElements, edgeKindToken} from "../utils/relationKind"
 import type {Types, Node, Element, ElementsResult} from "../utils/types"
 
 const NODE_BG = {
@@ -513,7 +513,7 @@ export function useDependencies(
         try {
             if (fetchAssetDependencies) {
                 const result = await fetchAssetDependencies()
-                elements.value = {data: result.data, count: result.count, truncated: result.truncated}
+                elements.value = {data: drawnElements(result.data), count: result.count, truncated: result.truncated}
             } else if (subtype === NAMESPACE) {
                 const {data} = await namespacesStore.loadDependencies({namespace: params.id as string})
                 const nodes = data.nodes ?? []
@@ -635,9 +635,10 @@ export function useDependencies(
         try {
             const result = await expandAssetNode(nodeID)
             const known = new Set(elements.value.data.map((el) => el.data.id))
-            const additions = result.data.filter((el) => !known.has(el.data.id))
+            const fresh = drawnElements(result.data)
+            const additions = fresh.filter((el) => !known.has(el.data.id))
             // Peers come back without hub metadata, so only the expanded node may be refreshed.
-            const expanded = result.data.find((fresh) => fresh.data.id === nodeID)
+            const expanded = fresh.find((el) => el.data.id === nodeID)
             const refreshed = expanded
                 ? elements.value.data.map((el) => (el.data.id === nodeID ? expanded : el))
                 : elements.value.data

@@ -2733,16 +2733,15 @@
     },
     "playground": {
       "title": "플레이그라운드",
-      "run_task_info": "Flow Code 편집기에서 어떤 task 위에 마우스를 올리고 \"Run task\" 버튼을 클릭하여 task를 테스트하세요.",
+      "run_task_info": "Flow 코드 편집기에서 Task 옆에 있는 녹색 삼각형을 클릭하여 테스트하세요.",
       "play_icon_info": "또한 No Code 또는 Topology 보기에서 Play 아이콘을 클릭할 수 있습니다.",
-      "toggle": "플레이그라운드",
       "run_task": "Task 실행",
+      "run_task_glyph": "Task 실행 (Shift+클릭으로 다운스트림 Task도 실행)",
       "run_this_task": "이 task 실행",
       "run_task_and_downstream": "Task 및 다운스트림 실행",
-      "run_all_tasks": "모든 Task 실행",
+      "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
-      "clear_history": "기록 지우기",
-      "tooltip_persistence": "Playground를 끄고 다시 켜면, 페이지에 머무르는 동안 정보가 유지됩니다."
+      "clear_history": "기록 지우기"
     },
     "submit": "제출",
     "accept": "수락",
@@ -3242,8 +3241,6 @@
       "open_mode_hint": "이 에디터는 기본적으로 모달로 열립니다. {settings}에서 탭을 기본값으로 설정할 수 있습니다."
     },
     "blocks": "블록",
-    "move_panel_to_bottom": "패널을 하단으로 이동",
-    "move_panel_to_side": "패널을 옆으로 이동",
     "pwa": {
       "install_title": "Kestra 설치",
       "install_description": "더 빠른 접근과 전체 화면 경험을 위해 Kestra를 앱으로 설치하세요.",

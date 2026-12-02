@@ -48,6 +48,7 @@
 
     /** Usage statistics leave out the Getting Started flows, so the Flows list they link to does too. */
     const WITHOUT_TUTORIAL_FLOWS: LocationQueryRaw = {"filters[namespace][NOT_IN]": "tutorial"}
+    const YOUNG_INSTANCE_TOLERANCE_DAYS = 1
 
     type UsageFlows = NonNullable<MiscControllerApiUsage["flows"]> & {namespacesTreeCount?: number}
 
@@ -114,27 +115,25 @@
 
     const windowStart = computed(() => dayjs.utc().subtract(period.value, "day"))
 
-    // When the first day with any execution comes noticeably after the window start, the instance
-    // (or tenant) is younger than the window, so the figures only cover what exists since then.
-    const dataStart = computed(() => {
+    const youngInstanceStart = computed(() => {
         const firstDay = dailyExecutions.value
             .filter((day) => (day.duration.count ?? 0) > 0 && day.startDate)
             .map((day) => dayjs.utc(day.startDate).startOf("day"))
             .sort((a, b) => a.valueOf() - b.valueOf())[0]
 
-        return firstDay && firstDay.diff(windowStart.value, "day") > 1 ? firstDay : undefined
+        return firstDay && firstDay.diff(windowStart.value, "day") > YOUNG_INSTANCE_TOLERANCE_DAYS ? firstDay : undefined
     })
 
     const executionsQuery = computed<LocationQueryRaw>(() => ({
-        [START_QUERY_KEY]: (dataStart.value ?? windowStart.value).toISOString(),
+        [START_QUERY_KEY]: (youngInstanceStart.value ?? windowStart.value).toISOString(),
     }))
 
     const subtitle = computed(() => {
-        if (!dataStart.value) {
+        if (!youngInstanceStart.value) {
             return periodLabel.value
         }
 
-        return t("since {date}", {date: dateUtils.dateFilter(dataStart.value.toDate(), "D MMM")})
+        return t("since {date}", {date: dateUtils.dateFilter(youngInstanceStart.value.toDate(), "D MMM")})
     })
 
     const executionCount = computed(() =>

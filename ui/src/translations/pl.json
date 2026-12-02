@@ -2763,6 +2763,7 @@
         "trigger_of": "Nasłuchuje poprzez Trigger {trigger} Flow {flow}",
         "waits_for": "Czeka również na {flows}.",
         "time_window": "Uruchamia się tylko w swoim przedziale czasowym.",
+        "condition": "To, czy się uruchomi, zależy od warunku, którego ten podgląd nie ocenia.",
         "input_count": "{count} input | {count} inputy | {count} inputów",
         "no_inputs": "Brak Inputów",
         "would_fail_reason": "Normalna egzekucja uruchomiłaby {flow} jako FAILED, ponieważ jego Inputy są nieprawidłowe.",

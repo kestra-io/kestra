@@ -2763,6 +2763,7 @@
         "trigger_of": "{flow}의 Trigger {trigger}를 통해 수신 대기",
         "waits_for": "또한 {flows}를 기다립니다.",
         "time_window": "시간 범위 내에서만 시작됩니다.",
+        "condition": "시작 여부는 이 미리 보기에서 평가하지 않는 조건에 따라 달라집니다.",
         "input_count": "{count} input | {count} inputs",
         "no_inputs": "Input 없음",
         "would_fail_reason": "일반적인 Execution은 Input이 유효하지 않으므로 {flow}를 FAILED로 시작합니다.",

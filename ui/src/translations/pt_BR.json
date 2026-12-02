@@ -2763,6 +2763,7 @@
         "trigger_of": "Escuta através do trigger {trigger} de {flow}",
         "waits_for": "Também aguarda por {flows}.",
         "time_window": "Ele só inicia dentro de sua janela de tempo.",
+        "condition": "Se ele inicia, depende de uma condição que esta prévia não avalia.",
         "input_count": "{count} input | {count} inputs",
         "no_inputs": "Sem inputs",
         "would_fail_reason": "Uma Execution normal iniciaria o {flow} como FAILED, porque seus inputs são inválidos.",

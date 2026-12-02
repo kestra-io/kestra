@@ -2763,6 +2763,7 @@
         "trigger_of": "{flow} Flow'unun {trigger} Trigger'ı aracılığıyla dinler",
         "waits_for": "Ayrıca {flows} için bekler.",
         "time_window": "Yalnızca zaman aralığı içinde başlar.",
+        "condition": "Başlayıp başlamayacağı, bu önizlemenin değerlendirmediği bir koşula bağlıdır.",
         "input_count": "{count} Input | {count} Input",
         "no_inputs": "Input yok",
         "would_fail_reason": "Normal bir çalıştırma, Input'ları geçersiz olduğu için {flow} Flow'unu FAILED olarak başlatır.",

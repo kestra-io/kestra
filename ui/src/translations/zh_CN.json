@@ -2763,6 +2763,7 @@
         "trigger_of": "通过 {flow} 的 {trigger} 触发器监听",
         "waits_for": "它还会等待 {flows}。",
         "time_window": "它只在其时间窗口内启动。",
+        "condition": "是否启动取决于此预览未评估的条件。",
         "input_count": "{count} input | {count} inputs",
         "no_inputs": "无输入",
         "would_fail_reason": "一个正常的 execution 会将 {flow} 标记为 FAILED，因为其 input 无效。",

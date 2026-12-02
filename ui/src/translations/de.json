@@ -2763,6 +2763,7 @@
         "trigger_of": "Listet über den Trigger {trigger} von {flow}",
         "waits_for": "Es wartet auch auf {flows}.",
         "time_window": "Es startet nur innerhalb seines Zeitfensters.",
+        "condition": "Ob es startet, hängt von einer Bedingung ab, die diese Vorschau nicht evaluiert.",
         "input_count": "{count} Input | {count} Inputs",
         "no_inputs": "Keine Inputs",
         "would_fail_reason": "Eine normale Execution würde {flow} als FAILED starten, da seine Inputs ungültig sind.",

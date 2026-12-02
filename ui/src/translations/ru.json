@@ -2763,6 +2763,7 @@
         "trigger_of": "Прослушивает через trigger {trigger} из {flow}",
         "waits_for": "Он также ожидает {flows}.",
         "time_window": "Он запускается только в пределах своего временного окна.",
+        "condition": "Запуск зависит от условия, которое не оценивается в этом предварительном просмотре.",
         "input_count": "{count} input | {count} input'а | {count} input'ов",
         "no_inputs": "Нет входных данных",
         "would_fail_reason": "Обычная Execution запустила бы {flow} как FAILED, потому что его input'ы недействительны.",

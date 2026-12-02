@@ -1276,6 +1276,7 @@
     "collapse all": "Tümünü daralt",
     "expand": "Genişlet",
     "collapse": "Daralt",
+    "checks_failing": "{count} kontrol başarısız | {count} kontrol başarısız",
     "filter_for": "Dahil et",
     "filter_out": "Hariç tut",
     "copy_value": "Değeri kopyala",
@@ -2019,6 +2020,7 @@
       "valuePlaceholder": "Secret değerini gir",
       "description": "Açıklama",
       "descriptionPlaceholder": "Bu Secret'ı açıkla",
+      "duplicate": "Bu isimde bir Secret zaten mevcut",
       "tags": "Etiketler",
       "addTag": "Etiket ekle"
     },
@@ -2893,6 +2895,7 @@
       "delete_confirm": "Bu MCP sunucusunu silmek istediğine emin misin?",
       "no_servers": "MCP sunucusu bulunamadı. MCP Tool Trigger'larını harici AI ajanlarına açmak için ilk sunucunu oluştur.",
       "server_id": "Sunucu ID'si",
+      "server_load_failed": "MCP sunucusu yüklenemediği için düzenlenemiyor. Tekrar denemek için sayfayı yenile.",
       "id_placeholder": "örn. benim-mcp-sunucum",
       "id_invalid": "ID küçük harf veya rakamla başlamalı; yalnızca küçük harf, rakam, tire veya alt çizgi içerebilir",
       "main_tenant": "main",

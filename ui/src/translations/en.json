@@ -2020,6 +2020,7 @@
       "valuePlaceholder": "Enter the secret value",
       "description": "Description",
       "descriptionPlaceholder": "Describe this secret",
+      "duplicate": "A secret with this name already exists",
       "tags": "Tags",
       "addTag": "Add tag"
     },

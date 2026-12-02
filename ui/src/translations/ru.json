@@ -2020,6 +2020,7 @@
       "valuePlaceholder": "Введите секретное значение",
       "description": "Описание",
       "descriptionPlaceholder": "Опишите этот секрет",
+      "duplicate": "Секрет с таким именем уже существует",
       "tags": "Теги",
       "addTag": "Добавить тег"
     },

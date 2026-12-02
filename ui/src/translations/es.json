@@ -2020,6 +2020,7 @@
       "valuePlaceholder": "Introduce el valor secreto",
       "description": "Descripción",
       "descriptionPlaceholder": "Describe este secreto",
+      "duplicate": "Ya existe un secreto con este nombre",
       "tags": "Etiquetas",
       "addTag": "Añadir etiqueta"
     },

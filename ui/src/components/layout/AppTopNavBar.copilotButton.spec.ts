@@ -34,9 +34,6 @@ vi.mock("./GlobalSearch.vue", () => ({
     default: {name: "GlobalSearch", template: "<div />"},
 }))
 
-vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false}),
-}))
 
 // Mirrors the store contract the button relies on: `openCopilot` selects the dock's copilot tab.
 const miscStore = reactive({

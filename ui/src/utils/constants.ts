@@ -84,7 +84,6 @@ export const storageKeys = {
     LOGS_BODY_CLAMP: "logsBodyClamp",
     LOGS_PRETTY_JSON: "logsPrettyJson",
     LOGS_EXPAND_BY_DEFAULT: "logsExpandByDefault",
-    EDITOR_SPLIT_ORIENTATION: "editor-split-orientation",
     NAMESPACE_FILES_SIDEBAR_SIZE: "namespace-files-editor-view-sidebar-size",
     NAMESPACE_FILES_EDITOR_SIZE: "namespace-files-editor-view-editor-size",
     BASIC_AUTH_SETUP_IN_PROGRESS: "basicAuthSetupInProgress",

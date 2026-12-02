@@ -392,7 +392,7 @@
     import {normalizeInputValues} from "../../utils/submitTask"
     import type {ExecutionLabelInput} from "../../utils/executionLabels"
 
-    import {useFlowStore} from "../../stores/flow"
+    import {useFlowStore, type FlowRevision} from "../../stores/flow"
     import {useAuthStore} from "override/stores/auth"
     import * as TriggersAPI from "@kestra-io/kestra-sdk/triggers"
     import type {
@@ -551,12 +551,29 @@
             }, {})
     })
 
+    const publishedRevision = ref<FlowRevision>()
+    const liveFlow = computed(() => flowStore.flow?.draft ? publishedRevision.value : flowStore.flow)
+    const draftKey = computed(() => {
+        const flow = flowStore.flow
+        return flow?.draft ? `${flow.namespace}/${flow.id}/${flow.revision}` : undefined
+    })
+
+    watch(draftKey, async key => {
+        publishedRevision.value = undefined
+        const flow = flowStore.flow
+        if (!key || !flow) return
+        const revisions = await flowStore.loadRevisions({namespace: flow.namespace, id: flow.id, store: false})
+        if (draftKey.value !== key) return
+        publishedRevision.value = revisions.findLast(revision => !revision.draft)
+        loadData()
+    }, {immediate: true})
+
     const triggerDefinition = computed(() =>
-        flowStore.flow?.triggers?.find(trigger => trigger.id === triggerId.value),
+        liveFlow.value?.triggers?.find(trigger => trigger.id === triggerId.value),
     )
 
     const triggersWithType = computed<TriggerRow[]>(() => {
-        const flowTriggers = flowStore.flow?.triggers
+        const flowTriggers = liveFlow.value?.triggers
         if (!flowTriggers) return []
 
         const rows = flowTriggers.map(trigger => ({

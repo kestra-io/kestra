@@ -16,7 +16,9 @@
       "title": "Script'lerini Namespace dosyaları olarak yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
       "open_files": "Dosyaları aç",
-      "dont_show_again": "Tekrar gösterme"
+      "dont_show_again": "Tekrar gösterme",
+      "show_example": "Örnek göster",
+      "hide_example": "Örneği gizle"
     },
     "more actions": "Diğer eylemler",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Üzerine yazıp yeni bir revizyon oluşturmak için kaydet."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow silindi",
+      "description": "Bu Flow, sen açtıktan sonra silinmiş. Değişikliklerinle yeniden oluşturmak ister misin?",
+      "recreate": "Yeniden oluştur"
+    },
     "override": {
       "title": "Mevcut Flow'un üzerine yazacaksın",
       "details": "Önceki Flow, Revizyonlar sekmesinden geri yüklenebilir."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
-      "failed": "Bu taslak yayınlanamadı.",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Bu Flow bir taslak",
-        "description": "Yayınlanmış bir revizyonu olmadığı için Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlıya almak için yayınla."
-      },
-      "over_published": {
-        "title": "Son revizyon bir taslak",
-        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Bu Flow bir taslak. Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar bunu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla.",
+      "over_published": "Son revizyon bir taslaktır. Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Flow Trigger'ları bu arada Flow'u başlatmaz."
     },
     "save task": "Task'ı kaydet",
     "saved": "Başarıyla kaydedildi",
@@ -1271,6 +1271,7 @@
     "collapse all": "Tümünü daralt",
     "expand": "Genişlet",
     "collapse": "Daralt",
+    "checks_failing": "{count} kontrol başarısız | {count} kontrol başarısız",
     "filter_for": "Dahil et",
     "filter_out": "Hariç tut",
     "copy_value": "Değeri kopyala",
@@ -2014,6 +2015,7 @@
       "valuePlaceholder": "Secret değerini gir",
       "description": "Açıklama",
       "descriptionPlaceholder": "Bu Secret'ı açıkla",
+      "duplicate": "Bu isimde bir Secret zaten mevcut",
       "tags": "Etiketler",
       "addTag": "Etiket ekle"
     },
@@ -2740,14 +2742,13 @@
       "title": "Playground",
       "run_task_info": "Flow Kodu editöründe herhangi bir Task'ın üzerine gel ve Task'ı test etmek için \"Task'ı çalıştır\" düğmesine tıkla.",
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
-      "toggle": "Playground",
       "run_task": "Task'ı çalıştır",
+      "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
-      "run_all_tasks": "Tüm Task'ları çalıştır",
+      "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
-      "clear_history": "Geçmişi temizle",
-      "tooltip_persistence": "Playground'u kapatıp tekrar açarsan, sayfada kaldığın sürece bilgiler korunur."
+      "clear_history": "Geçmişi temizle"
     },
     "submit": "Gönder",
     "accept": "Kabul et",
@@ -2895,6 +2896,7 @@
       "delete_confirm": "Bu MCP sunucusunu silmek istediğine emin misin?",
       "no_servers": "MCP sunucusu bulunamadı. MCP Tool Trigger'larını harici AI ajanlarına açmak için ilk sunucunu oluştur.",
       "server_id": "Sunucu ID'si",
+      "server_load_failed": "MCP sunucusu yüklenemediği için düzenlenemiyor. Tekrar denemek için sayfayı yenile.",
       "id_placeholder": "örn. benim-mcp-sunucum",
       "id_invalid": "ID küçük harf veya rakamla başlamalı; yalnızca küçük harf, rakam, tire veya alt çizgi içerebilir",
       "main_tenant": "main",
@@ -3246,8 +3248,6 @@
       "open_mode_hint": "Bu editör varsayılan olarak modal pencerede açılır. Sekmeleri {settings} bölümünden varsayılan yapabilirsin."
     },
     "blocks": "Bloklar",
-    "move_panel_to_bottom": "Paneli alta taşı",
-    "move_panel_to_side": "Paneli yana taşı",
     "pwa": {
       "install_title": "Kestra'yı kur",
       "install_description": "Daha hızlı erişim ve tam ekran deneyimi için Kestra'yı uygulama olarak kur.",

@@ -2020,6 +2020,7 @@
       "valuePlaceholder": "Saisir la valeur secrète",
       "description": "Description",
       "descriptionPlaceholder": "Décrire ce secret",
+      "duplicate": "Un secret portant ce nom existe déjà",
       "tags": "Tags",
       "addTag": "Ajouter une étiquette"
     },
@@ -2893,6 +2894,7 @@
       "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce serveur MCP ?",
       "no_servers": "Aucun serveur MCP trouvé. Créez votre premier serveur pour exposer les triggers MCP Tool aux agents IA externes.",
       "server_id": "ID du serveur",
+      "server_load_failed": "Le serveur MCP n'a pas pu être chargé, il ne peut donc pas être modifié. Actualisez la page pour réessayer.",
       "id_placeholder": "par exemple, mon-serveur-mcp",
       "id_invalid": "L'ID doit commencer par une lettre minuscule ou un chiffre, et ne contenir que des lettres minuscules, des chiffres, des tirets ou des underscores.",
       "main_tenant": "principal",

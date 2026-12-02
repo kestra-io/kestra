@@ -16,7 +16,9 @@
       "title": "Verwalte deine Skripte als Namespace-Dateien",
       "description": "Statt dein Skript inline zu schreiben, öffne das Dateien-Panel, füge es als Datei hinzu (z. B. main.py) und führe es aus deinem flow aus:",
       "open_files": "Dateien öffnen",
-      "dont_show_again": "Nicht mehr anzeigen"
+      "dont_show_again": "Nicht mehr anzeigen",
+      "show_example": "Beispiel anzeigen",
+      "hide_example": "Beispiel ausblenden"
     },
     "more actions": "Weitere Aktionen",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Speichern, um zu überschreiben und eine neue Revision zu erstellen."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow gelöscht",
+      "description": "Dieser Flow wurde gelöscht, nachdem du ihn geöffnet hast. Möchtest du ihn mit deinen Änderungen neu erstellen?",
+      "recreate": "Neu erstellen"
+    },
     "override": {
       "title": "Du überschreibst gleich den aktuellen Flow",
       "details": "Der vorherige Flow kann über den Tab „Revisionen“ wiederhergestellt werden."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Macht diese Revision live: Trigger starten sie, andere Flows können sie aufrufen und ihre Fehler erreichen Alert-Flows.",
       "done_title": "Veröffentlicht",
-      "failed": "Dieser Entwurf konnte nicht veröffentlicht werden.",
       "done": "Revision {revision} von {name} ist live: Trigger starten sie, andere Flows können sie aufrufen und ihre Fehler erreichen Alert-Flows."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Dieser Flow ist ein Entwurf",
-        "description": "Es hat keine veröffentlichte Revision, daher starten Trigger und andere Flows es nicht. Führe es im Playground aus oder veröffentliche es, um es live zu schalten."
-      },
-      "over_published": {
-        "title": "Die neueste Revision ist ein Entwurf",
-        "description": "Zeitpläne, Webhooks und andere Flows führen weiterhin die veröffentlichte Revision aus, bis du diesen Entwurf veröffentlichst. Flow Trigger starten den Flow in der Zwischenzeit nicht."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Dieser Flow ist ein Entwurf. Er hat keine veröffentlichte Revision, daher starten Trigger und andere Flows ihn nicht. Führe ihn im Playground aus oder veröffentliche ihn, um ihn live zu schalten.",
+      "over_published": "Die neueste Revision ist ein Entwurf. Schedules, Webhooks und andere Flows führen weiterhin die veröffentlichte Revision aus, bis du diesen Entwurf veröffentlichst. Flow Trigger starten den Flow in der Zwischenzeit nicht."
     },
     "save task": "Task speichern",
     "saved": "Erfolgreich gespeichert",
@@ -1271,6 +1271,7 @@
     "collapse all": "Alle einklappen",
     "expand": "Ausklappen",
     "collapse": "Einklappen",
+    "checks_failing": "{count} Prüfung fehlgeschlagen | {count} Prüfungen fehlgeschlagen",
     "filter_for": "Filtern nach",
     "filter_out": "Herausfiltern",
     "copy_value": "Wert kopieren",
@@ -2014,6 +2015,7 @@
       "valuePlaceholder": "Secret-Wert eingeben",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Beschreibe dieses Secret",
+      "duplicate": "Ein Secret mit diesem Namen existiert bereits",
       "tags": "Tags",
       "addTag": "Tag hinzufügen"
     },
@@ -2737,11 +2739,9 @@
       "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
-      "run_all_tasks": "Alle Tasks ausführen",
+      "run_whole_flow": "Ganzen Flow ausführen",
       "history": "Letzte 10 Runs",
-      "clear_history": "Verlauf löschen",
-      "context": "Kontext",
-      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden."
+      "clear_history": "Verlauf löschen"
     },
     "submit": "Absenden",
     "accept": "Akzeptieren",
@@ -2889,6 +2889,7 @@
       "delete_confirm": "Möchtest du diesen MCP-Server wirklich löschen?",
       "no_servers": "Keine MCP-Server gefunden. Erstelle deinen ersten Server, um MCP-Tool-Trigger für externe AI-Agenten bereitzustellen.",
       "server_id": "Server-ID",
+      "server_load_failed": "Der MCP-Server konnte nicht geladen werden und kann daher nicht bearbeitet werden. Aktualisiere die Seite, um es erneut zu versuchen.",
       "id_placeholder": "z. B. mein-mcp-server",
       "id_invalid": "Die ID muss mit einem Kleinbuchstaben oder einer Ziffer beginnen und darf nur Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche enthalten",
       "main_tenant": "main",

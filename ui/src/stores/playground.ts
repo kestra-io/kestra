@@ -59,7 +59,10 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     const flowStore = useFlowStore()
     const tourStore = useProductTourStore()
-    const available = computed(() => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false" && !tourStore.isGuidedActive)
+    const available = computed(() => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
+        && !tourStore.isGuidedActive
+        && flowStore.isAllowedEdit
+        && !flowStore.flow?.deleted)
     /** Bumped on every run so the flow editor opens or focuses the Playground tab. */
     const openTabRequest = ref(0)
 
@@ -263,7 +266,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     })
 
     function runFromQuery(){
-        if(route.query.runUntilTaskId) {
+        if(route.query.runUntilTaskId && available.value) {
             const {runUntilTaskId, runDownstreamTasks} = route.query
             runUntilTask(runUntilTaskId.toString(), Boolean(runDownstreamTasks))
 

@@ -192,6 +192,9 @@
     }
 
     .editor-panels {
+        --ks-splitter-panel-bg: var(--ks-bg-surface);
+        --ks-splitter-bar-size: 4px;
+
         position: absolute;
         inset: 0;
         background: var(--ks-bg-surface);

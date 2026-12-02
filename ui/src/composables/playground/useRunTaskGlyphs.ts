@@ -1,66 +1,27 @@
-import {computed, onBeforeUnmount, watch, type Ref} from "vue"
+import {computed, type Ref} from "vue"
 import {useI18n} from "vue-i18n"
-import type * as monaco from "monaco-editor/editor/editor.api"
+import type {KsEditorRunGlyph} from "@kestra-io/design-system"
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 
 import {usePlaygroundStore} from "../../stores/playground"
 
-export const RUN_TASK_GLYPH_CLASS = "run-task-glyph"
-
-interface RunTaskGlyphsOptions {
-    editor: Ref<monaco.editor.IStandaloneCodeEditor | undefined>
-    monaco: () => typeof monaco | undefined
-    enabled: Ref<boolean>
-    source: Ref<string>
-}
-
-export default function useRunTaskGlyphs({editor, monaco: getMonaco, enabled, source}: RunTaskGlyphsOptions) {
+export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<string>) {
     const {t} = useI18n()
     const playgroundStore = usePlaygroundStore()
 
-    const taskIdByStartLine = computed(() => {
-        if (!enabled.value || !playgroundStore.available) return new Map<number, string>()
-        const lines = YAML_UTILS.getTasksLines(source.value)
-        return new Map(Object.entries(lines).map(([taskId, {start}]) => [start, taskId]))
+    const runGlyphs = computed<KsEditorRunGlyph[] | undefined>(() => {
+        if (!enabled.value || !playgroundStore.available) return undefined
+        return Object.entries(YAML_UTILS.getTasksLines(source.value)).map(([taskId, {start}]) => ({
+            id: taskId,
+            line: start,
+            label: t("playground.run_task_glyph"),
+            disabled: !playgroundStore.readyToStart,
+        }))
     })
 
-    let decorations: monaco.editor.IEditorDecorationsCollection | undefined
-    let mouseDown: monaco.IDisposable | undefined
-
-    function render() {
-        const className = playgroundStore.readyToStart ? RUN_TASK_GLYPH_CLASS : `${RUN_TASK_GLYPH_CLASS} is-disabled`
-        decorations?.set([...taskIdByStartLine.value.keys()].map(line => ({
-            range: {startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1},
-            options: {
-                glyphMarginClassName: className,
-                glyphMarginHoverMessage: {value: t("playground.run_task_glyph")},
-            },
-        })))
+    function onRunGlyph({id, shiftKey}: {id: string, shiftKey: boolean}) {
+        playgroundStore.runUntilTask(id, shiftKey)
     }
 
-    function detach() {
-        decorations?.clear()
-        mouseDown?.dispose()
-        decorations = undefined
-        mouseDown = undefined
-    }
-
-    watch(editor, (instance) => {
-        detach()
-        const m = getMonaco()
-        if (!instance || !m) return
-
-        instance.updateOptions({glyphMargin: true})
-        decorations = instance.createDecorationsCollection()
-        mouseDown = instance.onMouseDown((event) => {
-            if (event.target.type !== m.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return
-            const taskId = taskIdByStartLine.value.get(event.target.position?.lineNumber ?? -1)
-            if (taskId) playgroundStore.runUntilTask(taskId, event.event.shiftKey)
-        })
-        render()
-    }, {immediate: true})
-
-    watch([taskIdByStartLine, () => playgroundStore.readyToStart], render)
-
-    onBeforeUnmount(detach)
+    return {runGlyphs, onRunGlyph}
 }

@@ -77,4 +77,10 @@ export default {
             "duplicate_task_id": "重复的 task id：{ids}",
         },
     },
+    "tr": {
+        "ks_editor": {
+            "move_cursor": "İmleci taşı",
+            "duplicate_task_id": "Yinelenen Task ID: {ids}",
+        },
+    },
 }

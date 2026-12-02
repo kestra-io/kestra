@@ -31,6 +31,10 @@ dependencies {
     api "io.micronaut.data:micronaut-data-model"
     implementation "io.micronaut:micronaut-http-server-netty"
 
+    // open telemetry SDK: defined here at the api scope to allow loading it from plugins
+    api "io.opentelemetry:opentelemetry-api"
+    api "io.opentelemetry:opentelemetry-context"
+
     // utils
     implementation "org.bouncycastle:bcprov-jdk18on"
     implementation 'com.github.oshi:oshi-core'

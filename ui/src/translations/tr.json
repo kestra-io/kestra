@@ -16,7 +16,9 @@
       "title": "Script'lerini Namespace dosyaları olarak yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
       "open_files": "Dosyaları aç",
-      "dont_show_again": "Tekrar gösterme"
+      "dont_show_again": "Tekrar gösterme",
+      "show_example": "Örnek göster",
+      "hide_example": "Örneği gizle"
     },
     "more actions": "Diğer eylemler",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
-      "failed": "Bu taslak yayınlanamadı.",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Bu Flow bir taslak",
-        "description": "Yayınlanmış bir revizyonu olmadığı için Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlıya almak için yayınla."
-      },
-      "over_published": {
-        "title": "Son revizyon bir taslak",
-        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Bu Flow bir taslak. Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar bunu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla.",
+      "over_published": "Son revizyon bir taslaktır. Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Flow Trigger'ları bu arada Flow'u başlatmaz."
     },
     "save task": "Task'ı kaydet",
     "saved": "Başarıyla kaydedildi",
@@ -619,7 +614,6 @@
       "graph-orientation": "Grafik yönü",
       "zoom-in": "Yakınlaştır",
       "zoom-out": "Uzaklaştır",
-      "zoom-reset": "Yakınlaştırmayı sıfırla",
       "zoom-fit": "Sığdır",
       "invalid": "Grafik hatası",
       "invalid_description": "Grafik yüklenirken bir hata oluştu. Kaynak kodda hata olup olmadığını kontrol et.",

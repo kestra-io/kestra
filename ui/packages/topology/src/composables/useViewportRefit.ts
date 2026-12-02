@@ -1,15 +1,15 @@
 import {onMounted, onUnmounted} from "vue"
 import type {Ref} from "vue"
-import type {ViewportTransform, VueFlowStore} from "@vue-flow/core"
+import type {Viewport, VueFlowInstance} from "@xyflow/vue"
 import {debounce} from "@kestra-io/design-system"
 
 export const REFIT_DELAY_MS = 100
 
 export type ViewStrategy = () => unknown
 
-export function useViewportRefit(container: Ref<HTMLElement | undefined>, vueFlow: Pick<VueFlowStore, "fitView" | "viewport">) {
+export function useViewportRefit(container: Ref<HTMLElement | undefined>, vueFlow: Pick<VueFlowInstance, "fitView" | "viewport">) {
     let strategy: ViewStrategy | undefined
-    let referenceView: ViewportTransform | undefined
+    let referenceView: Viewport | undefined
     let containerSize: {width: number, height: number} | undefined
     let isHidden = false
     let isApplyPending = false

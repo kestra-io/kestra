@@ -1,4 +1,4 @@
-import {isNode, type Edge, type Node, type ViewportTransform} from "@vue-flow/core"
+import {isNode, type Edge, type Node, type Viewport} from "@xyflow/vue"
 import {CLUSTER_PREFIX, OPENING_VIEW, READABLE_ZOOM} from "./constants"
 import {afterLastDot} from "./utils"
 import type {GraphExecution} from "./vueFlowUtils"
@@ -31,7 +31,7 @@ export function layoutRects(elements: (Node | Edge)[]): Map<string, Rect> {
         const known = rects.get(node.id)
         if (known) return known
         const style = (node.style ?? {}) as Record<string, unknown>
-        const parent = node.parentNode ? nodes.get(node.parentNode) : undefined
+        const parent = node.parentId ? nodes.get(node.parentId) : undefined
         const origin = parent ? absoluteRect(parent) : {x: 0, y: 0}
         const rect = {
             x: origin.x + node.position.x,
@@ -83,7 +83,7 @@ function centerOn(rect: Rect, container: Size, axis: Axis, zoom: number): number
     return container[extent] / 2 - (rect[axis] + rect[extent] / 2) * zoom
 }
 
-export function startViewport(rects: Map<string, Rect>, bounds: Rect, container: Size, isHorizontal: boolean): ViewportTransform {
+export function startViewport(rects: Map<string, Rect>, bounds: Rect, container: Size, isHorizontal: boolean): Viewport {
     const zoom = READABLE_ZOOM
     const flow: Axis = isHorizontal ? "x" : "y"
     const cross: Axis = isHorizontal ? "y" : "x"
@@ -92,13 +92,13 @@ export function startViewport(rects: Map<string, Rect>, bounds: Rect, container:
     const crossStart = Math.min(...firstNodes.map((rect) => rect[cross]))
     const crossEnd = Math.max(...firstNodes.map((rect) => rect[cross] + rect[crossExtent]))
     const firstNodesRect = {...bounds, [cross]: crossStart, [crossExtent]: crossEnd - crossStart}
-    const viewport = {zoom} as ViewportTransform
+    const viewport = {zoom} as Viewport
     viewport[flow] = OPENING_VIEW.PADDING_PX - bounds[flow] * zoom
     viewport[cross] = clampAxis(centerOn(firstNodesRect, container, cross, zoom), bounds, container, cross, zoom)
     return viewport
 }
 
-export function centeredViewport(target: Rect, bounds: Rect, container: Size): ViewportTransform {
+export function centeredViewport(target: Rect, bounds: Rect, container: Size): Viewport {
     const zoom = READABLE_ZOOM
     return {
         x: clampAxis(centerOn(target, container, "x", zoom), bounds, container, "x", zoom),
@@ -107,7 +107,7 @@ export function centeredViewport(target: Rect, bounds: Rect, container: Size): V
     }
 }
 
-export function isRectInView(rect: Rect, viewport: ViewportTransform, container: Size): boolean {
+export function isRectInView(rect: Rect, viewport: Viewport, container: Size): boolean {
     const left = rect.x * viewport.zoom + viewport.x
     const top = rect.y * viewport.zoom + viewport.y
     return left >= 0

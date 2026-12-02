@@ -437,7 +437,7 @@ describe("KsDataTable", () => {
 
         expect(wrapper.findComponent(KsPagination).exists()).toBe(false)
         expect(wrapper.emitted("update:currentPage")).toEqual([[1]])
-        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10}]])
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10, replace: true}]])
     })
 
     test("steps back one page when a page loads empty without a total", async () => {
@@ -446,7 +446,24 @@ describe("KsDataTable", () => {
         })
         await new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-        expect(wrapper.emitted("update:currentPage")).toEqual([[2]])
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 2, size: 25, replace: true}]])
+    })
+
+    test("reads the total from page 1 when the page before is empty too, then jumps to the last page", async () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, pageSize: 25, currentPage: 40, loadData: async () => {}},
+        })
+        await tick()
+        await wrapper.setProps({currentPage: 39})
+        await tick()
+        await wrapper.setProps({currentPage: 1, data: SAMPLE_DATA, total: 50})
+        await tick()
+
+        expect(wrapper.emitted("page-changed")).toEqual([
+            [{page: 39, size: 25, replace: true}],
+            [{page: 1, size: 25, replace: true}],
+            [{page: 2, size: 25, replace: true}],
+        ])
     })
 
     test("emits loaded after every load, not only the first", async () => {

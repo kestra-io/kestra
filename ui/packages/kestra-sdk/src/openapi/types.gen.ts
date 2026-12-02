@@ -695,8 +695,17 @@ export type ChartMetadata = {
 };
 
 export type ChartChartOption = {
+    /**
+     * Identifier of the chart, unique within the dashboard.
+     */
     id: string;
+    /**
+     * Type of the chart, such as `io.kestra.plugin.core.dashboard.chart.TimeSeries`.
+     */
     type: string;
+    /**
+     * Title, width and display settings of the chart.
+     */
     chartOptions?: {
         [key: string]: unknown;
     };
@@ -2672,7 +2681,13 @@ export type TenantInterface = {
 };
 
 export type TimeWindow = {
+    /**
+     * Time range the charts show when the dashboard opens, such as `P7D`.
+     */
     default?: string;
+    /**
+     * Longest time range allowed for `default`.
+     */
     max?: string;
 };
 

@@ -171,6 +171,11 @@
         "details": "Salva per sovrascrivere e creare una nuova revisione."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminato",
+      "description": "Questo flow è stato eliminato dopo che lo hai aperto. Vuoi ricrearlo con le tue modifiche?",
+      "recreate": "Ricrea"
+    },
     "override": {
       "title": "Stai per sovrascrivere il flow corrente",
       "details": "Il flow precedente può essere ripristinato dalla scheda Revisions."
@@ -183,6 +188,23 @@
     "publish_draft": "Pubblica bozza",
     "draft": "Bozza",
     "draft_flow_warning": "L'ultima revisione di questo flow è una bozza. L'esecuzione verrà eseguita sull'ultima revisione pubblicata; pubblica la bozza (o eseguila dal Playground) per eseguire le tue ultime modifiche.",
+    "save_draft": "Salva bozza",
+    "flow_publish": {
+      "description": "Rende questa revisione attiva: i trigger la avviano, altri Flow possono chiamarla e i suoi fallimenti raggiungono i Flow di avviso.",
+      "done_title": "Pubblicato",
+      "failed": "Impossibile pubblicare questa bozza.",
+      "done": "La Revisione {revision} di {name} è attiva: i Trigger la avviano, altri Flow possono richiamarla e i suoi errori raggiungono i Flow di avviso."
+    },
+    "flow_draft_banner": {
+      "draft_only": {
+        "title": "Questo flow è una bozza",
+        "description": "Non ha revisioni pubblicate, quindi i trigger e altri Flow non lo avviano. Eseguilo dal Playground o pubblicalo per renderlo attivo."
+      },
+      "over_published": {
+        "title": "L'ultima revisione è una bozza",
+        "description": "Pianificazioni, webhook e altri flow eseguono ancora la revisione pubblicata finché non pubblichi questa bozza. I trigger del Flow non avviano il flow nel frattempo."
+      }
+    },
     "save task": "Salva Task",
     "saved": "Salvato con successo",
     "saved as draft": "Salvato come bozza con successo",
@@ -382,6 +404,7 @@
     "create": "Crea",
     "create_flow": "Crea Flow",
     "create_child_namespace": "Crea namespace figlio",
+    "view_all_flows": "Vedi tutti i flow",
     "from": "Da",
     "to": "A",
     "steps": "Passaggi",
@@ -486,11 +509,11 @@
       "refused_description": "Un task, un input o una variabile il cui risultato verrebbe riutilizzato è definito in modo diverso in questa revisione.",
       "error_title": "Impossibile verificare se la revisione {revision} può essere riprodotta dal Task {taskId}.",
       "error_description": "Puoi comunque riprodurre. Il server applica le stesse regole all'avvio del replay e lo rifiuta se la revisione è incompatibile.",
-      "whole_action": "Riproduci l'intera Execution invece",
-      "whole_title": "La revisione {revision} può essere riprodotta come un'intera esecuzione.",
+      "whole_action": "Riproduci dall'inizio invece",
+      "whole_title": "La revisione {revision} può essere riprodotta dall'inizio.",
       "whole_description": "Nessun risultato precedente viene riutilizzato, quindi ogni task viene eseguito di nuovo sulla revisione {revision}. L'esecuzione originale viene mantenuta e collegata.",
       "confirm_from_task": "Replay da {taskId}",
-      "confirm_whole": "Riproduci l'intera Execution"
+      "confirm_whole": "Replay dall'inizio"
     },
     "change execution state done": "Stato di esecuzione aggiornato",
     "mark as": "Contrassegna come {status}",
@@ -613,6 +636,8 @@
         "all-iterations": "Tutte le iterazioni",
         "iteration-index": "indice {index}",
         "iteration-value-index": "{value} · indice {index}",
+        "first-iteration": "Prima iterazione",
+        "last-iteration": "Ultima iterazione",
         "previous-iteration": "Iterazione precedente",
         "next-iteration": "Iterazione successiva",
         "previous-page": "Pagina precedente",
@@ -626,8 +651,8 @@
         "failure-not-located": "Impossibile individuare l'iterazione con errore.",
         "failure-unknown": "Impossibile caricare le iterazioni.",
         "scope": "Ambito",
-        "whole-execution": "Intera esecuzione",
-        "clear-scopes": "Cancella ambiti",
+        "whole-execution": "Tutte le iterazioni",
+        "clear-scopes": "Mostra tutte le iterazioni",
         "jump-to-first-failure": "Vai al primo errore",
         "loops-with-failures": "Cicli con errori",
         "task-runs": "{runs} esecuzione | {runs} esecuzioni",
@@ -1174,6 +1199,12 @@
     "bulk force run": "Sei sicuro di voler forzare l'esecuzione di `{executionCount}` esecuzione/i?\n\nATTENZIONE: l'esecuzione forzata di un'esecuzione non è garantita e potrebbe creare esecuzioni di task duplicate.\n\nVerranno effettuate le seguenti transizioni:\n\n- I task CREATED verranno spostati nello stato RUNNING.\n- I task RUNNING verranno nuovamente inviati.\n- I task QUEUED verranno rimossi dalla coda.\n- I task PAUSED verranno ripresi.",
     "bulk restart": "Sei sicuro di voler riavviare {executionCount} esecuzione/i?",
     "bulk kill": "Sei sicuro di voler kill <code>{executionCount}</code> esecuzione/i?",
+    "bulk action ineligible change state": "{count} di {total} esecuzioni selezionate non possono cambiare stato.",
+    "bulk action ineligible not state": "{count} di {total} esecuzioni selezionate non sono nello stato {state}.",
+    "bulk action ineligible not pausable": "{count} di {total} esecuzioni selezionate non possono essere messe in pausa.",
+    "bulk action ineligible not resumable": "{count} di {total} esecuzioni selezionate non possono essere riprese.",
+    "bulk action ineligible not terminated": "{count} di {total} esecuzioni selezionate non sono terminate.",
+    "bulk action ineligible already terminated": "{count} di {total} esecuzioni selezionate sono già terminate.",
     "cancel": "Annulla",
     "errorLogs": "Log di errore",
     "product_tour": "Tour del prodotto",
@@ -1245,6 +1276,7 @@
     "collapse all": "Comprimi tutto",
     "expand": "Espandi",
     "collapse": "Comprimi",
+    "checks_failing": "{count} controllo fallito | {count} controlli falliti",
     "filter_for": "Filtra per",
     "filter_out": "Filtra",
     "copy_value": "Copia valore",
@@ -1434,6 +1466,7 @@
     "execution-include-non-terminated": "Includere esecuzioni non terminate?",
     "execution-warn-title": "Avviso Importante!",
     "execution-warn-deleting-still-running": "Raccomandiamo vivamente di annullare questa azione e terminare eventuali esecuzioni in corso prima. Eliminare esecuzioni non terminate può portare a problemi di concorrenza, incoerenze nella gestione delle dipendenze del flow e processi zombie sulla tua istanza, che possono degradare le prestazioni del sistema. Assicurati di comprendere appieno questi rischi prima di procedere con l'eliminazione.",
+    "execution-warn-non-terminated-count": "{count} di {total} execution selezionate non sono terminate.",
     "pluginPage": {
       "search": "Cerca tra {count}+ plugin",
       "searchTasks": "Cerca {count} task",
@@ -1529,6 +1562,7 @@
             "flow_default_tab": "Scheda Flow Predefinita",
             "triggers_default_tab": "Scheda Trigger Predefiniti",
             "playground": "Playground",
+            "open_docs_tab": "Apri la scheda Docs",
             "auto_refresh_interval": "Intervallo di Aggiornamento Automatico",
             "task_edit_default_mode": "Modalità di Modifica Task Predefinita",
             "flow_template": "Modello di flow predefinito"
@@ -1545,6 +1579,7 @@
             "triggers_default_tab": "Scheda selezionata quando si naviga alla pagina dei trigger.",
             "auto_refresh_interval": "Secondi tra gli aggiornamenti automatici dei dati nelle pagine elenco.",
             "playground": "Esegui i task singolarmente nel playground dell'editor.",
+            "open_docs_tab": "Apri la scheda Docs accanto all'editor. Si applica ai nuovi flow e ai flow che non hai mai aperto prima.",
             "task_edit_default_mode": "Come un task si apre di default dall'editor no-code.",
             "flow_template": "YAML aperto nell'editor quando crei un nuovo flow. L'id e il namespace possono essere omessi, poiché vengono generati automaticamente. Quando è vuoto, viene utilizzato il template configurato per l'istanza."
           },
@@ -1782,7 +1817,12 @@
           "running": "In esecuzione",
           "finish_now": "Termina il tour",
           "dismiss": "Nascondi questo",
-          "skipped_hint": "Il tour del prodotto rimane nel menu a sinistra se vuoi riprenderlo più tardi."
+          "skipped_hint": "Il tour del prodotto rimane nel menu a sinistra se vuoi riprenderlo più tardi.",
+          "run_without_docker": "Esegui senza Docker",
+          "enable_docker": "Come abilitare Docker"
+        },
+        "notices": {
+          "still_running": "L'esecuzione è ancora in corso. Alcune esecuzioni richiedono qualche minuto, ad esempio durante l'installazione delle dipendenze Python. Il tour continua al termine."
         },
         "intro": {
           "kicker": "Benvenuto in Kestra",
@@ -1926,7 +1966,8 @@
           "no_execution_to_replay": "Non c'è ancora nessuna esecuzione da rieseguire. Esegui il flow sul passo precedente, quindi riprova.",
           "replay": "Il replay è terminato come {state}. Apri i log su questa pagina per vedere cosa ha riportato il {task}, quindi riprova.",
           "save_flow": "Il flow del tour non è stato possibile salvare. {reason}",
-          "test_event": "Il webhook ha risposto con {status}. Verifica che il flow sia salvato e il trigger sia abilitato, quindi riprova."
+          "test_event": "Il webhook ha risposto con {status}. Verifica che il flow sia salvato e il trigger sia abilitato, quindi riprova.",
+          "docker_unavailable": "Kestra non riesce a raggiungere Docker, quindi il Task Python non può essere avviato. Eseguilo senza Docker, oppure dai a Kestra l'accesso a Docker e riprova."
         },
         "steps": {
           "1": "Crea e esegui un flow",
@@ -1979,6 +2020,7 @@
       "valuePlaceholder": "Inserisci il valore segreto",
       "description": "Descrizione",
       "descriptionPlaceholder": "Descrivi questo segreto",
+      "duplicate": "Esiste già un segreto con questo nome",
       "tags": "Etichette",
       "addTag": "Aggiungi etichetta"
     },
@@ -1989,6 +2031,7 @@
       "add": "Crea",
       "update": "Aggiorna il value per il key '{key}'",
       "duplicate": "Questo key esiste già",
+      "description_latin1": "La descrizione può contenere solo caratteri latini, senza emoji.",
       "delete multiple": {
         "confirm": "Sei sicuro di voler eliminare: <code>{name}</code> KV?",
         "warning": "Non hai i permessi per quei namespace, quindi verranno omessi: <code>{namespaces}</code>",
@@ -2063,6 +2106,7 @@
       "title": "Inizia ad automatizzare con Kestra",
       "sub_title": "Fai clic sul pulsante Esegui per avviare l'esecuzione del tuo primo workflow.",
       "namespace_sub_title": "Esegui uno o più flow da questo namespace per popolare questa dashboard.",
+      "draft_sub_title": "Questo flow ha solo bozze: eseguilo dal Playground nell'editor, oppure pubblicalo per eseguirlo.",
       "need_help": "Hai bisogno di aiuto?"
     },
     "execution_guide": {
@@ -2191,6 +2235,7 @@
       },
       "sections": {
         "deprecated": "Proprietà deprecate",
+        "operators": "Operatori",
         "tasks": "Attività",
         "triggers": "Trigger",
         "errors": "Gestori degli Errori",
@@ -2279,7 +2324,7 @@
       "label": "Scorciatoie da tastiera",
       "trigger_autocompletion": "Attiva autocompletamento",
       "command_palette": "Mostra la palette dei comandi",
-      "save_flow": "Salva flow",
+      "save_flow": "Salva bozza",
       "execute_flow": "Esegui flow",
       "toggle_ai_agent": "Attiva/disattiva agente AI",
       "move_line": "Sposta linea",
@@ -2612,6 +2657,8 @@
         },
         "notice": {
           "emptyTurn": "L'assistente non ha restituito una risposta. Per favore, riprova.",
+          "outputLimit": "L'assistente ha esaurito i token di output prima di poter rispondere. Accorcia il tuo messaggio o inizia una nuova chat.",
+          "contentFiltered": "Il provider AI ha bloccato la risposta. Riformula il tuo messaggio o rimuovi il contenuto che potrebbe aver attivato i filtri del provider.",
           "retry": "Riprova"
         },
         "cancelled": "Giro annullato",
@@ -2627,7 +2674,11 @@
           "errorHandling": "Aggiungi gestione degli errori",
           "unitTest": "Genera un test di unità",
           "explain": "Spiega questo flow",
-          "dbt": "Esegui una pipeline dbt"
+          "dbt": "Esegui una pipeline dbt",
+          "createFlow": "Crea un Flow che...",
+          "createFlowPrefill": "Crea un Flow che",
+          "pythonSchedule": "Esegui uno script Python ogni giorno",
+          "triggers": "Come funzionano i trigger?"
         },
         "voice": {
           "start": "Avvia input vocale",
@@ -2869,6 +2920,7 @@
       "delete_confirm": "Sei sicuro di voler eliminare questo server MCP?",
       "no_servers": "Nessun server MCP trovato. Crea il tuo primo server per esporre i trigger dello strumento MCP agli agenti AI esterni.",
       "server_id": "ID server",
+      "server_load_failed": "Il server MCP non può essere caricato, quindi non può essere modificato. Aggiorna la pagina per riprovare.",
       "id_placeholder": "ad es. my-mcp-server",
       "id_invalid": "L'ID deve iniziare con una lettera minuscola o una cifra e contenere solo lettere minuscole, cifre, trattini o underscore.",
       "main_tenant": "principale",
@@ -3090,7 +3142,7 @@
         "no_match": "Nessuna corrispondenza",
         "open": "Apri {name}",
         "paste": "Incolla",
-        "save": "Salva il flow",
+        "save": "Salva bozza",
         "search_placeholder": "Digita un comando o cerca un task...",
         "title": "Menu comandi"
       },
@@ -3169,6 +3221,7 @@
         "unresolved_untouched": "Il tuo YAML resta invariato. Non viene scritto nulla nel flow finché non sostituisci l'implementazione."
       },
       "required_missing": "Campo obbligatorio non impostato",
+      "required_group_missing": "Imposta almeno una di queste proprietà",
       "required_unset_jump": "Vai al primo",
       "required_unset_plural": "{count} campi obbligatori non sono ancora impostati",
       "required_unset_singular": "1 campo obbligatorio non è ancora impostato",
@@ -3198,7 +3251,7 @@
         "paste": "Incolla",
         "redo": "Ripeti",
         "reorder": "Riordina su / giù",
-        "save": "Salva il flow",
+        "save": "Salva bozza",
         "step_into": "Espandi / entra in un gruppo",
         "step_out": "Comprimi / esci al genitore",
         "title": "Scorciatoie da tastiera",
@@ -3280,6 +3333,8 @@
     "chart mode": {
       "counts": "Conteggi",
       "timeline": "Timeline"
-    }
+    },
+    "search_in_flow_source": "Cerca \"{query}\" nel codice sorgente del flusso",
+    "flows_matched_query": "{count} flusso con \"{query}\" nell'id o namespace. | {count} flussi con \"{query}\" nell'id o namespace."
   }
 }

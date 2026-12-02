@@ -12,6 +12,7 @@
 
         <VueFlow
             :id="id"
+            :class="{'topology-tracing-path': tracedPath.length > 0}"
             @mouseenter="canvasHovered = true"
             @mouseleave="canvasHovered = false"
             :defaultMarkerColor="cssVariable('--ks-topology-dash')"
@@ -246,7 +247,7 @@
 
 <script lang="ts" setup>
     import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, useSlots, watch} from "vue"
-    import {getRectOfNodes, Panel, useVueFlow, VueFlow, type GraphEdge, type GraphNode} from "@vue-flow/core"
+    import {getRectOfNodes, isEdge, isNode, Panel, useVueFlow, VueFlow, type Edge, type GraphNode, type Node} from "@vue-flow/core"
     import type {ViewportTransform} from "@vue-flow/core"
     import {ControlButton, Controls} from "@vue-flow/controls"
     import {Background} from "@vue-flow/background"
@@ -361,7 +362,7 @@
     })
 
     const vueFlowStore = useVueFlow(props.id)
-    const {getNodes, getEdges, getElements, onNodesInitialized, zoomIn, zoomOut, setElements, removeEdges, removeNodes, removeSelectedElements, vueFlowRef} = vueFlowStore
+    const {getNodes, getEdges, onNodesInitialized, zoomIn, zoomOut, setNodes, setEdges, removeEdges, removeNodes, vueFlowRef} = vueFlowStore
     const edgeReplacer = ref<Record<string, string>>({})
     const hiddenNodes = ref<string[]>([])
     const collapsed = ref(new Set<string>())
@@ -472,6 +473,7 @@
 
     function onTaskDragStart({nodeId, label, cls}: {nodeId: string; label: string; cls?: string}) {
         closeHoverPeek()
+        tracedNodeUid.value = undefined
         draggingNodeId.value = nodeId
         dragGhost.value = {label, cls, x: -9999, y: -9999}
         window.addEventListener("dragover", onGhostMove)
@@ -574,6 +576,15 @@
     const shell = ref<HTMLDivElement>()
     const {fitGraph} = useViewportRefit(shell, vueFlowStore)
 
+    const FOCUS_MAX_ZOOM = 1
+
+    function focusTask(taskId: string) {
+        const node = getNodes.value.find((candidate) => afterLastDot(candidate.id) === taskId)
+        if (node) vueFlowStore.fitView({nodes: [node.id], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
+    }
+
+    defineExpose({focusTask})
+
     const refitOnNodesInitialized = ref(false)
     onNodesInitialized(() => {
         if (!initialFitDone.value) {
@@ -596,7 +607,6 @@
     const generateGraph = (shouldFit = false) => {
         removeEdges(getEdges.value)
         removeNodes(getNodes.value)
-        removeSelectedElements(getElements.value)
 
         nextTick(() => {
             emit("loading", true)
@@ -627,7 +637,8 @@
             )
 
             if (elements) {
-                setElements(elements)
+                setNodes(elements.filter(isNode))
+                setEdges(elements.filter(isEdge))
                 if (shouldFit) refitOnNodesInitialized.value = true
                 emit("loading", false)
             }
@@ -635,8 +646,9 @@
     }
 
     const HOVERED_NODE_CLASS = "topology-node-hovered"
+    const LINKED_ELEMENT_CLASS = "topology-path-linked"
 
-    function setNodeInteractionClass(node: GraphNode | GraphEdge, cls: string, add: boolean) {
+    function setNodeInteractionClass(node: Node | Edge, cls: string, add: boolean) {
         const classes = (typeof node.class === "string" ? node.class : "").split(" ").filter(Boolean)
         if (add) {
             if (!classes.includes(cls)) classes.push(cls)
@@ -647,18 +659,29 @@
         node.class = classes.join(" ")
     }
 
-    const onMouseOver = (node: {uid: string}) => {
-        schedulePeekOpen(node.uid)
-        VueFlowUtils.linkedElements(props.id, node.uid).forEach((n) => {
-            if (n?.type === "task") {
-                setNodeInteractionClass(n, HOVERED_NODE_CLASS, true)
-            }
+    const tracedNodeUid = ref<string | undefined>(undefined)
+    const tracedPath = shallowRef<(Node | Edge)[]>([])
+
+    watch([tracedNodeUid, getEdges], ([uid]) => {
+        tracedPath.value.forEach((element) => {
+            setNodeInteractionClass(element, LINKED_ELEMENT_CLASS, false)
+            setNodeInteractionClass(element, HOVERED_NODE_CLASS, false)
         })
+        const hoveredNode = uid ? vueFlowStore.findNode(uid) : undefined
+        tracedPath.value = hoveredNode ? VueFlowUtils.linkedElements(getNodes.value, getEdges.value, hoveredNode.id) : []
+        tracedPath.value.forEach((element) => setNodeInteractionClass(element, LINKED_ELEMENT_CLASS, true))
+        if (hoveredNode) setNodeInteractionClass(hoveredNode, HOVERED_NODE_CLASS, true)
+    })
+
+    const onMouseOver = (node: {uid: string}) => {
+        if (draggingNodeId.value) return
+        schedulePeekOpen(node.uid)
+        tracedNodeUid.value = node.uid
     }
 
     const onMouseLeave = () => {
         schedulePeekClose()
-        resetNodesStyle()
+        tracedNodeUid.value = undefined
     }
 
     const NODE_TYPES_THE_PEEK_MUST_NOT_COVER = new Set(["task", "custom", "trigger", "collapsedcluster"])
@@ -716,14 +739,6 @@
         const task = (node.data as {node?: {task?: {type?: string}}} | undefined)?.node?.task
         return {uid: node.id, node, title: afterLastDot(node.id) ?? node.id, type: shortPluginType(task?.type), ...placement}
     })
-
-    const resetNodesStyle = () => {
-        getNodes.value.filter(n => n.type === "task" || n.type === "trigger")
-            .forEach(n => {
-                n.style = {...n.style, opacity: "1"}
-                setNodeInteractionClass(n, HOVERED_NODE_CLASS, false)
-            })
-    }
 
     // The flow-level `errors:` lane is synthesized by the frontend, so it is absent from
     // `flowGraph.clusters` and collapsing it silently did nothing (kestra-io/kestra#19787).

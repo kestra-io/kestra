@@ -146,6 +146,8 @@ jobs:
             {
               echo "This PR was created automatically by a GitHub Action for the \`${{ matrix.branch }}\` branch."
               echo
+              echo "Someone from the @kestra-io/frontend team needs to review and merge."
+              echo
               echo "### Translated keys"
               head -100 "$RUNNER_TEMP/keys"
               KEY_COUNT=$(wc -l < "$RUNNER_TEMP/keys")

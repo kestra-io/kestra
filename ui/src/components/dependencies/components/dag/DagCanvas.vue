@@ -47,7 +47,7 @@
     import {useResizeObserver} from "@vueuse/core"
     import {Background, Position, setupVueFlow, useVueFlowStore, VueFlow} from "@xyflow/vue"
     import {GRAPH_BACKGROUND, MIN_ZOOM, untilNodesMeasured, useScreenshot} from "@kestra-io/topology"
-    import {cssVar, stringUtils} from "@kestra-io/design-system"
+    import {cssVar} from "@kestra-io/design-system"
     import {useTheme} from "../../../../composables/useTheme"
     import AssetNode from "./AssetNode.vue"
     import {useFederatedModule} from "../../../../remoteComponents/useFederatedModule"
@@ -58,6 +58,7 @@
     import type {Element} from "../../utils/types"
     import {isLineageEdge} from "../../utils/relationKind"
     import {dagEdgeStyle} from "../../utils/dagEdge"
+    import {cardName} from "../../utils/cardName"
 
     const props = defineProps<{
         elements: Element[];
@@ -141,6 +142,7 @@
             assetMetadata?: Record<string, unknown>;
             status?: string;
             updated?: string;
+            displayName?: string;
         }
         const isAsset = node.metadata.subtype === ASSET
         const label = node.flow || node.id
@@ -155,7 +157,7 @@
             sourcePosition: Position.Right,
             targetPosition: Position.Left,
             data: {
-                name: stringUtils.afterLastDot(label) || label,
+                name: cardName(label, metadata.displayName),
                 iconCls: isAsset ? (metadata.producer ?? metadata.assetType) : undefined,
                 isFlow: !isAsset,
                 assetType: isAsset ? metadata.assetType : undefined,

@@ -38,6 +38,8 @@ type Asset = {
     schema?: string;
     /** ISO timestamp of the last lineage event. */
     updated?: string;
+    /** Name the asset is shown under, when it has one. */
+    displayName?: string;
     /** Asset type FQCN, e.g. `io.kestra.plugin.ee.assets.Table`; display sites show the trailing segment. */
     assetType?: string;
     /** Task type FQCN of whatever last wrote the asset; resolves the plugin icon and the grouping key. */

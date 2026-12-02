@@ -1007,6 +1007,10 @@ function isInside(inner: DOMRect, outer: DOMRect) {
     return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom
 }
 
+function minimapOf(canvasElement: HTMLElement) {
+    return canvasElement.querySelector<HTMLElement>("[data-test='topology-minimap']")
+}
+
 async function untilOpened(canvasElement: HTMLElement, uid: string) {
     await waitFor(() => expect(canvasElement.querySelector(`[data-id="${uid}"]`)).not.toBeNull(), {timeout: 10000})
     await waitFor(() => expect(viewportOf(canvasElement).zoom).toBeCloseTo(READABLE_ZOOM, 3), {timeout: 10000})
@@ -1030,6 +1034,29 @@ export const LargeFlowOpensAtStart: StoryObj<typeof Topology> = {
         expect(isInside(first, canvas)).toBe(true)
         expect(first.left - canvas.left).toBeLessThan(canvas.width / 3)
         expect(nodeRect(canvasElement, "root.root-large").left).toBeGreaterThanOrEqual(canvas.left)
+    },
+}
+
+export const LargeFlowMinimapPans: StoryObj<typeof Topology> = {
+    render: Template,
+    args: {
+        id: "story-large-flow-minimap",
+        ...LARGE_FLOW,
+        isReadOnly: true,
+        isHorizontal: true,
+    },
+    play: async ({canvasElement}) => {
+        await untilOpened(canvasElement, "root.task_1")
+        await waitFor(() => expect(minimapOf(canvasElement)).not.toBeNull())
+        const minimap = minimapOf(canvasElement)!
+        const opened = viewportOf(canvasElement)
+        const box = minimap.getBoundingClientRect()
+
+        minimap.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, button: 0, pointerId: 1, clientX: box.right - 4, clientY: box.top + box.height / 2}))
+        minimap.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, button: 0, pointerId: 1}))
+
+        await waitFor(() => expect(viewportOf(canvasElement).x).toBeLessThan(opened.x - 1000))
+        expect(viewportOf(canvasElement).zoom).toBeCloseTo(opened.zoom, 3)
     },
 }
 
@@ -1128,6 +1155,7 @@ export const SmallFlowUnchanged: StoryObj<typeof Topology> = {
         for (const node of canvasElement.querySelectorAll<HTMLElement>(".vue-flow__node")) {
             expect(isInside(node.getBoundingClientRect(), canvas)).toBe(true)
         }
+        expect(minimapOf(canvasElement)).toBeNull()
     },
 }
 

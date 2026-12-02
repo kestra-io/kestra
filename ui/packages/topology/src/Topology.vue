@@ -230,6 +230,17 @@
                     </NodeDetailsPeek>
                 </Transition>
             </div>
+
+            <Panel v-if="showsMinimap && minimapBounds" position="bottom-right">
+                <TopologyMinimap
+                    :items="minimapItemList"
+                    :bounds="minimapBounds"
+                    :stateTokens="minimapStateTokens"
+                    :viewport="vueFlowStore.viewport.value"
+                    :container="vueFlowState.dimensions"
+                    @pan="panTo"
+                />
+            </Panel>
         </VueFlow>
     </div>
 
@@ -253,7 +264,7 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, useSlots, watch} from "vue"
+    import {computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, useSlots, watch} from "vue"
     import {Background, ControlButton, Controls, getNodesBounds, isEdge, isNode, Panel, setupVueFlow, useVueFlowStore, VueFlow, type Node, type Viewport} from "@xyflow/vue"
     import ClusterNode from "./nodes/ClusterNode.vue"
     import DotNode from "./nodes/DotNode.vue"
@@ -271,12 +282,13 @@
     import ArrowExpandAll from "vue-material-design-icons/ArrowExpandAll.vue"
     import ArrowCollapseAll from "vue-material-design-icons/ArrowCollapseAll.vue"
     import {cssVar as cssVariable, State, KsTooltip, useTaskIcon, type PluginIconData, type PluginIconMap} from "@kestra-io/design-system"
-    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, NODE_DETAILS_PEEK, ZOOM_LOD, pillZoomCompensation} from "./utils/constants"
+    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, MINIMAP, NODE_DETAILS_PEEK, ZOOM_LOD, pillZoomCompensation} from "./utils/constants"
     import {type CustomActionConfig, type ShowDetailsConfig, type LodLevel, EVENTS} from "./utils/constants"
     import * as VueFlowUtils from "./utils/vueFlowUtils"
     import {afterLastDot, shortPluginType} from "./utils/utils"
     import NodeDetailsPeek from "./nodes/NodeDetailsPeek.vue"
     import {placePeek, type PeekRect} from "./utils/peekPlacement"
+    import {minimapItems, stateTokensByTaskId, type MinimapItem, type Point} from "./utils/minimap"
     import {untilNodesMeasured, useScreenshot} from "./composables/useScreenshot"
     import {useViewportRefit} from "./composables/useViewportRefit"
     import {useCollapsedLanesStorage} from "./composables/useCollapsedLanesStorage"
@@ -287,6 +299,8 @@
     import BasicNode from "./nodes/BasicNode.vue"
     import {provideGlobalConfig} from "element-plus"
     import {registerTopologyMessages} from "./i18n"
+
+    const TopologyMinimap = defineAsyncComponent(() => import("./nodes/TopologyMinimap.vue"))
 
     const props = withDefaults(defineProps<{
         id: string;
@@ -593,15 +607,34 @@
     const {fitGraph, applyView} = useViewportRefit(shell, vueFlowStore)
 
     let laidOutRects = new Map<string, Rect>()
+    const minimapItemList = shallowRef<MinimapItem[]>([])
+    const minimapBounds = shallowRef<Rect>()
+    const minimapStateTokens = computed(() => stateTokensByTaskId(props.execution))
+    const hasMinimap = ref(false)
+    let isMinimapDecided = false
+    const showsMinimap = computed(() =>
+        hasMinimap.value && vueFlowState.dimensions.width >= MINIMAP.MIN_CONTAINER_WIDTH_PX,
+    )
+
+    function decideMinimap(isLarge: boolean) {
+        if (isMinimapDecided) return
+        isMinimapDecided = true
+        hasMinimap.value = isLarge
+    }
+
+    function panTo(center: Point) {
+        vueFlowStore.setCenter(center.x, center.y, {zoom: vueFlowStore.viewport.value.zoom})
+    }
 
     function openingView() {
         const targetUid = openingTaskUid()
         return () => {
             const container = vueFlowState.dimensions
             const bounds = graphBounds(laidOutRects)
-            if (!container.width || !container.height || !bounds || !isLargeGraph(bounds, container)) {
-                return vueFlowStore.fitView()
-            }
+            if (!container.width || !container.height || !bounds) return vueFlowStore.fitView()
+            const isLarge = isLargeGraph(bounds, container)
+            decideMinimap(isLarge)
+            if (!isLarge) return vueFlowStore.fitView()
             const start = startViewport(laidOutRects, bounds, container, props.isHorizontal)
             const target = targetUid ? visibleRect(targetUid, laidOutRects) : undefined
             const isTargetOffscreen = target !== undefined && !isRectInView(target, start, container)
@@ -672,6 +705,8 @@
 
             if (elements) {
                 laidOutRects = layoutRects(elements)
+                minimapItemList.value = minimapItems(elements, laidOutRects)
+                minimapBounds.value = graphBounds(laidOutRects)
                 setNodes(elements.filter(isNode))
                 setEdges(elements.filter(isEdge))
                 if (shouldReopen) reopenOnNodesInitialized.value = true

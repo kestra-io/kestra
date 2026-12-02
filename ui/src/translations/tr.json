@@ -615,6 +615,7 @@
       "zoom-in": "Yakınlaştır",
       "zoom-out": "Uzaklaştır",
       "zoom-fit": "Sığdır",
+      "minimap": "Tüm grafiğe genel bakış. Görünümü taşımak için tıkla veya sürükle.",
       "invalid": "Grafik hatası",
       "invalid_description": "Grafik yüklenirken bir hata oluştu. Kaynak kodda hata olup olmadığını kontrol et.",
       "load_error": "Topoloji grafiği yüklenemedi. Tekrar dene.",

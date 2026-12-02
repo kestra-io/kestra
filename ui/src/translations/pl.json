@@ -615,6 +615,7 @@
       "zoom-in": "Powiększ",
       "zoom-out": "Pomniejsz",
       "zoom-fit": "Dopasuj",
+      "minimap": "Przegląd całego wykresu. Kliknij lub przeciągnij, aby przesunąć widok.",
       "invalid": "Błąd grafu",
       "invalid_description": "Wystąpił błąd podczas ładowania grafu. Proszę sprawdzić kod źródłowy pod kątem błędów.",
       "load_error": "Nie udało się załadować grafu topologii. Spróbuj ponownie.",

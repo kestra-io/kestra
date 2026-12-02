@@ -514,6 +514,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows(value = { "flows/valids/loopuntil-max-duration-retrying-child.yaml" }, tenantId = "loopuntilmaxdurationretryingchild")
+    void loopUntilMaxDurationWithRetryingChild() throws Exception {
+        loopUntilTestCaseTest.maxDurationWithRetryingChild("loopuntilmaxdurationretryingchild");
+    }
+
+    @Test
     @LoadFlows(value = { "flows/valids/waitfor-multiple-tasks.yaml" }, tenantId = "waitformultipletasks")
     void waitforMultipleTasks() throws Exception {
         loopUntilTestCaseTest.waitforMultipleTasks("waitformultipletasks");

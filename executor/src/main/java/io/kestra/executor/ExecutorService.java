@@ -1192,6 +1192,9 @@ public class ExecutorService {
                 // A flowable task has no worker job of its own to interrupt: resolve it directly to the configured state.
                 // Its own descendants are covered independently in this same loop, since nonTerminatedChildrenTaskRuns() is already fully recursive.
                 resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
+            } else if (descendant.getState().isRetrying()) {
+                // A task run waiting for its retry has no worker job either; resolving it stops the pending retry from reviving it.
+                resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
             } else {
                 leafTaskRunIds.add(descendant.getId());
             }
@@ -1206,6 +1209,12 @@ public class ExecutorService {
 
         if (!resolvedFlowables.isEmpty()) {
             this.addWorkerTaskResults(executor, resolvedFlowables);
+
+            // the execution was moved to RETRYING by a retry that will now never run: put it back to RUNNING so it can end
+            Execution execution = executor.getExecution();
+            if (execution.getState().isRetrying() && ListUtils.emptyOnNull(execution.getTaskRunList()).stream().noneMatch(taskRun -> taskRun.getState().isRetrying())) {
+                executor.withExecution(execution.withState(State.Type.RUNNING), "interruptRetryingTaskRuns");
+            }
         }
 
         if (!leafTaskRunIds.isEmpty()) {

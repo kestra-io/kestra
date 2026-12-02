@@ -65,6 +65,19 @@ public class LoopUntilCaseTest {
         assertThat(execution.getState().getDurationOrComputeIt()).isLessThan(Duration.ofSeconds(30));
     }
 
+    public void maxDurationWithRetryingChild(String tenantId) throws TimeoutException, QueueException {
+        Execution execution = runnerUtils.runOneUntil(
+            tenantId, "io.kestra.tests", "loopuntil-max-duration-retrying-child", null, null, Duration.ofSeconds(30),
+            e -> e.getState().isTerminated() && e.getTaskRunList().stream().allMatch(taskRun -> taskRun.getState().isTerminated())
+        );
+
+        // the child waits 1 minute for its retry: it is cancelled at the loop's maxDuration and its retry never runs
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("loop").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("retrying_child").getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+        assertThat(execution.findTaskRunsByTaskId("after_loop").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
     @SuppressWarnings("unchecked")
     public void waitforMultipleTasks(String tenantId) throws TimeoutException, QueueException, io.kestra.core.exceptions.InternalException {
         Execution execution = runnerUtils.runOne(tenantId, "io.kestra.tests", "waitfor-multiple-tasks");

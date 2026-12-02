@@ -165,6 +165,17 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                         && !execution.getState().isTerminated()
                 ) {
+                    // a task run interrupted while it waited for its retry (e.g. by a LoopUntil reaching its maxDuration) must not run again
+                    Optional<ExecutionWithTaskRun> retryingTaskRun = executionService.findExecutionWithTaskRun(execution, executionDelay.getTaskRunId());
+                    if (retryingTaskRun.isEmpty() || !retryingTaskRun.get().taskRun().getState().isRetrying()) {
+                        log.debug(
+                            "Skipping the expired retry delay of the task run '{}' of the execution '{}': it is no longer retrying.",
+                            executionDelay.getTaskRunId(),
+                            execution.getId()
+                        );
+                        return null;
+                    }
+
                     FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
                     Execution newAttempt = executionService.retryTask(
                         execution,

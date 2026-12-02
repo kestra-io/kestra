@@ -194,7 +194,6 @@
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
-      "failed": "Bu taslak yayınlanamadı.",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
     "flow_draft_banner": {

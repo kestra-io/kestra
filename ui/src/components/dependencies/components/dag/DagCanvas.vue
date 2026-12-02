@@ -32,6 +32,14 @@
                 :size="GRAPH_BACKGROUND.size"
             />
 
+            <template #edge-routed="edgeProps">
+                <RoutedEdge
+                    :data="edgeProps.data"
+                    :markerEnd="edgeProps.markerEnd"
+                    :style="edgeProps.style"
+                />
+            </template>
+
             <template #node-asset="nodeProps">
                 <AssetNode
                     :id="nodeProps.id"
@@ -51,7 +59,8 @@
     import {useTheme} from "../../../../composables/useTheme"
     import AssetNode from "./AssetNode.vue"
     import {useFederatedModule} from "../../../../remoteComponents/useFederatedModule"
-    import {computeDagLayout} from "../../utils/dagLayout"
+    import {routeDag} from "../../utils/dagRouting"
+    import RoutedEdge from "./RoutedEdge.vue"
     import {computeTrace, extendTraceWithDirectEdges, traceEdgeKey} from "../../utils/dagTrace"
     import {DAG_CARD, DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
     import {ASSET, nodesOf, edgesOf} from "../../utils/types"
@@ -115,20 +124,24 @@
     // PART_OF and RELATED are not data-flow steps, so ranking the DAG through them misplaces assets.
     const lineageEdges = computed(() => edges.value.filter((edge) => isLineageEdge(edge.kind)))
 
-    const layout = computed(() => {
+    const routing = computed(() => {
         const produced = new Set(lineageEdges.value.map((edge) => edge.source))
 
-        return computeDagLayout(
+        return routeDag(
             nodes.value.map((node) => node.id),
-            lineageEdges.value.map(({source, target}) => ({source, target})),
+            edges.value.map(({id, source, target, kind}) => ({id, source, target, kind})),
             {
-                columnGap: DAG_CARD.width + 120,
+                width: DAG_CARD.width,
+                height: cardHeight.value,
+                columnGap: DAG_CARD.width + 48,
                 rowGap: cardHeight.value + 32,
                 priority: props.priorityOf,
                 ownColumn: (id) => flowNodeIDs.value.has(id) && produced.has(id),
             },
         )
     })
+
+    const layout = computed(() => routing.value.positions)
 
     const vfNodes = computed(() => nodes.value.flatMap((node) => {
         const position = layout.value.get(node.id)
@@ -195,11 +208,15 @@
             const backwards = isLineageEdge(edge.kind) && !!source && !!target && source.x > target.x
             const styled = dagEdgeStyle(edge, {onPath, dimmed: outsideFilter || (!!lit && !onPath), backwards}, cssVar)
 
+            const points = routing.value.routes.get(edge.id)
+
             return {
                 id: edge.id,
                 source: edge.source,
                 target: edge.target,
-                type: "smoothstep",
+                ...(points ? {type: "routed", data: {points}} : {type: "smoothstep"}),
+                // Edges sharing a trunk overlap, so a traced edge is drawn over the dimmed ones it shares it with.
+                zIndex: onPath ? 1 : 0,
                 ...styled,
             }
         })

@@ -35,6 +35,11 @@ describe("isFlowTabAllowed", () => {
             const user = makeUser({hasAny: () => false})
             expect(isFlowTabAllowed("overview", {user, namespace: NAMESPACE})).toBe(false)
         })
+
+        it("is refused without DASHBOARD VIEW on the flow's namespace", () => {
+            const user = makeUser({isAllowed: (r) => r !== resource.DASHBOARD})
+            expect(isFlowTabAllowed("overview", {user, namespace: NAMESPACE})).toBe(false)
+        })
     })
 
     describe.each(EXECUTION_TABS)("%s", (tab) => {

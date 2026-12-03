@@ -47,9 +47,8 @@ export const Default: Story = {
         `),
     }),
     play: async ({canvasElement, args}) => {
-        await userEvent.hover(within(canvasElement).getByText(args.description!))
-        await new Promise((resolve) => setTimeout(resolve, 300))
-        await expect(within(canvasElement.ownerDocument.body).queryByRole("tooltip")).toBeNull()
+        const description = within(canvasElement).getByText(args.description!)
+        await expect(description.scrollHeight).toBeLessThanOrEqual(description.clientHeight)
     },
 }
 

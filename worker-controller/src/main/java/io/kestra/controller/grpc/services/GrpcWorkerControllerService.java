@@ -33,6 +33,7 @@ import io.kestra.core.scheduler.service.UnpublishableTriggerResultReporter;
 import io.kestra.core.worker.QueueSubscription;
 import io.kestra.core.worker.models.WorkerTriggerResult;
 
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 import jakarta.inject.Inject;
@@ -79,6 +80,9 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
     @Inject
     private WorkerJobReconciler workerJobReconciler;
 
+    @Inject
+    private WorkerTenantAccessGuard workerTenantAccessGuard;
+
     /**
      * Bidirectional streaming RPC for job distribution using the pull/ack pattern.
      * <p>
@@ -124,6 +128,12 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
                     }
 
                     WorkerConnectionInfo connInfo = request.getConnectionInfo();
+                    try {
+                        workerTenantAccessGuard.checkStreamIdentity(connInfo);
+                    } catch (StatusRuntimeException e) {
+                        responseObserver.onError(e);
+                        return;
+                    }
                     String workerId = connInfo.getWorkerId();
                     String workerGroupId = connInfo.getWorkerGroupId();
                     int maxConcurrency = connInfo.getMaxConcurrency();

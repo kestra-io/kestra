@@ -294,6 +294,8 @@
         hasData: [value: boolean];
     }>()
 
+    defineSlots<{empty?: () => unknown}>()
+
     const {t} = useI18n()
     const toast = useToast()
     const route = useRoute()

@@ -42,6 +42,7 @@
 
     import {useElementSize} from "@vueuse/core"
     import VChart from "vue-echarts"
+    import escape from "lodash/escape"
     import {use, type ECharts} from "echarts/core"
     import {CanvasRenderer, SVGRenderer} from "echarts/renderers"
     import {GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, GraphicComponent} from "echarts/components"
@@ -218,7 +219,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? toCapitalCase(category) : category}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${escape(isPie ? toCapitalCase(category) : category)}</div>`)
         }
 
         for (const p of list) {
@@ -227,11 +228,11 @@
                 continue
             }
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
-            const value = valueFormatter ? valueFormatter(rawValue) : rawValue
+            const value = escape(String(valueFormatter ? valueFormatter(rawValue) : rawValue))
             const swatch = p.seriesType === "line"
                 ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
                 : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-            const label = isPie ? "" : toCapitalCase(p.seriesName ?? "")
+            const label = isPie ? "" : escape(toCapitalCase(p.seriesName ?? ""))
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(
                 `<div style="display:flex;align-items:center;gap:6px;line-height:18px;white-space:nowrap">${swatch}<span style="flex:1">${label}</span><span style="margin-left:12px">${value}${suffix}</span></div>`,

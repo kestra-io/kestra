@@ -732,14 +732,17 @@
 
 <style scoped>
 .variable-explorer {
+    /* Reset what an enclosing editor splitter (MultiPanelTabs) sets, since custom properties inherit. */
+    --ks-splitter-panel-display: flex;
+    --ks-splitter-panel-rows: none;
+    --ks-splitter-panel-bg: transparent;
+    --ks-splitter-bar-size: 0;
+
     display: flex;
     width: 100%;
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    /* An enclosing splitter's panel layout is inherited, and the flow editor's grid one collapses these panels. */
-    --ks-splitter-panel-display: block;
-    --ks-splitter-panel-rows: none;
 }
 
 .variable-explorer__panel {

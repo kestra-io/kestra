@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import ValidationError from "./ValidationError.vue"
 
@@ -13,11 +13,11 @@ const messages = {
     },
 }
 
-function pressEnter(button: HTMLButtonElement) {
+function pressEnter(element: HTMLElement) {
     const keydown = new KeyboardEvent("keydown", {key: "Enter", code: "Enter", bubbles: true, cancelable: true})
-    button.dispatchEvent(keydown)
+    element.dispatchEvent(keydown)
     if(!keydown.defaultPrevented) {
-        button.click()
+        element.click()
     }
 }
 
@@ -29,6 +29,10 @@ function pressSpace(button: HTMLButtonElement) {
     if(!keydown.defaultPrevented && !keyup.defaultPrevented) {
         button.click()
     }
+}
+
+async function expectTooltipToOpen() {
+    await vi.waitFor(() => expect(document.querySelector(".validation-error-tooltip-popper")).not.toBeNull())
 }
 
 describe("ValidationError.vue", () => {
@@ -44,5 +48,30 @@ describe("ValidationError.vue", () => {
 
         pressSpace(button)
         expect(wrapper.emitted("activate")).toHaveLength(2)
+    })
+
+    it("opens the error list when the activatable error status receives focus", async () => {
+        const wrapper = i18nMount(ValidationError, {
+            props: {errors, activatable: true},
+            messages,
+        })
+        const button = wrapper.find("[data-test='validation-error-next']").element as HTMLButtonElement
+
+        button.dispatchEvent(new FocusEvent("focus"))
+
+        await expectTooltipToOpen()
+    })
+
+    it("keeps Enter opening the error list without activating it when navigation is unavailable", async () => {
+        const wrapper = i18nMount(ValidationError, {
+            props: {errors, activatable: false},
+            messages,
+        })
+        const status = wrapper.findComponent({name: "KsCodeStatus"}).element as HTMLElement
+
+        pressEnter(status)
+
+        await expectTooltipToOpen()
+        expect(wrapper.emitted("activate")).toBeUndefined()
     })
 })

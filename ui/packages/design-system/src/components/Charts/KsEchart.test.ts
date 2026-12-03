@@ -229,9 +229,10 @@ describe("KsEchart", () => {
         expect(content).toContain("By_priority.low")
     })
 
-    test("external tooltip escapes HTML in category, series and slice names and colors", async () => {
+    test("external tooltip escapes HTML in names, values and colors", async () => {
         const payload = "<img src=x onerror=alert(1)>"
-        const wrapper = mount(KsEchart, {props: {options: BASE_OPTIONS, tooltipType: TooltipType.EXTERNAL}})
+        const options = {...BASE_OPTIONS, tooltip: {valueFormatter: () => payload}}
+        const wrapper = mount(KsEchart, {props: {options, tooltipType: TooltipType.EXTERNAL}})
         const opt = wrapper.findComponent({name: "VChart"}).props("option") as {tooltip: {formatter: (params: unknown) => string}}
         const tooltipContent = async (params: unknown) => {
             opt.tooltip.formatter(params)

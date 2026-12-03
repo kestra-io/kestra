@@ -63,7 +63,7 @@
     const route = useRoute()
     const theme = useTheme()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
@@ -132,6 +132,7 @@
 
     const pieOptions = computed(() => ({
         tooltip: {
+            valueFormatter: (v: unknown) => isDuration ? durationUtils.humanDuration(Number(v)) : formatNumber(Number(v)),
             formatter: (params: EchartsParams) =>
                 isDuration
                     ? `${params.name}: ${durationUtils.humanDuration(Number(params.value))} (${params.percent}%)`

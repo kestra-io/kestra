@@ -2,18 +2,15 @@
     <div class="flow-editor-shell">
         <MultiPanelGenericEditorView
             ref="editorView"
-            :editorElements="EDITOR_ELEMENTS"
+            :key="`${route.params.namespace}/${route.params.id}`"
+            :editorElements="editorElements"
             :defaultActiveTabs="tabs"
             :saveKey
             :preSerializePanels="preSerializePanels"
-            :bottomVisible="playgroundMode"
             @set-tab-value="setTabValue"
         >
             <template #actions>
                 <FlowEditorStats />
-            </template>
-            <template #bottom-panel>
-                <FlowPlayground v-if="playgroundMode" />
             </template>
             <template #footer>
                 <KeyShortcuts />
@@ -30,7 +27,6 @@
     import {usePlaygroundStore} from "../../stores/playground"
 
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
-    import FlowPlayground from "./FlowPlayground.vue"
     import FlowEditorStats from "override/components/flows/FlowEditorStats.vue"
     import KeyShortcuts from "../inputs/KeyShortcuts.vue"
     import NoCode from "../no-code/NoCode.vue"
@@ -41,6 +37,7 @@
     import {useFilesPanels, useInitialFilesTabs} from "./useFilesPanels"
     import {useTopologyPanels} from "./useTopologyPanels"
     import {useKeyShortcuts} from "../../utils/useKeyShortcuts"
+    import {usePublishShortcut} from "./usePublishShortcut"
     import {storageKeys} from "../../utils/constants"
 
     import {useNoCodePanelsFull} from "./useNoCodePanels"
@@ -61,6 +58,7 @@
     const flowStore = useFlowStore()
     const {showKeyShortcuts} = useKeyShortcuts()
     const {trackTabOpen} = useTabTracking()
+    usePublishShortcut()
 
     const alwaysSaveKey = computed(() => `el-fl-${flowStore.flow?.namespace}-${flowStore.flow?.id}`)
     const saveKey = computed(() => flowStore.isCreating ? undefined : alwaysSaveKey.value)
@@ -75,13 +73,7 @@
     const router = useRouter()
     const editorView = ref<InstanceType<typeof MultiPanelGenericEditorView> | null>(null)
 
-    provide(OPEN_EDITOR_TAB_INJECTION_KEY, (uid: string) => {
-        if (editorView.value?.openTabs.includes(uid)) {
-            editorView.value?.focusTab(uid)
-        } else {
-            editorView.value?.setTabValue(uid)
-        }
-    })
+    provide(OPEN_EDITOR_TAB_INJECTION_KEY, openTab)
 
     onMounted(async () => {
         if(route.query.ai === "open"){
@@ -152,10 +144,23 @@
     const pluginsStore = usePluginsStore()
     const playgroundStore = usePlaygroundStore()
 
-    const playgroundMode = computed(() => playgroundStore.enabled)
+    function openTab(uid: string) {
+        if (editorView.value?.openTabs.includes(uid)) {
+            editorView.value?.focusTab(uid)
+        } else {
+            editorView.value?.setTabValue(uid)
+        }
+    }
+
+    const editorElements = computed(() => playgroundStore.available
+        ? EDITOR_ELEMENTS
+        : EDITOR_ELEMENTS.filter(element => element.uid !== "playground"))
+
+    watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
+
+    onMounted(() => playgroundStore.runFromQuery())
 
     onUnmounted(() => {
-        playgroundStore.enabled = false
         playgroundStore.clearExecutions()
     })
 

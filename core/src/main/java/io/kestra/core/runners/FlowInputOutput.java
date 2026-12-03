@@ -55,6 +55,7 @@ import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.utils.TypeConverter;
 
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
 import jakarta.inject.Inject;
@@ -135,8 +136,8 @@ public class FlowInputOutput {
         if (ListUtils.isEmpty(inputs))
             return Mono.just(Collections.emptyList());
 
-        return readData(inputs, execution, data, false)
-            .map(inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
+        return withRequestContext(readData(inputs, execution, data, false),
+            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
     }
 
     /**
@@ -200,7 +201,18 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Publisher<CompletedPart> data) {
-        return readData(inputs, execution, data, true).map(inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+        return withRequestContext(readData(inputs, execution, data, true), inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+    }
+
+    // The multipart read hops to another thread, which loses the request and its user, which the asset ACL of an ASSET input relies on.
+    private static <T, R> Mono<R> withRequestContext(Mono<T> mono, Function<T, R> mapper) {
+        PropagatedContext requestContext = PropagatedContext.getOrEmpty();
+        return mono.map(value ->
+        {
+            try (PropagatedContext.Scope ignored = requestContext.propagate()) {
+                return mapper.apply(value);
+            }
+        });
     }
 
     private Mono<Map<String, Object>> readData(List<Input<?>> rawInputs, Execution execution, Publisher<CompletedPart> data, boolean uploadFiles) {
@@ -389,28 +401,27 @@ public class FlowInputOutput {
     }
 
     /**
-     * Utility method for retrieving types inputs.
-     *
-     * @param inputs The Flow's inputs
-     * @param execution The Execution.
-     * @param data The Execution's inputs data.
-     * @return The Map of typed inputs.
+     * Resolves inputs with secrets MASKED: SAFE to return to a client (API, UI, MCP, logs).
+     * Never use resolveInputsWithPlainTextSecrets for anything that leaves the server.
      */
-    public List<InputAndValue> resolveInputs(
+    public List<InputAndValue> resolveInputsMasked(
         final List<Input<?>> inputs,
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data) {
-        return resolveInputs(inputs, flow, execution, data, true);
+        return resolveInputs(inputs, flow, execution, data, false, false, false);
     }
 
-    public List<InputAndValue> resolveInputs(
+    /**
+     * Resolves inputs with secrets DECRYPTED in plain text: UNSAFE to return to a client.
+     * Only for server-side use that needs the real values, e.g. building the actual execution.
+     */
+    public List<InputAndValue> resolveInputsWithPlainTextSecrets(
         final List<Input<?>> inputs,
         final FlowInterface flow,
         final Execution execution,
-        final Map<String, ?> data,
-        final boolean decryptSecrets) {
-        return resolveInputs(inputs, flow, execution, data, decryptSecrets, false, false);
+        final Map<String, ?> data) {
+        return resolveInputs(inputs, flow, execution, data, true, false, false);
     }
 
     /** Resolves Pause resume form defaults and descriptions with secrets masked. */

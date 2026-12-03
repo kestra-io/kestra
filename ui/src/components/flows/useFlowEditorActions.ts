@@ -5,8 +5,6 @@ import {useI18n} from "vue-i18n"
 import * as localUtils from "../../utils/utils"
 import {isSuccessfulFlowSaveOutcome, useFlowStore} from "../../stores/flow"
 import {useExecutionsStore} from "../../stores/executions"
-import {useProductTourStore} from "../../stores/productTour"
-import {usePlaygroundStore} from "../../stores/playground"
 import {usePluginsStore} from "../../stores/plugins"
 import {useMiscStore} from "override/stores/misc"
 import {useCoreStore} from "../../stores/core"
@@ -16,12 +14,9 @@ import {asProblem} from "@kestra-io/kestra-sdk"
 import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
 
-import {storageKeys} from "../../utils/constants"
 export function useFlowEditorActions() {
     const flowStore = useFlowStore()
     const executionsStore = useExecutionsStore()
-    const tourStore = useProductTourStore()
-    const playgroundStore = usePlaygroundStore()
     const pluginsStore = usePluginsStore()
     const router = useRouter()
     const route = useRoute()
@@ -44,7 +39,7 @@ export function useFlowEditorActions() {
         }
     }
 
-    async function persistAll(draft?: boolean) {
+    async function persistAll(draft: boolean) {
         const isCreating = flowStore.isCreating
         const outcome = await flowStore.saveAll(draft)
 
@@ -56,10 +51,7 @@ export function useFlowEditorActions() {
                     namespace: flowStore.flow?.namespace,
                     tenant: tenant.value,
                 },
-                query: {
-                    ...route.query,
-                    playground: playgroundStore.enabled ? "on" : undefined,
-                },
+                query: route.query,
             })
         }
 
@@ -176,31 +168,23 @@ export function useFlowEditorActions() {
         }
     }
 
-    /** The Save button: publishes, so on a draft, where it sits in the menu behind Publish, it is an explicit way out of draft mode. */
-    async function save() {
+    /** Publishes the editor's content, unsaved changes included, without saving a draft first. */
+    async function publish() {
         await saveFlow(false)
     }
 
-    /** The Ctrl/Cmd+S shortcut: a draft stays a draft and a published flow stays published. */
-    async function saveKeepingDraftState() {
-        await saveFlow(undefined)
+    /** Saves the editor's content as a draft, the Ctrl/Cmd+S shortcut; a no-op without unsaved changes. */
+    async function saveAsDraft() {
+        await saveFlow(true)
     }
 
-    async function saveFlow(draft: boolean | undefined) {
+    async function saveFlow(draft: boolean) {
         try {
             // Skip the save when the install did not succeed: it would only fail downstream as an
             // unknown type, burying the real cause under a second, unrelated-looking error.
             const outcome = await triggerPluginInstallIfNeeded()
             if (outcome === "failed" || outcome === "timeout") return
             await persistAll(draft)
-        } catch (error) {
-            reportSaveError(error)
-        }
-    }
-
-    async function saveAsDraft() {
-        try {
-            await persistAll(true)
         } catch (error) {
             reportSaveError(error)
         }
@@ -223,7 +207,7 @@ export function useFlowEditorActions() {
             if (installOutcome === "failed" || installOutcome === "timeout") return
 
             const isCreating = flowStore.isCreating
-            const outcome = await flowStore.saveAll()
+            const outcome = await flowStore.saveAll(false)
             const hasInputs = Array.isArray(flowStore.flowParsed?.inputs)
                 && flowStore.flowParsed.inputs.length > 0
 
@@ -236,9 +220,7 @@ export function useFlowEditorActions() {
                 const response = await executionsStore.triggerExecution({
                     namespace: flowStore.flow.namespace,
                     id: flowStore.flow.id,
-                    // Run the revision we just saved - except drafts, which are playground-only:
-                    // omit the revision so the backend runs the latest published one.
-                    revision: flowStore.flow.draft ? undefined : flowStore.flow.revision,
+                    revision: flowStore.flow.revision,
                     formData: undefined,
                     kind: "NORMAL",
                     labels: ["system.from:ui"],
@@ -271,10 +253,7 @@ export function useFlowEditorActions() {
                         namespace: flowStore.flow?.namespace,
                         tenant: tenant.value,
                     },
-                    query: {
-                        ...route.query,
-                        playground: playgroundStore.enabled ? "on" : undefined,
-                    },
+                    query: route.query,
                 })
             }
 
@@ -319,16 +298,6 @@ export function useFlowEditorActions() {
             })
     }
 
-    function togglePlayground() {
-        playgroundStore.enabled = !playgroundStore.enabled
-    }
-
-    const isPlaygroundEnabled = computed(() => playgroundStore.enabled)
-    const isPlaygroundAllowed = computed(
-        () => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
-            && !tourStore.isGuidedActive,
-    )
-
     return {
         // state
         haveChange,
@@ -338,17 +307,15 @@ export function useFlowEditorActions() {
         isReadOnly,
         isAllowedEdit,
         isDraft,
-        isPlaygroundEnabled,
-        isPlaygroundAllowed,
         // actions
-        save,
-        saveKeepingDraftState,
+        publish,
+        /** @deprecated since 2.1, use `publish` instead. */
+        save: publish,
         saveAsDraft,
         publishDraft,
         saveAndExecute,
         exportYaml,
         copyFlow,
         deleteFlow,
-        togglePlayground,
     }
 }

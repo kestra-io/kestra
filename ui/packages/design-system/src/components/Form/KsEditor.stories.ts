@@ -1,8 +1,11 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {ref, watchEffect} from "vue"
 import {themes} from "@kestra-io/plumage"
-import {expect} from "storybook/test"
+import {expect, waitFor} from "storybook/test"
 import KsEditor from "./KsEditor.vue"
+import KsForm from "./KsForm/KsForm.vue"
+import KsFormItem from "./KsForm/KsFormItem.vue"
+import KsButton from "../Basic/KsButton/KsButton.vue"
 
 const meta: Meta<typeof KsEditor> = {
     title: "Components/Form/KsEditor",
@@ -354,4 +357,72 @@ export const Height: Story = {
         await expect(getComputedStyle(container).height).toBe("50px")
         await expect(getComputedStyle(container).maxHeight).toBe("120px")
     },
+}
+
+export const RevalidatesFormItemOnEdit: Story = {
+    render: () => ({
+        components: {KsEditor, KsForm, KsFormItem, KsButton},
+        setup() {
+            const model = ref({reason: ""})
+            const form = ref<{validate: (callback: (valid: boolean) => void) => void}>()
+            const editor = ref<EditorHandle>()
+            watchEffect(() => { handles["form-item"] = editor.value })
+            const rules = {reason: [{required: true, message: "reason is required"}]}
+            return {model, form, editor, rules, validate: () => form.value?.validate(() => {})}
+        },
+        template: `<div style="padding:24px;height:200px">
+            <ks-form ref="form" :model="model" :rules="rules">
+                <ks-form-item prop="reason" label="Reason">
+                    <ks-editor ref="editor" v-model="model.reason" :inline="true" :navbar="false" lang="plaintext" />
+                </ks-form-item>
+            </ks-form>
+            <ks-button data-test="validate" @click="validate">validate</ks-button>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        await settled("form-item")
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='validate']")!.click()
+        await waitFor(() => expect(canvasElement.textContent).toContain("reason is required"))
+
+        handles["form-item"]!.insertTextAtCursor("because")
+        await waitFor(() => expect(canvasElement.textContent).not.toContain("reason is required"))
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "An edit re-runs the enclosing KsFormItem's change rules, like the Element Plus inputs do, so a required error clears as soon as a value is typed."}}},
+}
+
+export const RunGlyphs: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const runs = ref<string[]>([])
+            const glyphs = [
+                {id: "hello", line: 4, label: "Run task"},
+                {id: "locked", line: 1, label: "Run task", disabled: true},
+            ]
+            const onRun = ({id, shiftKey}: {id: string, shiftKey: boolean}) => runs.value.push(`${id}${shiftKey ? "+shift" : ""}`)
+            return {value: ref(YAML_SAMPLE), glyphs, runs, onRun}
+        },
+        template: `<div style="padding:24px;height:300px">
+            <ks-editor v-model="value" lang="yaml" :runGlyphs="glyphs" @run-glyph="onRun" />
+            <span data-testid="runs">{{ runs.join(",") }}</span>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const buttons = await waitFor(() => {
+            const found = [...canvasElement.querySelectorAll<HTMLButtonElement>("[data-test='ks-editor-run-glyph']")]
+            expect(found).toHaveLength(2)
+            return found
+        }, {timeout: 15000})
+        const [enabled, disabled] = buttons.sort((a, b) => Number(a.disabled) - Number(b.disabled))
+        await expect(enabled).toHaveAccessibleName("Run task")
+        await expect(disabled).toBeDisabled()
+
+        enabled.click()
+        enabled.dispatchEvent(new MouseEvent("click", {bubbles: true, shiftKey: true}))
+        disabled.click()
+
+        const runs = canvasElement.querySelector("[data-testid='runs']")!
+        await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. Leaving the prop undefined hides the glyph margin."}}},
 }

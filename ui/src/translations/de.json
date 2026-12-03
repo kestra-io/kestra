@@ -16,7 +16,9 @@
       "title": "Verwalte deine Skripte als Namespace-Dateien",
       "description": "Statt dein Skript inline zu schreiben, öffne das Dateien-Panel, füge es als Datei hinzu (z. B. main.py) und führe es aus deinem flow aus:",
       "open_files": "Dateien öffnen",
-      "dont_show_again": "Nicht mehr anzeigen"
+      "dont_show_again": "Nicht mehr anzeigen",
+      "show_example": "Beispiel anzeigen",
+      "hide_example": "Beispiel ausblenden"
     },
     "more actions": "Weitere Aktionen",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Speichern, um zu überschreiben und eine neue Revision zu erstellen."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow gelöscht",
+      "description": "Dieser Flow wurde gelöscht, nachdem du ihn geöffnet hast. Möchtest du ihn mit deinen Änderungen neu erstellen?",
+      "recreate": "Neu erstellen"
+    },
     "override": {
       "title": "Du überschreibst gleich den aktuellen Flow",
       "details": "Der vorherige Flow kann über den Tab „Revisionen“ wiederhergestellt werden."
@@ -183,6 +190,16 @@
     "publish_draft": "Entwurf veröffentlichen",
     "draft": "Entwurf",
     "draft_flow_warning": "Die neueste Revision dieses Flows ist ein Entwurf. Die Execution verwendet stattdessen die neueste veröffentlichte Revision. Veröffentliche den Entwurf (oder führe ihn im Playground aus), um deine letzten Änderungen auszuführen.",
+    "save_draft": "Entwurf speichern",
+    "flow_publish": {
+      "description": "Macht diese Revision live: Trigger starten sie, andere Flows können sie aufrufen und ihre Fehler erreichen Alert-Flows.",
+      "done_title": "Veröffentlicht",
+      "done": "Revision {revision} von {name} ist live: Trigger starten sie, andere Flows können sie aufrufen und ihre Fehler erreichen Alert-Flows."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Dieser Flow ist ein Entwurf. Er hat keine veröffentlichte Revision, daher starten Trigger und andere Flows ihn nicht. Führe ihn im Playground aus oder veröffentliche ihn, um ihn live zu schalten.",
+      "over_published": "Die neueste Revision ist ein Entwurf. Schedules, Webhooks und andere Flows führen weiterhin die veröffentlichte Revision aus, bis du diesen Entwurf veröffentlichst. Flow Trigger starten den Flow in der Zwischenzeit nicht."
+    },
     "save task": "Task speichern",
     "saved": "Erfolgreich gespeichert",
     "saved as draft": "Erfolgreich als Entwurf gespeichert",
@@ -382,6 +399,7 @@
     "create": "Erstellen",
     "create_flow": "Flow erstellen",
     "create_child_namespace": "Untergeordneten Namespace erstellen",
+    "view_all_flows": "Alle Flows anzeigen",
     "from": "Von",
     "to": "Bis",
     "steps": "Schritte",
@@ -486,11 +504,11 @@
       "refused_description": "Eine Task, ein Input oder eine Variable, deren Ergebnis wiederverwendet werden würde, ist in dieser Revision anders definiert.",
       "error_title": "Konnte nicht prüfen, ob Revision {revision} von Task {taskId} wiedergegeben werden kann.",
       "error_description": "Du kannst immer noch ein Replay durchführen. Der Server wendet dieselben Regeln an, wenn das Replay startet, und lehnt es ab, wenn die Revision inkompatibel ist.",
-      "whole_action": "Die gesamte Execution stattdessen wiederholen",
-      "whole_title": "Revision {revision} kann als ganze Execution wiederholt werden.",
+      "whole_action": "Stattdessen von vorne wiederholen",
+      "whole_title": "Revision {revision} kann von vorne wiederholt werden.",
       "whole_description": "Es werden keine früheren Ergebnisse wiederverwendet, daher wird jeder Task bei Revision {revision} erneut ausgeführt. Die ursprüngliche Execution wird beibehalten und verknüpft.",
       "confirm_from_task": "Replay ab {taskId}",
-      "confirm_whole": "Ganze Execution wiederholen"
+      "confirm_whole": "Replay vom Start"
     },
     "change execution state done": "Execution-Status aktualisiert",
     "mark as": "Als {status} markieren",
@@ -628,8 +646,8 @@
         "failure-not-located": "Die fehlgeschlagene Iteration konnte nicht gefunden werden.",
         "failure-unknown": "Die Iterationen konnten nicht geladen werden.",
         "scope": "Bereich",
-        "whole-execution": "Gesamte Ausführung",
-        "clear-scopes": "Bereiche zurücksetzen",
+        "whole-execution": "Alle Iterationen",
+        "clear-scopes": "Alle Iterationen anzeigen",
         "jump-to-first-failure": "Zum ersten Fehler springen",
         "loops-with-failures": "Schleifen mit Fehlern",
         "task-runs": "{runs} Lauf | {runs} Läufe",
@@ -1253,6 +1271,7 @@
     "collapse all": "Alle einklappen",
     "expand": "Ausklappen",
     "collapse": "Einklappen",
+    "checks_failing": "{count} Prüfung fehlgeschlagen | {count} Prüfungen fehlgeschlagen",
     "filter_for": "Filtern nach",
     "filter_out": "Herausfiltern",
     "copy_value": "Wert kopieren",
@@ -1793,7 +1812,12 @@
           "running": "Wird ausgeführt",
           "finish_now": "Tour beenden",
           "dismiss": "Dies ausblenden",
-          "skipped_hint": "Die Produkttour bleibt im linken Menü, falls du sie später fortsetzen möchtest."
+          "skipped_hint": "Die Produkttour bleibt im linken Menü, falls du sie später fortsetzen möchtest.",
+          "run_without_docker": "Ohne Docker ausführen",
+          "enable_docker": "Docker aktivieren"
+        },
+        "notices": {
+          "still_running": "Die Execution läuft noch. Einige Runs dauern ein paar Minuten, z. B. während Python-Abhängigkeiten installiert werden. Die Tour wird fortgesetzt, wenn sie abgeschlossen ist."
         },
         "intro": {
           "kicker": "Willkommen bei Kestra",
@@ -1937,7 +1961,8 @@
           "no_execution_to_replay": "Es gibt noch keine Execution für einen Replay. Führe den Flow im vorherigen Schritt aus und versuche es dann erneut.",
           "replay": "Das Replay wurde als {state} abgeschlossen. Öffne die Logs auf dieser Seite, um zu sehen, was {task} gemeldet hat, und versuche es dann erneut.",
           "save_flow": "Der Tour-Flow konnte nicht gespeichert werden. {reason}",
-          "test_event": "Der Webhook hat mit {status} geantwortet. Prüfe, ob der Flow gespeichert und der Trigger aktiviert ist, und versuche es dann erneut."
+          "test_event": "Der Webhook hat mit {status} geantwortet. Prüfe, ob der Flow gespeichert und der Trigger aktiviert ist, und versuche es dann erneut.",
+          "docker_unavailable": "Kestra kann Docker nicht erreichen, daher konnte der Python-Task nicht starten. Führe ihn ohne Docker aus oder gib Kestra Zugriff auf Docker und versuche es erneut."
         },
         "steps": {
           "1": "Einen Flow schreiben und ausführen",
@@ -1990,6 +2015,7 @@
       "valuePlaceholder": "Secret-Wert eingeben",
       "description": "Beschreibung",
       "descriptionPlaceholder": "Beschreibe dieses Secret",
+      "duplicate": "Ein Secret mit diesem Namen existiert bereits",
       "tags": "Tags",
       "addTag": "Tag hinzufügen"
     },
@@ -2000,6 +2026,7 @@
       "add": "Erstellen",
       "update": "Wert für Key '{key}' aktualisieren",
       "duplicate": "Dieser Key existiert bereits",
+      "description_latin1": "Die Beschreibung darf nur lateinische Zeichen enthalten, ohne Emoji.",
       "delete multiple": {
         "confirm": "Möchtest du wirklich <code>{name}</code> KV-Paar(e) löschen?",
         "warning": "Du hast keine Berechtigungen für diese Namespaces, daher werden sie ausgelassen: <code>{namespaces}</code>",
@@ -2074,6 +2101,7 @@
       "title": "Mit Kestra automatisieren",
       "sub_title": "Klicke auf „Ausführen“, um deine erste Workflow-Execution zu starten.",
       "namespace_sub_title": "Führe einen oder mehrere Flows aus diesem Namespace aus, um dieses Dashboard zu füllen.",
+      "draft_sub_title": "Dieser Flow hat nur Entwürfe: Führe ihn im Playground im Editor aus oder veröffentliche ihn, um ihn zu starten.",
       "need_help": "Brauchst du Hilfe?"
     },
     "execution_guide": {
@@ -2177,6 +2205,7 @@
       },
       "sections": {
         "deprecated": "Veraltete Eigenschaften",
+        "operators": "Operatoren",
         "tasks": "Tasks",
         "triggers": "Trigger",
         "errors": "Error-Handler",
@@ -2265,7 +2294,7 @@
       "label": "Tastenkombinationen",
       "trigger_autocompletion": "Autovervollständigung auslösen",
       "command_palette": "Befehlspalette anzeigen",
-      "save_flow": "Flow speichern",
+      "save_flow": "Entwurf speichern",
       "execute_flow": "Flow ausführen",
       "toggle_ai_agent": "AI-Agent umschalten",
       "move_line": "Zeile verschieben",
@@ -2615,7 +2644,11 @@
           "errorHandling": "Fehlerbehandlung hinzufügen",
           "unitTest": "Unit-Test generieren",
           "explain": "Diesen Flow erklären",
-          "dbt": "Eine dbt-Pipeline ausführen"
+          "dbt": "Eine dbt-Pipeline ausführen",
+          "createFlow": "Erstelle einen Flow, der …",
+          "createFlowPrefill": "Erstelle einen Flow, der",
+          "pythonSchedule": "Führe jeden Tag ein Python-Skript aus",
+          "triggers": "Wie funktionieren Trigger?"
         },
         "voice": {
           "start": "Spracheingabe starten",
@@ -2700,16 +2733,15 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Bewege den Mauszeiger über einen Task im Flow-Code-Editor und klicke auf „Run task“, um deinen Task zu testen.",
+      "run_task_info": "Klicke auf das grüne Dreieck neben einem Task im Flow-Code-Editor, um ihn zu testen.",
       "play_icon_info": "Du kannst auch auf das Play-Symbol in der No-Code- oder Topologie-Ansicht klicken.",
-      "toggle": "Playground",
       "run_task": "Task ausführen",
+      "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
-      "run_all_tasks": "Alle Tasks ausführen",
+      "run_whole_flow": "Ganzen Flow ausführen",
       "history": "Letzte 10 Runs",
-      "clear_history": "Verlauf löschen",
-      "tooltip_persistence": "Wenn du den Playground aus- und wieder einschaltest, bleiben die Informationen erhalten, solange du auf der Seite bleibst."
+      "clear_history": "Verlauf löschen"
     },
     "submit": "Absenden",
     "accept": "Akzeptieren",
@@ -2857,6 +2889,7 @@
       "delete_confirm": "Möchtest du diesen MCP-Server wirklich löschen?",
       "no_servers": "Keine MCP-Server gefunden. Erstelle deinen ersten Server, um MCP-Tool-Trigger für externe AI-Agenten bereitzustellen.",
       "server_id": "Server-ID",
+      "server_load_failed": "Der MCP-Server konnte nicht geladen werden und kann daher nicht bearbeitet werden. Aktualisiere die Seite, um es erneut zu versuchen.",
       "id_placeholder": "z. B. mein-mcp-server",
       "id_invalid": "Die ID muss mit einem Kleinbuchstaben oder einer Ziffer beginnen und darf nur Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche enthalten",
       "main_tenant": "main",
@@ -3078,7 +3111,7 @@
         "no_match": "Keine Übereinstimmung",
         "open": "{name} öffnen",
         "paste": "Einfügen",
-        "save": "Flow speichern",
+        "save": "Entwurf speichern",
         "search_placeholder": "Befehl eingeben oder Task suchen…",
         "title": "Befehlsmenü"
       },
@@ -3157,6 +3190,7 @@
         "unresolved_untouched": "Ihr YAML bleibt unverändert. Es wird nichts in den Flow zurückgeschrieben, bis Sie die Implementierung ersetzen."
       },
       "required_missing": "Erforderliches Feld nicht gesetzt",
+      "required_group_missing": "Setze mindestens eine dieser Eigenschaften",
       "required_unset_jump": "Zum ersten springen",
       "required_unset_plural": "{count} Pflichtfelder sind noch nicht gesetzt",
       "required_unset_singular": "1 Pflichtfeld ist noch nicht gesetzt",
@@ -3186,7 +3220,7 @@
         "paste": "Einfügen",
         "redo": "Wiederholen",
         "reorder": "Neu anordnen nach oben / unten",
-        "save": "Flow speichern",
+        "save": "Entwurf speichern",
         "step_into": "Gruppe ausklappen / betreten",
         "step_out": "Einklappen / zum übergeordneten Element zurückkehren",
         "title": "Tastenkombinationen",
@@ -3207,8 +3241,6 @@
       "open_mode_hint": "Dieser Editor wird standardmäßig in einem Modal geöffnet. Du kannst Tabs in den {settings} als Standard festlegen."
     },
     "blocks": "Blöcke",
-    "move_panel_to_bottom": "Panel nach unten verschieben",
-    "move_panel_to_side": "Panel zur Seite verschieben",
     "pwa": {
       "install_title": "Kestra installieren",
       "install_description": "Installiere Kestra als App für schnelleren Zugriff und eine Vollbild-Ansicht.",

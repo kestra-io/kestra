@@ -60,17 +60,14 @@ vi.mock("../../stores/playground", () => ({
 vi.mock("../../composables/useEditorBindings", () => ({
     useEditorBindings: () => ({}),
 }))
-vi.mock("../../composables/playground/useFlowEditorRunTaskButton", () => ({
-    default: () => ({playgroundStore: {enabled: false}, highlightHoveredTask: vi.fn(), highlightedLines: ref(undefined)}),
+vi.mock("../../composables/playground/useRunTaskGlyphs", () => ({
+    default: () => ({runGlyphs: undefined, onRunGlyph: vi.fn()}),
 }))
 vi.mock("@kestra-io/topology", () => ({
     flowYamlUtils: {getTypeAtPosition: vi.fn(), getVersionAtPosition: vi.fn()},
 }))
 vi.mock("@kestra-io/design-system", () => ({
     KsEditor: defineComponent({name: "KsEditor", methods: {getEditor: () => ({})}, template: "<div data-test=\"ks-editor\" />"}),
-}))
-vi.mock("./PlaygroundRunTaskButton.vue", () => ({
-    default: defineComponent({name: "PlaygroundRunTaskButton", template: "<div />"}),
 }))
 vi.mock("./FileExplorer.vue", () => ({
     FILES_CLOSE_TAB_INJECTION_KEY: Symbol("files-close-tab-injection-key"),
@@ -330,7 +327,7 @@ describe("FlowFileEditorTab", () => {
         expect(useFlowStore().errorNavigation?.count).toBe(2)
     })
 
-    it("should save the flow without choosing its draft state, so a draft stays a draft", async () => {
+    it("should save a draft on the editor's save shortcut", async () => {
         const flowStore = useFlowStore() as unknown as {saveAll: ReturnType<typeof vi.fn>}
         flowStore.saveAll.mockReset()
         const wrapper = mountWithTabContext(FlowFileEditorTab, flowTabProps)
@@ -339,6 +336,6 @@ describe("FlowFileEditorTab", () => {
         wrapper.findComponent({name: "KsEditor"}).vm.$emit("save")
         await flushPromises()
 
-        expect(flowStore.saveAll).toHaveBeenCalledExactlyOnceWith(undefined)
+        expect(flowStore.saveAll).toHaveBeenCalledExactlyOnceWith(true)
     })
 })

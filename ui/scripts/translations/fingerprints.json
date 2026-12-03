@@ -1214,6 +1214,7 @@
   "mcp|bearer_token": "5c48c5679b6f",
   "mcp|client_setup": "4ba2b51d207d",
   "mcp|connect_tab|auth_api_token_hint": "d3746cb933be",
+  "mcp|connect_tab|auth_basic_codex_hint": "5d6f0fda722f",
   "mcp|connect_tab|auth_basic_hint": "0ffeecfd762f",
   "mcp|connect_tab|auth_oauth_browser_hint": "120b6dcd5746",
   "mcp|connect_tab|auth_oauth_client_id_hint": "888999c1daa0",

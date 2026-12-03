@@ -100,11 +100,11 @@
             <QuickFilters
                 :levels="VALUES.LEVELS"
                 :intervals="quickIntervals"
-                :level="downloadLevel"
+                :level="downloadLevel?.value"
                 :timeRange="downloadTimeRange"
                 :levelLabel="$t('filter.level_log_executions.label')"
                 :intervalLabel="$t('filter.timeRange_log.label')"
-                @update:level="(value: string) => (downloadLevel = value)"
+                @update:level="(value: string) => (downloadLevel = {value, direction: downloadLevel?.direction ?? 'min'})"
                 @update:time-range="(value: string) => (downloadTimeRange = value)"
             />
             <template #footer>
@@ -145,6 +145,7 @@
     import type {AppliedFilter} from "@kestra-io/design-system"
     import {
         hasUnsupportedRouteLevelComparator,
+        levelToRequestParams,
         normalizeRouteLevelFilter,
         readAppliedLevelFilter,
         readRouteLevelFilter,
@@ -332,14 +333,14 @@
     }
 
     const downloadOpen = ref(false)
-    const downloadLevel = ref<string | undefined>(undefined)
+    const downloadLevel = ref<LevelFilterValue | undefined>(undefined)
     const downloadTimeRange = ref<string | undefined>(undefined)
     const downloading = ref(false)
 
     const openDownload = () => {
         const level = effectiveLogLevel.value
         downloadLevel.value = level?.direction === "min" || level?.direction === "max"
-            ? level.value
+            ? level
             : undefined
         downloadTimeRange.value = selectedTimeRange.value ?? undefined
         downloadOpen.value = true
@@ -362,9 +363,7 @@
         Object.keys(params)
             .filter((k) => k.startsWith("filters[level]"))
             .forEach((k) => delete params[k])
-        if (downloadLevel.value) {
-            params["filters[level][GREATER_THAN_OR_EQUAL_TO]"] = downloadLevel.value
-        }
+        Object.assign(params, levelToRequestParams(downloadLevel.value))
 
         if (downloadTimeRange.value) {
             params.startDate = moment()
@@ -457,9 +456,9 @@
 
     const pinToBottom = ref(false)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         pinToBottom.value = !props.embed
-        router.push({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
     }
 
     const onLoaded = () => {

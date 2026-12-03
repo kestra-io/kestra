@@ -29,11 +29,14 @@ const flowStore = vi.hoisted(() => ({
     flow: {
         namespace: "company.team",
         id: "my-flow",
+        revision: 1,
+        draft: false,
         triggers: [
             {id: "trigger-a", type: "io.kestra.plugin.core.trigger.Schedule"},
             {id: "trigger-b", type: "io.kestra.plugin.core.trigger.Schedule"},
         ],
     },
+    loadRevisions: vi.fn(),
 }))
 
 vi.mock("../../stores/flow", () => ({
@@ -128,6 +131,16 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
+describe("FlowTriggers - layout", () => {
+    it("lets a trigger type wrap only at its dots, never mid-word", async () => {
+        const wrapper = mountTriggersTab()
+        await flushPromises()
+
+        const type = wrapper.findAll(".identifier").find(cell => cell.text() === "io.kestra.plugin.core.trigger.Schedule")
+        expect(type?.findAll("wbr")).toHaveLength(5)
+    })
+})
+
 // kestra-ee#10290: a trigger blocked by governance says so in place of its next evaluation date.
 describe("FlowTriggers - governance block", () => {
     const blockedTooltip = (wrapper: VueWrapper, dataTest = "trigger-blocked") =>
@@ -154,3 +167,20 @@ describe("FlowTriggers - governance block", () => {
 
 // Issue #12784: each trigger row links to the flow executions tab pre-filtered
 // on that trigger, so the list shows every execution the trigger created.
+
+describe("FlowTriggers - draft over a published revision", () => {
+    it("lists the triggers of the published revision, which are the ones running", async () => {
+        const published = flowStore.flow
+        flowStore.flow = {...published, revision: 2, draft: true, triggers: [{id: "draft-only", type: "io.kestra.plugin.core.trigger.Schedule"}]}
+        flowStore.loadRevisions.mockResolvedValue([published, flowStore.flow])
+        try {
+            const wrapper = mountTriggersTab()
+            await flushPromises()
+
+            const rows = wrapper.findComponent({name: "KsDataTable"}).props("data") as {id: string}[]
+            expect(rows.map(row => row.id)).toEqual(["trigger-a", "trigger-b"])
+        } finally {
+            flowStore.flow = published
+        }
+    })
+})

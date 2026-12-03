@@ -715,12 +715,12 @@
     const currentPage = computed(() => props.embed ? localPage.value : urlPage.value)
     const currentSize = computed(() => props.embed ? localSize.value : urlSize.value)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         if (props.embed) {
             localPage.value = page
             localSize.value = size
         } else {
-            router.push({query: {...route.query, page: String(page), size: String(size)}})
+            router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
         }
     }
 

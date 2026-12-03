@@ -158,6 +158,11 @@
         "details": "Guardar para sobrescribir y crear una nueva revisión."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminado",
+      "description": "Este flow se eliminó después de que lo abrieras. ¿Quieres volver a crearlo con tus cambios?",
+      "recreate": "Volver a crear"
+    },
     "override": {
       "title": "Vas a sobrescribir el flujo actual",
       "details": "El flow anterior se puede restaurar desde la pestaña de Revisions."
@@ -1601,6 +1606,7 @@
       "valuePlaceholder": "Introduce el valor secreto",
       "description": "Descripción",
       "descriptionPlaceholder": "Describe este secreto",
+      "duplicate": "Ya existe un secreto con este nombre",
       "tags": "Etiquetas",
       "addTag": "Añadir etiqueta"
     },
@@ -1611,6 +1617,7 @@
       "add": "Crear",
       "update": "Actualizar value para key '{key}'",
       "duplicate": "Esta key ya existe",
+      "description_latin1": "La descripción solo puede contener caracteres latinos, sin emojis.",
       "delete multiple": {
         "confirm": "¿Está seguro de que desea eliminar: <code>{name}</code> kv(s)?",
         "warning": "No tienes permisos para esos namespaces, por lo que se omitirán: <code>{namespaces}</code>"
@@ -2344,6 +2351,7 @@
       "delete_confirm": "¿Está seguro de que desea eliminar este servidor MCP?",
       "no_servers": "No se encontraron servidores MCP. Cree su primer servidor para exponer los triggers de la herramienta MCP a agentes de IA externos.",
       "server_id": "ID del servidor",
+      "server_load_failed": "No se pudo cargar el servidor MCP, por lo que no se puede editar. Actualiza la página para intentarlo de nuevo.",
       "id_placeholder": "p. ej. my-mcp-server",
       "id_invalid": "El id debe comenzar con una letra minúscula o un dígito, y contener solo letras minúsculas, dígitos, guiones o guiones bajos.",
       "main_tenant": "principal",

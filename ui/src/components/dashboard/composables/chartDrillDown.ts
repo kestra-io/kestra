@@ -1,5 +1,6 @@
 import {useRoute, useRouter, type LocationQuery} from "vue-router"
 import {STATES} from "@kestra-io/design-system"
+import type {QueryFilter} from "@kestra-io/kestra-sdk"
 import {useMiscStore} from "override/stores/misc"
 import {useDrillDownStore, type DrillDownTarget} from "../../../stores/drillDown"
 import {keepTopLevelFilters} from "../../../utils/queryFilters"
@@ -161,16 +162,27 @@ function whereToFilters(descriptor: DrillDownDescriptor, where?: unknown): Recor
     return out
 }
 
+function scopeToFilters(descriptor: DrillDownDescriptor, filters?: QueryFilter[]): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const {field, operation, value} of filters ?? []) {
+        if (!field || !operation || value == null || !Object.values(descriptor.fieldKey).includes(field)) continue
+        const comparator = operation === "EQUALS" && descriptor.multiSelect.includes(field) ? "IN" : operation
+        out[`filters[${field}][${comparator}]`] = asString(value)
+    }
+    return out
+}
+
 export function chartDrillDownTarget(
     chart: {data?: Record<string, any>} | undefined,
     dimensions: ClickDimension[],
-    context?: {routeQuery?: LocationQuery; dateRange?: {startDate: string; endDate: string}},
+    context?: {routeQuery?: LocationQuery; dateRange?: {startDate: string; endDate: string}; filters?: QueryFilter[]},
 ): DrillDownTarget | null {
     const descriptor = DRILL_DOWNS[chart?.data?.type?.split(".").pop() ?? ""]
     if (!descriptor) return null
 
     const routeQuery = context?.routeQuery ?? {}
     const query: LocationQuery = {
+        ...scopeToFilters(descriptor, context?.filters),
         ...keepTopLevelFilters(routeQuery, Object.values(descriptor.fieldKey)),
         ...whereToFilters(descriptor, chart?.data?.where),
     }
@@ -221,7 +233,7 @@ export function buildFullQuery(target: DrillDownTarget, pagination?: {size: numb
     }
 }
 
-export function useChartDrillDown(chart: {data?: Record<string, any>} | undefined) {
+export function useChartDrillDown(chart: {data?: Record<string, any>} | undefined, filters?: () => QueryFilter[]) {
     const route = useRoute()
     const router = useRouter()
 
@@ -229,6 +241,7 @@ export function useChartDrillDown(chart: {data?: Record<string, any>} | undefine
         const target = chartDrillDownTarget(chart, dimensions, {
             routeQuery: route.query,
             dateRange: options?.dateRange,
+            filters: filters?.(),
         })
         if (!target) return
 

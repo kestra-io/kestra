@@ -158,6 +158,11 @@
         "details": "Enregistrer pour remplacer et créer une nouvelle révision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow supprimé",
+      "description": "Ce flow a été supprimé après son ouverture. Voulez-vous le recréer avec vos modifications ?",
+      "recreate": "Recréer"
+    },
     "override": {
       "title": "Vous allez écraser le flow actuel",
       "details": "Le flow précédent peut être restauré depuis l'onglet Revisions."
@@ -1601,6 +1606,7 @@
       "valuePlaceholder": "Saisir la valeur secrète",
       "description": "Description",
       "descriptionPlaceholder": "Décrire ce secret",
+      "duplicate": "Un secret portant ce nom existe déjà",
       "tags": "Tags",
       "addTag": "Ajouter une étiquette"
     },
@@ -1611,6 +1617,7 @@
       "add": "Créer",
       "update": "Mettre à jour la valeur pour la clé '{key}'",
       "duplicate": "Cette clé existe déjà",
+      "description_latin1": "La description ne peut contenir que des caractères latins, sans emoji.",
       "delete multiple": {
         "confirm": "Êtes-vous sûr de vouloir supprimer : <code>{name}</code> KV(s) ?",
         "warning": "Vous n'avez pas les autorisations pour ces namespaces, ils seront donc omis : <code>{namespaces}</code>"
@@ -2344,6 +2351,7 @@
       "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce serveur MCP ?",
       "no_servers": "Aucun serveur MCP trouvé. Créez votre premier serveur pour exposer les triggers MCP Tool aux agents IA externes.",
       "server_id": "ID du serveur",
+      "server_load_failed": "Le serveur MCP n'a pas pu être chargé, il ne peut donc pas être modifié. Actualisez la page pour réessayer.",
       "id_placeholder": "par exemple, mon-serveur-mcp",
       "id_invalid": "L'ID doit commencer par une lettre minuscule ou un chiffre, et ne contenir que des lettres minuscules, des chiffres, des tirets ou des underscores.",
       "main_tenant": "principal",

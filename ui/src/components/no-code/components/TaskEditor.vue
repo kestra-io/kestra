@@ -1,5 +1,5 @@
 <template>
-    <div v-if="!hideRunButton && playgroundStore.enabled && isTask && taskModel?.id && !navStack.length" class="flow-playground">
+    <div v-if="!hideRunButton && playgroundStore.available && isTask && taskModel?.id && !navStack.length" class="flow-playground">
         <PlaygroundRunTaskButton :taskId="taskModel?.id" />
     </div>
 
@@ -11,7 +11,8 @@
         @back="fieldNav.pop"
     />
 
-    <KsForm v-if="isTaskDefinitionBasedOnType && !navStack.length" labelPosition="top">
+    <KsSkeleton v-if="isAwaitingSchema" :rows="5" animated data-test="task-editor-schema-skeleton" />
+    <KsForm v-else-if="isTaskDefinitionBasedOnType && !navStack.length" labelPosition="top">
         <KsFormItem stacked>
             <template #label>
                 <div class="type-div">
@@ -27,7 +28,7 @@
             <FieldValidationErrors :errors="typeErrors" />
         </KsFormItem>
     </KsForm>
-    <div @click="() => onTaskEditorClick(taskModel)">
+    <div v-if="!isAwaitingSchema" @click="() => onTaskEditorClick(taskModel)">
         <TaskObject
             v-ks-loading="isLoading || isPluginSchemaLoading"
             v-if="!navStack.length && (selectedTaskType || !isTaskDefinitionBasedOnType) && schema"
@@ -70,6 +71,7 @@
         BLOCK_SCHEMA_PATH_INJECTION_KEY,
         FULL_SCHEMA_INJECTION_KEY,
         SCHEMA_DEFINITIONS_INJECTION_KEY,
+        SCHEMA_LOADER_INJECTION_KEY,
         DATA_TYPES_MAP_INJECTION_KEY,
         ON_TASK_EDITOR_CLICK_INJECTION_KEY,
         FIELD_NAV_INJECTION_KEY,
@@ -82,6 +84,7 @@
     import {removeRefPrefix, usePluginsStore} from "../../../stores/plugins"
     import {usePlaygroundStore} from "../../../stores/playground"
     import {getValueAtJsonPath, resolve$ref} from "../../../utils/utils"
+    import {chartDataType} from "../utils/chartDataType"
     import PlaygroundRunTaskButton from "../../inputs/PlaygroundRunTaskButton.vue"
     import {useMiscStore} from "override/stores/misc"
 
@@ -300,13 +303,18 @@
         return resolvedTypes.value.map((type) => definitions.value?.[type])
     })
 
+    // The placeholder schema only knows the core models, so a block it cannot resolve waits for the full schema.
+    const schemaLoader = inject(SCHEMA_LOADER_INJECTION_KEY, undefined)
+    schemaLoader?.load()
+    const isAwaitingSchema = computed(() => Boolean(schemaLoader?.isLoading.value) && (
+        schemaAtBlockPath.value === undefined
+        || (isTaskDefinitionBasedOnType.value && Boolean(selectedTaskType.value) && resolvedTypes.value.length === 0)
+    ))
+
     const dataTypes = computed(() => {
         const types = new Set<string>()
         for(const s of resolvedSchemas.value){
-            const dataResolved = s?.properties?.data?.$ref
-                ? getValueAtJsonPath<Schema | undefined>(fullSchema.value, s.properties.data.$ref)
-                : s?.properties?.data as Schema | undefined
-            const typeConst = dataResolved?.properties?.type?.const
+            const typeConst = chartDataType(s, fullSchema.value)
             if(typeConst){
                 types.add(typeConst)
             }
@@ -341,12 +349,7 @@
             const dataType = taskModel.value?.data?.type
             if(dataType){
                 for(const typeLocal of resolvedTypes.value){
-                    const schema = definitions.value?.[typeLocal]
-                    const dataResolved = schema.properties?.data?.$ref
-                        ? getValueAtJsonPath<Schema | undefined>(fullSchema.value, schema.properties?.data.$ref)
-                        : schema.properties?.data as Schema | undefined
-                    const typeConst = dataResolved?.properties?.type?.const
-                    if(typeConst === dataType){
+                    if(chartDataType(definitions.value?.[typeLocal], fullSchema.value) === dataType){
                         return typeLocal
                     }
                 }

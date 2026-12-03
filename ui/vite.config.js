@@ -132,6 +132,7 @@ export default defineConfig(({mode}) => {
                 "dayjs/locale/pt",
                 "dayjs/locale/pt-br",
                 "dayjs/locale/ru",
+                "dayjs/locale/tr",
                 "dayjs/locale/zh-cn",
                 "@module-federation/runtime",
                 /** Otherwise discovered late by the federation plugin, which re-optimizes and reloads at startup. */

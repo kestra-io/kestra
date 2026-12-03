@@ -308,7 +308,11 @@ public class ExecutorService {
                         outputs = Collections.emptyMap();
                     }
 
-                    taskOutputService.saveOutputs(workerTaskResult.getTaskRun(), outputs);
+                    if (flowableParent instanceof WorkingDirectory && ListUtils.emptyOnNull(parentTaskRun.getAttempts()).size() > 1) {
+                        taskOutputService.replaceOutputs(workerTaskResult.getTaskRun(), outputs);
+                    } else {
+                        taskOutputService.saveOutputs(workerTaskResult.getTaskRun(), outputs);
+                    }
 
                     // flowable attempt state transition to terminated
                     List<TaskRunAttempt> attempts = Optional.ofNullable(parentTaskRun.getAttempts())
@@ -613,7 +617,7 @@ public class ExecutorService {
                             }
                             // fail-fast: a flowable that just resolved to FAILED asks to interrupt its still-running children
                             if (flowableResult.get().getTaskRun().getState().isFailed() && task instanceof OnChildFailureInterface onChildFailure) {
-                                this.interruptOnChildFailure(executor, onChildFailure, taskRun, flowableResult.get().getTaskRun(), runContext);
+                                this.interruptOnChildFailure(executor, onChildFailure, taskRun, runContext);
                             }
                         }
                     }
@@ -653,9 +657,11 @@ public class ExecutorService {
                         AbstractRetry retry = parentTaskWithRetry != null ? parentTaskWithRetry.getRetry() : null;
                         if (retry != null) {
                             // The parent's errors/finally tasks (e.g. AllowFailure.errors) must complete before the retry timer is allowed to fire.
-                            if (!isRetriedAsAWorkingDirectory(taskRun, parentTaskWithRetry, retry, executor)
+                            if (
+                                !isRetriedAsAWorkingDirectory(taskRun, parentTaskWithRetry, retry, executor)
                                     && retry.getBehavior() != AbstractRetry.Behavior.RETRY_FLOWABLE
-                                    && !isErrorOrFinallyHandlingPending(taskRun, parentTaskWithRetry, executor, nextTaskRuns)) {
+                                    && !isErrorOrFinallyHandlingPending(taskRun, parentTaskWithRetry, executor, nextTaskRuns)
+                            ) {
                                 behavior = retry.getBehavior();
                                 nextRetryDate = behavior.equals(AbstractRetry.Behavior.CREATE_NEW_EXECUTION) ? taskRun.nextRetryDate(retry, executor.getExecution())
                                     : taskRun.nextRetryDate(retry);
@@ -700,10 +706,6 @@ public class ExecutorService {
             // handle flowable tasks Executor custom logic
             if (task instanceof FlowableTask<?>) {
                 try {
-                    if (task instanceof PausableTask pausableTask && taskRun.getState().getCurrent() == State.Type.CREATED) {
-                        this.handlePausableCreated(executor, pausableTask, taskRun);
-                    }
-
                     switch (task) {
                         case LoopUntil waitFor when taskRun.getState().getCurrent() == State.Type.RUNNING -> {
                             if (waitFor.childTaskRunExecuted(executor.getExecution(), taskRun)) {
@@ -910,9 +912,9 @@ public class ExecutorService {
             .toList();
     }
 
-    private void handlePausableCreated(ExecutorContext executor, PausableTask pausableTask, TaskRun taskRun) throws Exception {
-        RunContext runContext = runContextFactory.of(executor.getFlow(), (Task) pausableTask, executor.getExecution(), taskRun);
-        Map<String, Object> outputs = pausableTask.created(executor.getFlow(), executor.getExecution(), taskRun, runContext);
+    /** Runs {@link PausableTask#created} for a task run that is about to run; the caller has already ruled out a false runIf. */
+    public void pausableCreated(FlowWithSource flow, Execution execution, PausableTask pausableTask, TaskRun taskRun, RunContext runContext) throws Exception {
+        Map<String, Object> outputs = pausableTask.created(flow, execution, taskRun, runContext);
         if (!outputs.isEmpty()) {
             taskOutputService.saveOutputs(taskRun, MapUtils.merge(taskOutputService.getOutputs(taskRun), outputs));
         }
@@ -925,10 +927,12 @@ public class ExecutorService {
         AbstractRetry retry = task instanceof WorkingDirectory ? workingDirectoryRetry(executor, task, taskRun) : task.getRetry();
 
         // a WorkingDirectory can only run again as a whole, since its folder is deleted once it ends
-        if (retry == null
-            || retry.getBehavior() != AbstractRetry.Behavior.RETRY_FLOWABLE && !(task instanceof WorkingDirectory)
-            || retry.getBehavior() == AbstractRetry.Behavior.CREATE_NEW_EXECUTION
-            || !result.getTaskRun().getState().isTerminated()) {
+        if (
+            retry == null
+                || retry.getBehavior() != AbstractRetry.Behavior.RETRY_FLOWABLE && !(task instanceof WorkingDirectory)
+                || retry.getBehavior() == AbstractRetry.Behavior.CREATE_NEW_EXECUTION
+                || !result.getTaskRun().getState().isTerminated()
+        ) {
             return Optional.empty();
         }
 
@@ -964,10 +968,6 @@ public class ExecutorService {
     private void handleFlowableChildCreated(ExecutorContext executor, TaskRun taskRun, List<TaskRun> onPauseTaskRuns) throws InternalException {
         Task task = executor.getFlow().findTaskByTaskIdOrNull(taskRun.getTaskId());
         try {
-            if (task instanceof PausableTask pausableTask && taskRun.getState().getCurrent() == State.Type.CREATED) {
-                this.handlePausableCreated(executor, pausableTask, taskRun);
-            }
-
             if (task instanceof Loop loop && !loop.isMySubExecution(executor.getExecution(), taskRun) && taskRun.getState().getCurrent() == State.Type.CREATED) {
                 this.handleLoopCreated(executor, loop, taskRun);
             } else if (task instanceof Pause pause && pause.getOnPause() != null) {
@@ -1096,10 +1096,21 @@ public class ExecutorService {
     }
 
     /**
+     * The direct child whose failure made {@code parentTaskRun} fail: the sibling named to the task runs it interrupts.
+     */
+    private static String failedChildTaskId(Execution execution, TaskRun parentTaskRun) {
+        return ListUtils.emptyOnNull(execution.getTaskRunList()).stream()
+            .filter(taskRun -> parentTaskRun.getId().equals(taskRun.getParentTaskRunId()) && taskRun.getState().isFailed())
+            .map(TaskRun::getTaskId)
+            .findFirst()
+            .orElse(parentTaskRun.getTaskId());
+    }
+
+    /**
      * Interrupts every still-running task run in the task subtree so they don't keep executing on an already-failed branch.
      * Send an {@link ExecutionKilledTaskRuns} event to the Worker to interrupt the non-terminated task runs.
      */
-    private void interruptOnChildFailure(ExecutorContext executor, OnChildFailureInterface onChildFailure, TaskRun parentTaskRun, TaskRun failedTaskRun, RunContext runContext) throws InternalException {
+    private void interruptOnChildFailure(ExecutorContext executor, OnChildFailureInterface onChildFailure, TaskRun parentTaskRun, RunContext runContext) throws InternalException {
         OnChildFailureInterface.OnChildFailure config = runContext.render(onChildFailure.getOnChildFailure())
             .as(OnChildFailureInterface.OnChildFailure.class)
             .orElse(OnChildFailureInterface.OnChildFailure.CONTINUE);
@@ -1113,6 +1124,7 @@ public class ExecutorService {
         }
 
         State.Type targetState = config.toTaskRunState();
+        String failedSibling = failedChildTaskId(executor.getExecution(), parentTaskRun);
         List<String> leafTaskRunIds = new ArrayList<>();
         List<WorkerTaskResult> resolvedFlowables = new ArrayList<>();
 
@@ -1131,7 +1143,7 @@ public class ExecutorService {
             RunContext childRunContext = descendantTask != null
                 ? runContextFactory.of(executor.getFlow(), descendantTask, executor.getExecution(), descendant)
                 : runContextFactory.of(executor.getFlow(), executor.getExecution());
-            childRunContext.logger().warn("Task terminated because sibling task '{}' failed", failedTaskRun.getTaskId());
+            childRunContext.logger().warn("Task terminated because sibling task '{}' failed", failedSibling);
         }
 
         if (!resolvedFlowables.isEmpty()) {

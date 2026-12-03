@@ -83,7 +83,8 @@
 
 <script setup lang="ts">
     import type {NativeAttributes} from "../../utils/nativeAttributes"
-    import {ref, type HTMLAttributes} from "vue"
+    import {ref, watch, type HTMLAttributes} from "vue"
+    import {useFormItem} from "element-plus"
     import KsDatePicker from "./KsDatePicker.vue"
     import KsButton from "../Basic/KsButton/KsButton.vue"
     import KsButtonGroup from "../Basic/KsButton/KsButtonGroup.vue"
@@ -108,6 +109,7 @@
         configureLanguage: undefined,
         loadTaskIcon: undefined,
         options: undefined,
+        runGlyphs: undefined,
     })
 
     const emit = defineEmits<{
@@ -122,6 +124,7 @@
         (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
         (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
         (e: "editor-warnings", warnings: {line: number, message: string}[]): void
+        (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
     }>()
 
     const editorRef = ref<HTMLDivElement | null>(null)
@@ -155,6 +158,9 @@
         insertTextAtCursor,
         getEditor,
     } = useKsEditor(props, emit, {editorRef, container, datePickerWrapper, datePicker})
+
+    const {formItem} = useFormItem()
+    watch(() => props.modelValue, () => formItem?.validate("change").catch(() => {}))
 
     defineExpose<KsEditorExposes>({
         focus,

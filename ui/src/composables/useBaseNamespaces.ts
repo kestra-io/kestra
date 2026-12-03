@@ -102,6 +102,12 @@ export const useBaseNamespacesStore = () => {
         return KvAPI.keyValue(payload)
     }
 
+    /** The KV detail as its raw response body: `parseAs: "text"` yields the string, though the SDK still types it as the parsed detail. */
+    async function kvBody(payload: {namespace: string; key: string}): Promise<string> {
+        const body: unknown = await KvAPI.keyValue(payload, {parseAs: "text"})
+        return typeof body === "string" ? body : JSON.stringify(body)
+    }
+
     async function loadInheritedKVs(id: string) {
         inheritedKVs.value = await KvAPI.listKeysWithInheritence({namespace: id})
     }
@@ -224,7 +230,7 @@ export const useBaseNamespacesStore = () => {
         const BLOB = new Blob([payload.content], {type: "text/plain"})
         DATA.append("fileContent", BLOB)
 
-        const URL = `${base(payload.namespace)}/files?path=${slashPrefix(payload.path)}`
+        const URL = `${base(payload.namespace)}/files?path=${slashPrefix(safePath(payload.path))}`
         // Don't set Content-Type - the browser must generate the multipart boundary itself.
         await axios.post(URL, Utils.toFormData(DATA))
     }
@@ -320,6 +326,7 @@ export const useBaseNamespacesStore = () => {
         addKvModalVisible,
         kvsList,
         kv,
+        kvBody,
         loadInheritedKVs,
         inheritedKVs,
         createKv,

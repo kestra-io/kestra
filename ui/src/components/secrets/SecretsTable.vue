@@ -248,6 +248,7 @@
     import {useApiStore} from "../../stores/api"
     import {useSecretsFilter} from "../filter/configurations/secretsFilter"
     import {latestRequest} from "../../utils/latestRequest"
+    import {handledIf} from "../../utils/kestraHttp"
     import {sortFromQuery, useTableColumns} from "@kestra-io/design-system"
 
     const secretsFilter = useSecretsFilter()
@@ -267,13 +268,6 @@
         namespace?: string;
         description?: string;
         tags?: {key?: string; value?: string}[];
-    }
-
-    interface SecretPayload {
-        key?: string;
-        description?: string;
-        tags?: {key?: string; value?: string}[];
-        value?: string;
     }
 
     const props = withDefaults(defineProps<{
@@ -420,9 +414,37 @@
         }
     }
 
+    /** The table only holds the current page, so the key is looked up on the server before a create overwrites it. */
+    const checkSecretKeyDuplicate = async (_rule: unknown, value: string | undefined, callback: (error?: Error) => void) => {
+        const namespace = secret.value.namespace
+        if (secret.value.update || !value || !namespace) {
+            return callback()
+        }
+        const size = 1000
+        try {
+            for (let page = 1; ; page++) {
+                const {results = [], total = 0} = await SecretsAPI.listSecrets({
+                    filters: [...namespaceFilter(namespace), {field: "q", operation: "EQUALS", value}],
+                    page,
+                    size,
+                })
+                if (results.some(s => s.key === value)) {
+                    return callback(new Error(t("secret.duplicate")))
+                }
+                if (results.length === 0 || page * size >= total) {
+                    return callback()
+                }
+            }
+        } catch (e: unknown) {
+            handledIf(e, [403, 404])
+            callback()
+        }
+    }
+
     const rules = {
         key: [
             {required: true, trigger: "change"},
+            {validator: checkSecretKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {
@@ -600,34 +622,30 @@
                 return
             }
 
-            const secretData: SecretPayload = {
-                key: secret.value?.key,
-                description: secret.value?.description,
-                tags: secret.value?.tags
-                    ?.map(item => item.value !== undefined ? item : {key: item.key, value: ""})
-                    ?.filter(item => item.key !== undefined),
-            }
+            const key = secret.value.key
+            if (!key) return
 
-            if (isSecretValueUpdated()) {
-                secretData.value = secret.value?.value
-            }
-
-            const actionMethod = isSecretValueUpdated()
-                ? namespacesStore.createSecrets
-                : namespacesStore.patchSecret
+            const description = secret.value.description
+            const tags = secret.value.tags
+                .filter((tag): tag is {key: string; value?: string} => tag.key !== undefined)
+                .map(tag => ({key: tag.key, value: tag.value ?? ""}))
 
             // Snapshot before the request: resetForm() swaps secret.value out when the drawer closes,
             // and the .then() would then read the flag off a different object.
-            const wasUpdate = secret.value?.update === true
-            const namespace = secret.value?.namespace
+            const wasUpdate = secret.value.update === true
+            const namespace = secret.value.namespace as string
 
-            actionMethod({namespace: namespace as string, secret: secretData})
+            const request = isSecretValueUpdated()
+                ? namespacesStore.createSecrets({namespace, secret: {key, value: secret.value.value, description, tags}})
+                : namespacesStore.patchSecret({namespace, secret: {key, description, tags}})
+
+            request
                 .then(() => {
                     apiStore.posthogEvents({
                         type: wasUpdate ? "SECRET_UPDATED" : "SECRET_CREATED",
                         secret_type: "secret",
                         namespace,
-                        has_tags: (secretData.tags?.length ?? 0) > 0,
+                        has_tags: tags.length > 0,
                     })
 
                     secret.value!.update = true

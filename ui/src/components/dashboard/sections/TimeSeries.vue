@@ -165,7 +165,7 @@
     const route = useRoute()
     const verticalLayout = useBreakpoints(breakpointsElement).smallerOrEqual("sm")
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {data, chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
@@ -417,6 +417,7 @@
             show: showAxes,
             position,
             splitNumber: 5,
+            ...(aggregator.value[fieldIndex]?.[1]?.agg === "COUNT" ? {minInterval: 1} : {}),
             splitLine: {
                 show: showAxes && position === "left",
                 lineStyle: {type: "dashed", color: cssVar("--ks-border-subtle"), width: 1},

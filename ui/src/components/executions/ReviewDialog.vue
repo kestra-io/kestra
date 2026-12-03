@@ -20,9 +20,9 @@
                 v-if="inputsList.length > 0"
                 :initialInputs="inputsList"
                 v-model="inputs"
+                :submitAttempted="submitAttempted"
                 @validation="validateInputs"
                 @ready="baseline = snapshot()"
-                @clear-validation="onClearValidation"
             />
             <KsFormItem :label="$t('approval.comment')">
                 <KsInput v-model="comment" type="textarea" :rows="3" data-test="review-comment" />
@@ -46,6 +46,7 @@
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
+    import {useRouter, type RouteLocationRaw} from "vue-router"
     import InputsForm from "../inputs/InputsForm.vue"
     import {inputsToFormData} from "../../utils/submitTask"
     import {decisionLabel, isCommentRequired, type ApprovalTask, type ApprovalTaskRun} from "../../utils/approval"
@@ -59,7 +60,8 @@
         execution: Execution;
         taskRun: ApprovalTaskRun;
         task: ApprovalTask;
-    }>()
+        afterReview?: {label: string; to: RouteLocationRaw};
+    } & /* @vue-ignore */ {onClosed?: () => void}>()
 
     const visible = defineModel<boolean>({default: false})
 
@@ -69,15 +71,13 @@
     const {t} = useI18n()
     const executionsStore = useExecutionsStore()
     const toast = useToast()
+    const router = useRouter()
 
     const form = ref<FormInstance | null>(null)
     const inputs = ref<Record<string, unknown>>({})
     const comment = ref("")
     const submitting = ref(false)
-
-    function onClearValidation(fieldId: string) {
-        form.value?.clearValidate(fieldId)
-    }
+    const submitAttempted = ref(false)
 
     const inputsList = computed(() => props.task.inputs ?? [])
 
@@ -128,6 +128,7 @@
     }
 
     function submit(decision: ReviewDecision) {
+        submitAttempted.value = true
         const trimmedComment = comment.value.trim()
         if (isCommentRequired(commentRequired.value, decision) && trimmedComment === "") {
             toast.error(t("approval.comment required"))
@@ -155,7 +156,8 @@
                 }
                 await executionsStore.review(options)
                 visible.value = false
-                toast.success(t("approval.review done"))
+                const afterReview = props.afterReview
+                toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
             } finally {
                 submitting.value = false
             }

@@ -2925,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "अपने codex.json MCP कॉन्फ़िगरेशन में निम्नलिखित जोड़ें:",
         "auth_basic_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_BASIC_AUTH</code> को एक पर्यावरण चर के रूप में सेट करें जिसमें base64-एन्कोडेड <code>username:password</code> स्ट्रिंग हो।",
+        "auth_basic_codex_hint": "Codex शुरू करने से पहले {variable} को एक पर्यावरण चर के रूप में सेट करें जिसमें {scheme} के बाद base64-एन्कोडेड {credentials} स्ट्रिंग हो।",
         "auth_api_token_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_TOKEN</code> को एक पर्यावरण चर के रूप में सेट करें।",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> को OAuth client ID से बदलें, और उस client पर <code>http://localhost:7777</code> को वैध redirect URI के रूप में पंजीकृत करें।",
         "auth_oauth_browser_hint": "पहले कनेक्शन पर आपका ब्राउज़र पहचान प्रदाता का लॉगिन पृष्ठ खोलेगा।"

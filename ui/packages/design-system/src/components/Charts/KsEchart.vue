@@ -245,8 +245,8 @@
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
             const value = escapeHtml(valueFormatter ? valueFormatter(rawValue) : rawValue)
             const swatch = p.seriesType === "line"
-                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
+                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
+                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
             const label = isPie ? "" : displayName(p.seriesName ?? "")
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(

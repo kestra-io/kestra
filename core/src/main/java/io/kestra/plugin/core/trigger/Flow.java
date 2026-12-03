@@ -348,9 +348,6 @@ public class Flow extends AbstractTrigger implements TriggerOutput<Flow.Output> 
         }
     }
 
-    /**
-     * Builds the execution this trigger creates for a terminated one, without its inputs; {@code outputs} is exposed as {@code trigger.outputs}.
-     */
     public Execution newExecution(RunContext runContext, io.kestra.core.models.flows.Flow flow, Execution current, @Nullable Map<String, Object> outputs) {
         var executionTrigger = ExecutionTrigger.of(
             this,
@@ -381,7 +378,6 @@ public class Flow extends AbstractTrigger implements TriggerOutput<Flow.Output> 
         return execution.withMetadata(execution.getMetadata().withExecutionDepth(current.getMetadata().executionDepthOrZero() + 1));
     }
 
-    /** The variables the trigger {@code inputs} are rendered with, on top of those of the run context. */
     public static Map<String, Object> inputVariables(@Nullable Map<String, Object> outputs) {
         return MapUtils.isEmpty(outputs) ? Map.of() : Map.of(TRIGGER_VAR, Map.of(OUTPUTS_VAR, outputs));
     }

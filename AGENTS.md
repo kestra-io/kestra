@@ -168,7 +168,6 @@ See [Comments](#comments) for when a Javadoc block is worth writing at all. Once
 - Use DTOs for requests/responses
 - A dashboard chart export must use the chart's declared columns for its header, in declaration order, whether or not there are rows
 - Always validate input parameters with `@Valid`
-- An expression rendered for someone who only reads it (a preview, a display) goes through `RestrictedVariableRendererFactory` or `DisplayExpressionRenderer`, never the default renderer of a run context, which would run `http()`, `kv()`, `read()` and `secret()` on their behalf
 - Use `@ExecuteOn(TaskExecutors.IO)` for blocking operations
 - Return meaningful error responses in controllers
 

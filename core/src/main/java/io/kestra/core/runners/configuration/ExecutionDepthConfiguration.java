@@ -18,7 +18,6 @@ import io.micronaut.core.bind.annotation.Bindable;
 public record ExecutionDepthConfiguration(
     @Bindable(defaultValue = "100") int maxDepth) {
 
-    /** Whether an execution started by the given one, through a Subflow or a Flow trigger, would go past the cap. */
     public boolean isExceededByTriggering(Execution execution) {
         return execution.getMetadata().executionDepthOrZero() + 1 > maxDepth;
     }

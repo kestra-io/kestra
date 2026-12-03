@@ -514,7 +514,7 @@ class FlowInputOutputTest {
     }
 
     @Test
-    void shouldNeitherReadSecretsNorRunIoFunctionsWhenResolvingInputsWithARestrictedRenderer() {
+    void shouldReadNoSecretKvOrLocalFileWhenResolvingInputsForAPreview() {
         // Given
         StringInput secret = StringInput.builder()
             .id("secret")
@@ -528,14 +528,20 @@ class FlowInputOutputTest {
             .defaults(Property.ofExpression("{{ kv('???') }}"))
             .required(false)
             .build();
+        FileInput file = FileInput.builder().id("file").type(Type.FILE).build();
 
         // When
-        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(List.of(secret, kv), null, DEFAULT_TEST_EXECUTION, Map.of(), restrictedVariableRendererFactory.createOrGet());
+        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(
+            List.of(secret, kv, file), null, DEFAULT_TEST_EXECUTION, Map.of("file", "/tmp/kestra-preview-not-read.csv"), restrictedVariableRendererFactory.createOrGet()
+        );
 
         // Then
-        assertThat(results.get(0).value()).isEqualTo("prefix-[secret: ???]");
-        assertThat(results.get(1).value()).isNull();
-        assertThat(results.get(1).exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
+        assertThat(results.subList(0, 2)).allSatisfy(result -> {
+            assertThat(result.value()).isNull();
+            assertThat(result.exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
+        });
+        assertThat(results.get(2).value()).isEqualTo("/tmp/kestra-preview-not-read.csv");
+        assertThat(results.get(2).exceptions()).isNullOrEmpty();
     }
 
     @Test

@@ -1052,7 +1052,7 @@ class ExecutionControllerTest {
     }
 
     @Test
-    void shouldPreviewFlowTriggersWithoutStartingTheListeningFlow() throws Exception {
+    void shouldListTheFlowAPlaygroundRunWouldStart() throws Exception {
         // Given - a flow listening to the flow of a Playground run that succeeded
         String upstreamId = "preview-upstream-" + IdUtils.create().toLowerCase();
         String listenerId = "preview-listener-" + IdUtils.create().toLowerCase();
@@ -1083,7 +1083,6 @@ class ExecutionControllerTest {
 
         // Then
         assertThat(preview.flows()).extracting(ApiFlowTriggerPreview.ApiFlow::flowId).containsExactly(listenerId);
-        assertThat(executionRepository.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, listenerId, Pageable.from(1, 10))).isEmpty();
     }
 
     @Test

@@ -1071,10 +1071,6 @@ public class FlowService {
         return !f.uidWithoutRevision().equals(FlowId.uidWithoutRevision(execution));
     }
 
-    /**
-     * The enabled Flow triggers of {@code flow} an execution can reach: none for a disabled, draft or invalid flow, nor
-     * for the flow of the execution itself. The one definition shared by the executor and the Playground preview.
-     */
     public List<io.kestra.plugin.core.trigger.Flow> flowTriggersReachableBy(Flow flow, Execution execution) {
         if (!removeUnwanted(flow, execution) || flow.isDisabled() || flow instanceof FlowWithException || flow.isDraft()) {
             return List.of();

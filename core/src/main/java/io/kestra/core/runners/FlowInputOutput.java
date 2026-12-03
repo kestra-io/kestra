@@ -425,8 +425,8 @@ public class FlowInputOutput {
     }
 
     /**
-     * Resolves the inputs an execution would get, rendering the expressions they declare with {@code renderer}:
-     * SAFE to return to someone who only reads the flow when the renderer is a restricted one.
+     * Resolves inputs for a preview: expressions are rendered with {@code renderer}, a local FILE path is returned
+     * unread, and a render error carries the messages of its whole cause chain.
      */
     public List<InputAndValue> resolveInputsMasked(
         final List<Input<?>> inputs,
@@ -487,7 +487,7 @@ public class FlowInputOutput {
         final DefaultRunContext runContext = (DefaultRunContext) (renderer == null
             ? runContextFactory.get().of(flow, execution, withNullDefaults)
             : runContextFactory.get().of(flow, execution, withNullDefaults, false, renderer));
-        final InputRendering rendering = new InputRendering(runContext, nullDefaults);
+        final InputRendering rendering = new InputRendering(runContext, nullDefaults, renderer != null);
 
         resolvableInputMap.values().forEach(input -> resolveInputValue(input, flow, execution, resolvableInputMap, rendering, renderDescriptions, forExecution));
 
@@ -546,7 +546,20 @@ public class FlowInputOutput {
      * {@code null} until they are resolved: {@link RunVariables} would otherwise render all the defaults when
      * building the run context, which could fail on a Pebble expression.
      */
-    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults) {
+    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults, boolean preview) {
+        String renderErrorMessage(final Exception e) {
+            if (!preview) {
+                return e.getMessage();
+            }
+            StringJoiner messages = new StringJoiner(" ");
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause.getMessage() != null) {
+                    messages.add(cause.getMessage());
+                }
+            }
+            return messages.toString();
+        }
+
         Map<String, Object> variablesFor(final Map<String, InputAndValue> dependencies) {
             Map<String, Object> flatInputs = new HashMap<>(nullDefaults);
             dependencies.forEach((id, dependency) -> flatInputs.put(id, dependency.value()));
@@ -629,7 +642,7 @@ public class FlowInputOutput {
                     });
                 }
             } catch (Exception e) {
-                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                 return resolvable.get();
             }
             if (renderDescriptions && input.getDescription() != null && PebbleUtil.containsOpeningBlockDelimiter(input.getDescription())) {
@@ -643,7 +656,7 @@ public class FlowInputOutput {
                 try {
                     input = table.withMatchingDefaults(resolveDefaultValue(table, runContext, variables) instanceof List<?> rows ? rows : List.of());
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
             }
@@ -674,10 +687,15 @@ public class FlowInputOutput {
                         value = table.matchingRows(rows);
                     }
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
                 resolvable.isDefault(true);
+            }
+
+            if (rendering.preview() && Type.FILE == input.getType() && value instanceof String path && !URIFetcher.supports(path)) {
+                resolvable.resolveWithValue(path);
+                return resolvable.get();
             }
 
             // validate and parse input value

@@ -14,6 +14,8 @@ import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
+import io.kestra.core.models.flows.input.FileInput;
+import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.triggers.Window;
@@ -244,16 +246,57 @@ class FlowTriggerPreviewServiceTest {
     }
 
     @Test
-    void shouldRenderTriggerInputsWithoutReadingSecrets() throws Exception {
+    void shouldLeaveATypedInputFedByASecretUnresolved() throws Exception {
         Flow upstream = upstream();
-        List<Input<?>> inputs = List.of(StringInput.builder().id("token").type(Type.STRING).build());
-        givenFlows(listener("with-secret", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("token", "{{ secret('PASSWORD') | upper }}")).build()));
+        List<Input<?>> inputs = List.of(IntInput.builder().id("count").type(Type.INT).build());
+        givenFlows(listener("with-secret", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("count", "{{ secret('COUNT') }}")).build()));
 
         Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
 
         assertThat(preview.flows()).singleElement().satisfies(flow -> {
             assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
-            assertThat(flow.inputs()).extracting(PreviewInput::value).containsExactly("[SECRET: PASSWORD]");
+            assertThat(flow.inputs()).containsExactly(new PreviewInput("count", Type.INT, null, InputSource.TRIGGER, "{{ secret('COUNT') }}", null));
+        });
+    }
+
+    @Test
+    void shouldReportFlowAsWouldFailWithoutTheDetailsWhenATriggerInputCannotBeRendered() throws Exception {
+        Flow upstream = upstream();
+        Execution execution = execution(upstream, State.Type.SUCCESS);
+        when(executionOutputService.getOutputs(eq(execution))).thenReturn(Map.of("date", "2026-11-30"));
+        List<Input<?>> inputs = List.of(StringInput.builder().id("amount").type(Type.STRING).build());
+        givenFlows(listener("bad-data", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("amount", "{{ trigger.outputs.date | number }}")).build()));
+
+        Preview preview = service.preview(execution);
+
+        assertThat(preview.flows()).singleElement().satisfies(flow -> {
+            assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_FAIL);
+            assertThat(flow.inputs()).extracting(PreviewInput::error).containsExactly("The expression could not be evaluated.");
+        });
+    }
+
+    @Test
+    void shouldNotListFlowWhenTriggerConditionCannotBeRendered() throws Exception {
+        Flow upstream = upstream();
+        givenFlows(listener("broken-condition", trigger(upstream, State.Type.SUCCESS).when("{{ execution.id | number }}").build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.listeners()).isEqualTo(1);
+        assertThat(preview.flows()).isEmpty();
+    }
+
+    @Test
+    void shouldLeaveALocalPathUnreadForAFileInput() throws Exception {
+        Flow upstream = upstream();
+        List<Input<?>> inputs = List.of(FileInput.builder().id("report").type(Type.FILE).build());
+        givenFlows(listener("with-file", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("report", "/tmp/kestra-preview-does-not-exist.csv")).build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.flows()).singleElement().satisfies(flow -> {
+            assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
+            assertThat(flow.inputs()).containsExactly(new PreviewInput("report", Type.FILE, null, InputSource.TRIGGER, "/tmp/kestra-preview-does-not-exist.csv", null));
         });
     }
 
@@ -262,7 +305,7 @@ class FlowTriggerPreviewServiceTest {
         Flow upstream = upstream();
         List<Input<?>> inputs = List.of(
             StringInput.builder().id("page").type(Type.STRING).build(),
-            StringInput.builder().id("region").type(Type.STRING).defaults(Property.ofExpression("{{ kv('region') }}")).build()
+            StringInput.builder().id("region").type(Type.STRING).defaults(Property.ofExpression("{{ kv('region') == 'eu' }}")).build()
         );
         givenFlows(listener("with-io", inputs, trigger(upstream, State.Type.SUCCESS).inputs(Map.of("page", "{{ http(uri = 'http://localhost:1/') }}")).build()));
 
@@ -272,7 +315,7 @@ class FlowTriggerPreviewServiceTest {
             assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
             assertThat(flow.inputs()).containsExactly(
                 new PreviewInput("page", Type.STRING, null, InputSource.TRIGGER, "{{ http(uri = 'http://localhost:1/') }}", null),
-                new PreviewInput("region", Type.STRING, null, InputSource.DEFAULT, "{{ kv('region') }}", null)
+                new PreviewInput("region", Type.STRING, null, InputSource.DEFAULT, "{{ kv('region') == 'eu' }}", null)
             );
         });
     }

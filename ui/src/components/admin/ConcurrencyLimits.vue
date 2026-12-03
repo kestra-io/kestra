@@ -9,7 +9,7 @@
         :currentPage="urlPage"
         :pageSize="urlSize"
         fitHeight
-        @page-changed="({page, size}: {page: number; size: number}) => router.push({query: {...route.query, page: String(page), size: String(size)}})"
+        @page-changed="({page, size, replace}: {page: number; size: number; replace?: boolean}) => router[replace ? 'replace' : 'push']({query: {...route.query, page: String(page), size: String(size)}})"
     >
         <template #empty>
             <Empty v-if="data !== undefined" type="concurrency_limits" />

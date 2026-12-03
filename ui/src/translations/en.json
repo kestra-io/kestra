@@ -1160,7 +1160,7 @@
         }
       }
     },
-    "back_to_dashboard": "Back to dashboard",
+    "back_to_home": "Back to home",
     "copy logs": "Copy logs",
     "fix_with_ai": "Fix with AI",
     "download logs": "Download logs",
@@ -2953,6 +2953,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Add the following to ~/.codex/config.toml:",
         "auth_basic_hint": "Set <code>KESTRA_BASIC_AUTH</code> as an environment variable containing a base64-encoded <code>username:password</code> string before starting the client.",
+        "auth_basic_codex_hint": "Set {variable} as an environment variable containing {scheme} followed by a base64-encoded {credentials} string before starting Codex.",
         "auth_api_token_hint": "Set <code>KESTRA_TOKEN</code> as an environment variable before starting the client.",
         "auth_oauth_client_id_hint": "Replace <code>&lt;client-id&gt;</code> with the OAuth client ID, and register <code>http://localhost:7777</code> as a valid redirect URI on that client.",
         "auth_oauth_browser_hint": "Your browser will open the identity provider's login page on first connection."

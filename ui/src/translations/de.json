@@ -1181,7 +1181,8 @@
         "confirm": "Möchten Sie wirklich <code>{name}</code> KV(s) löschen?",
         "warning": "Du hast keine Berechtigungen für diese namespaces, daher werden sie ausgelassen: <code>{namespaces}</code>"
       },
-      "inherited": "Geerbte KV-Paare"
+      "inherited": "Geerbte KV-Paare",
+      "expiration_hint": "Läuft derzeit am {date} ab. Lass das Feld unverändert, um diesen Ablauf beizubehalten; die Auswahl einer Dauer berechnet ihn ab jetzt neu und das Leeren entfernt ihn."
     },
     "expiration": "Ablauf",
     "failed to render pdf": "PDF-Vorschau konnte nicht gerendert werden",

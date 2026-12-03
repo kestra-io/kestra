@@ -1181,7 +1181,8 @@
         "confirm": "정말로 삭제하시겠습니까: <code>{name}</code> KV(s)?",
         "warning": "해당 namespace에 대한 권한이 없으므로 생략됩니다: <code>{namespaces}</code>"
       },
-      "inherited": "상속된 KV 쌍"
+      "inherited": "상속된 KV 쌍",
+      "expiration_hint": "현재 만료 일시는 {date}입니다. 이 만료 일시를 유지하려면 필드를 그대로 두세요. 기간을 선택하면 지금부터 다시 계산되며, 필드를 비우면 만료 일시가 삭제됩니다."
     },
     "expiration": "만료",
     "failed to render pdf": "PDF 미리보기를 렌더링하지 못했습니다",

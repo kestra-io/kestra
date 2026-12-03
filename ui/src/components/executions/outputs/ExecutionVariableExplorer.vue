@@ -1,5 +1,5 @@
 <template>
-    <div class="variable-explorer">
+    <div ref="root" class="variable-explorer">
         <DefineViewer>
             <div class="viewer" :class="{'viewer--fill': isRawEditor}">
                 <div v-if="isMobile" class="viewer__header viewer__header--mobile">
@@ -158,7 +158,7 @@
             <KsSplitterPanel class="variable-explorer__panel variable-explorer__panel--main">
                 <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter">
                     <!-- Left: searchable list of context variables grouped by source -->
-                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="'60%'" class="variable-explorer__panel variable-explorer__panel--sidebar">
+                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="'60%'" class="variable-explorer__panel variable-explorer__panel--sidebar" data-test="explorer-sidebar">
                         <SidebarList
                             :sections="sections"
                             :selectedExpression="selectedBase"
@@ -190,7 +190,7 @@
 
 <script setup lang="ts">
     import {ref, computed, watch} from "vue"
-    import {createReusableTemplate, useDebounceFn} from "@vueuse/core"
+    import {createReusableTemplate, useDebounceFn, useResizeObserver} from "@vueuse/core"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
 
@@ -671,9 +671,21 @@
 
     /* --------------------------------- Layout -------------------------------- */
 
+    const SIDEBAR_MIN_WIDTH_PX = 240
+
+    const root = ref<HTMLElement>()
     const leftWidth = ref(props.sidebarWidth)
     const rightWidth = ref(props.debugWidth)
     const isMobile = useIsMobile()
+
+    // Element Plus only enforces `min` while dragging, so a narrow pane (the playground tab) needs a floor on the first layout.
+    const {stop: stopSidebarFloor} = useResizeObserver(root, ([entry]) => {
+        const width = entry.contentRect.width
+        if (!width) return
+        stopSidebarFloor()
+        const sidebarWidth = width * (1 - parseFloat(props.debugWidth) / 100) * parseFloat(props.sidebarWidth) / 100
+        if (sidebarWidth < SIDEBAR_MIN_WIDTH_PX) leftWidth.value = `${SIDEBAR_MIN_WIDTH_PX}px`
+    })
 
     const [DefineViewer, ReuseViewer] = createReusableTemplate()
     const detailOpen = ref(false)

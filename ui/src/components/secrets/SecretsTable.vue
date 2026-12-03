@@ -514,9 +514,9 @@
     const defaultSort = sortFromQuery(route.query.sort, {prop: "key", order: "ascending"})
     const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         rememberPageSize(size)
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     const filterQueryKey = computed(() => {

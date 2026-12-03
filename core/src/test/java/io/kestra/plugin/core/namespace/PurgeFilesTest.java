@@ -230,6 +230,15 @@ public class PurgeFilesTest {
                 PurgeFiles.builder()
                     .id(IdUtils.create())
                     .type(PurgeFiles.class.getName())
+                    .behavior(Property.ofValue(Version.builder().keepAmount(0).build()))
+                    .build()
+            ).isPresent()
+        ).isFalse();
+        assertThat(
+            modelValidator.isValid(
+                PurgeFiles.builder()
+                    .id(IdUtils.create())
+                    .type(PurgeFiles.class.getName())
                     .behavior(Property.ofValue(Version.builder().keepAmount(2).build()))
                     .build()
             ).isPresent()
@@ -245,6 +254,16 @@ public class PurgeFilesTest {
         );
         assertThat(invalid.isPresent()).isTrue();
         assertThat(invalid.get().getMessage()).contains("behavior: Cannot set both 'before' and 'keepAmount' properties");
+
+        Optional<ConstraintViolationException> negativeKeepAmount = modelValidator.isValid(
+            PurgeFiles.builder()
+                .id(IdUtils.create())
+                .type(PurgeFiles.class.getName())
+                .behavior(Property.ofValue(Version.builder().keepAmount(-1).build()))
+                .build()
+        );
+        assertThat(negativeKeepAmount.isPresent()).isTrue();
+        assertThat(negativeKeepAmount.get().getMessage()).contains("keepAmount: must be greater than or equal to 0");
     }
 
     private void addNamespaces() {

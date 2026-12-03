@@ -605,6 +605,32 @@ class InternalNamespaceTest {
      * Writes a directory entry straight to the index, as an object-storage folder marker picked up by a
      * metadata back-fill would, then soft-deletes it as a deletion through the API does.
      */
+    @Test
+    void shouldRejectPutFileGivenAnUnrenderedNamespaceWithoutPersistingAnything() {
+        // Given
+        final String unrenderedNamespace = "{{ flow.namespace | default('" + TestsUtils.randomNamespace() + "') }}";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, unrenderedNamespace, storageInterface, namespaceFileMetadataStateStore);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.putFile(Path.of("/sub/file.txt"), new ByteArrayInputStream("1".getBytes())))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(unrenderedNamespace);
+        assertThat(namespaceFileMetadataStateStore.findAll(MAIN_TENANT, unrenderedNamespace, null)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectCreateDirectoryGivenAnInvalidNamespaceWithoutPersistingAnything() {
+        // Given
+        final String invalidNamespace = "Invalid Namespace";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, invalidNamespace, storageInterface, namespaceFileMetadataStateStore);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.createDirectory(Path.of("my-directory")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(invalidNamespace);
+        assertThat(namespaceFileMetadataStateStore.findAll(MAIN_TENANT, invalidNamespace, null)).isEmpty();
+    }
+
     private void seedDeletedDirectoryAtCollidingPath(String namespaceId) {
         NamespaceFileMetadata directory = namespaceFileMetadataStateStore.save(
             NamespaceFileMetadata.builder()

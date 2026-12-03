@@ -8,12 +8,14 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
 
@@ -34,6 +36,9 @@ import static io.kestra.core.utils.Rethrow.throwConsumer;
  */
 @Slf4j
 public class InternalNamespace implements Namespace {
+
+    // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
+    private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
 
     private final String namespace;
     private final String tenant;
@@ -421,6 +426,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<NamespaceFile> putFile(final Path path, final InputStream content, final Conflicts onAlreadyExist) throws IOException, URISyntaxException {
         StorageContext.requireNoEmptySegment(namespace);
+        ensureValidNamespace();
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         ensureNoFileInHierarchy(normalizedPath);
@@ -542,6 +548,17 @@ public class InternalNamespace implements Namespace {
      *
      * @throws ConflictException if any ancestor of the given path is an existing file.
      */
+    /**
+     * Only writes are checked, so that the files already stored under an invalid namespace stay readable.
+     */
+    private void ensureValidNamespace() {
+        if (!VALID_NAMESPACE.matcher(namespace).matches()) {
+            throw new IllegalArgumentException(
+                "Cannot write namespace files to '%s': it is not a valid namespace id. If it comes from an expression, check that the expression is fully rendered.".formatted(namespace)
+            );
+        }
+    }
+
     private void ensureNoFileInHierarchy(Path path) throws IOException {
         List<String> ancestors = new ArrayList<>();
         String parentPath = NamespaceFileMetadata.parentPath(path.toString());
@@ -590,6 +607,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public NamespaceFile createDirectory(Path path) throws IOException {
         StorageContext.requireNoEmptySegment(namespace);
+        ensureValidNamespace();
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         ensureNoFileInHierarchy(normalizedPath);

@@ -16,7 +16,9 @@
       "title": "Gérez vos scripts comme fichiers du namespace",
       "description": "Au lieu d'écrire votre script en ligne, ouvrez le panneau Fichiers, ajoutez-le comme fichier (par ex. main.py) et exécutez-le depuis votre flow :",
       "open_files": "Ouvrir les fichiers",
-      "dont_show_again": "Ne plus afficher"
+      "dont_show_again": "Ne plus afficher",
+      "show_example": "Afficher l'exemple",
+      "hide_example": "Masquer l'exemple"
     },
     "more actions": "Plus d'actions",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Enregistrer pour remplacer et créer une nouvelle révision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow supprimé",
+      "description": "Ce flow a été supprimé après son ouverture. Voulez-vous le recréer avec vos modifications ?",
+      "recreate": "Recréer"
+    },
     "override": {
       "title": "Vous allez écraser le flow actuel",
       "details": "Le flow précédent peut être restauré depuis l'onglet Revisions."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Rend cette révision active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte.",
       "done_title": "Publié",
-      "failed": "Impossible de publier ce brouillon.",
       "done": "La révision {revision} de {name} est active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ce flow est un brouillon",
-        "description": "Il n'a pas de révision publiée, donc les triggers et autres flows ne le démarrent pas. Exécutez-le depuis le Playground, ou publiez-le pour le rendre actif."
-      },
-      "over_published": {
-        "title": "La dernière révision est un brouillon",
-        "description": "Les planifications, les webhooks et les autres flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les triggers de Flow ne démarrent pas le flow pendant ce temps."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ce Flow est un brouillon. Il n'a pas de révision publiée, donc les Triggers et les autres Flows ne le démarrent pas. Exécute-le depuis le Playground, ou publie-le pour le rendre actif.",
+      "over_published": "La dernière révision est un brouillon. Les planifications, les webhooks et les autres Flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les Trigger de Flow ne démarrent pas le Flow entre-temps."
     },
     "save task": "Enregistrer la tâche",
     "saved": "Enregistrement réussi",
@@ -504,11 +504,11 @@
       "refused_description": "Une tâche, une entrée ou une variable dont le résultat serait réutilisé est définie différemment dans cette révision.",
       "error_title": "Impossible de vérifier si la révision {revision} peut être rejouée à partir de la Task {taskId}.",
       "error_description": "Vous pouvez toujours rejouer. Le serveur applique les mêmes règles au démarrage du Replay et le refuse si la révision est incompatible.",
-      "whole_action": "Rejouer toute l'exécution à la place",
-      "whole_title": "La version {revision} peut être rejouée comme une exécution complète.",
+      "whole_action": "Rejouer depuis le début à la place",
+      "whole_title": "La révision {revision} peut être rejouée depuis le début.",
       "whole_description": "Aucun résultat antérieur n'est réutilisé, donc chaque Task s'exécute à nouveau sur la révision {revision}. L'exécution originale est conservée et liée.",
       "confirm_from_task": "Rejouer à partir de {taskId}",
-      "confirm_whole": "Rejouer l'exécution entière"
+      "confirm_whole": "Rejouer depuis le début"
     },
     "change execution state done": "État d'exécution mis à jour",
     "mark as": "Marquer comme {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "L'itération en échec est introuvable.",
         "failure-unknown": "Impossible de charger les itérations.",
         "scope": "Périmètre",
-        "whole-execution": "Exécution entière",
-        "clear-scopes": "Effacer les périmètres",
+        "whole-execution": "Toutes les itérations",
+        "clear-scopes": "Afficher toutes les itérations",
         "jump-to-first-failure": "Aller au premier échec",
         "loops-with-failures": "Boucles en échec",
         "task-runs": "{runs} exécution | {runs} exécutions",
@@ -1271,6 +1271,7 @@
     "collapse all": "Masquer tout",
     "expand": "Afficher",
     "collapse": "Masquer",
+    "checks_failing": "{count} vérification échouée | {count} vérifications échouées",
     "filter_for": "Filtrer pour",
     "filter_out": "Filtrer",
     "copy_value": "Copier la valeur",
@@ -1811,7 +1812,12 @@
           "running": "En cours d'exécution",
           "finish_now": "Terminer la visite",
           "dismiss": "Masquer ceci",
-          "skipped_hint": "La visite guidée du produit reste dans le menu de gauche si vous souhaitez la reprendre plus tard."
+          "skipped_hint": "La visite guidée du produit reste dans le menu de gauche si vous souhaitez la reprendre plus tard.",
+          "run_without_docker": "Exécuter sans Docker",
+          "enable_docker": "Comment activer Docker"
+        },
+        "notices": {
+          "still_running": "L'exécution est toujours en cours. Certaines exécutions prennent quelques minutes, par exemple pendant l'installation des dépendances Python. La visite continue une fois qu'elle est terminée."
         },
         "intro": {
           "kicker": "Bienvenue sur Kestra",
@@ -1955,7 +1961,8 @@
           "no_execution_to_replay": "Il n'y a aucune exécution à rejouer pour l'instant. Exécutez le flow à l'étape précédente, puis réessayez.",
           "replay": "Le replay s'est terminé en tant que {state}. Ouvre les logs sur cette page pour voir ce que le {task} a rapporté, puis réessaye.",
           "save_flow": "Le flow de la visite n'a pas pu être enregistré. {reason}",
-          "test_event": "Le webhook a répondu avec le statut {status}. Vérifiez que le flow est enregistré et que le trigger est activé, puis réessayez."
+          "test_event": "Le webhook a répondu avec le statut {status}. Vérifiez que le flow est enregistré et que le trigger est activé, puis réessayez.",
+          "docker_unavailable": "Kestra ne peut pas atteindre Docker, la tâche Python n'a donc pas pu démarrer. Exécutez-la sans Docker, ou donnez à Kestra l'accès à Docker et réessayez."
         },
         "steps": {
           "1": "Créer et exécuter un flow",
@@ -2008,6 +2015,7 @@
       "valuePlaceholder": "Saisir la valeur secrète",
       "description": "Description",
       "descriptionPlaceholder": "Décrire ce secret",
+      "duplicate": "Un secret portant ce nom existe déjà",
       "tags": "Tags",
       "addTag": "Ajouter une étiquette"
     },
@@ -2197,6 +2205,7 @@
       },
       "sections": {
         "deprecated": "Propriétés obsolètes",
+        "operators": "Opérateurs",
         "tasks": "Tasks",
         "triggers": "Triggers",
         "errors": "Gestionnaires d'erreurs",
@@ -2724,16 +2733,15 @@
     },
     "playground": {
       "title": "Aire de jeu",
-      "run_task_info": "Survolez n'importe quelle task dans l'éditeur de Flow Code et cliquez sur le bouton \"Run task\" pour tester votre task.",
+      "run_task_info": "Cliquez sur le triangle vert à côté d'une task dans l'éditeur de code du Flow pour la tester.",
       "play_icon_info": "Vous pouvez également cliquer sur l'icône Play dans les vues No Code ou Topology.",
-      "toggle": "Terrain de jeu",
       "run_task": "Exécuter la task",
+      "run_task_glyph": "Exécuter la task (Maj+clic pour exécuter également les tasks en aval)",
       "run_this_task": "Exécuter cette task",
       "run_task_and_downstream": "Exécuter la task et en aval",
-      "run_all_tasks": "Exécuter toutes les tasks",
+      "run_whole_flow": "Exécuter le Flow entier",
       "history": "Dernières 10 exécutions",
-      "clear_history": "Effacer l'historique",
-      "tooltip_persistence": "Si vous désactivez et réactivez le Playground, les informations restent tant que vous restez sur la page."
+      "clear_history": "Effacer l'historique"
     },
     "submit": "Soumettre",
     "accept": "Accepter",
@@ -2881,6 +2889,7 @@
       "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce serveur MCP ?",
       "no_servers": "Aucun serveur MCP trouvé. Créez votre premier serveur pour exposer les triggers MCP Tool aux agents IA externes.",
       "server_id": "ID du serveur",
+      "server_load_failed": "Le serveur MCP n'a pas pu être chargé, il ne peut donc pas être modifié. Actualisez la page pour réessayer.",
       "id_placeholder": "par exemple, mon-serveur-mcp",
       "id_invalid": "L'ID doit commencer par une lettre minuscule ou un chiffre, et ne contenir que des lettres minuscules, des chiffres, des tirets ou des underscores.",
       "main_tenant": "principal",
@@ -3181,6 +3190,7 @@
         "unresolved_untouched": "Votre YAML reste inchangé. Rien n'est réécrit dans le flow tant que vous n'avez pas remplacé l'implémentation."
       },
       "required_missing": "Champ obligatoire non défini",
+      "required_group_missing": "Définissez au moins une de ces propriétés",
       "required_unset_jump": "Aller au premier",
       "required_unset_plural": "{count} champs obligatoires ne sont pas encore renseignés",
       "required_unset_singular": "1 champ obligatoire n'est pas encore renseigné",
@@ -3231,8 +3241,6 @@
       "open_mode_hint": "Cet éditeur s'ouvre par défaut dans une modale. Vous pouvez définir les onglets comme valeur par défaut dans les {settings}."
     },
     "blocks": "Blocs",
-    "move_panel_to_bottom": "Déplacer le panneau vers le bas",
-    "move_panel_to_side": "Déplacer le panneau sur le côté",
     "pwa": {
       "install_title": "Installer Kestra",
       "install_description": "Installez Kestra comme application pour un accès plus rapide et une expérience plein écran.",

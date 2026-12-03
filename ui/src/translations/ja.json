@@ -16,7 +16,9 @@
       "title": "スクリプトをNamespaceファイルとして管理",
       "description": "スクリプトをインラインで書く代わりに、ファイルパネルを開き、ファイル（例: main.py）として追加して、flowから実行します:",
       "open_files": "ファイルを開く",
-      "dont_show_again": "今後表示しない"
+      "dont_show_again": "今後表示しない",
+      "show_example": "例を表示",
+      "hide_example": "例を非表示"
     },
     "more actions": "その他のアクション",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "上書きして新しいリビジョンを作成するために保存します。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flowが削除されました",
+      "description": "このFlowは開いた後に削除されました。変更内容で再作成しますか？",
+      "recreate": "再作成"
+    },
     "override": {
       "title": "現在のflowを上書きしようとしています",
       "details": "以前のflowはRevisionsタブから復元できます。"
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "このリビジョンを有効にします: Triggerが開始し、他のFlowが呼び出すことができ、その失敗はアラートFlowに到達します。",
       "done_title": "公開済み",
-      "failed": "このドラフトを公開できませんでした。",
       "done": "{name} のリビジョン {revision} が稼働中です: Trigger が開始し、他の Flow が呼び出すことができ、その障害はアラート Flow に到達します。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "このFlowはドラフトです",
-        "description": "公開されたリビジョンがないため、トリガーや他のFlowは開始しません。Playgroundから実行するか、公開してライブにしてください。"
-      },
-      "over_published": {
-        "title": "最新のリビジョンはドラフトです",
-        "description": "スケジュール、Webhook、その他のFlowは、このドラフトを公開するまで公開済みのリビジョンを実行します。その間、Flow triggerはFlowを開始しません。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "このFlowはドラフトです。公開されたリビジョンがないため、Triggerや他のFlowから開始されません。Playgroundから実行するか、公開してライブにしてください。",
+      "over_published": "最新のRevisionはドラフトです。このドラフトを公開するまで、スケジュール、webhook、その他のFlowは公開されたRevisionを実行します。その間、Flow TriggerはFlowを開始しません。"
     },
     "save task": "Taskを保存",
     "saved": "正常に保存されました",
@@ -504,11 +504,11 @@
       "refused_description": "結果が再利用されるはずのタスク、入力、または変数が、このリビジョンでは異なる方法で定義されています。",
       "error_title": "リビジョン {revision} が Task {taskId} からリプレイ可能か確認できませんでした。",
       "error_description": "引き続きリプレイできます。サーバーはリプレイ開始時に同じルールを適用し、リビジョンに互換性がない場合は拒否します。",
-      "whole_action": "代わりにExecution全体をリプレイする",
-      "whole_title": "リビジョン {revision} は、完全な実行としてリプレイできます。",
+      "whole_action": "代わりに最初からReplay",
+      "whole_title": "リビジョン {revision} は最初からリプレイできます。",
       "whole_description": "以前の結果は再利用されないため、すべてのTaskはリビジョン {revision} で再度実行されます。元のExecutionは保持され、リンクされます。",
       "confirm_from_task": "{taskId}からReplay",
-      "confirm_whole": "Execution全体をリプレイ"
+      "confirm_whole": "最初からReplay"
     },
     "change execution state done": "実行状態が更新されました",
     "mark as": "{status}としてマーク",
@@ -646,8 +646,8 @@
         "failure-not-located": "失敗したイテレーションを特定できませんでした。",
         "failure-unknown": "イテレーションを読み込めませんでした。",
         "scope": "スコープ",
-        "whole-execution": "実行全体",
-        "clear-scopes": "スコープをクリア",
+        "whole-execution": "すべてのイテレーション",
+        "clear-scopes": "すべてのイテレーションを表示",
         "jump-to-first-failure": "最初の失敗へ移動",
         "loops-with-failures": "失敗のあるループ",
         "task-runs": "{runs} 回の実行 | {runs} 回の実行",
@@ -1271,6 +1271,7 @@
     "collapse all": "すべて折りたたむ",
     "expand": "展開",
     "collapse": "折りたたむ",
+    "checks_failing": "{count}個のチェックが失敗 | {count}個のチェックが失敗",
     "filter_for": "フィルタ",
     "filter_out": "除外する",
     "copy_value": "値をコピー",
@@ -1811,7 +1812,12 @@
           "running": "実行中",
           "finish_now": "ツアーを完了",
           "dismiss": "非表示にする",
-          "skipped_hint": "プロダクトツアーは、後で再開したい場合に左メニューに残ります。"
+          "skipped_hint": "プロダクトツアーは、後で再開したい場合に左メニューに残ります。",
+          "run_without_docker": "Dockerなしで実行",
+          "enable_docker": "Dockerを有効にする方法"
+        },
+        "notices": {
+          "still_running": "Executionはまだ実行中です。Pythonの依存関係のインストール中など、一部の実行には数分かかる場合があります。完了するとツアーが続行されます。"
         },
         "intro": {
           "kicker": "Kestraへようこそ",
@@ -1955,7 +1961,8 @@
           "no_execution_to_replay": "リプレイできる実行がまだありません。前のステップでflowを実行してから、もう一度お試しください。",
           "replay": "リプレイは{state}として終了しました。このページのlogを開いて{task}が報告した内容を確認し、もう一度試してください。",
           "save_flow": "ツアー flow は保存できませんでした。{reason}",
-          "test_event": "webhookは{status}で応答しました。flowが保存され、triggerが有効になっていることを確認し、再度お試しください。"
+          "test_event": "webhookは{status}で応答しました。flowが保存され、triggerが有効になっていることを確認し、再度お試しください。",
+          "docker_unavailable": "KestraがDockerに到達できないため、Python taskを開始できませんでした。Dockerなしで実行するか、KestraにDockerへのアクセスを許可して再試行してください。"
         },
         "steps": {
           "1": "flowを書いて実行する",
@@ -2008,6 +2015,7 @@
       "valuePlaceholder": "秘密の値を入力",
       "description": "説明",
       "descriptionPlaceholder": "このシークレットの説明",
+      "duplicate": "この名前のシークレットは既に存在します",
       "tags": "タグ",
       "addTag": "タグを追加"
     },
@@ -2197,6 +2205,7 @@
       },
       "sections": {
         "deprecated": "非推奨プロパティ",
+        "operators": "オペレーター",
         "tasks": "タスク",
         "triggers": "トリガー",
         "errors": "エラーハンドラー",
@@ -2724,16 +2733,15 @@
     },
     "playground": {
       "title": "プレイグラウンド",
-      "run_task_info": "Flow Codeエディタ内の任意のtaskにカーソルを合わせ、「Run task」ボタンをクリックしてtaskをテストします。",
+      "run_task_info": "Flow CodeエディターでTaskの横にある緑色の三角形をクリックしてテストします。",
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
-      "toggle": "プレイグラウンド",
       "run_task": "タスクを実行",
+      "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
-      "run_all_tasks": "すべてのタスクを実行",
+      "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア",
-      "tooltip_persistence": "Playgroundをオフにしてから再度オンにすると、ページに留まっている限り情報は保持されます。"
+      "clear_history": "履歴をクリア"
     },
     "submit": "送信",
     "accept": "承認",
@@ -2881,6 +2889,7 @@
       "delete_confirm": "このMCPサーバーを削除してもよろしいですか？",
       "no_servers": "MCPサーバーが見つかりません。最初のサーバーを作成して、MCP Tool triggerを外部AIエージェントに公開してください。",
       "server_id": "サーバー ID",
+      "server_load_failed": "MCPサーバーを読み込めなかったため、編集できません。ページを更新して再試行してください。",
       "id_placeholder": "例: my-mcp-server",
       "id_invalid": "IDは小文字のアルファベットまたは数字で始まり、小文字のアルファベット、数字、ハイフン、またはアンダースコアのみを含む必要があります。",
       "main_tenant": "メイン",
@@ -3181,6 +3190,7 @@
         "unresolved_untouched": "YAMLは変更されていません。実装を置き換えるまで、フローには何も書き込まれません。"
       },
       "required_missing": "必須フィールドが設定されていません",
+      "required_group_missing": "これらのプロパティの少なくとも1つを設定してください",
       "required_unset_jump": "最初へ移動",
       "required_unset_plural": "{count} 件の必須フィールドがまだ設定されていません",
       "required_unset_singular": "1 件の必須フィールドがまだ設定されていません",
@@ -3231,8 +3241,6 @@
       "open_mode_hint": "このエディターはデフォルトでモーダルで開きます。{settings}でタブをデフォルトにできます。"
     },
     "blocks": "ブロック",
-    "move_panel_to_bottom": "パネルを下に移動",
-    "move_panel_to_side": "パネルを横に移動",
     "pwa": {
       "install_title": "Kestra をインストール",
       "install_description": "より高速なアクセスとフルスクリーン体験のために、Kestra をアプリとしてインストールします。",

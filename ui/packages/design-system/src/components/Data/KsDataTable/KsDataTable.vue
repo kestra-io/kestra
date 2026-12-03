@@ -143,7 +143,7 @@
     
 
     const emit = defineEmits<{
-        "page-changed": [payload: {page: number; size: number}]
+        "page-changed": [payload: {page: number; size: number; replace?: boolean}]
         "update:currentPage": [page: number]
         "update:pageSize": [size: number]
         "sort-change": [sort: SortItem]
@@ -345,7 +345,8 @@
         }
         const lastPage = Math.max(1, Math.ceil(props.total / currentSizeValue.value))
         if (props.data.length === 0 && currentPageValue.value > lastPage) {
-            onPageChange(lastPage)
+            emit("update:currentPage", lastPage)
+            emit("page-changed", {page: lastPage, size: currentSizeValue.value, replace: true})
         }
     }
 

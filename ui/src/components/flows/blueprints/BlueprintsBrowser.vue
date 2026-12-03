@@ -190,8 +190,8 @@
             : [...selectedTags.value, tagId]
     }
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     async function copy(id: string) {

@@ -325,7 +325,7 @@ describe("KsDataTable", () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 0))
 
         expect(wrapper.emitted("update:currentPage")).toEqual([[1]])
-        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10}]])
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10, replace: true}]])
     })
 
     test("emits loaded after every load, not only the first", async () => {

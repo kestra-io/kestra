@@ -1,6 +1,7 @@
 import {describe, expect, it, test, vi} from "vitest"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 import {defineComponent} from "vue"
+import {categoryLabel} from "@kestra-io/design-system"
 import TimelineBar from "./TimelineBar.vue"
 import type {StateBucket, TimelineExecution} from "../../../utils/executionsTimeline"
 
@@ -86,6 +87,7 @@ interface BarProps {
     execution?: TimelineExecution;
     bucket?: StateBucket;
     intensity?: number;
+    zoomable?: boolean;
 }
 
 function mountBar(props: BarProps) {
@@ -112,6 +114,40 @@ describe("TimelineBar", () => {
         expect(bucketEl.attributes("data-bucket-state")).toBe("SUCCESS")
         expect(bucketEl.attributes("style")).toContain("color-mix")
         expect(bucketEl.attributes("style")).toContain("var(--ks-chart-success)")
+    })
+
+    it("should ask to zoom to its own range when a zoomable bucket is clicked", async () => {
+        const wrapper = mountBar({bucket, zoomable: true})
+
+        await wrapper.get("button.timeline-bucket").trigger("click")
+
+        expect(wrapper.emitted("zoom-to-range")).toEqual([[{startMs: 0, endMs: 1000}]])
+    })
+
+    it("should label a zoomable bucket with its run count, dominant state and time range", () => {
+        const wrapper = i18nMount(TimelineBar, {
+            props: {leftPercent: 0, widthPercent: 10, dimmed: false, bucket, zoomable: true},
+            messages: {executionsTimeline: {
+                row: {runsCount: "{count} runs"},
+                bucket: {stateCount: "{state}: {count}"},
+                toolbar: {range: "{start} → {end} ({duration})"},
+            }},
+            global: {stubs},
+        })
+
+        const label = wrapper.get("button.timeline-bucket").attributes("aria-label")
+        expect(label).toContain("10 runs")
+        expect(label).toContain(`${categoryLabel("SUCCESS")}: 8`)
+        expect(label).toContain("1970-01-01T00:00:00.000Z → 1970-01-01T00:00:01.000Z (1s)")
+    })
+
+    it("should not offer a click target on a bucket that only summarizes fetched executions", async () => {
+        const wrapper = mountBar({bucket})
+
+        await wrapper.get(".timeline-bucket").trigger("click")
+
+        expect(wrapper.find("button.timeline-bucket").exists()).toBe(false)
+        expect(wrapper.emitted("zoom-to-range")).toBeUndefined()
     })
 
     it("should blend a denser bucket more strongly toward its tint", () => {

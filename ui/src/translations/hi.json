@@ -3294,7 +3294,8 @@
       },
       "scrubber": {
         "label": "समय के साथ Execution घनत्व, एक सीमा का चयन करने के लिए खींचें",
-        "ignoredFilters": "घनत्व पट्टी ये फ़िल्टर लागू नहीं करती: {filters}"
+        "ignoredFilters": "घनत्व पट्टी ये फ़िल्टर लागू नहीं करती: {filters}",
+        "loadError": "घनत्व पट्टी लोड नहीं की जा सकी"
       }
     },
     "chart mode": {

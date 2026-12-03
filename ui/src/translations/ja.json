@@ -3294,7 +3294,8 @@
       },
       "scrubber": {
         "label": "時間経過に伴うExecution密度。ドラッグして範囲を選択してください",
-        "ignoredFilters": "密度バーにはこれらのフィルターは適用されません：{filters}"
+        "ignoredFilters": "密度バーにはこれらのフィルターは適用されません：{filters}",
+        "loadError": "密度バーを読み込めませんでした"
       }
     },
     "chart mode": {

@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.dashboard.data;
 
+import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import io.kestra.core.models.dashboards.filters.EqualTo;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.dashboards.filters.IsNotNull;
 import io.kestra.core.models.dashboards.filters.IsNull;
+import io.kestra.core.models.dashboards.filters.LessThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.NotContains;
 import io.kestra.core.models.dashboards.filters.NotIn;
 import io.kestra.core.models.dashboards.filters.Or;
@@ -110,6 +112,23 @@ class DashboardDataGlobalFiltersTest {
     }
 
     @Test
+    void shouldBoundRunningExecutionsByTheEndDateWhenEndDateIsGiven() {
+        ZonedDateTime endDate = ZonedDateTime.parse("2026-01-10T00:00:00Z");
+
+        var where = new IExecutions() {
+        }.whereWithGlobalFilters(List.of(), null, endDate, null);
+
+        assertThat(where).hasSize(2);
+        LessThanOrEqualTo<?> startBound = (LessThanOrEqualTo<?>) where.get(0);
+        assertThat(((Enum<?>) startBound.getField()).name()).isEqualTo(IExecutions.Fields.START_DATE.name());
+        assertThat(startBound.getValue()).isEqualTo(endDate.toInstant());
+        Or<?> endBound = (Or<?>) where.get(1);
+        assertThat(endBound.getValues()).hasSize(2);
+        assertThat(endBound.getValues().get(0)).isInstanceOf(LessThanOrEqualTo.class);
+        assertThat(endBound.getValues().get(1)).isInstanceOf(IsNull.class);
+    }
+
+    @Test
     void shouldKeepChartFilterWhenGlobalFilterTargetsTheSameField() {
         EqualTo<IExecutions.Fields> chartFilter = EqualTo.<IExecutions.Fields> builder()
             .field(IExecutions.Fields.NAMESPACE)
@@ -151,6 +170,23 @@ class DashboardDataGlobalFiltersTest {
         assertThat(iLogs.ignoredGlobalFilterFields(filters))
             .containsExactly(QueryFilter.Field.STATE, QueryFilter.Field.LABELS, QueryFilter.Field.SCOPE);
         assertThat(iExecutions.ignoredGlobalFilterFields(filters)).isEmpty();
+    }
+
+    @Test
+    void shouldReportTheTextSearchAndChildFilterAsIgnoredForExecutions() {
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value("company").build(),
+            QueryFilter.builder().field(QueryFilter.Field.QUERY).operation(QueryFilter.Op.EQUALS).value("busy").build(),
+            QueryFilter.builder().field(QueryFilter.Field.STATE).operation(QueryFilter.Op.IN).value(List.of("FAILED")).build(),
+            QueryFilter.builder().field(QueryFilter.Field.CHILD_FILTER).operation(QueryFilter.Op.EQUALS).value("MAIN").build(),
+            QueryFilter.builder().field(QueryFilter.Field.TIME_RANGE).operation(QueryFilter.Op.EQUALS).value("PT24H").build()
+        );
+
+        IExecutions iExecutions = new IExecutions() {
+        };
+
+        assertThat(iExecutions.ignoredGlobalFilterFields(filters))
+            .containsExactly(QueryFilter.Field.QUERY, QueryFilter.Field.CHILD_FILTER);
     }
 
     @Test

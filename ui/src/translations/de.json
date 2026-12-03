@@ -3294,7 +3294,8 @@
       },
       "scrubber": {
         "label": "Execution-Dichte im Zeitverlauf, zum Auswählen eines Bereichs ziehen",
-        "ignoredFilters": "Die Dichteleiste wendet diese Filter nicht an: {filters}"
+        "ignoredFilters": "Die Dichteleiste wendet diese Filter nicht an: {filters}",
+        "loadError": "Die Dichteleiste konnte nicht geladen werden"
       }
     },
     "chart mode": {

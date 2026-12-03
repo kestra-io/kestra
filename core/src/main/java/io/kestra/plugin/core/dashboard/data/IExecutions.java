@@ -23,10 +23,16 @@ import io.kestra.core.models.dashboards.filters.Or;
 
 public interface IExecutions extends IData<IExecutions.Fields> {
     Set<Fields> DURATION_FIELDS = Set.of(Fields.DURATION);
+    Set<QueryFilter.Field> GLOBAL_FILTER_FIELDS = Set.of(QueryFilter.Field.NAMESPACE, QueryFilter.Field.LABELS, QueryFilter.Field.FLOW_ID, QueryFilter.Field.KIND, QueryFilter.Field.STATE, QueryFilter.Field.SCOPE);
 
     @Override
     default Set<Fields> durationFields() {
         return DURATION_FIELDS;
+    }
+
+    @Override
+    default Set<QueryFilter.Field> globalFilterFields() {
+        return GLOBAL_FILTER_FIELDS;
     }
 
     default List<AbstractFilter<Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<Fields>> where) {
@@ -94,12 +100,19 @@ public interface IExecutions extends IData<IExecutions.Fields> {
 
         if (startDate != null || endDate != null) {
             if (startDate != null) {
-                updatedWhere.removeIf(f -> f.getField().equals(Fields.START_DATE));
+                updatedWhere.removeIf(f -> Fields.START_DATE.equals(f.getField()));
                 updatedWhere.add(GreaterThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(startDate.toInstant()).build());
             }
             if (endDate != null) {
-                updatedWhere.removeIf(f -> f.getField().equals(Fields.END_DATE));
-                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build());
+                updatedWhere.removeIf(f -> Fields.END_DATE.equals(f.getField()));
+                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(endDate.toInstant()).build());
+                updatedWhere.add(Or.<Fields> builder()
+                    .field(Fields.END_DATE)
+                    .values(List.of(
+                        LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build(),
+                        IsNull.<Fields> builder().field(Fields.END_DATE).build()
+                    ))
+                    .build());
             }
         }
 

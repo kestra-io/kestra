@@ -3294,7 +3294,8 @@
       },
       "scrubber": {
         "label": "Gęstość egzekucji w czasie, przeciągnij, aby wybrać zakres",
-        "ignoredFilters": "Pasek gęstości nie stosuje tych filtrów: {filters}"
+        "ignoredFilters": "Pasek gęstości nie stosuje tych filtrów: {filters}",
+        "loadError": "Nie udało się załadować paska gęstości"
       }
     },
     "chart mode": {

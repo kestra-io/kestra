@@ -3294,7 +3294,8 @@
       },
       "scrubber": {
         "label": "시간 경과에 따른 Execution 밀도, 범위를 선택하려면 드래그하세요.",
-        "ignoredFilters": "밀도 막대에는 다음 필터가 적용되지 않습니다: {filters}"
+        "ignoredFilters": "밀도 막대에는 다음 필터가 적용되지 않습니다: {filters}",
+        "loadError": "밀도 막대를 불러올 수 없습니다"
       }
     },
     "chart mode": {

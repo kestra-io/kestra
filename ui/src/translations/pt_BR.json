@@ -2919,6 +2919,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Adicione o seguinte ao seu arquivo de configuração codex.json MCP:",
         "auth_basic_hint": "Defina <code>KESTRA_BASIC_AUTH</code> como variável de ambiente contendo uma string <code>username:password</code> codificada em base64 antes de iniciar o cliente.",
+        "auth_basic_codex_hint": "Defina <code>KESTRA_AUTHORIZATION</code> como variável de ambiente contendo <code>Basic</code> seguido de uma string <code>username:password</code> codificada em base64 antes de iniciar o Codex.",
         "auth_api_token_hint": "Defina <code>KESTRA_TOKEN</code> como variável de ambiente antes de iniciar o cliente.",
         "auth_oauth_client_id_hint": "Substitua <code>&lt;client-id&gt;</code> pelo ID do cliente OAuth e registre <code>http://localhost:7777</code> como URI de redirecionamento válido nesse cliente.",
         "auth_oauth_browser_hint": "Seu navegador abrirá a página de login do provedor de identidade na primeira conexão."

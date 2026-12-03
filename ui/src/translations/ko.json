@@ -2919,6 +2919,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "귀하의 codex.json MCP 구성에 다음을 추가하십시오:",
         "auth_basic_hint": "클라이언트를 시작하기 전에 base64로 인코딩된 <code>username:password</code> 문자열을 포함하는 <code>KESTRA_BASIC_AUTH</code>를 환경 변수로 설정하세요.",
+        "auth_basic_codex_hint": "Codex를 시작하기 전에 <code>Basic</code> 뒤에 base64로 인코딩된 <code>username:password</code> 문자열이 오는 값을 포함하는 <code>KESTRA_AUTHORIZATION</code>를 환경 변수로 설정하세요.",
         "auth_api_token_hint": "클라이언트를 시작하기 전에 <code>KESTRA_TOKEN</code>을 환경 변수로 설정하세요.",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>를 OAuth 클라이언트 ID로 교체하고 해당 클라이언트에 유효한 리다이렉트 URI로 <code>http://localhost:7777</code>을 등록하세요.",
         "auth_oauth_browser_hint": "첫 번째 연결 시 브라우저가 ID 공급자의 로그인 페이지를 엽니다."

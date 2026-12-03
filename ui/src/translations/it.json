@@ -1181,7 +1181,8 @@
         "confirm": "Sei sicuro di voler eliminare: <code>{name}</code> KV?",
         "warning": "Non hai i permessi per quei namespace, quindi verranno omessi: <code>{namespaces}</code>"
       },
-      "inherited": "Coppie KV ereditate"
+      "inherited": "Coppie KV ereditate",
+      "expiration_hint": "Attualmente scade il {date}. Lascia il campo invariato per mantenere questa scadenza; la selezione di una durata la ricalcola a partire da ora, mentre cancellandola la rimuoverai."
     },
     "expiration": "Scadenza",
     "failed to render pdf": "Impossibile visualizzare l'anteprima PDF",

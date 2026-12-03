@@ -1181,7 +1181,8 @@
         "confirm": "Czy na pewno chcesz usunąć: <code>{name}</code> kv?",
         "warning": "Nie masz uprawnień do tych namespace, więc zostaną pominięte: <code>{namespaces}</code>"
       },
-      "inherited": "Odziedziczone pary KV"
+      "inherited": "Odziedziczone pary KV",
+      "expiration_hint": "Obecnie wygasa {date}. Pozostaw to pole bez zmian, aby zachować ten termin wygaśnięcia; wybranie czasu trwania przeliczy go ponownie od teraz, a wyczyszczenie pola go usunie."
     },
     "expiration": "Wygaśnięcie",
     "failed to render pdf": "Nie udało się wygenerować podglądu PDF",

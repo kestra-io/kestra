@@ -1606,6 +1606,7 @@
       "valuePlaceholder": "비밀 value 입력",
       "description": "설명",
       "descriptionPlaceholder": "이 비밀을 설명하세요",
+      "duplicate": "이 이름의 비밀이 이미 존재합니다",
       "tags": "태그",
       "addTag": "태그 추가"
     },

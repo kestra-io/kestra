@@ -1606,6 +1606,7 @@
       "valuePlaceholder": "输入秘密值",
       "description": "描述",
       "descriptionPlaceholder": "描述此 secret",
+      "duplicate": "已存在同名 secret",
       "tags": "标签",
       "addTag": "添加标签"
     },

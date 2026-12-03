@@ -221,8 +221,7 @@
     }
 
     function displayName(name: string): string {
-        const label = props.seriesLabel?.(name)
-        return label === undefined ? categoryLabel(name) : escapeHtml(label)
+        return escapeHtml(props.seriesLabel?.(name) ?? categoryLabel(name))
     }
 
     function buildContentFromParams(params: unknown): string {
@@ -235,7 +234,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : category}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : escapeHtml(category)}</div>`)
         }
 
         for (const p of list) {
@@ -244,7 +243,7 @@
                 continue
             }
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
-            const value = valueFormatter ? valueFormatter(rawValue) : rawValue
+            const value = escapeHtml(valueFormatter ? valueFormatter(rawValue) : rawValue)
             const swatch = p.seriesType === "line"
                 ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
                 : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`

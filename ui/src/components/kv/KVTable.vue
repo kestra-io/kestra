@@ -707,8 +707,6 @@
             const namespace = kv.value.namespace!;
             const key = kv.value.key!;
             const description = kv.value.description || "";
-            // An untouched TTL is recomputed from the stored expiration at save time, so that
-            // saving other fields keeps the expiration instead of dropping or shifting it.
             const preservedTtl = kv.value.update && !ttlTouched.value && kv.value.expirationDate
                 ? remainingTtl(kv.value.expirationDate)
                 : undefined;

@@ -1,6 +1,5 @@
 import {computed, ref, watch, type Ref} from "vue"
 import {defineStore} from "pinia"
-import {useUrlSearchParams} from "@vueuse/core"
 import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
 import {normalize} from "../utils/inputs"
@@ -9,6 +8,7 @@ import {State, isDeepEqual} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
 import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 import {useFileExplorerStore} from "./fileExplorer"
+import {useProductTourStore} from "./productTour"
 import type {KestraHttpError} from "../utils/kestraHttp"
 
 import {storageKeys} from "../utils/constants"
@@ -58,18 +58,13 @@ function reusedTaskRunIds(previous: Execution, replay: Execution): Map<string, s
 export const usePlaygroundStore = defineStore("playground", () => {
 
     const flowStore = useFlowStore()
-    const params = useUrlSearchParams("history", {
-        removeFalsyValues: true,
-    })
-
-    const enabled = ref<boolean>(params.playground === "on" && localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false")
-    watch(enabled, (newValue) => {
-        if (newValue) {
-            params.playground = "on"
-        } else {
-            params.playground = ""
-        }
-    })
+    const tourStore = useProductTourStore()
+    const available = computed(() => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
+        && !tourStore.isGuidedActive
+        && flowStore.isAllowedEdit
+        && !flowStore.flow?.deleted)
+    /** Bumped on every run so the flow editor opens or focuses the Playground tab. */
+    const openTabRequest = ref(0)
 
     const route = useRoute()
     const router = useRouter()
@@ -84,7 +79,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
                 tenant: route.params.tenant,
             },
             query: {
-                playground: "on",
                 runUntilTaskId,
                 runDownstreamTasks: runDownstreamTasks ? "true" : undefined,
             },
@@ -272,7 +266,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     })
 
     function runFromQuery(){
-        if(route.query.runUntilTaskId) {
+        if(route.query.runUntilTaskId && available.value) {
             const {runUntilTaskId, runDownstreamTasks} = route.query
             runUntilTask(runUntilTaskId.toString(), Boolean(runDownstreamTasks))
 
@@ -290,6 +284,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     }
 
     async function runUntilTask(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>) {
+        openTabRequest.value++
         if(readyToStart.value === false) {
             console.warn("Playground is not ready to start, latest execution is still in progress")
             return
@@ -307,7 +302,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
             }
             if (isSuccessfulFlowSaveOutcome(outcome)) {
                 await navigateToEdit(taskId, runDownstreamTasks)
-                enabled.value = true
             }
             return
         }
@@ -417,7 +411,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
     const dropdownOpened = ref<boolean>(false)
 
     return {
-        enabled,
+        available,
+        openTabRequest,
         dropdownOpened,
         showInputPrompt,
         actionOptions,

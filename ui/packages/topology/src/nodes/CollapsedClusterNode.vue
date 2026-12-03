@@ -3,6 +3,7 @@
     <LaneHeader
         v-if="data.isFlowableLane"
         class="collapsed-lane"
+        :class="tracedPathClasses"
         :style="laneStyle"
         layout="card"
         :taskNode="data.taskNode ?? null"
@@ -43,7 +44,7 @@
             <slot name="loopScope" v-bind="loopScopeProps" />
         </template>
     </LaneHeader>
-    <div v-else class="collapsed-cluster-node">
+    <div v-else class="collapsed-cluster-node" :class="tracedPathClasses">
         <span
             class="cluster-badge"
             :style="badgeStyle"
@@ -66,7 +67,7 @@
 
 <script setup lang="ts">
     import {computed, inject} from "vue"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import UnfoldMoreHorizontal from "vue-material-design-icons/UnfoldMoreHorizontal.vue"
     import {
         KsTooltip,
@@ -77,6 +78,7 @@
     import {EXECUTION_INJECTION_KEY} from "../injectionKeys"
     import {statusRowHandleStyle} from "../utils/nodeHandles"
     import * as Utils from "../utils/utils"
+    import {useTracedPathClasses} from "../composables/useTracedPathClasses"
     import LaneHeader, {type LaneTaskNode} from "./LaneHeader.vue"
 
     defineOptions({inheritAttrs: false})
@@ -99,6 +101,8 @@
         icons?: PluginIconMap;
         loadIcon?: (cls: string) => Promise<PluginIconData | undefined>;
     }>()
+
+    const tracedPathClasses = useTracedPathClasses(() => id)
 
     const emit = defineEmits([
         EVENTS.EXPAND,

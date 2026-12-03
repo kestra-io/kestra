@@ -7,6 +7,7 @@ import MouseRightClickIcon from "vue-material-design-icons/MouseRightClick.vue"
 import FileTreeOutlineIcon from "vue-material-design-icons/FileTreeOutline.vue"
 import ShapePlusOutline from "vue-material-design-icons/ShapePlusOutline.vue"
 import FileCodeOutlineIcon from "vue-material-design-icons/FileCodeOutline.vue"
+import FlaskOutline from "vue-material-design-icons/FlaskOutline.vue"
 
 import NoCode from "../../../components/no-code/NoCode.vue"
 import FlowFileEditorTab from "../../../components/inputs/FlowFileEditorTab.vue"
@@ -15,6 +16,7 @@ import LowCodeEditorWrapper from "../../../components/inputs/LowCodeEditorWrappe
 import FileExplorerWrapper from "../../../components/inputs/FileExplorerWrapper.vue"
 import BlueprintsWrapper from "../../../components/flows/blueprints/BlueprintsWrapper.vue"
 import SubflowCodePanel from "../../../components/flows/SubflowCodePanel.vue"
+import FlowPlayground from "../../../components/flows/FlowPlayground.vue"
 import {EditorElement} from "../../../utils/multiPanelTypes"
 
 export const EDITOR_ELEMENTS: EditorElement[] = [
@@ -83,6 +85,15 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
         },
         uid: "subflow",
         component: markRaw(SubflowCodePanel),
+    },
+    {
+        button: {
+            icon: markRaw(FlaskOutline),
+            label: "Playground",
+            divided: true,
+        },
+        uid: "playground",
+        component: markRaw(FlowPlayground),
     },
 ].map((e): EditorElement => ({
     // add a default deserializer

@@ -56,8 +56,8 @@ public class MetricRegistry {
     public static final String METRIC_WORKER_TASKS_RUNNING_COUNT_DESCRIPTION = "The number of tasks currently evaluating inside the Worker";
     public static final String METRIC_WORKER_ENDED_DURATION = "worker.ended.duration";
     public static final String METRIC_WORKER_ENDED_DURATION_DESCRIPTION = "Task run duration inside the Worker";
-    public static final String METRIC_WORKER_PROCESSING_DURATION = "worker.processing.duration";
-    public static final String METRIC_WORKER_PROCESSING_DURATION_DESCRIPTION = "Time spent by the Worker processing a task attempt, from the moment it picks the task up, excluding queue time";
+    public static final String METRIC_WORKER_TASK_DURATION = "worker.task.duration";
+    public static final String METRIC_WORKER_TASK_DURATION_DESCRIPTION = "Time spent by the Worker processing a task attempt, from the moment it picks the task up, excluding queue time";
     public static final String METRIC_WORKER_TRIGGER_DURATION = "worker.trigger.duration";
     public static final String METRIC_WORKER_TRIGGER_DURATION_DESCRIPTION = "Trigger evaluation duration inside the Worker";
     public static final String METRIC_WORKER_TRIGGER_RUNNING_COUNT = "worker.trigger.running.count";

@@ -280,7 +280,7 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
             }
 
             this.metricRegistry
-                .timer(MetricRegistry.METRIC_WORKER_PROCESSING_DURATION, MetricRegistry.METRIC_WORKER_PROCESSING_DURATION_DESCRIPTION, metricTags)
+                .timer(MetricRegistry.METRIC_WORKER_TASK_DURATION, MetricRegistry.METRIC_WORKER_TASK_DURATION_DESCRIPTION, metricTags)
                 .record(System.nanoTime() - processingStart, TimeUnit.NANOSECONDS);
         }
     }

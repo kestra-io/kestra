@@ -141,7 +141,7 @@ class WorkerTaskProcessorTest {
     }
 
     @Test
-    void shouldRecordProcessingDurationWithoutQueueTime() throws Exception {
+    void shouldRecordTaskDurationWithoutQueueTime() throws Exception {
         // Given a task that has been waiting in the queue for an hour
         InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
         WorkerTaskProcessor processor = newProcessor(resultQueue);
@@ -153,7 +153,7 @@ class WorkerTaskProcessorTest {
         processor.process(workerTask);
 
         // Then only the time spent in the worker is recorded
-        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_PROCESSING_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_TASK_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
         assertThat(timer).isNotNull();
         assertThat(timer.count()).isEqualTo(1);
         assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("1");
@@ -173,7 +173,7 @@ class WorkerTaskProcessorTest {
         processor.process(workerTask);
 
         // Then the metrics carry attempt 2
-        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_PROCESSING_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_TASK_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
         assertThat(timer).isNotNull();
         assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("2");
     }

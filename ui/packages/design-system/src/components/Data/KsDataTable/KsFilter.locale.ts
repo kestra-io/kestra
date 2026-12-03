@@ -136,6 +136,14 @@ export default {
                 "label": "Scope",
                 "description": "Filter by execution scope",
             },
+            "origin": {
+                "label": "Origin",
+                "description": "Filter by how the execution was started",
+                "manual": "Manual",
+                "manual_description": "Executions started manually from the UI",
+                "triggered": "Triggered",
+                "triggered_description": "Executions started by a trigger",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Filter by namespace",
@@ -552,6 +560,14 @@ export default {
             "scope": {
                 "label": "Bereich",
                 "description": "Nach Execution-Bereich filtern",
+            },
+            "origin": {
+                "label": "Ursprung",
+                "description": "Nach Startart der Ausführung filtern",
+                "manual": "Manuell",
+                "manual_description": "Manuell über die UI gestartete Ausführungen",
+                "triggered": "Ausgelöst",
+                "triggered_description": "Von einem Trigger gestartete Ausführungen",
             },
             "namespace": {
                 "label": "Namespace",
@@ -970,6 +986,14 @@ export default {
                 "label": "Ámbito",
                 "description": "Filtrar por alcance de ejecución",
             },
+            "origin": {
+                "label": "Origen",
+                "description": "Filtrar por cómo se inició la ejecución",
+                "manual": "Manual",
+                "manual_description": "Ejecuciones iniciadas manualmente desde la UI",
+                "triggered": "Activada",
+                "triggered_description": "Ejecuciones iniciadas por un trigger",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Filtrar por namespace",
@@ -1386,6 +1410,14 @@ export default {
             "scope": {
                 "label": "Portée",
                 "description": "Filtrer par périmètre d'exécution",
+            },
+            "origin": {
+                "label": "Origine",
+                "description": "Filtrer selon le mode de démarrage de l'exécution",
+                "manual": "Manuelle",
+                "manual_description": "Exécutions démarrées manuellement depuis l'UI",
+                "triggered": "Déclenchée",
+                "triggered_description": "Exécutions démarrées par un trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -1804,6 +1836,14 @@ export default {
                 "label": "क्षेत्र",
                 "description": "निष्पादन दायरे के अनुसार फ़िल्टर करें",
             },
+            "origin": {
+                "label": "स्रोत",
+                "description": "निष्पादन कैसे शुरू हुआ, इसके अनुसार फ़िल्टर करें",
+                "manual": "मैनुअल",
+                "manual_description": "UI से मैन्युअल रूप से शुरू किए गए निष्पादन",
+                "triggered": "ट्रिगर किया गया",
+                "triggered_description": "ट्रिगर द्वारा शुरू किए गए निष्पादन",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "namespace द्वारा फ़िल्टर करें",
@@ -2220,6 +2260,14 @@ export default {
             "scope": {
                 "label": "Ambito",
                 "description": "Filtra per ambito di esecuzione",
+            },
+            "origin": {
+                "label": "Origine",
+                "description": "Filtra in base a come è stata avviata l'esecuzione",
+                "manual": "Manuale",
+                "manual_description": "Esecuzioni avviate manualmente dalla UI",
+                "triggered": "Attivata",
+                "triggered_description": "Esecuzioni avviate da un trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -2638,6 +2686,14 @@ export default {
                 "label": "スコープ",
                 "description": "実行範囲でフィルター",
             },
+            "origin": {
+                "label": "起動元",
+                "description": "実行の開始方法で絞り込む",
+                "manual": "手動",
+                "manual_description": "UI から手動で開始された実行",
+                "triggered": "トリガー",
+                "triggered_description": "トリガーによって開始された実行",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "namespaceでフィルター",
@@ -3054,6 +3110,14 @@ export default {
             "scope": {
                 "label": "범위",
                 "description": "실행 범위별 필터",
+            },
+            "origin": {
+                "label": "실행 출처",
+                "description": "실행이 시작된 방식으로 필터링",
+                "manual": "수동",
+                "manual_description": "UI에서 수동으로 시작된 실행",
+                "triggered": "트리거됨",
+                "triggered_description": "트리거로 시작된 실행",
             },
             "namespace": {
                 "label": "Namespace",
@@ -3472,6 +3536,14 @@ export default {
                 "label": "Zakres",
                 "description": "Filtruj według zakresu egzekucji",
             },
+            "origin": {
+                "label": "Źródło",
+                "description": "Filtruj według sposobu uruchomienia wykonania",
+                "manual": "Ręczne",
+                "manual_description": "Wykonania uruchomione ręcznie z UI",
+                "triggered": "Wyzwolone",
+                "triggered_description": "Wykonania uruchomione przez trigger",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Filtruj według namespace",
@@ -3888,6 +3960,14 @@ export default {
             "scope": {
                 "label": "Escopo",
                 "description": "Filtrar por escopo de execução",
+            },
+            "origin": {
+                "label": "Origem",
+                "description": "Filtrar pela forma como a execução foi iniciada",
+                "manual": "Manual",
+                "manual_description": "Execuções iniciadas manualmente a partir da UI",
+                "triggered": "Acionada",
+                "triggered_description": "Execuções iniciadas por um trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -4306,6 +4386,14 @@ export default {
                 "label": "Escopo",
                 "description": "Filtrar por escopo de execução",
             },
+            "origin": {
+                "label": "Origem",
+                "description": "Filtrar pela forma como a execução foi iniciada",
+                "manual": "Manual",
+                "manual_description": "Execuções iniciadas manualmente pela UI",
+                "triggered": "Acionada",
+                "triggered_description": "Execuções iniciadas por um trigger",
+            },
             "namespace": {
                 "label": "Namespace",
                 "description": "Filtrar por namespace",
@@ -4722,6 +4810,14 @@ export default {
             "scope": {
                 "label": "Область",
                 "description": "Фильтр по области выполнения",
+            },
+            "origin": {
+                "label": "Источник",
+                "description": "Фильтр по способу запуска выполнения",
+                "manual": "Вручную",
+                "manual_description": "Выполнения, запущенные вручную из UI",
+                "triggered": "По триггеру",
+                "triggered_description": "Выполнения, запущенные триггером",
             },
             "namespace": {
                 "label": "Namespace",
@@ -5140,6 +5236,14 @@ export default {
                 "label": "范围",
                 "description": "按执行范围筛选",
             },
+            "origin": {
+                "label": "来源",
+                "description": "按执行的启动方式筛选",
+                "manual": "手动",
+                "manual_description": "从 UI 手动启动的执行",
+                "triggered": "触发",
+                "triggered_description": "由触发器启动的执行",
+            },
             "namespace": {
                 "label": "命名空间",
                 "description": "按namespace筛选",
@@ -5556,6 +5660,14 @@ export default {
             "scope": {
                 "label": "Kapsam",
                 "description": "Çalıştırma kapsamına göre filtrele",
+            },
+            "origin": {
+                "label": "Kaynak",
+                "description": "Çalıştırmanın nasıl başlatıldığına göre filtrele",
+                "manual": "Manuel",
+                "manual_description": "Arayüzden manuel olarak başlatılan çalıştırmalar",
+                "triggered": "Tetiklendi",
+                "triggered_description": "Trigger tarafından başlatılan çalıştırmalar",
             },
             "namespace": {
                 "label": "Namespace",

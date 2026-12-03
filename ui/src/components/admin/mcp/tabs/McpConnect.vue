@@ -170,20 +170,22 @@
      * Authorization header for private servers. OAUTH returns null because PKCE
      * is handled by mcp-remote / Cursor / Codex via the PRM challenge.
      */
-    const authHeaderValue = computed<string | null>(() => {
+    const authHeader = computed<{scheme: string, variable: string} | null>(() => {
         if (isPublic.value) {
             return null
         }
         switch (authType.value) {
         case "API_TOKEN":
-            return "Bearer ${KESTRA_TOKEN}"
+            return {scheme: "Bearer", variable: "KESTRA_TOKEN"}
         case "BASIC":
-            return "Basic ${KESTRA_BASIC_AUTH}"
+            return {scheme: "Basic", variable: "KESTRA_BASIC_AUTH"}
         case "OAUTH":
             return null
         }
         return null
     })
+
+    const authHeaderValue = computed(() => authHeader.value ? `${authHeader.value.scheme} \${${authHeader.value.variable}}` : null)
 
     const claudeDesktopConfig = computed(() => {
         const args: string[] = ["-y", "mcp-remote", serverUrl.value]
@@ -213,8 +215,8 @@
 
     const cursorConfig = computed(() => {
         const config: Record<string, unknown> = {url: serverUrl.value}
-        if (authHeaderValue.value) {
-            config.headers = {Authorization: authHeaderValue.value}
+        if (authHeader.value) {
+            config.headers = {Authorization: `${authHeader.value.scheme} \${env:${authHeader.value.variable}}`}
         }
         return JSON.stringify({
             mcpServers: {
@@ -223,15 +225,16 @@
         }, null, 2)
     })
 
+    /** Codex sends header values as written, so the variable has to hold the whole header. */
     const codexConfig = computed(() => {
         const lines: string[] = [
-            "[[mcp_servers]]",
-            `name = "${serverId.value}"`,
+            `[mcp_servers.${serverId.value}]`,
             `url = "${serverUrl.value}"`,
         ]
-        if (authHeaderValue.value) {
-            lines.push("[mcp_servers.headers]")
-            lines.push(`Authorization = "${authHeaderValue.value}"`)
+        if (authHeader.value?.scheme === "Bearer") {
+            lines.push(`bearer_token_env_var = "${authHeader.value.variable}"`)
+        } else if (authHeader.value) {
+            lines.push("env_http_headers = { Authorization = \"KESTRA_AUTHORIZATION\" }")
         }
         return lines.join("\n")
     })
@@ -267,7 +270,7 @@
             return null
         }
         if (authType.value === "BASIC") {
-            return "mcp.connect_tab.auth_basic_hint"
+            return selectedClient.value === "codex" ? "mcp.connect_tab.auth_basic_codex_hint" : "mcp.connect_tab.auth_basic_hint"
         }
         if (authType.value === "API_TOKEN") {
             return "mcp.connect_tab.auth_api_token_hint"

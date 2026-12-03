@@ -2387,6 +2387,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "codex.json MCP設定に次を追加してください:",
         "auth_basic_hint": "クライアントを起動する前に、base64エンコードされた<code>username:password</code>文字列を含む<code>KESTRA_BASIC_AUTH</code>を環境変数として設定してください。",
+        "auth_basic_codex_hint": "Codexを起動する前に、<code>Basic</code>の後にbase64エンコードされた<code>username:password</code>文字列が続く値を含む<code>KESTRA_AUTHORIZATION</code>を環境変数として設定してください。",
         "auth_api_token_hint": "クライアントを起動する前に<code>KESTRA_TOKEN</code>を環境変数として設定してください。",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>をOAuthクライアントIDに置き換え、そのクライアントに有効なリダイレクトURIとして<code>http://localhost:7777</code>を登録してください。",
         "auth_oauth_browser_hint": "初回接続時にブラウザがIDプロバイダーのログインページを開きます。"

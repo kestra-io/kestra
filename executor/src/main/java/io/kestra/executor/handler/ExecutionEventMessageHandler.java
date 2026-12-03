@@ -166,9 +166,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                         }
 
                         // process actions that must be done after the execution has been created
-                        // a restart after termination runs again, so it is a new attempt: unlike a resume after a
-                        // pause, it must go through the quotas and the concurrency gate again
-                        if ((execution.getState().getCurrent() == State.Type.CREATED || execution.getState().restartedAfterTermination())) {
+                        if ((execution.getState().getCurrent() == State.Type.CREATED || execution.getState().failedThenRestarted())) {
                             // create an SLA monitor if needed, we skip LOOP executions
                             if (!ListUtils.isEmpty(flow.getSla()) && execution.getKind() != ExecutionKind.LOOP) {
                                 try {
@@ -219,7 +217,9 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
 
                                 return executor.withExecution(newExecution, "processQuotas");
                             }
+                        }
 
+                        if ((execution.getState().getCurrent() == State.Type.CREATED || execution.getState().restartedAfterTermination())) {
                             // handle concurrency limits — flow, namespace and tenant scoped; an execution that
                             // runs claims one slot in every scope, the first limit reached defines the behavior
                             // LOOP executions are virtual iterations of the parent flow; they must not consume
@@ -287,19 +287,12 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                         return executor.withExecution(withConcurrencyScopes(processed.getExecution(), List.of()), "handleConcurrencyLimit");
                                     }
 
-                                    // FAIL on a restarted execution only fails its task run, so the execution is not
-                                    // terminated yet: carry the rejection on, it claimed no slot
-                                    if (processed.getConcurrencyState() != ExecutionRunning.ConcurrencyState.RUNNING) {
-                                        executor.withExecution(withConcurrencyScopes(processed.getExecution(), List.of()), "handleConcurrencyLimit");
-                                    }
                                     // the execution claimed one slot in every scope: remember them so the release
                                     // decrements exactly these, even if the definitions change while it runs
-                                    else {
-                                        executor.withExecution(
-                                            withConcurrencyScopes(execution, concurrencyLimits.stream().map(ScopedConcurrencyLimit::uid).toList()),
-                                            "handleConcurrencyLimit"
-                                        );
-                                    }
+                                    executor.withExecution(
+                                        withConcurrencyScopes(execution, concurrencyLimits.stream().map(ScopedConcurrencyLimit::uid).toList()),
+                                        "handleConcurrencyLimit"
+                                    );
                                 }
                             }
                         }

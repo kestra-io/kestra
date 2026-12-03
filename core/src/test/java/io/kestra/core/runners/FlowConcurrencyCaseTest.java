@@ -231,8 +231,8 @@ public class FlowConcurrencyCaseTest {
                 executionService.restart(failed, flow, null)
             );
 
-            assertThat(restarted.getState().getCurrent()).isEqualTo(Type.FAILED);
-            assertThat(restarted.findTaskRunsByTaskId("fail-first-attempt").getFirst().getState().getCurrent()).isEqualTo(Type.FAILED);
+            assertThat(restarted.getState().getHistories().stream().map(History::getState).toList()).endsWith(Type.RESTARTED, Type.FAILED);
+            assertThat(restarted.findTaskRunsByTaskId("fail-first-attempt").getFirst().getAttempts()).hasSize(1);
             // and the rejected restart must not give back the slot held by the running execution
             Await.await()
                 .during(Duration.ofSeconds(2))

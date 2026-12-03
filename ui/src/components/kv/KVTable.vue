@@ -239,6 +239,9 @@
                     includeNever
                     @update:model-value="onTtlChange"
                 />
+                <span v-if="currentExpiration" class="expiration-hint" data-test="kv-expiration-hint">
+                    {{ $t("kv.expiration_hint", {date: currentExpiration}) }}
+                </span>
             </el-form-item>
         </el-form>
 
@@ -316,6 +319,7 @@
     import {storageKeys} from "../../utils/constants";
     import {useKvFilter} from "../filter/configurations";
     import moment from "moment-timezone";
+    import {date as formatDate} from "../../utils/filters";
 
     import {useTableColumns} from "../../composables/useTableColumns";
     import {useSelectTableActions} from "../../composables/useSelectTableActions";
@@ -415,6 +419,7 @@
         ttl?: string;
         update?: boolean;
         description?: string;
+        expirationDate?: string;
     }
 
     const kv = ref<KvItem>({
@@ -426,6 +431,8 @@
         update: undefined,
         description: undefined
     });
+
+    const ttlTouched = ref(false);
 
     const {t} = useI18n();
 
@@ -599,8 +606,32 @@
         }
         kv.value.update = true;
         kv.value.description = entry.description;
+        kv.value.expirationDate = entry.expirationDate;
+        kv.value.ttl = entry.expirationDate ? remainingTtl(entry.expirationDate) : undefined;
+        ttlTouched.value = false;
         addKvDrawerVisible.value = true;
     }
+
+    function remainingTtl(expirationDate: string): string | undefined {
+        const expiration = moment(expirationDate);
+        const now = moment();
+
+        if (!expiration.isValid() || !expiration.isAfter(now)) {
+            return undefined;
+        }
+
+        return moment.duration(Math.round(expiration.diff(now) / 1000) * 1000).toISOString();
+    }
+
+    const currentExpiration = computed(() => {
+        if (!kv.value.update || !kv.value.expirationDate) {
+            return undefined;
+        }
+
+        const expiration = moment(kv.value.expirationDate);
+
+        return expiration.isValid() && expiration.isAfter(moment()) ? formatDate(kv.value.expirationDate) : undefined;
+    });
 
     const viewKvDrawerVisible = ref(false);
     const viewKv = ref<{namespace?: string; key?: string; type?: string; value?: string; description?: string}>({});
@@ -676,7 +707,10 @@
             const namespace = kv.value.namespace!;
             const key = kv.value.key!;
             const description = kv.value.description || "";
-            const ttl = kv.value.ttl;
+            const preservedTtl = kv.value.update && !ttlTouched.value && kv.value.expirationDate
+                ? remainingTtl(kv.value.expirationDate)
+                : undefined;
+            const ttl = preservedTtl ?? kv.value.ttl;
 
             const payload = {
                 namespace,
@@ -708,6 +742,9 @@
     }
 
     function onTtlChange(value: any) {
+        if (value.timeRange !== kv.value.ttl) {
+            ttlTouched.value = true;
+        }
         kv.value.ttl = value.timeRange;
     }
 
@@ -732,3 +769,12 @@
         updateVisibleColumns
     });
 </script>
+
+<style lang="scss" scoped>
+    .expiration-hint {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.875rem;
+        color: var(--ks-content-secondary);
+    }
+</style>

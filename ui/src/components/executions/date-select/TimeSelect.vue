@@ -36,6 +36,10 @@
         includeNever: {type: Boolean, default: false}
     })
 
+    // "Never" is an explicit option value rather than undefined: a select whose value is already
+    // undefined (an empty or custom duration) emits no change when undefined is picked again.
+    const NEVER = "never";
+
     const timeRangeSelect = ref<string | undefined>(undefined);
 
     const label = (duration: string): string =>
@@ -55,7 +59,7 @@
         ];
 
         if (props.includeNever) {
-            values.push({value: undefined, label: "datepicker.never"});
+            values.push({value: NEVER, label: "datepicker.never"});
         }
 
         return values;
@@ -73,8 +77,9 @@
     });
 
     const onTimeRangeSelect = (range: string | undefined) => {
-        timeRangeSelect.value = range;
-        onTimeRangeChange(range);
+        const timeRange = range === NEVER ? undefined : range;
+        timeRangeSelect.value = timeRange;
+        onTimeRangeChange(timeRange);
     };
 
     const emit = defineEmits<{

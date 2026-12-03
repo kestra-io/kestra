@@ -2925,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Füge Folgendes zu ~/.codex/config.toml hinzu:",
         "auth_basic_hint": "Setze <code>KESTRA_BASIC_AUTH</code> als Umgebungsvariable mit einem base64-kodierten <code>username:password</code>-String, bevor du den Client startest.",
+        "auth_basic_codex_hint": "Setze {variable} als Umgebungsvariable mit {scheme}, gefolgt von einem base64-kodierten {credentials}-String, bevor du Codex startest.",
         "auth_api_token_hint": "Setze <code>KESTRA_TOKEN</code> als Umgebungsvariable, bevor du den Client startest.",
         "auth_oauth_client_id_hint": "Ersetze <code>&lt;client-id&gt;</code> durch die OAuth-Client-ID und registriere <code>http://localhost:7777</code> als gültige Redirect-URI für diesen Client.",
         "auth_oauth_browser_hint": "Beim ersten Verbindungsaufbau öffnet dein Browser die Anmeldeseite des Identity Providers."

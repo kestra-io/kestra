@@ -2925,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Aşağıdakileri ~/.codex/config.toml dosyasına ekle:",
         "auth_basic_hint": "İstemciyi başlatmadan önce <code>KESTRA_BASIC_AUTH</code> ortam değişkenine base64 ile kodlanmış <code>username:password</code> değerini ata.",
+        "auth_basic_codex_hint": "Codex'i başlatmadan önce {variable} ortam değişkenine {scheme} ve ardından base64 ile kodlanmış {credentials} değerini ata.",
         "auth_api_token_hint": "İstemciyi başlatmadan önce <code>KESTRA_TOKEN</code> ortam değişkenini ayarla.",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> yerine OAuth client ID'sini yaz ve <code>http://localhost:7777</code> adresini o client'ta geçerli bir redirect URI olarak kaydet.",
         "auth_oauth_browser_hint": "İlk bağlantıda tarayıcında kimlik sağlayıcının giriş sayfası açılır."

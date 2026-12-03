@@ -3,8 +3,10 @@ package io.kestra.core.async;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.QueueSubscriber;
+import io.kestra.core.utils.Either;
 import io.kestra.core.utils.MapUtils;
 
 import jakarta.annotation.PostConstruct;
@@ -44,22 +46,23 @@ public class AsyncEventStreamingService {
 
     @PostConstruct
     void startQueueConsumer() {
-        // Single queue consumer
-        this.queueSubscriber = asyncOperationQueue.subscriber().subscribe(either ->
-        {
-            if (either.isRight()) {
-                log.error("Unable to deserialize AsyncOperationProcessedEvent: {}", either.getRight().getMessage());
-                return;
-            }
+        // In batch so that a broker delivering one message per acknowledgement (AMQP) does not cap the rate (kestra-ee#13087).
+        this.queueSubscriber = asyncOperationQueue.subscriber().subscribeBatch(batch -> batch.forEach(this::dispatch));
+    }
 
-            if (subscribers.isEmpty() && operationSubscribers.isEmpty()) {
-                return;
-            }
+    private void dispatch(Either<AsyncOperationProcessedEvent, DeserializationException> either) {
+        if (either.isRight()) {
+            log.error("Unable to deserialize AsyncOperationProcessedEvent: {}", either.getRight().getMessage());
+            return;
+        }
 
-            AsyncOperationProcessedEvent event = either.getLeft();
-            dispatchToItem(event);
-            dispatchToOperation(event);
-        });
+        if (subscribers.isEmpty() && operationSubscribers.isEmpty()) {
+            return;
+        }
+
+        AsyncOperationProcessedEvent event = either.getLeft();
+        dispatchToItem(event);
+        dispatchToOperation(event);
     }
 
     private void dispatchToItem(AsyncOperationProcessedEvent event) {

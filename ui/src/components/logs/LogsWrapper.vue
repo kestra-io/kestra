@@ -489,10 +489,10 @@
 
     const pinToBottom = ref(false)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         pinToBottom.value = !props.embed
         rememberPageSize(size)
-        router.push({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
     }
 
     const onLoaded = () => {

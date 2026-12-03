@@ -16,7 +16,9 @@
       "title": "スクリプトをNamespaceファイルとして管理",
       "description": "スクリプトをインラインで書く代わりに、ファイルパネルを開き、ファイル（例: main.py）として追加して、flowから実行します:",
       "open_files": "ファイルを開く",
-      "dont_show_again": "今後表示しない"
+      "dont_show_again": "今後表示しない",
+      "show_example": "例を表示",
+      "hide_example": "例を非表示"
     },
     "more actions": "その他のアクション",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "上書きして新しいリビジョンを作成するために保存します。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flowが削除されました",
+      "description": "このFlowは開いた後に削除されました。変更内容で再作成しますか？",
+      "recreate": "再作成"
+    },
     "override": {
       "title": "現在のflowを上書きしようとしています",
       "details": "以前のflowはRevisionsタブから復元できます。"
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "このリビジョンを有効にします: Triggerが開始し、他のFlowが呼び出すことができ、その失敗はアラートFlowに到達します。",
       "done_title": "公開済み",
-      "failed": "このドラフトを公開できませんでした。",
       "done": "{name} のリビジョン {revision} が稼働中です: Trigger が開始し、他の Flow が呼び出すことができ、その障害はアラート Flow に到達します。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "このFlowはドラフトです",
-        "description": "公開されたリビジョンがないため、トリガーや他のFlowは開始しません。Playgroundから実行するか、公開してライブにしてください。"
-      },
-      "over_published": {
-        "title": "最新のリビジョンはドラフトです",
-        "description": "スケジュール、Webhook、その他のFlowは、このドラフトを公開するまで公開済みのリビジョンを実行します。その間、Flow triggerはFlowを開始しません。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "このFlowはドラフトです。公開されたリビジョンがないため、Triggerや他のFlowから開始されません。Playgroundから実行するか、公開してライブにしてください。",
+      "over_published": "最新のRevisionはドラフトです。このドラフトを公開するまで、スケジュール、webhook、その他のFlowは公開されたRevisionを実行します。その間、Flow TriggerはFlowを開始しません。"
     },
     "save task": "Taskを保存",
     "saved": "正常に保存されました",
@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "ダッシュボードに戻る",
+    "back_to_home": "ホームに戻る",
     "copy logs": "Logsをコピー",
     "fix_with_ai": "AIで修正",
     "download logs": "Logsをダウンロード",
@@ -1271,6 +1271,7 @@
     "collapse all": "すべて折りたたむ",
     "expand": "展開",
     "collapse": "折りたたむ",
+    "checks_failing": "{count}個のチェックが失敗 | {count}個のチェックが失敗",
     "filter_for": "フィルタ",
     "filter_out": "除外する",
     "copy_value": "値をコピー",
@@ -2014,6 +2015,7 @@
       "valuePlaceholder": "秘密の値を入力",
       "description": "説明",
       "descriptionPlaceholder": "このシークレットの説明",
+      "duplicate": "この名前のシークレットは既に存在します",
       "tags": "タグ",
       "addTag": "タグを追加"
     },
@@ -2731,16 +2733,15 @@
     },
     "playground": {
       "title": "プレイグラウンド",
-      "run_task_info": "Flow Codeエディタ内の任意のtaskにカーソルを合わせ、「Run task」ボタンをクリックしてtaskをテストします。",
+      "run_task_info": "Flow CodeエディターでTaskの横にある緑色の三角形をクリックしてテストします。",
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
-      "toggle": "プレイグラウンド",
       "run_task": "タスクを実行",
+      "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
-      "run_all_tasks": "すべてのタスクを実行",
+      "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア",
-      "tooltip_persistence": "Playgroundをオフにしてから再度オンにすると、ページに留まっている限り情報は保持されます。"
+      "clear_history": "履歴をクリア"
     },
     "submit": "送信",
     "accept": "承認",
@@ -2888,6 +2889,7 @@
       "delete_confirm": "このMCPサーバーを削除してもよろしいですか？",
       "no_servers": "MCPサーバーが見つかりません。最初のサーバーを作成して、MCP Tool triggerを外部AIエージェントに公開してください。",
       "server_id": "サーバー ID",
+      "server_load_failed": "MCPサーバーを読み込めなかったため、編集できません。ページを更新して再試行してください。",
       "id_placeholder": "例: my-mcp-server",
       "id_invalid": "IDは小文字のアルファベットまたは数字で始まり、小文字のアルファベット、数字、ハイフン、またはアンダースコアのみを含む必要があります。",
       "main_tenant": "メイン",
@@ -2923,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "codex.json MCP設定に次を追加してください:",
         "auth_basic_hint": "クライアントを起動する前に、base64エンコードされた<code>username:password</code>文字列を含む<code>KESTRA_BASIC_AUTH</code>を環境変数として設定してください。",
+        "auth_basic_codex_hint": "Codexを起動する前に、{scheme}の後にbase64エンコードされた{credentials}文字列が続く値を含む{variable}を環境変数として設定してください。",
         "auth_api_token_hint": "クライアントを起動する前に<code>KESTRA_TOKEN</code>を環境変数として設定してください。",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>をOAuthクライアントIDに置き換え、そのクライアントに有効なリダイレクトURIとして<code>http://localhost:7777</code>を登録してください。",
         "auth_oauth_browser_hint": "初回接続時にブラウザがIDプロバイダーのログインページを開きます。"
@@ -3239,8 +3242,6 @@
       "open_mode_hint": "このエディターはデフォルトでモーダルで開きます。{settings}でタブをデフォルトにできます。"
     },
     "blocks": "ブロック",
-    "move_panel_to_bottom": "パネルを下に移動",
-    "move_panel_to_side": "パネルを横に移動",
     "pwa": {
       "install_title": "Kestra をインストール",
       "install_description": "より高速なアクセスとフルスクリーン体験のために、Kestra をアプリとしてインストールします。",

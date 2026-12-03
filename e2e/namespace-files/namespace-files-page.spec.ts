@@ -65,7 +65,8 @@ test.describe("Namespace Files page", () => {
         expect(await filesApi.readFile("data.json")).toBe("{\"level\": \"root\"}")
         expect(await filesApi.revisionCount("data.json")).toBe(1)
 
-        await editor.openFileFromTree("data.json")
+        await expect(editor.treeEntry("data.json")).toHaveCount(2)
+        await editor.openFileFromSearch("data.json")
         await editor.expectContent(fileTabId("data.json"), "root")
         await expect(editor.tab(fileTabId(nested))).toBeVisible()
     })

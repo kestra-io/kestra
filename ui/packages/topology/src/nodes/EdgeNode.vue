@@ -58,8 +58,9 @@
 <script lang="ts" setup>
     import {computed, inject, ref} from "vue"
     import type {PropType} from "vue"
-    import {getSmoothStepPath, EdgeLabelRenderer, Position} from "@vue-flow/core"
+    import {getSmoothStepPath, EdgeLabelRenderer, Position} from "@xyflow/vue"
     import Plus from "vue-material-design-icons/Plus.vue"
+    import {useTracedPathClasses} from "../composables/useTracedPathClasses"
     import {
         edgeTurnPosition,
         fanOutSplitPosition,
@@ -140,6 +141,8 @@
         return undefined
     })
 
+    const tracedPathClasses = useTracedPathClasses(() => props.id)
+
     const classes = computed(() => {
         return props.data
             ? {
@@ -147,6 +150,7 @@
                 ["stroke-" + props.data.color]: props.data.color && !diffEdgeStatus.value,
                 "unused-path": props.data.unused,
                 [`edge-diff-${diffEdgeStatus.value}`]: Boolean(diffEdgeStatus.value),
+                ...tracedPathClasses.value,
             }
             : {}
     })

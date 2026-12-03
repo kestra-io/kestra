@@ -16,7 +16,9 @@
       "title": "将脚本作为 namespace 文件管理",
       "description": "无需内联编写脚本，打开文件面板，将其添加为文件（例如 main.py），然后从您的 flow 中运行：",
       "open_files": "打开文件",
-      "dont_show_again": "不再显示"
+      "dont_show_again": "不再显示",
+      "show_example": "显示示例",
+      "hide_example": "隐藏示例"
     },
     "more actions": "更多操作",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "保存以覆盖并创建新版本。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow 已删除",
+      "description": "此 Flow 在您打开后已被删除。要使用您的更改重新创建它吗？",
+      "recreate": "重新创建"
+    },
     "override": {
       "title": "你将覆盖当前流程",
       "details": "先前的flow可以从Revisions标签页恢复。"
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
       "done_title": "已发布",
-      "failed": "无法发布此草稿。",
       "done": "{name} 的 {revision} 版本已上线：触发器会启动它，其他 flow 可以调用它，并且它的失败会触达警报 flow。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "此 Flow 为草稿",
-        "description": "它没有已发布的 revision，因此 triggers 和其他 flows 不会启动它。请从 Playground 运行它，或发布它以使其生效。"
-      },
-      "over_published": {
-        "title": "最新版本是草稿",
-        "description": "日程、webhook 和其他 flow 仍会运行已发布的修订版本，直到您发布此 draft。Flow trigger 在此期间不会启动 flow。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "此 Flow 是草稿。它没有已发布的修订版本，因此 Trigger 和其他 Flow 不会启动它。从 Playground 运行它，或发布它以使其生效。",
+      "over_published": "最新版本是草稿。在你发布此草稿之前，Schedules、webhooks 和其他 Flow 仍将运行已发布的版本。Flow Trigger 在此期间不会启动 Flow。"
     },
     "save task": "保存任务",
     "saved": "保存成功",
@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "返回仪表板",
+    "back_to_home": "返回主页",
     "copy logs": "复制日志",
     "fix_with_ai": "使用 AI 修复",
     "download logs": "下载日志",
@@ -1271,6 +1271,7 @@
     "collapse all": "折叠所有",
     "expand": "展开",
     "collapse": "折叠",
+    "checks_failing": "{count} 个检查失败 | {count} 个检查失败",
     "filter_for": "筛选",
     "filter_out": "筛选",
     "copy_value": "复制值",
@@ -2014,6 +2015,7 @@
       "valuePlaceholder": "输入秘密值",
       "description": "描述",
       "descriptionPlaceholder": "描述此 secret",
+      "duplicate": "已存在同名 secret",
       "tags": "标签",
       "addTag": "添加标签"
     },
@@ -2731,16 +2733,15 @@
     },
     "playground": {
       "title": "游乐场",
-      "run_task_info": "将鼠标悬停在Flow Code编辑器中的任何task上，然后点击“Run task”按钮以测试您的task。",
+      "run_task_info": "点击 Flow 代码编辑器中 Task 旁边的绿色三角形进行测试。",
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
-      "toggle": "游乐场",
       "run_task": "运行 task",
+      "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
-      "run_all_tasks": "运行所有Tasks",
+      "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
-      "clear_history": "清除历史记录",
-      "tooltip_persistence": "如果您关闭并重新打开Playground，只要您停留在页面上，信息将保持不变。"
+      "clear_history": "清除历史记录"
     },
     "submit": "提交",
     "accept": "接受",
@@ -2888,6 +2889,7 @@
       "delete_confirm": "您确定要删除此MCP服务器吗？",
       "no_servers": "未找到MCP服务器。创建您的第一个服务器以向外部AI代理公开MCP Tool triggers。",
       "server_id": "服务器 ID",
+      "server_load_failed": "MCP 服务器无法加载，因此无法编辑。请刷新页面重试。",
       "id_placeholder": "例如 my-mcp-server",
       "id_invalid": "ID必须以小写字母或数字开头，并且只能包含小写字母、数字、连字符或下划线。",
       "main_tenant": "主页",
@@ -2923,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "将以下内容添加到您的codex.json MCP配置中：",
         "auth_basic_hint": "在启动客户端之前，将 <code>KESTRA_BASIC_AUTH</code> 设置为包含 base64 编码的 <code>username:password</code> 字符串的环境变量。",
+        "auth_basic_codex_hint": "在启动 Codex 之前，将 {variable} 设置为包含 {scheme} 加上 base64 编码的 {credentials} 字符串的环境变量。",
         "auth_api_token_hint": "在启动客户端之前，将 <code>KESTRA_TOKEN</code> 设置为环境变量。",
         "auth_oauth_client_id_hint": "将 <code>&lt;client-id&gt;</code> 替换为 OAuth 客户端 ID，并在该客户端上将 <code>http://localhost:7777</code> 注册为有效的重定向 URI。",
         "auth_oauth_browser_hint": "首次连接时，您的浏览器将打开身份提供商的登录页面。"
@@ -3239,8 +3242,6 @@
       "open_mode_hint": "此编辑器默认在模态框中打开。你可以在 {settings} 中将选项卡设为默认。"
     },
     "blocks": "区块",
-    "move_panel_to_bottom": "将面板移到底部",
-    "move_panel_to_side": "将面板移至侧面",
     "pwa": {
       "install_title": "安装 Kestra",
       "install_description": "将 Kestra 安装为应用,以获得更快的访问速度和全屏体验。",

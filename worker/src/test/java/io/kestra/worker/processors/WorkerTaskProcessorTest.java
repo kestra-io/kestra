@@ -1,10 +1,12 @@
 package io.kestra.worker.processors;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,8 +23,10 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
+import io.micrometer.core.instrument.Timer;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.AssetFailureBehavior;
 import io.kestra.core.models.tasks.Output;
@@ -134,6 +138,44 @@ class WorkerTaskProcessorTest {
 
         assertThat(recorded().of(workerTask.getTaskRun().getId())).first().satisfies(declaredEmit -> assertThat(declaredEmit.emit().lock()).isTrue());
         assertThat(recorded().finished).doesNotContainKey(workerTask.getTaskRun().getId());
+    }
+
+    @Test
+    void shouldRecordProcessingDurationWithoutQueueTime() throws Exception {
+        // Given a task that has been waiting in the queue for an hour
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        WorkerTask failing = failingWorkerTask();
+        State queuedAnHourAgo = new State(State.Type.CREATED, List.of(new State.History(State.Type.CREATED, Instant.now().minus(Duration.ofHours(1)))));
+        WorkerTask workerTask = failing.withTaskRun(failing.getTaskRun().toBuilder().state(queuedAnHourAgo).build());
+
+        // When the worker processes it
+        processor.process(workerTask);
+
+        // Then only the time spent in the worker is recorded
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_PROCESSING_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.count()).isEqualTo(1);
+        assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("1");
+        assertThat(timer.totalTime(TimeUnit.SECONDS)).isLessThan(60);
+    }
+
+    @Test
+    void shouldTagMetricsWithTheNumberOfTheAttemptBeingRun() throws Exception {
+        // Given a task run that already went through one failed attempt
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        WorkerTask failing = failingWorkerTask();
+        TaskRun retried = failing.getTaskRun().withAttempts(List.of(TaskRunAttempt.builder().state(new State().withState(State.Type.FAILED)).build()));
+        WorkerTask workerTask = failing.withTaskRun(retried);
+
+        // When the worker runs the retry
+        processor.process(workerTask);
+
+        // Then the metrics carry attempt 2
+        Timer timer = metricRegistry.find(MetricRegistry.METRIC_WORKER_PROCESSING_DURATION).tag(MetricRegistry.TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()).timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.getId().getTag(MetricRegistry.TAG_ATTEMPT_COUNT)).isEqualTo("2");
     }
 
     @Test

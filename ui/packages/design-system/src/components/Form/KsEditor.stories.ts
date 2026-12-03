@@ -423,6 +423,37 @@ export const SelectionVisibleOnReadOnlyLine: Story = {
     parameters: {controls: {disable: true}, docs: {description: {story: "A selection on a line locked by useReadOnlyYamlKeys paints above the locked-line background, so the id and namespace lines show their selection like any other line."}}},
 }
 
+export const CaretLineKeepsLockBackground: Story = {
+    render: handleStory("readonly-caret", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("readonly-caret")
+        const editor = handles["readonly-caret"]!.getEditor()!
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1},
+            options: {isWholeLine: true, className: "ks-readonly-yaml-line"},
+        }])
+        editor.setPosition?.({lineNumber: 1, column: 3})
+
+        const currentLine = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".view-overlays .current-line")
+            expect(element).toBeTruthy()
+            expect(canvasElement.querySelector(".view-overlays .ks-readonly-yaml-line")).toBeTruthy()
+            return element!
+        })
+
+        const box = currentLine.getBoundingClientRect()
+        const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const lockedLine = stack.findIndex(element => element.classList.contains("ks-readonly-yaml-line"))
+        const current = stack.findIndex(element => element.classList.contains("current-line"))
+
+        await expect(current).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeLessThan(current)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A caret parked on a line locked by useReadOnlyYamlKeys keeps the lock background visible: Monaco's current-line highlight sits beneath it."}}},
+}
+
 export const RunGlyphs: Story = {
     render: () => ({
         components: {KsEditor},

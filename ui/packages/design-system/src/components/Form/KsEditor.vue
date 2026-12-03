@@ -188,6 +188,10 @@
         z-index: -1;
     }
 
+    .monaco-editor .view-overlays .current-line {
+        z-index: -2;
+    }
+
     .editor-content-widget-content {
         display: flex;
         align-items: center;

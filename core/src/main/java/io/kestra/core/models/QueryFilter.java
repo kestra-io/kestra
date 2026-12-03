@@ -632,6 +632,20 @@ public record QueryFilter(
             public List<Op> supportedOp() {
                 return List.of(Op.IN, Op.NOT_IN);
             }
+        },
+        @JsonProperty("createdBy")
+        CREATED_BY("createdBy") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("revokedBy")
+        REVOKED_BY("revokedBy") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
         };
 
         private static final Map<String, Field> BY_VALUE = Arrays.stream(values())
@@ -917,6 +931,18 @@ public record QueryFilter(
             @Override
             public List<Field> supportedField() {
                 return List.of(Field.QUERY, Field.TAGS, Field.NAMESPACE, Field.FLOW_ID, Field.ENABLED);
+            }
+        },
+        APP_SHARE_LINK {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.NAME, Field.STATUS, Field.EMAIL, Field.EXPIRATION_DATE, Field.CREATED, Field.CREATED_BY, Field.REVOKED_BY);
+            }
+
+            @Override
+            public List<Op> supportedOp(Field field) {
+                // STATUS is computed from the revocation and expiry dates, so it cannot translate to a single-column IN/NOT_IN.
+                return field == Field.STATUS ? List.of(Op.EQUALS, Op.NOT_EQUALS) : super.supportedOp(field);
             }
         },
         WORKER_GROUP {

@@ -19,7 +19,7 @@ const baseState = (): RecipeState => ({
 
 describe("recipeToYaml", () => {
     describe("execution trigger", () => {
-        it("generates valid YAML with namespace prefix=true for includeSub", () => {
+        it("matches the namespace and its sub-namespaces with when for includeSub", () => {
             // Given
             const state = baseState()
             state.notify.slack = true
@@ -33,12 +33,11 @@ describe("recipeToYaml", () => {
             const trigger = parsed.triggers[0]
             expect(trigger.type).toBe("io.kestra.plugin.core.trigger.Flow")
             expect(trigger.states).toEqual(["FAILED", "WARNING"])
-            expect(trigger.conditions[0].type).toBe("io.kestra.plugin.core.condition.ExecutionNamespace")
-            expect(trigger.conditions[0].namespace).toBe("company.team")
-            expect(trigger.conditions[0].prefix).toBe(true)
+            expect(trigger.conditions).toBeUndefined()
+            expect(trigger.when).toBe("{{ flow.namespace == 'company.team' or flow.namespace | startsWith('company.team.') }}")
         })
 
-        it("generates prefix=false when includeSub is false", () => {
+        it("matches only the namespace itself when includeSub is false", () => {
             // Given
             const state = baseState()
             state.includeSub = false
@@ -49,7 +48,7 @@ describe("recipeToYaml", () => {
 
             // Then
             const parsed = flowYamlUtils.parse(yaml)
-            expect(parsed.triggers[0].conditions[0].prefix).toBe(false)
+            expect(parsed.triggers[0].when).toBe("{{ flow.namespace == 'company.team' }}")
         })
 
         it("falls back to FAILED and WARNING when states array is empty", () => {
@@ -66,7 +65,7 @@ describe("recipeToYaml", () => {
             expect(parsed.triggers[0].states).toEqual(["FAILED", "WARNING"])
         })
 
-        it("omits conditions when watchNamespace is empty", () => {
+        it("omits when if watchNamespace is empty", () => {
             // Given
             const state = baseState()
             state.watchNamespace = ""
@@ -77,7 +76,7 @@ describe("recipeToYaml", () => {
 
             // Then
             const parsed = flowYamlUtils.parse(yaml)
-            expect(parsed.triggers[0].conditions).toBeUndefined()
+            expect(parsed.triggers[0].when).toBeUndefined()
         })
 
         it("uses SlackExecution task (not IncomingWebhook) for execution trigger", () => {

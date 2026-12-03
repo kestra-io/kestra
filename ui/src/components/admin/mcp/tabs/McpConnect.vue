@@ -48,8 +48,25 @@
 
         <section class="section">
             <div class="hints">
+                <i18n-t
+                    v-if="authHintKey === 'mcp.connect_tab.auth_basic_codex_hint'"
+                    keypath="mcp.connect_tab.auth_basic_codex_hint"
+                    tag="p"
+                    class="hint"
+                    scope="global"
+                >
+                    <template #variable>
+                        <code>KESTRA_AUTHORIZATION</code>
+                    </template>
+                    <template #scheme>
+                        <code>Basic</code>
+                    </template>
+                    <template #credentials>
+                        <code>username:password</code>
+                    </template>
+                </i18n-t>
                 <p
-                    v-if="authHintKey"
+                    v-else-if="authHintKey"
                     class="hint"
                     v-html="$t(authHintKey)"
                 />

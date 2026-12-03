@@ -230,8 +230,8 @@
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
             const value = escape(String(valueFormatter ? valueFormatter(rawValue) : rawValue))
             const swatch = p.seriesType === "line"
-                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
+                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escape(p.color ?? "currentColor")};flex-shrink:0"></span>`
+                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escape(p.color ?? "currentColor")};flex-shrink:0"></span>`
             const label = isPie ? "" : escape(toCapitalCase(p.seriesName ?? ""))
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(

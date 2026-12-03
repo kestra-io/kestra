@@ -162,9 +162,10 @@ describe("KsEchart", () => {
         expect(content).toContain(">1.5s<")
     })
 
-    test("external tooltip escapes HTML in category, series and slice names", async () => {
+    test("external tooltip escapes HTML in names, values and swatch colors", async () => {
         const payload = "<img src=x onerror=alert(1)>"
-        const wrapper = mount(KsEchart, {props: {options: BASE_OPTIONS, tooltipType: "external"}, global: globalConfig})
+        const options = {...BASE_OPTIONS, series: [{name: "Runs", type: "bar", data: [3], tooltip: {valueFormatter: () => payload}}]}
+        const wrapper = mount(KsEchart, {props: {options, tooltipType: "external"}, global: globalConfig})
         const opt = wrapper.findComponent({name: "VChart"}).props("option") as {tooltip: {formatter: (params: unknown) => string}}
         const tooltipContent = async (params: unknown) => {
             opt.tooltip.formatter(params)
@@ -172,7 +173,7 @@ describe("KsEchart", () => {
             return wrapper.findComponent({name: "KsTooltip"}).props("content") as string
         }
 
-        const barContent = await tooltipContent([{seriesName: payload, seriesType: "bar", seriesIndex: 0, name: payload, value: 3, color: "#f00"}])
+        const barContent = await tooltipContent([{seriesName: payload, seriesType: "bar", seriesIndex: 0, name: payload, value: 3, color: `#"></span>${payload}`}])
         const pieContent = await tooltipContent({seriesName: "Runs", seriesType: "pie", name: payload, value: 3, percent: 100, color: "#f00"})
 
         for (const content of [barContent, pieContent]) {

@@ -114,6 +114,20 @@ describe("ErrorAlert", () => {
         expect(wrapper.find(".error-preview").text()).toContain("The real reason it failed")
     })
 
+    it("quotes the error of the execution on screen after switching to another one", async () => {
+        vi.spyOn(useExecutionsStore(), "loadLogs").mockImplementation(async ({executionId}) =>
+            [{level: "ERROR", taskId: "fail", message: `${executionId} failure reason`}] as never,
+        )
+        const wrapper = mountAlert()
+        await flushPromises()
+        expect(wrapper.find(".error-preview").text()).toContain("e1 failure reason")
+
+        await wrapper.setProps({execution: {...execution, id: "e2"} as Execution})
+        await flushPromises()
+
+        expect(wrapper.find(".error-preview").text()).toContain("e2 failure reason")
+    })
+
     it("keeps the failure title visible when error logs are unavailable", async () => {
         vi.spyOn(useExecutionsStore(), "loadLogs").mockResolvedValue([])
         const wrapper = mountAlert()

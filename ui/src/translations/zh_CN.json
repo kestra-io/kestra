@@ -2738,7 +2738,9 @@
       "run_task_and_downstream": "运行 task 和下游",
       "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
-      "clear_history": "清除历史记录"
+      "clear_history": "清除历史记录",
+      "context": "上下文",
+      "context_error": "无法加载此运行的上下文。"
     },
     "submit": "提交",
     "accept": "接受",

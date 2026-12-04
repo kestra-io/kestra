@@ -2738,7 +2738,9 @@
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア"
+      "clear_history": "履歴をクリア",
+      "context": "コンテキスト",
+      "context_error": "この実行のコンテキストを読み込めませんでした。"
     },
     "submit": "送信",
     "accept": "承認",

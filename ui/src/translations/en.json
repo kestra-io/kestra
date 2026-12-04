@@ -2738,7 +2738,9 @@
       "run_task_and_downstream": "Run task & downstream",
       "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
-      "clear_history": "Clear history"
+      "clear_history": "Clear history",
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded."
     },
     "submit": "Submit",
     "accept": "Accept",

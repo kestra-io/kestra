@@ -1,0 +1,100 @@
+import {vueRouter} from "storybook-vue3-router"
+import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent, waitFor, within} from "storybook/test"
+
+import {mockStoryApiRoutes} from "../../../../.storybook/apiMock"
+import {useExecutionsStore, type Execution} from "../../../stores/executions"
+import PlaygroundContext from "./PlaygroundContext.vue"
+
+const EXECUTION = {
+    id: "replay-exec-id",
+    flowId: "context_demo",
+    namespace: "company.team",
+    flowRevision: 2,
+    state: {current: "SUCCESS" as const, histories: [], startDate: "2026-01-01T00:00:00Z", duration: "PT1S"},
+    taskRunList: [],
+}
+
+// What `printContext()` renders for a replay of `load`: `extract` and `my-stats` were reused from the previous run.
+const CONTEXT = {
+    outputs: {
+        extract: {value: "rows for acme"},
+        "my-stats": {values: {count: 42, nested: {ok: true, tags: ["a", "b"]}}},
+        load: {},
+    },
+    execution: {id: EXECUTION.id, state: "SUCCESS", attemptNumber: 2, startDate: "2026-01-01T00:00:00Z", originalId: "first-exec-id"},
+    flow: {id: "context_demo", namespace: "company.team", revision: 2, tenantId: "main"},
+    inputs: {customer: "acme", retries: 3},
+    vars: {region: "eu-west-1", api_url: "https://api.example.com/{{ inputs.customer }}"},
+    labels: {team: "data", system: {correlationId: "first-exec-id"}},
+    tasks: {extract: {state: "SUCCESS"}, "my-stats": {state: "SUCCESS"}, load: {state: "SUCCESS"}},
+    kestra: {},
+    globals: {},
+    envs: {},
+}
+
+const EVAL_ROUTE = `POST /executions/${EXECUTION.id}/actions/eval`
+
+const meta: Meta<typeof PlaygroundContext> = {
+    title: "Components/Flows/Playground/PlaygroundContext",
+    component: PlaygroundContext,
+    parameters: {layout: "fullscreen"},
+    decorators: [
+        () => ({
+            setup() {
+                useExecutionsStore().execution = EXECUTION as Execution
+            },
+            template: "<div style='height:600px'><story /></div>",
+        }),
+        vueRouter([{path: "/", name: "home", component: {template: "<div/>"}}]),
+    ],
+}
+
+export default meta
+type Story = StoryObj<typeof meta>;
+
+/**
+ * Every root of the rendered context is a section, and the outputs of the task runs a replay
+ * reused are listed with the ones it produced.
+ */
+export const Default: Story = {
+    beforeEach() {
+        mockStoryApiRoutes({[EVAL_ROUTE]: {result: JSON.stringify(CONTEXT)}})
+    },
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement)
+
+        // A task id is listed twice, under `outputs` and under `tasks`, in that order.
+        const [taskOutputs] = await canvas.findAllByText("my-stats", undefined, {timeout: 5000})
+        expect(canvas.getAllByText("extract")).toHaveLength(2)
+        for (const key of ["customer", "region", "team", "revision", "originalId"]) {
+            expect(canvas.getByText(key)).toBeTruthy()
+        }
+
+        await userEvent.click(taskOutputs)
+        await waitFor(() => expect(canvas.getByText(/"count"/)).toBeTruthy(), {timeout: 3000})
+    },
+}
+
+/**
+ * The evaluation failed: the error is shown in place of the context, and Retry loads it.
+ */
+export const EvaluationError: Story = {
+    beforeEach() {
+        let attempts = 0
+        mockStoryApiRoutes({
+            [EVAL_ROUTE]: () => attempts++ === 0
+                ? {error: "Unable to find `secret` used in the expression `{{ printContext() }}` at line 1"}
+                : {result: JSON.stringify(CONTEXT)},
+        })
+    },
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement)
+
+        await waitFor(() => expect(canvas.getByText(/Unable to find `secret`/)).toBeTruthy(), {timeout: 5000})
+        expect(canvas.queryByText("extract")).toBeNull()
+
+        await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-test=playground-context-retry]")!)
+        await waitFor(() => expect(canvas.getAllByText("extract")).toHaveLength(2), {timeout: 5000})
+    },
+}

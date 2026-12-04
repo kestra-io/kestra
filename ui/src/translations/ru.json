@@ -2738,7 +2738,9 @@
       "run_task_and_downstream": "Запустить task и downstream",
       "run_whole_flow": "Запустить весь Flow",
       "history": "Последние 10 запусков",
-      "clear_history": "Очистить историю"
+      "clear_history": "Очистить историю",
+      "context": "Контекст",
+      "context_error": "Не удалось загрузить контекст этого запуска."
     },
     "submit": "Отправить",
     "accept": "Принять",

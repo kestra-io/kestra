@@ -2738,7 +2738,9 @@
       "run_task_and_downstream": "Esegui task e downstream",
       "run_whole_flow": "Esegui l'intero Flow",
       "history": "Ultime 10 esecuzioni",
-      "clear_history": "Cancella cronologia"
+      "clear_history": "Cancella cronologia",
+      "context": "Contesto",
+      "context_error": "Impossibile caricare il contesto di questa esecuzione."
     },
     "submit": "Invia",
     "accept": "Accetta",

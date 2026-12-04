@@ -19,6 +19,7 @@ import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
+import io.kestra.core.models.executions.SpanEntry;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.MessageTooBigException;
@@ -49,6 +50,9 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
 
     @Inject
     private DispatchQueueInterface<MetricEntry> metricEntryQueue;
+
+    @Inject
+    private DispatchQueueInterface<SpanEntry> spanEntryQueue;
 
     @Inject
     private LogEntryEmitter logEntryEmitter;
@@ -353,6 +357,18 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
         responseObserver.onCompleted();
     }
 
+    @Override
+    public void sendWorkerSpanEntries(OpaqueData request, StreamObserver<OpaqueData> responseObserver) {
+        final MessageFormat messageFormat = MessageFormat.resolve(request.getHeader().getMessageFormat());
+        BatchMessage<SpanEntry> message = messageFormat.fromByteString(request.getMessage(), TypeReferences.SPAN_ENTRY);
+        List<SpanEntry> spanEntries = workerTenantAccessGuard.allowedRecords(request.getHeader(), message.records(), SpanEntry::getTenantId);
+        if (!spanEntries.isEmpty()) {
+            spanEntryQueue.emitAsync(spanEntries);
+        }
+        responseObserver.onNext(OpaqueData.newBuilder().setHeader(request.getHeader()).build());
+        responseObserver.onCompleted();
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -375,6 +391,9 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
         };
 
         TypeReference<BatchMessage<LogEntry>> LOG_ENTRY = new TypeReference<>() {
+        };
+
+        TypeReference<BatchMessage<SpanEntry>> SPAN_ENTRY = new TypeReference<>() {
         };
     }
 }

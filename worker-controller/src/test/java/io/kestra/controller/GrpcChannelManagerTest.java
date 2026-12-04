@@ -528,6 +528,7 @@ class GrpcChannelManagerTest {
             WorkerControllerServiceGrpc.getSendWorkerTriggerResultsMethod().getFullMethodName(),
             WorkerControllerServiceGrpc.getSendWorkerMetricEntriesMethod().getFullMethodName(),
             WorkerControllerServiceGrpc.getSendWorkerLogEntriesMethod().getFullMethodName(),
+            WorkerControllerServiceGrpc.getSendWorkerSpanEntriesMethod().getFullMethodName(),
             WorkerReportingServiceGrpc.getSendReportMethod().getFullMethodName(),
             ConnectControllerServiceGrpc.getConnectMethod().getFullMethodName(),
             LivenessControllerServiceGrpc.getHeartbeatMethod().getFullMethodName(),

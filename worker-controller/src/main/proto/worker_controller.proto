@@ -22,6 +22,9 @@ service WorkerControllerService {
 
   // [Unary] Service for publishing log entries from worker.
   rpc sendWorkerLogEntries(OpaqueData) returns (OpaqueData);
+
+  // [Unary] Service for publishing span entries from worker.
+  rpc sendWorkerSpanEntries(OpaqueData) returns (OpaqueData);
 }
 
 // Worker -> Controller: Request for jobs and signals about previously dispatched jobs.

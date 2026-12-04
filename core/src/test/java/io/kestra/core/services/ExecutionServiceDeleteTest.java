@@ -70,6 +70,7 @@ class ExecutionServiceDeleteTest {
             mock(AsyncOperationWaiter.class),
             mock(AsyncOperationsConfiguration.class),
             triggerEventQueue,
+            Optional.empty(),
             Optional.empty()
         );
     }

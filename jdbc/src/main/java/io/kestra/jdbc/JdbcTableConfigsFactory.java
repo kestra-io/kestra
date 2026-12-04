@@ -12,6 +12,7 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionOutput;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
+import io.kestra.core.models.executions.SpanEntry;
 import io.kestra.core.models.executions.TaskOutput;
 import io.kestra.core.models.executions.statistics.ExecutionStatistic;
 import io.kestra.core.models.flows.FlowInterface;
@@ -71,6 +72,12 @@ public class JdbcTableConfigsFactory {
     @Named("metrics")
     public InstantiableJdbcTableConfig metrics() {
         return new InstantiableJdbcTableConfig("metrics", MetricEntry.class, "metrics");
+    }
+
+    @Bean
+    @Named("spans")
+    public InstantiableJdbcTableConfig spans() {
+        return new InstantiableJdbcTableConfig("spans", SpanEntry.class, "spans");
     }
 
     @Bean

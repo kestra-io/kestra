@@ -263,6 +263,12 @@ kestra:
 
   traces:
     root: DISABLED
+    collector:
+      # store the spans that have a tenant in the Kestra database, requires `micronaut.otel.enabled` and a `root` level other than DISABLED
+      enabled: false
+      http:
+        # also store the spans of the HTTP requests received on a tenant route, they can be numerous
+        enabled: false
 
   ui-anonymous-usage-report:
     enabled: true

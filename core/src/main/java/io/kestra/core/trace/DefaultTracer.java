@@ -7,6 +7,7 @@ import io.kestra.core.trace.propagation.RunContextTextMapGetter;
 
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
@@ -44,7 +45,7 @@ class DefaultTracer implements Tracer {
             attributesBuilder.putAll(additionalAttributes);
         }
 
-        return inCurrentContext(extractedContext, spanName, attributesBuilder.build(), callable);
+        return inCurrentContext(extractedContext, spanName, attributesBuilder.build(), () -> inRunContext(runContext, callable));
     }
 
     @Override
@@ -83,6 +84,20 @@ class DefaultTracer implements Tracer {
         }
 
         return inNewContext(spanName, attributesBuilder.build(), callable);
+    }
+
+    // The spans created while the callable runs, from another thread or process like kotlp, must be children of the new span.
+    private <V> V inRunContext(RunContext runContext, Callable<V> callable) {
+        String previousTraceParent = runContext.getTraceParent();
+        String traceParent = TraceUtils.traceParent(Span.current().getSpanContext());
+        if (traceParent != null) {
+            runContext.setTraceParent(traceParent);
+        }
+        try {
+            return callable.call();
+        } finally {
+            runContext.setTraceParent(previousTraceParent);
+        }
     }
 
     private <V> V inCurrentContext(Context context, String spanName, Attributes attributes, Callable<V> callable) {

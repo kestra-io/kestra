@@ -1,17 +1,20 @@
 package io.kestra.indexer;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
+import io.kestra.core.models.executions.SpanEntry;
 import io.kestra.core.models.executions.statistics.ExecutionStatistic;
 import io.kestra.core.queues.*;
 import io.kestra.core.queues.event.DispatchEvent;
 import io.kestra.core.repositories.ExecutionStatisticsRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.repositories.MetricRepositoryInterface;
+import io.kestra.core.repositories.SpanRepositoryInterface;
 import io.kestra.core.runners.Indexer;
 import io.kestra.core.runners.IndexingRepository;
 import io.kestra.core.server.AbstractService;
@@ -44,6 +47,9 @@ public class DefaultIndexer extends AbstractService implements Indexer {
     private final ExecutionStatisticsRepositoryInterface executionStatisticsRepository;
     private final DispatchQueueInterface<ExecutionStatistic> executionStatisticQueue;
 
+    private final Optional<SpanRepositoryInterface> spanRepository;
+    private final DispatchQueueInterface<SpanEntry> spanQueue;
+
     private final MetricRegistry metricRegistry;
     // Thread-safe: populated by run() but iterated from doStop() on the context-close thread.
     private final List<QueueSubscriber<?>> subscribers = new CopyOnWriteArrayList<>();
@@ -58,6 +64,8 @@ public class DefaultIndexer extends AbstractService implements Indexer {
         DispatchQueueInterface<MetricEntry> metricQueue,
         ExecutionStatisticsRepositoryInterface executionStatisticsRepository,
         DispatchQueueInterface<ExecutionStatistic> executionStatisticQueue,
+        Optional<SpanRepositoryInterface> spanRepository,
+        DispatchQueueInterface<SpanEntry> spanQueue,
         MetricRegistry metricRegistry,
         ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher,
         IgnoreExecutionService ignoreExecutionService) {
@@ -69,6 +77,8 @@ public class DefaultIndexer extends AbstractService implements Indexer {
         this.metricQueue = metricQueue;
         this.executionStatisticsRepository = executionStatisticsRepository;
         this.executionStatisticQueue = executionStatisticQueue;
+        this.spanRepository = spanRepository;
+        this.spanQueue = spanQueue;
         this.metricRegistry = metricRegistry;
         this.ignoreExecutionService = ignoreExecutionService;
 
@@ -92,6 +102,7 @@ public class DefaultIndexer extends AbstractService implements Indexer {
         this.sendBatch(logQueue, logRepository);
         this.sendBatch(metricQueue, metricRepository);
         this.sendBatch(executionStatisticQueue, executionStatisticsRepository);
+        this.spanRepository.ifPresent(repository -> this.sendBatch(spanQueue, repository));
     }
 
     protected <T extends DispatchEvent> void sendBatch(DispatchQueueInterface<T> queueInterface, IndexingRepository<T> indexingRepository) {

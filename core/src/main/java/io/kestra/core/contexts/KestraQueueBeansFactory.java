@@ -205,6 +205,11 @@ public class KestraQueueBeansFactory {
     }
 
     @QueueBean
+    public DispatchQueueInterface<SpanEntry> spanQueue(QueueFactoryInterface queueFactoryInterface) {
+        return queueFactoryInterface.dispatchQueue(SpanEntry.class);
+    }
+
+    @QueueBean
     public DispatchQueueInterface<ExecutionStatistic> executionStatisticQueue(QueueFactoryInterface queueFactoryInterface) {
         return queueFactoryInterface.dispatchQueue(ExecutionStatistic.class);
     }

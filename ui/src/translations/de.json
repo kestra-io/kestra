@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "Gesamte Execution-Dauer (in Minuten)",
     "task runs": "Task Runs",
     "task runs duration (in minutes)": "Gesamtdauer der Task Runs (in Minuten)",
-    "last 24 hours": "letzte 24 Stunden",
-    "last 7 days": "letzte 7 Tage",
-    "last 30 days": "letzten 30 Tage",
     "since {date}": "seit {date}",
     "usage period": "Nutzungszeitraum",
     "email": "E-Mail",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Zurück zum Dashboard",
+    "back_to_home": "Zurück zur Startseite",
     "copy logs": "Logs kopieren",
     "fix_with_ai": "Mit AI beheben",
     "download logs": "Logs herunterladen",
@@ -2927,6 +2924,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Füge Folgendes zu ~/.codex/config.toml hinzu:",
         "auth_basic_hint": "Setze <code>KESTRA_BASIC_AUTH</code> als Umgebungsvariable mit einem base64-kodierten <code>username:password</code>-String, bevor du den Client startest.",
+        "auth_basic_codex_hint": "Setze {variable} als Umgebungsvariable mit {scheme}, gefolgt von einem base64-kodierten {credentials}-String, bevor du Codex startest.",
         "auth_api_token_hint": "Setze <code>KESTRA_TOKEN</code> als Umgebungsvariable, bevor du den Client startest.",
         "auth_oauth_client_id_hint": "Ersetze <code>&lt;client-id&gt;</code> durch die OAuth-Client-ID und registriere <code>http://localhost:7777</code> als gültige Redirect-URI für diesen Client.",
         "auth_oauth_browser_hint": "Beim ersten Verbindungsaufbau öffnet dein Browser die Anmeldeseite des Identity Providers."

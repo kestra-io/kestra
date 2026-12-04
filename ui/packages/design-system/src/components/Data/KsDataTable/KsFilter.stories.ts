@@ -786,3 +786,35 @@ export const ComparatorMultiValue = comparatorStory(MULTI_VALUE_KEY, {"filters[l
 export const ComparatorThreshold = comparatorStory(MULTI_VALUE_KEY, {"filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN"}, "At or Above", "WARN")
 export const ComparatorKeyValue = comparatorStory(KEY_VALUE_KEY, {"filters[labels][EQUALS][team]": "core"}, "Equals", "team:core")
 export const ComparatorNull = comparatorStory(KEY_VALUE_KEY, {"filters[labels][IS_NULL]": "team"}, "Is Not Set", "team")
+export const ComparatorStaticOptions = comparatorStory({...MULTI_VALUE_KEY, staticOptions: true}, {"filters[level][IN]": "WARN,ERROR"}, "In", "Warn+1")
+export const HiddenKeyFromUrl = comparatorStory({...MULTI_VALUE_KEY, hidden: true, staticOptions: true}, {"filters[level][NOT_IN]": "TRACE"}, "Not In", "Trace")
+
+export const HiddenGlobalKey: Story = {
+    render: () => ({
+        components: {KsFilter},
+        setup() {
+            const ready = useIsolatedRouter()
+            const configuration = {
+                ...GLOBAL_KEY_CONFIGURATION,
+                keys: [
+                    ...GLOBAL_KEY_CONFIGURATION.keys,
+                    {key: "scope", label: "Scope", valueType: "select", comparators: ["="], groupable: false, hidden: true},
+                ],
+            }
+            return {ready, configuration}
+        },
+        template: `
+            <div style="padding: 24px">
+                <KsFilter v-if="ready" :configuration="configuration" />
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const addButtons = await waitFor(() => {
+            const buttons = [...canvasElement.querySelectorAll("[data-test='filter-add-global-key']")]
+            if (buttons.length === 0) throw new Error("no global key offered")
+            return buttons
+        })
+        await expect(addButtons.map((button) => button.textContent?.trim())).toEqual(["Started"])
+    },
+}

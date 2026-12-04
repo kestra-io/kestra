@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "Общая длительность выполнения (в минутах)",
     "task runs": "Запуски Task'ов",
     "task runs duration (in minutes)": "Общая длительность Task Run (в минутах)",
-    "last 24 hours": "последние 24 часа",
-    "last 7 days": "последние 7 дней",
-    "last 30 days": "последние 30 дней",
     "since {date}": "с {date}",
     "usage period": "Период использования",
     "email": "Email",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Вернуться на панель управления",
+    "back_to_home": "Вернуться на главную",
     "copy logs": "Копировать логи",
     "fix_with_ai": "Исправить с помощью AI",
     "download logs": "Скачать логи",
@@ -2927,6 +2924,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Добавьте следующее в вашу конфигурацию codex.json MCP:",
         "auth_basic_hint": "Перед запуском клиента установите <code>KESTRA_BASIC_AUTH</code> как переменную окружения, содержащую строку <code>username:password</code>, закодированную в base64.",
+        "auth_basic_codex_hint": "Перед запуском Codex установите {variable} как переменную окружения, содержащую {scheme} и следующую за ним строку {credentials}, закодированную в base64.",
         "auth_api_token_hint": "Перед запуском клиента установите <code>KESTRA_TOKEN</code> как переменную окружения.",
         "auth_oauth_client_id_hint": "Замените <code>&lt;client-id&gt;</code> на ID OAuth-клиента и зарегистрируйте <code>http://localhost:7777</code> как действительный URI перенаправления на этом клиенте.",
         "auth_oauth_browser_hint": "При первом подключении браузер откроет страницу входа провайдера идентификации."

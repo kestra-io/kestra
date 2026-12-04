@@ -224,15 +224,15 @@ export const FileTaskOutputDetails: Story = {
 };
 
 /**
- * Docked in an editor panel, as the Playground's Outputs tab is: the editor splitter's panel
- * layout variables must not leak into the explorer's own splitters.
+ * Docked in a half-width editor panel, as the Playground's Outputs tab is: the layout fills
+ * the panel height and the sidebar keeps its 240px floor.
  */
 export const InsideEditorPanel: Story = {
     render: () => ({
         setup() {
             const tab = (uid: string, label: string, icon: Component, component: Component) => ({uid, button: {label, icon: markRaw(icon)}, component: markRaw(component)})
             const code = tab("code", "Flow Code", CodeTags, () => <div />)
-            const outputs = tab("outputs", "Playground", FlaskOutline, () => <ExecutionVariableExplorer sidebarWidth="40%" />)
+            const outputs = tab("outputs", "Playground", FlaskOutline, () => <ExecutionVariableExplorer />)
             const panels = [
                 {tabs: [code], activeTab: code, size: 50},
                 {tabs: [outputs], activeTab: outputs, size: 50},
@@ -251,5 +251,8 @@ export const InsideEditorPanel: Story = {
         });
         const explorer = viewer.closest<HTMLElement>(".variable-explorer")!;
         expect(viewer.getBoundingClientRect().height).toBeGreaterThan(explorer.getBoundingClientRect().height * 0.9);
+
+        const sidebar = canvasElement.querySelector<HTMLElement>("[data-test=explorer-sidebar]")!;
+        expect(sidebar.getBoundingClientRect().width).toBeGreaterThanOrEqual(240);
     },
 };

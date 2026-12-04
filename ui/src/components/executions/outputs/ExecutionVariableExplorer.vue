@@ -696,12 +696,6 @@
 
 <style scoped>
 .variable-explorer {
-    /* Reset what an enclosing editor splitter (MultiPanelTabs) sets, since custom properties inherit. */
-    --ks-splitter-panel-display: flex;
-    --ks-splitter-panel-rows: none;
-    --ks-splitter-panel-bg: transparent;
-    --ks-splitter-bar-size: 0;
-
     display: flex;
     width: 100%;
     height: 100%;

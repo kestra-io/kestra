@@ -295,7 +295,7 @@
                     :data-testid="`input-form-${input.id}`"
                     lang="json"
                     :modelValue="inputsValues[input.id] as string | undefined"
-                    @update:model-value="(val) => inputsValues[input.id] = val"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 />
                 <KsEditor
                     v-bind="editorBindings"

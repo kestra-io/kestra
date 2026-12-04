@@ -24,7 +24,6 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.FlowScope;
 import io.kestra.core.models.flows.State;
-import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.utils.DateUtils;
@@ -106,15 +105,6 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
         String triggerExecutionId) {
         var condition = field("trigger_execution_id").eq(triggerExecutionId);
         return findAsync(tenantId, condition);
-    }
-
-    /**
-     * {@inheritDoc}
-     **/
-    @Override
-    public Flux<Execution> findAllByTrigger(TriggerId trigger) {
-        var condition = field("trigger_id").eq(trigger.uid());
-        return findAsync(trigger.getTenantId(), condition);
     }
 
     /**

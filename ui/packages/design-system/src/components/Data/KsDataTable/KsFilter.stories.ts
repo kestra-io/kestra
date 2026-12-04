@@ -394,8 +394,8 @@ export const WithTableOptions: Story = {
         setup() {
             const ready = useIsolatedRouter()
             const tableOptions = {
-                chart: {shown: true, value: true, callback: () => {}},
-                refresh: {shown: true, callback: () => {}},
+                chart: {shown: true, value: true, callback: () => { }},
+                refresh: {shown: true, callback: () => { }},
             }
             return {ready, configuration: SIMPLE_CONFIGURATION, tableOptions}
         },
@@ -521,11 +521,7 @@ export const WithWrappedRows: Story = {
     },
 }
 
-/**
- * The same filters on a bar wide enough to keep the conditional and the global chip on one row,
- * which is the only case where the rule between the two groups is drawn.
- */
-const collectReducedMotionRules = (rules: CSSRuleList, selector: string): {rule: CSSMediaRule, selector: string}[] =>
+const collectReducedMotionRules = (rules: CSSRuleList, selector: string): { rule: CSSMediaRule, selector: string }[] =>
     [...rules].flatMap((rule) => {
         if (rule instanceof CSSMediaRule && rule.conditionText.includes("prefers-reduced-motion")) {
             return [{rule, selector: `${selector} ${rule.cssText}`}]
@@ -573,6 +569,10 @@ export const TimeRangePopoverReducedMotion: Story = {
     },
 }
 
+/**
+ * The same filters on a bar wide enough to keep the conditional and the global chip on one row,
+ * which is the only case where the rule between the two groups is drawn.
+ */
 export const WithGlobalSeparator: Story = {
     render: () => ({
         components: {KsFilter},

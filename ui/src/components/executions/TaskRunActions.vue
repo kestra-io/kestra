@@ -155,7 +155,7 @@
     import * as Utils from "../../utils/utils"
     import {findTaskById, LOOP_TASK_TYPE} from "../../utils/flowUtils"
     import {isSubflowTaskType} from "../../services/subflowReferences"
-    import {findSubflowExecutions} from "../../utils/subflowExecutions"
+    import {findSubflowExecutions, subflowExecutionsListQuery} from "../../utils/subflowExecutions"
     import {useToast} from "../../utils/toast"
     import {handledIf} from "../../utils/kestraHttp"
     import resource from "../../models/resource"
@@ -261,7 +261,7 @@
             const {id, namespace, flowId} = children[0]
             router.push({name: "executions/update", params: {tenant: route.params.tenant, namespace, flowId, id}})
         } else {
-            router.push({name: "executions/list", params: {tenant: route.params.tenant}, query: {"filters[triggerExecutionId][EQUALS]": props.execution.id}})
+            router.push({name: "executions/list", params: {tenant: route.params.tenant}, query: subflowExecutionsListQuery(props.execution.id, children[0].kind)})
         }
     }
 

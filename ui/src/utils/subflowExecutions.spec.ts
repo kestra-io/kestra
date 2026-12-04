@@ -45,4 +45,18 @@ describe("findSubflowExecutions", () => {
 
         expect(Object.keys(findExecutions.mock.calls[0][0]).filter(key => key.startsWith("filters[kind]"))).toEqual([])
     })
+
+    it("shouldSearchNormalAndPlaygroundOrTestSubflowsWhenTheParentIsALoopIteration", async () => {
+        const findExecutions = vi.spyOn(useExecutionsStore(), "findExecutions")
+            .mockImplementation((async (params: Record<string, unknown>) => ({
+                results: [params["filters[kind][IN]"] ? child(1) : child(0)],
+                total: 1,
+            })) as never)
+
+        const found = await findSubflowExecutions(["parent"], "LOOP")
+
+        expect(findExecutions).toHaveBeenCalledTimes(2)
+        expect(findExecutions).toHaveBeenCalledWith(expect.objectContaining({"filters[kind][IN]": ["PLAYGROUND", "TEST"]}))
+        expect(found.map(execution => execution.taskRunId).sort()).toEqual(["tr-0", "tr-1"])
+    })
 })

@@ -131,6 +131,25 @@ describe("TaskRunActions", () => {
         })
     })
 
+    it("shouldKeepThePlaygroundKindWhenTheTaskRunStartedSeveralSubflowExecutions", async () => {
+        const executionsStore = useExecutionsStore()
+        const child = (id: string) => ({id, namespace: "ns-1", flowId: "child_flow", kind: "PLAYGROUND", state: state("SUCCESS"), trigger: {variables: {executionId: "ex-1", taskRunId: "tr-1"}}})
+        executionsStore.findExecutions = vi.fn().mockResolvedValue({results: [child("first"), child("second")], total: 2}) as never
+
+        const wrapper = mountActions({
+            taskRun: {id: "tr-1", taskId: "call_subflow", state: state("SUCCESS")},
+            taskType: "io.kestra.plugin.core.flow.Subflow",
+            execution: {...execution, kind: "PLAYGROUND"},
+        })
+        await wrapper.find("[data-test='task-run-subflow-execution']").trigger("click")
+        await flushPromises()
+
+        expect(routerPush).toHaveBeenCalledWith(expect.objectContaining({
+            name: "executions/list",
+            query: {"filters[triggerExecutionId][EQUALS]": "ex-1", "filters[kind][EQUALS]": "PLAYGROUND"},
+        }))
+    })
+
     it("shouldStayOnThePageWhenTheSubflowTaskRunStartedNoExecution", async () => {
         const executionsStore = useExecutionsStore()
         executionsStore.findExecutions = vi.fn().mockResolvedValue({results: [], total: 0}) as never

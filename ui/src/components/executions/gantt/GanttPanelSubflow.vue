@@ -4,7 +4,8 @@
             {{ $t("gantt_subflow.load_error") }}
             <KsButton size="small" link @click="tree.loadSubflowExecutions(node.executionId, true)">{{ $t("retry") }}</KsButton>
         </KsAlert>
-        <section v-else-if="entry.children" class="panel-section" data-test="gantt-panel-subflow">
+        <KsSkeleton v-else-if="!entry.children" animated :rows="2" class="panel-section" />
+        <section v-else class="panel-section" data-test="gantt-panel-subflow">
             <div class="section-head">
                 <h3>{{ $t(children.length > 1 ? "gantt_subflow.executions" : "gantt_subflow.task_runs") }}</h3>
                 <GanttOpenExecution v-if="child" :execution="child" />

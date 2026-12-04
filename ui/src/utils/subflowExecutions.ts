@@ -9,6 +9,7 @@ export interface SubflowExecutionRef {
     state: {current: string; histories: Array<{state: string; date: string}>};
     triggerExecutionId: string;
     taskRunId?: string;
+    kind?: string;
 }
 
 const SEARCH_SIZE = 100
@@ -27,6 +28,7 @@ function toSubflowExecutionRef(execution: {
     flowRevision?: number;
     state: {current?: string; histories?: Array<{state?: string; date?: string}>};
     trigger?: {variables?: unknown};
+    kind?: string | null;
 }): SubflowExecutionRef | undefined {
     const triggerExecutionId = stringVariable(execution.trigger?.variables, "executionId")
     if (!triggerExecutionId) return undefined
@@ -41,6 +43,7 @@ function toSubflowExecutionRef(execution: {
         },
         triggerExecutionId,
         taskRunId: stringVariable(execution.trigger?.variables, "taskRunId"),
+        kind: execution.kind ?? undefined,
     }
 }
 
@@ -84,6 +87,14 @@ export async function findSubflowExecutions(triggerExecutionIds: string[], paren
     if (triggerExecutionIds.length === 0) return []
     const pages = await Promise.all(kindFilters(parentKind).map(filter => searchAllPages(triggerExecutionIds, filter)))
     return pages.flat()
+}
+
+/** The executions list query showing what `triggerExecutionId` started, scoped to the kind those executions have. */
+export function subflowExecutionsListQuery(triggerExecutionId: string, kind?: string): Record<string, string> {
+    return {
+        "filters[triggerExecutionId][EQUALS]": triggerExecutionId,
+        ...(kind === "PLAYGROUND" || kind === "TEST" ? {"filters[kind][EQUALS]": kind} : {}),
+    }
 }
 
 export function subflowExecutionRoute(execution: Pick<SubflowExecutionRef, "id" | "namespace" | "flowId">): RouteLocationRaw {

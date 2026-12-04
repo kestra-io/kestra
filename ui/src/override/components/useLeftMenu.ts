@@ -49,6 +49,7 @@ export type MenuItem = {
     };
     child?: MenuItem[];
     defaultCollapsed?: boolean;
+    count?: number;
     attributes?: {
         locked?: boolean;
     };

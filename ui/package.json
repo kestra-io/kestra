@@ -151,6 +151,7 @@
         "lightningcss-linux-x64-gnu": "^1.31.1"
     },
     "overrides": {
+        "ws": "^8.23.0",
         "bootstrap": {
             "@popperjs/core": "npm:@sxzz/popperjs-es@^2.11.7"
         },

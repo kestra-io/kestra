@@ -563,6 +563,50 @@ class ExecutionKilledManagerTest {
         assertThat(callCount.get()).isEqualTo(1);
     }
 
+    @Test
+    void shouldNotKeepAnInterruptForATaskRunThatAlreadyFinished() {
+        // Given: the job finished on this worker before the interrupt arrived
+        WorkerTask firstAttempt = createMockWorkerTask("exec-1", null, "taskrun-1");
+        manager.register("job-1", firstAttempt, state -> {});
+        manager.unregister("job-1");
+
+        manager.onKillReceived(ExecutionKilledTaskRuns.builder()
+            .executionId("exec-1")
+            .taskRunIds(List.of("taskrun-1"))
+            .taskRunState(State.Type.CANCELLED)
+            .build());
+
+        // When: a restart runs the same task run again
+        AtomicReference<State.Type> reportedState = new AtomicReference<>();
+        WorkerTask restartedAttempt = createMockWorkerTask("exec-1", null, "taskrun-1");
+        manager.register("job-2", restartedAttempt, reportedState::set);
+
+        // Then: the late interrupt is not applied to the new attempt
+        assertThat(reportedState.get()).isNull();
+    }
+
+    @Test
+    void shouldInterruptARestartedTaskRunThatIsRunningAgain() {
+        // Given: the task run finished once, then runs again after a restart
+        WorkerTask firstAttempt = createMockWorkerTask("exec-1", null, "taskrun-1");
+        manager.register("job-1", firstAttempt, state -> {});
+        manager.unregister("job-1");
+
+        AtomicReference<State.Type> reportedState = new AtomicReference<>();
+        WorkerTask restartedAttempt = createMockWorkerTask("exec-1", null, "taskrun-1");
+        manager.register("job-2", restartedAttempt, reportedState::set);
+
+        // When
+        manager.onKillReceived(ExecutionKilledTaskRuns.builder()
+            .executionId("exec-1")
+            .taskRunIds(List.of("taskrun-1"))
+            .taskRunState(State.Type.CANCELLED)
+            .build());
+
+        // Then
+        assertThat(reportedState.get()).isEqualTo(State.Type.CANCELLED);
+    }
+
     // --- Helper methods ---
 
     private static final AtomicInteger TASK_RUN_ID_SEQUENCE = new AtomicInteger();

@@ -18,6 +18,7 @@ import io.kestra.core.models.tasks.Task;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ExecutionService;
+import io.kestra.core.services.LabelService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.trace.propagation.ExecutionTextMapSetter;
 import io.kestra.core.utils.ListUtils;
@@ -227,7 +228,16 @@ public final class ExecutableUtils {
 
                 List<Label> newLabels = inheritLabels ? new ArrayList<>(filterLabels(currentExecution.getLabels(), flow)) : new ArrayList<>(systemLabels(currentExecution));
                 if (labels != null) {
-                    labels.forEach(throwConsumer(label -> newLabels.add(new Label(runContext.render(label.key()), runContext.render(label.value())))));
+                    labels.forEach(throwConsumer(label ->
+                    {
+                        Label rendered = new Label(runContext.render(label.key()), runContext.render(label.value()));
+                        if (Label.isSystem(rendered.key())) {
+                            String msg = LabelService.systemLabelRefusal(rendered.key(), rendered.value());
+                            runContext.logger().error(msg);
+                            throw new IllegalArgumentException(msg);
+                        }
+                        newLabels.add(rendered);
+                    }));
                 }
 
                 var variables = ImmutableMap.<String, Object> builder().putAll(

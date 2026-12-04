@@ -8,7 +8,7 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.triggers.TriggerId;
 
 /**
- * A non-terminated trigger execution was deleted, so it will never terminate.
+ * A trigger execution will never terminate: it was deleted before terminating, or it was never created.
  */
 public record TriggerExecutionDeleted(
     TriggerId id,

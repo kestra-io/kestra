@@ -230,6 +230,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-parent.yaml", "flows/valids/restart-child.yaml" })
+    protected void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        restartCaseTest.restartSubflowShouldFailWhenChildIsDisabled();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/restart-with-finally.yaml" })
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();

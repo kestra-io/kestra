@@ -47,6 +47,16 @@
                 :label="$t('restore')"
                 @click="restoreFlow"
             />
+            <NavBarAction
+                v-else-if="shouldShowPublishAndExecute"
+                type="primary"
+                :icon="Play"
+                :label="$t('publish_and_execute')"
+                :tooltip="$t('flow_publish.description')"
+                :disabled="editorHasErrors"
+                data-test="flow-publish-and-execute"
+                @click="editorSaveAndExecute"
+            />
             <TriggerFlow
                 v-else-if="shouldShowExecute"
                 type="primary"
@@ -54,6 +64,7 @@
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
+                :label="executeLabel"
             />
         </template>
     </NavBarActions>
@@ -66,6 +77,7 @@
     import {useFlowStore} from "../../../stores/flow"
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import Pencil from "vue-material-design-icons/Pencil.vue"
+    import Play from "vue-material-design-icons/Play.vue"
     import Restore from "vue-material-design-icons/Restore.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import Download from "vue-material-design-icons/Download.vue"
@@ -111,6 +123,8 @@
         exportYaml: editorExportYaml,
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,
+        hasErrors: editorHasErrors,
+        saveAndExecute: editorSaveAndExecute,
     } = useFlowEditorActions()
 
     const {selectDashboard: onSelectDashboard} = useDashboardSelection()
@@ -126,13 +140,23 @@
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
-        // on a draft-only flow, only the Playground's Run all tasks can run it
         if (flowStore.isDraftOnly) return false
         return !!canExecute.value
     })
 
+    // Execute runs the latest published revision, not the draft being shown
+    const executeLabel = computed(() =>
+        flow.value?.draft && flowStore.publishedRevision !== undefined
+            ? t("execute_revision", {revision: flowStore.publishedRevision})
+            : undefined,
+    )
+
     const canEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value?.namespace),
+    )
+
+    const shouldShowPublishAndExecute = computed(() =>
+        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value,
     )
 
     const canDelete = computed(() =>

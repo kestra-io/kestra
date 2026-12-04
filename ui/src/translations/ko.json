@@ -1010,6 +1010,7 @@
     "Total": "총계",
     "sub flow": "Subflow",
     "execute": "실행",
+    "execute_revision": "리비전 {revision} 실행",
     "execute flow behaviour": "Flow 실행",
     "open in same tab": "동일한 탭에서",
     "open in new tab": "새 탭에서",
@@ -2831,7 +2832,7 @@
     "delete revision error": "{error} 오류로 인해 {revision} 수정본 삭제 오류 발생",
     "no_history": "기록 없음",
     "export_as": ".{format}로 내보내기",
-    "save_and_execute": "저장 및 실행",
+    "publish_and_execute": "게시 및 실행",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
       "need_help": "도움이 필요하신가요?",

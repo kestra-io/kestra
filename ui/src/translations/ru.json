@@ -1010,6 +1010,7 @@
     "Total": "Всего",
     "sub flow": "Подпроцесс",
     "execute": "Выполнить",
+    "execute_revision": "Выполнить версию {revision}",
     "execute flow behaviour": "Выполнить flow",
     "open in same tab": "В той же вкладке",
     "open in new tab": "В новой вкладке",
@@ -2831,7 +2832,7 @@
     "delete revision error": "Ошибка при удалении ревизии {revision} с ошибкой {error}",
     "no_history": "История недоступна",
     "export_as": "Экспортировать как .{format}",
-    "save_and_execute": "Сохранить и выполнить",
+    "publish_and_execute": "Опубликовать и выполнить",
     "welcome_copilot": {
       "button_cta": "Создать flow с нуля",
       "need_help": "Нужна помощь?",

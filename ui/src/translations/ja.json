@@ -1010,6 +1010,7 @@
     "Total": "合計",
     "sub flow": "Subflow",
     "execute": "実行",
+    "execute_revision": "リビジョン {revision} を実行",
     "execute flow behaviour": "Flowを実行",
     "open in same tab": "同じタブで",
     "open in new tab": "新しいタブで",
@@ -2831,7 +2832,7 @@
     "delete revision error": "エラー: リビジョン {revision} の削除中にエラー {error} が発生しました。",
     "no_history": "履歴はありません",
     "export_as": ".{format}としてエクスポート",
-    "save_and_execute": "保存して実行",
+    "publish_and_execute": "公開して実行",
     "welcome_copilot": {
       "button_cta": "フローをゼロから作成",
       "need_help": "お困りですか？",

@@ -1010,6 +1010,7 @@
     "Total": "Całkowity",
     "sub flow": "Subflow",
     "execute": "Wykonaj",
+    "execute_revision": "Wykonaj wersję {revision}",
     "execute flow behaviour": "Wykonaj Flow",
     "open in same tab": "W tej samej zakładce",
     "open in new tab": "W nowej zakładce",
@@ -2831,7 +2832,7 @@
     "delete revision error": "Błąd podczas usuwania wersji {revision}: {error}",
     "no_history": "Brak dostępnej historii",
     "export_as": "Eksportuj jako .{format}",
-    "save_and_execute": "Zapisz i Wykonaj",
+    "publish_and_execute": "Opublikuj i wykonaj",
     "welcome_copilot": {
       "button_cta": "Utwórz Flow od podstaw",
       "need_help": "Potrzebujesz pomocy?",

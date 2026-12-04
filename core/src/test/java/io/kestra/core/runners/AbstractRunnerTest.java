@@ -538,6 +538,18 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/parallel-fail-fast-loop-cancel.yaml" })
+    protected void parallelFailFastCancelsLoopIterations() throws Exception {
+        loopCaseTest.parallelFailFastStopsLoopIterations(MAIN_TENANT, "parallel-fail-fast-loop-cancel", State.Type.CANCELLED);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/parallel-fail-fast-loop-fail.yaml" })
+    protected void parallelFailFastFailsLoopIterations() throws Exception {
+        loopCaseTest.parallelFailFastStopsLoopIterations(MAIN_TENANT, "parallel-fail-fast-loop-fail", State.Type.FAILED);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-parallel-unlimited.yaml")
     protected void loopParallelUnlimited(Execution execution) throws Exception {
         loopCaseTest.loopParallelUnlimited(execution);

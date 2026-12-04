@@ -146,7 +146,7 @@
         "lightningcss-linux-x64-gnu": "^1.33.0"
     },
     "overrides": {
-        "dompurify": "^3.4.13",
+        "dompurify": "^3.4.18",
         "js-yaml@^4": "^4.3.2",
         "undici@^7": "^7.30.1",
         "storybook-vue3-router": {

@@ -135,6 +135,7 @@
             name: "outputs",
             title: t("outputs"),
             component: markRaw(ExecutionVariableExplorer),
+            props: {sidebarWidth: "40%"},
         },
         {
             name: "metrics",

@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "总执行持续时间（分钟）",
     "task runs": "Task 运行",
     "task runs duration (in minutes)": "总 Task 运行持续时间（分钟）",
-    "last 24 hours": "过去 24 小时",
-    "last 7 days": "过去 7 天",
-    "last 30 days": "过去 30 天",
     "since {date}": "自 {date} 起",
     "usage period": "使用期限",
     "email": "电子邮件",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "返回仪表板",
+    "back_to_home": "返回主页",
     "copy logs": "复制日志",
     "fix_with_ai": "使用 AI 修复",
     "download logs": "下载日志",
@@ -2959,6 +2956,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "将以下内容添加到您的codex.json MCP配置中：",
         "auth_basic_hint": "在启动客户端之前，将 <code>KESTRA_BASIC_AUTH</code> 设置为包含 base64 编码的 <code>username:password</code> 字符串的环境变量。",
+        "auth_basic_codex_hint": "在启动 Codex 之前，将 {variable} 设置为包含 {scheme} 加上 base64 编码的 {credentials} 字符串的环境变量。",
         "auth_api_token_hint": "在启动客户端之前，将 <code>KESTRA_TOKEN</code> 设置为环境变量。",
         "auth_oauth_client_id_hint": "将 <code>&lt;client-id&gt;</code> 替换为 OAuth 客户端 ID，并在该客户端上将 <code>http://localhost:7777</code> 注册为有效的重定向 URI。",
         "auth_oauth_browser_hint": "首次连接时，您的浏览器将打开身份提供商的登录页面。"

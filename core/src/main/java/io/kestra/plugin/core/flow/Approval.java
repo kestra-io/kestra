@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -198,8 +199,11 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     @Getter(AccessLevel.NONE)
     protected List<@Valid Task> _finally;
 
+    /** Ignored by Jackson, which serializes the {@code finally} field instead, so that a subclass's own finally tasks never enter a stored flow. */
+    @JsonIgnore
+    @Override
     public List<Task> getFinally() {
-        return this._finally;
+        return this.finallyTasks();
     }
 
     public CaseConfig getCase() {

@@ -2170,7 +2170,32 @@
       "filter_failed": "Başarısız {count}",
       "filter_success": "Başarılı {count}",
       "search_value": "Tam değere göre ara",
-      "range": "{from}–{to} / {total}"
+      "range": "{from}–{to} / {total}",
+      "tabs": {
+        "attempts": "Denemeler",
+        "configuration": "Yapılandırma",
+        "inputs_outputs": "Input'lar ve Output'lar",
+        "structure": "Yapı"
+      },
+      "no_error": "Bu Task Run için hata mesajı kaydedilmedi.",
+      "no_attempts": "Bu Task Run için hiçbir deneme kaydedilmedi.",
+      "elapsed": "+{duration}",
+      "configuration_empty": "Bu Task'ın tanımı, bu çalıştırmanın yapıldığı Flow revizyonunda bulunamadı.",
+      "configuration_error": "Bu Task'ın yapılandırması çözümlenemedi. Flow'u düzenle kısmından tekrar dene.",
+      "execution_inputs": "Çalıştırma Input'ları",
+      "no_inputs": "Bu Flow herhangi bir Input tanımlamıyor.",
+      "inputs_error": "Çalıştırmanın Input'ları çözümlenemedi.",
+      "consumed_outputs": "Tüketilen Output'lar",
+      "no_consumed_outputs": "Bu Task'ın yapılandırması başka bir Task'ın Output'larına referans vermiyor.",
+      "consumed_outputs_error": "Referans verilen Task'ların Output'ları yüklenemedi.",
+      "view_definition": "Task tanımını görüntüle",
+      "hide_definition": "Task tanımını gizle",
+      "relation": {
+        "focused": "Bu Task",
+        "parent": "Üst Task",
+        "sibling": "Kardeş Task",
+        "child": "Alt Task"
+      }
     },
     "loop_iterations_notice": {
       "logs": "Döngü yinelemeleri ayrı alt çalıştırmalar olarak çalışır, bu nedenle Log'ları burada görüntülenmez.",

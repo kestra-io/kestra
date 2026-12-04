@@ -16,7 +16,9 @@
       "title": "Gerencie seus scripts como arquivos do namespace",
       "description": "Em vez de escrever o script inline, abra o painel Arquivos, adicione-o como arquivo (por exemplo, main.py) e execute-o a partir do seu flow:",
       "open_files": "Abrir arquivos",
-      "dont_show_again": "Não mostrar novamente"
+      "dont_show_again": "Não mostrar novamente",
+      "show_example": "Mostrar exemplo",
+      "hide_example": "Ocultar exemplo"
     },
     "more actions": "Mais ações",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Salvar para substituir e criar uma nova revisão."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow excluído",
+      "description": "Este flow foi excluído depois que você o abriu. Deseja recriá-lo com suas alterações?",
+      "recreate": "Recriar"
+    },
     "override": {
       "title": "Você está prestes a sobrescrever o flow atual",
       "details": "O flow anterior pode ser restaurado na aba Revisions."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Torna esta revisão ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas alcançam flows de alerta.",
       "done_title": "Publicado",
-      "failed": "Não foi possível publicar este rascunho.",
       "done": "A Revision {revision} de {name} está ativa: triggers a iniciam, outros Flows podem chamá-la e suas falhas chegam aos Flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este flow é um rascunho",
-        "description": "Não possui nenhuma revisão publicada, então triggers e outros flows não o iniciam. Execute-o no Playground ou publique-o para ativá-lo."
-      },
-      "over_published": {
-        "title": "A última revisão é um rascunho",
-        "description": "Agendamentos, webhooks e outros Flows ainda executam a revisão publicada até que você publique este rascunho. Os Triggers do Flow não iniciam o Flow nesse meio tempo."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow é um rascunho. Ele não tem nenhuma revisão publicada, então Triggers e outros Flows não o iniciam. Execute-o a partir do Playground ou publique-o para ativá-lo.",
+      "over_published": "A última revisão é um draft. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este draft. Triggers de Flow não iniciam o Flow enquanto isso."
     },
     "save task": "Salvar Task",
     "saved": "Salvo com sucesso",
@@ -504,11 +504,11 @@
       "refused_description": "Uma task, input ou variável cujo resultado seria reutilizado está definida de forma diferente nesta revisão.",
       "error_title": "Não foi possível verificar se a revisão {revision} pode ser reproduzida a partir da Task {taskId}.",
       "error_description": "Você ainda pode fazer o Replay. O servidor aplica as mesmas regras quando o Replay inicia e o recusa se a revisão for incompatível.",
-      "whole_action": "Reproduzir a execução inteira em vez disso",
-      "whole_title": "A versão {revision} pode ser reproduzida como uma execução completa.",
+      "whole_action": "Reproduzir do início em vez disso",
+      "whole_title": "A Revision {revision} pode ser reproduzida desde o início.",
       "whole_description": "Nenhum resultado anterior é reutilizado, então cada Task é executada novamente na revisão {revision}. A execução original é mantida e vinculada.",
       "confirm_from_task": "Replay a partir de {taskId}",
-      "confirm_whole": "Repetir toda a execução"
+      "confirm_whole": "Replay do início"
     },
     "change execution state done": "Estado de execução atualizado",
     "mark as": "Marcar como {status}",
@@ -646,8 +646,8 @@
         "failure-not-located": "Não foi possível localizar a iteração com falha.",
         "failure-unknown": "Não foi possível carregar as iterações.",
         "scope": "Escopo",
-        "whole-execution": "Execução inteira",
-        "clear-scopes": "Limpar escopos",
+        "whole-execution": "Todas as iterações",
+        "clear-scopes": "Mostrar todas as iterações",
         "jump-to-first-failure": "Ir para a primeira falha",
         "loops-with-failures": "Loops com falhas",
         "task-runs": "{runs} execução | {runs} execuções",
@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "Voltar ao dashboard",
+    "back_to_home": "Voltar para a página inicial",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Corrigir com AI",
     "download logs": "Baixar logs",
@@ -1271,6 +1271,7 @@
     "collapse all": "Recolher tudo",
     "expand": "Expandir",
     "collapse": "Recolher",
+    "checks_failing": "{count} verificação falhando | {count} verificações falhando",
     "filter_for": "Filtrar por",
     "filter_out": "Filtrar",
     "copy_value": "Copiar valor",
@@ -1811,7 +1812,12 @@
           "running": "Em execução",
           "finish_now": "Finalizar tour",
           "dismiss": "Ocultar isto",
-          "skipped_hint": "O tour do produto fica no menu esquerdo se você quiser retomá-lo mais tarde."
+          "skipped_hint": "O tour do produto fica no menu esquerdo se você quiser retomá-lo mais tarde.",
+          "run_without_docker": "Executar sem Docker",
+          "enable_docker": "Como habilitar o Docker"
+        },
+        "notices": {
+          "still_running": "A execução ainda está em andamento. Algumas execuções levam alguns minutos, por exemplo, enquanto as dependências do Python são instaladas. O tour continua quando terminar."
         },
         "intro": {
           "kicker": "Bem-vindo ao Kestra",
@@ -1955,7 +1961,8 @@
           "no_execution_to_replay": "Não há execução para reproduzir ainda. Execute o flow na etapa anterior e tente novamente.",
           "replay": "O replay terminou como {state}. Abra os logs nesta página para ver o que a {task} relatou e tente novamente.",
           "save_flow": "O flow do tour não pôde ser salvo. {reason}",
-          "test_event": "O webhook respondeu com {status}. Verifique se o flow está salvo e o trigger está habilitado, e tente novamente."
+          "test_event": "O webhook respondeu com {status}. Verifique se o flow está salvo e o trigger está habilitado, e tente novamente.",
+          "docker_unavailable": "O Kestra não consegue acessar o Docker, então a Task Python não pôde ser iniciada. Execute-a sem Docker, ou dê ao Kestra acesso ao Docker e tente novamente."
         },
         "steps": {
           "1": "Criar e executar um flow",
@@ -2008,6 +2015,7 @@
       "valuePlaceholder": "Insira o valor do segredo",
       "description": "Descrição",
       "descriptionPlaceholder": "Descreva este segredo",
+      "duplicate": "Já existe um segredo com este nome",
       "tags": "Etiquetas",
       "addTag": "Adicionar tag"
     },
@@ -2197,6 +2205,7 @@
       },
       "sections": {
         "deprecated": "Propriedades obsoletas",
+        "operators": "Operadores",
         "tasks": "Tarefas",
         "triggers": "Triggers",
         "errors": "Manipuladores de Erro",
@@ -2724,16 +2733,15 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Passe o cursor sobre qualquer task no editor de Flow Code e clique no botão \"Run task\" para testar sua task.",
+      "run_task_info": "Clique no triângulo verde ao lado de uma Task no editor de Flow Code para testá-la.",
       "play_icon_info": "Você também pode clicar no ícone de Play nas visualizações No Code ou Topology.",
-      "toggle": "Playground",
       "run_task": "Executar task",
+      "run_task_glyph": "Executar task (Shift+clique para também executar tasks downstream)",
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
-      "run_all_tasks": "Executar Todas as Tasks",
+      "run_whole_flow": "Executar Flow completo",
       "history": "Últimas 10 execuções",
-      "clear_history": "Limpar histórico",
-      "tooltip_persistence": "Se você desligar e ligar o Playground novamente, as informações permanecem enquanto você estiver na página."
+      "clear_history": "Limpar histórico"
     },
     "submit": "Enviar",
     "accept": "Aceitar",
@@ -2881,6 +2889,7 @@
       "delete_confirm": "Tem certeza de que deseja excluir este servidor MCP?",
       "no_servers": "Nenhum servidor MCP encontrado. Crie seu primeiro servidor para expor triggers da ferramenta MCP a agentes de IA externos.",
       "server_id": "ID do servidor",
+      "server_load_failed": "O servidor MCP não pôde ser carregado, portanto não pode ser editado. Atualize a página para tentar novamente.",
       "id_placeholder": "por exemplo, meu-servidor-mcp",
       "id_invalid": "O ID deve começar com uma letra minúscula ou dígito, e conter apenas letras minúsculas, dígitos, hífens ou underscores",
       "main_tenant": "principal",
@@ -2916,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Adicione o seguinte ao seu arquivo de configuração codex.json MCP:",
         "auth_basic_hint": "Defina <code>KESTRA_BASIC_AUTH</code> como variável de ambiente contendo uma string <code>username:password</code> codificada em base64 antes de iniciar o cliente.",
+        "auth_basic_codex_hint": "Defina {variable} como variável de ambiente contendo {scheme} seguido de uma string {credentials} codificada em base64 antes de iniciar o Codex.",
         "auth_api_token_hint": "Defina <code>KESTRA_TOKEN</code> como variável de ambiente antes de iniciar o cliente.",
         "auth_oauth_client_id_hint": "Substitua <code>&lt;client-id&gt;</code> pelo ID do cliente OAuth e registre <code>http://localhost:7777</code> como URI de redirecionamento válido nesse cliente.",
         "auth_oauth_browser_hint": "Seu navegador abrirá a página de login do provedor de identidade na primeira conexão."
@@ -3181,6 +3191,7 @@
         "unresolved_untouched": "Seu YAML permanece inalterado. Nada é gravado no flow até que você substitua a implementação."
       },
       "required_missing": "Campo obrigatório não preenchido",
+      "required_group_missing": "Defina pelo menos uma dessas propriedades",
       "required_unset_jump": "Ir para o primeiro",
       "required_unset_plural": "{count} campos obrigatórios ainda não foram definidos",
       "required_unset_singular": "1 campo obrigatório ainda não foi definido",
@@ -3231,8 +3242,6 @@
       "open_mode_hint": "Este editor abre em um modal por padrão. Você pode definir as abas como padrão em {settings}."
     },
     "blocks": "Blocos",
-    "move_panel_to_bottom": "Mover painel para baixo",
-    "move_panel_to_side": "Mover painel para o lado",
     "pwa": {
       "install_title": "Instalar o Kestra",
       "install_description": "Instale o Kestra como um aplicativo para acesso mais rápido e uma experiência em tela cheia.",

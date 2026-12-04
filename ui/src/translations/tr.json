@@ -614,7 +614,6 @@
       "graph-orientation": "Grafik yönü",
       "zoom-in": "Yakınlaştır",
       "zoom-out": "Uzaklaştır",
-      "zoom-reset": "Yakınlaştırmayı sıfırla",
       "zoom-fit": "Sığdır",
       "invalid": "Grafik hatası",
       "invalid_description": "Grafik yüklenirken bir hata oluştu. Kaynak kodda hata olup olmadığını kontrol et.",

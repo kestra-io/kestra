@@ -614,7 +614,6 @@
       "graph-orientation": "グラフの向き",
       "zoom-in": "ズームイン",
       "zoom-out": "ズームアウト",
-      "zoom-reset": "ズームリセット",
       "zoom-fit": "フィット",
       "invalid": "グラフエラー",
       "invalid_description": "グラフの読み込み中にエラーが発生しました。ソースコードにエラーがないか確認してください。",

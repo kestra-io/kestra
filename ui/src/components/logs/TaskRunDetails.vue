@@ -1359,7 +1359,7 @@
         () => Object.values(logsScrollerRefs.value).forEach((scroller) => {
             const el = scroller?.$el
             const scrollTop = el ? scrollTopByScrollerEl.get(el) : undefined
-            if (el && scrollTop !== undefined && el.scrollTop !== scrollTop) {
+            if (el && scrollTop !== undefined && el.scrollTop === 0 && scrollTop > 0) {
                 el.scrollTop = scrollTop
             }
         }),

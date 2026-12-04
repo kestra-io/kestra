@@ -84,6 +84,14 @@ describe("ExecutionProgress", () => {
         expect(wrapper.text()).toBe("")
     })
 
+    it("should render nothing when the average duration is zero", async () => {
+        averageDuration.mockResolvedValue({avgDurationMs: 0})
+        const wrapper = mountProgress()
+        await flushPromises()
+
+        expect(wrapper.text()).toBe("")
+    })
+
     it("should render nothing when the request fails", async () => {
         averageDuration.mockRejectedValue(new Error("Request failed"))
         const wrapper = mountProgress()

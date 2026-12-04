@@ -1,7 +1,7 @@
 <template>
     <div
         class="node-wrapper"
-        :class="{'node-wrapper--dragging': dragging, 'node-wrapper--pill': lod === 'pill', 'node-wrapper--with-footer': $slots.footer, 'node-wrapper--with-status-row': hasStatusRow}"
+        :class="[{'node-wrapper--dragging': dragging, 'node-wrapper--pill': lod === 'pill', 'node-wrapper--with-footer': $slots.footer, 'node-wrapper--with-status-row': hasStatusRow}, tracedPathClasses]"
         :draggable="movable"
         @mouseover="mouseover"
         @mouseleave="mouseleave"
@@ -102,6 +102,7 @@
         PILL_ZOOM_COMPENSATION_INJECTION_KEY,
     } from "../injectionKeys"
     import * as Utils from "../utils/utils"
+    import {useTracedPathClasses} from "../composables/useTracedPathClasses"
 
     interface NodeEntity {
         id?: string;
@@ -200,6 +201,7 @@
     })
 
     const taskIconComponent = useTaskIcon()
+    const tracedPathClasses = useTracedPathClasses(() => props.id)
 
     function mouseover() {
         emit(EVENTS.MOUSE_OVER, props.data.node)

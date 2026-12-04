@@ -3300,6 +3300,20 @@
       "timeline": "टाइमलाइन"
     },
     "search_in_flow_source": "फ़्लो स्रोत में \"{query}\" खोजें",
-    "flows_matched_query": "आईडी या नेमस्पेस में \"{query}\" वाला {count} फ़्लो। | आईडी या नेमस्पेस में \"{query}\" वाले {count} फ़्लो।"
+    "flows_matched_query": "आईडी या नेमस्पेस में \"{query}\" वाला {count} फ़्लो। | आईडी या नेमस्पेस में \"{query}\" वाले {count} फ़्लो।",
+    "subflowPanel": {
+      "emptyTitle": "कोई subflow खुला नहीं है",
+      "emptyDescription": "कोड में सबफ्लो ID पर Cmd/Ctrl+क्लिक करें, या इसकी परिभाषा यहां पढ़ने के लिए टोपोलॉजी में सबफ्लो नोड पर 'ओपन' का उपयोग करें।",
+      "pinned": "पिन किया गया · rev {revision}",
+      "latest": "नवीनतम",
+      "latestRevision": "नवीनतम · rev {revision}",
+      "copyFlowId": "Flow ID कॉपी करें",
+      "openInNewTab": "नए टैब में खोलें",
+      "forbiddenTitle": "आपके पास इस Flow को पढ़ने की अनुमति नहीं है।",
+      "notFoundTitle": "यह Flow मौजूद नहीं है।",
+      "revisionNotFoundTitle": "इस Flow का रिविज़न {revision} मौजूद नहीं है।",
+      "closeTab": "टैब बंद करें",
+      "errorTitle": "Flow लोड नहीं किया जा सका।"
+    }
   }
 }

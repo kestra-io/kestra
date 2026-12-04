@@ -7,6 +7,7 @@ import {
     decodeSubflowTarget,
     encodeSubflowTarget,
     filterExistingSubflowLinks,
+    registerSubflowOpenHandler,
     SUBFLOW_LINK_SCHEME,
 } from "./subflowLinkProvider"
 
@@ -129,7 +130,86 @@ describe("createSubflowLinkOpener", () => {
             name: "flows/update/edit",
             params: {namespace: "ns", id: "f", tenant: "main"},
         })
-        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank")
+        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank", "noopener")
+    })
+
+    it("hands the target to the registered handler instead of opening a browser tab", () => {
+        const router = fakeRouter()
+        const handler = vi.fn()
+        const unregister = registerSubflowOpenHandler(handler)
+        const opener = createSubflowLinkOpener(router as unknown as Router)
+        const query = encodeSubflowTarget({namespace: "ns", flowId: "f", revision: 4})
+
+        expect(opener.open({scheme: SUBFLOW_LINK_SCHEME, query})).toBe(true)
+        unregister()
+
+        expect(handler).toHaveBeenCalledWith({namespace: "ns", flowId: "f", revision: 4})
+        expect(openSpy).not.toHaveBeenCalled()
+    })
+
+    it("falls back to a browser tab once the handler is unregistered", () => {
+        const router = fakeRouter()
+        const handler = vi.fn()
+        registerSubflowOpenHandler(handler)()
+        const opener = createSubflowLinkOpener(router as unknown as Router)
+
+        opener.open({scheme: SUBFLOW_LINK_SCHEME, query: encodeSubflowTarget({namespace: "ns", flowId: "f"})})
+
+        expect(handler).not.toHaveBeenCalled()
+        expect(openSpy).toHaveBeenCalledWith("/resolved", "_blank", "noopener")
+    })
+
+    it("keeps the newer handler when a stale one unregisters", () => {
+        const router = fakeRouter()
+        const stale = vi.fn()
+        const current = vi.fn()
+        const unregisterStale = registerSubflowOpenHandler(stale)
+        const unregisterCurrent = registerSubflowOpenHandler(current)
+        unregisterStale()
+        const opener = createSubflowLinkOpener(router as unknown as Router)
+
+        opener.open({scheme: SUBFLOW_LINK_SCHEME, query: encodeSubflowTarget({namespace: "ns", flowId: "f"})})
+        unregisterCurrent()
+
+        expect(current).toHaveBeenCalledOnce()
+        expect(stale).not.toHaveBeenCalled()
+    })
+
+    it("refuses a target whose identifiers would escape the flow route", () => {
+        const router = fakeRouter()
+        const handler = vi.fn()
+        const unregister = registerSubflowOpenHandler(handler)
+        const opener = createSubflowLinkOpener(router as unknown as Router)
+        const query = encodeURIComponent(JSON.stringify({namespace: "..", flowId: "../admin"}))
+
+        expect(opener.open({scheme: SUBFLOW_LINK_SCHEME, query})).toBe(false)
+        unregister()
+
+        expect(handler).not.toHaveBeenCalled()
+        expect(openSpy).not.toHaveBeenCalled()
+    })
+})
+
+describe("decodeSubflowTarget", () => {
+    it("round-trips a pinned revision", () => {
+        const target = {namespace: "company.team", flowId: "child", revision: 3}
+        expect(decodeSubflowTarget(encodeSubflowTarget(target))).toEqual(target)
+    })
+
+    it("drops a revision that is not a positive integer", () => {
+        const query = encodeURIComponent(JSON.stringify({namespace: "a", flowId: "b", revision: "3"}))
+        expect(decodeSubflowTarget(query)).toEqual({namespace: "a", flowId: "b"})
+    })
+
+    it.each([
+        {namespace: "a/b", flowId: "c"},
+        {namespace: "a", flowId: "%2e%2e"},
+        {namespace: "", flowId: "c"},
+        {namespace: "a", flowId: "{{ inputs.id }}"},
+        null,
+        "a",
+    ])("rejects %j", (payload) => {
+        expect(decodeSubflowTarget(encodeURIComponent(JSON.stringify(payload)))).toBeUndefined()
     })
 })
 

@@ -3300,6 +3300,20 @@
       "timeline": "时间线"
     },
     "search_in_flow_source": "在流程源码中搜索 \"{query}\"",
-    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。"
+    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。",
+    "subflowPanel": {
+      "emptyTitle": "没有打开的 subflow",
+      "emptyDescription": "在代码中按住 Cmd/Ctrl 并点击 subflow ID，或在拓扑结构中对 subflow 节点使用“打开”，即可在此处查看其定义。",
+      "pinned": "已固定 · 修订版 {revision}",
+      "latest": "最新",
+      "latestRevision": "最新 · 修订版 {revision}",
+      "copyFlowId": "复制 Flow ID",
+      "openInNewTab": "在新标签页中打开",
+      "forbiddenTitle": "您没有读取此Flow的权限。",
+      "notFoundTitle": "此 Flow 不存在。",
+      "revisionNotFoundTitle": "此 Flow 的 Revision {revision} 不存在。",
+      "closeTab": "关闭标签页",
+      "errorTitle": "无法加载 Flow。"
+    }
   }
 }

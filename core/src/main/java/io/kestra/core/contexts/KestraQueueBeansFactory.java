@@ -93,6 +93,7 @@ public class KestraQueueBeansFactory {
 
     // A @Nullable factory method returning null still yields a null element in getBeansOfType(), so
     // the optional hooks are gated by conditions instead; the executor is set by hand as the plugin object is not injected.
+    @Requires(property = "kestra.queue.type")
     @Requires(condition = QueueHealthIndicatorCondition.class)
     @Singleton
     public HealthIndicator queueHealthIndicator(final QueueFactoryInterface queueFactory,
@@ -104,12 +105,14 @@ public class KestraQueueBeansFactory {
         return healthIndicator;
     }
 
+    @Requires(property = "kestra.queue.type")
     @Requires(condition = QueueVersionProviderCondition.class)
     @Singleton
     public BackendVersionProvider queueVersionProvider(final QueueFactoryInterface queueFactory) {
         return queueFactory.versionProvider().orElseThrow();
     }
 
+    @Requires(property = "kestra.queue.type")
     @Requires(condition = QueueServiceResourceReleaserCondition.class)
     @Singleton
     public ServiceResourceReleaser queueServiceResourceReleaser(final QueueFactoryInterface queueFactory) {

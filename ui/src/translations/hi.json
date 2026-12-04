@@ -1010,6 +1010,7 @@
     "Total": "कुल",
     "sub flow": "Subflow",
     "execute": "निष्पादित करें",
+    "execute_revision": "रिवीजन {revision} को execute करें",
     "execute flow behaviour": "Flow निष्पादित करें",
     "open in same tab": "उसी टैब में",
     "open in new tab": "एक नए टैब में",
@@ -2831,7 +2832,7 @@
     "delete revision error": "त्रुटि {error} के साथ संशोधन {revision} हटाने में त्रुटि",
     "no_history": "कोई इतिहास उपलब्ध नहीं है",
     "export_as": ".{format} के रूप में निर्यात करें",
-    "save_and_execute": "सहेजें और निष्पादित करें",
+    "publish_and_execute": "प्रकाशित करें और निष्पादित करें",
     "welcome_copilot": {
       "button_cta": "नई flow से शुरू करें",
       "need_help": "मदद चाहिए?",

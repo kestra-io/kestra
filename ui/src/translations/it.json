@@ -1010,6 +1010,7 @@
     "Total": "Totale",
     "sub flow": "Subflow",
     "execute": "Esegui",
+    "execute_revision": "Esegui revisione {revision}",
     "execute flow behaviour": "Esegui il flow",
     "open in same tab": "Nella stessa scheda",
     "open in new tab": "In una nuova scheda",
@@ -2831,7 +2832,7 @@
     "delete revision error": "Errore durante l'eliminazione della revisione {revision} con errore {error}",
     "no_history": "Nessuna cronologia disponibile",
     "export_as": "Esporta come .{format}",
-    "save_and_execute": "Salva & Esegui",
+    "publish_and_execute": "Pubblica ed esegui",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",

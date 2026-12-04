@@ -1010,6 +1010,7 @@
     "Total": "总计",
     "sub flow": "子流程",
     "execute": "执行",
+    "execute_revision": "执行版本 {revision}",
     "execute flow behaviour": "执行流程",
     "open in same tab": "在同一标签页打开",
     "open in new tab": "在新标签页打开",
@@ -2831,7 +2832,7 @@
     "delete revision error": "删除修订版 {revision} 时出错，错误信息 {error}",
     "no_history": "无可用历史记录",
     "export_as": "导出为.{format}",
-    "save_and_execute": "保存并执行",
+    "publish_and_execute": "发布并执行",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",

@@ -1010,6 +1010,7 @@
     "Total": "Toplam",
     "sub flow": "Subflow",
     "execute": "Çalıştır",
+    "execute_revision": "{revision} revizyonunu çalıştır",
     "execute flow behaviour": "Flow'u çalıştır",
     "open in same tab": "Aynı sekmede",
     "open in new tab": "Yeni sekmede",
@@ -2831,7 +2832,7 @@
     "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
     "no_history": "Geçmiş yok",
     "export_as": ".{format} olarak dışa aktar",
-    "save_and_execute": "Kaydet ve çalıştır",
+    "publish_and_execute": "Yayınla ve çalıştır",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
       "need_help": "Yardıma mı ihtiyacın var?",

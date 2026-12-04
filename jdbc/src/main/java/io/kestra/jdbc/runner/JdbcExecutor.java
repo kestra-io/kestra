@@ -45,7 +45,6 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.queues.QueueFactoryInterface;
 import io.kestra.core.queues.QueueInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
-import io.kestra.core.repositories.TriggerRepositoryInterface;
 import io.kestra.core.runners.*;
 import io.kestra.core.runners.Executor;
 import io.kestra.core.server.Metric;
@@ -63,6 +62,7 @@ import io.kestra.executor.SLAService;
 import io.kestra.jdbc.JdbcMapper;
 import io.kestra.jdbc.repository.AbstractJdbcExecutionRepository;
 import io.kestra.jdbc.repository.AbstractJdbcFlowTopologyRepository;
+import io.kestra.jdbc.repository.AbstractJdbcTriggerRepository;
 import io.kestra.jdbc.repository.AbstractJdbcWorkerJobRunningRepository;
 import io.kestra.plugin.core.flow.ForEachItem;
 import io.kestra.plugin.core.flow.Template;
@@ -197,7 +197,7 @@ public class JdbcExecutor implements ExecutorInterface {
     private SLAService slaService;
 
     @Inject
-    private TriggerRepositoryInterface triggerRepository;
+    private AbstractJdbcTriggerRepository triggerRepository;
 
     @Inject
     private FlowRepositoryInterface flowRepository;
@@ -576,14 +576,16 @@ public class JdbcExecutor implements ExecutorInterface {
     }
 
     private void resubmitWorkerTrigger(Configuration configuration, WorkerTriggerRunning workerTriggerRunning) {
-        if (!isTriggerStillDefined(workerTriggerRunning.getTriggerContext())) {
+        if (!isTriggerStillEnabled(workerTriggerRunning.getTriggerContext())) {
             Logs.logTrigger(
                 workerTriggerRunning.getTriggerContext(),
                 Level.WARN,
-                "Discarding the running entry of the trigger instead of re-emitting it, because its flow was deleted or the trigger was removed from it."
+                "Discarding the running entry of the trigger instead of re-emitting it, because its flow was deleted or disabled, or the trigger was removed from it or disabled."
             );
             // Deleted within the caller's transaction, which holds a lock on the row.
             workerJobRunningRepository.deleteByKey(configuration.dsl(), workerTriggerRunning.uid());
+            // Without a result from the worker, nothing else releases the trigger's running lock, so a re-enabled flow would never be dispatched again.
+            triggerRepository.lock(configuration.dsl(), workerTriggerRunning.getTriggerContext().uid(), trigger -> trigger.toBuilder().evaluateRunningDate(null).build());
             return;
         }
 
@@ -610,13 +612,13 @@ public class JdbcExecutor implements ExecutorInterface {
         }
     }
 
-    private boolean isTriggerStillDefined(TriggerContext triggerContext) {
+    private boolean isTriggerStillEnabled(TriggerContext triggerContext) {
         return flowRepository
             .findByIdWithSourceWithoutAcl(triggerContext.getTenantId(), triggerContext.getNamespace(), triggerContext.getFlowId(), Optional.empty())
-            .filter(flow -> !flow.isDeleted())
+            .filter(flow -> !flow.isDeleted() && !flow.isDisabled())
             // An invalid flow has no parsed triggers, which does not mean the trigger was removed.
             .map(flow -> flow instanceof FlowWithException || ListUtils.emptyOnNull(flow.getTriggers()).stream()
-                .anyMatch(trigger -> trigger.getId().equals(triggerContext.getTriggerId())))
+                .anyMatch(trigger -> trigger.getId().equals(triggerContext.getTriggerId()) && !trigger.isDisabled()))
             .orElse(false);
     }
 

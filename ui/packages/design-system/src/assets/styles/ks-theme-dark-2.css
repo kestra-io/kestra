@@ -21,6 +21,7 @@ html.dark-2 {
     --ks-bg-info: rgba(113, 139, 254, 0.1);
     --ks-bg-input: var(--ks-gray-neutral-950);
     --ks-bg-overlay: var(--ks-gray-neutral-900);
+    --ks-bg-panel-btn-shown: var(--ks-gray-neutral-700);
     --ks-bg-scrim: #0e1016cc;
     --ks-bg-sidebar: var(--ks-gray-neutral-900);
     --ks-bg-success: rgba(6, 240, 177, 0.1);

@@ -90,8 +90,13 @@ public final class DatabaseLocator {
         if (isBlank(database)) {
             return Optional.empty();
         }
-        String normalizedPort = isBlank(port) || port.trim().equals(DEFAULT_PORTS.get(prefix)) || "snowflake".equals(prefix) ? null : port.trim();
-        return Optional.of(normalize(prefix + ":" + normalizedHost + (normalizedPort == null ? "" : ":" + normalizedPort) + ":" + database.trim()));
+        return Optional.of(normalize(prefix + ":" + normalizedHost + port(system, port).map(value -> ":" + value).orElse("") + ":" + database.trim()));
+    }
+
+    /** @return {@code port} as an id carries it, empty when it is unknown, the engine's default, or a Snowflake one */
+    public static Optional<String> port(String system, String port) {
+        String prefix = prefix(system);
+        return isBlank(port) || port.trim().equals(DEFAULT_PORTS.get(prefix)) || "snowflake".equals(prefix) ? Optional.empty() : Optional.of(port.trim());
     }
 
     /** @return the id of a table of the database {@code databaseId}, {@code <database id>.<schema>.<table>} */

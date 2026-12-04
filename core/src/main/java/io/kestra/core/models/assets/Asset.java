@@ -388,6 +388,11 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return this;
     }
 
+    public Asset withDisplayName(String displayName) {
+        this.displayName = displayName;
+        return this;
+    }
+
     public Asset withPartOf(AssetRelationRef partOf) {
         this.partOf = partOf;
         return this;

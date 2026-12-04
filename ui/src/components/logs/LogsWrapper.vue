@@ -37,6 +37,24 @@
 
                 <template #table>
                     <div v-ks-loading="isLoading">
+                        <div
+                            v-if="canDelete && (selection.length > 0 || queryBulkAction) && logsStore.logs && logsStore.logs.length > 0"
+                            class="logs-bulk-actions"
+                            data-test="logs-bulk-actions"
+                        >
+                            <KsBulkSelect
+                                :selectAll="queryBulkAction"
+                                :selectionCount="selection.length"
+                                :total="logsStore.total"
+                                @toggle-all="toggleAllSelection"
+                                @unselect="toggleAllUnselected"
+                            >
+                                <KsButton :icon="Delete" data-test="logs-bulk-delete" @click="confirmDeleteLogs">
+                                    {{ $t("delete") }}
+                                </KsButton>
+                            </KsBulkSelect>
+                        </div>
+
                         <div class="logs-toolbar">
                             <div class="logs-toolbar__left">
                                 <LogLevelNavigator
@@ -55,19 +73,33 @@
                             </div>
                         </div>
                         <div v-if="logsStore.logs !== undefined && logsStore.logs?.length > 0" class="logs-wrapper">
-                            <LogLine
+                            <div
                                 v-for="(log, i) in logsStore.logs"
-                                :key="`${log.taskRunId}-${i}`"
-                                level="TRACE"
-                                filter=""
-                                :highlight="searchTerm"
-                                :excludeMetas="isFlowEdit ? ['namespace', 'flowId'] : []"
-                                :log="log"
-                                :class="{'log-0': i === 0}"
-                                clickableLevel
-                                @filter="onValueFilter"
-                                @filter-level="selectLevel"
-                            />
+                                :key="log.key ?? `${log.taskRunId}-${i}`"
+                                class="log-row"
+                                data-test="log-row"
+                                :class="{'log-0': i === 0, 'log-row--selected': log.key && selection.includes(log.key)}"
+                            >
+                                <KsCheckbox
+                                    v-if="canDelete && log.key"
+                                    class="log-row__checkbox"
+                                    data-test="log-row-checkbox"
+                                    :aria-label="$t('select')"
+                                    :modelValue="selection.includes(log.key)"
+                                    @change="(value: string | number | boolean) => toggleRow(log.key!, Boolean(value))"
+                                />
+                                <LogLine
+                                    class="log-row__content"
+                                    level="TRACE"
+                                    filter=""
+                                    :highlight="searchTerm"
+                                    :excludeMetas="isFlowEdit ? ['namespace', 'flowId'] : []"
+                                    :log="log"
+                                    clickableLevel
+                                    @filter="onValueFilter"
+                                    @filter-level="selectLevel"
+                                />
+                            </div>
                         </div>
 
                         <div v-else-if="!isLoading">
@@ -128,16 +160,17 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed, nextTick, watch, useTemplateRef, onBeforeUnmount} from "vue"
+    import {ref, computed, h, nextTick, watch, useTemplateRef, onBeforeUnmount} from "vue"
     import {getActivePinia} from "pinia"
     import {useRoute, useRouter, type LocationQueryRaw} from "vue-router"
     import {routeFamily} from "../../utils/routeFamily"
-    import {useI18n} from "vue-i18n"
+    import {I18nT, useI18n} from "vue-i18n"
+    import Delete from "vue-material-design-icons/Delete.vue"
     import {useLogFilter} from "../filter/configurations/logFilter"
     import {useValues} from "../filter/composables/useValues"
     import QuickFilters from "../filter/QuickFilters.vue"
     import useRestoreUrl from "../../composables/useRestoreUrl"
-    import {KsFilter as KSFilter, deepMerge} from "@kestra-io/design-system"
+    import {KsFilter as KSFilter, KsMessageBox, deepMerge} from "@kestra-io/design-system"
 
     const {loadInit} = useRestoreUrl()
     import Sections from "../dashboard/sections/Sections.vue"
@@ -170,6 +203,9 @@
     import {useCanViewDashboardCharts} from "../../composables/useCanViewDashboardCharts"
     import * as Utils from "../../utils/utils"
     import {useToast} from "../../utils/toast"
+    import {useAuthStore} from "override/stores/auth"
+    import action from "../../models/action"
+    import resource from "../../models/resource"
     import Download from "vue-material-design-icons/Download.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import LogDisplaySettings from "./LogDisplaySettings.vue"
@@ -225,6 +261,63 @@
     const dataTable = useTemplateRef("dataTable")
     const ready = ref(false)
 
+    const selection = ref<string[]>([])
+    const queryBulkAction = ref(false)
+
+    const toggleRow = (id: string, checked: boolean) => {
+        if (checked) {
+            if (!selection.value.includes(id)) {
+                selection.value.push(id)
+            }
+        } else {
+            selection.value = selection.value.filter(s => s !== id)
+            queryBulkAction.value = false
+        }
+    }
+
+    const toggleAllSelection = () => {
+        queryBulkAction.value = true
+        const visibleIds = (logsStore.logs ?? [])
+            .map(l => l.key)
+            .filter((id): id is string => Boolean(id))
+        selection.value = Array.from(new Set([...selection.value, ...visibleIds]))
+    }
+
+    const toggleAllUnselected = () => {
+        selection.value = []
+        queryBulkAction.value = false
+    }
+
+    const confirmDeleteLogs = () => {
+        const count = queryBulkAction.value ? logsStore.total : selection.value.length
+        if (count === 0) {
+            return
+        }
+
+        KsMessageBox.confirm(
+            h(I18nT, {keypath: "bulk delete logs", tag: "span", scope: "global"}, {
+                count: () => h("code", String(count)),
+            }),
+            t("confirmation"),
+            {
+                confirmButtonText: t("delete"),
+                cancelButtonText: t("cancel"),
+                type: "warning",
+            },
+        ).then(() => {
+            const promise = queryBulkAction.value
+                ? logsStore.queryDeleteLogs(loadQuery({minLevel: props.filters ? null : effectiveLogLevel.value}))
+                : logsStore.bulkDeleteLogs(selection.value)
+
+            return promise.then(() => {
+                toast.deleted(t("logs"))
+                toggleAllUnselected()
+                lastCountedKey = ""
+                refresh()
+            })
+        }).catch(() => {})
+    }
+
     const routeInfo = computed(() => ({
         title: t("logs"),
     }))
@@ -237,6 +330,16 @@
 
     const isFlowEdit = computed(() => routeFamily(route.name) === "flows/update")
     const isNamespaceEdit = computed(() => routeFamily(route.name) === "namespaces/update")
+    const authStore = useAuthStore()
+    const deleteScopeNamespace = computed(() => {
+        if (props.namespace) return props.namespace
+        if (isFlowEdit.value) return String(route.params.namespace)
+        if (isNamespaceEdit.value) return String(route.params.id)
+        return undefined
+    })
+    const canDelete = computed(() => deleteScopeNamespace.value
+        ? authStore.user?.isAllowed(resource.EXECUTION, action.DELETE, deleteScopeNamespace.value)
+        : authStore.user?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.DELETE))
     const hasLevelFilterUI = computed(() => !props.embed || props.showFilters)
     const defaultLogLevel = computed(() =>
         typeof window !== "undefined"
@@ -510,6 +613,7 @@
         return JSON.stringify(filters)
     })
     watch(filterQueryKey, () => {
+        toggleAllUnselected()
         dataTable.value?.resetAndReload()
     })
 
@@ -554,6 +658,14 @@
 
     watch(() => props.reloadLogs, (newValue) => {
         if (newValue) refresh()
+    })
+
+    watch(() => logsStore.logs, (logs) => {
+        const listedIds = new Set((logs ?? []).map(log => log.key))
+        selection.value = selection.value.filter(id => listedIds.has(id))
+        if (selection.value.length === 0) {
+            queryBulkAction.value = false
+        }
     })
 </script>
 <style scoped>
@@ -639,6 +751,30 @@
             & > * + * {
                 border-top: 1px solid var(--ks-border-default);
             }
+
+            .log-row {
+                display: flex;
+                align-items: flex-start;
+                gap: var(--ks-spacing-2);
+
+                &.log-row--selected {
+                    background-color: var(--ks-bg-active);
+                }
+
+                & .log-row__checkbox {
+                    flex: 0 0 auto;
+                    padding-top: var(--ks-spacing-2);
+                }
+
+                & .log-row__content {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                }
+            }
+        }
+
+        .logs-bulk-actions {
+            margin-bottom: var(--ks-spacing-3);
         }
     }
 </style>

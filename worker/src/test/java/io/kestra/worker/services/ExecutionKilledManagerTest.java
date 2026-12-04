@@ -158,6 +158,18 @@ class ExecutionKilledManagerTest {
     }
 
     @Test
+    void shouldNotKillARunningTaskRunForcedToExecuteWhenItsExecutionIsKilled() {
+        AtomicBoolean killed = new AtomicBoolean(false);
+        WorkerTask afterExecutionTask = createMockWorkerTask("exec-1", null);
+        when(afterExecutionTask.getTaskRun().getForceExecution()).thenReturn(true);
+        manager.register("job-1", afterExecutionTask, state -> killed.set(true));
+
+        manager.onKillReceived(ExecutionKilledExecution.builder().executionId("exec-1").build());
+
+        assertThat(killed.get()).isFalse();
+    }
+
+    @Test
     void shouldNotKillNonMatchingTask() {
         // Given
         AtomicBoolean killed = new AtomicBoolean(false);

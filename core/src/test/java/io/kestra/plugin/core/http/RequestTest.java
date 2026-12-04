@@ -299,7 +299,7 @@ class RequestTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(booleans = false)
-    void selfSignedFailed(Boolean insecureTrustAllCertificates) {
+    void shouldRejectSelfSignedCertificateUnlessTrustAllIsEnabled(Boolean insecureTrustAllCertificates) {
         try (
             ApplicationContext applicationContext = ApplicationContext.run(Environment.TEST, "testssl");
             EmbeddedServer server = applicationContext.getBean(EmbeddedServer.class).start();

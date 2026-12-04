@@ -68,11 +68,12 @@ public class ExtensionCustomizer extends io.pebbletemplates.pebble.extension.Ext
         list.removeIf(x -> x instanceof ParallelTokenParser);
         list.removeIf(x -> x instanceof CacheTokenParser);
         list.removeIf(x -> x instanceof FromTokenParser);
-        list.removeIf(x -> x instanceof AutoEscapeTokenParser);
-        list.removeIf(x -> x instanceof AutoEscapeTokenParser);
-        list.removeIf(x -> x instanceof AutoEscapeTokenParser);
-        list.removeIf(x -> x instanceof AutoEscapeTokenParser);
-        list.removeIf(x -> x instanceof AutoEscapeTokenParser);
+        list.replaceAll(parser -> switch (parser) {
+            case ForTokenParser ignored -> new ProtectedVariables.ProtectedForTokenParser();
+            case SetTokenParser ignored -> new ProtectedVariables.ProtectedSetTokenParser();
+            case MacroTokenParser ignored -> new ProtectedVariables.ProtectedMacroTokenParser();
+            default -> parser;
+        });
 
         return list;
     }

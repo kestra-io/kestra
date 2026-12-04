@@ -133,6 +133,19 @@ public final class ExecutableUtils {
                             return Optional.empty();
                         }
                         ExecutionService executionService = ((DefaultRunContext) runContext).services().additionalService(ExecutionService.class);
+                        ensureSubflowCanRun(
+                            flowMetaStore.findByIdFromTaskForRuntime(
+                                currentExecution.getTenantId(),
+                                subflowExecution.getNamespace(),
+                                subflowExecution.getFlowId(),
+                                currentTask.subflowId().revision(),
+                                currentExecution.getTenantId(),
+                                currentFlow.getNamespace(),
+                                currentFlow.getId()
+                            )
+                                .orElseThrow(() -> new FlowNotFoundException(subflowExecution)),
+                            runContext
+                        );
                         try {
                             Flow flow = flowMetaStore.findByExecutionForRuntime(subflowExecution).orElseThrow(() -> new FlowNotFoundException(subflowExecution));
                             Execution restartedChild = executionService.restart(subflowExecution, flow, null);
@@ -191,19 +204,7 @@ public final class ExecutableUtils {
                         return new IllegalStateException(msg);
                     });
 
-                if (flow.isDisabled()) {
-                    String msg = "Cannot execute flow '%s'.'%s': it is disabled.".formatted(subflowNamespace, subflowId);
-                    runContext.logger().error(msg);
-                    throw new IllegalStateException(msg);
-                }
-
-                if (flow instanceof FlowWithException fwe) {
-                    // The flow could not be resolved for runtime, either because it is invalid or because
-                    // governance blocks it. Which one it was is in the carried message, so state neither here.
-                    String msg = "Cannot execute flow '%s'.'%s': %s".formatted(subflowNamespace, subflowId, fwe.getException());
-                    runContext.logger().error(msg);
-                    throw new IllegalStateException(msg);
-                }
+                ensureSubflowCanRun(flow, runContext);
 
                 int executionDepth = currentExecution.getMetadata().executionDepthOrZero() + 1;
                 int maxDepth = ((DefaultRunContext) runContext).services().additionalService(ExecutionDepthConfiguration.class).maxDepth();
@@ -294,6 +295,22 @@ public final class ExecutableUtils {
                 );
             })
         );
+    }
+
+    private static void ensureSubflowCanRun(FlowInterface flow, RunContext runContext) {
+        if (flow.isDisabled()) {
+            String msg = "Cannot execute flow '%s'.'%s': it is disabled.".formatted(flow.getNamespace(), flow.getId());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
+
+        if (flow instanceof FlowWithException fwe) {
+            // The flow could not be resolved for runtime, either because it is invalid or because
+            // governance blocks it. Which one it was is in the carried message, so state neither here.
+            String msg = "Cannot execute flow '%s'.'%s': %s".formatted(flow.getNamespace(), flow.getId(), fwe.getException());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
     }
 
     private static List<Label> filterLabels(List<Label> labels, FlowInterface flow) {

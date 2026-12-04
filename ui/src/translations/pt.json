@@ -1162,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "Voltar ao dashboard",
+    "back_to_home": "Voltar para a página inicial",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Corrigir com AI",
     "download logs": "Baixar logs",
@@ -2925,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Adicione o seguinte à sua configuração MCP no codex.json:",
         "auth_basic_hint": "Defina <code>KESTRA_BASIC_AUTH</code> como uma variável de ambiente contendo uma string <code>username:password</code> codificada em base64 antes de iniciar o cliente.",
+        "auth_basic_codex_hint": "Defina {variable} como uma variável de ambiente contendo {scheme} seguido de uma string {credentials} codificada em base64 antes de iniciar o Codex.",
         "auth_api_token_hint": "Defina <code>KESTRA_TOKEN</code> como uma variável de ambiente antes de iniciar o cliente.",
         "auth_oauth_client_id_hint": "Substitua <code>&lt;client-id&gt;</code> pelo ID de cliente OAuth e registe <code>http://localhost:7777</code> como URI de redirecionamento válido nesse cliente.",
         "auth_oauth_browser_hint": "O seu navegador abrirá a página de login do fornecedor de identidade na primeira ligação."

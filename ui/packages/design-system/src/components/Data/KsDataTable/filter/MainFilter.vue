@@ -123,6 +123,7 @@
                 :icon="Plus"
                 size="default"
                 class="add-global-btn"
+                data-test="filter-add-global-key"
                 @click="addGlobalFilter(key)"
             >
                 {{ key.label }}
@@ -162,7 +163,7 @@
 
     import {buildNewFilter} from "./utils/filterChipFactory"
     import {SAME_ROW_TOLERANCE_PX} from "./utils/constants"
-    import {type AppliedFilter, type FilterKeyConfig} from "./utils/filterTypes"
+    import {type AppliedFilter, type FilterKeyConfig, isPickableKey} from "./utils/filterTypes"
     import {FILTER_CONTEXT_INJECTION_KEY} from "./utils/filterInjectionKeys"
 
     const {t} = useI18n({useScope: "global"})
@@ -200,7 +201,7 @@
 
     const unappliedGlobalKeys = computed(() =>
         (filter.configuration?.value?.keys ?? [])
-            .filter((key: FilterKeyConfig) => key.groupable === false)
+            .filter((key: FilterKeyConfig) => key.groupable === false && isPickableKey(key))
             .filter((key: FilterKeyConfig) => !globalFilters.value.some((f: AppliedFilter) => f.key === key.key)),
     )
 

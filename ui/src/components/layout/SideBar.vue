@@ -92,7 +92,7 @@
     import {useI18n} from "vue-i18n"
     import {onKeyStroke, usePointerSwipe} from "@vueuse/core"
     import {useIsMobile} from "../../composables/useIsMobile"
-    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsNewBadge} from "@kestra-io/design-system"
+    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsBadge, KsNewBadge} from "@kestra-io/design-system"
     import DockLeft from "vue-material-design-icons/DockLeft.vue"
     import SquareEditOutline from "vue-material-design-icons/SquareEditOutline.vue"
 
@@ -138,7 +138,7 @@
     const CONTEXT_MENU_HEIGHT = 60
 
     function onContextMenu(event: MouseEvent) {
-        if ((event.target as HTMLElement).closest("a[href]")) {
+        if (!props.menu.some((section) => section.child?.length) || (event.target as HTMLElement).closest("a[href]")) {
             // contextmenu doesn't trigger the click listener that closes our menu, so close it explicitly here.
             hideContextMenu()
             return
@@ -259,8 +259,21 @@
     }
 
     function getSectionCollapsed(section: MenuItem): boolean {
-        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section))
+        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section) && (section.defaultCollapsed ?? true))
     }
+
+    const activeSectionId = computed(() => {
+        const section = props.menu.find((candidate) => sectionHasActiveChild(candidate))
+        return section && menuSectionId(section)
+    })
+
+    let lastActiveSectionId = activeSectionId.value
+
+    watch(activeSectionId, (id) => {
+        if (!id || id === lastActiveSectionId) return
+        lastActiveSectionId = id
+        if (layoutStore.menuSectionsCollapsed[id]) layoutStore.setMenuSectionCollapsed(id, false)
+    })
 
     function onSectionCollapseChange(section: MenuItem, collapsed: boolean) {
         layoutStore.setMenuSectionCollapsed(menuSectionId(section), collapsed)
@@ -294,6 +307,8 @@
                     ...extraProps,
                 }, itemProps.isNew ? {
                     suffix: () => h(KsNewBadge, null, {default: () => t("new")}),
+                } : itemProps.item.count ? {
+                    suffix: () => h(KsBadge, {value: itemProps.item.count, max: 99, type: "primary", inline: true, size: "small"}),
                 } : undefined)
 
                 if (!hrefString.value) return itemNode()

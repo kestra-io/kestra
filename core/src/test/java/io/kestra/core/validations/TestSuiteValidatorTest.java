@@ -14,14 +14,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.input.StringInput;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.test.TestSuite;
 import io.kestra.core.test.flow.Fixtures;
 import io.kestra.core.test.flow.TaskFixture;
+import io.kestra.core.test.flow.TriggerFixture;
 import io.kestra.core.test.flow.UnitTest;
 import io.kestra.core.validations.validator.TestSuiteValidator;
 import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.log.Log;
+import io.kestra.plugin.core.trigger.Webhook;
 
 import io.micronaut.core.annotation.AnnotationValue;
 import io.micronaut.validation.validator.constraints.ConstraintValidatorContext;
@@ -36,6 +39,9 @@ import static org.mockito.Mockito.when;
 class TestSuiteValidatorTest {
     @Mock
     private FlowService flowService;
+
+    @Mock
+    private PluginRegistry pluginRegistry;
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ConstraintValidatorContext context;
@@ -155,6 +161,33 @@ class TestSuiteValidatorTest {
 
         assertThat(valid).isFalse();
         verify(context).buildConstraintViolationWithTemplate(contains("Duplicate task id in fixtures with name [log]"));
+    }
+
+    @Test
+    void shouldBeValidWhenTheTriggerFixtureTypeIsAPlugin() {
+        givenFlow();
+        when(pluginRegistry.findClassByIdentifier(Webhook.class.getName())).thenAnswer(_ -> Webhook.class);
+        TestSuite testSuite = testSuite(Fixtures.builder()
+            .trigger(TriggerFixture.builder().id("webhook").type(Webhook.class.getName()).build())
+            .build());
+
+        boolean valid = isValid(testSuite);
+
+        assertThat(valid).isTrue();
+        verify(context, never()).disableDefaultConstraintViolation();
+    }
+
+    @Test
+    void shouldBeInvalidWhenTheTriggerFixtureTypeIsNotAPlugin() {
+        givenFlow();
+        TestSuite testSuite = testSuite(Fixtures.builder()
+            .trigger(TriggerFixture.builder().id("deploymentOperation.DESTROY").type("io.kestra.ee.assets.DeploymentOperation").build())
+            .build());
+
+        boolean valid = isValid(testSuite);
+
+        assertThat(valid).isFalse();
+        verify(context).buildConstraintViolationWithTemplate(contains("Trigger type 'io.kestra.ee.assets.DeploymentOperation' does not exist"));
     }
 
     private void givenFlow() {

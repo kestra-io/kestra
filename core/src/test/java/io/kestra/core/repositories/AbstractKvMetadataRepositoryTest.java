@@ -89,6 +89,25 @@ public abstract class AbstractKvMetadataRepositoryTest {
     }
 
     @Test
+    void findKvMetadataByNameAndRevision() throws IOException {
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        String key = "test-kv";
+        PersistedKvMetadata metadata = buildTestKvDescription(tenantId, namespace, key);
+        kvMetadataRepositoryInterface.save(metadata);
+        kvMetadataRepositoryInterface.delete(kvMetadataRepositoryInterface.findByName(tenantId, namespace, key).get());
+        kvMetadataRepositoryInterface.save(metadata.toBuilder().description("second").revision(2).build());
+
+        Optional<PersistedKvMetadata> deletedFirst = kvMetadataRepositoryInterface.findByName(tenantId, namespace, key, 1);
+        Optional<PersistedKvMetadata> second = kvMetadataRepositoryInterface.findByName(tenantId, namespace, key, 2);
+
+        assertThat(deletedFirst).isPresent();
+        assertThat(deletedFirst.get().isDeleted()).isTrue();
+        assertThat(second.get().getDescription()).isEqualTo("second");
+        assertThat(kvMetadataRepositoryInterface.findByName(tenantId, namespace, key, 3)).isEmpty();
+    }
+
+    @Test
     void deleteMetadata() throws IOException {
         String tenantId = TestsUtils.randomTenant();
         String namespace = TestsUtils.randomNamespace();

@@ -89,6 +89,8 @@ message KVMetadataRequest {
   string namespace = 3;
   // The KV metadata entry name
   string name = 4;
+  // Optional: when set, look up this specific revision (deleted ones included) instead of the latest
+  optional int32 revision = 5;
 }
 
 // Request to save a KV metadata entry

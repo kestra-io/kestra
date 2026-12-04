@@ -18,6 +18,7 @@ import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.Sort;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -43,6 +44,7 @@ public class Version extends KvPurgeBehavior {
         title = "How much versions should be kept for each matching KV.",
         description = "By default, every matching version is eligible for purge; set `keepAmount` to retain the most recent N per key."
     )
+    @PositiveOrZero
     private Integer keepAmount;
 
     @Override

@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -2652,6 +2653,9 @@ public class ExecutionController {
 
         String correlationId = current.getLabels().stream().filter(label -> label.key().equals(CORRELATION_ID)).findAny().map(label -> label.value()).orElseThrow();
 
+        // resolved eagerly as the Flux body runs at subscription, outside the request context
+        Predicate<String> visibleNamespaces = followableDependencyNamespaces();
+
         Flux<Event<ExecutionStatusEvent>> flux = Flux.<Event<ExecutionStatusEvent>> create(emitter ->
         {
             // Send initial event
@@ -2663,7 +2667,10 @@ public class ExecutionController {
                     flowTopologyStream,
                     (flowNode -> flowNode)
                 );
-                List<FlowNode> dependencies = new ArrayList<>(graph.getNodes()); // we need a modifiable collection
+                // we need a modifiable collection
+                List<FlowNode> dependencies = graph.getNodes().stream()
+                    .filter(node -> visibleNamespaces.test(node.getNamespace()))
+                    .collect(Collectors.toCollection(ArrayList::new));
 
                 // precompute flows for all nodes
                 Map<String, Flow> flows = new HashMap<>();
@@ -2854,6 +2861,17 @@ public class ExecutionController {
      */
     protected boolean validateExecutionACL(Execution execution) {
         return true;
+    }
+
+    /**
+     * For override purpose.
+     * <p>
+     * Called on the request thread before the stream starts, so implementations can read the security context.
+     *
+     * @return a predicate telling whether the executions of a namespace may be seen when following dependencies.
+     */
+    protected Predicate<String> followableDependencyNamespaces() {
+        return namespace -> true;
     }
 
 }

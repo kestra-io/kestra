@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.test.TestSuite;
 import io.kestra.core.test.flow.TaskFixture;
+import io.kestra.core.test.flow.TriggerFixture;
 import io.kestra.core.test.flow.UnitTest;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
@@ -25,6 +27,9 @@ import jakarta.inject.Singleton;
 public class TestSuiteValidator implements ConstraintValidator<TestSuiteValidation, TestSuite> {
     @Inject
     private FlowService flowService;
+
+    @Inject
+    private PluginRegistry pluginRegistry;
 
     @Override
     public boolean isValid(
@@ -77,6 +82,11 @@ public class TestSuiteValidator implements ConstraintValidator<TestSuiteValidati
 
         if (!ListUtils.isEmpty(unitTest.getFixtures().getTasks())) {
             unitTest.getFixtures().getTasks().forEach(it -> validateTask(flow, it, violations));
+        }
+
+        TriggerFixture trigger = unitTest.getFixtures().getTrigger();
+        if (trigger != null && trigger.getType() != null && pluginRegistry.findClassByIdentifier(trigger.getType()) == null) {
+            violations.add("Trigger type '" + trigger.getType() + "' does not exist");
         }
 
         // validate no duplicate taskId in fixture

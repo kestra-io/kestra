@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "Durée totale d'exécutions (en minutes)",
     "task runs": "Exécutions de Task",
     "task runs duration (in minutes)": "Durée totale des exécutions de Task (en minutes)",
-    "last 24 hours": "dernières 24 heures",
-    "last 7 days": "7 derniers jours",
-    "last 30 days": "les 30 derniers jours",
     "since {date}": "depuis le {date}",
     "usage period": "Période d'utilisation",
     "email": "E-mail",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Retour au tableau de bord",
+    "back_to_home": "Retour à l'accueil",
     "copy logs": "Copier les logs",
     "fix_with_ai": "Corriger avec l'IA",
     "download logs": "Télécharger les logs",
@@ -2925,6 +2922,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Ajoutez ce qui suit à votre configuration MCP codex.json :",
         "auth_basic_hint": "Définissez <code>KESTRA_BASIC_AUTH</code> comme variable d'environnement contenant une chaîne <code>username:password</code> encodée en base64 avant de démarrer le client.",
+        "auth_basic_codex_hint": "Définissez {variable} comme variable d'environnement contenant {scheme} suivi d'une chaîne {credentials} encodée en base64 avant de démarrer Codex.",
         "auth_api_token_hint": "Définissez <code>KESTRA_TOKEN</code> comme variable d'environnement avant de démarrer le client.",
         "auth_oauth_client_id_hint": "Remplacez <code>&lt;client-id&gt;</code> par l'ID client OAuth, et enregistrez <code>http://localhost:7777</code> comme URI de redirection valide sur ce client.",
         "auth_oauth_browser_hint": "Votre navigateur ouvrira la page de connexion du fournisseur d'identité lors de la première connexion."

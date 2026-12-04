@@ -101,6 +101,7 @@
 
 .ks-empty-state__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     justify-content: flex-start;
 

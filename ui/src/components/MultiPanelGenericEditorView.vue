@@ -2,71 +2,55 @@
     <div class="main-editor">
         <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs">
             <div class="tabs-actions">
-                <KsButton
-                    v-if="bottomVisible && slots['bottom-panel']"
-                    :icon="splitOrientation === 'vertical' ? ViewSplitVertical : ViewSplitHorizontal"
-                    :tooltip="splitOrientation === 'vertical' ? $t('move_panel_to_side') : $t('move_panel_to_bottom')"
-                    class="orientation-toggle"
-                    @click="toggleOrientation"
-                />
                 <slot name="actions" />
             </div>
         </MultiPanelEditorTabs>
         <div class="editor-wrapper">
-            <KsSplitter class="default-theme editor-panels" :layout="splitOrientation">
-                <KsSplitterPanel min="100">
-                    <MultiPanelTabs v-model="panels" @remove-tab="onRemoveTab" />
-                </KsSplitterPanel>
-                <KsSplitterPanel v-if="bottomVisible && slots['bottom-panel']" size="30%" min="100">
-                    <slot name="bottom-panel" />
-                </KsSplitterPanel>
-            </KsSplitter>
+            <div class="editor-panels">
+                <MultiPanelTabs v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="onRemoveTab" />
+            </div>
         </div>
         <slot name="footer" />
     </div>
 </template>
 
 <script lang="ts" setup>
-    import {computed, useSlots} from "vue"
-    import {useStorage} from "@vueuse/core"
-    import ViewSplitVertical from "vue-material-design-icons/ViewSplitVertical.vue"
-    import ViewSplitHorizontal from "vue-material-design-icons/ViewSplitHorizontal.vue"
+    import {computed, ref} from "vue"
     import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
     import MultiPanelTabs from "./MultiPanelTabs.vue"
     import {EditorElement, Panel} from "../utils/multiPanelTypes"
     import {useStoredPanels, type PreSerializedPanel} from "../composables/useStoredPanels"
-    import {storageKeys} from "../utils/constants"
-
-    const splitOrientation = useStorage<"vertical" | "horizontal">(storageKeys.EDITOR_SPLIT_ORIENTATION, "vertical")
-
-    function toggleOrientation() {
-        splitOrientation.value = splitOrientation.value === "vertical" ? "horizontal" : "vertical"
-    }
 
     const props = withDefaults(defineProps<{
         editorElements: EditorElement[];
         defaultActiveTabs: string[];
         saveKey?: string;
-        bottomVisible?: boolean;
         preSerializePanels?: (panels: Panel[]) => PreSerializedPanel[];
     }>(), {
-        bottomVisible: false,
         preSerializePanels: undefined,
         saveKey: undefined,
     })
 
-    const slots = useSlots()
-
     const defaultPanelSize = computed(() => panels.value.length ? panels.value.reduce((acc, panel) => acc + panel.size, 0) / panels.value.length : 1)
 
+    const maximizedPanelIndex = ref<number | null>(null)
+
+    function leaveFullscreenUnlessTabIsShown(tabValue: string) {
+        const index = maximizedPanelIndex.value
+        if (index !== null && !panels.value[index]?.tabs.some(t => t.uid === tabValue)) {
+            maximizedPanelIndex.value = null
+        }
+    }
+
     function focusTab(tabValue: string){
+        leaveFullscreenUnlessTabIsShown(tabValue)
         for(const panel of panels.value){
             const t = panel.tabs.find(e => e.uid === tabValue)
             if(t) panel.activeTab = t
         }
     }
 
-    function getPanelFromValue(value: string): {panel: Panel, prepend: boolean, preferredSize?: number} | undefined {
+    function getPanelFromValue(value: string): {panel: Panel, prepend: boolean, main: boolean, preferredSize?: number} | undefined {
         for (const element of props.editorElements) {
             const deserializedTab = element.deserialize(value, true)
             if (deserializedTab) {
@@ -77,6 +61,7 @@
                         size: element.preferredSize ?? defaultPanelSize.value,
                     },
                     prepend: element.prepend ?? false,
+                    main: element.main ?? false,
                     preferredSize: element.preferredSize,
                 }
             }
@@ -115,22 +100,53 @@
             return
         }
 
+        const isShown = panels.value.some((p, i) => p.activeTab?.uid === tabValue
+            && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i))
+
+        leaveFullscreenUnlessTabIsShown(tabValue)
+
         if(openTabs.value.includes(tabValue)){
-            onRemoveTab(tabValue)
+            if(hasMainView.value && !isShown){
+                focusTab(tabValue)
+            } else {
+                onRemoveTab(tabValue)
+            }
             return
         }
 
         const panel = getPanelFromValue(tabValue)
-        if(panel){
-            if(panel.preferredSize !== undefined){
-                makeRoomFor(panel.preferredSize)
-            }
-            if(panel.prepend){
-                panels.value.unshift(panel.panel)
-            } else {
-                panels.value.push(panel.panel)
-            }
+        if(!panel){
+            return
         }
+
+        const target = hasMainView.value ? panels.value[targetPanelIndex(panel.main)] : undefined
+        if(target){
+            target.tabs.push(panel.panel.activeTab)
+            target.activeTab = panel.panel.activeTab
+            return
+        }
+
+        if(panel.preferredSize !== undefined){
+            makeRoomFor(panel.preferredSize)
+        }
+        if(panel.prepend){
+            panels.value.unshift(panel.panel)
+        } else {
+            panels.value.push(panel.panel)
+        }
+    }
+
+    const hasMainView = computed(() => props.editorElements.some(e => e.main))
+
+    function isMainTab(uid: string) {
+        return props.editorElements.some(e => e.main && (uid === e.uid || uid.startsWith(`${e.uid}-`)))
+    }
+
+    function targetPanelIndex(main: boolean) {
+        if(!panels.value.length) return -1
+        const mainIndex = Math.max(0, panels.value.findIndex(p => p.tabs.some(t => isMainTab(t.uid))))
+        if(main) return mainIndex
+        return mainIndex + 1 < panels.value.length ? mainIndex + 1 : mainIndex - 1
     }
 
     const openTabs = computed(() => panels.value.flatMap(p => p.tabs.map(t => t.uid)))
@@ -152,7 +168,6 @@
         focusTab,
         setTabValue,
         saveState,
-        splitOrientation,
     })
 </script>
 
@@ -176,31 +191,12 @@
         flex-shrink: 0;
     }
 
-    :deep(.editor-panels){
+    .editor-panels {
+        --ks-splitter-panel-bg: var(--ks-bg-surface);
+        --ks-splitter-bar-size: 4px;
+
         position: absolute;
-    }
-
-    .default-theme{
-        & :deep(.kel-splitter__horizontal > .kel-splitter-bar){
-            width: 2px !important;
-        }
-
-        & :deep(.kel-splitter__vertical > .kel-splitter-bar){
-            height: 4px !important;
-            width: 100% !important;
-            cursor: ns-resize;
-        }
-
-        & :deep(.kel-splitter-panel) {
-            background-color: var(--ks-bg-surface);
-        }
-
-        & :deep(.kel-splitter__splitter){
-            border-top-color: var(--ks-border-default);
-            background-color: var(--ks-bg-surface);
-            &:before, &:after{
-                background-color: var(--ks-text-secondary);
-            }
-        }
+        inset: 0;
+        background: var(--ks-bg-surface);
     }
 </style>

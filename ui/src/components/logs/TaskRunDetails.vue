@@ -19,6 +19,7 @@
                 v-if="executionLogs.length > 0"
                 class="attempt-wrapper"
                 shadow="never"
+                :bodyStyle="{padding: '0'}"
                 data-test="execution-logs"
             >
                 <LogLine
@@ -42,6 +43,7 @@
         >
             <DynamicScrollerItem
                 v-if="uniqueTaskRunDisplayFilter(asTaskRun(currentTaskRun))"
+                class="run"
                 :item="asTaskRun(currentTaskRun)"
                 :active="isTaskRunActive"
                 :data-index="currentTaskRunIndex"
@@ -50,7 +52,7 @@
                     class="attempt-wrapper"
                     shadow="never"
                     :class="{'attempt-wrapper--transparent': hideTaskHeader, 'fullscreen-attempt': fullHeight}"
-                    :bodyStyle="fullHeight ? FULLSCREEN_CARD_BODY_STYLE : undefined"
+                    :bodyStyle="fullHeight ? FULLSCREEN_CARD_BODY_STYLE : {padding: '0'}"
                 >
                     <TaskRunLine
                         :currentTaskRun="currentTaskRun"
@@ -92,7 +94,7 @@
                         :data-scroll-key="asTaskRun(currentTaskRun).id"
                         :class="{'single-line': currentTaskRuns.length === 1, 'full-height': fullHeight}"
                         :emitUpdate="true"
-                        @update="emit('scroller-update')"
+                        @update="handleLogScrollerUpdate"
                         @visible="emit('scroller-update')"
                         :ref="
                             (el) =>
@@ -111,6 +113,7 @@
                     >
                         <template #default="{item, active}">
                             <DynamicScrollerItem
+                                class="entry"
                                 :item="item"
                                 :active="active"
                                 :data-index="item.index"
@@ -134,7 +137,7 @@
                                         @click="toggleGroup(currentTaskRunIndex, item)"
                                     >
                                         <KsIcon class="log-group-chevron" :class="{collapsed: !isGroupExpanded(currentTaskRunIndex, item)}">
-                                            <ChevronDown />
+                                            <ChevronDown class="chevron" />
                                         </KsIcon>
                                         <span class="log-group-count">×{{ item.members.length }}</span>
                                         <span class="log-group-label">{{ isGroupExpanded(currentTaskRunIndex, item) ? $t("collapse") : $t("similar lines") }}</span>
@@ -281,7 +284,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch, onMounted, onBeforeUnmount, nextTick, useTemplateRef, type ComponentPublicInstance} from "vue"
+    import {computed, ref, watch, onMounted, onBeforeUnmount, nextTick, useTemplateRef, type ComponentPublicInstance, type CSSProperties} from "vue"
     import {logsFontSize} from "../../composables/useLogDisplay"
     import {useI18n} from "vue-i18n"
     import {RouterLink} from "vue-router"
@@ -293,7 +296,7 @@
     import {State, levelToRequestParams, type LevelFilterValue, type Scheduled, groupBy, throttle, dayjs} from "@kestra-io/design-system"
     import "vue-virtual-scroller/dist/vue-virtual-scroller.css"
     import {logDisplayTypes, storageKeys} from "../../utils/constants"
-    import {DynamicScroller, DynamicScrollerItem, type DynamicScrollerExposed} from "vue-virtual-scroller"
+    import {DynamicScroller, DynamicScrollerItem, type DynamicScrollerExposed} from "../../utils/virtualScroller"
     import {useCoreStore} from "../../stores/core"
     import {useExecutionsStore, type Execution} from "../../stores/executions"
     import type {Log} from "../../stores/logs"
@@ -309,6 +312,7 @@
     import type {FlowForExecution, LogEntry, TaskRunAttempt} from "@kestra-io/kestra-sdk"
     import * as ExecutionsSDK from "@kestra-io/kestra-sdk/executions"
     import {handledIf} from "../../utils/kestraHttp"
+    import {routeQueryToQueryFilters} from "../../utils/queryFilters"
 
     // Recursive component - self reference
     import TaskRunDetails from "./TaskRunDetails.vue"
@@ -338,10 +342,12 @@
         return "isGroup" in item
     }
 
-    type LogsScroller = Pick<DynamicScrollerExposed, "scrollToItem" | "scrollToBottom">
+    type LogsScroller = Pick<DynamicScrollerExposed, "scrollToItem"> & {
+        $el?: HTMLElement
+    }
 
     function isLogsScroller(el: unknown): el is LogsScroller {
-        return typeof el === "object" && el !== null && "scrollToItem" in el && "scrollToBottom" in el
+        return typeof el === "object" && el !== null && "scrollToItem" in el
     }
 
     type SubflowLogs = {expandAll: () => void; scrollToLog: (logId: string) => void}
@@ -378,7 +384,7 @@
         fullHeight?: boolean
     }
 
-    const props = withDefaults(defineProps<Props>(), {
+    const props = withDefaults(defineProps<Props & /* @vue-ignore */ {onScroll?: (event: Event) => void}>(), {
         logCursor: undefined,
         levelToHighlight: undefined,
         levelFilter: () => ({value: "INFO", direction: "min" as const}),
@@ -405,11 +411,12 @@
         "scroller-update": []
     }>()
 
-    const FULLSCREEN_CARD_BODY_STYLE = {
+    const FULLSCREEN_CARD_BODY_STYLE: CSSProperties = {
         display: "flex",
         flexDirection: "column",
         flex: "1",
         minHeight: "0",
+        padding: "0",
     }
 
     // Reactive state
@@ -671,7 +678,7 @@
     )
 
     const filteredLogs = computed(() =>
-        rawLogs.value.filter((log) =>
+        [...executionsStore.reusedLogsOf(followedExecution.value?.id, props.levelFilter), ...rawLogs.value].filter((log) =>
             log.level !== undefined && levelOrLower.value.includes(log.level),
         ),
     )
@@ -765,7 +772,8 @@
                     if (parentScroller) {
                         const scrollerStyles =
                             window.getComputedStyle(parentScroller)
-                        scrollerElement.style.maxHeight = `${parseFloat(scrollerStyles.getPropertyValue("max-height")) - parentScroller.clientHeight}px`
+                        const availableHeight = parseFloat(scrollerStyles.getPropertyValue("max-height")) - parentScroller.clientHeight
+                        if (availableHeight > 0) scrollerElement.style.maxHeight = `${availableHeight}px`
                     }
                 })
             }
@@ -845,6 +853,9 @@
 
     onBeforeUnmount(() => {
         disposed = true
+        pendingScrollRafByUid.forEach((raf) => cancelAnimationFrame(raf))
+        pendingScrollRafByUid.clear()
+        alignedAttemptsUid.clear()
         throttledExecutionUpdate.value?.cancel()
         closeLogsSSE()
         closeTargetExecutionSSE()
@@ -1080,9 +1091,12 @@
                 selectedAttemptNumberByTaskRunId.value[taskRun.id] ?? 0,
             ),
         )
-        shownAttemptsUid.value.forEach((uid) =>
-            logsScrollerRefs.value[uid]?.scrollToBottom(),
-        )
+        shownAttemptsUid.value.forEach((uid) => {
+            const items = displayItemsByAttemptUid.value[uid] ?? []
+            if (items.length > 0) {
+                scrollScrollerToEnd(uid, items.length - 1)
+            }
+        })
 
         expandSubflows()
     }
@@ -1106,13 +1120,78 @@
 
     function collapseAll() {
         shownAttemptsUid.value = []
+        pendingScrollRafByUid.forEach((raf) => cancelAnimationFrame(raf))
+        pendingScrollRafByUid.clear()
+        alignedAttemptsUid.clear()
     }
 
     function attemptUid(taskRunId: LogEntry["taskRunId"], attemptNumber: LogEntry["attemptNumber"]): string {
         return `${taskRunId}-${attemptNumber}`
     }
 
-    function scrollToBottomFailedTask() {
+    const MAX_SCROLL_ATTEMPTS = 30
+    const SCROLL_BOTTOM_TOLERANCE_PX = 5
+    const pendingScrollRafByUid = new Map<string, number>()
+    const alignedAttemptsUid = new Set<string>()
+
+    function cancelPendingScroll(uid: string) {
+        const existingRaf = pendingScrollRafByUid.get(uid)
+        if (existingRaf !== undefined) {
+            cancelAnimationFrame(existingRaf)
+            pendingScrollRafByUid.delete(uid)
+        }
+    }
+
+    function isScrollerAtBottom(el?: HTMLElement): boolean {
+        if (!el) return false
+        const maxScroll = el.scrollHeight - el.clientHeight
+        return maxScroll > 0 && el.scrollTop >= maxScroll - SCROLL_BOTTOM_TOLERANCE_PX
+    }
+
+    function scrollScrollerToEnd(uid: string, targetIndex: number, attempt = 0) {
+        if (disposed) return
+        if (attempt === 0 && pendingScrollRafByUid.has(uid)) {
+            return
+        }
+
+        const scroller = logsScrollerRefs.value[uid]
+        if (!scroller) {
+            if (attempt < MAX_SCROLL_ATTEMPTS) {
+                const rafId = requestAnimationFrame(() => {
+                    pendingScrollRafByUid.delete(uid)
+                    scrollScrollerToEnd(uid, targetIndex, attempt + 1)
+                })
+                pendingScrollRafByUid.set(uid, rafId)
+            } else {
+                pendingScrollRafByUid.delete(uid)
+            }
+            return
+        }
+
+        scroller.scrollToItem(targetIndex, {align: "end"})
+
+        if (attempt < MAX_SCROLL_ATTEMPTS) {
+            const rafId = requestAnimationFrame(() => {
+                pendingScrollRafByUid.delete(uid)
+                const currentEl = scroller.$el
+                if (!currentEl) return
+                if (isScrollerAtBottom(currentEl)) {
+                    alignedAttemptsUid.add(uid)
+                    return
+                }
+                scroller.scrollToItem(targetIndex, {align: "end"})
+                scrollScrollerToEnd(uid, targetIndex, attempt + 1)
+            })
+            pendingScrollRafByUid.set(uid, rafId)
+        } else {
+            pendingScrollRafByUid.delete(uid)
+            if (scroller.$el && isScrollerAtBottom(scroller.$el)) {
+                alignedAttemptsUid.add(uid)
+            }
+        }
+    }
+
+    function scrollToBottomFailedTask(fromScrollerUpdate = false) {
         const currentState = followedExecution.value?.state.current
         if (
             currentState !== undefined &&
@@ -1123,26 +1202,39 @@
                     taskRun.state.current === State.FAILED ||
                     taskRun.state.current === State.RUNNING
                 ) {
-                    const attemptNumber = taskRun.attempts
-                        ? taskRun.attempts.length - 1
-                        : (props.forcedAttemptNumber ?? 0)
-                    if (
-                        shownAttemptsUid.value.includes(
-                            `${taskRun.id}-${attemptNumber}`,
-                        )
-                    ) {
-                        logsScrollerRefs.value[
-                            `${taskRun.id}-${attemptNumber}`
-                        ]?.scrollToBottom()
+                    const attemptNumber =
+                        selectedAttemptNumberByTaskRunId.value[taskRun.id] ??
+                        (taskRun.attempts
+                            ? taskRun.attempts.length - 1
+                            : (props.forcedAttemptNumber ?? 0))
+                    const uid = attemptUid(taskRun.id, attemptNumber)
+                    if (shownAttemptsUid.value.includes(uid)) {
+                        if (fromScrollerUpdate && alignedAttemptsUid.has(uid)) {
+                            const scroller = logsScrollerRefs.value[uid]
+                            if (scroller?.$el && !isScrollerAtBottom(scroller.$el)) {
+                                return
+                            }
+                        }
+                        const items = displayItemsByAttemptUid.value[uid] ?? []
+                        if (items.length > 0) {
+                            scrollScrollerToEnd(uid, items.length - 1)
+                        }
                     }
                 }
             })
         }
     }
 
-    function handleLogScrollerResize() {
-        scrollToBottomFailedTask()
+    function handleLogScrollerUpdate() {
+        if (disposed) return
         emit("scroller-update")
+        scrollToBottomFailedTask(true)
+    }
+
+    function handleLogScrollerResize() {
+        if (disposed) return
+        emit("scroller-update")
+        scrollToBottomFailedTask()
     }
 
     function uniqueTaskRunDisplayFilter(currentTaskRun: TaskRunWithDepth): boolean {
@@ -1174,7 +1266,7 @@
         executionsStore
             .loadLogs({
                 executionId: id,
-                params: p,
+                filters: routeQueryToQueryFilters(p),
             })
             .then((logs) => {
                 // A response for an execution the view has since left would overwrite the current one's logs.
@@ -1184,6 +1276,9 @@
                 rawLogs.value = logs
                 // Discard any buffered SSE logs to prevent duplicates after the full REST fetch replaces `rawLogs`.
                 logsBuffer.value = []
+                nextTick(() => {
+                    scrollToBottomFailedTask()
+                })
             })
     }
 
@@ -1207,9 +1302,13 @@
     }
 
     function toggleShowAttempt(uid: string) {
-        shownAttemptsUid.value = shownAttemptsUid.value.includes(uid)
-            ? shownAttemptsUid.value.filter((shown) => shown !== uid)
-            : [...shownAttemptsUid.value, uid]
+        if (shownAttemptsUid.value.includes(uid)) {
+            cancelPendingScroll(uid)
+            alignedAttemptsUid.delete(uid)
+            shownAttemptsUid.value = shownAttemptsUid.value.filter((shown) => shown !== uid)
+        } else {
+            shownAttemptsUid.value = [...shownAttemptsUid.value, uid]
+        }
     }
 
     function swapDisplayedAttempt(event: {taskRunId: string; attemptNumber: number}) {
@@ -1340,7 +1439,7 @@
         background: var(--ks-bg-hover);
     }
 
-    & :deep(.material-design-icon) {
+    & .chevron {
         display: inline-flex;
         align-items: center;
         line-height: 0;
@@ -1370,21 +1469,16 @@
 }
 
 .log-wrapper {
-  & :deep(
-    > .vue-recycle-scroller__item-wrapper
-      > .vue-recycle-scroller__item-view
-      > div
-  ) {
+  & .run {
     padding-bottom: 1rem;
   }
 
-  & :deep(.line) {
+  & .line {
     padding-left: 0;
   }
 
   .loop-progress {
     display: flex;
-    align-items: top;
     gap: var(--ks-spacing-3);
     margin-block: var(--ks-spacing-3);
   }
@@ -1402,10 +1496,6 @@
       .line {
         border-top: none;
       }
-    }
-
-    & :deep(.kel-card__body) {
-      padding: 0;
     }
 
     .attempt-wrapper & {
@@ -1438,15 +1528,16 @@
     transition: max-height 0.2s ease-out;
     max-height: 300px;
 
-    & :deep(.vue-recycle-scroller__item-view > div) {
+    & .entry {
       min-height: 2rem;
     }
 
     &.single-line {
       max-height: calc(100vh - 250px);
+      max-height: calc(100dvh - 250px);
     }
 
-    & :deep(.line) {
+    & .line {
       padding: var(--ks-spacing-1) var(--ks-spacing-3);
 
       &.cursor {

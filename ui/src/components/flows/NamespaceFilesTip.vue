@@ -1,27 +1,36 @@
 <template>
     <div v-if="visible" class="namespace-files-tip" data-test="namespace-files-tip">
         <KsAlert type="info" :title="$t('namespace_files_tip.title')" closable @close="close">
-            <div class="namespace-files-tip-body">
+            <template #action>
+                <KsButton
+                    size="small"
+                    text
+                    :aria-expanded="expanded"
+                    data-test="namespace-files-tip-toggle"
+                    @click="expanded = !expanded"
+                >
+                    {{ expanded ? $t("namespace_files_tip.hide_example") : $t("namespace_files_tip.show_example") }}
+                </KsButton>
+                <KsButton
+                    v-if="openEditorTab"
+                    size="small"
+                    type="primary"
+                    data-test="namespace-files-tip-open-files"
+                    @click="openEditorTab('files')"
+                >
+                    {{ $t("namespace_files_tip.open_files") }}
+                </KsButton>
+                <KsButton
+                    size="small"
+                    data-test="namespace-files-tip-dismiss"
+                    @click="dismiss"
+                >
+                    {{ $t("namespace_files_tip.dont_show_again") }}
+                </KsButton>
+            </template>
+            <div v-if="expanded" class="namespace-files-tip-body" data-test="namespace-files-tip-example">
                 <span>{{ $t("namespace_files_tip.description") }}</span>
                 <pre class="namespace-files-tip-example"><code>{{ EXAMPLE }}</code></pre>
-                <div class="namespace-files-tip-actions">
-                    <KsButton
-                        v-if="openEditorTab"
-                        size="small"
-                        type="primary"
-                        data-test="namespace-files-tip-open-files"
-                        @click="openEditorTab('files')"
-                    >
-                        {{ $t("namespace_files_tip.open_files") }}
-                    </KsButton>
-                    <KsButton
-                        size="small"
-                        data-test="namespace-files-tip-dismiss"
-                        @click="dismiss"
-                    >
-                        {{ $t("namespace_files_tip.dont_show_again") }}
-                    </KsButton>
-                </div>
             </div>
         </KsAlert>
     </div>
@@ -46,6 +55,7 @@
     const flowStore = useFlowStore()
     const openEditorTab = inject(OPEN_EDITOR_TAB_INJECTION_KEY, undefined)
 
+    const expanded = ref(false)
     const dismissed = ref(localStorage.getItem(storageKeys.NAMESPACE_FILES_TIP_DISMISSED) === "true")
     const closed = ref(sessionStorage.getItem(storageKeys.NAMESPACE_FILES_TIP_CLOSED) === "true")
 
@@ -66,6 +76,7 @@
 
 <style scoped>
     .namespace-files-tip {
+        --ks-button-adjacent-margin: 0;
         padding: var(--ks-spacing-2) var(--ks-spacing-2) 0;
     }
 
@@ -83,11 +94,5 @@
         background: var(--ks-bg-base);
         overflow-x: auto;
         contain: inline-size;
-    }
-
-    .namespace-files-tip-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--ks-spacing-2);
     }
 </style>

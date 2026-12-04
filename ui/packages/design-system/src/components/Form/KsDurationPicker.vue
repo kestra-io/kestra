@@ -54,15 +54,18 @@
             <KsText size="small" :type="durationIssue ? 'danger': ''">
                 {{ durationIssue ?? $t('input_custom_duration') }}
             </KsText>
-            <KsInput type="text" id="ks-duration-custom" v-model="customDuration" @input="parseDuration" :disabled="disabled" :placeholder="$t('datepicker.custom duration')" />
+            <KsInput type="text" id="ks-duration-custom" :modelValue="customDuration" @update:modelValue="parseDuration" :disabled="disabled" :placeholder="$t('datepicker.custom duration')" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
     import {ref, watch, onMounted} from "vue"
+    import {useI18n} from "vue-i18n"
 
     defineOptions({inheritAttrs: false})
+
+    const {t} = useI18n({useScope: "global"})
 
     const props = defineProps<{
         modelValue?: string | null
@@ -73,22 +76,22 @@
         "update:modelValue": [value: string | null]
     }>()
 
-    const days = ref(0)
-    const hours = ref(0)
-    const minutes = ref(0)
-    const seconds = ref(0)
+    const days = ref<number | undefined>(0)
+    const hours = ref<number | undefined>(0)
+    const minutes = ref<number | undefined>(0)
+    const seconds = ref<number | undefined>(0)
     const customDuration = ref("")
     const durationIssue = ref<string | null>(null)
 
     const serializeDuration = (): string | null => {
         let duration = "P"
-        if (days.value > 0) duration += `${days.value}D`
+        if ((days.value ?? 0) > 0) duration += `${days.value}D`
 
-        if (hours.value > 0 || minutes.value > 0 || seconds.value > 0) {
+        if ((hours.value ?? 0) > 0 || (minutes.value ?? 0) > 0 || (seconds.value ?? 0) > 0) {
             duration += "T"
-            if (hours.value > 0) duration += `${hours.value}H`
-            if (minutes.value > 0) duration += `${minutes.value}M`
-            if (seconds.value > 0) duration += `${seconds.value}S`
+            if ((hours.value ?? 0) > 0) duration += `${hours.value}H`
+            if ((minutes.value ?? 0) > 0) duration += `${minutes.value}M`
+            if ((seconds.value ?? 0) > 0) duration += `${seconds.value}S`
         }
 
         return duration === "P" ? null : duration
@@ -111,18 +114,18 @@
         }
 
         const match = durationString.match(
-            /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/,
+            /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/,
         )
 
         if (!match) {
-            durationIssue.value = `Invalid ISO 8601 duration: ${durationString}`
+            durationIssue.value = t("invalid_duration", {value: durationString})
             return false
         }
 
         days.value = parseInt(match[1] ?? "0")
         hours.value = parseInt(match[2] ?? "0")
         minutes.value = parseInt(match[3] ?? "0")
-        seconds.value = parseInt(match[4] ?? "0")
+        seconds.value = parseFloat(match[4] ?? "0")
         durationIssue.value = null
         return true
     }
@@ -140,28 +143,29 @@
     })
 
     onMounted(() => {
-        applyDuration(props.modelValue ?? "")
-        updateDuration()
+        if (applyDuration(props.modelValue ?? "")) {
+            updateDuration()
+        } else {
+            customDuration.value = props.modelValue ?? ""
+        }
     })
 </script>
 
-<style lang="scss">
-    .ks-duration-picker {
-        &__fields {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
+<style>
+    .ks-duration-picker__fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
 
-        &__field {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 80px;
-        }
+    .ks-duration-picker__field {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 80px;
+    }
 
-        &__custom {
-            margin-top: 0.5rem;
-        }
+    .ks-duration-picker__custom {
+        margin-top: 0.5rem;
     }
 </style>

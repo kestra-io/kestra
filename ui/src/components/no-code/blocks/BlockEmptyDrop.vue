@@ -8,7 +8,7 @@
         @click="emit('add', $event)"
     >
         <span class="block-empty-drop-lead">
-            <PlusCircleOutline class="block-empty-drop-ico" />
+            <Plus class="block-empty-drop-ico" />
             {{ leadLabel }}
         </span>
 
@@ -17,9 +17,10 @@
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
+    import type {NativeAttributes} from "@kestra-io/design-system"
+    import {computed, type ButtonHTMLAttributes} from "vue"
     import {useI18n} from "vue-i18n"
-    import PlusCircleOutline from "vue-material-design-icons/PlusCircleOutline.vue"
+    import Plus from "vue-material-design-icons/Plus.vue"
 
     const {t} = useI18n()
 
@@ -32,7 +33,7 @@
         /** Marks the empty state with the same border/background as an unset required field. */
         required?: boolean
         disabled?: boolean
-    }>(), {
+    } & /* @vue-ignore */ NativeAttributes<ButtonHTMLAttributes>>(), {
         variant: "inline",
         dropState: "idle",
         required: false,

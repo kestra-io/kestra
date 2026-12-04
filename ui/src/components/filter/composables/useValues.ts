@@ -3,9 +3,10 @@ import {computed} from "vue"
 import {useMiscStore} from "override/stores/misc"
 import {FilterValue} from "@kestra-io/design-system"
 
-import {State} from "@kestra-io/design-system"
+import {ALL_TIME_RANGE, State} from "@kestra-io/design-system"
 import resource from "../../../models/resource"
 import action from "../../../models/action"
+import {ExecutionOrigin} from "../../../utils/executionOrigin"
 
 const capitalize = (str: string): string => {
     return str.charAt(0).toUpperCase() + str.slice(1)
@@ -46,6 +47,8 @@ export function useValues(label: string | undefined, t?: ReturnType<typeof useI1
         {label: t("datepicker.last365days"), value: "PT8760H"},
     ]
 
+    const RELATIVE_DATE_OR_ALL_TIME = [...RELATIVE_DATE, {label: t("datepicker.allTime"), value: ALL_TIME_RANGE}]
+
     // Future-direction interval labels — used by filters whose selected date field points to a future
     // event (e.g. the trigger Interval filter when "Apply to" is set to "Next execution date").
     const RELATIVE_DATE_NEXT = [
@@ -79,6 +82,18 @@ export function useValues(label: string | undefined, t?: ReturnType<typeof useI1
                 label: t("scope_filter.system", {label: SCOPE_LABEL}),
                 description: t("scope_filter.system_description", {label: SCOPE_LABEL}),
                 value: "SYSTEM",
+            },
+        ],
+        ORIGINS: [
+            {
+                label: t("filter.origin.manual"),
+                description: t("filter.origin.manual_description"),
+                value: ExecutionOrigin.MANUAL,
+            },
+            {
+                label: t("filter.origin.triggered"),
+                description: t("filter.origin.triggered_description"),
+                value: ExecutionOrigin.TRIGGERED,
             },
         ],
         CHILDS: [
@@ -129,6 +144,7 @@ export function useValues(label: string | undefined, t?: ReturnType<typeof useI1
         STATUSES: buildFromArray(["PENDING", "ACCEPTED", "EXPIRED"]),
         AGGREGATIONS: buildFromArray(["SUM", "AVG", "MIN", "MAX"]),
         RELATIVE_DATE,
+        RELATIVE_DATE_OR_ALL_TIME,
         RELATIVE_DATE_NEXT,
         TRIGGER_STATES:[
         {label: t("filter.triggerState.enabled"), value: "enabled"},

@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
 import {flushPromises} from "@vue/test-utils"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 
@@ -9,7 +9,6 @@ import {useExecutionsStore, type Execution} from "../../../stores/executions"
 import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 import * as OutputsAPI from "@kestra-io/kestra-sdk/outputs"
 import * as Utils from "../../../utils/utils"
-
 vi.mock("vue-router", async (importOriginal) => ({
     ...(await importOriginal<typeof import("vue-router")>()),
     useRoute: () => ({query: {}}),
@@ -20,6 +19,11 @@ vi.mock("@kestra-io/kestra-sdk/outputs", () => ({
     taskOutputsInformation: vi.fn().mockResolvedValue([]),
     taskRunOutputs: vi.fn().mockResolvedValue({}),
     executionOutputs: vi.fn().mockResolvedValue({}),
+}))
+
+const variableValueRenderer = vi.fn()
+vi.mock("../../../override/components/executions/outputs/variableValueExtension", () => ({
+    useVariableValueRenderer: () => variableValueRenderer,
 }))
 
 vi.mock("../FilePreview.vue", () => ({
@@ -70,6 +74,18 @@ const globalConfig = {
         KsTag: {template: "<span><slot /></span>"},
         ExpressionDebugger: true,
     },
+}
+
+function computeFlowForExecution(flow: Partial<FlowForExecution> = {}): FlowForExecution {
+    return {
+        id: "flow",
+        namespace: "io.kestra.tests",
+        disabled: false,
+        deleted: false,
+        draft: false,
+        tasks: [],
+        ...flow,
+    }
 }
 
 function mountExplorer(
@@ -146,6 +162,80 @@ async function mountLoopExplorer(outputsByTaskRunId: Record<string, Record<strin
 describe("ExecutionVariableExplorer", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
+    })
+
+    afterEach(() => {
+        variableValueRenderer.mockReset()
+    })
+
+    test("tags the flow outputs declared searchable by the flow", async () => {
+        vi.mocked(OutputsAPI.executionOutputs).mockResolvedValueOnce({orderIds: "ORD-1", plain: "x"})
+        useExecutionsStore().flow = computeFlowForExecution({
+            outputs: [
+                {
+                    id: "orderIds", 
+                    type: "STRING", 
+                    searchable: true,
+                },
+                {
+                    id: "plain", 
+                    type: "STRING", 
+                },
+            ],
+        })
+        const wrapper = mountExplorer({})
+        await flushPromises()
+
+        const items = sidebarSections(wrapper).find((section) => section.key === "flowOutputs")?.items
+        await selectVariable(wrapper, "orderIds", "flowOutputs")
+
+        expect(items?.map((item) => [item.label, item.searchable])).toEqual([["orderIds", true], ["plain", false]])
+        expect(wrapper.find("[data-test=viewer-title] [data-test=searchable-tag]").exists()).toBe(true)
+
+        await selectVariable(wrapper, "plain", "flowOutputs")
+
+        expect(wrapper.find("[data-test=viewer-title] [data-test=searchable-tag]").exists()).toBe(false)
+    })
+
+    test("tags the flow inputs declared searchable by the flow", async () => {
+        vi.mocked(OutputsAPI.executionOutputs).mockResolvedValueOnce({})
+        useExecutionsStore().flow = computeFlowForExecution({
+            inputs: [
+                {id: "orderId", type: "STRING", searchable: true},
+                {id: "plain", type: "STRING"},
+            ],
+        })
+        const wrapper = mountExplorer({})
+        useExecutionsStore().execution!.inputs = {orderId: "ORD-1", plain: "x"}
+        await flushPromises()
+
+        const items = sidebarSections(wrapper).find((section) => section.key === "inputs")?.items
+        await selectVariable(wrapper, "orderId", "inputs")
+
+        expect(items?.map((item) => [item.label, item.searchable])).toEqual([["orderId", true], ["plain", false]])
+        expect(wrapper.find("[data-test=viewer-title] [data-test=searchable-tag]").exists()).toBe(true)
+    })
+
+    test("shows the edition's viewer for a variable it renders, above the tree", async () => {
+        const flow = {id: "flow", namespace: "io.kestra.tests"} as FlowForExecution
+        useExecutionsStore().flow = flow
+        variableValueRenderer.mockImplementation((path: string) => path === "vars.vm" || path === "vars.unset" ? {template: "<div data-test=\"custom-viewer\" />"} : undefined)
+        const wrapper = mountExplorer({vm: {id: "web-01"}, other: {id: "db-01"}, unset: null})
+        await flushPromises()
+
+        await selectVariable(wrapper, "vm")
+
+        expect(variableValueRenderer).toHaveBeenCalledWith("vars.vm", flow)
+        expect(wrapper.find("[data-test=custom-viewer]").exists()).toBe(true)
+        expect(wrapper.findComponent({name: "KsJsonTree"}).exists()).toBe(true)
+
+        await selectVariable(wrapper, "other")
+
+        expect(wrapper.find("[data-test=custom-viewer]").exists()).toBe(false)
+
+        await selectVariable(wrapper, "unset")
+
+        expect(wrapper.find("[data-test=custom-viewer]").exists()).toBe(false)
     })
 
     test("uses render for variables containing expressions", async () => {
@@ -351,5 +441,68 @@ describe("ExecutionVariableExplorer", () => {
 
         await selectVariable(wrapper, "empty")
         expect(wrapper.find(".viewer__scalar").text()).toBe(Utils.EMPTY_STRING_DISPLAY)
+    })
+})
+
+describe("ExecutionVariableExplorer on a phone", () => {
+    beforeEach(() => {
+        setActivePinia(createPinia())
+        vi.stubGlobal("matchMedia", (query: string) => ({
+            matches: true,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+        }))
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    const listIsVisible = (wrapper: ReturnType<typeof i18nMount>) =>
+        wrapper.findComponent({name: "SidebarList"}).attributes("style") !== "display: none;"
+
+    test("starts on the full-width list without the viewer", async () => {
+        // Given / When
+        const wrapper = mountExplorer({greeting: "Hello"})
+        await flushPromises()
+
+        // Then
+        expect(listIsVisible(wrapper)).toBe(true)
+        expect(wrapper.find("[data-test=\"variable-back\"]").exists()).toBe(false)
+    })
+
+    test("opens the viewer with a breadcrumb when a variable is tapped and returns with the back button", async () => {
+        // Given
+        const wrapper = mountExplorer({greeting: "Hello"})
+        await flushPromises()
+
+        // When
+        await selectVariable(wrapper, "greeting")
+
+        // Then
+        expect(listIsVisible(wrapper)).toBe(false)
+        expect(wrapper.find(".viewer__breadcrumb").text()).toBe("vars › greeting")
+
+        // When
+        await wrapper.find("[data-test=\"variable-back\"]").trigger("click")
+
+        // Then
+        expect(listIsVisible(wrapper)).toBe(true)
+        expect(wrapper.find("[data-test=\"variable-back\"]").exists()).toBe(false)
+    })
+
+    test("keeps the debugger prefilled when a variable is selected while it is collapsed", async () => {
+        // Given
+        const wrapper = mountExplorer({greeting: "Hello"})
+        await flushPromises()
+
+        // When
+        await selectVariable(wrapper, "greeting")
+
+        // Then
+        expect(wrapper.findComponent({name: "ExpressionDebugger"}).props("expression")).toBe("{{ vars.greeting }}")
     })
 })

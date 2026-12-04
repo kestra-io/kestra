@@ -10,15 +10,20 @@
 
     <KsDialog v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true" scrollable>
         <template #header>
-            <i18n-t keypath="resumed title" tag="span">
+            <i18n-t keypath="resumed title" tag="span" scope="global">
                 <template #id><code>{{ execution.id }}</code></template>
             </i18n-t>
         </template>
         <KsForm :model="inputs" labelPosition="top" ref="form" @submit.prevent="false">
-            <InputsForm :initialInputs="inputsList" :execution="execution" v-model="inputs" />
+            <InputsForm
+                :initialInputs="inputsList"
+                :execution="execution"
+                v-model="inputs"
+                :submitAttempted="submitAttempted"
+            />
         </KsForm>
         <template #footer>
-            <KsButton :icon="PlayBox" type="primary" @click="resumeWithInputs(form)" nativeType="submit">
+            <KsButton :icon="Play" type="primary" @click="resumeWithInputs(form)" nativeType="submit">
                 {{ $t('resume') }}
             </KsButton>
         </template>
@@ -26,11 +31,10 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed, onMounted} from "vue"
+    import {ref, computed, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import Play from "vue-material-design-icons/Play.vue"
     import NavBarAction from "../../../../layout/NavBarAction.vue"
-    import PlayBox from "vue-material-design-icons/PlayBox.vue"
     import resource from "../../../../../models/resource"
     import action from "../../../../../models/action"
     import {State, type FormInstance} from "@kestra-io/design-system"
@@ -38,6 +42,7 @@
     import * as ExecutionUtils from "../../../../../utils/executionUtils"
     import InputsForm from "../../../../../components/inputs/InputsForm.vue"
     import {inputsToFormData} from "../../../../../utils/submitTask"
+    import {flattenInputs} from "../../../../../utils/inputs"
     import {Execution, InputMetaData, useExecutionsStore} from "../../../../../stores/executions"
     import {useAuthStore} from "override/stores/auth"
     import {useToast} from "../../../../../utils/toast"
@@ -56,14 +61,30 @@
     const inputs = ref<Record<string, unknown>>({})
     const isDrawerOpen = ref(false)
     const form = ref<FormInstance | null>(null)
+    const submitAttempted = ref(false)
 
-    const enabled = computed(() => {
-        if (!(authStore.user?.isAllowed(resource.EXECUTION, action.UPDATE, props.execution.namespace))) {
-            return false
-        }
+    const permitted = computed(() =>
+        authStore.user?.isAllowed(resource.EXECUTION, action.RESUME, props.execution.namespace) === true
+        && State.isPaused(props.execution.state.current),
+    )
+    const allowed = ref(false)
 
-        return State.isPaused(props.execution.state.current)
-    })
+    watch(
+        [permitted, () => props.execution.id, () => props.execution.state.current],
+        async ([isPermitted, id]) => {
+            allowed.value = false
+            if (!isPermitted) {
+                return
+            }
+            const isAllowed = await executionsStore.isResumeAllowed(id)
+            if (id === props.execution.id && permitted.value) {
+                allowed.value = isAllowed
+            }
+        },
+        {immediate: true},
+    )
+
+    const enabled = computed(() => permitted.value && allowed.value)
 
     const inputsList = computed<InputMetaData[]>(() => {
         const findTaskRunByState = ExecutionUtils.findTaskRunsByState(props.execution, State.PAUSED)
@@ -78,12 +99,6 @@
 
     const needInputs = computed(() => inputsList.value?.length > 0)
 
-    onMounted(() => {
-        if (enabled.value) {
-            loadDefinition()
-        }
-    })
-
     function click() {
         if (needInputs.value) {
             isDrawerOpen.value = true
@@ -91,18 +106,19 @@
         }
 
         toast.confirm(t("resumed confirm", {id: props.execution.id}), () => {
-            return resume() as unknown as Promise<void>
+            return resume()
         })
     }
 
     function resumeWithInputs(formRef: FormInstance | null) {
+        submitAttempted.value = true
         if (formRef) {
             formRef.validate((valid: boolean) => {
                 if (!valid) {
                     return
                 }
 
-                const formData = inputsToFormData(inputsList.value, inputs.value)
+                const formData = inputsToFormData(flattenInputs(inputsList.value), inputs.value)
                 resume(formData)
             })
         }
@@ -118,13 +134,5 @@
                 isDrawerOpen.value = false
                 toast.success(t("resumed done"))
             })
-    }
-
-    function loadDefinition() {
-        executionsStore.loadFlowForExecution({
-            flowId: props.execution.flowId,
-            namespace: props.execution.namespace,
-            store: true,
-        })
     }
 </script>

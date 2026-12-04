@@ -1,4 +1,5 @@
 import {describe, test, expect, vi, afterEach} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import KsDataTable from "./KsDataTable.vue"
 import KsBulkSelect from "./KsBulkSelect.vue"
 import KsTableColumn from "../KsTable/KsTableColumn.vue"
@@ -148,6 +149,18 @@ describe("KsDataTable", () => {
             props: {data: [], total: 0},
         })
         expect(typeof wrapper.vm.waitTableRender).toBe("function")
+    })
+
+    test("locks the expand arrow on rows expandableRow rejects", () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: SAMPLE_DATA, total: 3, rowKey: "id", forceExpandedRowKeys: ["flow-003"], expandableRow: (row: {status: string}) => row.status !== "RUNNING"},
+        })
+
+        const rowClassName = wrapper.findComponent(KsTable).props("rowClassName") as (arg: {row: unknown; rowIndex: number}) => string
+
+        expect(rowClassName({row: SAMPLE_DATA[0], rowIndex: 0})).toBe("")
+        expect(rowClassName({row: SAMPLE_DATA[1], rowIndex: 1})).toBe("ks-row-not-expandable")
+        expect(rowClassName({row: SAMPLE_DATA[2], rowIndex: 2})).toBe("ks-row-force-expanded")
     })
 
     test("emits page-changed on page change", () => {
@@ -416,6 +429,43 @@ describe("KsDataTable", () => {
         expect(loads).toEqual([{page: 1, size: 10}])
     })
 
+    test("moves to the last page when a page past it loads empty and the pager is hidden", async () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 10, pageSize: 10, currentPage: 2, loadData: async () => {}},
+        })
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+        expect(wrapper.findComponent(KsPagination).exists()).toBe(false)
+        expect(wrapper.emitted("update:currentPage")).toEqual([[1]])
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 1, size: 10, replace: true}]])
+    })
+
+    test("steps back one page when a page loads empty without a total", async () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, pageSize: 25, currentPage: 3, loadData: async () => {}},
+        })
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+        expect(wrapper.emitted("page-changed")).toEqual([[{page: 2, size: 25, replace: true}]])
+    })
+
+    test("reads the total from page 1 when the page before is empty too, then jumps to the last page", async () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, pageSize: 25, currentPage: 40, loadData: async () => {}},
+        })
+        await tick()
+        await wrapper.setProps({currentPage: 39})
+        await tick()
+        await wrapper.setProps({currentPage: 1, data: SAMPLE_DATA, total: 50})
+        await tick()
+
+        expect(wrapper.emitted("page-changed")).toEqual([
+            [{page: 39, size: 25, replace: true}],
+            [{page: 1, size: 25, replace: true}],
+            [{page: 2, size: 25, replace: true}],
+        ])
+    })
+
     test("emits loaded after every load, not only the first", async () => {
         const wrapper = i18nMount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 100, pageSize: 25, currentPage: 1, loadData: async () => {}},
@@ -544,6 +594,35 @@ describe("KsDataTable", () => {
         expect(lastLoad(loads).sort).toBe("id:desc")
     })
 
+    test("keeps the sort when the active direction is clicked again on a column that cannot be unsorted", async () => {
+        const loads: Load[] = []
+        const wrapper = i18nMount({
+            components: {KsDataTable, KsTableColumn},
+            template: `
+                <ks-data-table :data="data" :total="3" :loadData="loadData" :defaultSort="{prop: 'id', order: 'ascending'}">
+                    <ks-table-column prop="id" label="ID" sortable="custom" :sortOrders="['ascending', 'descending']" />
+                </ks-data-table>
+            `,
+            setup: () => ({data: SAMPLE_DATA, loadData: async (p: Load) => { loads.push(p) }}),
+        })
+        await flushPromises()
+        await tick()
+        const loadsOnMount = loads.length
+
+        await wrapper.get("th .sort-caret.ascending").trigger("click")
+        await tick()
+
+        expect(wrapper.get("th").attributes("aria-sort")).toBe("ascending")
+        expect(wrapper.findComponent(KsDataTable).emitted("sort-change")).toBeUndefined()
+        expect(loads).toHaveLength(loadsOnMount)
+
+        await wrapper.get("th .sort-caret.descending").trigger("click")
+        await tick()
+
+        expect(wrapper.get("th").attributes("aria-sort")).toBe("descending")
+        expect(lastLoad(loads).sort).toBe("id:desc")
+    })
+
     test("applies sortKeyMapper to the column prop before calling loadData", async () => {
         const {loads, wrapper} = mountWithSortSpy({
             sortKeyMapper: (key: string) => key.replace(/^auditLog\./, ""),
@@ -605,5 +684,102 @@ describe("KsDataTable", () => {
         table.vm.$emit("select", [], {id: "missing"})
 
         expect(toggle).not.toHaveBeenCalled()
+    })
+
+    test("tags each cell with its card role when mobileColumns is set", async () => {
+        const wrapper = i18nMount({
+            components: {KsDataTable, KsTableColumn},
+            template: `
+                <ks-data-table
+                    :data="data"
+                    :total="3"
+                    :mobileColumns="{leading: 'status', title: 'id', titleAside: 'duration', meta: ['revision', 'namespace'], metaAside: 'size', actions: 'act'}"
+                >
+                    <ks-table-column prop="id" label="ID" />
+                    <ks-table-column prop="namespace" label="Namespace" />
+                    <ks-table-column prop="status" label="Status" />
+                    <ks-table-column prop="duration" label="Duration" />
+                    <ks-table-column prop="size" label="Size" />
+                    <ks-table-column prop="revision" label="Revision" />
+                    <ks-table-column columnKey="act" label="Actions" />
+                    <ks-table-column prop="hidden" label="Hidden" />
+                </ks-data-table>
+            `,
+            setup: () => ({data: SAMPLE_DATA}),
+        })
+
+        await flushPromises()
+        const cells = wrapper.findAll("tbody tr:first-child td").map((cell) => cell.classes())
+
+        expect(wrapper.find(".ks-data-table-content--cards").exists()).toBe(true)
+        expect(cells[0]).toContain("ks-mobile-title")
+        expect(cells[1]).toContain("ks-mobile-meta")
+        expect(cells[1]).not.toContain("ks-mobile-meta-first")
+        expect(cells[2]).toContain("ks-mobile-leading")
+        expect(cells[3]).toContain("ks-mobile-title-aside")
+        expect(cells[4]).toContain("ks-mobile-meta-aside")
+        expect(cells[5]).toContain("ks-mobile-meta-first")
+        expect(cells[6]).toContain("ks-mobile-actions")
+        expect(cells[7]).toContain("ks-mobile-hidden")
+    })
+
+    test("orders the meta cells through a custom property instead of a class", async () => {
+        const wrapper = i18nMount({
+            components: {KsDataTable, KsTableColumn},
+            template: `
+                <ks-data-table :data="data" :total="3" :mobileColumns="{title: 'id', meta: ['namespace', 'status']}">
+                    <ks-table-column prop="status" label="Status" />
+                    <ks-table-column prop="namespace" label="Namespace" />
+                    <ks-table-column prop="id" label="ID" />
+                </ks-data-table>
+            `,
+            setup: () => ({data: SAMPLE_DATA}),
+        })
+
+        await flushPromises()
+        const cells = wrapper.findAll("tbody tr:first-child td")
+
+        expect(cells[0].attributes("style")).toContain("--ks-mobile-order: 1")
+        expect(cells[1].attributes("style")).toContain("--ks-mobile-order: 0")
+        expect(cells[2].attributes("style") ?? "").not.toContain("--ks-mobile-order")
+    })
+
+    test("does not scope the card gutter to tables without mobileColumns", async () => {
+        const wrapper = i18nMount(KsDataTable, {props: {data: SAMPLE_DATA, total: 3}})
+
+        expect(wrapper.find(".ks-data-table-wrapper--cards").exists()).toBe(false)
+    })
+
+    test("leaves the table untouched without mobileColumns", async () => {
+        const wrapper = i18nMount({
+            components: {KsDataTable, KsTableColumn},
+            template: `
+                <ks-data-table :data="data" :total="3">
+                    <ks-table-column prop="id" label="ID" className="custom" />
+                </ks-data-table>
+            `,
+            setup: () => ({data: SAMPLE_DATA}),
+        })
+
+        await flushPromises()
+        const cell = wrapper.find("tbody tr:first-child td")
+
+        expect(wrapper.find(".ks-data-table-content--cards").exists()).toBe(false)
+        expect(cell.classes()).toContain("custom")
+        expect(cell.classes().some((name) => name.startsWith("ks-mobile-"))).toBe(false)
+    })
+
+    test("applies a row-class-name passed in kebab case", async () => {
+        const wrapper = i18nMount({
+            components: {KsDataTable, KsTableColumn},
+            template: `
+                <ks-data-table :data="data" :total="3" row-class-name="kebab-row">
+                    <ks-table-column prop="id" label="ID" />
+                </ks-data-table>
+            `,
+            data: () => ({data: SAMPLE_DATA}),
+        })
+        await flushPromises()
+        expect(wrapper.findAll("tr.kebab-row")).toHaveLength(3)
     })
 })

@@ -1,7 +1,8 @@
 <template>
-    <div class="ks-password w-100">
+    <div class="ks-password">
         <KsInput
-            v-model="model"
+            :modelValue="props.modelValue"
+            @update:modelValue="(value: string) => emit('update:modelValue', value)"
             :class="hidden || disabled ? 'ks-password--masked' : ''"
             v-bind="({...filteredProps(), ...$attrs} as KsInputProps)"
             @change="emit('change', $event)"
@@ -19,7 +20,7 @@
                 <slot />
             </template>
         </KsInput>
-        <KsButton class="hide" link v-if="!disabled && model" :aria-label="hidden ? $t('ks_password.show') : $t('ks_password.hide')" :icon="hidden ? EyeOffOutline : EyeOutline" @click="toggle" />
+        <KsButton class="hide" link v-if="!disabled && props.modelValue" :aria-label="hidden ? $t('ks_password.show') : $t('ks_password.hide')" :icon="hidden ? EyeOffOutline : EyeOutline" @click="toggle" />
     </div>
 </template>
 
@@ -34,15 +35,15 @@
 
     type KsInputProps = InstanceType<typeof KsInputComponent>["$props"]
 
-    const model = defineModel<string | number>()
-
     const props = defineProps<{
+        modelValue?: string
         placeholder?: string
         disabled?: boolean
     }>()
 
     const emit = defineEmits<{
-        change: [value: string | number]
+        "update:modelValue": [value: string]
+        change: [value: string]
     }>()
 
     defineSlots<{
@@ -53,7 +54,7 @@
 
     const hidden = ref(true)
 
-    const filteredProps = useFilteredProps(props)
+    const filteredProps = useFilteredProps(props, ["modelValue"])
 
     watch(() => props.disabled, newVal => {
         if (newVal) {
@@ -63,11 +64,11 @@
 
     const toggle = () => {
         hidden.value = !hidden.value
-        emit("change", model.value ?? "")
+        emit("change", props.modelValue ?? "")
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     @font-face {
         font-family: 'DiscFont';
         src: url('../../assets/fonts/obscure-disc.woff2') format('woff2');
@@ -75,8 +76,9 @@
 
     .ks-password {
         position: relative;
+        width: 100%;
 
-        .hide {
+        & .hide {
             top: 5px;
             right: 5px;
             position: absolute;

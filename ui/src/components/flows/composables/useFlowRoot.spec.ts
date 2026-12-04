@@ -1,15 +1,26 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {effectScope, nextTick} from "vue"
+import {defineComponent, effectScope, nextTick, reactive} from "vue"
+import {mount} from "@vue/test-utils"
 import type {Flow} from "../../../stores/flow"
 
+interface MockRoute {
+    params: {namespace: string; id: string}
+    query: Record<string, string | undefined>
+    meta: {tab?: string}
+    name: string
+}
+
+const routerReplace = vi.fn()
+const currentRoute = reactive<MockRoute>({
+    params: {namespace: "company.team", id: "myflow"},
+    query: {},
+    meta: {tab: "edit"},
+    name: "flows/update/edit",
+})
+
 vi.mock("vue-router", () => ({
-    useRoute: () => ({
-        params: {namespace: "company.team", id: "myflow"},
-        query: {},
-        meta: {tab: "edit"},
-        name: "flows/update/edit",
-    }),
-    useRouter: () => ({replace: vi.fn()}),
+    useRoute: () => currentRoute,
+    useRouter: () => ({replace: routerReplace}),
 }))
 
 vi.mock("vue-i18n", () => ({
@@ -17,13 +28,14 @@ vi.mock("vue-i18n", () => ({
 }))
 
 vi.mock("../../../stores/flow", async () => {
-    const {reactive} = await import("vue")
-    const flowStore = reactive({
+    const vue = await import("vue")
+    const flowStore = vue.reactive({
         flow: undefined,
         dependenciesCount: undefined,
         loadDependencies: vi.fn(),
         loadFlow: vi.fn(),
         loadGraph: vi.fn(),
+        loadHasPublishedRevision: vi.fn(() => Promise.resolve()),
         isCreating: false,
     })
 
@@ -48,11 +60,18 @@ vi.mock("override/stores/auth", () => ({
 }))
 
 vi.mock("override/stores/misc", () => ({
-    useMiscStore: () => ({configs: {chartDefaultDuration: "PT24H"}}),
+    useMiscStore: () => ({configs: {chartDefaultDuration: "P30D"}}),
 }))
 
 import {useFlowStore} from "../../../stores/flow"
 import {useFlowRoot} from "./useFlowRoot"
+
+const mountLifecycle = () => mount(defineComponent({
+    setup() {
+        useFlowRoot().setupLifecycle()
+        return () => null
+    },
+}))
 
 describe("useFlowRoot", () => {
     const flowStore = useFlowStore()
@@ -63,6 +82,11 @@ describe("useFlowRoot", () => {
 
     beforeEach(() => {
         vi.useFakeTimers()
+        currentRoute.meta = {tab: "edit"}
+        currentRoute.name = "flows/update/edit"
+        currentRoute.query = {}
+        currentRoute.params = {namespace: "company.team", id: "myflow"}
+        routerReplace.mockReset()
         flowStore.flow = undefined
         flowStore.dependenciesCount = undefined
         loadDependencies.mockReset()
@@ -114,24 +138,37 @@ describe("useFlowRoot", () => {
         scope.stop()
     })
 
-    it("reuses the flow the route guard loaded, instead of fetching it a second time", async () => {
+    it("loads the dependencies count when the route guard loaded the flow before mount", async () => {
+        loadDependencies.mockResolvedValue({count: 1})
         flowStore.flow = makeFlow("myflow")
         const scope = effectScope()
 
-        scope.run(() => useFlowRoot().setupLifecycle())
-        await nextTick()
+        scope.run(() => useFlowRoot())
+        await vi.advanceTimersByTimeAsync(1000)
 
-        expect(loadFlow).not.toHaveBeenCalled()
-        expect(flowStore.loadGraph).toHaveBeenCalledWith({flow: flowStore.flow})
+        expect(loadDependencies).toHaveBeenCalledWith({
+            subtype: "FLOW",
+            namespace: "company.team",
+            id: "myflow",
+        }, true)
 
         scope.stop()
     })
 
+    it("reuses the flow the route guard loaded, instead of fetching it a second time", async () => {
+        flowStore.flow = makeFlow("myflow")
+
+        mountLifecycle()
+        await nextTick()
+
+        expect(loadFlow).not.toHaveBeenCalled()
+        expect(flowStore.loadGraph).toHaveBeenCalledWith({flow: flowStore.flow})
+    })
+
     it("fetches the flow when the store holds another one", async () => {
         flowStore.flow = makeFlow("otherflow")
-        const scope = effectScope()
 
-        scope.run(() => useFlowRoot().setupLifecycle())
+        mountLifecycle()
         await nextTick()
 
         expect(loadFlow).toHaveBeenCalledWith(expect.objectContaining({
@@ -139,7 +176,56 @@ describe("useFlowRoot", () => {
             id: "myflow",
             allowDeleted: true,
         }))
+    })
 
+    it("does not reinsert PT24H when activeTab is executions with no time filter in query", async () => {
+        currentRoute.meta = {tab: "executions"}
+        currentRoute.name = "flows/update/executions"
+        currentRoute.query = {}
+        routerReplace.mockReset()
+
+        const scope = effectScope()
+        scope.run(() => useFlowRoot())
+        await nextTick()
+
+        expect(routerReplace).not.toHaveBeenCalled()
+        scope.stop()
+    })
+
+    it("injects the default duration in its dropdown spelling when activeTab is overview with no time filter in query", async () => {
+        currentRoute.meta = {tab: "overview"}
+        currentRoute.name = "flows/update/overview"
+        currentRoute.query = {}
+        routerReplace.mockReset()
+
+        const scope = effectScope()
+        scope.run(() => useFlowRoot())
+        await nextTick()
+
+        expect(routerReplace).toHaveBeenCalledWith({
+            name: "flows/update/overview",
+            params: {namespace: "company.team", id: "myflow"},
+            query: {"filters[timeRange][EQUALS]": "PT720H"},
+        })
+        scope.stop()
+    })
+
+    it("injects the default duration again when the overview switches to another flow", async () => {
+        currentRoute.meta = {tab: "overview"}
+        currentRoute.name = "flows/update/overview"
+        const scope = effectScope()
+        scope.run(() => useFlowRoot())
+        await nextTick()
+        routerReplace.mockReset()
+
+        currentRoute.params = {namespace: "company.team", id: "otherflow"}
+        await nextTick()
+
+        expect(routerReplace).toHaveBeenCalledWith({
+            name: "flows/update/overview",
+            params: {namespace: "company.team", id: "otherflow"},
+            query: {"filters[timeRange][EQUALS]": "PT720H"},
+        })
         scope.stop()
     })
 })

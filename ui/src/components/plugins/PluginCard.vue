@@ -27,9 +27,14 @@
                     <h5 class="plugin-card__title">{{ title }}</h5>
                     <slot name="title-badge" />
                 </div>
-                <p v-if="description" class="plugin-card__description">
-                    {{ description }}
-                </p>
+                <KsTooltip v-if="description" :disabled="!descriptionClamped" placement="bottom">
+                    <template #content>
+                        <span class="plugin-card__description-full">{{ description }}</span>
+                    </template>
+                    <p ref="descriptionEl" class="plugin-card__description">
+                        {{ description }}
+                    </p>
+                </KsTooltip>
             </div>
         </header>
 
@@ -40,6 +45,10 @@
         </div>
 
         <hr v-if="hasDivider" class="plugin-card__divider">
+
+        <div v-if="slots.status" class="plugin-card__status">
+            <slot name="status" />
+        </div>
 
         <footer v-if="hasFooter" class="plugin-card__footer">
             <slot name="footer-content">
@@ -55,16 +64,16 @@
             <ChevronRight
                 v-if="clickable"
                 class="plugin-card__chevron"
-                aria-hidden="true"
             />
         </footer>
     </article>
 </template>
 
 <script setup lang="ts">
-    import {computed, useSlots} from "vue"
+    import {computed, ref, useSlots, useTemplateRef, watch} from "vue"
+    import {useResizeObserver} from "@vueuse/core"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
-    import {KsTag} from "@kestra-io/design-system"
+    import {KsTag, KsTooltip} from "@kestra-io/design-system"
     import TaskIcon, {type TaskIconData} from "./TaskIcon.vue"
 
     defineOptions({
@@ -101,6 +110,7 @@
     defineSlots<{
         icon?(): unknown
         "title-badge"?(): unknown
+        status?(): unknown
         "footer-content"?(): unknown
     }>()
 
@@ -108,8 +118,16 @@
     const hasTaskCount = computed(() => typeof props.taskCount === "number" && props.taskCount > 0)
     const hasBlueprintCount = computed(() => typeof props.blueprintCount === "number" && props.blueprintCount > 0)
     const hasCounts = computed(() => hasTaskCount.value || hasBlueprintCount.value)
-    const hasDivider = computed(() => hasCounts.value || Boolean(slots["footer-content"]))
+    const hasDivider = computed(() => hasCounts.value || Boolean(slots["footer-content"] || slots.status))
     const hasFooter = computed(() => hasDivider.value || props.clickable)
+
+    const descriptionEl = useTemplateRef<HTMLElement>("descriptionEl")
+    const descriptionClamped = ref(false)
+    const measureDescription = () => {
+        descriptionClamped.value = !!descriptionEl.value && descriptionEl.value.scrollHeight > descriptionEl.value.clientHeight
+    }
+    useResizeObserver(descriptionEl, measureDescription)
+    watch(() => props.description, measureDescription, {flush: "post"})
 
     function onClick(event: Event) {
         if (!props.clickable) return
@@ -208,9 +226,21 @@
         height: 2.5rem;
     }
 
+    .plugin-card__description-full {
+        display: block;
+        max-width: 25rem;
+    }
+
     .plugin-card__tags {
         display: flex;
         flex-wrap: wrap;
+        gap: var(--ks-spacing-2);
+    }
+
+    .plugin-card__status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         gap: var(--ks-spacing-2);
     }
 

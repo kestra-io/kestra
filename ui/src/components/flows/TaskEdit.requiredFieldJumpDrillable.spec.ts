@@ -1,4 +1,4 @@
-import {describe, it, expect, vi} from "vitest"
+import {afterAll, describe, it, expect, vi} from "vitest"
 import {createPinia} from "pinia"
 import {computed, ref} from "vue"
 import {flushPromises} from "@vue/test-utils"
@@ -37,7 +37,7 @@ vi.mock("../../stores/plugins", () => ({
 }))
 
 vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false}),
+    usePlaygroundStore: () => ({available: false}),
 }))
 
 vi.mock("override/stores/misc", () => ({
@@ -62,9 +62,14 @@ vi.mock("../../stores/flow", () => ({
 vi.mock("../../composables/playground/usePlaygroundRun", () => ({
     usePlaygroundRun: () => ({
         runTask: vi.fn(),
-        playgroundStore: {enabled: false},
+        playgroundStore: {available: false},
     }),
 }))
+
+vi.mock("../../composables/useContextSections", async () => {
+    const {ref: vueRef} = await import("vue")
+    return {useContextSections: () => ({sections: vueRef([])})}
+})
 
 vi.mock("./TaskEditData.vue", () => ({
     default: {name: "TaskEditData", props: ["kind", "title", "subtitle", "sections", "filterable", "collapsible", "isCollapsed", "side"], template: "<div />"},
@@ -72,6 +77,7 @@ vi.mock("./TaskEditData.vue", () => ({
 
 import TaskEdit from "./TaskEdit.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
+import {taskComponentsReady} from "../no-code/components/tasks/useBlockComponent"
 
 // A second item whose nested `connection` object makes TaskArray render it behind a
 // collapsed KsDrillRow instead of inline (see `shouldDrillItem`), so its `url` field
@@ -139,13 +145,14 @@ function mountTaskEdit() {
     })
 }
 
+afterAll(() => taskComponentsReady())
+
 describe("TaskEdit jump into a collapsed drillable array item", () => {
     it("drills into the item and focuses its unset required field", async () => {
         // jsdom has no layout, so the real scrollIntoView would throw before scrollThenFocus
         // ever reaches the rAF-driven focus() call; the target element only exists after the
         // jump has drilled in, so it cannot be stubbed individually ahead of time.
-        const scrollIntoView = vi.fn()
-        Element.prototype.scrollIntoView = scrollIntoView
+        const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
 
         const wrapper = mountTaskEdit()
         await flushPromises()

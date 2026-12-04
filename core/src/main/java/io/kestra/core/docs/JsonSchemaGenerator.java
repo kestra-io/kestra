@@ -8,11 +8,13 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import com.fasterxml.classmate.ResolvedType;
 import com.fasterxml.classmate.members.HierarchicType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -34,6 +36,8 @@ import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
+import io.kestra.core.models.annotations.RequiredGroups;
+import io.kestra.core.models.annotations.ServerOwned;
 import io.kestra.core.models.annotations.TicketingField;
 import io.kestra.core.models.assets.Asset;
 import io.kestra.core.models.assets.AssetExporter;
@@ -46,6 +50,7 @@ import io.kestra.core.models.dashboards.charts.DataChartKPI;
 import io.kestra.core.models.enums.MonacoLanguages;
 import io.kestra.core.models.property.Data;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.flows.OutputType;
 import io.kestra.core.models.tasks.Output;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.common.EncryptedString;
@@ -57,7 +62,9 @@ import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.plugins.RegisteredPlugin;
 import io.kestra.core.preview.FileRenderer;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.validations.TimezoneId;
+import io.kestra.core.validations.validator.TableInputValidator;
 
 import io.micronaut.core.annotation.Nullable;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -92,8 +99,12 @@ public class JsonSchemaGenerator {
     // Matches the offset-style timezone strings ZoneId.of() accepts but that are not in getAvailableZoneIds():
     // `Z`, `+HH[:MM[:SS]]`, and `(UTC|GMT|UT)[+-]HH[:MM[:SS]]`.
     private static final String TIMEZONE_OFFSET_PATTERN = "^(Z|[+-]\\d{2}(:?\\d{2})?(:?\\d{2})?|(UTC|GMT|UT)[+-]\\d{2}(:?\\d{2})?(:?\\d{2})?)$";
-    // A value holding a Pebble expression, accepted next to the literal format of an output asset property.
-    private static final String PEBBLE_EXPRESSION_PATTERN = ".*\\{\\{.*\\}\\}.*";
+    // A value holding a Pebble block, written for ECMA-262 since editors evaluate schema patterns in JavaScript.
+    private static final String PEBBLE_EXPRESSION_PATTERN = IntStream.range(0, PebbleUtil.openingBlockDelimiters().size())
+        .mapToObj(i -> escapeRegex(PebbleUtil.openingBlockDelimiters().get(i)) + ".*" + escapeRegex(PebbleUtil.closingBlockDelimiters().get(i)))
+        .collect(Collectors.joining("|", ".*(", ").*"));
+
+    static final String EXAMPLES_HEADING = "##### Examples\n";
 
     private final PluginRegistry pluginRegistry;
 
@@ -106,6 +117,22 @@ public class JsonSchemaGenerator {
 
     public <T> Map<String, Object> schemas(Class<? extends T> cls) {
         return this.schemas(cls, false);
+    }
+
+    // Same shape as @TimezoneId, untyped branches the no-code editor renders as one select; the plugin schema keeps its top-level enum for the docs.
+    private void acceptExpressionOnDynamicEnums(ObjectNode objectNode) {
+        objectNode.findParents("enum").forEach(jsonNode ->
+        {
+            if (jsonNode instanceof ObjectNode oNode && oNode.path("$dynamic").asBoolean(false) && !oNode.has("anyOf")) {
+                ArrayNode anyOf = oNode.putArray("anyOf");
+                anyOf.addObject().set("enum", oNode.remove("enum"));
+                anyOf.addObject().put("pattern", PEBBLE_EXPRESSION_PATTERN);
+            }
+        });
+    }
+
+    private static String escapeRegex(String literal) {
+        return literal.replaceAll("[\\\\^$.*+?()\\[\\]{}|/]", "\\\\$0");
     }
 
     private void replaceOneOfWithAnyOf(ObjectNode objectNode) {
@@ -144,6 +171,7 @@ public class JsonSchemaGenerator {
             replaceOneOfWithAnyOf(objectNode);
             pullDocumentationAndDefaultFromAnyOf(objectNode);
             removeRequiredOnPropsWithDefaults(objectNode);
+            acceptExpressionOnDynamicEnums(objectNode);
 
             // Strip edition-restricted input types before collapsing discriminator wrappers: the
             // strip logic removes a whole allOf branch (the one carrying the `type` const), which
@@ -155,7 +183,9 @@ public class JsonSchemaGenerator {
             objectNode = MAPPER.convertValue(schema, ObjectNode.class);
             collapseSingleUseDiscriminatorWrappers(objectNode);
 
-            return MAPPER.convertValue(objectNode, MAP_TYPE_REFERENCE);
+            Map<String, Object> collapsed = MAPPER.convertValue(objectNode, MAP_TYPE_REFERENCE);
+            restrictTableColumns(collapsed);
+            return collapsed;
         } catch (Exception e) {
             throw new IllegalArgumentException("Unable to generate jsonschema for '" + cls.getName() + "'", e);
         }
@@ -302,6 +332,76 @@ public class JsonSchemaGenerator {
         } else if (node instanceof List<?> list) {
             list.forEach(value -> collectRefs(value, refs));
         }
+    }
+
+    /**
+     * Narrows the {@code columns} of a {@code TABLE} input to what {@link TableInputValidator} accepts, so that editors
+     * offer neither a forbidden column type nor a property a column cannot declare: each allowed type is reached
+     * through a copy of its definition without those properties.
+     */
+    @SuppressWarnings("unchecked")
+    private static void restrictTableColumns(Map<String, Object> schema) {
+        if (!(schema.get("definitions") instanceof Map<?, ?> rawDefinitions)) {
+            return;
+        }
+
+        Map<String, Object> definitions = (Map<String, Object>) rawDefinitions;
+        Set<String> allowedTypes = TableInputValidator.ALLOWED_COLUMN_TYPES.stream().map(Enum::name).collect(Collectors.toSet());
+        Map<String, Object> columnDefinitions = new LinkedHashMap<>();
+        definitions.values().forEach(definition ->
+        {
+            if (
+                !io.kestra.core.models.flows.Type.TABLE.name().equals(inputTypeOf(definition))
+                    || !(nested(definition, "properties", "columns", "items") instanceof Map<?, ?> items)
+                    || !(items.get("anyOf") instanceof List<?> branches)
+            ) {
+                return;
+            }
+
+            List<Object> restricted = new ArrayList<>();
+            for (Object branch : branches) {
+                String ref = branch instanceof Map<?, ?> map && map.get("$ref") instanceof String value ? value : null;
+                Object target = ref == null ? null : definitions.get(definitionName(ref));
+                String type = inputTypeOf(target);
+                if (type != null && !allowedTypes.contains(type)) {
+                    continue;
+                }
+                if (type == null || !(((Map<String, Object>) target).get("properties") instanceof Map<?, ?>)) {
+                    restricted.add(branch);
+                    continue;
+                }
+                String columnDefinition = definitionName(ref) + "-TableColumn";
+                columnDefinitions.computeIfAbsent(columnDefinition, key -> withoutForbiddenColumnProperties((Map<String, Object>) target));
+                restricted.add(Map.of("$ref", ref.substring(0, ref.lastIndexOf('/') + 1) + columnDefinition));
+            }
+            ((Map<String, Object>) items).put("anyOf", restricted);
+        });
+        definitions.putAll(columnDefinitions);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> withoutForbiddenColumnProperties(Map<String, Object> definition) {
+        Map<String, Object> copy = MAPPER.convertValue(definition, MAP_TYPE_REFERENCE);
+        ((Map<String, Object>) copy.get("properties")).keySet().removeAll(TableInputValidator.FORBIDDEN_COLUMN_PROPERTIES);
+        if (copy.get("required") instanceof List<?> required) {
+            copy.put("required", required.stream().filter(name -> !TableInputValidator.FORBIDDEN_COLUMN_PROPERTIES.contains(name)).toList());
+        }
+        return copy;
+    }
+
+    private static String inputTypeOf(Object definition) {
+        return nested(definition, "properties", "type", "const") instanceof String type ? type : null;
+    }
+
+    private static Object nested(Object node, String... keys) {
+        Object current = node;
+        for (String key : keys) {
+            if (!(current instanceof Map<?, ?> map)) {
+                return null;
+            }
+            current = map.get(key);
+        }
+        return current;
     }
 
     private static String definitionName(String ref) {
@@ -629,8 +729,15 @@ public class JsonSchemaGenerator {
 
         // default value
         builder.forFields()
-            .withIgnoreCheck(fieldScope -> fieldScope.getAnnotation(Hidden.class) != null)
+            .withIgnoreCheck(JsonSchemaGenerator::isHiddenFromSchema)
             .withDefaultResolver(this::defaults);
+
+        // asset types expose the attributes they keep in metadata through getters, rendered with the whole declaration
+        builder
+            .with(Option.NONSTATIC_NONVOID_NONGETTER_METHODS, Option.FIELDS_DERIVED_FROM_ARGUMENTFREE_METHODS)
+            .forMethods()
+            .withIgnoreCheck(methodScope -> !isAssetAttribute(methodScope) || isHiddenFromSchema(methodScope))
+            .withInstanceAttributeOverride((memberAttributes, methodScope, context) -> memberAttributes.put("$dynamic", true));
 
         // def name
         builder.forTypesInGeneral()
@@ -825,6 +932,18 @@ public class JsonSchemaGenerator {
             memberAttributes.set("anyOf", anyOf);
         });
 
+        // UNKNOWN only lets a flow saved with a removed output type still load, it is never a type to write.
+        builder.forTypesInGeneral().withTypeAttributeOverride((typeAttributes, scope, context) ->
+        {
+            if (OutputType.class.equals(scope.getType().getErasedType()) && typeAttributes.get("enum") instanceof ArrayNode values) {
+                for (int i = values.size() - 1; i >= 0; i--) {
+                    if (OutputType.UNKNOWN.name().equals(values.get(i).asText())) {
+                        values.remove(i);
+                    }
+                }
+            }
+        });
+
         // Add Plugin annotation special docs
         builder.forTypesInGeneral()
             .withTypeAttributeOverride((collectedTypeAttributes, scope, context) ->
@@ -880,6 +999,12 @@ public class JsonSchemaGenerator {
                 Deprecated deprecated = scope.getType().getErasedType().getAnnotation(Deprecated.class);
                 if ((schema != null && schema.deprecated()) || deprecated != null) {
                     collectedTypeAttributes.put("$deprecated", "true");
+                }
+
+                RequiredGroups requiredGroups = scope.getType().getErasedType().getAnnotation(RequiredGroups.class);
+                if (requiredGroups != null) {
+                    ArrayNode groups = collectedTypeAttributes.putArray("$requiredGroups");
+                    Arrays.stream(requiredGroups.value()).forEach(groups::add);
                 }
             });
 
@@ -978,7 +1103,7 @@ public class JsonSchemaGenerator {
 
                     String description = collectedTypeAttributes.has("markdownDescription") ? collectedTypeAttributes.get("markdownDescription").asText() : "";
 
-                    description += "##### Examples\n" + doc;
+                    description += EXAMPLES_HEADING + doc;
 
                     collectedTypeAttributes.set("markdownDescription", new TextNode(description));
 
@@ -1046,19 +1171,15 @@ public class JsonSchemaGenerator {
                         }
                     }
 
+                    ObjectNode typeNode = withDocumentationOf(properties.get("type"), context.getGeneratorConfig().createObjectNode());
                     if (allowedTypeValues.size() == 1) {
-                        properties.set(
-                            "type", context.getGeneratorConfig().createObjectNode()
-                                .put("const", allowedTypeValues.iterator().next())
-                        );
+                        typeNode.put("const", allowedTypeValues.iterator().next());
                     } else {
                         ArrayNode enumNode = context.getGeneratorConfig().createArrayNode();
                         allowedTypeValues.forEach(enumNode::add);
-
-                        ObjectNode typeNode = context.getGeneratorConfig().createObjectNode();
                         typeNode.set("enum", enumNode);
-                        properties.set("type", typeNode);
                     }
+                    properties.set("type", typeNode);
                 }
             }
         });
@@ -1118,10 +1239,28 @@ public class JsonSchemaGenerator {
             }
 
             properties.set(
-                property, context.getGeneratorConfig().createObjectNode()
+                property, withDocumentationOf(properties.get(property), context.getGeneratorConfig().createObjectNode())
                     .put("const", defaultValue)
             );
         });
+    }
+
+    private static ObjectNode withDocumentationOf(JsonNode property, ObjectNode target) {
+        if (property == null) {
+            return target;
+        }
+        List<JsonNode> nodes = new ArrayList<>(List.of(property));
+        if (property.get("allOf") instanceof ArrayNode allOf) {
+            allOf.forEach(nodes::add);
+        }
+        for (JsonNode node : nodes) {
+            for (String key : List.of("title", "description")) {
+                if (node.has(key)) {
+                    target.set(key, node.get(key));
+                }
+            }
+        }
+        return target;
     }
 
     protected List<ResolvedType> subtypeResolver(ResolvedType declaredType, TypeContext typeContext, List<String> allowedPluginTypes) {
@@ -1289,6 +1428,25 @@ public class JsonSchemaGenerator {
             }
         }
         return false;
+    }
+
+    private static boolean isHiddenFromSchema(MemberScope<?, ?> memberScope) {
+        return memberScope.getAnnotation(Hidden.class) != null
+            || memberScope.getAnnotation(ServerOwned.class) != null
+            || isPropertyOfVoid(memberScope.getType());
+    }
+
+    private static boolean isPropertyOfVoid(ResolvedType type) {
+        return type != null
+            && type.isInstanceOf(Property.class)
+            && type.getTypeParameters().stream().anyMatch(parameter -> Void.class.equals(parameter.getErasedType()));
+    }
+
+    private static boolean isAssetAttribute(MethodScope methodScope) {
+        Class<?> declaringType = methodScope.getDeclaringType().getErasedType();
+        return declaringType != Asset.class && Asset.class.isAssignableFrom(declaringType)
+            && methodScope.getArgumentCount() == 0
+            && methodScope.getAnnotation(JsonProperty.class) != null;
     }
 
     protected <T> Map<String, Object> generate(Class<? extends T> cls, @Nullable Class<T> base) {

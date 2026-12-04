@@ -78,6 +78,10 @@ dependencies {
     api "io.micronaut:micronaut-management"
     implementation "io.micronaut:micronaut-http-server-netty"
 
+    // open telemetry SDK: defined here at the api scope to allow loading it from plugins
+    api "io.opentelemetry:opentelemetry-api"
+    api "io.opentelemetry:opentelemetry-context"
+
     // utils
     implementation 'com.github.oshi:oshi-core'
     implementation 'io.pebbletemplates:pebble'
@@ -88,7 +92,7 @@ dependencies {
     implementation "dev.failsafe:failsafe"
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.bouncycastle:bcprov-jdk18on'
-    implementation 'com.github.ksuid:ksuid:1.1.4'
+    implementation 'com.github.ksuid:ksuid:1.1.5'
     api 'org.apache.httpcomponents.client5:httpclient5'
 
     // plugins

@@ -110,11 +110,11 @@
             <QuickFilters
                 :levels="VALUES.LEVELS"
                 :intervals="quickIntervals"
-                :level="downloadLevel"
+                :level="downloadLevel?.value"
                 :timeRange="downloadTimeRange"
                 :levelLabel="$t('filter.level_log_executions.label')"
                 :intervalLabel="$t('filter.timeRange_log.label')"
-                @update:level="(value: string) => (downloadLevel = value)"
+                @update:level="(value: string) => (downloadLevel = {value, direction: downloadLevel?.direction ?? 'min'})"
                 @update:time-range="(value: string) => (downloadTimeRange = value)"
             />
             <template #footer>
@@ -156,6 +156,7 @@
     import type {AppliedFilter} from "@kestra-io/design-system"
     import {
         hasUnsupportedRouteLevelComparator,
+        levelToRequestParams,
         normalizeRouteLevelFilter,
         readAppliedLevelFilter,
         readRouteLevelFilter,
@@ -365,14 +366,14 @@
     }
 
     const downloadOpen = ref(false)
-    const downloadLevel = ref<string | undefined>(undefined)
+    const downloadLevel = ref<LevelFilterValue | undefined>(undefined)
     const downloadTimeRange = ref<string | undefined>(undefined)
     const downloading = ref(false)
 
     const openDownload = () => {
         const level = effectiveLogLevel.value
         downloadLevel.value = level?.direction === "min" || level?.direction === "max"
-            ? level.value
+            ? level
             : undefined
         // An embedded wrapper (e.g. the dashboard drill-down) gets its own filters, so the dialog has to
         // start from their range and not from the host page's URL, or an untouched dialog would swap it.
@@ -400,9 +401,7 @@
         Object.keys(params)
             .filter((k) => k.startsWith("filters[level]"))
             .forEach((k) => delete params[k])
-        if (downloadLevel.value) {
-            params["filters[level][GREATER_THAN_OR_EQUAL_TO]"] = downloadLevel.value
-        }
+        Object.assign(params, levelToRequestParams(downloadLevel.value))
 
         // Only `filters[...]` keys reach the backend, so the dialog's range has to replace the
         // page's time filters there, the same way the level is swapped above.
@@ -489,10 +488,10 @@
 
     const pinToBottom = ref(false)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         pinToBottom.value = !props.embed
         rememberPageSize(size)
-        router.push({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
     }
 
     const onLoaded = () => {

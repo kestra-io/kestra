@@ -31,6 +31,14 @@ public class ApprovalAfterTask extends Approval {
     }
 
     @Override
+    protected List<Task> approveTasks() {
+        return ListUtils.concat(
+            List.of(Return.builder().id(this.getId() + "_applied").type(Return.class.getName()).format(Property.ofValue("applied")).build()),
+            super.approveTasks()
+        );
+    }
+
+    @Override
     protected List<Task> denyTasks() {
         return ListUtils.concat(
             List.of(Return.builder().id(this.getId() + "_denied").type(Return.class.getName()).format(Property.ofValue("denied")).build()),

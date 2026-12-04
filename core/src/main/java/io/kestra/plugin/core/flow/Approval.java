@@ -51,6 +51,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * A subclass extends the review through the protected hooks {@link #beforeDecision()}, {@link #approveTasks()},
+ * {@link #denyTasks()}, {@link #denyBehavior()}, {@link #finallyTasks()} and {@link #autoApproved(RunContext)}.
+ * The executor calls each of them several times per pass, to draw the graph, list the child tasks, and resolve the next
+ * tasks and the state, so an override runs on the executor and must not block (no I/O, no lock, no wait), must have no
+ * side effect, and must be a pure function of the task's properties and, for {@code autoApproved}, of its run context:
+ * every call returns equal tasks with the same ids, since task runs are matched to tasks by id.
+ */
 @SuperBuilder
 @ToString
 @EqualsAndHashCode
@@ -205,33 +213,37 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
     /**
      * Tasks run before anything is decided, none by default: {@code autoApprove} is rendered, and the request opened,
-     * only once they all succeeded, so both can read their outputs.
+     * only once they all succeeded, so both can read their outputs. A failed one never lets the request be decided,
+     * even with {@code allowFailure}: {@code errors} and {@code finally} run instead.
      */
     protected List<Task> beforeDecision() {
         return List.of();
     }
 
-    /** The tasks run once approved, {@code onApprove} unless a subclass runs its own first. */
+    /** The tasks run once approved, {@code onApprove} by default; an override may run its own around them. */
     protected List<Task> approveTasks() {
         return this.onApprove;
     }
 
-    /** The tasks run once denied, {@code onDeny} unless a subclass runs its own first. */
+    /** The tasks run once denied, {@code onDeny} by default; an override may run its own around them. */
     protected List<Task> denyTasks() {
         return this.onDeny;
     }
 
-    /** What happens to the execution after a denial, {@code denyBehavior} unless a subclass decides it from elsewhere. */
+    /** What happens to the execution once the deny tasks succeeded, {@code denyBehavior} by default. */
     protected Property<Behavior> denyBehavior() {
         return this.denyBehavior;
     }
 
-    /** The tasks run last whatever happened, {@code finally} unless a subclass runs its own first. */
+    /** The tasks run last whatever happened, {@code finally} by default; an override may run its own around them. */
     protected List<Task> finallyTasks() {
         return this._finally;
     }
 
-    /** Whether the request is approved without a review, {@code autoApprove} unless a subclass decides it from elsewhere. */
+    /**
+     * Whether the request is approved without a review, {@code autoApprove} rendered by default. With
+     * {@link #beforeDecision()} tasks it is called only once they all succeeded, so it can read their outputs.
+     */
     protected boolean autoApproved(RunContext runContext) throws IllegalVariableEvaluationException {
         return runContext.render(this.autoApprove).as(Boolean.class).orElse(false);
     }

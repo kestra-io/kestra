@@ -138,7 +138,7 @@
     const CONTEXT_MENU_HEIGHT = 60
 
     function onContextMenu(event: MouseEvent) {
-        if ((event.target as HTMLElement).closest("a[href]")) {
+        if (!props.menu.some((section) => section.child?.length) || (event.target as HTMLElement).closest("a[href]")) {
             // contextmenu doesn't trigger the click listener that closes our menu, so close it explicitly here.
             hideContextMenu()
             return
@@ -259,8 +259,21 @@
     }
 
     function getSectionCollapsed(section: MenuItem): boolean {
-        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section))
+        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section) && (section.defaultCollapsed ?? true))
     }
+
+    const activeSectionId = computed(() => {
+        const section = props.menu.find((candidate) => sectionHasActiveChild(candidate))
+        return section && menuSectionId(section)
+    })
+
+    let lastActiveSectionId = activeSectionId.value
+
+    watch(activeSectionId, (id) => {
+        if (!id || id === lastActiveSectionId) return
+        lastActiveSectionId = id
+        if (layoutStore.menuSectionsCollapsed[id]) layoutStore.setMenuSectionCollapsed(id, false)
+    })
 
     function onSectionCollapseChange(section: MenuItem, collapsed: boolean) {
         layoutStore.setMenuSectionCollapsed(menuSectionId(section), collapsed)

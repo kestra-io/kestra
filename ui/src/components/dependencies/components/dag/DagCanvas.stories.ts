@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {expect, fn, userEvent, waitFor} from "storybook/test"
 import DagCanvas from "./DagCanvas.vue"
+import DagToolbar from "./DagToolbar.vue"
 import type {Element} from "../../utils/types"
 
 const TABLE = "io.kestra.plugin.ee.assets.Table"
@@ -68,5 +69,36 @@ export const Empty: Story = {
     play: async ({canvasElement}) => {
         await waitFor(() => expect(canvasElement.querySelector(".vue-flow")).not.toBeNull())
         await expect(canvasElement.querySelectorAll(".vue-flow__node")).toHaveLength(0)
+    },
+}
+
+const kindEdge = (source: string, target: string, kind: string): Element =>
+    ({data: {id: `${source}|${target}`, type: "EDGE", source, target, kind, directed: kind !== "RELATED"}})
+
+export const RelationKinds: Story = {
+    args: {
+        elements: [
+            flow("ingest"),
+            asset("orders_raw", "fresh"),
+            asset("orders_clean", "fresh"),
+            asset("customers", "stale"),
+            asset("warehouse", "fresh"),
+            flow("report"),
+            kindEdge("ingest", "orders_raw", "PRODUCES"),
+            kindEdge("orders_raw", "orders_clean", "UPSTREAM_OF"),
+            kindEdge("orders_raw", "customers", "UPSTREAM_OF"),
+            kindEdge("orders_clean", "customers", "RELATED"),
+            kindEdge("orders_clean", "warehouse", "UPSTREAM_OF"),
+            kindEdge("customers", "warehouse", "PART_OF"),
+            kindEdge("customers", "report", "CONSUMED_BY"),
+        ],
+    },
+    render: (args) => ({
+        components: {DagCanvas, DagToolbar},
+        setup: () => ({args, kinds: new Set(["PRODUCES", "CONSUMED_BY", "UPSTREAM_OF", "PART_OF", "RELATED"])}),
+        template: "<div style=\"height: 600px; display: flex; flex-direction: column\"><DagToolbar :nodes=\"[]\" :groupFields=\"[]\" :groupChips=\"[]\" layoutMode=\"dag\" groupField=\"\" :relationKinds=\"kinds\" /><div style=\"flex: 1\"><DagCanvas v-bind=\"args\" /></div></div>",
+    }),
+    play: async ({canvasElement}) => {
+        await waitFor(() => expect(canvasElement.querySelectorAll(".vue-flow__node")).toHaveLength(6))
     },
 }

@@ -16,7 +16,9 @@
       "title": "Zarządzaj skryptami jako plikami namespace'u",
       "description": "Zamiast pisać skrypt inline, otwórz panel Pliki, dodaj go jako plik (np. main.py) i uruchom go ze swojego flow:",
       "open_files": "Otwórz pliki",
-      "dont_show_again": "Nie pokazuj ponownie"
+      "dont_show_again": "Nie pokazuj ponownie",
+      "show_example": "Pokaż przykład",
+      "hide_example": "Ukryj przykład"
     },
     "more actions": "Więcej akcji",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Ustawia tę wersję jako aktywną: Trigger uruchamia ją, inne Flowy mogą ją wywoływać, a jej błędy docierają do Flowów alertów.",
       "done_title": "Opublikowano",
-      "failed": "Nie można opublikować tego szkicu.",
       "done": "Wersja {revision} Flow {name} jest aktywna: Triggery go uruchamiają, inne Flowy mogą go wywoływać, a jego błędy docierają do Flowów alertów."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ten Flow to szkic",
-        "description": "Nie ma opublikowanej wersji, więc triggery i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny."
-      },
-      "over_published": {
-        "title": "Najnowsza wersja to szkic",
-        "description": "Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ten Flow to szkic. Nie ma opublikowanej wersji, więc Trigger'y i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny.",
+      "over_published": "Najnowsza wersja to szkic. Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
     },
     "save task": "Zapisz Task",
     "saved": "Pomyślnie zapisano",
@@ -762,9 +757,6 @@
     "executions duration (in minutes)": "Całkowity czas trwania egzekucji (w minutach)",
     "task runs": "Uruchomienia Tasków",
     "task runs duration (in minutes)": "Całkowity czas trwania Task Runów (w minutach)",
-    "last 24 hours": "ostatnie 24 godziny",
-    "last 7 days": "ostatnie 7 dni",
-    "last 30 days": "ostatnie 30 dni",
     "since {date}": "od {date}",
     "usage period": "Okres użytkowania",
     "email": "E-mail",
@@ -1178,7 +1170,7 @@
         }
       }
     },
-    "back_to_dashboard": "Powrót do Dashboardu",
+    "back_to_home": "Wróć do strony głównej",
     "copy logs": "Kopiuj logi",
     "fix_with_ai": "Napraw za pomocą AI",
     "download logs": "Pobierz logi",
@@ -2749,16 +2741,15 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Najedź kursorem na dowolny Task w edytorze Flow Code i kliknij „Run task”, aby przetestować swój Task.",
+      "run_task_info": "Kliknij zielony trójkąt obok Taska w edytorze kodu Flow, aby go przetestować.",
       "play_icon_info": "Możesz też kliknąć ikonę Play w widoku No Code lub Topology.",
-      "toggle": "Playground",
       "run_task": "Uruchom Task",
+      "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
-      "run_all_tasks": "Uruchom wszystkie Taski",
+      "run_whole_flow": "Uruchom cały Flow",
       "history": "Ostatnie 10 uruchomień",
-      "clear_history": "Wyczyść historię",
-      "tooltip_persistence": "Jeśli wyłączysz i ponownie włączysz Playground, informacje pozostaną, dopóki pozostaniesz na stronie."
+      "clear_history": "Wyczyść historię"
     },
     "submit": "Wyślij",
     "accept": "Zaakceptuj",
@@ -2942,6 +2933,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Dodaj następujące elementy do ~/.codex/config.toml:",
         "auth_basic_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_BASIC_AUTH</code> jako zmienną środowiskową zawierającą zakodowany w base64 ciąg <code>username:password</code>.",
+        "auth_basic_codex_hint": "Przed uruchomieniem Codex ustaw {variable} jako zmienną środowiskową zawierającą {scheme}, a po nim zakodowany w base64 ciąg {credentials}.",
         "auth_api_token_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_TOKEN</code> jako zmienną środowiskową.",
         "auth_oauth_client_id_hint": "Zastąp <code>&lt;client-id&gt;</code> ID klienta OAuth i zarejestruj <code>http://localhost:7777</code> jako prawidłowy URI przekierowania dla tego klienta.",
         "auth_oauth_browser_hint": "Przy pierwszym połączeniu przeglądarka otworzy stronę logowania dostawcy tożsamości."
@@ -3258,8 +3250,6 @@
       "open_mode_hint": "Ten edytor domyślnie otwiera się w oknie modalnym. Możesz ustawić zakładki jako domyślne w {settings}."
     },
     "blocks": "Bloki",
-    "move_panel_to_bottom": "Przenieś panel na dół",
-    "move_panel_to_side": "Przenieś panel na bok",
     "pwa": {
       "install_title": "Zainstaluj Kestrę",
       "install_description": "Zainstaluj Kestrę jako aplikację, aby mieć szybszy dostęp i pełnoekranowy widok.",

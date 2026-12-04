@@ -16,7 +16,9 @@
       "title": "Script'lerini Namespace dosyaları olarak yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
       "open_files": "Dosyaları aç",
-      "dont_show_again": "Tekrar gösterme"
+      "dont_show_again": "Tekrar gösterme",
+      "show_example": "Örnek göster",
+      "hide_example": "Örneği gizle"
     },
     "more actions": "Diğer eylemler",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
-      "failed": "Bu taslak yayınlanamadı.",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Bu Flow bir taslak",
-        "description": "Yayınlanmış bir revizyonu olmadığı için Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlıya almak için yayınla."
-      },
-      "over_published": {
-        "title": "Son revizyon bir taslak",
-        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Bu Flow bir taslak. Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar bunu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla.",
+      "over_published": "Son revizyon bir taslaktır. Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Flow Trigger'ları bu arada Flow'u başlatmaz."
     },
     "save task": "Task'ı kaydet",
     "saved": "Başarıyla kaydedildi",
@@ -762,9 +757,6 @@
     "executions duration (in minutes)": "Toplam çalıştırma süresi (dakika)",
     "task runs": "Task Run'lar",
     "task runs duration (in minutes)": "Toplam Task Run süresi (dakika)",
-    "last 24 hours": "son 24 saat",
-    "last 7 days": "son 7 gün",
-    "last 30 days": "son 30 gün",
     "since {date}": "{date} tarihinden beri",
     "usage period": "Kullanım dönemi",
     "email": "E-posta",
@@ -1178,7 +1170,7 @@
         }
       }
     },
-    "back_to_dashboard": "Dashboard'a geri dön",
+    "back_to_home": "Ana sayfaya dön",
     "copy logs": "Log'ları kopyala",
     "fix_with_ai": "AI ile düzelt",
     "download logs": "Log'ları indir",
@@ -2751,14 +2743,13 @@
       "title": "Playground",
       "run_task_info": "Flow Kodu editöründe herhangi bir Task'ın üzerine gel ve Task'ı test etmek için \"Task'ı çalıştır\" düğmesine tıkla.",
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
-      "toggle": "Playground",
       "run_task": "Task'ı çalıştır",
+      "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
-      "run_all_tasks": "Tüm Task'ları çalıştır",
+      "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
-      "clear_history": "Geçmişi temizle",
-      "tooltip_persistence": "Playground'u kapatıp tekrar açarsan, sayfada kaldığın sürece bilgiler korunur."
+      "clear_history": "Geçmişi temizle"
     },
     "submit": "Gönder",
     "accept": "Kabul et",
@@ -2942,6 +2933,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Aşağıdakileri ~/.codex/config.toml dosyasına ekle:",
         "auth_basic_hint": "İstemciyi başlatmadan önce <code>KESTRA_BASIC_AUTH</code> ortam değişkenine base64 ile kodlanmış <code>username:password</code> değerini ata.",
+        "auth_basic_codex_hint": "Codex'i başlatmadan önce {variable} ortam değişkenine {scheme} ve ardından base64 ile kodlanmış {credentials} değerini ata.",
         "auth_api_token_hint": "İstemciyi başlatmadan önce <code>KESTRA_TOKEN</code> ortam değişkenini ayarla.",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> yerine OAuth client ID'sini yaz ve <code>http://localhost:7777</code> adresini o client'ta geçerli bir redirect URI olarak kaydet.",
         "auth_oauth_browser_hint": "İlk bağlantıda tarayıcında kimlik sağlayıcının giriş sayfası açılır."
@@ -3258,8 +3250,6 @@
       "open_mode_hint": "Bu editör varsayılan olarak modal pencerede açılır. Sekmeleri {settings} bölümünden varsayılan yapabilirsin."
     },
     "blocks": "Bloklar",
-    "move_panel_to_bottom": "Paneli alta taşı",
-    "move_panel_to_side": "Paneli yana taşı",
     "pwa": {
       "install_title": "Kestra'yı kur",
       "install_description": "Daha hızlı erişim ve tam ekran deneyimi için Kestra'yı uygulama olarak kur.",

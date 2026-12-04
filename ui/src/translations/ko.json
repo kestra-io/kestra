@@ -16,7 +16,9 @@
       "title": "스크립트를 namespace 파일로 관리하세요",
       "description": "스크립트를 인라인으로 작성하는 대신, 파일 패널을 열어 파일(예: main.py)로 추가한 다음 flow에서 실행하세요:",
       "open_files": "파일 열기",
-      "dont_show_again": "다시 표시하지 않기"
+      "dont_show_again": "다시 표시하지 않기",
+      "show_example": "예시 보기",
+      "hide_example": "예시 숨기기"
     },
     "more actions": "추가 작업",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "이 버전을 활성화합니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다.",
       "done_title": "게시됨",
-      "failed": "이 초안을 게시할 수 없습니다.",
       "done": "{name}의 리비전 {revision}이 활성화되었습니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "이 Flow는 초안입니다.",
-        "description": "게시된 revision이 없으므로 trigger 및 다른 flow가 시작하지 않습니다. Playground에서 실행하거나 게시하여 활성화하세요."
-      },
-      "over_published": {
-        "title": "최신 버전은 초안입니다.",
-        "description": "일정, 웹훅 및 기타 flow는 이 초안을 게시할 때까지 게시된 revision을 계속 실행합니다. Flow trigger는 그동안 flow를 시작하지 않습니다."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "이 Flow는 초안입니다. 게시된 revision이 없으므로 trigger 및 다른 Flow가 시작하지 않습니다. Playground에서 실행하거나 게시하여 활성화하세요.",
+      "over_published": "최신 버전은 draft입니다. 이 draft를 publish할 때까지 스케줄, webhook 및 다른 Flow는 publish된 버전을 계속 실행합니다. Flow Trigger는 이 기간 동안 Flow를 시작하지 않습니다."
     },
     "save task": "Task 저장",
     "saved": "성공적으로 저장됨",
@@ -762,9 +757,6 @@
     "executions duration (in minutes)": "총 실행 시간 (분 단위)",
     "task runs": "Task 실행",
     "task runs duration (in minutes)": "총 Task 실행 기간 (분)",
-    "last 24 hours": "지난 24시간",
-    "last 7 days": "지난 7일",
-    "last 30 days": "지난 30일",
     "since {date}": "{date} 이후",
     "usage period": "사용 기간",
     "email": "이메일",
@@ -1178,7 +1170,7 @@
         }
       }
     },
-    "back_to_dashboard": "대시보드로 돌아가기",
+    "back_to_home": "홈으로 돌아가기",
     "copy logs": "Logs 복사",
     "fix_with_ai": "AI로 수정",
     "download logs": "Logs 다운로드",
@@ -2749,16 +2741,15 @@
     },
     "playground": {
       "title": "플레이그라운드",
-      "run_task_info": "Flow Code 편집기에서 어떤 task 위에 마우스를 올리고 \"Run task\" 버튼을 클릭하여 task를 테스트하세요.",
+      "run_task_info": "Flow 코드 편집기에서 Task 옆에 있는 녹색 삼각형을 클릭하여 테스트하세요.",
       "play_icon_info": "또한 No Code 또는 Topology 보기에서 Play 아이콘을 클릭할 수 있습니다.",
-      "toggle": "플레이그라운드",
       "run_task": "Task 실행",
+      "run_task_glyph": "Task 실행 (Shift+클릭으로 다운스트림 Task도 실행)",
       "run_this_task": "이 task 실행",
       "run_task_and_downstream": "Task 및 다운스트림 실행",
-      "run_all_tasks": "모든 Task 실행",
+      "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
-      "clear_history": "기록 지우기",
-      "tooltip_persistence": "Playground를 끄고 다시 켜면, 페이지에 머무르는 동안 정보가 유지됩니다."
+      "clear_history": "기록 지우기"
     },
     "submit": "제출",
     "accept": "수락",
@@ -2942,6 +2933,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "귀하의 codex.json MCP 구성에 다음을 추가하십시오:",
         "auth_basic_hint": "클라이언트를 시작하기 전에 base64로 인코딩된 <code>username:password</code> 문자열을 포함하는 <code>KESTRA_BASIC_AUTH</code>를 환경 변수로 설정하세요.",
+        "auth_basic_codex_hint": "Codex를 시작하기 전에 {scheme} 뒤에 base64로 인코딩된 {credentials} 문자열이 오는 값을 포함하는 {variable}를 환경 변수로 설정하세요.",
         "auth_api_token_hint": "클라이언트를 시작하기 전에 <code>KESTRA_TOKEN</code>을 환경 변수로 설정하세요.",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>를 OAuth 클라이언트 ID로 교체하고 해당 클라이언트에 유효한 리다이렉트 URI로 <code>http://localhost:7777</code>을 등록하세요.",
         "auth_oauth_browser_hint": "첫 번째 연결 시 브라우저가 ID 공급자의 로그인 페이지를 엽니다."
@@ -3258,8 +3250,6 @@
       "open_mode_hint": "이 에디터는 기본적으로 모달로 열립니다. {settings}에서 탭을 기본값으로 설정할 수 있습니다."
     },
     "blocks": "블록",
-    "move_panel_to_bottom": "패널을 하단으로 이동",
-    "move_panel_to_side": "패널을 옆으로 이동",
     "pwa": {
       "install_title": "Kestra 설치",
       "install_description": "더 빠른 접근과 전체 화면 경험을 위해 Kestra를 앱으로 설치하세요.",

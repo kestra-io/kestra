@@ -16,7 +16,9 @@
       "title": "スクリプトをNamespaceファイルとして管理",
       "description": "スクリプトをインラインで書く代わりに、ファイルパネルを開き、ファイル（例: main.py）として追加して、flowから実行します:",
       "open_files": "ファイルを開く",
-      "dont_show_again": "今後表示しない"
+      "dont_show_again": "今後表示しない",
+      "show_example": "例を表示",
+      "hide_example": "例を非表示"
     },
     "more actions": "その他のアクション",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "このリビジョンを有効にします: Triggerが開始し、他のFlowが呼び出すことができ、その失敗はアラートFlowに到達します。",
       "done_title": "公開済み",
-      "failed": "このドラフトを公開できませんでした。",
       "done": "{name} のリビジョン {revision} が稼働中です: Trigger が開始し、他の Flow が呼び出すことができ、その障害はアラート Flow に到達します。"
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "このFlowはドラフトです",
-        "description": "公開されたリビジョンがないため、トリガーや他のFlowは開始しません。Playgroundから実行するか、公開してライブにしてください。"
-      },
-      "over_published": {
-        "title": "最新のリビジョンはドラフトです",
-        "description": "スケジュール、Webhook、その他のFlowは、このドラフトを公開するまで公開済みのリビジョンを実行します。その間、Flow triggerはFlowを開始しません。"
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "このFlowはドラフトです。公開されたリビジョンがないため、Triggerや他のFlowから開始されません。Playgroundから実行するか、公開してライブにしてください。",
+      "over_published": "最新のRevisionはドラフトです。このドラフトを公開するまで、スケジュール、webhook、その他のFlowは公開されたRevisionを実行します。その間、Flow TriggerはFlowを開始しません。"
     },
     "save task": "Taskを保存",
     "saved": "正常に保存されました",
@@ -762,9 +757,6 @@
     "executions duration (in minutes)": "総実行時間（分単位）",
     "task runs": "Task実行",
     "task runs duration (in minutes)": "合計Task実行時間 (分)",
-    "last 24 hours": "過去24時間",
-    "last 7 days": "過去7日間",
-    "last 30 days": "過去30日間",
     "since {date}": "{date}以降",
     "usage period": "使用期間",
     "email": "メール",
@@ -1178,7 +1170,7 @@
         }
       }
     },
-    "back_to_dashboard": "ダッシュボードに戻る",
+    "back_to_home": "ホームに戻る",
     "copy logs": "Logsをコピー",
     "fix_with_ai": "AIで修正",
     "download logs": "Logsをダウンロード",
@@ -2749,16 +2741,15 @@
     },
     "playground": {
       "title": "プレイグラウンド",
-      "run_task_info": "Flow Codeエディタ内の任意のtaskにカーソルを合わせ、「Run task」ボタンをクリックしてtaskをテストします。",
+      "run_task_info": "Flow CodeエディターでTaskの横にある緑色の三角形をクリックしてテストします。",
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
-      "toggle": "プレイグラウンド",
       "run_task": "タスクを実行",
+      "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
-      "run_all_tasks": "すべてのタスクを実行",
+      "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア",
-      "tooltip_persistence": "Playgroundをオフにしてから再度オンにすると、ページに留まっている限り情報は保持されます。"
+      "clear_history": "履歴をクリア"
     },
     "submit": "送信",
     "accept": "承認",
@@ -2942,6 +2933,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "codex.json MCP設定に次を追加してください:",
         "auth_basic_hint": "クライアントを起動する前に、base64エンコードされた<code>username:password</code>文字列を含む<code>KESTRA_BASIC_AUTH</code>を環境変数として設定してください。",
+        "auth_basic_codex_hint": "Codexを起動する前に、{scheme}の後にbase64エンコードされた{credentials}文字列が続く値を含む{variable}を環境変数として設定してください。",
         "auth_api_token_hint": "クライアントを起動する前に<code>KESTRA_TOKEN</code>を環境変数として設定してください。",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>をOAuthクライアントIDに置き換え、そのクライアントに有効なリダイレクトURIとして<code>http://localhost:7777</code>を登録してください。",
         "auth_oauth_browser_hint": "初回接続時にブラウザがIDプロバイダーのログインページを開きます。"
@@ -3258,8 +3250,6 @@
       "open_mode_hint": "このエディターはデフォルトでモーダルで開きます。{settings}でタブをデフォルトにできます。"
     },
     "blocks": "ブロック",
-    "move_panel_to_bottom": "パネルを下に移動",
-    "move_panel_to_side": "パネルを横に移動",
     "pwa": {
       "install_title": "Kestra をインストール",
       "install_description": "より高速なアクセスとフルスクリーン体験のために、Kestra をアプリとしてインストールします。",

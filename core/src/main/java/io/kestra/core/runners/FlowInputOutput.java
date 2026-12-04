@@ -55,6 +55,7 @@ import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.utils.TypeConverter;
 
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
 import jakarta.inject.Inject;
@@ -135,8 +136,8 @@ public class FlowInputOutput {
         if (ListUtils.isEmpty(inputs))
             return Mono.just(Collections.emptyList());
 
-        return readData(inputs, execution, data, false)
-            .map(inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
+        return withRequestContext(readData(inputs, execution, data, false),
+            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
     }
 
     /**
@@ -200,7 +201,18 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Publisher<CompletedPart> data) {
-        return readData(inputs, execution, data, true).map(inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+        return withRequestContext(readData(inputs, execution, data, true), inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+    }
+
+    // The multipart read hops to another thread, which loses the request and its user, which the asset ACL of an ASSET input relies on.
+    private static <T, R> Mono<R> withRequestContext(Mono<T> mono, Function<T, R> mapper) {
+        PropagatedContext requestContext = PropagatedContext.getOrEmpty();
+        return mono.map(value ->
+        {
+            try (PropagatedContext.Scope ignored = requestContext.propagate()) {
+                return mapper.apply(value);
+            }
+        });
     }
 
     private Mono<Map<String, Object>> readData(List<Input<?>> rawInputs, Execution execution, Publisher<CompletedPart> data, boolean uploadFiles) {

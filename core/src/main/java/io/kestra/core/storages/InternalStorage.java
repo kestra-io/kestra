@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
@@ -88,6 +89,14 @@ public class InternalStorage implements Storage {
             namespaceService.checkAllowedNamespace(
                 context.getTenantId(), namespace, // requested Tenant/Namespace
                 context.getTenantId(), context.getNamespace() // from Tenant/Namespace
+            );
+        }
+        // Same rule as the KV store: the caller's own namespace and its parents need not exist.
+        if (!NamespaceInterface.isDescendantOrSelf(namespace, context.getNamespace())
+            && !namespaceService.isNamespaceExists(context.getTenantId(), namespace)
+            && !namespaceFactory.hasFiles(context.getTenantId(), namespace)) {
+            throw new IllegalArgumentException(
+                "Cannot access the namespace files of '%s': the namespace does not exist.".formatted(namespace)
             );
         }
         return namespaceFactory.of(logger, context.getTenantId(), namespace);

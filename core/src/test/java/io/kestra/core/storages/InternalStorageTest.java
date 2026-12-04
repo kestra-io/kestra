@@ -28,11 +28,13 @@ class InternalStorageTest {
 
     private StorageInterface storageInterface;
     private NamespaceService namespaceService;
+    private NamespaceFactory namespaceFactory;
 
     @BeforeEach
     void setUp() throws IOException {
         storageInterface = mock(StorageInterface.class);
         namespaceService = mock(NamespaceService.class);
+        namespaceFactory = mock(NamespaceFactory.class);
         when(storageInterface.get(any(), any(), any())).thenReturn(new ByteArrayInputStream(new byte[0]));
         when(storageInterface.exists(any(), any(), any())).thenReturn(true);
         when(namespaceService.isAllowedNamespace(any(), any(), any(), any())).thenReturn(false);
@@ -50,7 +52,7 @@ class InternalStorageTest {
             StorageContext.forTask(TENANT, "company.team", "my-flow", "exec1", "task", "taskrun", null),
             storageInterface,
             namespaceService,
-            mock(NamespaceFactory.class),
+            namespaceFactory,
             triggeringExecutionPrefix
         );
     }
@@ -111,6 +113,25 @@ class InternalStorageTest {
 
         verify(namespaceService, never()).isAllowedNamespace(any(), eq("company"), any(), any());
         verify(namespaceService, never()).isAllowedNamespace(any(), eq("company.team"), any(), any());
+    }
+
+    @Test
+    void shouldRejectNamespaceFilesOfAnotherNamespaceThatDoesNotExist() {
+        assertThatThrownBy(() -> storage(null).namespace("other.team"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("other.team");
+    }
+
+    @Test
+    void shouldAllowNamespaceFilesOfAnotherNamespaceThatOnlyHoldsFiles() {
+        when(namespaceFactory.hasFiles(TENANT, "other.team")).thenReturn(true);
+
+        assertThatCode(() -> storage(null).namespace("other.team")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldAllowNamespaceFilesOfAParentNamespaceThatDoesNotExist() {
+        assertThatCode(() -> storage(null).namespace("company")).doesNotThrowAnyException();
     }
 
     @Test

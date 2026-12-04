@@ -29,4 +29,8 @@ public class NamespaceFactory {
     public Namespace of(Logger logger, String tenantId, String namespace) {
         return new InternalNamespace(logger, tenantId, namespace, backend, namespaceFileMetadataStateStore);
     }
+
+    public boolean hasFiles(String tenantId, String namespace) {
+        return namespaceFileMetadataStateStore.existsByNamespace(tenantId, namespace);
+    }
 }

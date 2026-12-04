@@ -1,35 +1,35 @@
 <template>
-    <KsTooltip :content="$t('flow_publish.description')" :disabled="!isPublishPrimary">
-        <KsDropdown
-            splitButton
-            :disabled="isReadOnly || (!isPublishPrimary && !canSave)"
-            :buttonProps="{disabled: isPublishPrimary && hasErrors}"
-            @click="isPublishPrimary ? publish() : saveAsDraft()"
-        >
-            {{ isPublishPrimary ? $t("publish") : $t("save_draft") }}
-            <template #dropdown>
-                <KsDropdownMenu>
-                    <KsDropdownItem v-if="isPublishPrimary" :icon="FileDocumentEditOutline" disabled>
-                        {{ $t("save_draft") }}
-                    </KsDropdownItem>
-                    <KsDropdownItem v-else :icon="Publish" :disabled="hasErrors" data-test="flow-publish" @click="publish">
-                        <KsTooltip :content="$t('flow_publish.description')" placement="left">
-                            <span>{{ $t("publish") }}</span>
-                        </KsTooltip>
-                    </KsDropdownItem>
-                    <KsDropdownItem
-                        v-if="(haveChange || isDraft) && !flowStore.isCreating && !flowStore.isDraftOnly"
-                        :icon="PlayBoxOutline"
-                        data-test="flow-publish-and-execute"
-                        :disabled="hasErrors || isReadOnly"
-                        @click="saveAndExecute"
-                    >
-                        {{ $t("publish_and_execute") }}
-                    </KsDropdownItem>
-                </KsDropdownMenu>
-            </template>
-        </KsDropdown>
-    </KsTooltip>
+    <KsDropdown
+        splitButton
+        :disabled="isReadOnly || (!isPublishPrimary && !canSave)"
+        :buttonProps="{disabled: isPublishPrimary && hasErrors}"
+        @click="isPublishPrimary ? publish() : saveAsDraft()"
+    >
+        <KsTooltip :content="$t('flow_publish.description')" :disabled="!isPublishPrimary">
+            <span>{{ isPublishPrimary ? $t("publish") : $t("save_draft") }}</span>
+        </KsTooltip>
+        <template #dropdown>
+            <KsDropdownMenu>
+                <KsDropdownItem v-if="isPublishPrimary" :icon="FileDocumentEditOutline" disabled>
+                    {{ $t("save_draft") }}
+                </KsDropdownItem>
+                <KsDropdownItem v-else :icon="Publish" :disabled="hasErrors" data-test="flow-publish" @click="publish">
+                    <KsTooltip :content="$t('flow_publish.description')" placement="left">
+                        <span>{{ $t("publish") }}</span>
+                    </KsTooltip>
+                </KsDropdownItem>
+                <KsDropdownItem
+                    v-if="(haveChange || isDraft) && !flowStore.isCreating && !flowStore.isDraftOnly"
+                    :icon="PlayBoxOutline"
+                    data-test="flow-publish-and-execute"
+                    :disabled="hasErrors || isReadOnly"
+                    @click="saveAndExecute"
+                >
+                    {{ $t("publish_and_execute") }}
+                </KsDropdownItem>
+            </KsDropdownMenu>
+        </template>
+    </KsDropdown>
 </template>
 
 <script setup lang="ts">

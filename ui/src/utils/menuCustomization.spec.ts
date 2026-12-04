@@ -137,6 +137,12 @@ describe("menuCustomization", () => {
             ])
         })
 
+        it("shouldKeepDefaultsWhenTheOrderNamingThemBelongsToASectionTheMenuNoLongerHas", () => {
+            const ids = resolveSectionItemIds(menu, {"a-section-of-another-menu": ["flows", "logs"]}, "workspace")
+
+            expect(ids).toEqual(["flows", "executions", "logs"])
+        })
+
         it("shouldReturnEmptyArrayForExplicitlyEmptiedSection", () => {
             const order = {workspace: []}
             expect(resolveSectionItemIds(menu, order, "workspace")).toEqual([])

@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-    import {onMounted, ref} from "vue"
+    import {computed, ref, watch} from "vue"
 
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"
@@ -55,7 +55,7 @@
     const expanded = ref(false)
     const logs = ref<Log[]>([])
 
-    const to = {
+    const to = computed(() => ({
         name: "executions/update/logs",
         params: {
             tenantId: props.execution.tenantId,
@@ -67,7 +67,7 @@
             "filters[level][GREATER_THAN_OR_EQUAL_TO]": "ERROR",
             "filters[kind][IN]": props.execution.kind,
         },
-    }
+    }))
 
     function stripBackticks(message: string): string {
         return message.replace(BACKTICKS_REGEX, "$1")
@@ -77,13 +77,13 @@
         new Date(state?.histories?.findLast(history => history.state === "FAILED")?.date ?? 0).getTime()
 
     /** The task run that failed first: errors and finally tasks run after it and would otherwise hide its error. */
-    const firstFailedTaskRunId = props.execution.taskRunList
+    const firstFailedTaskRunId = (execution: Execution) => execution.taskRunList
         ?.filter(taskRun => taskRun.state?.current === "FAILED")
         .sort((a, b) => failedAt(a.state) - failedAt(b.state))[0]?.id
 
-    const loadErrorLogs = (taskRunId?: string) => store.loadLogs({
+    const loadErrorLogs = (executionId: string, taskRunId?: string) => store.loadLogs({
         store: false,
-        executionId: props.execution.id,
+        executionId,
         params: {
             "filters[level][GREATER_THAN_OR_EQUAL_TO]": "ERROR",
             "filters[kind][IN]": props.execution.kind,
@@ -92,16 +92,19 @@
         showMessageOnError: false,
     })
 
-    onMounted(async () => {
+    watch(() => props.execution.id, async (executionId) => {
+        expanded.value = false
+        logs.value = []
         try {
-            let response = firstFailedTaskRunId ? await loadErrorLogs(firstFailedTaskRunId) : []
-            if (!response.length) response = await loadErrorLogs()
+            const taskRunId = firstFailedTaskRunId(props.execution)
+            let response = taskRunId ? await loadErrorLogs(executionId, taskRunId) : []
+            if (!response.length) response = await loadErrorLogs(executionId)
 
-            if (response.length) logs.value = response as any
+            if (executionId === props.execution.id) logs.value = response as any
         } catch {
             // User may not have ACCESS_LOGS permission — silently skip
         }
-    })
+    }, {immediate: true})
 </script>
 
 <style scoped lang="scss">

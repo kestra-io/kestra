@@ -22,7 +22,7 @@ class CachedTriggerStateStoreTest {
         InMemoryTriggerStateStore delegate = new InMemoryTriggerStateStore();
         List<TriggerId> ids = List.of(triggerId("a"), triggerId("b"), triggerId("c"));
         ids.forEach(id -> delegate.save(TriggerState.of(id, TriggerType.SCHEDULE, null, 0)));
-        CachedTriggerStateStore cachedStore = new CachedTriggerStateStore(delegate, new SchedulerConfiguration(1, Duration.ofSeconds(5), 2));
+        CachedTriggerStateStore cachedStore = new CachedTriggerStateStore(delegate, new SchedulerConfiguration(1, Duration.ofSeconds(5), 2, Duration.ofMinutes(5)));
         cachedStore.findByIdWithoutAcl(ids.getFirst());
 
         // WHEN

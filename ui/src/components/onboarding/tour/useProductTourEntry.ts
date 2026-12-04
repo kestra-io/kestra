@@ -48,6 +48,25 @@ export function useProductTourEntryGate() {
     return {open: computed(() => eligible.value)}
 }
 
+/** Whether the variant's tour entries show disabled; re-checked on its `entryGate` signal, and a failed check blocks nothing. */
+export function useProductTourEntryBlocked() {
+    const {entryBlocked, entryGate} = useTourVariant()
+    const blocked = ref(false)
+    if (!entryBlocked) return blocked
+
+    let latestCheck = 0
+    const refresh = async () => {
+        const check = ++latestCheck
+        const answer = await entryBlocked().catch(() => false)
+        if (check === latestCheck) blocked.value = answer
+    }
+
+    onMounted(refresh)
+    if (entryGate) watch(entryGate.recheckOn, () => void refresh())
+
+    return blocked
+}
+
 export function useProductTourMenuEntry() {
     const tourStore = useProductTourStore()
     const variant = useTourVariant()
@@ -66,6 +85,7 @@ export function useProductTourMenuEntry() {
 
     return {
         visible,
+        blocked: useProductTourEntryBlocked(),
         menuKey: computed(() => (wasSkipped.value ? "menu_resume" : "menu")),
         tourRoute: useTourRoute(),
         translationKey: useTourKey(),
@@ -85,6 +105,7 @@ export function useProductTourNudge() {
 
     return {
         visible,
+        blocked: useProductTourEntryBlocked(),
         tourRoute: useTourRoute(),
         translationKey: useTourKey(),
         dismiss: () => tourStore.dismissBlueprintsNudge(),

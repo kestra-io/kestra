@@ -113,6 +113,7 @@
         "lightningcss-linux-x64-gnu": "^1.32.0"
     },
     "overrides": {
+        "ws": "^8.23.0",
         "axios": "1.20.0",
         "@popperjs/core": "npm:@sxzz/popperjs-es@^2.11.7",
         "@codecov/vite-plugin": {

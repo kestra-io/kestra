@@ -47,6 +47,13 @@
         </KsTabs>
 
         <section class="section">
+            <component
+                :is="connectTokenAction"
+                v-if="connectTokenAction && usesApiToken"
+                :serverId="serverId"
+                :serverUrl="serverUrl"
+            />
+
             <div class="hints">
                 <i18n-t
                     v-if="authHintKey === 'mcp.connect_tab.auth_basic_codex_hint'"
@@ -137,6 +144,7 @@
     import CheckIcon from "vue-material-design-icons/Check.vue"
 
     import {baseUrl} from "override/utils/route"
+    import {connectTokenAction} from "override/components/admin/mcp/connectExtension"
     import {copy} from "../../../../utils/utils"
 
     defineOptions({inheritAttrs: false})
@@ -174,6 +182,7 @@
         () => mcpStore.server?.serverType ?? "PRIVATE",
     )
     const isPublic = computed(() => serverType.value === "PUBLIC")
+    const usesApiToken = computed(() => !isPublic.value && "API_TOKEN" === authType.value)
     const isClaudeDesktop = computed(() => selectedClient.value === "claude_desktop")
 
     const clientOptions = computed(() => [

@@ -16,6 +16,8 @@ public class ConfigurationUsage {
     private final String storageType;
     private final String secretType;
     private final Boolean javaSecurityEnabled;
+    private final Boolean tracingEnabled;
+    private final String kestraTracesLevel;
 
     // TODO: Once kestra-io/kestra-ee#588 is done, we should target the proper property instead
     public static ConfigurationUsage of(String tenantId, ApplicationContext applicationContext) {
@@ -29,6 +31,8 @@ public class ConfigurationUsage {
             .storageType(applicationContext.getProperty("kestra.storage.type", String.class).orElse(null))
             .secretType(applicationContext.getProperty("kestra.secret.type", String.class).orElse(null))
             .javaSecurityEnabled(applicationContext.getProperty("kestra.ee.java-security.enabled", Boolean.class).orElse(null))
+            .tracingEnabled(applicationContext.getProperty("micronaut.otel.enabled", Boolean.class).orElse(false))
+            .kestraTracesLevel(applicationContext.getProperty("kestra.traces.root", String.class).orElse(null))
             .build();
     }
 }

@@ -16,6 +16,12 @@ export const CANVAS_HOVERED_INJECTION_KEY = Symbol("canvas-hovered-injection-key
 export const LOOP_LANES_INJECTION_KEY = Symbol("loop-lanes-injection-key") as InjectionKey<ComputedRef<Record<string, LoopLaneData>>>
 export const ARTIFACT_COUNTS_INJECTION_KEY = Symbol("artifact-counts-injection-key") as InjectionKey<ComputedRef<Record<string, number>>>
 
+export interface TracedPath {
+    hoveredUid?: string;
+    linkedUids: ReadonlySet<string>;
+}
+export const TRACED_PATH_INJECTION_KEY = Symbol("traced-path-injection-key") as InjectionKey<ComputedRef<TracedPath>>
+
 export interface DiffContext {
     statusByUid: Map<string, TaskDiffStatus>;
     selectedUid?: string;

@@ -16,7 +16,9 @@
       "title": "Gérez vos scripts comme fichiers du namespace",
       "description": "Au lieu d'écrire votre script en ligne, ouvrez le panneau Fichiers, ajoutez-le comme fichier (par ex. main.py) et exécutez-le depuis votre flow :",
       "open_files": "Ouvrir les fichiers",
-      "dont_show_again": "Ne plus afficher"
+      "dont_show_again": "Ne plus afficher",
+      "show_example": "Afficher l'exemple",
+      "hide_example": "Masquer l'exemple"
     },
     "more actions": "Plus d'actions",
     "recipe": {
@@ -192,18 +194,11 @@
     "flow_publish": {
       "description": "Rend cette révision active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte.",
       "done_title": "Publié",
-      "failed": "Impossible de publier ce brouillon.",
       "done": "La révision {revision} de {name} est active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ce flow est un brouillon",
-        "description": "Il n'a pas de révision publiée, donc les triggers et autres flows ne le démarrent pas. Exécutez-le depuis le Playground, ou publiez-le pour le rendre actif."
-      },
-      "over_published": {
-        "title": "La dernière révision est un brouillon",
-        "description": "Les planifications, les webhooks et les autres flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les triggers de Flow ne démarrent pas le flow pendant ce temps."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ce Flow est un brouillon. Il n'a pas de révision publiée, donc les Triggers et les autres Flows ne le démarrent pas. Exécute-le depuis le Playground, ou publie-le pour le rendre actif.",
+      "over_published": "La dernière révision est un brouillon. Les planifications, les webhooks et les autres Flows exécutent toujours la révision publiée jusqu'à ce que vous publiiez ce brouillon. Les Trigger de Flow ne démarrent pas le Flow entre-temps."
     },
     "save task": "Enregistrer la tâche",
     "saved": "Enregistrement réussi",
@@ -1167,7 +1162,7 @@
         }
       }
     },
-    "back_to_dashboard": "Retour au tableau de bord",
+    "back_to_home": "Retour à l'accueil",
     "copy logs": "Copier les logs",
     "fix_with_ai": "Corriger avec l'IA",
     "download logs": "Télécharger les logs",
@@ -2020,6 +2015,7 @@
       "valuePlaceholder": "Saisir la valeur secrète",
       "description": "Description",
       "descriptionPlaceholder": "Décrire ce secret",
+      "duplicate": "Un secret portant ce nom existe déjà",
       "tags": "Tags",
       "addTag": "Ajouter une étiquette"
     },
@@ -2737,16 +2733,15 @@
     },
     "playground": {
       "title": "Aire de jeu",
-      "run_task_info": "Survolez n'importe quelle task dans l'éditeur de Flow Code et cliquez sur le bouton \"Run task\" pour tester votre task.",
+      "run_task_info": "Cliquez sur le triangle vert à côté d'une task dans l'éditeur de code du Flow pour la tester.",
       "play_icon_info": "Vous pouvez également cliquer sur l'icône Play dans les vues No Code ou Topology.",
-      "toggle": "Terrain de jeu",
       "run_task": "Exécuter la task",
+      "run_task_glyph": "Exécuter la task (Maj+clic pour exécuter également les tasks en aval)",
       "run_this_task": "Exécuter cette task",
       "run_task_and_downstream": "Exécuter la task et en aval",
-      "run_all_tasks": "Exécuter toutes les tasks",
+      "run_whole_flow": "Exécuter le Flow entier",
       "history": "Dernières 10 exécutions",
-      "clear_history": "Effacer l'historique",
-      "tooltip_persistence": "Si vous désactivez et réactivez le Playground, les informations restent tant que vous restez sur la page."
+      "clear_history": "Effacer l'historique"
     },
     "submit": "Soumettre",
     "accept": "Accepter",
@@ -2894,6 +2889,7 @@
       "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce serveur MCP ?",
       "no_servers": "Aucun serveur MCP trouvé. Créez votre premier serveur pour exposer les triggers MCP Tool aux agents IA externes.",
       "server_id": "ID du serveur",
+      "server_load_failed": "Le serveur MCP n'a pas pu être chargé, il ne peut donc pas être modifié. Actualisez la page pour réessayer.",
       "id_placeholder": "par exemple, mon-serveur-mcp",
       "id_invalid": "L'ID doit commencer par une lettre minuscule ou un chiffre, et ne contenir que des lettres minuscules, des chiffres, des tirets ou des underscores.",
       "main_tenant": "principal",
@@ -2929,6 +2925,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Ajoutez ce qui suit à votre configuration MCP codex.json :",
         "auth_basic_hint": "Définissez <code>KESTRA_BASIC_AUTH</code> comme variable d'environnement contenant une chaîne <code>username:password</code> encodée en base64 avant de démarrer le client.",
+        "auth_basic_codex_hint": "Définissez {variable} comme variable d'environnement contenant {scheme} suivi d'une chaîne {credentials} encodée en base64 avant de démarrer Codex.",
         "auth_api_token_hint": "Définissez <code>KESTRA_TOKEN</code> comme variable d'environnement avant de démarrer le client.",
         "auth_oauth_client_id_hint": "Remplacez <code>&lt;client-id&gt;</code> par l'ID client OAuth, et enregistrez <code>http://localhost:7777</code> comme URI de redirection valide sur ce client.",
         "auth_oauth_browser_hint": "Votre navigateur ouvrira la page de connexion du fournisseur d'identité lors de la première connexion."
@@ -3245,8 +3242,6 @@
       "open_mode_hint": "Cet éditeur s'ouvre par défaut dans une modale. Vous pouvez définir les onglets comme valeur par défaut dans les {settings}."
     },
     "blocks": "Blocs",
-    "move_panel_to_bottom": "Déplacer le panneau vers le bas",
-    "move_panel_to_side": "Déplacer le panneau sur le côté",
     "pwa": {
       "install_title": "Installer Kestra",
       "install_description": "Installez Kestra comme application pour un accès plus rapide et une expérience plein écran.",

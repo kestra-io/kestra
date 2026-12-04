@@ -181,6 +181,16 @@ describe("LogsWrapper download dialog", () => {
         expect(timeFiltersOf(downloadRequestFilters()[0])).toEqual([{field: "timeRange", operation: "EQUALS", value: "PT168H"}])
     })
 
+    it("keeps the page's at or below level direction in the download", async () => {
+        const wrapper = await mountAtLogsList({"filters[level][LESS_THAN_OR_EQUAL_TO]": "INFO"})
+
+        await downloadWithInterval(wrapper)
+
+        expect(downloadRequestFilters()[0]?.filter((f) => f.field === "level")).toEqual([
+            {field: "level", operation: "LESS_THAN_OR_EQUAL_TO", value: "INFO"},
+        ])
+    })
+
     it("keeps an embedded wrapper's own window when the dialog is left alone", async () => {
         const startDate = new Date(Date.now() - 2 * HOUR).toISOString()
         const endDate = new Date(Date.now() - HOUR).toISOString()

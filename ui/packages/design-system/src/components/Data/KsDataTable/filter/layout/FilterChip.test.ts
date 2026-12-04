@@ -1,6 +1,7 @@
 import {afterEach, describe, test, expect} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import FilterChip from "./FilterChip.vue"
-import {Comparators, type AppliedFilter} from "../utils/filterTypes"
+import {Comparators, type AppliedFilter, type FilterKeyConfig} from "../utils/filterTypes"
 import {i18nMount} from "../../../../../../tests/units/i18nMount"
 import {TIMEZONE_STORAGE_KEY} from "../../../../../utils/date"
 
@@ -74,5 +75,74 @@ describe("FilterChip remove action", () => {
 
     test("keeps the remove button on a regular chip", () => {
         expect(mountWithKey().find("[data-test='filter-chip-remove']").exists()).toBe(true)
+    })
+})
+
+describe("FilterChip option labels", () => {
+    const originKey = (valueProvider: NonNullable<FilterKeyConfig["valueProvider"]>, staticOptions = true): FilterKeyConfig => ({
+        key: "origin",
+        label: "Origin",
+        valueType: "multi-select",
+        comparators: [Comparators.IN, Comparators.NOT_IN],
+        valueProvider,
+        staticOptions,
+    })
+    const originChip = (value: string[]): AppliedFilter => ({
+        id: "f1",
+        key: "origin",
+        keyLabel: "Origin",
+        comparator: Comparators.IN,
+        comparatorLabel: "In",
+        value,
+        valueLabel: value.join(", "),
+    })
+    const staticOptions = async () => [
+        {label: "Manual", value: "ui"},
+        {label: "Triggered", value: "trigger"},
+    ]
+
+    test("shouldNotCallTheValueProviderOfAKeyThatDoesNotDeclareStaticOptions", async () => {
+        let calls = 0
+        const remoteList = async () => {
+            calls++
+            return staticOptions()
+        }
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(remoteList, false)}})
+        await flushPromises()
+
+        expect(calls).toBe(0)
+        expect(wrapper.find(".value").text()).toBe("ui")
+    })
+
+    test("shouldKeepTheRawValueWhenTheStaticListFailsToLoad", async () => {
+        const failing = async (): Promise<never> => { throw new Error("unavailable") }
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(failing)}})
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("ui")
+    })
+
+    test("shouldRelabelTheChipWhenItsKeyChanges", async () => {
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: undefined}})
+        await flushPromises()
+        expect(wrapper.find(".value").text()).toBe("ui")
+
+        await wrapper.setProps({filterKey: originKey(staticOptions)})
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("Manual")
+    })
+
+    test("shouldIgnoreTheOptionsOfAKeyReplacedBeforeTheyLoaded", async () => {
+        let resolveSlowList: (options: Awaited<ReturnType<typeof staticOptions>>) => void = () => {}
+        const slowList = () => new Promise<Awaited<ReturnType<typeof staticOptions>>>((resolve) => { resolveSlowList = resolve })
+        const wrapper = i18nMount(FilterChip, {props: {filter: originChip(["ui"]), filterKey: originKey(slowList)}})
+
+        await wrapper.setProps({filterKey: originKey(async () => [{label: "From the UI", value: "ui"}])})
+        await flushPromises()
+        resolveSlowList([{label: "Manual", value: "ui"}])
+        await flushPromises()
+
+        expect(wrapper.find(".value").text()).toBe("From the UI")
     })
 })

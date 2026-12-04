@@ -235,6 +235,11 @@
     "logs": "Log'lar",
     "no_logs_data_description": "Filtrelerini düzenlemeyi, zaman aralığını değiştirmeyi dene veya Flow'un yakın zamanda çalışıp çalışmadığını kontrol et.",
     "no_logs_data_title": "Log bulunamadı",
+    "no_logs_in_range_title": "Bu zaman aralığında Log yok.",
+    "no_logs_in_range_at_level_title": "Bu zaman aralığında {level} seviyesinde veya üzerinde Log yok.",
+    "no_logs_in_range_description": "Bir Flow çalıştığında Log'lar burada görünür. Daha fazlasını görmek için zaman aralığını genişlet veya seviyeyi düşür.",
+    "execution_no_logs_title": "Bu çalıştırmanın Log'u yok.",
+    "execution_no_logs_at_level_title": "Bu çalıştırmanın {level} seviyesinde veya üzerinde Log'u yok.",
     "duration": "Süre",
     "total_duration": "Toplam süre",
     "running duration": "Çalışma süresi",
@@ -1999,6 +2004,7 @@
       "false": "{count} Trigger etkinleştirildi"
     },
     "no_namespaces": "Arama kriterleriyle eşleşen hiçbir Namespace yok.",
+    "no_namespaces_yet": "Henüz Namespace yok. Bir Namespace, bir Flow onu kullandığında oluşturulur.",
     "system_namespace": "Sistem Flow'ları ile platformunu kontrol altında tut.",
     "system_namespace_description": "Hata uyarılarından otomatik temizliğe kadar bakım işlerini otomatikleştir.",
     "secret": {

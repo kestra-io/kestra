@@ -54,6 +54,7 @@
                     <p>{{ $t("playground.run_task_info") }}</p>
                     <p>{{ $t("playground.play_icon_info") }}</p>
                 </div>
+                <PlaygroundFlowTriggers v-if="executionsStore.execution" :execution="executionsStore.execution" />
             </div>
             <div class="run-history" :class="{'history-visible': historyVisible}">
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
@@ -106,6 +107,7 @@
     import ExecutionVariableExplorer from "../executions/outputs/ExecutionVariableExplorer.vue"
     import ExecutionMetric from "../executions/ExecutionMetric.vue"
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
+    import PlaygroundFlowTriggers from "./playground/PlaygroundFlowTriggers.vue"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"

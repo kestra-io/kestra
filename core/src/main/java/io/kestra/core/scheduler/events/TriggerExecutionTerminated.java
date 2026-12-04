@@ -7,6 +7,7 @@ import io.kestra.core.events.EventId;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.models.triggers.TriggerInterface;
 import io.kestra.plugin.core.flow.Subflow;
 import io.kestra.plugin.core.trigger.Flow;
 import io.kestra.plugin.core.trigger.Webhook;
@@ -50,6 +51,11 @@ public record TriggerExecutionTerminated(
         // The scheduler didn't manage states for the WebHook and the Flow trigger
         String type = execution.getTrigger().getType();
         if (Webhook.class.getName().equals(type) || Flow.class.getName().equals(type) || Subflow.class.getName().equals(type)) {
+            return Optional.empty();
+        }
+        // an execution started by Kestra itself rather than by a flow trigger carries an id no flow trigger can have
+        String id = execution.getTrigger().getId();
+        if (id == null || !id.matches(TriggerInterface.ID_PATTERN)) {
             return Optional.empty();
         }
         return Optional.of(TriggerId.of(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getTrigger().getId()));

@@ -11,9 +11,11 @@ import jakarta.validation.constraints.Pattern;
 import static io.kestra.core.utils.RegexPatterns.JAVA_IDENTIFIER_REGEX;
 
 public interface TriggerInterface extends Plugin, PluginVersioning {
+    String ID_PATTERN = "^[a-zA-Z0-9][a-zA-Z0-9_-]*";
+
     @NotNull
     @NotBlank
-    @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9_-]*")
+    @Pattern(regexp = ID_PATTERN)
     @Schema(title = "A unique ID for the whole flow.")
     String getId();
 

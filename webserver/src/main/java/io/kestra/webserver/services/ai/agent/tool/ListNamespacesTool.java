@@ -28,6 +28,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing the namespaces of a tenant, derived from the flows like the namespaces REST endpoint.
  */
 @Singleton
+@McpToolInfo(title = "List namespaces", summary = "Lists the namespaces of the tenant.")
 public class ListNamespacesTool implements McpPlatformTool {
     static final int PAGE_SIZE = 100;
 

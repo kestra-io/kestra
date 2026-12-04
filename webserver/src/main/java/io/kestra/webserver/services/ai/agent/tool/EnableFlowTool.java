@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Enable flow", summary = "Enables a disabled flow again.")
 public class EnableFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
     private final FlowService flowService;

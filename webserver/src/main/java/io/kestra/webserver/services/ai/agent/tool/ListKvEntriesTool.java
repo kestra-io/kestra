@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "List KV entries", summary = "Lists the entries of the namespace KV stores.")
 public class ListKvEntriesTool implements McpPlatformTool {
     static final int PAGE_SIZE = 50;
     private static final List<String> SORT = List.of("namespace:asc", "name:asc");

@@ -2859,6 +2859,7 @@
     "mcp": {
       "your_servers": "I tuoi server",
       "servers_count": "{count} server MCP | {count} server MCP",
+      "flow_servers": "Flow MCP",
       "managed_by_kestra": "Gestito da Kestra",
       "servers": "Server MCP",
       "client_setup": "Configurazione Client",

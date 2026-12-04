@@ -15,6 +15,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Change task run state", summary = "Changes the state of one task run, which re-runs the execution from that point.")
 public class ChangeTaskRunStateTool implements McpPlatformTool {
     private final ExecutionRepositoryInterface executionRepository;
     private final ExecutionCommandSubmitter commandSubmitter;

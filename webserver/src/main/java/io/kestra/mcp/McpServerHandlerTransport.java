@@ -121,7 +121,9 @@ public class McpServerHandlerTransport {
             log.debug("Building server for handler transportContext: {}", kestraMcpTransportContext);
             KestraFluxStreamableServerTransportProvider transportProvider = new KestraFluxStreamableServerTransportProvider(
                 mcpErrorResponseMapper,
-                mcpSessionService
+                mcpSessionService,
+                handlerKey.tenantId(),
+                handlerKey.serverId()
             );
             servers.put(
                 handlerKey,

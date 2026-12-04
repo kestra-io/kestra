@@ -4,7 +4,7 @@
         :description="$t('mcp.page_description')"
     >
         <template
-            v-if="showCreate"
+            v-if="showCreate && activeTab === FLOWS_TAB"
             #actions
         >
             <Action
@@ -14,58 +14,24 @@
         </template>
     </TopNavBar>
 
-    <section class="container">
-        <div
-            v-if="loading"
-            class="loading"
-        >
-            <KsIcon
-                class="is-loading"
-                size="sm"
-            >
-                <Loading />
-            </KsIcon>
-        </div>
+    <Tabs
+        v-if="leadingTab"
+        :tabs="tabs"
+    />
 
-        <KsNoData
-            v-else-if="displayServers.length === 0"
-            class="empty"
-            :description="$t('mcp.no_servers')"
-        />
-
-        <div
-            v-else
-            class="server-list"
-        >
-            <h2 class="list-title">{{ $t("mcp.your_servers") }}</h2>
-
-            <section class="list-card">
-                <header class="list-header">
-                    {{ $t("mcp.servers_count", {count: displayServers.length}) }}
-                </header>
-
-                <McpServerCard
-                    v-for="server in displayServers"
-                    :id="server.id"
-                    :key="serverKey(server)"
-                    :serverType="server.serverType"
-                    :authType="server.authType"
-                    :disabled="server.disabled"
-                    :isDefault="server.isDefault"
-                    :tenant="tenantLabel(server)"
-                    :to="serverLink(server)"
-                    :canDelete="canDelete"
-                    @delete="confirmDelete(server)"
-                />
-            </section>
-        </div>
+    <section
+        v-else
+        class="container"
+    >
+        <McpServerCards v-bind="cardsProps" @delete="confirmDelete" />
     </section>
 </template>
 
 <script lang="ts" setup>
-    import {computed, onMounted, ref} from "vue"
+    import {computed, markRaw, onMounted, ref} from "vue"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
+    import type {RouteLocationRaw} from "vue-router"
 
     import {useMcpStore, type McpServer} from "../../stores/mcp"
     import {useMiscStore} from "override/stores/misc"
@@ -74,23 +40,23 @@
     import useRouteContext from "../../composables/useRouteContext"
 
     import TopNavBar from "../layout/TopNavBar.vue"
+    import Tabs, {type Tab} from "../Tabs.vue"
     import Action from "../namespaces/components/buttons/Action.vue"
-    import McpServerCard from "./McpServerCard.vue"
-    import Loading from "vue-material-design-icons/Loading.vue"
+    import McpServerCards, {type DisplayServer} from "./McpServerCards.vue"
 
     import {useToast} from "../../utils/toast"
     import resource from "../../models/resource"
     import action from "../../models/action"
-    import type {RouteLocationRaw} from "vue-router"
-
-    type DisplayServer = Pick<McpServer, "id" | "serverType" | "authType" | "disabled"> & {
-        tenantId?: string | null;
-        isDefault?: boolean;
-    };
 
     const props = defineProps<{
         instanceServers?: DisplayServer[];
+        /**
+         * A tab shown before the flow MCP servers, which then move to their own tab.
+         */
+        leadingTab?: Tab;
     }>()
+
+    const FLOWS_TAB = "flows"
 
     const {t} = useI18n({useScope: "global"})
     const route = useRoute()
@@ -114,9 +80,8 @@
         || authStore.user?.isAllowedGlobal?.(resource.MCP_SERVER, action.VIEW),
     )
 
-    const canDelete = computed(() =>
-        !instanceMode.value
-        && (authStore.user?.isAllowedGlobal?.(resource.MCP_SERVER, action.DELETE) ?? true),
+    const canDeleteServers = computed(() =>
+        authStore.user?.isAllowedGlobal?.(resource.MCP_SERVER, action.DELETE) ?? true,
     )
 
     const showCreate = computed(() =>
@@ -124,22 +89,7 @@
         && (isOSS.value || Boolean(canCreate.value)),
     )
 
-    const displayServers = computed<DisplayServer[]>(() =>
-        instanceMode.value ? (props.instanceServers ?? []) : tenantServers.value,
-    )
-
-    const routeInfo = computed(() => ({title: t("mcp.servers")}))
-    useRouteContext(routeInfo)
-
-    const serverKey = (server: DisplayServer): string =>
-        server.tenantId ? `${server.tenantId}/${server.id}` : server.id
-
-    const tenantLabel = (server: DisplayServer): string | undefined => {
-        if (!instanceMode.value) {
-            return undefined
-        }
-        return server.tenantId ?? t("mcp.main_tenant")
-    }
+    const activeTab = computed(() => !props.leadingTab || route.params.tab === FLOWS_TAB ? FLOWS_TAB : props.leadingTab.name)
 
     const routeTo = (server: DisplayServer): RouteLocationRaw => {
         const params: Record<string, string> = {id: server.id, tab: "edit", tenant: route.params.tenant as string}
@@ -157,7 +107,28 @@
     const serverLink = (server: DisplayServer): RouteLocationRaw | undefined =>
         canView.value ? routeTo(server) : undefined
 
-    const confirmDelete = (server: DisplayServer): void => {
+    const canDelete = (): boolean => !instanceMode.value && canDeleteServers.value
+
+    const tenantLabel = (server: DisplayServer): string | undefined =>
+        instanceMode.value ? server.tenantId ?? t("mcp.main_tenant") : undefined
+
+    const cardsProps = computed(() => ({
+        servers: instanceMode.value ? props.instanceServers ?? [] : tenantServers.value,
+        loading: loading.value,
+        serverLink,
+        canDelete,
+        tenantLabel,
+    }))
+
+    const tabs = computed<Tab[]>(() => [
+        ...(props.leadingTab ? [props.leadingTab] : []),
+        {name: FLOWS_TAB, title: t("mcp.flow_servers"), component: markRaw(McpServerCards), props: cardsProps.value, "v-on": {delete: confirmDelete}},
+    ])
+
+    const routeInfo = computed(() => ({title: t("mcp.servers")}))
+    useRouteContext(routeInfo)
+
+    function confirmDelete(server: DisplayServer): void {
         toast.confirm(t("mcp.delete_confirm"), async () => {
             try {
                 await mcpStore.remove(server.id)
@@ -183,48 +154,3 @@
         }
     })
 </script>
-
-<style scoped>
-    .loading {
-        display: flex;
-        justify-content: center;
-        width: 100%;
-        padding: var(--ks-spacing-6);
-    }
-
-    .empty {
-        width: 100%;
-    }
-
-    .server-list {
-        width: 100%;
-        max-width: 600px;
-        margin: var(--ks-spacing-6) auto 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--ks-spacing-3);
-    }
-
-    .list-title {
-        margin: 0;
-        font-size: var(--ks-font-size-lg);
-        font-weight: var(--ks-font-weight-semibold);
-        color: var(--ks-text-primary);
-    }
-
-    .list-card {
-        background: var(--ks-bg-surface);
-        border: var(--ks-border-block-primary);
-        border-radius: var(--ks-radius-lg);
-        box-shadow: 0px 2px 8px 0px var(--ks-shadow-surface);
-        overflow: hidden;
-    }
-
-    .list-header {
-        padding: var(--ks-spacing-4) 1.25rem;
-        border-bottom: var(--ks-border-block-secondary);
-        font-size: var(--ks-font-size-sm);
-        font-weight: var(--ks-font-weight-regular);
-        color: var(--ks-text-secondary);
-    }
-</style>

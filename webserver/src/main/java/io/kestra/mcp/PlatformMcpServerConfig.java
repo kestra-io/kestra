@@ -2,6 +2,8 @@ package io.kestra.mcp;
 
 import java.util.List;
 
+import io.kestra.core.utils.ListUtils;
+
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.bind.annotation.Bindable;
@@ -18,4 +20,8 @@ public record PlatformMcpServerConfig(
     @Bindable(defaultValue = "false") boolean enabled,
     @Nullable List<String> tenants,
     @Nullable String instructions) {
+
+    public boolean allowsTenant(String tenantId) {
+        return ListUtils.isEmpty(tenants) || tenants.contains(tenantId);
+    }
 }

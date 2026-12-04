@@ -32,6 +32,7 @@ import static java.util.function.Predicate.not;
  * filtered with the same in-memory predicates as the plugin REST endpoint.
  */
 @Singleton
+@McpToolInfo(title = "List installed plugins", summary = "Lists the plugins installed on the instance.")
 public class ListInstalledPluginsTool implements McpPlatformTool {
     private static final int PAGE_SIZE = 50;
     private static final Comparator<RegisteredPlugin> BY_ARTIFACT_THEN_VERSION = Comparator

@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Change execution state", summary = "Overrides the final state of an ended execution.")
 public class ChangeExecutionStateTool implements McpPlatformTool {
     private final ExecutionCommandSubmitter submitter;
     private final DispatchQueueInterface<ExecutionCommand> executionCommandQueue;

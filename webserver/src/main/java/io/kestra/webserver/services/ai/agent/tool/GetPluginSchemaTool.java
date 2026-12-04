@@ -25,6 +25,7 @@ import jakarta.inject.Singleton;
  * every task and without the documentation-only keys that the doc renderer needs but a model does not.
  */
 @Singleton
+@McpToolInfo(title = "Get plugin schema", summary = "Returns the properties and outputs a plugin type declares.")
 public class GetPluginSchemaTool implements McpPlatformTool {
     private static final Set<String> DOCUMENTATION_ONLY_KEYS = Set.of(
         "$schema", "$examples", "$metrics", "$deprecated", "$beta", "title", "description"

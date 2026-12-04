@@ -22,6 +22,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing flows matching per-field query filters, one compact line per flow.
  */
 @Singleton
+@McpToolInfo(title = "List flows", summary = "Lists flows.")
 public class ListFlowsTool implements McpPlatformTool {
     private static final int MAX_RESULTS = 50;
     private static final int MAX_DESCRIPTION_LENGTH = 120;

@@ -51,6 +51,28 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     /** The platform and the tools that wrote the asset. A write adds to the stored list. */
     public static final String TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "tools";
 
+    /** The execution of the governed provisioning task that last changed the asset, shown with it. */
+    public static final String LAST_EXECUTION_METADATA_KEY = SYSTEM_METADATA_PREFIX + "lastExecution";
+
+    /**
+     * The operations that can be started on the asset, such as {@code destroy}: a task's write names the ones it carries
+     * out, and Enterprise Edition records them with the flow, task and execution that wrote them.
+     */
+    public static final String OPERATIONS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "operations";
+
+    public static final String LAST_OPERATION_METADATA_KEY = SYSTEM_METADATA_PREFIX + "lastOperation";
+
+    public static final String DRIFT_CHECK_METADATA_KEY = SYSTEM_METADATA_PREFIX + "driftCheck";
+
+    /** The network addresses of the asset, written by the tool that owns it as its full list. */
+    public static final String ADDRESSES_METADATA_KEY = SYSTEM_METADATA_PREFIX + "addresses";
+
+    /** The DNS names consumers reached the asset through, written by the server only. */
+    public static final String LEARNED_ADDRESSES_METADATA_KEY = SYSTEM_METADATA_PREFIX + "learnedAddresses";
+
+    /** On a retired asset, the id of the managed asset that took its place. */
+    public static final String MANAGED_AS_METADATA_KEY = "managedAs";
+
     public static final Set<String> CONDITION_FIELDS = Set.of("namespace", "id", "type", "displayName", "description", "status", "ttl", "owner");
 
     public static final String METADATA_PREFIX = "metadata.";

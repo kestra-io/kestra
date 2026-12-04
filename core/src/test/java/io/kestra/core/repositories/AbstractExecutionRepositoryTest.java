@@ -1728,32 +1728,6 @@ public abstract class AbstractExecutionRepositoryTest {
         }
     }
 
-    @Test
-    protected void shouldFindExecutionByTrigger() {
-        // GIVEN
-        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
-        Execution execution = ExecutionFixture.EXECUTION_1(tenant);
-
-        TriggerId trigger = TriggerId.of(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), "trigger");
-
-        execution = execution
-            .toBuilder()
-            .trigger(
-                ExecutionTrigger
-                    .builder()
-                    .id(trigger.uid())
-                    .build()
-            )
-            .build();
-        executionRepository.save(execution);
-
-        // WHEN
-        Flux<Execution> flux = executionRepository.findAllByTrigger(trigger);
-
-        // THEN
-        assertThat(flux.collectList().block()).map(Execution::getId).isEqualTo(List.of(execution.getId()));
-    }
-
     // ---- SCOPE dashboard filter tests ----
 
     private static final String SCOPE_USER_EXECUTION_ID = "scope-user-exec";

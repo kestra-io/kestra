@@ -3,6 +3,8 @@ package io.kestra.plugin.core.flow;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -567,6 +569,34 @@ public class ApprovalTest {
         assertThat(execution.getState().getHistories().stream().map(State.History::getState)).doesNotContain(State.Type.PAUSED);
         assertThat(execution.findTaskRunsByTaskId("approval_prepare")).isEmpty();
         assertThat(execution.findTaskRunsByTaskId("approved")).isEmpty();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-after-loop.yaml" })
+    void shouldWaitBetweenTheAttemptsOfALoopUntilBeforeTheDecision() throws Exception {
+        Execution execution = runnerUtils.runOneUntil(
+            MAIN_TENANT, "io.kestra.tests", "approval-after-loop", null, null, Duration.ofSeconds(30),
+            e -> e.getState().isPaused() && e.findTaskRunsByTaskId("approval_loop").stream().anyMatch(taskRun -> taskRun.getState().isSuccess())
+        );
+
+        TaskRun loop = execution.findTaskRunsByTaskId("approval_loop").getFirst();
+        assertThat(taskOutputService.getOutputs(loop)).containsEntry("iterationCount", 3);
+        List<State.History> histories = loop.getState().getHistories();
+        List<Duration> pauses = new ArrayList<>();
+        for (int i = 0; i < histories.size() - 1; i++) {
+            if (histories.get(i).getState() == State.Type.PAUSED) {
+                pauses.add(Duration.between(histories.get(i).getDate(), histories.get(i + 1).getDate()));
+            }
+        }
+        assertThat(pauses).hasSize(2).allSatisfy(pause -> assertThat(pause).isGreaterThanOrEqualTo(Duration.ofMillis(900)));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        Execution decided = executionService.decide(
+            execution, flow, execution.findTaskRunsByTaskId("approval").getFirst().getId(), new PausableTask.Decision(PausableTask.Decision.Type.APPROVED, "ok"), Map.of()
+        );
+        Execution ended = runnerUtils.emitAndAwaitExecution(e -> e.getState().isTerminated(), decided, Duration.ofSeconds(30));
+        assertThat(ended.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(ended.findTaskRunsByTaskId("approved")).hasSize(1);
     }
 
     @Test

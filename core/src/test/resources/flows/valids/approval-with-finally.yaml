@@ -1,0 +1,21 @@
+id: approval-with-finally
+namespace: io.kestra.tests
+
+inputs:
+  - id: auto
+    type: BOOL
+    defaults: false
+  - id: fail
+    type: BOOL
+    defaults: false
+  - id: failOpenOnce
+    type: BOOL
+    defaults: false
+
+tasks:
+  - id: approval
+    type: io.kestra.core.tasks.test.ApprovalWithFinallyTask
+    onApprove:
+      - id: approved
+        type: io.kestra.plugin.core.log.Log
+        message: "Approved"

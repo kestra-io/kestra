@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -51,6 +52,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * A subclass extends the review through the protected hooks {@link #beforeDecision()}, {@link #approveTasks()},
+ * {@link #denyTasks()}, {@link #denyBehavior()}, {@link #finallyTasks()} and {@link #autoApproved(RunContext)}.
+ * The executor calls each of them several times per pass, to draw the graph, list the child tasks, and resolve the next
+ * tasks and the state, so an override runs on the executor and must not block (no I/O, no lock, no wait), must have no
+ * side effect, and must be a pure function of the task's properties and, for {@code autoApproved}, of its run context:
+ * every call returns equal tasks with the same ids, since task runs are matched to tasks by id.
+ */
 @SuperBuilder
 @ToString
 @EqualsAndHashCode
@@ -190,8 +199,11 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     @Getter(AccessLevel.NONE)
     protected List<@Valid Task> _finally;
 
+    /** Ignored by Jackson, which serializes the {@code finally} field instead, so that a subclass's own finally tasks never enter a stored flow. */
+    @JsonIgnore
+    @Override
     public List<Task> getFinally() {
-        return this._finally;
+        return this.finallyTasks();
     }
 
     public CaseConfig getCase() {
@@ -205,33 +217,37 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
     /**
      * Tasks run before anything is decided, none by default: {@code autoApprove} is rendered, and the request opened,
-     * only once they all succeeded, so both can read their outputs.
+     * only once they all succeeded, so both can read their outputs. A failed one never lets the request be decided,
+     * even with {@code allowFailure}: {@code errors} and {@code finally} run instead.
      */
     protected List<Task> beforeDecision() {
         return List.of();
     }
 
-    /** The tasks run once approved, {@code onApprove} unless a subclass runs its own first. */
+    /** The tasks run once approved, {@code onApprove} by default; an override may run its own around them. */
     protected List<Task> approveTasks() {
         return this.onApprove;
     }
 
-    /** The tasks run once denied, {@code onDeny} unless a subclass runs its own first. */
+    /** The tasks run once denied, {@code onDeny} by default; an override may run its own around them. */
     protected List<Task> denyTasks() {
         return this.onDeny;
     }
 
-    /** What happens to the execution after a denial, {@code denyBehavior} unless a subclass decides it from elsewhere. */
+    /** What happens to the execution once the deny tasks succeeded, {@code denyBehavior} by default. */
     protected Property<Behavior> denyBehavior() {
         return this.denyBehavior;
     }
 
-    /** The tasks run last whatever happened, {@code finally} unless a subclass runs its own first. */
+    /** The tasks run last whatever happened, {@code finally} by default; an override may run its own around them. */
     protected List<Task> finallyTasks() {
         return this._finally;
     }
 
-    /** Whether the request is approved without a review, {@code autoApprove} unless a subclass decides it from elsewhere. */
+    /**
+     * Whether the request is approved without a review, {@code autoApprove} rendered by default. With
+     * {@link #beforeDecision()} tasks it is called only once they all succeeded, so it can read their outputs.
+     */
     protected boolean autoApproved(RunContext runContext) throws IllegalVariableEvaluationException {
         return runContext.render(this.autoApprove).as(Boolean.class).orElse(false);
     }
@@ -268,7 +284,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     @Override
     public List<ResolvedTask> childTasks(RunContext runContext, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
         Decision.Type decision = this.decisionType(runContext);
-        if (decision == null && !ListUtils.isEmpty(this.beforeDecision())) {
+        if (decision == null && this.decidesAfterTasks()) {
             // the decision is taken from the outputs of beforeDecision before it is stored, so its branch may already run.
             return FlowableUtils.resolveTasks(ListUtils.concat(this.beforeDecision(), this.onWait, this.approveTasks()), parentTaskRun);
         }
@@ -291,31 +307,9 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     public List<NextTaskRun> resolveNexts(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
         Decision.Type decision = this.decisionType(runContext, execution, parentTaskRun);
         if (decision == null) {
-            if (!ListUtils.isEmpty(this.beforeDecision())) {
-                Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
-                if (beforeState.isEmpty() || beforeState.get().isTerminatedInError()) {
-                    return FlowableUtils.resolveSequentialNexts(
-                        execution,
-                        FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
-                        FlowableUtils.resolveTasks(this.errors, parentTaskRun),
-                        beforeState.isPresent() ? FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun) : null,
-                        parentTaskRun
-                    );
-                }
-                // errors and finally only start once the open failed, so they mark a failed open that must not be retried.
-                if (parentTaskRun.getState().getCurrent() == State.Type.RUNNING && !this.hasErrorsOrFinallyStarted(execution, parentTaskRun)) {
-                    this.openRequest(execution, parentTaskRun, runContext);
-                }
-                if (this.hasOpenFailed(runContext, parentTaskRun)) {
-                    return FlowableUtils.resolveSequentialNexts(
-                        execution,
-                        FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
-                        FlowableUtils.resolveTasks(this.errors, parentTaskRun),
-                        FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun),
-                        parentTaskRun,
-                        State.Type.FAILED
-                    );
-                }
+            Optional<List<NextTaskRun>> beforeDecisionNexts = this.beforeDecisionNexts(runContext, execution, parentTaskRun);
+            if (beforeDecisionNexts.isPresent()) {
+                return beforeDecisionNexts.get();
             }
 
             // the Branch phase never schedules 'finally' when onWait failed, so it is scheduled here.
@@ -348,38 +342,9 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     public Optional<State.Type> resolveState(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
         Decision.Type decision = this.decisionType(runContext, execution, parentTaskRun);
         if (decision == null) {
-            if (!ListUtils.isEmpty(this.beforeDecision())) {
-                Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
-                if (beforeState.isEmpty()) {
-                    return Optional.empty();
-                }
-                if (beforeState.get().isTerminatedInError()) {
-                    return FlowableUtils.resolveState(
-                        execution,
-                        FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
-                        FlowableUtils.resolveTasks(this.errors, parentTaskRun),
-                        FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun),
-                        parentTaskRun,
-                        runContext,
-                        this.isAllowFailure(),
-                        this.isAllowWarning()
-                    );
-                }
-                if (this.hasOpenFailed(runContext, parentTaskRun)) {
-                    return FlowableUtils.resolveState(
-                        execution,
-                        FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
-                        FlowableUtils.resolveTasks(this.errors, parentTaskRun),
-                        FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun),
-                        parentTaskRun,
-                        runContext,
-                        this.isAllowFailure(),
-                        this.isAllowWarning(),
-                        State.Type.FAILED
-                    );
-                }
-            }
-            return this.resolveWaitState(runContext, execution, parentTaskRun);
+            return this.isRequestOpen(runContext, execution, parentTaskRun)
+                ? this.resolveWaitState(runContext, execution, parentTaskRun)
+                : this.beforeDecisionState(runContext, execution, parentTaskRun);
         }
 
         Optional<State.Type> branchState = this.resolveBranchState(runContext, execution, parentTaskRun, decision);
@@ -395,13 +360,71 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     /** The stored decision, or the automatic approval decided once beforeDecision succeeded, before it is stored. */
     private Decision.Type decisionType(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
         Decision.Type stored = this.decisionType(runContext);
-        if (stored != null || ListUtils.isEmpty(this.beforeDecision())) {
+        if (stored != null || !this.decidesAfterTasks()) {
             return stored;
         }
 
         Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
         boolean succeeded = beforeState.isPresent() && !beforeState.get().isTerminatedInError();
         return succeeded && this.autoApproved(runContext) ? Decision.Type.APPROVED : null;
+    }
+
+    private boolean decidesAfterTasks() {
+        return !ListUtils.isEmpty(this.beforeDecision());
+    }
+
+    /** The next tasks until the request is open, empty once it is; opens it once the tasks before the decision succeeded. */
+    private Optional<List<NextTaskRun>> beforeDecisionNexts(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
+        if (!this.decidesAfterTasks()) {
+            return Optional.empty();
+        }
+        Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
+        boolean succeeded = beforeState.isPresent() && !beforeState.get().isTerminatedInError();
+        if (succeeded) {
+            // errors and finally only start once the open failed, so they mark a failed open that must not be retried.
+            if (parentTaskRun.getState().getCurrent() == State.Type.RUNNING && !this.hasErrorsOrFinallyStarted(execution, parentTaskRun)) {
+                this.openRequest(execution, parentTaskRun, runContext);
+            }
+            if (!this.hasOpenFailed(runContext, parentTaskRun)) {
+                return Optional.empty();
+            }
+        }
+        return Optional.of(FlowableUtils.resolveSequentialNexts(
+            execution,
+            FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
+            FlowableUtils.resolveTasks(this.errors, parentTaskRun),
+            beforeState.isPresent() ? FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun) : null,
+            parentTaskRun,
+            succeeded ? State.Type.FAILED : null
+        ));
+    }
+
+    /** Whether the review is waiting for a decision: no tasks before it, or they all succeeded and the request opened. */
+    private boolean isRequestOpen(RunContext runContext, Execution execution, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
+        if (!this.decidesAfterTasks()) {
+            return true;
+        }
+        Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
+        return beforeState.isPresent() && !beforeState.get().isTerminatedInError() && !this.hasOpenFailed(runContext, parentTaskRun);
+    }
+
+    /** The state while the request is not open: the tasks before the decision run, one of them failed, or the request failed to open. */
+    private Optional<State.Type> beforeDecisionState(RunContext runContext, Execution execution, TaskRun parentTaskRun) {
+        Optional<State.Type> beforeState = this.resolveBeforeDecisionState(runContext, execution, parentTaskRun);
+        if (beforeState.isEmpty()) {
+            return Optional.empty();
+        }
+        return FlowableUtils.resolveState(
+            execution,
+            FlowableUtils.resolveTasks(this.beforeDecision(), parentTaskRun),
+            FlowableUtils.resolveTasks(this.errors, parentTaskRun),
+            FlowableUtils.resolveTasks(this.finallyTasks(), parentTaskRun),
+            parentTaskRun,
+            runContext,
+            this.isAllowFailure(),
+            this.isAllowWarning(),
+            beforeState.get().isTerminatedInError() ? State.Type.SUCCESS : State.Type.FAILED
+        );
     }
 
     /** Ignores allowFailure, so that a failed beforeDecision never lets the request be decided. */
@@ -577,7 +600,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
         if (decision == null) {
             // with beforeDecision, the automatic approval is stored once it ran, since its outputs do not exist yet.
-            if (ListUtils.isEmpty(this.beforeDecision()) && this.autoApproved(runContext)) {
+            if (!this.decidesAfterTasks() && this.autoApproved(runContext)) {
                 return Output.builder().url(url).title(title).decision(Decision.Type.APPROVED).auto(true).build();
             }
             return Output.builder()
@@ -670,7 +693,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         ApprovalRequestHandler approvalRequestHandler = services.additionalService(ApprovalRequestHandler.class);
         approvalRequestHandler.validate(this);
 
-        if (!ListUtils.isEmpty(this.beforeDecision()) || services.additionalService(TaskOutputService.class).getOutputs(taskRun).get("decision") != null) {
+        if (this.decidesAfterTasks() || services.additionalService(TaskOutputService.class).getOutputs(taskRun).get("decision") != null) {
             return Map.of();
         }
 

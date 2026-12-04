@@ -10,10 +10,14 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.tasks.Task;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.TestRunnerUtils;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.utils.MapUtils;
 
@@ -106,6 +110,25 @@ class ApprovalBeforeDecisionTest {
 
     @Test
     @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldRunTheApproveTasksOfTheSubclassBeforeOnApproveWhenApproved() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, (flow, e) -> Map.of("auto", true));
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getTaskRunList().stream().map(TaskRun::getTaskId).filter(id -> id.equals("approval_applied") || id.equals("approved")))
+            .containsExactly("approval_applied", "approved");
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-with-finally.yaml" })
+    void shouldRunTheFinallyTasksOfTheSubclassWhenATaskBeforeTheDecisionFails() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-with-finally", null, (flow, e) -> Map.of("fail", true));
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("approval_settled")).hasSize(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
     void shouldNotOpenTheRequestWhenApprovedAutomaticallyOrWhenATaskBeforeTheDecisionFails() throws Exception {
         Execution autoApproved = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, (flow, e) -> Map.of("auto", true));
         Execution failed = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, (flow, e) -> Map.of("fail", true));
@@ -172,5 +195,50 @@ class ApprovalBeforeDecisionTest {
 
         assertThat(done.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(done.findTaskRunsByTaskId("approved")).hasSize(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-with-finally.yaml" })
+    void shouldRunTheApproveTasksWhenApprovedOnRestartAfterTheFinallyTasksOfTheSubclassRanOnAFailedOpen() throws Exception {
+        Execution failed = runnerUtils.runOne(
+            MAIN_TENANT, "io.kestra.tests", "approval-with-finally", null,
+            (flow, e) -> Map.of("failOpenOnce", true),
+            Duration.ofSeconds(15)
+        );
+        assertThat(failed.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(failed.findTaskRunsByTaskId("approval_settled")).hasSize(1);
+
+        Execution restarted = executionService.restart(failed, flowRepository.findByExecution(failed), null);
+        Execution paused = runnerUtils.restartExecution(
+            e -> e.getId().equals(failed.getId()) && (e.getState().getCurrent() == State.Type.PAUSED || e.getState().isTerminated()),
+            restarted
+        );
+        assertThat(paused.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+        assertThat(paused.findTaskRunsByTaskId("approval_settled")).isEmpty();
+
+        Execution decided = executionService.decide(
+            paused,
+            flowRepository.findByExecution(paused),
+            paused.findTaskRunsByTaskId("approval").getFirst().getId(),
+            new PausableTask.Decision(PausableTask.Decision.Type.APPROVED, null),
+            Map.of()
+        );
+        Execution done = runnerUtils.emitAndAwaitExecution(e -> e.getId().equals(failed.getId()) && e.getState().isTerminated(), decided);
+
+        assertThat(done.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(done.findTaskRunsByTaskId("approval_applied")).hasSize(1);
+        assertThat(done.findTaskRunsByTaskId("approved")).hasSize(1);
+        assertThat(done.findTaskRunsByTaskId("approval_settled")).hasSize(1);
+        verify(approvalRequestHandler, times(2)).open(any(), argThat(e -> e.getId().equals(failed.getId())), any(), any(), any());
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-with-finally.yaml" })
+    void shouldKeepTheFinallyTasksOfTheSubclassOutOfTheSerializedFlow() throws Exception {
+        Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "approval-with-finally").orElseThrow();
+
+        Flow roundTripped = JacksonMapper.ofJson().readValue(JacksonMapper.ofJson().writeValueAsString(flow), Flow.class);
+
+        assertThat(roundTripped.allTasksWithChilds().stream().map(Task::getId).filter("approval_settled"::equals)).hasSize(1);
     }
 }

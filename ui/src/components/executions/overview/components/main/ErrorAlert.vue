@@ -49,7 +49,7 @@
 
     import {Execution, useExecutionsStore} from "../../../../../stores/executions"
     import {Log} from "../../../../../stores/logs"
-    import {handledIf} from "../../../../../utils/kestraHttp"
+    import {handled, handledIf} from "../../../../../utils/kestraHttp"
     import LogLine from "../../../../logs/LogLine.vue"
     import {stripBackticks} from "../../../../../utils/logs"
     import {linkTagsAsText} from "../../../../logs/linkify"
@@ -109,7 +109,8 @@
             if (executionId === props.execution.id) logs.value = [...response].reverse()
         } catch (e: unknown) {
             // The user may lack ACCESS_LOGS; anything else is left to the global toast.
-            handledIf(e, [403, 404])
+            if (executionId === props.execution.id) handledIf(e, [403, 404])
+            else handled(e)
         }
     }, {immediate: true})
 </script>

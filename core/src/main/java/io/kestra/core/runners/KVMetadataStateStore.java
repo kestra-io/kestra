@@ -34,6 +34,11 @@ public interface KVMetadataStateStore {
     Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name) throws IOException;
 
     /**
+     * Find a specific revision of a KV metadata entry, deleted ones included, or the latest one when no revision is given.
+     */
+    Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name, @Nullable Integer revision) throws IOException;
+
+    /**
      * Find all non-deleted, non-expired KV metadata entries for a given tenant and namespace.
      *
      * @param tenantId the tenant ID

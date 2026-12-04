@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.exceptions.ResourceExpiredException;
+import io.kestra.core.models.kv.PersistedKvMetadata;
 import io.kestra.core.runners.KVMetadataStateStore;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.KVStoreService;
@@ -25,6 +26,7 @@ import io.kestra.core.storages.kv.KVMetadata;
 import io.kestra.core.storages.kv.KVStore;
 import io.kestra.core.storages.kv.KVValue;
 import io.kestra.core.storages.kv.KVValueAndMetadata;
+import io.kestra.core.storages.kv.StorageKVBackend;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.IdUtils;
 
@@ -321,6 +323,163 @@ class InternalKVStoreTest {
 
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Duration.ofMinutes(5)), "new"), false);
         assertThat(kv.getValue(TEST_KV_KEY)).contains(new KVValue("new"));
+    }
+
+    @Test
+    void shouldFallBackToPreviousRevisionWhenLatestRevisionFileIsMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "previous"));
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("previous");
+    }
+
+    @Test
+    void shouldFallBackToPreviousRevisionMetadataWhenLatestRevisionFileIsMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("previous description", Duration.ofMinutes(5)), "previous"));
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVMetadata> metadata = new StorageKVBackend(storageInterface, kvMetadataStateStore).getMetadata(MAIN_TENANT, kv.namespace(), TEST_KV_KEY);
+
+        // Then
+        assertThat(metadata).isPresent();
+        assertThat(metadata.get().getDescription()).isEqualTo("previous description");
+    }
+
+    @Test
+    void shouldFallBackToTheLatestExistingRevisionWhenSeveralRevisionFilesAreMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "oldest"));
+        saveMetadataWithoutValue(kv);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("oldest");
+    }
+
+    @Test
+    void shouldReturnNothingWhenTheOnlyRevisionFileIsMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldReturnNothingGivenDeletedEntry() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldReturnNewValueWhenKeyIsPutAgainAfterDelete() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "new"));
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("new");
+    }
+
+    @Test
+    void shouldReturnNoMetadataGivenDeletedEntry() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("description", Duration.ofMinutes(5)), "deleted"));
+        kv.delete(TEST_KV_KEY);
+
+        // When
+        Optional<KVMetadata> metadata = new StorageKVBackend(storageInterface, kvMetadataStateStore).getMetadata(MAIN_TENANT, kv.namespace(), TEST_KV_KEY);
+
+        // Then
+        assertThat(metadata).isEmpty();
+    }
+
+    @Test
+    void shouldNotFallBackToAnExpiredPreviousRevision() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Instant.now().minusSeconds(60)), "expired"));
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldNotFallBackToADeletedPreviousRevision() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldNotFallBackBeyondADeletedRevision() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "oldest"));
+        kv.delete(TEST_KV_KEY);
+        saveMetadataWithoutValue(kv);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    private void saveMetadataWithoutValue(InternalKVStore kv) {
+        kvMetadataStateStore.save(PersistedKvMetadata.builder()
+            .tenantId(MAIN_TENANT)
+            .namespace(kv.namespace())
+            .name(TEST_KV_KEY)
+            .deleted(false)
+            .build());
     }
 
     private InternalKVStore kv() {

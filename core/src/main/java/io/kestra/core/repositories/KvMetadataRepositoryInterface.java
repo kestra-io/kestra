@@ -10,6 +10,7 @@ import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.kv.PersistedKvMetadata;
 
 import io.micronaut.data.model.Pageable;
+import jakarta.annotation.Nullable;
 
 public interface KvMetadataRepositoryInterface {
     Set<String> findDistinctNamespace(String tenantId);
@@ -18,6 +19,12 @@ public interface KvMetadataRepositoryInterface {
         String tenantId,
         String namespace,
         String name) throws IOException;
+
+    Optional<PersistedKvMetadata> findByName(
+        String tenantId,
+        String namespace,
+        String name,
+        @Nullable Integer revision) throws IOException;
 
     default ArrayListTotal<PersistedKvMetadata> find(
         Pageable pageable,

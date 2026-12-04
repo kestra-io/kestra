@@ -58,6 +58,44 @@ class GrpcWorkerKVMetadataStateStoreTest extends AbstractGrpcMetaStoreTest {
     }
 
     @Test
+    void shouldFindGivenRevisionWhenFindByNameGivenRevision() throws IOException {
+        // Given
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        for (int i = 0; i < 2; i++) {
+            kvStateStore.save(
+                PersistedKvMetadata.builder()
+                    .tenantId(tenantId).namespace(namespace).name("myKey").description("rev" + (i + 1))
+                    .created(Instant.now()).build()
+            );
+        }
+
+        // When
+        Optional<PersistedKvMetadata> first = grpcWorkerKvStore.findByName(tenantId, namespace, "myKey", 1);
+        Optional<PersistedKvMetadata> latest = grpcWorkerKvStore.findByName(tenantId, namespace, "myKey");
+
+        // Then
+        assertThat(first).isPresent();
+        assertThat(first.get().getRevision()).isEqualTo(1);
+        assertThat(first.get().getDescription()).isEqualTo("rev1");
+        assertThat(latest.get().getRevision()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenFindByNameGivenAbsentRevision() throws IOException {
+        // Given
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        kvStateStore.save(PersistedKvMetadata.builder().tenantId(tenantId).namespace(namespace).name("myKey").created(Instant.now()).build());
+
+        // When
+        Optional<PersistedKvMetadata> result = grpcWorkerKvStore.findByName(tenantId, namespace, "myKey", 5);
+
+        // Then
+        assertThat(result).isEmpty();
+    }
+
+    @Test
     void shouldReturnEmptyWhenFindByNameGivenAbsentEntry() throws IOException {
         // Given
         String tenantId = TestsUtils.randomTenant();

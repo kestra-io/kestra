@@ -92,7 +92,7 @@
     import {useI18n} from "vue-i18n"
     import {onKeyStroke, usePointerSwipe} from "@vueuse/core"
     import {useIsMobile} from "../../composables/useIsMobile"
-    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsNewBadge} from "@kestra-io/design-system"
+    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsBadge, KsNewBadge} from "@kestra-io/design-system"
     import DockLeft from "vue-material-design-icons/DockLeft.vue"
     import SquareEditOutline from "vue-material-design-icons/SquareEditOutline.vue"
 
@@ -307,6 +307,8 @@
                     ...extraProps,
                 }, itemProps.isNew ? {
                     suffix: () => h(KsNewBadge, null, {default: () => t("new")}),
+                } : itemProps.item.count ? {
+                    suffix: () => h(KsBadge, {value: itemProps.item.count, max: 99, type: "primary", inline: true, size: "small"}),
                 } : undefined)
 
                 if (!hrefString.value) return itemNode()

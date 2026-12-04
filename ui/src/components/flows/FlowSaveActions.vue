@@ -18,12 +18,13 @@
                         </KsTooltip>
                     </KsDropdownItem>
                     <KsDropdownItem
-                        v-if="haveChange && !flowStore.isCreating"
+                        v-if="(haveChange || isDraft) && !flowStore.isCreating && !flowStore.isDraftOnly"
                         :icon="PlayBoxOutline"
+                        data-test="flow-publish-and-execute"
                         :disabled="hasErrors || isReadOnly"
                         @click="saveAndExecute"
                     >
-                        {{ $t("save_and_execute") }}
+                        {{ $t("publish_and_execute") }}
                     </KsDropdownItem>
                 </KsDropdownMenu>
             </template>

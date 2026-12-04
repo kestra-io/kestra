@@ -428,6 +428,8 @@
         renderLabels?: string[];
         /** Centres each label vertically against its input, for inputs taller than one line. */
         centered?: boolean;
+        /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
+        validate?: (formData?: FormData) => Promise<ValidationResponse>;
     }>(), {
         submitAttempted: false,
         initialInputs: () => [],
@@ -439,6 +441,7 @@
         formGroups: undefined,
         renderLabels: undefined,
         centered: false,
+        validate: undefined,
     })
 
     const emit = defineEmits<{
@@ -873,7 +876,9 @@
         }
 
         const run = async (): Promise<void> => {
-            if (props.flow !== undefined) {
+            if (props.validate !== undefined) {
+                metadataCallback(await props.validate(formData))
+            } else if (props.flow !== undefined) {
                 const options = {namespace: props.flow.namespace, id: props.flow.id}
                 const data = await executionsStore.validateExecution({...options, formData, labels: props.renderLabels})
 

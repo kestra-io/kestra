@@ -111,13 +111,29 @@ describe("RawFilter", () => {
     })
 
     test("reverting restores the context query and clears the dirty state", async () => {
-        const {wrapper} = mountWithRawQuery(RAW_QUERY)
+        const {wrapper, ctx} = mountWithRawQuery(RAW_QUERY)
 
         await wrapper.get(".raw-input").setValue("edited")
         await wrapper.get(".raw-clear").trigger("click")
 
         expect(draftValue(wrapper)).toBe(RAW_QUERY)
         expect(wrapper.get(".raw-apply").attributes("disabled")).toBeDefined()
+        expect(ctx.applyRawQuery).not.toHaveBeenCalled()
+    })
+
+    test("with no unsaved edits, the X clears the applied filters", async () => {
+        const {wrapper, ctx} = mountWithRawQuery(RAW_QUERY)
+
+        await wrapper.get(".raw-clear").trigger("click")
+
+        expect(ctx.applyRawQuery).toHaveBeenCalledTimes(1)
+        expect(ctx.applyRawQuery).toHaveBeenCalledWith("")
+    })
+
+    test("the X is disabled when there is neither a filter nor an edit", () => {
+        const {wrapper} = mountWithRawQuery("")
+
+        expect(wrapper.get(".raw-clear").attributes("disabled")).toBeDefined()
     })
 
     test("an external query change overwrites an untouched draft", async () => {

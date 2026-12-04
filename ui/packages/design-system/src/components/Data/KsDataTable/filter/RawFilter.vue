@@ -41,10 +41,10 @@
                 size="small"
                 class="raw-action raw-clear"
                 :icon="Close"
-                :disabled="filter.readOnly?.value"
-                :aria-label="$t('filter.raw_revert')"
-                :title="$t('filter.raw_revert')"
-                @click="handleRevert"
+                :disabled="(!isDirty && !filter.rawQuery?.value) || filter.readOnly?.value"
+                :aria-label="$t(isDirty ? 'filter.raw_revert' : 'filter.reset')"
+                :title="$t(isDirty ? 'filter.raw_revert' : 'filter.reset')"
+                @click="handleClear"
             />
         </div>
     </div>
@@ -69,8 +69,9 @@
     const isDirty = computed(() => draft.value !== (filter.rawQuery?.value ?? ""))
 
     const handleApply = () => filter.applyRawQuery(draft.value)
-    const handleRevert = () => {
-        draft.value = filter.rawQuery?.value ?? ""
+    const handleClear = () => {
+        if (isDirty.value) draft.value = filter.rawQuery?.value ?? ""
+        else filter.applyRawQuery("")
     }
 </script>
 

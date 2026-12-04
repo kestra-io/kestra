@@ -8,11 +8,11 @@
                     :type="type"
                     :disabled="isDisabled()"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? $t('execute') : undefined"
+                    :aria-label="iconOnly ? (label ?? $t('execute')) : undefined"
                     @click="onClick()"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ $t("execute") }}
+                        {{ label ?? $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
@@ -120,6 +120,7 @@
         renderLabels?: string[]
         compact?: boolean
         validate?: (formData?: FormData) => Promise<ValidationResponse>
+        label?: string
     }>(), {
         disabled: false,
         type: "primary",
@@ -236,6 +237,8 @@
                 onClick()
             }
         },
+        // Publish & Execute mounts this button only once the draft-only flow is published
+        {immediate: true},
     )
 
     watch(

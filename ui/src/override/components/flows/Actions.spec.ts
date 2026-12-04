@@ -4,9 +4,10 @@ import {type VueWrapper} from "@vue/test-utils"
 import KestraDesignSystem from "@kestra-io/design-system"
 
 const publish = vi.fn().mockResolvedValue(undefined)
+const saveAndExecute = vi.fn()
 
 const routeState = {tab: "edit"}
-const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false}
+const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false, publishedRevision: undefined as number | undefined}
 const editorState = {isAllowedEdit: true}
 
 vi.mock("vue-router", () => ({
@@ -25,6 +26,7 @@ vi.mock("../../../stores/flow", () => ({
             : undefined,
         isCreating: flowState.isCreating,
         isDraftOnly: flowState.isDraftOnly,
+        publishedRevision: flowState.publishedRevision,
         createFlow: vi.fn(),
     }),
 }))
@@ -59,7 +61,7 @@ vi.mock("../../../components/flows/useFlowEditorActions", () => ({
         isDraft: computed(() => true),
         publish,
         saveAsDraft: vi.fn(),
-        saveAndExecute: vi.fn(),
+        saveAndExecute,
         exportYaml: vi.fn(),
         copyFlow: vi.fn(),
         deleteFlow: vi.fn(),
@@ -73,7 +75,8 @@ const messages = {
     restore: "Restore",
     "edit flow": "Edit flow",
     "delete logs": "Delete logs",
-    save_and_execute: "Save & Execute",
+    publish_and_execute: "Publish & Execute",
+    execute_revision: "Execute revision {revision}",
     copy: "Copy",
     flow_export: "Export flow",
     delete: "Delete",
@@ -120,6 +123,7 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         flowState.exists = true
         flowState.isCreating = false
         flowState.isDraftOnly = false
+        flowState.publishedRevision = undefined
         editorState.isAllowedEdit = true
     })
 
@@ -143,11 +147,21 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         },
     )
 
-    it.each(["edit", "overview", "executions"])("offers no Execute on the %s tab of a flow with only drafts", (tab) => {
+    it.each(["edit", "overview", "executions"])("replaces Execute with Publish & Execute on the %s tab of a flow with only drafts", async (tab) => {
         routeState.tab = tab
         flowState.isDraftOnly = true
 
-        expect(findExecute(mountActions()).exists()).toBe(false)
+        const wrapper = mountActions()
+        expect(findExecute(wrapper).exists()).toBe(false)
+
+        await wrapper.get("[data-test='flow-publish-and-execute']").trigger("click")
+        expect(saveAndExecute).toHaveBeenCalledOnce()
+    })
+
+    it("names the published revision Execute runs on a draft over it", () => {
+        flowState.publishedRevision = 4
+
+        expect(findExecute(mountActions()).attributes("label")).toBe("Execute revision 4")
     })
 
     it("offers no Edit flow on the create page, where there is no flow to edit yet", () => {

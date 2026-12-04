@@ -255,6 +255,22 @@ describe("flow draft save — draft resolution per entry point", () => {
         expect(listFlowRevisions).toHaveBeenCalledTimes(2)
     })
 
+    it("tracks the revision a draft's Execute runs, across a publish and the next draft", async () => {
+        const store = await freshStore()
+        store.flow = {...makeFlow(true), revision: 3}
+        listFlowRevisions.mockResolvedValueOnce([{...makeFlow(false), revision: 1}, {...makeFlow(false), revision: 2}, {...makeFlow(true), revision: 3}])
+        await store.loadHasPublishedRevision(store.flow)
+        expect(store.publishedRevision).toBe(2)
+
+        store.flow = {...makeFlow(false), revision: 4}
+        await store.loadHasPublishedRevision(store.flow)
+        store.flow = {...makeFlow(true), revision: 5}
+        await store.loadHasPublishedRevision(store.flow)
+
+        expect(store.publishedRevision).toBe(4)
+        expect(listFlowRevisions).toHaveBeenCalledOnce()
+    })
+
     it("keeps a draft-only flow draft-only across each further Save draft, without listing revisions again", async () => {
         const store = await freshStore()
         store.flow = {...makeFlow(true), id: "drafts-only", revision: 2}

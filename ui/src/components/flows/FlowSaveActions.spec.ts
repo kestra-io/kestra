@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {computed, reactive} from "vue"
-import {type VueWrapper} from "@vue/test-utils"
+import {flushPromises, type VueWrapper} from "@vue/test-utils"
 import KestraDesignSystem, {KsDropdownItem} from "@kestra-io/design-system"
 
 const publish = vi.fn()
@@ -103,7 +103,8 @@ describe("FlowSaveActions", () => {
 
     it("offers Publish & Execute on a saved draft with no unsaved changes", async () => {
         state.isDraft = true
-        await mainButton().trigger("mouseenter")
+        mainButton()
+        await flushPromises()
 
         await (await menuItem("Publish & Execute")).trigger("click")
 

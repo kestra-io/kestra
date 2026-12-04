@@ -22,6 +22,7 @@ import io.kestra.core.storages.kv.InternalKVStore;
 import io.kestra.core.storages.kv.KVEntry;
 import io.kestra.core.storages.kv.KVMetadata;
 import io.kestra.core.storages.kv.KVStore;
+import io.kestra.core.models.kv.PersistedKvMetadata;
 import io.kestra.core.storages.kv.KVValue;
 import io.kestra.core.storages.kv.KVValueAndMetadata;
 import io.kestra.core.tenant.TenantService;
@@ -360,6 +361,134 @@ class InternalKVStoreTest {
         Optional<KVValue> result = target.getValue(TEST_KV_KEY);
         assertThat(result).isPresent();
         assertThat(result.get().value()).isEqualTo(42);
+    }
+
+    @Test
+    void shouldFallBackToPreviousVersionWhenLatestVersionFileIsMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "previous"));
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("previous");
+    }
+
+    @Test
+    void shouldFallBackToTheLatestExistingVersionWhenSeveralVersionFilesAreMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "oldest"));
+        saveMetadataWithoutValue(kv);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("oldest");
+    }
+
+    @Test
+    void shouldReturnNothingWhenTheOnlyVersionFileIsMissing() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldReturnNothingGivenDeletedEntry() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldReturnNewValueWhenKeyIsPutAgainAfterDelete() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "new"));
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isPresent();
+        assertThat(value.get().value()).isEqualTo("new");
+    }
+
+    @Test
+    void shouldNotFallBackToAnExpiredPreviousVersion() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Instant.now().minusSeconds(60)), "expired"));
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldNotFallBackToADeletedPreviousVersion() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "deleted"));
+        kv.delete(TEST_KV_KEY);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    @Test
+    void shouldNotFallBackBeyondADeletedVersion() throws Exception {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "oldest"));
+        kv.delete(TEST_KV_KEY);
+        saveMetadataWithoutValue(kv);
+        saveMetadataWithoutValue(kv);
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value).isEmpty();
+    }
+
+    private void saveMetadataWithoutValue(InternalKVStore kv) {
+        kvMetadataRepository.save(PersistedKvMetadata.builder()
+            .tenantId(MAIN_TENANT)
+            .namespace(kv.namespace())
+            .name(TEST_KV_KEY)
+            .deleted(false)
+            .build());
     }
 
     private InternalKVStore kv() {

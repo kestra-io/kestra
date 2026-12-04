@@ -1,0 +1,36 @@
+{
+  "description": "Shared test vectors of io.kestra.core.models.assets.DatabaseLocator. Any copy of the locator rules, such as the TypeScript one of kestra-ee ui-ee, reads a byte-for-byte copy of this file in a test. fullId is the id before Asset.normalizeId shortens ids longer than 150 characters, id the id after it. hostSystems says which engines connect to a host, displayNames gives the name of a database from its owner and learned addresses.",
+  "databases": [
+    {"system": "postgres", "host": "DB.Internal.", "port": "5432", "database": "analytics", "fullId": "postgres:db.internal:analytics"},
+    {"system": "aurora-postgresql", "host": "shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com", "port": "5432", "database": "shop", "fullId": "postgres:shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com:shop"},
+    {"system": "mysql", "host": "orders.internal", "port": "3307", "database": "orders", "fullId": "mysql:orders.internal:3307:orders"},
+    {"system": "mariadb", "host": "orders.internal", "port": "3306", "database": "orders", "fullId": "mysql:orders.internal:orders"},
+    {"system": "aurora-mysql", "host": "orders.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com", "port": "3306", "database": "orders", "fullId": "mysql:orders.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com:orders"},
+    {"system": "sqlserver-ee", "host": "erp.database.windows.net", "port": "1433", "database": "erp", "fullId": "sqlserver:erp.database.windows.net:erp"},
+    {"system": "redshift", "host": "warehouse.abc.eu-west-1.redshift.amazonaws.com", "port": "5439", "database": "dev", "fullId": "redshift:warehouse.abc.eu-west-1.redshift.amazonaws.com:dev"},
+    {"system": "snowflake", "host": "MyOrg-MyAccount", "port": null, "database": "ANALYTICS", "fullId": "snowflake:myorg-myaccount:ANALYTICS"},
+    {"system": "bigquery", "host": "my-gcp-project", "port": null, "database": null, "fullId": "bigquery:my-gcp-project"},
+    {"system": "clickhouse", "host": "CH.internal", "port": "9000", "database": "events", "fullId": "clickhouse:ch.internal:9000:events"},
+    {"system": "postgres", "host": "db.internal", "port": "", "database": "my reporting db", "fullId": "postgres:db.internal:my_reporting_db"},
+    {"system": "postgres", "host": "db.internal", "port": "5432", "database": "", "fullId": null},
+    {"system": "postgres", "host": "analytics-prod-primary-instance-with-a-very-long-name-for-tests.c9akciq32xyz.eu-west-1.rds.amazonaws.com.replica-replica-replica-replica-replica-replica-", "port": "5432", "database": "analytics", "fullId": "postgres:analytics-prod-primary-instance-with-a-very-long-name-for-tests.c9akciq32xyz.eu-west-1.rds.amazonaws.com.replica-replica-replica-replica-replica-replica-:analytics", "id": "postgres:analytics-prod-primary-instance-with-a-very-long-name-for-tests.c9akciq32xyz.eu-west-1.rds.amazonaws.com.replica-repli:4zcqyUTQHWOkZoN4uuB9zo"}
+  ],
+  "tables": [
+    {"database": "postgres:db.internal:analytics", "schema": "marts", "table": "orders", "fullId": "postgres:db.internal:analytics.marts.orders"}
+  ],
+  "hostSystems": [
+    {"system": "postgres", "hostSystem": true},
+    {"system": "aurora-mysql", "hostSystem": true},
+    {"system": "sqlserver-ee", "hostSystem": true},
+    {"system": "redshift", "hostSystem": true},
+    {"system": "clickhouse", "hostSystem": true},
+    {"system": "Snowflake", "hostSystem": false},
+    {"system": "bigquery", "hostSystem": false}
+  ],
+  "displayNames": [
+    {"addresses": ["35.189.255.73", "Analytics.DB.Acme.com."], "learnedAddresses": ["analytics.35-189-255-73.sslip.io"], "database": "analytics", "displayName": "analytics.db.acme.com/analytics"},
+    {"addresses": ["35.189.255.73", "10.20.0.3"], "learnedAddresses": ["analytics.35-189-255-73.sslip.io"], "database": "analytics", "displayName": "analytics.35-189-255-73.sslip.io/analytics"},
+    {"addresses": ["35.189.255.73", "10.20.0.3"], "learnedAddresses": [], "database": "analytics", "displayName": "35.189.255.73/analytics"},
+    {"addresses": [], "learnedAddresses": [], "database": "analytics", "displayName": null}
+  ]
+}

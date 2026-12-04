@@ -22,9 +22,13 @@ const TOOL_ICON_GROUPS: Record<string, string[]> = {
     "BigQuery": ["io.kestra.plugin.gcp.bigquery", "io.kestra.plugin.gcp"],
 }
 
+export function metadataStrings(metadata: Record<string, unknown> | undefined, key: string): string[] {
+    const raw = metadata?.[key]
+    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.trim() !== "") : []
+}
+
 export function assetTools(metadata: Record<string, unknown> | undefined): string[] {
-    const raw = metadata?.[TOOLS_METADATA_KEY]
-    return Array.isArray(raw) ? raw.filter((tool): tool is string => typeof tool === "string" && tool.trim() !== "") : []
+    return metadataStrings(metadata, TOOLS_METADATA_KEY)
 }
 
 export function toolIconGroup(tool: string, installedGroups: Record<string, unknown>): string | undefined {

@@ -237,6 +237,31 @@ class AssetTest {
             .containsEntry("keep", "value");
     }
 
+    @ParameterizedTest
+    @CsvSource({ Asset.ADDRESSES_METADATA_KEY, Asset.LEARNED_ADDRESSES_METADATA_KEY })
+    void shouldReplaceAnAddressListWhenAWriteGivesIt(String key) {
+        Custom previous = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(key, List.of("34.140.197.114"))).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(key, List.of("35.189.255.73"))).build();
+
+        Asset updated = incoming.toUpdated(previous);
+
+        assertThat(updated.getMetadata()).containsEntry(key, List.of("35.189.255.73"));
+    }
+
+    @Test
+    void shouldKeepTheStoredAddressListWhenAWriteLeavesItOut() {
+        Custom previous = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of(Asset.ADDRESSES_METADATA_KEY, List.of("34.140.197.114"))).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("db").type("Database")
+            .metadata(Map.of("database", "analytics")).build();
+
+        Asset updated = incoming.toUpdated(previous);
+
+        assertThat(updated.getMetadata()).containsEntry(Asset.ADDRESSES_METADATA_KEY, List.of("34.140.197.114"));
+    }
+
     @Test
     void shouldReadTheSystemPropertiesDeclaredAtRootLevel() throws JsonProcessingException {
         Asset asset = JacksonMapper.ofYaml().readValue(

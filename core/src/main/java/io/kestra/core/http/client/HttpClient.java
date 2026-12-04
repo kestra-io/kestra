@@ -221,7 +221,7 @@ public class HttpClient implements Closeable {
 
         // ssl
         if (this.configuration.getSsl() != null) {
-            if (this.configuration.getSsl().getInsecureTrustAllCertificates() != null) {
+            if (runContext.render(this.configuration.getSsl().getInsecureTrustAllCertificates()).as(Boolean.class).orElse(false)) {
                 connectionManagerBuilder.setSSLSocketFactory(this.selfSignedConnectionSocketFactory());
             }
         }

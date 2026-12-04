@@ -141,6 +141,13 @@ class DisplayExpressionRendererTest {
     }
 
     @Test
+    void shouldResolveTasksWithStateFromTheExecutionContext() {
+        var tasks = Map.of("healthcheck", Map.of("state", "FAILED"), "notify", Map.of("state", "SUCCESS"));
+        var result = renderer.render("{{ tasksWithState('FAILED')[0].taskId }}", Map.of("tasks", tasks));
+        assertThat(result).isEqualTo("healthcheck");
+    }
+
+    @Test
     void shouldKeepKvRawAsNotAllowlisted() {
         var result = renderer.render("{{ kv('my_key') }}", Map.of());
         assertThat(result).isEqualTo("{{ kv('my_key') }}");

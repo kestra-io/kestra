@@ -1,6 +1,7 @@
 package io.kestra.jdbc.runner;
 
 import java.time.Duration;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -30,6 +31,7 @@ import io.kestra.core.models.triggers.Trigger;
 import io.kestra.core.queues.QueueFactoryInterface;
 import io.kestra.core.queues.QueueInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
+import io.kestra.core.repositories.TriggerRepositoryInterface;
 import io.kestra.core.runners.*;
 import io.kestra.core.services.IgnoreExecutionService;
 import io.kestra.core.services.WorkerGroupService;
@@ -90,6 +92,9 @@ public abstract class JdbcServiceLivenessCoordinatorTest {
 
     @Inject
     private FlowRepositoryInterface flowRepository;
+
+    @Inject
+    private TriggerRepositoryInterface triggerRepository;
 
     @Inject
     private JdbcExecutor jdbcExecutor;
@@ -337,7 +342,7 @@ public abstract class JdbcServiceLivenessCoordinatorTest {
     }
 
     @Test
-    void shouldKeepTriggerOfDisabledFlowWhenReEmittingIt() {
+    void shouldDiscardTriggerOfDisabledFlowInsteadOfReEmittingIt() {
         WorkerTrigger workerTrigger = workerTrigger(Duration.ofSeconds(5));
         FlowWithSource flow = flowRepository.findByIdWithSource(MAIN_TENANT, workerTrigger.getTriggerContext().getNamespace(), workerTrigger.getTriggerContext().getFlowId()).orElseThrow();
         flowRepository.update(GenericFlow.of(flow.toFlow().toBuilder().disabled(true).build()), flow);
@@ -345,7 +350,49 @@ public abstract class JdbcServiceLivenessCoordinatorTest {
         String workerId = saveRunningOnDeadWorker(workerTrigger);
         dslContextWrapper.transaction(configuration -> jdbcExecutor.reEmitWorkerJobsForWorkers(configuration, List.of(workerId)));
 
-        assertThat(workerJobRunningRepository.findByKey(workerTrigger.getTriggerContext().uid())).isPresent();
+        assertThat(workerJobRunningRepository.findByKey(workerTrigger.getTriggerContext().uid())).isEmpty();
+    }
+
+    @Test
+    void shouldDiscardDisabledTriggerInsteadOfReEmittingIt() {
+        WorkerTrigger workerTrigger = workerTrigger(Duration.ofSeconds(5));
+        FlowWithSource flow = flowRepository.findByIdWithSource(MAIN_TENANT, workerTrigger.getTriggerContext().getNamespace(), workerTrigger.getTriggerContext().getFlowId()).orElseThrow();
+        SleepTrigger disabledTrigger = SleepTrigger.builder()
+            .type(SleepTrigger.class.getName())
+            .id(workerTrigger.getTrigger().getId())
+            .duration(Duration.ofSeconds(5).toMillis())
+            .disabled(true)
+            .build();
+        flowRepository.update(GenericFlow.of(flow.toFlow().toBuilder().triggers(List.of(disabledTrigger)).build()), flow);
+
+        String workerId = saveRunningOnDeadWorker(workerTrigger);
+        dslContextWrapper.transaction(configuration -> jdbcExecutor.reEmitWorkerJobsForWorkers(configuration, List.of(workerId)));
+
+        assertThat(workerJobRunningRepository.findByKey(workerTrigger.getTriggerContext().uid())).isEmpty();
+    }
+
+    @Test
+    void shouldReleaseTheRunningLockWhenDiscardingTriggerOfDisabledFlow() {
+        WorkerTrigger workerTrigger = workerTrigger(Duration.ofSeconds(5));
+        triggerRepository.save(Trigger.of(workerTrigger.getTriggerContext(), ZonedDateTime.now()));
+        FlowWithSource flow = flowRepository.findByIdWithSource(MAIN_TENANT, workerTrigger.getTriggerContext().getNamespace(), workerTrigger.getTriggerContext().getFlowId()).orElseThrow();
+        flowRepository.update(GenericFlow.of(flow.toFlow().toBuilder().disabled(true).build()), flow);
+
+        String workerId = saveRunningOnDeadWorker(workerTrigger);
+        dslContextWrapper.transaction(configuration -> jdbcExecutor.reEmitWorkerJobsForWorkers(configuration, List.of(workerId)));
+
+        assertThat(triggerRepository.findLast(workerTrigger.getTriggerContext()).orElseThrow().getEvaluateRunningDate()).isNull();
+    }
+
+    @Test
+    void shouldKeepTheRunningLockOfTriggerOfExistingFlowWhenReEmittingIt() {
+        WorkerTrigger workerTrigger = workerTrigger(Duration.ofSeconds(5));
+        triggerRepository.save(Trigger.of(workerTrigger.getTriggerContext(), ZonedDateTime.now()));
+
+        String workerId = saveRunningOnDeadWorker(workerTrigger);
+        dslContextWrapper.transaction(configuration -> jdbcExecutor.reEmitWorkerJobsForWorkers(configuration, List.of(workerId)));
+
+        assertThat(triggerRepository.findLast(workerTrigger.getTriggerContext()).orElseThrow().getEvaluateRunningDate()).isNotNull();
     }
 
     private String saveRunningOnDeadWorker(WorkerTrigger workerTrigger) {

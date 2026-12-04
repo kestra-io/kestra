@@ -192,26 +192,26 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     public Trigger lock(String triggerUid, Function<Trigger, Trigger> function) {
         return this.jdbcRepository
             .getDslContextWrapper()
-            .transactionResult(configuration ->
-            {
-                DSLContext context = DSL.using(configuration);
-                Optional<Trigger> optionalTrigger = this.jdbcRepository.fetchOne(
-                    context.select(VALUE_FIELD)
-                        .from(this.jdbcRepository.getTable())
-                        .where(
-                            KEY_FIELD.eq(triggerUid)
-                        ).forUpdate()
-                );
+            .transactionResult(configuration -> this.lock(DSL.using(configuration), triggerUid, function));
+    }
 
-                if (optionalTrigger.isPresent()) {
-                    Trigger trigger = function.apply(optionalTrigger.get());
+    public Trigger lock(DSLContext context, String triggerUid, Function<Trigger, Trigger> function) {
+        Optional<Trigger> optionalTrigger = this.jdbcRepository.fetchOne(
+            context.select(VALUE_FIELD)
+                .from(this.jdbcRepository.getTable())
+                .where(
+                    KEY_FIELD.eq(triggerUid)
+                ).forUpdate()
+        );
 
-                    this.save(context, trigger);
-                    return trigger;
-                }
+        if (optionalTrigger.isPresent()) {
+            Trigger trigger = function.apply(optionalTrigger.get());
 
-                return null;
-            });
+            this.save(context, trigger);
+            return trigger;
+        }
+
+        return null;
     }
 
     @Override

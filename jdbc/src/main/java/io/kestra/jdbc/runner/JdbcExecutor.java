@@ -905,7 +905,7 @@ public class JdbcExecutor implements ExecutorInterface {
         Executor executor = executionRepository.lock(message.getTaskRun().getExecutionId(), pair ->
         {
             Execution execution = pair.getLeft();
-            Executor current = new Executor(execution, null).withJoinedWorkerTaskResult(message);
+            Executor current = new Executor(execution, null);
 
             if (execution == null) {
                 throw new IllegalStateException("Execution state don't exist for " + message.getTaskRun().getExecutionId() + ", receive " + message);
@@ -1364,11 +1364,11 @@ public class JdbcExecutor implements ExecutorInterface {
                             || executor.getExecutionRunning().getConcurrencyState() == ExecutionRunning.ConcurrencyState.CANCELLED
                         : Concurrency.possibleTransitions(execution.getState().getCurrent())
                             && execution.getState().getHistories().get(execution.getState().getHistories().size() - 2).getState().isCreated();
-                    // as we may receive multiple time killed execution (one when we kill it, then one for each running worker task), we limit to the first we receive: when the state transitioned from KILLING to KILLED
-                    boolean killingThenKilled = execution.getState().getCurrent().isKilled() && executor.getOriginalState() == State.Type.KILLING;
-                    // with afterExecution, the KILLING to KILLED pass is not terminal yet, so the slot is freed by the afterExecution task result that terminates the execution
-                    boolean killedThenAfterExecutionEnded = execution.getState().getCurrent().isKilled() && isAfterExecutionTaskResult(executor);
-                    if (!queuedWithoutRunning && !concurrencyShortCircuitState && (!execution.getState().getCurrent().isKilled() || killingThenKilled || killedThenAfterExecutionEnded)) {
+                    // only the pass that terminates the execution may free the slot: a killed execution is received several times (once per worker task),
+                    // and with afterExecution the pass that kills it is not terminal yet, the one completing the afterExecution tasks is
+                    boolean terminatedByThisPass = executor.getTerminalExecutionAtEntry() == null
+                        || !executionService.isTerminated(executor.getFlow(), executor.getTerminalExecutionAtEntry());
+                    if (!queuedWithoutRunning && !concurrencyShortCircuitState && terminatedByThisPass) {
                         if (executor.getFlow().getConcurrency().getBehavior() == Concurrency.Behavior.QUEUE) {
                             var finalFlow = executor.getFlow();
 
@@ -1454,15 +1454,6 @@ public class JdbcExecutor implements ExecutorInterface {
             .map(f -> new MultipleConditionEvent(f.getFlow(), execution))
             .distinct() // we can have multiple MultipleConditionEvent if a flow contains multiple triggers as it would lead to multiple FlowWithFlowTrigger
             .forEach(throwConsumer(multipleCondition -> multipleConditionEventQueue.emit(multipleCondition)));
-    }
-
-    private boolean isAfterExecutionTaskResult(Executor executor) {
-        if (executor.getJoinedWorkerTaskResult() == null) {
-            return false;
-        }
-
-        String taskId = executor.getJoinedWorkerTaskResult().getTaskRun().getTaskId();
-        return ListUtils.emptyOnNull(executor.getFlow().getAfterExecution()).stream().anyMatch(task -> task.getId().equals(taskId));
     }
 
     private FlowWithSource findFlowOrThrow(Execution execution) throws FlowNotFoundException {

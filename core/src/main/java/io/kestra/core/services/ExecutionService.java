@@ -1350,6 +1350,11 @@ public class ExecutionService {
                     throw new IllegalArgumentException(APPROVAL_RESUME_REFUSED.formatted(execution.getId()));
                 }
                 unpausedExecution = this.markAs(execution, flow, pausedTaskRun.get().getId(), newState, inputs, resumed);
+                // a kill must end every paused task run (e.g. pauses inside a Parallel), not only the first one, or the execution stays KILLING
+                Optional<TaskRun> nextPausedTaskRun;
+                while (newState == State.Type.KILLING && (nextPausedTaskRun = unpausedExecution.findFirstByState(State.Type.PAUSED)).isPresent()) {
+                    unpausedExecution = this.markAs(unpausedExecution, flow, nextPausedTaskRun.get().getId(), newState, inputs, resumed);
+                }
                 inputDefinitions = task instanceof PausableTask pausableTask ? pausableTask.resumeInputs() : null;
             }
         } else {

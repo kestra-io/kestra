@@ -41,6 +41,8 @@ public class Executor implements HasUID {
     private final List<WorkerTrigger> workerTriggers = new ArrayList<>();
     private WorkerJob workerJobToResubmit;
     private State.Type originalState;
+    // the execution at entry, only when it was already terminal: used to know if this pass is the one terminating it, as afterExecution tasks run once the state is already terminal
+    private Execution terminalExecutionAtEntry;
     private SubflowExecutionEnd subflowExecutionEnd;
     private SubflowExecutionEnd joinedSubflowExecutionEnd;
 
@@ -58,6 +60,7 @@ public class Executor implements HasUID {
         this.execution = execution;
         this.offset = offset;
         this.originalState = execution.getState().getCurrent();
+        this.terminalExecutionAtEntry = execution.getState().isTerminated() ? execution : null;
     }
 
     public Executor(Execution execution, Long offset, long seqId) {
@@ -65,6 +68,7 @@ public class Executor implements HasUID {
         this.offset = offset;
         this.seqId = seqId;
         this.originalState = execution.getState().getCurrent();
+        this.terminalExecutionAtEntry = execution.getState().isTerminated() ? execution : null;
     }
 
     public Executor(WorkerTaskResult workerTaskResult) {
@@ -162,11 +166,6 @@ public class Executor implements HasUID {
     public Executor withExecutionRunning(ExecutionRunning executionRunning) {
         this.executionRunning = executionRunning;
 
-        return this;
-    }
-
-    public Executor withJoinedWorkerTaskResult(WorkerTaskResult joinedWorkerTaskResult) {
-        this.joinedWorkerTaskResult = joinedWorkerTaskResult;
         return this;
     }
 

@@ -14,6 +14,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.IntStream;
 
 import org.apache.commons.lang3.StringUtils;
+import org.awaitility.Awaitility;
 
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -28,6 +29,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.queues.QueueFactoryInterface;
 import io.kestra.core.queues.QueueInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
+import io.kestra.core.services.ConcurrencyLimitService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.storages.StorageInterface;
 
@@ -55,6 +57,9 @@ public class FlowConcurrencyCaseTest {
 
     @Inject
     private ExecutionService executionService;
+
+    @Inject
+    private ConcurrencyLimitService concurrencyLimitService;
 
     @Inject
     @Named(QueueFactoryInterface.KILL_NAMED)
@@ -299,12 +304,24 @@ public class FlowConcurrencyCaseTest {
     }
 
     public void flowConcurrencyKilledWithAfterExecution(String tenantId) throws QueueException, InterruptedException {
+        killedWithAfterExecution(tenantId, "flow-concurrency-queue-killed-after-execution", "log");
+    }
+
+    public void flowConcurrencyKilledWithMultipleAfterExecution(String tenantId) throws QueueException, InterruptedException {
+        killedWithAfterExecution(tenantId, "flow-concurrency-queue-killed-after-execution-multiple", "log2");
+    }
+
+    public void flowConcurrencyKilledWithFlowableAfterExecution(String tenantId) throws QueueException, InterruptedException {
+        killedWithAfterExecution(tenantId, "flow-concurrency-queue-killed-after-execution-flowable", "log2");
+    }
+
+    // kills a running execution having afterExecution tasks and checks that its concurrency slot is freed exactly once
+    private void killedWithAfterExecution(String tenantId, String flowId, String lastAfterExecutionTaskId) throws QueueException, InterruptedException {
         Flow flow = flowRepository
-            .findById(tenantId, NAMESPACE, "flow-concurrency-queue-killed-after-execution", Optional.empty())
+            .findById(tenantId, NAMESPACE, flowId, Optional.empty())
             .orElseThrow();
-        Execution execution1 = runnerUtils.runOneUntilRunning(tenantId, NAMESPACE, "flow-concurrency-queue-killed-after-execution", null, null, Duration.ofSeconds(30));
+        Execution execution1 = runnerUtils.runOneUntilRunning(tenantId, NAMESPACE, flowId, null, null, Duration.ofSeconds(30));
         Execution execution2 = runnerUtils.emitAndAwaitExecution(e -> e.getState().getCurrent().equals(Type.QUEUED), Execution.newExecution(flow, null, null, Optional.empty()));
-        Execution execution3 = runnerUtils.emitAndAwaitExecution(e -> e.getState().getCurrent().equals(Type.QUEUED), Execution.newExecution(flow, null, null, Optional.empty()));
 
         try {
             killQueue.emit(
@@ -317,19 +334,20 @@ public class FlowConcurrencyCaseTest {
                     .build()
             );
 
-            Execution killed = runnerUtils.awaitExecution(e -> e.getState().getCurrent().equals(Type.KILLED) && e.findTaskRunsByTaskId("log").stream().anyMatch(t -> t.getState().isTerminated()), execution1);
+            Execution killed = runnerUtils.awaitExecution(e -> e.getState().getCurrent().equals(Type.KILLED) && e.findTaskRunsByTaskId(lastAfterExecutionTaskId).stream().anyMatch(t -> t.getState().isTerminated()), execution1);
             assertThat(killed.getState().getCurrent()).isEqualTo(Type.KILLED);
 
+            // the freed slot starts the queued execution
             Execution running = runnerUtils.awaitExecution(e -> e.getState().getCurrent().equals(Type.RUNNING), execution2);
             assertThat(running.getState().getCurrent()).isEqualTo(Type.RUNNING);
 
-            Thread.sleep(100);
-            Execution queued = runnerUtils.awaitExecution(e -> e.getState().isQueued(), execution3);
-            assertThat(queued.getState().getCurrent()).isEqualTo(Type.QUEUED);
+            // and the counter stays at one: a second release would decrement it while the second execution is still running
+            Awaitility.await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(5)).untilAsserted(
+                () -> assertThat(concurrencyLimitService.findById(tenantId, NAMESPACE, flowId).orElseThrow().getRunning()).isEqualTo(1)
+            );
         } finally {
             runnerUtils.killExecution(execution2);
-            runnerUtils.killExecution(execution3);
-            runnerUtils.awaitFlowExecutionNumber(3, tenantId, NAMESPACE, "flow-concurrency-queue-killed-after-execution");
+            runnerUtils.awaitFlowExecutionNumber(2, tenantId, NAMESPACE, flowId);
         }
     }
 

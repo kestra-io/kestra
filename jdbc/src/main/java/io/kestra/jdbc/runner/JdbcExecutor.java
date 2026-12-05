@@ -1364,9 +1364,11 @@ public class JdbcExecutor implements ExecutorInterface {
                             || executor.getExecutionRunning().getConcurrencyState() == ExecutionRunning.ConcurrencyState.CANCELLED
                         : Concurrency.possibleTransitions(execution.getState().getCurrent())
                             && execution.getState().getHistories().get(execution.getState().getHistories().size() - 2).getState().isCreated();
-                    // as we may receive multiple time killed execution (one when we kill it, then one for each running worker task), we limit to the first we receive: when the state transitioned from KILLING to KILLED
-                    boolean killingThenKilled = execution.getState().getCurrent().isKilled() && executor.getOriginalState() == State.Type.KILLING;
-                    if (!queuedWithoutRunning && !concurrencyShortCircuitState && (!execution.getState().getCurrent().isKilled() || killingThenKilled)) {
+                    // only the pass that terminates the execution may free the slot: a killed execution is received several times (once per worker task),
+                    // and with afterExecution the pass that kills it is not terminal yet, the one completing the afterExecution tasks is
+                    boolean terminatedByThisPass = executor.getTerminalExecutionAtEntry() == null
+                        || !executionService.isTerminated(executor.getFlow(), executor.getTerminalExecutionAtEntry());
+                    if (!queuedWithoutRunning && !concurrencyShortCircuitState && terminatedByThisPass) {
                         if (executor.getFlow().getConcurrency().getBehavior() == Concurrency.Behavior.QUEUE) {
                             var finalFlow = executor.getFlow();
 

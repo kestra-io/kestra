@@ -9,48 +9,49 @@
                     [`dash-width-${chart.chartOptions?.width || 6}`]: true
                 }"
             >
-                <div class="d-flex flex-column" :class="{'is-kpi': isKPIChart(chart.type)}">
-                    <div class="d-flex justify-content-between">
+                <div :class="{'is-kpi': isKPIChart(chart.type)}">
+                    <div class="chart-header">
                         <div id="charts_heading">
                             <p v-if="!isKPIChart(chart.type)">
-                                <span class="fs-6 fw-bold">
-                                    {{ labels(chart).title }}
+                                <span class="chart-title-line">
+                                    <KsIcon
+                                        v-if="titleWarning(chart.id)"
+                                        class="chart-title-warning"
+                                        color="var(--ks-icon-warning)"
+                                        data-test="chart-title-warning"
+                                        :tooltip="titleWarning(chart.id)"
+                                        :aria-label="titleWarning(chart.id)"
+                                    >
+                                        <AlertOutline />
+                                    </KsIcon>
+                                    <span class="chart-title">
+                                        {{ labels(chart).title }}
+                                    </span>
+                                    <small v-if="notices[chart.id]?.metadata" class="chart-metadata">
+                                        <i18n-t keypath="dashboards.dataFrom" scope="global" tag="span">
+                                            <template #date>
+                                                <KsDateAgo :date="notices[chart.id]?.metadata?.date" />
+                                            </template>
+                                        </i18n-t>
+                                    </small>
                                 </span>
                                 <template v-if="labels(chart)?.description">
                                     <br>
-                                    <small class="fw-light">
+                                    <small>
                                         {{ labels(chart).description }}
                                     </small>
                                 </template>
                             </p>
                         </div>
                         <div id="charts_buttons">
-                            <KsTooltip
+                            <KsButton
                                 v-if="isExportableChart(chart.type)"
-                                :content="$t('dashboards.export')"
-                            >
-                                <KsDropdown
-                                    placement="bottom-end"
-                                    trigger="click"
-                                >
-                                    <KsButton
-                                        :icon="Download"
-                                        :aria-label="$t('dashboards.export')"
-                                        link
-                                        class="ms-2"
-                                    />
-                                    <template #dropdown>
-                                        <KsDropdownMenu>
-                                            <KsDropdownItem @click="exportChart(chart, 'CSV')">
-                                                {{ $t('dashboards.exportTo.csv') }}
-                                            </KsDropdownItem>
-                                            <KsDropdownItem @click="exportChart(chart, 'ION')">
-                                                {{ $t('dashboards.exportTo.ion') }}
-                                            </KsDropdownItem>
-                                        </KsDropdownMenu>
-                                    </template>
-                                </KsDropdown>
-                            </KsTooltip>
+                                :icon="Download"
+                                :tooltip="$t('dashboards.exportTo.csv')"
+                                link
+                                class="chart-action"
+                                @click="exportChart(chart)"
+                            />
 
                             <KsIcon
                                 v-if="props.dashboard?.id !== 'default'"
@@ -65,30 +66,38 @@
                                     :aria-label="$t('dashboards.edition.chart')"
                                     :icon="Pencil"
                                     link
-                                    class="ms-2"
+                                    class="chart-action"
                                 />
                             </KsIcon>
                         </div>
                     </div>
 
-                    <div :ref="(el) => observeChartBlock(el, chart.id)" class="flex-grow-1">
-                        <component
-                            v-if="activatedCharts.has(chart.id)"
-                            :ref="(el: Element | ComponentPublicInstance | null) => registerChartComponent(el, chart.id)"
-                            :is="TYPES[chart.type as keyof typeof TYPES]"
-                            :chart
-                            :dashboardId="dashboard.id"
-                            :filters
-                            :showDefault="props.showDefault"
-                        />
-                        <KsSkeleton
-                            v-else
-                            animated
-                            :rows="3"
-                            class="chart-placeholder"
-                            :class="{'is-kpi': isKPIChart(chart.type)}"
-                            :style="placeholderHeight(chart.id) ? {minHeight: `${placeholderHeight(chart.id)}px`} : undefined"
-                        />
+                    <div :ref="(el) => observeChartBlock(el, chart.id)" class="chart-content">
+                        <div v-if="notices[chart.id]?.warning" class="chart-warning">
+                            <KsNoData :icon="AlertOutline" :title="$t('dashboards.dataUnavailable')">
+                                {{ notices[chart.id]?.warning }}
+                            </KsNoData>
+                        </div>
+                        <div class="chart-body" :class="{'is-hidden': Boolean(notices[chart.id]?.warning)}">
+                            <component
+                                v-if="activatedCharts.has(chart.id)"
+                                :ref="(el: Element | ComponentPublicInstance | null) => registerChartComponent(el, chart.id)"
+                                :is="TYPES[chart.type as keyof typeof TYPES]"
+                                :chart
+                                :dashboardId="dashboard.id"
+                                :filters
+                                :showDefault="props.showDefault"
+                                v-bind="chartProps(chart)"
+                            />
+                            <KsSkeleton
+                                v-else
+                                animated
+                                :rows="3"
+                                class="chart-placeholder"
+                                :class="{'is-kpi': isKPIChart(chart.type)}"
+                                :style="placeholderHeight(chart.id) ? {minHeight: `${placeholderHeight(chart.id)}px`} : undefined"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -97,18 +106,20 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, provide, type ComponentPublicInstance} from "vue"
+    import {computed, provide, reactive, type ComponentPublicInstance} from "vue"
 
     import type {Dashboard, Chart} from "../composables/useDashboards"
-    import {IGNORED_FILTERS_INJECTION_KEY, isKPIChart, isCanvasChart, isExportableChart, getChartTitle} from "../composables/useDashboards"
+    import {CHART_NOTICE_INJECTION_KEY, IGNORED_FILTERS_INJECTION_KEY, type ChartNotice, isKPIChart, isCanvasChart, isExportableChart, getChartTitle} from "../composables/useDashboards"
     import {useLazyChartBlocks} from "../composables/useLazyChartBlocks"
     import {TYPES} from "../dashboard-types"
 
     import {useRoute} from "vue-router"
     import {routeFamily} from "../../../utils/routeFamily"
+    import {chartFiltersFromQuery} from "../../../utils/executionOrigin"
+    import type {BrushRange} from "../../../utils/logsBrushMappers"
     const route = useRoute()
 
-    import {decodeSearchParams, KsDropdown, KsDropdownMenu, KsDropdownItem, KsSkeleton, KsTooltip} from "@kestra-io/design-system"
+    import {KsDateAgo, KsNoData, KsSkeleton} from "@kestra-io/design-system"
 
     import {useDashboardStore} from "../../../stores/dashboard"
     const dashboardStore = useDashboardStore()
@@ -120,15 +131,23 @@
 
     import Download from "vue-material-design-icons/Download.vue"
     import Pencil from "vue-material-design-icons/Pencil.vue"
+    import AlertOutline from "vue-material-design-icons/AlertOutline.vue"
     import {QueryFilter} from "@kestra-io/kestra-sdk"
 
-    const chartsComponents = new Map<string, {
+    interface ChartComponent {
         refresh(): void;
+        exportChart?(): Chart;
         exportParameters?(): {pageNumber?: number; pageSize?: number; filters?: QueryFilter[]};
-    }>()
+    }
+
+    const chartsComponents = new Map<string, ChartComponent>()
+
+    function isChartComponent(el: Element | ComponentPublicInstance | null): el is ComponentPublicInstance & ChartComponent {
+        return el !== null && typeof Reflect.get(el, "refresh") === "function"
+    }
 
     function registerChartComponent(el: Element | ComponentPublicInstance | null, chartId: string) {
-        if (el) chartsComponents.set(chartId, el as unknown as {refresh(): void})
+        if (isChartComponent(el)) chartsComponents.set(chartId, el)
         else chartsComponents.delete(chartId)
     }
 
@@ -141,12 +160,19 @@
         refreshCharts,
     })
 
+    const emit = defineEmits<{
+        "chart-select": [BrushRange | null]
+    }>()
+
     const props = defineProps<{
         dashboard: Dashboard;
         charts?: Chart[];
         showDefault?: boolean;
         padding?: boolean;
         baseFilters?: QueryFilter[];
+        selectableChartId?: string;
+        brushStart?: string;
+        brushEnd?: string;
     }>()
 
     const chartTypesById = computed(() => new Map((props.charts ?? []).map((chart) => [chart.id, chart.type])))
@@ -154,6 +180,16 @@
     const {activatedCharts, observeChartBlock, placeholderHeight} = useLazyChartBlocks(
         (chartId) => isCanvasChart(chartTypesById.value.get(chartId) ?? ""),
     )
+
+    function chartProps(chart: Chart): Record<string, unknown> {
+        if (chart.id !== props.selectableChartId) return {}
+        return {
+            selectable: true,
+            brushStart: props.brushStart,
+            brushEnd: props.brushEnd,
+            onSelect: (range: BrushRange | null) => emit("chart-select", range),
+        }
+    }
 
     const labels = (chart: Chart) => ({
         title: getChartTitle(chart),
@@ -179,6 +215,24 @@
         }
     })
 
+    const notices = reactive<Record<string, ChartNotice>>({})
+
+    const titleWarning = (chartId: string) => {
+        const notice = notices[chartId]
+        if (notice?.warning) {
+            return notice.warning
+        }
+        return notice?.metadata?.truncated ? t("dashboards.dataTruncated", {rows: notice.metadata.rowsRead}) : undefined
+    }
+
+    provide(CHART_NOTICE_INJECTION_KEY, (chartId, notice) => {
+        if (notice.metadata || notice.warning) {
+            notices[chartId] = notice
+        } else {
+            delete notices[chartId]
+        }
+    })
+
     // Make the overview of flows/dashboard/namespace specific
     const filters = computed<QueryFilter[]>(() => {
         const baseFilters: QueryFilter[] = [...(props.baseFilters ?? [])]
@@ -197,35 +251,31 @@
         return baseFilters
     })
 
-    async function exportChart(chart: Chart, format: "CSV" | "ION") {
-        const {filters: chartFilters = [], ...pagination} = chartsComponents.get(chart.id)?.exportParameters?.() ?? {}
+    async function exportChart(chart: Chart) {
+        const component = chartsComponents.get(chart.id)
+        const {filters: chartFilters = [], ...pagination} = component?.exportParameters?.() ?? {}
 
-        const exported = await dashboardStore.export(props.dashboard, chart, {
+        await dashboardStore.export(props.dashboard, component?.exportChart?.() ?? chart, {
             ...pagination,
-            filters: filters.value.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [], chartFilters),
-        }, format)
-
-        if (!exported) toast.warning(t("dashboards.exportEmpty"))
+            filters: filters.value.concat(chartFiltersFromQuery(route.query), chartFilters),
+        })
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 
 .dashboard-sections-container{
     container-type: inline-size;
 }
 
-$smallMobile: 375px;
-$tablet: 768px;
-
 section#charts {
     display: grid;
     gap: 1rem;
     grid-template-columns: repeat(3, 1fr);
-    @container (min-width: #{$smallMobile}) {
+    @container (min-width: 375px) {
         grid-template-columns: repeat(6, 1fr);
     }
-    @container (min-width: #{$tablet}) {
+    @container (min-width: 768px) {
         grid-template-columns: repeat(12, 1fr);
     }
     &.padding {
@@ -234,6 +284,8 @@ section#charts {
 
     .dashboard-block {
         & > div {
+            display: flex;
+            flex-direction: column;
             height: 100%;
             padding: 1.25rem;
             background: var(--ks-bg-surface);
@@ -253,7 +305,40 @@ section#charts {
 
         }
 
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .chart-content {
+            flex-grow: 1;
+            position: relative;
+        }
+
+        .chart-warning {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chart-body {
+            display: contents;
+
+            &.is-hidden {
+                visibility: hidden;
+            }
+        }
+
+        .chart-action {
+            margin-inline-start: var(--ks-spacing-2);
+        }
+
         #charts_buttons {
+            display: flex;
+            align-items: center;
+            align-self: flex-start;
             opacity: 0;
             transition: opacity 0.2s ease;
         }
@@ -262,8 +347,14 @@ section#charts {
             opacity: 1;
         }
 
+        @media (hover: none) {
+            #charts_buttons {
+                opacity: 1;
+            }
+        }
+
         .chart-placeholder {
-            min-height: 200px; // roughly the height of a rendered chart, so activation does not shift the layout
+            min-height: 200px; /* roughly the height of a rendered chart, so activation does not shift the layout */
 
             &.is-kpi {
                 min-height: 0;
@@ -271,42 +362,97 @@ section#charts {
         }
 
         #charts_heading {
-            span {
+            .chart-title {
                 color: var(--ks-text-primary);
                 font-size: var(--ks-font-size-md);
+                font-weight: var(--ks-font-weight-bold);
             }
             small {
                 color: var(--ks-text-secondary);
                 font-size: var(--ks-font-size-xs);
+                font-weight: 300;
+            }
+            .chart-title-line {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--ks-spacing-2);
             }
         }
     }
 
-    @for $i from 1 through 3 {
-        .dash-width-#{$i} {
-            grid-column: span #{$i};
+    .dash-width-1 {
+        grid-column: span 1;
+    }
+
+    .dash-width-2 {
+        grid-column: span 2;
+    }
+
+    .dash-width-3 {
+        grid-column: span 3;
+    }
+
+    .dash-width-4,
+    .dash-width-5,
+    .dash-width-6,
+    .dash-width-7,
+    .dash-width-8,
+    .dash-width-9,
+    .dash-width-10,
+    .dash-width-11,
+    .dash-width-12 {
+        grid-column: span 3;
+    }
+
+    @container (min-width: 375px) {
+        .dash-width-4,
+        .dash-width-5,
+        .dash-width-6,
+        .dash-width-7,
+        .dash-width-8,
+        .dash-width-9,
+        .dash-width-10,
+        .dash-width-11,
+        .dash-width-12 {
+            grid-column: span 6;
         }
     }
 
-    @for $i from 4 through 12 {
-        .dash-width-#{$i} {
-            grid-column: span 3;
+    @container (min-width: 768px) {
+        .dash-width-4 {
+            grid-column: span 4;
         }
-    }
 
-    @container (min-width: #{$smallMobile}) {
-        @for $i from 4 through 12 {
-            .dash-width-#{$i} {
-                grid-column: span 6;
-            }
+        .dash-width-5 {
+            grid-column: span 5;
         }
-    }
 
-    @container (min-width: #{$tablet}) {
-        @for $i from 4 through 12 {
-            .dash-width-#{$i} {
-                grid-column: span #{$i};
-            }
+        .dash-width-6 {
+            grid-column: span 6;
+        }
+
+        .dash-width-7 {
+            grid-column: span 7;
+        }
+
+        .dash-width-8 {
+            grid-column: span 8;
+        }
+
+        .dash-width-9 {
+            grid-column: span 9;
+        }
+
+        .dash-width-10 {
+            grid-column: span 10;
+        }
+
+        .dash-width-11 {
+            grid-column: span 11;
+        }
+
+        .dash-width-12 {
+            grid-column: span 12;
         }
     }
 }

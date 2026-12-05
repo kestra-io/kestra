@@ -1,11 +1,16 @@
 <template>
     <section class="playground">
         <div class="playground-header">
-            <div class="title-section">
-                <ChartTimelineIcon class="tab-icon" />
-                {{ $t("playground.title") }}
-            </div>
             <div class="extra-options">
+                <KsButton
+                    size="small"
+                    :icon="Play"
+                    :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
+                    data-test="playground-run-all"
+                    @click="playgroundStore.runUntilTask()"
+                >
+                    {{ $t("playground.run_whole_flow") }}
+                </KsButton>
                 <Kill
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
@@ -13,23 +18,13 @@
                 <KsDropdown trigger="click" placement="bottom-end">
                     <KsButton :icon="DotsVertical" link class="tab-icon" :aria-label="$t('playground actions')" />
                     <template #dropdown>
-                        <KsDropdownMenu class="m-2">
+                        <KsDropdownMenu>
                             <KsDropdownItem :icon="Backspace" @click="playgroundStore.clearExecutions()">
                                 <span class="small-text">{{ $t('playground.clear_history') }}</span>
-                            </KsDropdownItem>
-                            <KsDropdownItem :icon="CloseIcon" @click="playgroundStore.enabled = false">
-                                <span class="small-text">{{ $t('close') }} {{ $t('playground.toggle').toLowerCase() }}</span>
                             </KsDropdownItem>
                         </KsDropdownMenu>
                     </template>
                 </KsDropdown>
-                <KsButton
-                    :icon="CloseIcon"
-                    link
-                    class="tab-icon"
-                    @click="playgroundStore.enabled = false"
-                    :title="$t('close')"
-                />
             </div>
         </div>
         <div class="content">
@@ -80,7 +75,7 @@
         >
             <KsForm labelPosition="top">
                 <KsFormItem :label="$t('inputs')">
-                    <div class="w-100">
+                    <div class="flow-run-container">
                         <FlowRun 
                             ref="playgroundFlowRunRef" 
                             :embed="true" 
@@ -99,9 +94,9 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, markRaw, watch, onUnmounted, onMounted} from "vue"
+    import {computed, ref, markRaw, watch, onUnmounted} from "vue"
     import {useI18n} from "vue-i18n"
-    import ChartTimelineIcon from "vue-material-design-icons/ChartTimeline.vue"
+    import Play from "vue-material-design-icons/Play.vue"
     import HistoryIcon from "vue-material-design-icons/History.vue"
     import Backspace from "vue-material-design-icons/Backspace.vue"
     import CloseIcon from "vue-material-design-icons/Close.vue"
@@ -138,11 +133,13 @@
             name: "outputs",
             title: t("outputs"),
             component: markRaw(ExecutionVariableExplorer),
+            props: {sidebarWidth: "40%"},
         },
         {
             name: "metrics",
             title: t("metrics"),
             component: markRaw(ExecutionMetric),
+            props: {fitHeight: false},
         },
     ]))
 
@@ -157,10 +154,6 @@
 
     const activeTab = ref(tabs.value[0])
 
-    onMounted(() => {
-        playgroundStore.runFromQuery()
-    })
-
     onUnmounted(() => {
         executionsStore.closeSSE()
     })
@@ -168,7 +161,7 @@
     const historyVisible = ref(false)
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 
     .tab-icon{
         color: var(--ks-text-inactive);
@@ -192,7 +185,7 @@
     .playground-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-end;
         border-bottom: 1px solid var(--ks-border-default);
         padding: 8px;
         position: sticky;
@@ -200,17 +193,6 @@
         top: 0;
         z-index: var(--ks-z-sticky);
         gap: 1rem;
-    }
-
-    .title-section {
-        display: flex;
-        align-items: center;
-        font-size: var(--ks-font-size-sm);
-        font-weight: normal;
-        line-height: 1.2rem;
-        .tab-icon {
-            margin-right: 4px;
-        }
     }
 
     .content{
@@ -280,7 +262,7 @@
     }
 
     .kill-run-button{
-        margin-right: 4rem
+        margin-right: 4rem;
     }
 
     .pillTabs {
@@ -336,5 +318,8 @@
                 color: var(--ks-text-primary);
             }
         }
+    }
+    .flow-run-container {
+        width: 100%;
     }
 </style>

@@ -18,13 +18,14 @@
         <DragVertical
             v-if="draggable"
             class="leaf-block-card-grip"
-            :aria-label="$t('block_editor.drag_reorder')"
+            :title="$t('block_editor.drag_reorder')"
             @mousedown.stop
         />
 
         <TaskIcon
+            v-if="isPluginClass(type)"
             class="leaf-block-card-ico"
-            :cls="String(displayBlock.type ?? '')"
+            :cls="type"
             :icons="icons"
             :loadIcon="pluginsStore.loadIcon"
             :onlyIcon="true"
@@ -83,7 +84,7 @@
                 tabindex="-1"
                 @click.stop="emit('delete')"
             >
-                <DeleteOutline />
+                <Delete />
             </KsIconButton>
         </div>
     </div>
@@ -93,7 +94,7 @@
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
-    import DeleteOutline from "vue-material-design-icons/DeleteOutline.vue"
+    import Delete from "vue-material-design-icons/Delete.vue"
     import DragVertical from "vue-material-design-icons/DragVertical.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import ViewSplitVertical from "vue-material-design-icons/ViewSplitVertical.vue"
@@ -104,6 +105,7 @@
 
     import {usePluginsStore, type PluginIconData} from "../../../stores/plugins"
     import {displayTaskOf} from "../../../utils/flowableBlockOps"
+    import {isPluginClass} from "../../../utils/pluginUtils"
     import {BLOCK_VALIDATION_ISSUES_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY} from "../injectionKeys"
 
     const {t} = useI18n()
@@ -141,6 +143,7 @@
     }>()
 
     const displayBlock = computed(() => displayTaskOf(props.block))
+    const type = computed(() => String(displayBlock.value.type ?? ""))
 
     const validationIssues = inject(BLOCK_VALIDATION_ISSUES_INJECTION_KEY, undefined)
     const panelMaximized = inject(PANEL_MAXIMIZED_INJECTION_KEY, undefined)
@@ -149,9 +152,8 @@
     )
 
     const shortType = computed(() => {
-        const type = String(displayBlock.value.type ?? "")
-        const parts = type.split(".")
-        return parts[parts.length - 1] ?? type
+        const parts = type.value.split(".")
+        return parts[parts.length - 1] ?? type.value
     })
 
     const displayLabel = computed(() => props.label ?? String(displayBlock.value.id ?? ""))
@@ -163,7 +165,7 @@
     )
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .leaf-block-card {
         position: relative;
         display: flex;
@@ -187,28 +189,27 @@
             border-color: var(--ks-border-focus);
             box-shadow: 0 0 0 2px var(--ks-border-focus);
         }
+    }
 
-        &--selected {
-            border-color: var(--ks-border-focus);
-            background: var(--ks-bg-active);
-        }
+    .leaf-block-card--selected {
+        border-color: var(--ks-border-focus);
+        background: var(--ks-bg-active);
+    }
 
-        &--drag-over {
-            border-color: var(--ks-text-link);
-            border-style: dashed;
-        }
+    .leaf-block-card--drag-over {
+        border-color: var(--ks-text-link);
+        border-style: dashed;
+    }
 
-        &--drag-forbidden {
-            border-color: var(--ks-border-error);
-            border-style: dashed;
-            cursor: not-allowed;
-        }
+    .leaf-block-card--drag-forbidden {
+        border-color: var(--ks-border-error);
+        border-style: dashed;
+        cursor: not-allowed;
+    }
 
-        &--error,
-        &--error:hover {
-            border-color: var(--ks-border-error);
-            box-shadow: inset var(--ks-spacing-1) 0 0 var(--ks-border-error);
-        }
+    .leaf-block-card--error, .leaf-block-card--error:hover {
+        border-color: var(--ks-border-error);
+        box-shadow: inset var(--ks-spacing-1) 0 0 var(--ks-border-error);
     }
 
     .leaf-block-card-grip {
@@ -291,14 +292,12 @@
         }
     }
 
-    .leaf-block-card-action {
-        &--run:hover {
-            color: var(--ks-text-success);
-        }
+    .leaf-block-card-action--run:hover {
+        color: var(--ks-text-success);
+    }
 
-        &--danger:hover {
-            color: var(--ks-text-error);
-        }
+    .leaf-block-card-action--danger:hover {
+        color: var(--ks-text-error);
     }
 
     .block-kbd-focused {

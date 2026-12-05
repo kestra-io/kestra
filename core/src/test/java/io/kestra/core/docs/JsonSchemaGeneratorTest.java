@@ -5,7 +5,9 @@ import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,13 +27,17 @@ import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.annotations.TicketingField;
+import io.kestra.core.models.assets.AssetsDeclaration;
 import io.kestra.core.models.assets.Custom;
 import io.kestra.core.models.assets.External;
+import io.kestra.core.models.assets.TriggerAssetsDeclaration;
 import io.kestra.core.models.dashboards.Dashboard;
 import io.kestra.core.models.dashboards.GraphStyle;
 import io.kestra.core.models.enums.MonacoLanguages;
 import io.kestra.core.models.flows.DependsOn;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.input.FormInput;
+import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.models.flows.input.ReusableInputsInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.RunnableTask;
@@ -46,6 +52,8 @@ import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.plugins.RegisteredPlugin;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.test.TestSuite;
+import io.kestra.core.test.flow.Assertion;
 import io.kestra.plugin.core.dashboard.data.Executions;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Dag;
@@ -167,6 +175,43 @@ class JsonSchemaGeneratorTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void shouldCompactTheFlowSchemaWithoutLosingTheSharedContent() {
+        Map<String, Object> schema = jsonSchemaGenerator.schemas(Flow.class);
+
+        Map<String, Object> compact = JsonSchemaCompactor.compact(schema);
+
+        var compactDefinitions = (Map<String, Map<String, Object>>) compact.get("definitions");
+        Map<String, Object> inlineItems = flowTasksItems(schema);
+        String listRef = (String) flowTasksItems(compact).get("$ref");
+        assertThat(listRef, startsWith("#/definitions/shared-subtypes"));
+        assertThat(compactDefinitions.get(listRef.substring("#/definitions/".length())), is(Map.of("$ref", "#/definitions/" + Task.class.getName())));
+        assertThat((List<Object>) inlineItems.get("anyOf"), not(empty()));
+        assertThat(compactDefinitions.get(Task.class.getName()).get("anyOf"), is(inlineItems.get("anyOf")));
+
+        // A single-task property keeps its annotation once, beside one reference to the list.
+        Map<String, Object> dagTask = properties(compactDefinitions.get(Dag.DagTask.class.getName().replace('$', '-'))).get("task");
+        assertThat(dagTask.get("anyOf"), is(List.of(Map.of("$ref", listRef))));
+        assertThat(dagTask, hasEntry("title", "The task within the DAG"));
+
+        String retryRef = (String) properties(compactDefinitions.get(Log.class.getName())).get("retry").get("$ref");
+        assertThat(retryRef, startsWith("#/definitions/shared-property-retry"));
+        assertThat(properties(compactDefinitions.get(Return.class.getName())).get("retry"), is(Map.of("$ref", retryRef)));
+        assertThat(compactDefinitions.get(retryRef.substring("#/definitions/".length())), hasEntry("title", "Retry"));
+
+        assertThat(schema.toString(), containsString("##### Examples"));
+        assertThat(compact.toString(), not(containsString("##### Examples")));
+        assertThat(compact.toString(), allOf(containsString("$dynamic"), containsString("$group")));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> flowTasksItems(Map<String, Object> schema) {
+        var definitions = (Map<String, Map<String, Object>>) schema.get("definitions");
+        var properties = (Map<String, Map<String, Object>>) definitions.get(Flow.class.getName()).get("properties");
+        return (Map<String, Object>) properties.get("tasks").get("items");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void outputAssetsAcceptExpressionsAndFreeFormTypes() throws URISyntaxException {
         Helpers.runApplicationContext((applicationContext) ->
         {
@@ -190,6 +235,43 @@ class JsonSchemaGeneratorTest {
             // a literal is still held to its format
             assertThat(validate(schema, flowWithOutputAsset("id: trips", "namespace: Company Team", "type: " + External.class.getName())), is(not(empty())));
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldAcceptExpressionWhenEnumPropertyIsDynamic() throws URISyntaxException {
+        Helpers.runApplicationContext((applicationContext) ->
+        {
+            JsonSchemaGenerator jsonSchemaGenerator = applicationContext.getBean(JsonSchemaGenerator.class);
+            Map<String, Object> flowSchema = jsonSchemaGenerator.schemas(Flow.class);
+            com.networknt.schema.Schema schema = SchemaRegistry.withDialect(Dialects.getDraft7()).getSchema(toolsJson(flowSchema));
+
+            // untyped branches, or the no-code editor renders a type switch instead of a select
+            var definitions = (Map<String, Map<String, Object>>) flowSchema.get("definitions");
+            var anyOf = (List<Map<String, Object>>) properties(definitions.get(Log.class.getName())).get("level").get("anyOf");
+            assertThat(anyOf, everyItem(not(hasKey("type"))));
+
+            assertThat(validate(schema, flowWithLogLevel("WARN")), is(empty()));
+            assertThat(validate(schema, flowWithLogLevel("\"{{ vars.level }}\"")), is(empty()));
+            assertThat(validate(schema, flowWithLogLevel("\"{% if true %}WARN{% endif %}\"")), is(empty()));
+            assertThat(validate(schema, flowWithLogLevel("WARNING")), is(not(empty())));
+
+            // the no-code editor picks its dropdown from a top-level enum in the plugin schema
+            Map<String, Object> level = properties(jsonSchemaGenerator.properties(Task.class, Log.class)).get("level");
+            assertThat((List<String>) level.get("enum"), hasItems("INFO", "WARN"));
+        });
+    }
+
+    private static String flowWithLogLevel(String level) {
+        return """
+            id: dynamic-enum
+            namespace: company.team
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+                level: %s
+            """.formatted(level);
     }
 
     private static String flowWithOutputAsset(String... assetProperties) {
@@ -240,8 +322,77 @@ class JsonSchemaGeneratorTest {
             // discriminator
             assertThat(schema, not(containsString("ReusableInputsInput")));
             assertThat(schema, not(containsString("TableInput")));
+            assertThat(schema, not(containsString("AssetInput")));
             // sanity: ordinary input types are still present
             assertThat(schema, containsString("EMAIL"));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldOmitServerOwnedFieldsFromEditorSchemas() throws URISyntaxException {
+        Helpers.runApplicationContext((applicationContext) ->
+        {
+            JsonSchemaGenerator jsonSchemaGenerator = applicationContext.getBean(JsonSchemaGenerator.class);
+
+            var flowDefinitions = (Map<String, Map<String, Object>>) jsonSchemaGenerator.schemas(Flow.class).get("definitions");
+            var flowProperties = properties(flowDefinitions.get(Flow.class.getName()));
+            assertThat(List.of("revision", "updated", "deleted", "draft"), everyItem(not(in(flowProperties.keySet()))));
+            assertThat(flowProperties.keySet(), hasItems("id", "namespace", "disabled"));
+
+            var testSuiteDefinitions = (Map<String, Map<String, Object>>) jsonSchemaGenerator.schemas(TestSuite.class).get("definitions");
+            var testSuiteProperties = properties(testSuiteDefinitions.get(TestSuite.class.getName()));
+            assertThat(List.of("source", "deleted"), everyItem(not(in(testSuiteProperties.keySet()))));
+            assertThat(testSuiteProperties.keySet(), hasItems("id", "flowId", "testCases"));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void assertionOperatorsShouldFormARequiredGroup() {
+        var definitions = (Map<String, Map<String, Object>>) jsonSchemaGenerator.schemas(TestSuite.class).get("definitions");
+        var assertion = definitions.get(Assertion.class.getName());
+        var assertionProperties = properties(assertion);
+
+        assertThat((List<String>) assertion.get("$requiredGroups"), contains(Assertion.OPERATORS_GROUP));
+        Arrays.stream(Assertion.Operator.values()).forEach(operator ->
+            assertThat(operator.key, assertionProperties.get(operator.key).get("$group"), is(Assertion.OPERATORS_GROUP))
+        );
+        assertThat(assertionProperties.get("description").containsKey("$group"), is(false));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldOmitPropertiesThatCannotHoldAValueWhenTheInputTypeIsVoid() throws URISyntaxException {
+        Helpers.runApplicationContext((applicationContext) ->
+        {
+            JsonSchemaGenerator jsonSchemaGenerator = applicationContext.getBean(JsonSchemaGenerator.class);
+
+            var definitions = (Map<String, Map<String, Object>>) jsonSchemaGenerator.schemas(Flow.class).get("definitions");
+            var formProperties = properties(definitionOf(definitions, FormInput.class));
+            var intProperties = properties(definitionOf(definitions, IntInput.class));
+
+            assertThat(List.of("defaults", "prefill"), everyItem(not(in(formProperties.keySet()))));
+            assertThat(formProperties.keySet(), hasItems("id", "inputs", "displayName"));
+            assertThat(intProperties.keySet(), hasItems("defaults", "prefill"));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldListOnlyOpenSourceOutputTypesWhenGeneratingTheFlowOutputSchema() throws URISyntaxException {
+        Helpers.runApplicationContext((applicationContext) ->
+        {
+            JsonSchemaGenerator jsonSchemaGenerator = applicationContext.getBean(JsonSchemaGenerator.class);
+
+            Map<String, Object> schema = jsonSchemaGenerator.schemas(Flow.class);
+            var definitions = (Map<String, Map<String, Object>>) schema.get("definitions");
+            var output = definitions.get(io.kestra.core.models.flows.Output.class.getName());
+            var type = (Map<String, Object>) ((Map<String, Object>) output.get("properties")).get("type");
+
+            assertThat((List<String>) type.get("enum"), containsInAnyOrder(
+                "STRING", "INT", "FLOAT", "BOOL", "DATETIME", "DATE", "TIME", "DURATION", "FILE", "JSON", "ION", "URI", "SECRET", "ARRAY", "YAML"
+            ));
         });
     }
 
@@ -388,6 +539,18 @@ class JsonSchemaGeneratorTest {
                 )
             );
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldOfferAssetFailureBehaviorOnTasksOnly() {
+        Map<String, Object> schema = jsonSchemaGenerator.schemas(Flow.class, false);
+        Map<String, Map<String, Object>> definitions = (Map<String, Map<String, Object>>) schema.get("definitions");
+
+        Map<String, Object> taskAssets = (Map<String, Object>) definitions.get(AssetsDeclaration.class.getName()).get("properties");
+        Map<String, Object> triggerAssets = (Map<String, Object>) definitions.get(TriggerAssetsDeclaration.class.getName()).get("properties");
+        assertThat(taskAssets, hasKey("assetFailureBehavior"));
+        assertThat(triggerAssets, allOf(hasKey("outputs"), not(hasKey("assetFailureBehavior"))));
     }
 
     @SuppressWarnings("unchecked")
@@ -546,13 +709,13 @@ class JsonSchemaGeneratorTest {
 
             String executionTimeSeriesColumnDescriptorExecutionFieldsKey = "io.kestra.plugin.core.dashboard.data.Executions_io.kestra.plugin.core.dashboard.chart.timeseries.TimeSeriesColumnDescriptor_io.kestra.plugin.core.dashboard.data.IExecutions-Fields__";
             assertThat(
-                properties(
+                ((List<Map<String, Object>>) properties(
                     definitions.get(
                         "io.kestra.plugin.core.dashboard.chart.TimeSeries_io.kestra.plugin.core.dashboard.data.IExecutions-Fields.io.kestra.plugin.core.dashboard.data.Executions_io.kestra.plugin.core.dashboard.chart.timeseries.TimeSeriesColumnDescriptor_io.kestra.plugin.core.dashboard.data.IExecutions-Fields___"
                     )
                 )
                     .get("data")
-                    .get("$ref"),
+                    .get("allOf")).getFirst().get("$ref"),
                 Matchers.is("#/definitions/" + executionTimeSeriesColumnDescriptorExecutionFieldsKey)
             );
 
@@ -586,6 +749,42 @@ class JsonSchemaGeneratorTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void shouldDocumentEveryPropertyOfADashboardAndItsCorePlugins() {
+        RegisteredPlugin core = pluginRegistry.plugins().stream()
+            .filter(plugin -> plugin.getCharts().stream().anyMatch(cls -> cls.getName().startsWith("io.kestra.plugin.core.dashboard")))
+            .findFirst()
+            .orElseThrow();
+
+        List<Class<?>> dashboardPlugins = new ArrayList<>();
+        dashboardPlugins.addAll(core.getCharts());
+        dashboardPlugins.addAll(core.getDataFilters());
+        dashboardPlugins.addAll(core.getDataFiltersKPI());
+
+        Map<String, Map<String, Object>> schemas = new HashMap<>();
+        schemas.put(Dashboard.class.getName(), jsonSchemaGenerator.properties(null, Dashboard.class));
+        for (Class<?> cls : dashboardPlugins) {
+            schemas.put(cls.getName(), jsonSchemaGenerator.properties(core.baseClass(cls.getName()), cls));
+        }
+
+        List<String> undocumented = new ArrayList<>();
+        for (Map.Entry<String, Map<String, Object>> schema : schemas.entrySet()) {
+            Map<String, Map<String, Object>> owners = new HashMap<>((Map<String, Map<String, Object>>) schema.getValue().getOrDefault("$defs", Map.of()));
+            owners.put(schema.getKey(), schema.getValue());
+            for (Map.Entry<String, Map<String, Object>> owner : owners.entrySet()) {
+                var properties = (Map<String, Map<String, Object>>) owner.getValue().getOrDefault("properties", Map.of());
+                for (Map.Entry<String, Map<String, Object>> property : properties.entrySet()) {
+                    if (!property.getValue().containsKey("title") && !property.getValue().containsKey("description")) {
+                        undocumented.add(owner.getKey() + "." + property.getKey());
+                    }
+                }
+            }
+        }
+
+        assertThat(undocumented.stream().distinct().sorted().toList(), is(empty()));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void subtypesTypePropertyAsConst() {
         List<RegisteredPlugin> scan = pluginRegistry.externalPlugins();
         Class<? extends Task> cls = scan.getFirst().getTasks().getFirst();
@@ -607,8 +806,16 @@ class JsonSchemaGeneratorTest {
     void pluginSchemaShouldNotResolveTaskAndTriggerSubtypes() {
         Map<String, Object> generate = jsonSchemaGenerator.properties(null, TaskWithSubTaskAndSubTrigger.class);
         var definitions = (Map<String, Map<String, Object>>) generate.get("$defs");
-        // the assets declaration of the task base counts the custom asset, the free-form branch of assets.outputs
-        assertThat(definitions.size(), is(12));
+        // the assets declaration of the task base counts the custom asset, the free-form branch of assets.outputs, and the trigger base has its own
+        assertThat(definitions.size(), is(14));
+    }
+
+    private static Map<String, Object> definitionOf(Map<String, Map<String, Object>> definitions, Class<?> cls) {
+        return definitions.entrySet().stream()
+            .filter(entry -> entry.getKey().startsWith(cls.getName()))
+            .map(Map.Entry::getValue)
+            .findFirst()
+            .orElseThrow();
     }
 
     @SuppressWarnings("unchecked")

@@ -18,11 +18,11 @@
             >
                 <span class="bookmark-title">{{ title }}</span>
                 <div class="buttons">
-                    <PencilOutline
+                    <Pencil
                         @click.stop.prevent="startEditBookmark"
                         :title="$t('edit')"
                     />
-                    <DeleteOutline
+                    <Delete
                         @click.prevent="deleteBookmark"
                         :title="$t('delete')"
                     />
@@ -35,8 +35,8 @@
 <script setup lang="ts">
     import {nextTick, ref} from "vue"
     import {useI18n} from "vue-i18n"
-    import DeleteOutline from "vue-material-design-icons/DeleteOutline.vue"
-    import PencilOutline from "vue-material-design-icons/PencilOutline.vue"
+    import Delete from "vue-material-design-icons/Delete.vue"
+    import Pencil from "vue-material-design-icons/Pencil.vue"
     import CheckCircle from "vue-material-design-icons/CheckCircle.vue"
     import {KsMessageBox} from "@kestra-io/design-system"
     import {useBookmarksStore} from "../../stores/bookmarks"
@@ -125,15 +125,29 @@
     align-items: center;
     width: 100%;
     min-width: 0;
+    border-radius: var(--ks-radius-base);
     text-decoration: none;
     color: var(--ks-text-secondary);
     font-size: var(--ks-font-size-xs);
     font-weight: 600;
 }
 
+/* Inset because KsSideBarSection hides overflow, which clips a ring drawn outside the link. */
+.bookmark-anchor:focus-visible {
+    outline: var(--ks-border-width-base) solid var(--ks-border-focus);
+    outline-offset: calc(-1 * var(--ks-border-width-base));
+}
+
 .bookmark-link:not(.editing) .bookmark-anchor:hover .buttons {
     opacity: 1;
     visibility: visible;
+}
+
+@media (hover: none) {
+    .bookmark-link:not(.editing) .buttons {
+        opacity: 1;
+        visibility: visible;
+    }
 }
 
 .bookmark-title {

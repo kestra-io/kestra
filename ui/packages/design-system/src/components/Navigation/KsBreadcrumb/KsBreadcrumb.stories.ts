@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {expect, screen, userEvent, waitFor, within} from "storybook/test"
+import {expect, fn, screen, userEvent, waitFor, within} from "storybook/test"
 import CogOutline from "vue-material-design-icons/CogOutline.vue"
 import FolderOutline from "vue-material-design-icons/FolderOutline.vue"
 import KsBreadcrumb from "./KsBreadcrumb.vue"
@@ -46,10 +46,13 @@ export const Default: Story = {
     args: {
         title: "Preferences",
         items: [{label: "Admin", onClick: () => {}}],
+        showLeading: false,
+        leadingTo: "/",
     },
 }
 
 export const WithIcon: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         setup() { return {CogOutline} },
@@ -66,6 +69,7 @@ export const WithIcon: Story = {
 }
 
 export const TitleOnly: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -77,6 +81,7 @@ export const TitleOnly: Story = {
 }
 
 export const Collapsed: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -98,6 +103,7 @@ export const Collapsed: Story = {
 }
 
 export const NotCollapsed: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -116,6 +122,7 @@ export const NotCollapsed: Story = {
 }
 
 export const NoLeading: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -130,6 +137,7 @@ export const NoLeading: Story = {
 }
 
 export const WithLeading: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -149,6 +157,7 @@ export const WithLeading: Story = {
  * hovering an entry with content flies out its own namespaces and flows, as deep as the tree goes.
  */
 export const WithSiblings: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         setup() {
@@ -176,6 +185,7 @@ export const WithSiblings: Story = {
 
 /** A level with nothing to offer gets no chevron: here only the root has one, the current page does not. */
 export const EmptySiblings: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         setup() {
@@ -195,7 +205,51 @@ export const EmptySiblings: Story = {
     },
 }
 
+const flowsBeside = Object.assign(fn(() => after<KsBreadcrumbItem[]>([
+    {label: "reporting", onClick: () => {}, icon: FolderOutline},
+    {label: "daily-report", onClick: () => {}, current: true, divided: true},
+    {label: "hourly-sync", onClick: () => {}},
+    {label: "View all flows", onClick: () => {}},
+], 100)), {lazy: true})
+
+/**
+ * A lazy menu is offered without being fetched: its loader runs when the menu opens, and again the next
+ * time it does. An entry with `divided` starts a group, ruled off from the entries above it.
+ */
+export const LazySiblings: Story = {
+    parameters: {controls: {disable: true}},
+    beforeEach: () => {
+        flowsBeside.mockClear()
+    },
+    render: () => ({
+        components: {KsBreadcrumb},
+        setup() {
+            return {items: [{label: "Flows", onClick: () => {}}, {label: "company", onClick: () => {}}], titleSiblings: flowsBeside}
+        },
+        template: `
+            <div style="padding:24px 24px 160px">
+                <ks-breadcrumb :items="items" title="daily-report" :titleSiblings="titleSiblings" />
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}) => {
+        const segment = within(within(canvasElement).getByRole("heading")).getByTestId("breadcrumb-segment")
+        await expect(within(segment).getByTestId("breadcrumb-menu-trigger")).toBeVisible()
+        await expect(flowsBeside).not.toHaveBeenCalled()
+
+        await userEvent.hover(segment)
+        await waitFor(() => expect(screen.getByText("hourly-sync")).toBeVisible())
+        await expect(screen.getAllByTestId("breadcrumb-divider")).toHaveLength(1)
+
+        await userEvent.unhover(segment)
+        await waitFor(() => expect(screen.queryByText("hourly-sync")).toBeNull())
+        await userEvent.hover(segment)
+        await waitFor(() => expect(flowsBeside).toHaveBeenCalledTimes(2))
+    },
+}
+
 export const TitleSlot: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsBreadcrumb},
         template: `
@@ -205,6 +259,36 @@ export const TitleSlot: Story = {
                         <span>Custom <em>HTML</em> title</span>
                     </template>
                 </ks-breadcrumb>
+            </div>
+        `,
+    }),
+}
+
+/** Mobile – below 768px only the monogram and the current entity name remain; ancestors and separators are hidden */
+export const Mobile: Story = {
+    parameters: {
+        controls: {disable: true},
+        viewport: {
+            options: {
+                mobile: {name: "Mobile", styles: {width: "390px", height: "844px"}},
+            },
+        },
+    },
+    globals: {
+        viewport: {value: "mobile", isRotated: false},
+    },
+    render: () => ({
+        components: {KsBreadcrumb},
+        setup() {
+            const items: KsBreadcrumbItem[] = [
+                {label: "Executions", onClick: () => {}},
+                {label: "company.finance", onClick: () => {}},
+            ]
+            return {items}
+        },
+        template: `
+            <div style="padding:16px">
+                <ks-breadcrumb :items="items" title="a_very_long_flow_name_that_must_not_push_the_actions_off_screen" show-leading />
             </div>
         `,
     }),

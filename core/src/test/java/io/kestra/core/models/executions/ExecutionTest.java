@@ -53,6 +53,19 @@ class ExecutionTest {
     }
 
     @Test
+    void shouldSetTheTaskRunStateWhenItsParentTaskRunIsNotInTheExecution() {
+        Execution execution = Execution.builder()
+            .id("executionId")
+            .taskRunList(List.of(TaskRun.builder().id("child").parentTaskRunId("inParentExecution").state(new State()).build()))
+            .state(new State())
+            .build();
+
+        Execution cascaded = execution.withTaskRunStateCascaded(execution.getTaskRunList().getFirst(), State.Type.CANCELLED);
+
+        assertThat(cascaded.getTaskRunList().getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+    }
+
+    @Test
     void hasTaskRunJoinableTrue() {
         Execution execution = Execution.builder()
             .taskRunList(
@@ -238,6 +251,40 @@ class ExecutionTest {
     }
 
     @Test
+    void hasTaskRunJoinableLateResultAfterTheExecutorEndedIt() {
+        Execution execution = Execution.builder()
+            .taskRunList(
+                Collections.singletonList(
+                    TaskRun.builder()
+                        .id("test")
+                        .state(
+                            new State(
+                                State.Type.FAILED, new State()
+                                    .withState(State.Type.SUBMITTED)
+                            )
+                        )
+                        .build()
+                )
+            )
+            .build();
+
+        assertThat(
+            execution.hasTaskRunJoinable(
+                TaskRun.builder()
+                    .id("test")
+                    .state(
+                        new State(
+                            State.Type.SUCCESS, new State()
+                                .withState(State.Type.SUBMITTED)
+                                .withState(State.Type.RUNNING)
+                        )
+                    )
+                    .build()
+            )
+        ).isFalse();
+    }
+
+    @Test
     void shouldFindLastNotTerminatedWhenLastTaskRunIsTerminated() {
         // Given a task run list whose last run is terminated (SUCCESS) but is preceded by a running one
         Execution execution = Execution.builder()
@@ -379,7 +426,7 @@ class ExecutionTest {
     }
 
     @Test
-    void shouldGuessCancelledWhenTaskRunCancelled() {
+    void shouldComputeCancelledWhenTaskRunCancelled() {
         // Given a flow whose single task run ended CANCELLED (e.g. workerSelector fallback: CANCEL)
         Flow flow = flowWithTask("will-cancel");
         Execution execution = executionWithTaskRun("will-cancel", State.Type.CANCELLED);
@@ -387,11 +434,11 @@ class ExecutionTest {
         // When guessing the final state
 
         // Then the execution must not be silently reported as SUCCESS
-        assertThat(execution.guessFinalState(flow)).isEqualTo(State.Type.CANCELLED);
+        assertThat(execution.computeFinalState(flow)).isEqualTo(State.Type.CANCELLED);
     }
 
     @Test
-    void shouldGuessFailedWhenTaskRunFailedTakesPrecedenceOverCancelled() {
+    void shouldComputeFailedWhenTaskRunFailedTakesPrecedenceOverCancelled() {
         // Given one FAILED and one CANCELLED task run
         Return failed = Return.builder().id("failed").type(Return.class.getName()).build();
         Return cancelled = Return.builder().id("cancelled").type(Return.class.getName()).build();
@@ -402,6 +449,7 @@ class ExecutionTest {
             .build();
         Execution execution = Execution.builder()
             .id(IdUtils.create())
+            .state(new State(State.Type.RUNNING, new State()))
             .taskRunList(
                 List.of(
                     TaskRun.builder().id(IdUtils.create()).taskId("failed").state(new State(State.Type.FAILED, new State())).build(),
@@ -413,7 +461,7 @@ class ExecutionTest {
         // When guessing the final state
 
         // Then FAILED takes precedence over CANCELLED
-        assertThat(execution.guessFinalState(flow)).isEqualTo(State.Type.FAILED);
+        assertThat(execution.computeFinalState(flow)).isEqualTo(State.Type.FAILED);
     }
 
     private static Flow flowWithTask(String taskId) {
@@ -427,6 +475,7 @@ class ExecutionTest {
     private static Execution executionWithTaskRun(String taskId, State.Type state) {
         return Execution.builder()
             .id(IdUtils.create())
+            .state(new State(State.Type.RUNNING, new State()))
             .taskRunList(
                 List.of(
                     TaskRun.builder()

@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 import PluginCard from "./PluginCard.vue"
 import Database from "vue-material-design-icons/Database.vue"
 import Creation from "vue-material-design-icons/Creation.vue"
@@ -14,7 +15,7 @@ const meta: Meta<typeof PluginCard> = {
         docs: {
             description: {
                 component:
-                    "PluginCard renders a plugin / subgroup / task / blueprint card with optional icon, categories, and task/blueprint counts. The card is clickable as a whole and emits `@click`. Slots: `#icon` overrides the header icon, `#footer-content` overrides the counts area in the footer (chevron stays). Information shown adapts to the props provided — missing counts, categories, or description are simply omitted.",
+                    "PluginCard renders a plugin / subgroup / task / blueprint card with optional icon, categories, and task/blueprint counts. The card is clickable as a whole and emits `@click`. Slots: `#icon` overrides the header icon, `#footer-content` overrides the counts area in the footer (chevron stays), `#status` adds a row above the footer (the Enterprise Edition shows the installed version and update state there). Information shown adapts to the props provided — missing counts, categories, or description are simply omitted.",
             },
         },
     },
@@ -45,6 +46,10 @@ export const Default: Story = {
             </PluginCard>
         `),
     }),
+    play: async ({canvasElement, args}) => {
+        const description = within(canvasElement).getByText(args.description!)
+        await expect(description.scrollHeight).toBeLessThanOrEqual(description.clientHeight)
+    },
 }
 
 export const WithoutCounts: Story = {
@@ -114,6 +119,16 @@ export const LongContent: Story = {
             </PluginCard>
         `),
     }),
+    play: async ({canvasElement, args}) => {
+        const description = within(canvasElement).getByText(args.description!)
+        const body = within(canvasElement.ownerDocument.body)
+        await waitFor(async () => {
+            await userEvent.hover(description)
+            await expect(body.getByRole("tooltip")).toHaveTextContent(args.description!)
+        })
+        await userEvent.unhover(description)
+        await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull())
+    },
 }
 
 export const NotClickable: Story = {

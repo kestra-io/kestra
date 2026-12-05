@@ -11,10 +11,13 @@
                 v-if="isPluginsRoute"
                 :class="['mobile-close-toggle']"
                 @click="mobileMenuOpen = false"
-                :icon="Close"
                 :aria-label="$t('docsPage.close_menu')"
                 link
-            />
+            >
+                <template #icon>
+                    <Close />
+                </template>
+            </KsButton>
             <div v-if="!collapsed" class="menu-slot-wrapper">
                 <slot name="menu" />
             </div>
@@ -25,10 +28,13 @@
                     v-if="$slots.menu && isPluginsRoute"
                     :class="['mobile-menu-toggle']"
                     @click="mobileMenuOpen = !mobileMenuOpen"
-                    :icon="Menu"
                     :aria-label="$t('docsPage.open_menu')"
                     link
-                />
+                >
+                    <template #icon>
+                        <Menu />
+                    </template>
+                </KsButton>
                 <slot name="secondary-header" />
             </div>
             <div class="main-container">
@@ -70,9 +76,7 @@
 
 </script>
 
-<style scoped lang="scss">
-    @use '../../styles/responsive' as *;
-
+<style scoped>
     .docs-layout-container {
         display: flex;
     }
@@ -101,7 +105,7 @@
             font-size: var(--ks-font-size-xs);
         }
 
-        > div > ul > li > span:first-child {
+        & > div > ul > li > span:first-child {
             font-size: var(--ks-font-size-xs);
         }
     }
@@ -204,7 +208,7 @@
                     transform: scale(0.95);
                 }
 
-                :deep(.material-design-icon) {
+                & .material-design-icon {
                     width: 24px;
                     height: 24px;
                 }
@@ -232,7 +236,7 @@
                 transform: scale(0.95);
             }
 
-            :deep(.material-design-icon) {
+            & .material-design-icon {
                 width: 24px;
                 height: 24px;
             }
@@ -276,7 +280,7 @@
                 left: 0;
             }
 
-            > div {
+            & > div {
                 flex: 1;
                 overflow: hidden;
                 display: flex;
@@ -305,7 +309,7 @@
         }
     }
 
-    @include res(md) {
+    @media only screen and (min-width: 992px) {
         .mobile-menu-toggle {
             display: none;
         }
@@ -354,7 +358,7 @@
         }
     }
 
-    @include res(lg) {
+    @media only screen and (min-width: 1200px) {
         .content {
             padding: 2rem;
             padding-top: 1rem;

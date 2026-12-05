@@ -49,12 +49,18 @@
         ...new Set(resolvedAllOfSchemas.value.flatMap((item) => item?.required ?? [])),
     ])
 
-    const computedSchema = computed(() =>
-        computedRequired.value.length ? {...props.schema, required: computedRequired.value} : props.schema,
-    )
+    const computedRequiredGroups = computed(() => [
+        ...new Set(resolvedAllOfSchemas.value.flatMap((item) => item?.$requiredGroups ?? [])),
+    ])
+
+    const computedSchema = computed<Schema>(() => ({
+        ...props.schema,
+        ...(computedRequired.value.length ? {required: computedRequired.value} : {}),
+        ...(computedRequiredGroups.value.length ? {$requiredGroups: computedRequiredGroups.value} : {}),
+    }))
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .task-nested {
     border-left: 2px solid var(--ks-border-subtle);
     padding-left: var(--ks-spacing-4);

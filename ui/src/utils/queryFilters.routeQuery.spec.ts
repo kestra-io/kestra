@@ -19,6 +19,18 @@ const serializeQuery = (query: Record<string, unknown>) => {
 const serializeQueryFilters = (filters: QueryFilter[]) => serializeQuery({filters})
 
 describe("routeQueryToQueryFilters", () => {
+    it("keeps the output id of a searchable values filter", () => {
+        expect(routeQueryToQueryFilters({"filters[searchableData][EQUALS][orderIds]": "ORD-8841"})).toEqual([
+            {field: "searchableData", operation: "EQUALS", value: {orderIds: "ORD-8841"}},
+        ])
+    })
+
+    it("joins the values of a repeated searchable values filter", () => {
+        expect(routeQueryToQueryFilters({"filters[searchableData][IN][orderIds]": ["ORD-1", "ORD-2"]})).toEqual([
+            {field: "searchableData", operation: "IN", value: {orderIds: "ORD-1,ORD-2"}},
+        ])
+    })
+
     it("builds a simple leaf filter", () => {
         expect(routeQueryToQueryFilters({"filters[namespace][EQUALS]": "io.kestra"})).toEqual([
             {field: "namespace", operation: "EQUALS", value: "io.kestra"},
@@ -704,6 +716,76 @@ describe("routeQueryToQueryFilters", () => {
         })).toEqual([
             {field: "startDate", operation: "GREATER_THAN_OR_EQUAL_TO", value: "2023-01-01T00:00:00.000Z"},
             {field: "endDate", operation: "LESS_THAN_OR_EQUAL_TO", value: "2023-01-31T23:59:59.000Z"},
+        ])
+    })
+
+    it("keeps a label filter of an AND slot apart from a top-level label filter on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[namespace][IN]": "company.team",
+            "filters[labels][IN][team]": "data",
+            "filters[and][0][labels][IN][system.from]": "trigger",
+        })))
+
+        expect(params.getAll("filters[labels][IN][team]")).toEqual([])
+        expect([...params.entries()]).toEqual([
+            ["filters[namespace][IN]", "company.team"],
+            ["filters[and][0][labels][IN][team]", "data"],
+            ["filters[and][1][labels][IN][system.from]", "trigger"],
+        ])
+    })
+
+    it("keeps two top-level OR groups apart on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[or][0][state][IN]": "FAILED",
+            "filters[or][1][flowId][EQUALS]": "parent",
+            "filters[and][0][labels][IN][system.from]": ["ui", "trigger"],
+        })))
+
+        expect([...params.entries()]).toEqual([
+            ["filters[and][0][or][0][state][IN]", "FAILED"],
+            ["filters[and][0][or][1][flowId][EQUALS]", "parent"],
+            ["filters[and][1][or][0][labels][IN][system.from]", "ui"],
+            ["filters[and][1][or][1][labels][IN][system.from]", "trigger"],
+        ])
+    })
+
+    it("keeps a filter that does not collide at the top level when it groups the colliding ones", () => {
+        expect(routeQueryToQueryFilters({
+            "filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN",
+            "filters[or][0][state][IN]": "FAILED",
+            "filters[or][1][flowId][EQUALS]": "parent",
+            "filters[and][0][labels][IN][system.from]": ["ui", "trigger"],
+        })).toEqual([
+            {field: "level", operation: "GREATER_THAN_OR_EQUAL_TO", value: "WARN"},
+            {
+                logical: "and",
+                children: [
+                    {logical: "or", children: [
+                        {field: "state", operation: "IN", value: "FAILED"},
+                        {field: "flowId", operation: "EQUALS", value: "parent"},
+                    ]},
+                    {logical: "or", children: [
+                        {field: "labels", operation: "IN", value: {"system.from": "ui"}},
+                        {field: "labels", operation: "IN", value: {"system.from": "trigger"}},
+                    ]},
+                ],
+            },
+        ])
+    })
+
+    it("leaves an unambiguous top level untouched on the wire", () => {
+        const params = new URLSearchParams(serializeQueryFilters(routeQueryToQueryFilters({
+            "filters[state][IN]": "FAILED",
+            "filters[labels][IN][team]": "data",
+            "filters[or][0][flowId][EQUALS]": "a",
+            "filters[or][1][flowId][EQUALS]": "b",
+        })))
+
+        expect([...params.keys()]).toEqual([
+            "filters[state][IN]",
+            "filters[labels][IN][team]",
+            "filters[or][0][flowId][EQUALS]",
+            "filters[or][1][flowId][EQUALS]",
         ])
     })
 

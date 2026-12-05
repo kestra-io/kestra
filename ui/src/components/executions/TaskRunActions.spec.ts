@@ -1,11 +1,14 @@
-import {mount} from "@vue/test-utils"
+import {flushPromises} from "@vue/test-utils"
 import {describe, it, expect, vi, beforeEach} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
-import {createI18n} from "vue-i18n"
 import type {State, StateType} from "@kestra-io/kestra-sdk"
 import type {Execution} from "../../stores/executions"
 import {useExecutionsStore} from "../../stores/executions"
+import {useAuthStore} from "override/stores/auth"
+import resource from "../../models/resource"
+import action from "../../models/action"
 import TaskRunActions from "./TaskRunActions.vue"
+import {i18nMount} from "../../../tests/unit/i18nMount"
 
 function state(current: StateType): State {
     return {current, histories: []}
@@ -28,26 +31,14 @@ vi.mock("../../utils/toast", () => ({
     })),
 }))
 
-const i18n = createI18n({
-    legacy: false,
-    locale: "en",
-    missingWarn: false,
-    fallbackWarn: false,
-    messages: {
-        en: {
-            iteration_number: "iteration_number",
-            delete_log_iteration: "delete_log_iteration",
-        },
-    },
-})
 
 type TaskRunActionsProps = InstanceType<typeof TaskRunActions>["$props"]
 
 function mountActions(propsData: Partial<TaskRunActionsProps>) {
-    return mount(TaskRunActions, {
+    return i18nMount(TaskRunActions, {
+        messages: {iteration_number: "iteration_number", delete_log_iteration: "delete_log_iteration"},
         props: propsData as TaskRunActionsProps,
         global: {
-            plugins: [i18n],
             stubs: {
                 KsDropdown: {
                     template: "<div><slot name=\"dropdown\" /></div>",
@@ -139,6 +130,17 @@ describe("TaskRunActions", () => {
         })
     })
 
+    it("hides delete logs from a user who cannot delete the execution", () => {
+        vi.spyOn(useAuthStore().user!, "isAllowed").mockImplementation((resourceName, actionName) => !(resourceName === resource.EXECUTION && actionName === action.DELETE))
+
+        const wrapper = mountActions({
+            taskRun: {id: "tr-1", taskId: "task-1", state: state("SUCCESS")},
+            execution,
+        })
+
+        expect(wrapper.find("[data-test='task-run-delete-logs']").exists()).toBe(false)
+    })
+
     const execution3 = {...execution, id: "ex-3"}
     it("targets download logs at the selected run", async () => {
         const executionsStore = useExecutionsStore()
@@ -153,15 +155,21 @@ describe("TaskRunActions", () => {
             execution: execution3,
         })
 
+        // The resolved content is handed to a download link, whose click jsdom cannot navigate.
+        const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+
         const iter2 = wrapper.findAll("[data-test='task-run-iteration']").find(w => w.text().includes("Iter 2") || w.text().includes("iteration_number"))
         await iter2!.trigger("click")
         const downloadBtn = wrapper.find("[data-test='task-run-download-logs']")
         await downloadBtn.trigger("click")
+        await flushPromises()
 
         expect(executionsStore.downloadLogs).toHaveBeenCalledWith({
             executionId: "ex-3",
-            params: {"filters[taskRunId][EQUALS]": "tr-2"},
+            filters: [{field: "taskRunId", operation: "EQUALS", value: "tr-2"}],
         })
+        expect(click).toHaveBeenCalled()
+        click.mockRestore()
     })
 
     const execution4 = {...execution, id: "ex-4"}
@@ -185,7 +193,7 @@ describe("TaskRunActions", () => {
 
         expect(executionsStore.downloadLogs).toHaveBeenCalledWith({
             executionId: "ex-4",
-            params: {"filters[taskRunId][EQUALS]": "tr-2"},
+            filters: [{field: "taskRunId", operation: "EQUALS", value: "tr-2"}],
         })
     })
 
@@ -287,5 +295,45 @@ describe("TaskRunActions", () => {
         const wrapper2 = mountActions(props2)
         // Defaults to the first task run since it's a clean execution id
         expect((wrapper2.vm as unknown as { selectedTaskRunId: string }).selectedTaskRunId).toBe("tr-1")
+    })
+
+    it("does not offer fix with AI to a user who cannot use the copilot", () => {
+        useAuthStore().user = {hasAny: () => false, isAllowed: () => true} as never
+
+        const wrapper = mountActions({
+            taskRun: {id: "tr-failed", taskId: "task-failed", state: state("FAILED"), attempts: [{state: state("FAILED")}]},
+            execution: executionProps("ex-failed"),
+        })
+
+        expect(wrapper.find(".fix-with-ai").exists()).toBe(false)
+    })
+
+    it("requests 100 logs when triggering fix with AI", async () => {
+        const executionsStore = useExecutionsStore()
+        executionsStore.loadLogs = vi.fn().mockResolvedValue([])
+
+        const wrapper = mountActions({
+            taskRun: {
+                id: "tr-failed",
+                taskId: "task-failed",
+                state: state("FAILED"),
+                attempts: [{state: state("FAILED")}],
+            },
+            execution: executionProps("ex-failed"),
+        })
+
+        const fixBtn = wrapper.find(".fix-with-ai")
+        expect(fixBtn.exists()).toBe(true)
+        await fixBtn.trigger("click")
+
+        expect(executionsStore.loadLogs).toHaveBeenCalledWith({
+            store: false,
+            executionId: "ex-failed",
+            filters: [
+                {field: "taskRunId", operation: "EQUALS", value: "tr-failed"},
+                {field: "level", operation: "GREATER_THAN_OR_EQUAL_TO", value: "ERROR"},
+            ],
+            size: 100,
+        })
     })
 })

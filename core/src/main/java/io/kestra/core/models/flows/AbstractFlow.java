@@ -9,7 +9,9 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 import io.kestra.core.models.Label;
 import io.kestra.core.models.annotations.PluginProperty;
-import io.kestra.core.models.tasks.WorkerSelector;
+import io.kestra.core.models.annotations.ServerOwned;
+import io.kestra.core.models.namespaces.NamespaceInterface;
+import io.kestra.core.models.tasks.FlowWorkerSelector;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelDeserializer;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelSerializer;
 import io.kestra.core.serializers.ListOrMapOfLabelDeserializer;
@@ -37,14 +39,16 @@ public abstract class AbstractFlow implements FlowInterface {
     String id;
 
     @NotNull
-    @Pattern(regexp = "^[a-z0-9][a-z0-9._-]*")
+    @Pattern(regexp = NamespaceInterface.ID_PATTERN)
     @Size(min = 1, max = 150)
     String namespace;
 
     @Min(value = 1)
+    @ServerOwned
     Integer revision;
 
     @Schema(description = "The timestamp when this revision was created or last updated.")
+    @ServerOwned
     Instant updated;
 
     String description;
@@ -58,6 +62,13 @@ public abstract class AbstractFlow implements FlowInterface {
     @PluginProperty(dynamic = true)
     List<@Valid Output> outputs;
 
+    // Hidden here and re-exposed by each subclass, otherwise FlowForExecution would inherit Output's required value through allOf.
+    @Schema(hidden = true)
+    @Override
+    public List<Output> getOutputs() {
+        return outputs;
+    }
+
     @NotNull
     @Builder.Default
     @Schema(
@@ -69,6 +80,7 @@ public abstract class AbstractFlow implements FlowInterface {
     @Getter
     @NotNull
     @Builder.Default
+    @ServerOwned
     boolean deleted = false;
 
     @NotNull
@@ -76,6 +88,7 @@ public abstract class AbstractFlow implements FlowInterface {
     @Schema(
         description = "Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly."
     )
+    @ServerOwned
     boolean draft = false;
 
     @Hidden
@@ -104,5 +117,5 @@ public abstract class AbstractFlow implements FlowInterface {
 
     @Valid
     @Schema(description = "Routing requirements (tags + fallback) for this flow.")
-    private WorkerSelector workerSelector;
+    private FlowWorkerSelector workerSelector;
 }

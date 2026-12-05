@@ -1,10 +1,25 @@
 {
   "ru": {
+    "support_links": {
+      "slack_title": "Сообщество в Slack",
+      "slack_description": "Обсуждайте темы с другими пользователями и командой Kestra",
+      "github_description": "Поставьте звезду нашему open-source-проекту",
+      "help_center_title": "Центр помощи",
+      "help_center_description": "Обратитесь в поддержку за помощью с учетной записью Enterprise"
+    },
     "versionUpgradeNotice": {
       "message": "Kestra был обновлен до версии {version} и может включать критические изменения, требующие обновления ваших Flow.",
       "cta": "Посмотреть изменения"
     },
     "loading": "Загрузка...",
+    "namespace_files_tip": {
+      "title": "Управляйте скриптами как файлами namespace",
+      "description": "Вместо того чтобы писать скрипт inline, откройте панель «Файлы», добавьте его как файл (например, main.py) и запускайте из своего flow:",
+      "open_files": "Открыть файлы",
+      "dont_show_again": "Больше не показывать",
+      "show_example": "Показать пример",
+      "hide_example": "Скрыть пример"
+    },
     "more actions": "Дополнительные действия",
     "recipe": {
       "create_flow": "Создать flow",
@@ -24,7 +39,7 @@
         "email_sub": "Отправить уведомление по электронной почте",
         "email_to_placeholder": "получатель{'@'}ваш-домен.com",
         "custom_label": "Пользовательский",
-        "custom_note": "Добавлена задача-заполнитель — замените ее на любой плагин уведомлений в редакторе.",
+        "custom_note": "Добавлена задача-заполнитель. Замените ее на любой плагин уведомлений в редакторе.",
         "custom_sub": "Добавьте свою собственную задачу уведомления",
         "plugin_unavailable": "Плагин не установлен",
         "slack_channel_placeholder": "#alerts",
@@ -139,6 +154,7 @@
     "update": "Обновить",
     "confirmation": "Подтверждение",
     "toast confirm": "Вы уверены?",
+    "toast_message_column": "Сообщение",
     "common": {
       "back": "Назад",
       "openInNewTab": "Открыть в новой вкладке"
@@ -157,6 +173,11 @@
         "details": "Сохранить для переопределения и создания новой ревизии."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow удалён",
+      "description": "Этот flow был удалён после того, как вы его открыли. Создать его заново с вашими изменениями?",
+      "recreate": "Создать заново"
+    },
     "override": {
       "title": "Вы собираетесь перезаписать текущий flow",
       "details": "Предыдущий flow можно восстановить на вкладке Revisions."
@@ -169,6 +190,16 @@
     "publish_draft": "Опубликовать черновик",
     "draft": "Черновик",
     "draft_flow_warning": "Последняя ревизия этого flow является черновиком. Выполнение будет запущено для последней опубликованной ревизии — опубликуйте черновик (или запустите его из Playground), чтобы выполнить последние изменения.",
+    "save_draft": "Сохранить черновик",
+    "flow_publish": {
+      "description": "Делает эту ревизию активной: Trigger'ы запускают ее, другие Flow'ы могут вызывать ее, а ее сбои достигают Flow'ов оповещений.",
+      "done_title": "Опубликовано",
+      "done": "Ревизия {revision} Flow {name} активна: Trigger'ы запускают его, другие Flow'ы могут вызывать его, а его сбои достигают Flow'ов оповещений."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Этот Flow является черновиком. У него нет опубликованной версии, поэтому Trigger'ы и другие Flow'ы не запускают его. Запустите его из Playground или опубликуйте, чтобы он стал активным.",
+      "over_published": "Последняя версия — это черновик. Расписания, вебхуки и другие Flow по-прежнему запускают опубликованную версию, пока вы не опубликуете этот черновик. Trigger Flow пока не запускают Flow."
+    },
     "save task": "Сохранить задачу",
     "saved": "Успешно сохранено",
     "saved as draft": "Успешно сохранено как черновик",
@@ -203,7 +234,7 @@
     "gantt_no_tasks_match_filters_title": "Нет задач, соответствующих выбранным фильтрам.",
     "logs": "Логи",
     "no_logs_data_description": "Попробуйте изменить фильтры, изменить временной диапазон или проверьте, выполнялся ли flow недавно.",
-    "no_logs_data_title": "Для выбранных фильтров логи не найдены.",
+    "no_logs_data_title": "Логи не найдены",
     "duration": "Длительность",
     "total_duration": "Общая продолжительность",
     "running duration": "Время выполнения",
@@ -236,6 +267,7 @@
       "last7days": "Последние 7 дней",
       "last30days": "Последние 30 дней",
       "last365days": "Последние 365 дней",
+      "allTime": "Все время",
       "next5minutes": "Следующие 5 мин",
       "next15minutes": "Следующие 15 минут",
       "next1hour": "Следующий 1 час",
@@ -284,6 +316,16 @@
     "last execution status": "Последний статус выполнения",
     "jump to": "Перейти",
     "jump to...": "Перейти к...",
+    "global_search": {
+      "open_flow": "Открыть flow",
+      "flow_executions": "Выполнения flow",
+      "move": "Переместить",
+      "menu": "Меню",
+      "sources": "Меню + flows + namespaces",
+      "sources_flows": "Меню + Flows",
+      "sources_namespaces": "Меню + namespace'ы",
+      "search_failed": "Не удалось загрузить flows или namespaces"
+    },
     "contextBar": {
       "ai": "ИИ",
       "news": "Новости",
@@ -299,6 +341,7 @@
       "ongoing": "В процессе",
       "operation": {
         "running": {
+          "EXECUTION_DELETE": "Удаление выполнений: {count}",
           "EXECUTION_KILL": "Остановка выполнений: {count}",
           "EXECUTION_PAUSE": "Приостановка выполнений: {count}",
           "EXECUTION_RESUME": "Возобновление выполнений: {count}",
@@ -315,6 +358,25 @@
           "BACKFILL_PAUSE": "Приостановка backfills: {count}",
           "BACKFILL_RESUME": "Возобновление backfills: {count}",
           "BACKFILL_DELETE": "Удаление backfills: {count}"
+        },
+        "requested": {
+          "EXECUTION_DELETE": "Запрошено удаление {count} выполнения | Запрошено удаление {count} выполнений | Запрошено удаление {count} выполнений",
+          "EXECUTION_KILL": "Запрос на завершение {count} выполнения | Запрос на завершение {count} выполнений | Запрос на завершение {count} выполнений",
+          "EXECUTION_PAUSE": "Запрошена пауза для {count} выполнения | Запрошена пауза для {count} выполнений | Запрошена пауза для {count} выполнений",
+          "EXECUTION_RESUME": "Запрошено возобновление {count} выполнения | Запрошено возобновление {count} выполнений | Запрошено возобновление {count} выполнений",
+          "EXECUTION_RESTART": "Запрошен перезапуск {count} выполнения | Запрошен перезапуск {count} выполнений | Запрошен перезапуск {count} выполнений",
+          "EXECUTION_REPLAY": "Запрошен повтор {count} выполнения | Запрошен повтор {count} выполнений | Запрошен повтор {count} выполнений",
+          "EXECUTION_FORCE_RUN": "Запрошен принудительный запуск для {count} выполнения | Запрошен принудительный запуск для {count} выполнений | Запрошен принудительный запуск для {count} выполнений",
+          "EXECUTION_UNQUEUE": "Запрос на отмену постановки в очередь для {count} выполнения | Запрос на отмену постановки в очередь для {count} выполнений | Запрос на отмену постановки в очередь для {count} выполнений",
+          "EXECUTION_CHANGE_STATUS": "Запрошено изменение статуса для {count} выполнения | Запрошено изменение статуса для {count} выполнений | Запрошено изменение статуса для {count} выполнений",
+          "EXECUTION_SET_LABELS": "Запрошено обновление labels для {count} выполнения | Запрошено обновление labels для {count} выполнений | Запрошено обновление labels для {count} выполнений",
+          "TRIGGER_UNLOCK": "Запрошена разблокировка {count} триггера | Запрошена разблокировка {count} триггеров | Запрошена разблокировка {count} триггеров",
+          "TRIGGER_DELETE": "Запрошено удаление {count} триггера | Запрошено удаление {count} триггеров | Запрошено удаление {count} триггеров",
+          "TRIGGER_DISABLE": "Отключение запрошено для {count} триггера | Отключение запрошено для {count} триггеров | Отключение запрошено для {count} триггеров",
+          "TRIGGER_ENABLE": "Включить запрошено для {count} триггера | Включить запрошено для {count} триггеров | Включить запрошено для {count} триггеров",
+          "BACKFILL_PAUSE": "Запрошена пауза для {count} backfill | Запрошена пауза для {count} backfill | Запрошена пауза для {count} backfill",
+          "BACKFILL_RESUME": "Запрошено возобновление {count} backfill | Запрошено возобновление {count} backfill | Запрошено возобновление {count} backfill",
+          "BACKFILL_DELETE": "Запрошено удаление {count} backfill | Запрошено удаление {count} backfill | Запрошено удаление {count} backfill"
         },
         "processed": "Обработано: {count}",
         "rejected": "Отклонено: {count}",
@@ -336,6 +398,8 @@
     "home": "Домой",
     "create": "Создать",
     "create_flow": "Создать Flow",
+    "create_child_namespace": "Создать дочерний namespace",
+    "view_all_flows": "Показать все flow",
     "from": "От",
     "to": "До",
     "steps": "Шаги",
@@ -377,6 +441,10 @@
     "replay from beginning tooltip": "Создать аналогичное выполнение, начиная с начала",
     "replay latest revision": "Повтор с использованием последней редакции",
     "replayed": "Выполнение перезапущено",
+    "reused_task_run": {
+      "label": "Повторно использовано",
+      "tooltip": "Не запускать повторно в этой Execution. Она была запущена {date}, и ее logs и outputs получены из этого запуска."
+    },
     "replay the execution": "Повторить выполнение {executionId} для flow {flowId}",
     "prefill inputs": "Предзаполнение",
     "current": "текущий",
@@ -436,11 +504,11 @@
       "refused_description": "Задача, input или переменная, результат которых будет повторно использован, определены по-другому в этой версии.",
       "error_title": "Не удалось проверить, можно ли повторить версию {revision} из Task'а {taskId}.",
       "error_description": "Вы все еще можете сделать Replay. Сервер применяет те же правила при запуске Replay и отклоняет его, если версия несовместима.",
-      "whole_action": "Повторить всю egzekucję вместо этого",
-      "whole_title": "Ревизия {revision} может быть повторно воспроизведена как полная egzekucja.",
+      "whole_action": "Повторить с начала",
+      "whole_title": "Ревизия {revision} может быть перезапущена с начала.",
       "whole_description": "Более ранние результаты не используются повторно, поэтому каждая Task запускается снова в версии {revision}. Исходная egzekucja сохраняется и связывается.",
-      "confirm_from_task": "Повторить с Task",
-      "confirm_whole": "Повторить всю egzekucję"
+      "confirm_from_task": "Повтор с {taskId}",
+      "confirm_whole": "Повторить с начала"
     },
     "change execution state done": "Состояние выполнения обновлено",
     "mark as": "Пометить как {status}",
@@ -455,6 +523,45 @@
     "resumed confirm": "Вы уверены, что хотите возобновить выполнение <code>{id}</code>?",
     "resumed done": "Выполнение возобновлено",
     "resume from breakpoint title": "Возобновить выполнение {id} с точки останова",
+    "approval": {
+      "review": "Обзор",
+      "title": "Просмотр {task} выполнения {id}",
+      "approve": "Одобрить",
+      "deny": "Отклонить",
+      "comment": "Комментарий",
+      "comment hint": {
+        "optional": "Необязательно.",
+        "always": "Комментарий обязателен.",
+        "on approve": "Для утверждения требуется комментарий.",
+        "on deny": "Для отказа требуется комментарий."
+      },
+      "comment required": "Для этого решения требуется комментарий.",
+      "inputs invalid": "Некоторые input'ы недействительны: {errors}",
+      "review done": "Ваш отзыв был записан",
+      "reviewed": {
+        "title": "Запрос на утверждение execution {id}",
+        "explanation": "Этот запрос на утверждение больше не ожидает рассмотрения.",
+        "decision": "Решение",
+        "by": "Решено",
+        "on": "Принято решение",
+        "cancelled by": "Отменено",
+        "cancelled on": "Отменено в",
+        "decisions": {
+          "approved": "Одобрено",
+          "denied": "Отказано",
+          "expired": "Истекший",
+          "cancelled": "Отменено",
+          "killed": "Убито"
+        }
+      },
+      "cancel request": "Отменить запрос",
+      "cancel confirm": "Вы уверены, что хотите отменить запрос на одобрение execution {id}? Ни одна ветка решения не будет запущена.",
+      "cancel done": "Запрос на утверждение отменен",
+      "banner": {
+        "pausing": "Эта Execution приостанавливается. Запрос на утверждение можно будет рассмотреть, как только все onWait Task'и завершатся.",
+        "paused": "Эта egzekucja ожидает проверки. Одобрите или отклоните ее, чтобы продолжить."
+      }
+    },
     "resume from breakpoint done": "Выполнение возобновлено с точки останова",
     "breakpoints": "Точки останова",
     "pause": "Пауза",
@@ -480,6 +587,7 @@
     "output": "Вывод",
     "flow_outputs": "Выходы Flow",
     "eval": {
+      "failed": "Не удалось вычислить выражение",
       "title": "Отладка выражения",
       "preview": "Предварительный просмотр",
       "expression": "Выражение"
@@ -493,7 +601,16 @@
     "add-trigger-in-editor": "Сначала добавьте Trigger в ваш Flow",
     "refresh": "Обновить",
     "filter by status": "Фильтровать выполнения по статусу {status}",
+    "loop-lineage": {
+      "iteration": "[{index}]",
+      "iteration-count": "[{index}/{count}]",
+      "iteration-value": "[{index} - {value}]",
+      "iteration-count-value": "[{index}/{count} - {value}]"
+    },
     "topology-graph": {
+      "retried": "Эта Task была повторена",
+      "task-details": "Сведения о {task}",
+      "artifacts": "нет Artifacts | {count} Artifact | {count} Artifacts | {count} Artifacts",
       "graph-orientation": "Ориентация графика",
       "zoom-in": "Увеличить",
       "zoom-out": "Уменьшить",
@@ -502,9 +619,94 @@
       "invalid": "Ошибка графа",
       "invalid_description": "Произошла ошибка при загрузке графа. Пожалуйста, проверьте исходный код на наличие ошибок.",
       "load_error": "Не удалось загрузить граф топологии. Повторите попытку.",
+      "expand_subflow_error": "Не удалось развернуть subflow",
       "add-task": "Добавить task",
       "add-trigger": "Добавить trigger",
-      "child-count": "{count} task | {count} tasks"
+      "child-count": "{count} task | {count} tasks",
+      "loop": {
+        "not-run": "Не запускалось",
+        "pick-first": "Сначала выберите {loop}",
+        "picker-label": "Итерация {loop}",
+        "search-by-index": "Поиск по индексу",
+        "all-iterations": "Все итерации",
+        "iteration-index": "индекс {index}",
+        "iteration-value-index": "{value} · индекс {index}",
+        "first-iteration": "Первая итерация",
+        "last-iteration": "Последняя итерация",
+        "previous-iteration": "Предыдущая итерация",
+        "next-iteration": "Следующая итерация",
+        "previous-page": "Предыдущая страница",
+        "next-page": "Следующая страница",
+        "failed-group": "С ошибкой · {count}",
+        "other-group": "Другие итерации",
+        "matching": "Совпадение",
+        "failure-forbidden": "У вас нет доступа к этой итерации.",
+        "failure-not-found": "Этой итерации больше не существует.",
+        "failure-ambiguous": "Этот цикл выполнялся в этом запуске несколько раз, поэтому его итерации невозможно различить.",
+        "failure-not-located": "Не удалось найти итерацию с ошибкой.",
+        "failure-unknown": "Не удалось загрузить итерации.",
+        "scope": "Область",
+        "whole-execution": "Все итерации",
+        "clear-scopes": "Показать все итерации",
+        "jump-to-first-failure": "Перейти к первой ошибке",
+        "loops-with-failures": "Циклы с ошибками",
+        "task-runs": "{runs} запуск | {runs} запуска | {runs} запусков",
+        "task-runs-failed": "{runs} запуск · {failed} с ошибкой | {runs} запуска · {failed} с ошибкой | {runs} запусков · {failed} с ошибкой",
+        "retry": "Повторить",
+        "load-more": "Загрузить ещё",
+        "retry-loading": "Повторить загрузку итераций"
+      },
+      "loop-chip": {
+        "failed": {
+          "full": "{failed} из {total} с ошибкой",
+          "mid": "{failed} / {total}",
+          "min": "{failed}"
+        },
+        "failed-not-started": {
+          "full": "{failed} с ошибкой · {notStarted} не запущено из {total}",
+          "mid": "{failed} / {total}",
+          "min": "{failed}"
+        },
+        "progress": {
+          "full": "{done} из {total} завершено",
+          "mid": "{done} / {total}",
+          "min": "{done}"
+        },
+        "progress-failed": {
+          "full": "{done} из {total} завершено · {failed} с ошибкой",
+          "mid": "{done} / {total}",
+          "min": "{done}"
+        },
+        "success": {
+          "full": "{total} итерация | {total} итерации | {total} итераций",
+          "mid": "{total}",
+          "min": "{total}"
+        }
+      },
+      "loop-state-bar": {
+        "item": "{count} {state}",
+        "not-started": "не запущено"
+      },
+      "diff": {
+        "added": "добавлено",
+        "removed": "удалено",
+        "changed": "изменено",
+        "renamed": "переименовано",
+        "moved": "перемещено"
+      }
+    },
+    "flow_change_review": {
+      "graph": "Граф",
+      "yaml": "YAML",
+      "unchanged": "{count} без изменений",
+      "graph_error": "Не удалось построить граф. Откройте вкладку YAML, чтобы увидеть изменение.",
+      "status": {
+        "added": "Добавлено",
+        "removed": "Удалено",
+        "changed": "Изменено",
+        "renamed": "Переименовано",
+        "moved": "Перемещено"
+      }
     },
     "show task logs": "Показать логи задачи",
     "show task condition": "Показать условие task",
@@ -515,15 +717,37 @@
     "execution_banner": {
       "revision": "Редакция {revision}",
       "attempts": "{count} попытка | {count} попытки | {count} попыток",
-      "tasks": "{completed}/{count} task | {completed}/{count} tasks | {completed}/{count} tasks"
+      "tasks": "{completed}/{count} task | {completed}/{count} tasks | {completed}/{count} tasks",
+      "searchable_values": "Значения для поиска",
+      "more_searchable_values": "+{count} других значений для поиска"
+    },
+    "execution_mobile": {
+      "failed_task": "Упавшая task",
+      "view_task_logs": "Открыть логи task",
+      "revision_short": "рев. {revision}",
+      "more_labels": "+{count} метка | +{count} метки | +{count} меток",
+      "fewer_labels": "Показать меньше меток",
+      "jump_to_first_failure": "Перейти к первой ошибке",
+      "open_logs": "Открыть логи"
+    },
+    "login_redirect_hint": {
+      "after_sign_in": "После входа",
+      "execution_tab": "Выполнение {id} · вкладка {tab}",
+      "execution": "Выполнение {id}",
+      "tab": "Вкладка {tab}"
     },
     "concurrency limits": "Ограничения на параллелизм",
     "system overview": "Обзор системы",
+    "workspace": "Рабочее пространство",
+    "resources": "Ресурсы",
     "usage": "Использование",
     "namespaces": "Namespaces",
     "tasks": "Задачи",
     "executions duration (in minutes)": "Общая длительность выполнения (в минутах)",
-    "last 48 hours": "последние 48 часов",
+    "task runs": "Запуски Task'ов",
+    "task runs duration (in minutes)": "Общая длительность Task Run (в минутах)",
+    "since {date}": "с {date}",
+    "usage period": "Период использования",
     "email": "Email",
     "password": "Пароль",
     "confirm password": "Подтвердить пароль",
@@ -538,11 +762,32 @@
     "inputs": "Входные данные",
     "input": "Ввод",
     "variables": "Переменные",
+    "task_run_popup": {
+      "open": "Детали Task",
+      "count_error": "Не удалось загрузить количество",
+      "load_error": "Не удалось загрузить это представление.",
+      "retry": "Повторить",
+      "child_runs_capped": "Показаны log'и только первых {count} дочерних Task Run'ов.",
+      "no_artifacts": "Эта Task не предоставляет artifact.",
+      "task_source": "Исходный код Task",
+      "worker_info": "Информация о Worker"
+    },
+    "execution_artifacts": {
+      "title": "Artifacts",
+      "empty": "Ни одна task этого flow не предоставляет artifact.",
+      "count": "{artifacts} · {tasks}",
+      "artifacts": "нет Artifacts | {count} Artifact | {count} Artifacts | {count} Artifacts",
+      "tasks": "нет Task'ов | {count} Task | {count} Task'а | {count} Task'ов",
+      "fullscreen": "На весь экран",
+      "exit_fullscreen": "Выйти из полноэкранного режима"
+    },
     "variable_explorer": {
+      "task_outputs": "Выводы Task'а",
       "title": "Ввод/Вывод",
       "search_placeholder": "Поиск по Key или value...",
       "tasks_outputs": "Tasks outputs",
       "expression": "Выражение",
+      "searchable": "С возможностью поиска",
       "tree": "Дерево",
       "raw_json": "Необработанный JSON",
       "select_prompt": "Выберите переменную, чтобы просмотреть её value.",
@@ -570,7 +815,10 @@
     },
     "concurrency_limit": {
       "dialog_title": "Ограничения на параллельность",
-      "warning": "Изменение текущего счетчика может привести к повреждению Concurrency, поэтому egzekucje могут превысить допустимый limit."
+      "warning": "Изменение текущего счетчика может привести к повреждению Concurrency, поэтому egzekucje могут превысить допустимый limit.",
+      "queued": "В очереди",
+      "save_error": "Не удалось обновить лимит Concurrency, сохранено предыдущее значение.",
+      "invalid_running_count": "Введите целое число от 0 до {max}."
     },
     "flowConcurrency": {
       "loadError": "Не удалось загрузить ограничение параллелизма для этого flow.",
@@ -703,7 +951,7 @@
     "last execution date": "Дата последнего выполнения",
     "revisions": "Редакции",
     "no revisions found": "Для этого flow существует только одна редакция",
-    "no revisions": "Нет ревизий",
+    "no revisions": "Ревизии не найдены",
     "side-by-side": "бок о бок",
     "line-by-line": "построчно",
     "template": "Шаблон",
@@ -911,8 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Вернуться на панель управления",
-    "copy all logs": "Скопировать все Logs",
+    "back_to_home": "Вернуться на главную",
     "copy logs": "Копировать логи",
     "fix_with_ai": "Исправить с помощью AI",
     "download logs": "Скачать логи",
@@ -933,7 +1180,7 @@
       "heading": "Все о Kestra.",
       "subheading": "Последние обновления, руководства и истории"
     },
-    "delete execution running": "<div class=\"alert alert-warning mt-2 mb-0\">Это выполнение все еще выполняется, удаление его не остановит.<br />Вам нужно убить выполнение, чтобы остановить его.</div>",
+    "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Эта Execution все еще выполняется, ее удаление не остановит ее.<br />Вам нужно kill'нуть Execution, чтобы остановить ее.</div>",
     "restore": "Восстановить",
     "restore confirm": "Вы уверены, что хотите восстановить ревизию <code>{revision}</code>?",
     "bulk delete": "Вы уверены, что хотите удалить <code>{executionCount}</code> выполнение(я)?",
@@ -944,6 +1191,12 @@
     "bulk force run": "Вы уверены, что хотите принудительно запустить `{executionCount}` выполнение(й)?\n\nВНИМАНИЕ: принудительный запуск выполнения не гарантирован и может привести к дублированию выполнений task.\n\nБудут выполнены следующие переходы:\n\n- CREATED tasks будут переведены в состояние RUNNING.\n- RUNNING tasks будут повторно отправлены.\n- QUEUED tasks будут удалены из очереди.\n- PAUSED tasks будут возобновлены.",
     "bulk restart": "Вы уверены, что хотите перезапустить {executionCount} выполнение(я)?",
     "bulk kill": "Вы уверены, что хотите убить <code>{executionCount}</code> выполнение(я)?",
+    "bulk action ineligible change state": "У {count} из {total} выбранных executions нельзя изменить состояние.",
+    "bulk action ineligible not state": "{count} из {total} выбранных executions находятся не в состоянии {state}.",
+    "bulk action ineligible not pausable": "{count} из {total} выбранных executions нельзя приостановить.",
+    "bulk action ineligible not resumable": "{count} из {total} выбранных executions нельзя возобновить.",
+    "bulk action ineligible not terminated": "{count} из {total} выбранных executions не завершены.",
+    "bulk action ineligible already terminated": "{count} из {total} выбранных executions уже завершены.",
     "cancel": "Отмена",
     "errorLogs": "Логи ошибок",
     "product_tour": "Тур по продукту",
@@ -996,7 +1249,7 @@
     "flow must not be empty": "Flow не должен быть пустым",
     "flow creation denied in namespace": "У вас нет разрешения на создание flows в namespace `{namespace}`.",
     "readonly property": "Свойство только для чтения",
-    "namespace and id readonly": "Свойства `namespace` и `id` не могут быть изменены — они теперь установлены на свои начальные значения. Если вы хотите переименовать flow или изменить его namespace, вы можете создать новый flow и удалить старый.",
+    "namespace and id readonly": "Свойства `namespace` и `id` не могут быть изменены: они теперь установлены на свои начальные значения. Если вы хотите переименовать flow или изменить его namespace, вы можете создать новый flow и удалить старый.",
     "flow metadata locked": "`id` и `namespace` нельзя изменить после создания flow.",
     "avg": "Среднее",
     "sum": "Сумма",
@@ -1015,6 +1268,7 @@
     "collapse all": "Свернуть все",
     "expand": "Развернуть",
     "collapse": "Свернуть",
+    "checks_failing": "{count} проверка не пройдена | {count} проверки не пройдены | {count} проверок не пройдено",
     "filter_for": "Фильтр по",
     "filter_out": "Отфильтровать",
     "copy_value": "Скопировать значение",
@@ -1041,6 +1295,7 @@
     "kestra": "Kestra",
     "error detected": "Обнаружена ошибка(и).",
     "warning detected": "Обнаружены предупреждения.",
+    "schema warning": "Строка {line}: {message}",
     "informative notice": "Примечание(я)",
     "open": "Открыть",
     "admin": "Администратор",
@@ -1049,7 +1304,14 @@
     "unlock trigger": {
       "success": "Trigger разблокирован"
     },
+    "trigger blocked": "Заблокировано",
+    "trigger blocked policy check failed": "Не удалось проверить политики Governance.",
+    "trigger blocked unknown": "Заблокировано по неизвестной причине.",
     "trigger disabled": "Триггер отключен в источнике Flow",
+    "trigger not toggleable": "Этот триггер не обрабатывается Scheduler, отключите его в источнике Flow",
+    "bulk not toggleable warning": "{count} выбранный trigger будет пропущен: Scheduler не оценивает их, поэтому их можно отключить только в исходном коде Flow.",
+    "bulk none applied": "Ни один trigger не был затронут: ни один из выбранных не мог быть обработан.",
+    "bulk partially applied": "Обработано {count} из {requested} триггеров, остальные были пропущены.",
     "trigger enable dialog": {
       "title": "Включить trigger",
       "bulk title": "Включить {count} triggers",
@@ -1071,7 +1333,7 @@
     "hostname": "Имя хоста",
     "file preview truncated": "Отображаемое содержимое было усечено",
     "file unavailable": "Файл недоступен",
-    "file unavailable description": "Этот файл больше недоступен — возможно, он был удален или срок его действия истек.",
+    "file unavailable description": "Этот файл больше недоступен. Возможно, он был удален или срок его действия истек.",
     "row count": "Количество строк",
     "encoding": "Кодировка",
     "show": "Показать",
@@ -1176,10 +1438,13 @@
     "pause backfill": "Приостановить заполнение",
     "continue backfills": "Продолжить заполнения",
     "delete backfills": "Удалить заполнения",
+    "delete backfill confirm": "Удалить backfill trigger {id}?",
+    "delete backfill success": "Backfill trigger {id} удалён",
     "pause backfills": "Приостановить заполнения",
     "backfill executions": "Выполнения заполнение",
     "execute backfill": "Выполнить заполнение",
     "relative start date": "Относительная дата начала",
+    "now": "Сейчас",
     "absolute": "Абсолютный",
     "backfill": "Заполнение",
     "Set labels": "Установить метки",
@@ -1193,11 +1458,22 @@
     "execution-include-non-terminated": "Включить незавершенные выполнения?",
     "execution-warn-title": "Важное предупреждение!",
     "execution-warn-deleting-still-running": "Мы настоятельно рекомендуем отменить это действие и сначала завершить все текущие executions. Удаление незавершенных executions может привести к проблемам с concurrency, несоответствиям в управлении зависимостями flow и появлению \"зомби\"-процессов на вашем экземпляре, что может ухудшить производительность системы. Убедитесь, что вы полностью понимаете эти риски, прежде чем продолжить удаление.",
+    "execution-warn-non-terminated-count": "{count} из {total} выбранных execution не завершены.",
     "pluginPage": {
       "search": "Поиск по {count}+ плагинам",
       "searchTasks": "Искать {count} tasks",
-      "noResults": "Нет плагинов, соответствующих вашему запросу.",
-      "loadError": "Не удалось загрузить плагины. Пожалуйста, попробуйте снова.",
+      "loadErrorTitle": "Не удалось загрузить список плагинов",
+      "loadErrorDescription": "Ваши Flow продолжают работать. Эта страница только считывает список plugin'ов.",
+      "showAll": "Показать все плагины",
+      "view": {
+        "cards": "Карточки",
+        "table": "Таблица",
+        "plugin": "Плагин"
+      },
+      "empty": {
+        "title": "Нет Plugin'ов, соответствующих вашим фильтрам",
+        "description": "Попробуйте другой поисковый запрос или очистите фильтры категорий."
+      },
       "notFound": "Этот плагин не найден.",
       "elementType": {
         "tasks": "Задача",
@@ -1206,8 +1482,13 @@
         "taskRunners": "Запуск задачи",
         "charts": "График",
         "apps": "Приложение",
+        "appBlocks": "Блок App",
+        "dataFilters": "Фильтр данных",
+        "dataFiltersKPI": "Фильтр данных KPI",
         "logExporters": "Экспортер логов",
-        "secrets": "Секрет"
+        "secrets": "Секрет",
+        "assets": "Тип Asset",
+        "additionalPlugins": "Дополнительный plugin"
       },
       "sortBy": "Сортировать по",
       "sort": {
@@ -1238,6 +1519,19 @@
         "enterpriseEdition": "Энтерпрайз-версия",
         "certified": "Сертифицированный",
         "back": "Назад к плагинам"
+      },
+      "management": {
+        "upload": "Загрузить",
+        "addPlugin": "Добавить plugin",
+        "lockedTitle": "Управление версиями Plugin",
+        "lockedDescription": "Устанавливайте plugins, храните несколько версий параллельно и обновляйте их без пересборки образа с Enterprise Edition.",
+        "learnMore": "Узнать больше",
+        "includedWithKestra": "Включено в Kestra",
+        "gateNote": "Установка и обновление плагинов доступны в Enterprise Edition.",
+        "upsellTitle": "Управление версиями Plugin — это функция Enterprise",
+        "upsellDescription": "Каждый plugin ниже поставляется с этим образом Kestra и готов к использованию в Flow. В Enterprise Edition вы также можете установить plugin, который не входит в комплект, закрепить версию для каждого plugin и обновить его без пересборки образа.",
+        "talkToUs": "Свяжитесь с нами",
+        "readTheDocs": "Читать документацию"
       }
     },
     "no inputs": "Этот flow не имеет входных данных.",
@@ -1260,6 +1554,7 @@
             "flow_default_tab": "Вкладка Flow по умолчанию",
             "triggers_default_tab": "Вкладка по умолчанию Triggers",
             "playground": "Песочница",
+            "open_docs_tab": "Открыть вкладку Docs",
             "auto_refresh_interval": "Интервал автоматического обновления",
             "task_edit_default_mode": "Режим редактирования Task по умолчанию",
             "flow_template": "Шаблон flow по умолчанию"
@@ -1276,6 +1571,7 @@
             "triggers_default_tab": "Вкладка выбрана при переходе на страницу триггеров.",
             "auto_refresh_interval": "Секунды между автоматическими обновлениями данных на страницах списков.",
             "playground": "Запускайте задачи по отдельности в редакторе playground.",
+            "open_docs_tab": "Откройте вкладку Docs рядом с редактором. Применяется к новым Flow и Flow, которые вы ранее не открывали.",
             "task_edit_default_mode": "Как task открывается по умолчанию из no-code редактора.",
             "flow_template": "YAML открывается в редакторе при создании нового flow. id и namespace можно не указывать, так как они генерируются автоматически. Если это поле пусто, используется шаблон, настроенный для экземпляра."
           },
@@ -1298,10 +1594,13 @@
           "fields": {
             "app_font_size": "Размер шрифта приложения",
             "color_mode": "Режим цвета",
+            "editor_dark_theme": "Тема редактора в темном режиме",
             "editor_folding_stratgy": "Автоматическое сворачивание кода в редакторе",
             "editor_font_family": "Шрифт редактора",
             "editor_font_size": "Размер шрифта редактора",
             "editor_hover_description": "Наведите курсор на свойство, чтобы увидеть описание",
+            "editor_pebble_hover": "Наведите курсор на ссылку Pebble, чтобы увидеть ее определение",
+            "editor_light_theme": "Тема редактора в светлом режиме",
             "environment_color": "Цвет окружения",
             "environment_name": "Имя окружения",
             "environment_name_tooltip": "Имя этой среды установлено из конфигурации, но может быть изменено.",
@@ -1318,12 +1617,15 @@
           },
           "descriptions": {
             "color_mode": "Выберите предпочитаемый интерфейсный модус.",
-            "color_mode_shortcut": "Совет: нажмите <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, чтобы переключать темы из любого места.",
+            "color_mode_shortcut": "Совет: нажмите {ctrl}+{shift}+{key}, чтобы переключать темы из любого места.",
             "logs_font_size": "Размер шрифта, используемый в Log Viewer и терминалах.",
             "editor_font_family": "Моноширинный шрифт, используемый в редакторе YAML.",
             "editor_font_size": "Размер шрифта, используемый в редакторах YAML и no-code.",
             "editor_folding_stratgy": "Сворачивать длинные блоки YAML по умолчанию при открытии flow.",
             "editor_hover_description": "Показывать описания свойств при наведении в редакторе.",
+            "editor_pebble_hover": "Показать определение и документацию input, output, переменной, label или trigger переменной при наведении на ее Pebble ссылку в Flow-редакторе.",
+            "editor_dark_theme": "Цвета подсветки синтаксиса в редакторе кода при режиме цвета Темный 1.0 или Темный 2.0.",
+            "editor_light_theme": "Цвета подсветки синтаксиса в редакторе кода при режиме цвета Светлый.",
             "environment_name": "Отображаемое имя для текущей среды, показанное в навигации.",
             "environment_color": "Цвет акцента, используемый для текущей среды в навигации.",
             "app_font_size": "Коэффициент масштабирования, применяемый ко всем размерам шрифта интерфейса."
@@ -1332,6 +1634,9 @@
             "small": "Маленький",
             "medium": "Средний",
             "large": "Большой"
+          },
+          "editor_theme_options": {
+            "match_app": "Как в теме приложения"
           }
         },
         "localization": {
@@ -1374,6 +1679,12 @@
           "third": "Перезапустите ваш экземпляр Kestra, чтобы секрет был загружен."
         }
       },
+      "credentials": {
+        "label": "Учетные данные",
+        "header": "Учетные данные",
+        "title": "Аутентифицируйтесь один раз и используйте в каждой task",
+        "message": "В Kestra Enterprise Edition аутентификацию между серверами можно настроить один раз как учетные данные, чтобы токены доступа запрашивались и обновлялись во время выполнения вместо того, чтобы быть жестко закодированными в ваших flows. Учетные данные можно создать на уровне tenant или namespace и использовать в любой task."
+      },
       "apps": {
         "title": "Создавайте пользовательские приложения с Kestra",
         "message": "Приложения в Kestra Enterprise Edition позволяют создавать пользовательские интерфейсы, которые взаимодействуют с Kestra workflows вне платформы. Эта функция позволяет использовать ваши workflows в качестве backend для пользовательских приложений, что дает возможность нетехническим пользователям отправлять данные через формы или возобновлять PAUSED workflows, ожидающие одобрения.",
@@ -1402,7 +1713,7 @@
       },
       "promote": {
         "title": "Продвижение flow между средами",
-        "message": "Kestra Enterprise Edition позволяет продвигать flow из одной среды в другую — например, из dev в staging, а затем в production — непосредственно из UI, без необходимости использования Git или CI/CD-пайплайнов. Просматривайте diff того, что именно изменится перед продвижением, защищайте конфиденциальные цели с помощью подтверждающего шлюза, мгновенно выявляйте отклонения и ведите полную историю того, кто, что, куда и когда продвигал."
+        "message": "Kestra Enterprise Edition позволяет продвигать flow из одной среды в другую, например, из dev в staging, а затем в production, непосредственно из UI, без необходимости использования Git или CI/CD-пайплайнов. Просматривайте diff того, что именно изменится перед продвижением, защищайте конфиденциальные цели с помощью подтверждающего шлюза, мгновенно выявляйте отклонения и ведите полную историю того, кто, что, куда и когда продвигал."
       },
       "dashboards": {
         "header": "Пользовательские панели мониторинга",
@@ -1440,7 +1751,7 @@
       "policies": {
         "header": "Политики управления",
         "label": "Политики",
-        "message": "Политики позволяют командам платформы централизованно управлять и применять правила ко всем flows — внедрять общие значения по умолчанию, блокировать плагины, ограничивать значения свойств и требовать compliance labels. Правила применяются на уровне tenant или namespace с поэтапным развертыванием, и каждое внедренное или замененное значение остается видимым для авторов flow.",
+        "message": "Политики позволяют командам платформы централизованно управлять и применять правила ко всем flows: внедрять общие значения по умолчанию, блокировать плагины, ограничивать значения свойств и требовать compliance labels. Правила применяются на уровне tenant или namespace с поэтапным развертыванием, и каждое внедренное или замененное значение остается видимым для авторов flow.",
         "title": "Управляйте каждым Flow политиками"
       },
       "namespace": {
@@ -1452,6 +1763,10 @@
           "title": "Управление секретами безопасным способом",
           "message": "В Kestra Enterprise Edition вы можете хранить секреты и управлять ими на уровне namespace, минимизируя риски и обеспечивая изоляцию учетных данных каждой команды. Благодаря вложенной иерархии вы также можете настроить учетные данные в родительском namespace, и они будут унаследованы всеми дочерними namespace. Поддержка выделенных менеджеров секретов и детальных настроек разрешений на уровне namespace еще больше усиливает безопасность и соответствие требованиям."
         },
+        "credentials": {
+          "title": "Ограничьте учетные данные этим namespace",
+          "message": "В Kestra Enterprise Edition вы можете настраивать учетные данные на уровне namespace, чтобы task в этом namespace и его дочерних namespace запрашивали и обновляли токены доступа во время выполнения, а не хранили их в flows. Учетные данные, определенные в родительском namespace, наследуются всеми дочерними namespace."
+        },
         "assets": {
           "title": "Централизованное управление активами",
           "message": "В Kestra Enterprise Edition, Assets ведет актуальный учет ресурсов, с которыми взаимодействуют ваши workflows. Эти ресурсы могут быть таблицами баз данных, виртуальными машинами, файлами или любой внешней системой, с которой вы работаете."
@@ -1462,7 +1777,12 @@
         },
         "policies": {
           "title": "Обеспечивать соблюдение правил управления в этом namespace",
-          "message": "В Kestra Enterprise Edition, Политики позволяют определять правила, которые применяются к каждому flow в этом namespace и его дочерних элементах — внедрять общие значения по умолчанию, ограничивать значения свойств, блокировать плагины и требовать labels соответствия, при этом каждое изменение полностью видно авторам flow."
+          "message": "В Kestra Enterprise Edition, Политики позволяют определять правила, которые применяются к каждому flow в этом namespace и его дочерних элементах: внедрять общие значения по умолчанию, ограничивать значения свойств, блокировать плагины и требовать labels соответствия, при этом каждое изменение полностью видно авторам flow."
+        },
+        "reusable-inputs": {
+          "label": "Многоразовые Inputs",
+          "title": "Определите input'ы один раз и используйте их везде",
+          "message": "В Kestra Enterprise Edition многоразовые input'ы позволяют один раз определить именованную группу типизированных input'ов на уровне namespace и ссылаться на неё в любом flow. Набор из родительского namespace доступен дочерним namespace'ам, поэтому команды используют одни и те же определения input'ов вместо того, чтобы повторять их в каждом flow."
         },
         "history": {
           "title": "Управляйте Историей Ревизий в Одном Месте",
@@ -1489,7 +1809,12 @@
           "running": "Выполняется",
           "finish_now": "Завершить обзор",
           "dismiss": "Скрыть это",
-          "skipped_hint": "Тур по продукту остается в левом меню, если вы захотите вернуться к нему позже."
+          "skipped_hint": "Тур по продукту остается в левом меню, если вы захотите вернуться к нему позже.",
+          "run_without_docker": "Запустить без Docker",
+          "enable_docker": "Как включить Docker"
+        },
+        "notices": {
+          "still_running": "Выполнение все еще продолжается. Некоторые запуски занимают несколько минут, например, во время установки зависимостей Python. Тур продолжится после завершения."
         },
         "intro": {
           "kicker": "Добро пожаловать в Kestra",
@@ -1507,7 +1832,12 @@
           },
           "flow_generated": {
             "title": "Это flow",
-            "body": "flow написан на YAML с двумя tasks:<ol><li><code>fetch_orders</code> для загрузки заказов</li><li><code>summarize</code> для расчета выручки на Python</li></ol>Tasks выполняются последовательно, в том порядке, в котором они определены.",
+            "body": "flow написан на YAML с двумя tasks:",
+            "tasks": {
+              "fetch_orders": "{task} для загрузки заказов",
+              "summarize": "{task} для расчета выручки на Python"
+            },
+            "after_tasks": "Tasks выполняются последовательно, в том порядке, в котором они определены.",
             "next": "Сохранить и выполнить"
           },
           "first_execution": {
@@ -1624,11 +1954,12 @@
         },
         "errors": {
           "first_execution": "Первое выполнение завершилось со статусом {state} вместо успешного завершения. Откройте логи на этой странице, чтобы узнать причину, затем попробуйте снова.",
-          "expected_failure": "Это выполнение завершилось со статусом {state}, поэтому пока нечего исправлять. Убедитесь, что flow все еще содержит <code>notify</code> task, и повторите попытку.",
+          "expected_failure": "Эта Execution завершилась со статусом {state}, поэтому пока нет ошибок, которые нужно исправлять. Убедитесь, что Flow по-прежнему содержит Task {task}, затем повторите попытку.",
           "no_execution_to_replay": "Пока нет выполнения для повтора. Запустите flow на предыдущем шаге, затем попробуйте снова.",
-          "replay": "Повтор завершился как {state}. Откройте logs на этой странице, чтобы увидеть, что сообщил `notify`, и повторите попытку.",
+          "replay": "Replay завершился со статусом {state}. Откройте logs на этой странице, чтобы увидеть, что сообщил {task}, затем попробуйте снова.",
           "save_flow": "Ознакомительный flow не удалось сохранить. {reason}",
-          "test_event": "Вебхук ответил со статусом {status}. Убедитесь, что flow сохранен и trigger включен, затем попробуйте снова."
+          "test_event": "Вебхук ответил со статусом {status}. Убедитесь, что flow сохранен и trigger включен, затем попробуйте снова.",
+          "docker_unavailable": "Kestra не может связаться с Docker, поэтому Task Python не смог запуститься. Запустите его без Docker или предоставьте Kestra доступ к Docker и повторите попытку."
         },
         "steps": {
           "1": "Написать и запустить flow",
@@ -1681,6 +2012,7 @@
       "valuePlaceholder": "Введите секретное значение",
       "description": "Описание",
       "descriptionPlaceholder": "Опишите этот секрет",
+      "duplicate": "Секрет с таким именем уже существует",
       "tags": "Теги",
       "addTag": "Добавить тег"
     },
@@ -1691,9 +2023,11 @@
       "add": "Создать",
       "update": "Обновить значение для key '{key}'",
       "duplicate": "Этот key уже существует",
+      "description_latin1": "Описание может содержать только латинские символы, без эмодзи.",
       "delete multiple": {
         "confirm": "Вы уверены, что хотите удалить: <code>{name}</code> kv store?",
-        "warning": "У вас нет разрешений для этих namespaces, поэтому они будут пропущены: <code>{namespaces}</code>"
+        "warning": "У вас нет разрешений для этих namespaces, поэтому они будут пропущены: <code>{namespaces}</code>",
+        "deleted": "Удалено <code>{count}</code> KV из namespace <code>{namespace}</code>"
       },
       "inherited": "Наследуемые KV пары",
       "expiration_hint": "Срок действия истекает {date}. Оставьте поле без изменений, чтобы сохранить этот срок действия; выбор продолжительности пересчитывает его с текущего момента, а очистка удаляет его."
@@ -1720,7 +2054,18 @@
       "compact": "Вид по умолчанию",
       "compact_details": "Показать task логи в компактном виде, сгруппированном по каждой задаче",
       "fullscreen": "Логи на весь экран",
-      "exit_fullscreen": "Выйти из полноэкранного режима"
+      "exit_fullscreen": "Выйти из полноэкранного режима",
+      "loop": {
+        "this-execution": "Этот запуск",
+        "with-iterations": "С итерациями loop",
+        "batch-range": "Неудачные итерации {from}–{to} из {total}",
+        "empty-title": "Нет подходящих логов",
+        "empty-description": "Ни один лог не соответствует выбранному уровню в этом запуске или в его неудачных итерациях loop. Понизьте уровень, чтобы увидеть больше.",
+        "scope-to": "Ограничить граф и логи областью {scope}",
+        "show-in-overview": "Показать в обзоре",
+        "show-in-overview-for": "Показать {scope} в обзоре",
+        "mode-label": "Источник логов"
+      }
     },
     "execution_deletion": {
       "logs": "Удалить логи",
@@ -1738,6 +2083,11 @@
     "copy url": "Скопировать URL",
     "scheduleDate": "Дата расписания",
     "scheduleDateInPast": "Дата расписания должна быть в будущем",
+    "inputs_date_range": {
+      "between": "Самое раннее значение: {after}, самое позднее значение: {before}.",
+      "after": "Самое раннее значение: {after}.",
+      "before": "Самое позднее значение: {before}."
+    },
     "warning": "Предупреждение",
     "trigger_check_warning": "Использование переменных trigger не будет работать с ручным выполнением flow. Добавьте оператор объединения `??`, чтобы решить проблему. Например, вместо `trigger.date` используйте `trigger.date ?? execution.startDate`.",
     "docs": "Документы",
@@ -1748,6 +2098,7 @@
       "title": "Начните автоматизацию с Kestra",
       "sub_title": "Нажмите на кнопку Execute, чтобы начать выполнение вашего первого workflow.",
       "namespace_sub_title": "Выполните один или несколько flow из этого namespace, чтобы заполнить эту панель.",
+      "draft_sub_title": "Этот Flow содержит только черновики: запустите его из Playground в редакторе или опубликуйте для выполнения.",
       "need_help": "Нужна помощь?"
     },
     "execution_guide": {
@@ -1780,6 +2131,47 @@
     "item": "элемент",
     "items": "элементы",
     "iterations": "Итерации",
+    "load_10_more": "Загрузить ещё 10",
+    "show_all_executions": "Показать все выполнения",
+    "loop_iterations_shown": "Показано {shown} из {total}",
+    "loop_iterations_load_error": "Не удалось загрузить итерации",
+    "retry": "Повторите попытку",
+    "no_iterations": "Пока нет итераций",
+    "no_failed_iterations": "Нет неудачных итераций",
+    "gantt_tree_label": "Хронология выполнения",
+    "gantt_row_expand": "Развернуть {name}",
+    "gantt_row_collapse": "Свернуть {name}",
+    "gantt_failed_only": "Только неудачные",
+    "gantt_go_to_first_failure": "Перейти к первому сбою",
+    "gantt_loop_iterations_count": "{count} итерация | {count} итерации | {count} итераций",
+    "gantt_loop_failed_count": "Неудачных: {count}",
+    "gantt_loop_show_failed": "Показать только неудачные итерации",
+    "gantt_loop_show_all": "Показать все итерации",
+    "gantt_loop_show_all_iterations": "Показать все итерации ({count})",
+    "gantt_loop_loading": "Загрузка итераций…",
+    "gantt_iteration_no_tasks": "В этой итерации пока нет выполнений Task",
+    "gantt_iteration_no_failed_tasks": "В этой итерации нет неудачных выполнений Task",
+    "gantt_panel": {
+      "label": "Сведения о выполнении Task",
+      "lineage": "Расположение в flow",
+      "previous_iteration": "Предыдущая итерация",
+      "next_iteration": "Следующая итерация",
+      "open_iteration": "Открыть итерацию",
+      "iteration_position": "{position} из {total} в {loop}",
+      "first_failure": "Первый сбой",
+      "go_to_failure": "Перейти к сбою",
+      "task_runs": "Выполнения Task",
+      "iteration": "Итерация",
+      "value": "Значение",
+      "index": "Индекс",
+      "index_of": "#{index} из {total}",
+      "execution": "Выполнение",
+      "filter_all": "Все {count}",
+      "filter_failed": "Неудачные {count}",
+      "filter_success": "Успешные {count}",
+      "search_value": "Поиск по точному значению",
+      "range": "{from}–{to} из {total}"
+    },
     "loop_iterations_notice": {
       "logs": "Итерации Loop запускаются как отдельные под-egzekucje, поэтому их log'и здесь не отображаются.",
       "outputs": "Итерации Loop выполняются как отдельные под-egzekucje, поэтому их output не отображается здесь.",
@@ -1798,7 +2190,7 @@
     "custom value": "Пользовательское значение",
     "chart": "График",
     "no_code": {
-      "task_details": "Детали task",
+      "unknown_schema": "Неизвестная схема",
       "toggle_pebble": "Переключить редактор Pebble",
       "version_oss_placeholder": "Разблокируйте Версионирование Плагинов с Enterprise Edition",
       "adding": "+ Добавить {what}",
@@ -1810,6 +2202,7 @@
       },
       "sections": {
         "deprecated": "Устаревшие свойства",
+        "operators": "Операторы",
         "tasks": "Задачи",
         "triggers": "Триггеры",
         "errors": "Обработчики ошибок",
@@ -1898,7 +2291,7 @@
       "label": "Горячие клавиши",
       "trigger_autocompletion": "Запустить автозаполнение",
       "command_palette": "Показать палитру команд",
-      "save_flow": "Сохранить flow",
+      "save_flow": "Сохранить черновик",
       "execute_flow": "Запустить flow",
       "toggle_ai_agent": "Переключить AI agent",
       "move_line": "Переместить строку",
@@ -1910,6 +2303,11 @@
       "decrease_fontsize": "Уменьшить размер шрифта редактора",
       "increase_fontsize": "Увеличить размер шрифта редактора",
       "reset_fontsize": "Сбросить размер шрифта редактора"
+    },
+    "pebble_hover": {
+      "toggle": "Переключить всплывающие docs Pebble",
+      "enabled": "Документация Pebble при наведении включена.",
+      "disabled": "Документация Pebble при наведении отключена."
     },
     "instance": "Экземпляр",
     "something_went_wrong": {
@@ -2048,7 +2446,8 @@
       "close_all_panels": "Закрыть все панели",
       "exit_fullscreen": "Выйти из полноэкранного режима",
       "fullscreen": "На весь экран",
-      "split_panel": "Разделить панель"
+      "split_panel": "Разделить панель",
+      "split_panel_no_room": "Недостаточно места для другой панели"
     },
     "search_docs": "Поиск",
     "no_results_found": "Результаты не найдены",
@@ -2071,7 +2470,9 @@
         "plural": "Панели управления"
       },
       "default": "Панель по умолчанию",
+      "set_default": "Установить по умолчанию",
       "empty": "Нет результатов для отображения.",
+      "overdue": "Просрочено — {date}",
       "edition": {
         "label": "Редактировать Dashboard",
         "chart": "Редактировать этот график"
@@ -2083,13 +2484,13 @@
       "no_description_hint": "Добавьте описание к этому flow, чтобы задокументировать его назначение.<br>Поддерживается Markdown.",
       "others": "Другие",
       "viewAll": "Показать все",
-      "export": "Экспорт",
-      "exportEmpty": "В этой диаграмме нет данных для экспорта.",
       "exportTo": {
-        "csv": "Экспорт в CSV",
-        "ion": "Экспорт в ION"
+        "csv": "Экспорт в CSV"
       },
       "ignoredFilters": "Фильтр {filters} не применяется к этому графику. | Фильтры {filters} не применяются к этому графику.",
+      "dataFrom": "Обновлено {date}",
+      "dataUnavailable": "Данные недоступны",
+      "dataTruncated": "Выходной файл был усечен до первых {rows} строк. Дополнительную информацию см. в документации.",
       "show_all_statuses": "Показать все статусы",
       "quick_filters": {
         "all": "Все",
@@ -2097,7 +2498,8 @@
         "paused": "Приостановлено",
         "success": "Успешно",
         "warning": "Предупреждение",
-        "failed": "Ошибка"
+        "failed": "Ошибка",
+        "upcoming": "Предстоящие"
       }
     },
     "setup": {
@@ -2166,6 +2568,13 @@
         "placeholder": "Расскажите, что создать…",
         "send": "Отправить",
         "stop": "Остановить",
+        "usage": {
+          "remaining": "Осталось {percent}%",
+          "help": "Доля оставшегося лимита использования ИИ этого провайдера в текущем окне.",
+          "warning": "Вы близки к лимиту использования AI этого провайдера. Запросы будут отклонены после его достижения.",
+          "exceeded": "Лимит использования ИИ для этого провайдера достигнут. Он будет сброшен по окончании текущего периода.",
+          "exceededUntil": "Лимит использования ИИ для этого провайдера достигнут. Он будет сброшен {when}."
+        },
         "mode": {
           "ask": "Спросить",
           "edit": "Редактировать",
@@ -2208,28 +2617,35 @@
           "planTitle": "Предложенный план",
           "actionTitle": "Предлагаемое действие",
           "approve": "Одобрить",
-          "approveExecute": "Утвердить и выполнить",
+          "approvePlan": "Утвердить план",
           "reject": "Отклонить",
           "pending": "Ожидает утверждения",
           "revise": "Ответить для доработки"
         },
         "notice": {
           "emptyTurn": "Помощник не вернул ответ. Пожалуйста, попробуйте еще раз.",
+          "outputLimit": "У помощника закончились выходные токены, прежде чем он смог ответить. Сократите сообщение или начните новый чат.",
+          "contentFiltered": "Поставщик AI заблокировал ответ. Перефразируйте сообщение или удалите контент, который мог вызвать срабатывание фильтров поставщика.",
           "retry": "Повторить"
         },
         "cancelled": "Ход отменен",
         "error": {
-          "turnCap": "Этот разговор достиг предела — начните новый чат.",
+          "turnCap": "Этот разговор достиг предела: начните новый чат.",
           "turnInProgress": "Ход уже идет.",
           "request": "Запрос завершился с ошибкой. Пожалуйста, попробуйте еще раз.",
           "generic": "Что-то пошло не так. Пожалуйста, попробуйте еще раз."
         },
         "emptyHelper": "Я могу редактировать этот flow, генерировать тесты, создавать связанные файлы или объяснить, как это работает.",
+        "emptyHelperNoFlow": "Я могу создавать или редактировать flows, генерировать тесты, создавать связанные файлы или объяснять, как работает Kestra.",
         "suggestions": {
           "errorHandling": "Добавить обработку ошибок",
           "unitTest": "Сгенерировать модульный тест",
           "explain": "Объяснить этот flow",
-          "dbt": "Запустить dbt конвейер"
+          "dbt": "Запустить dbt конвейер",
+          "createFlow": "Создайте flow, который…",
+          "createFlowPrefill": "Создайте Flow, который",
+          "pythonSchedule": "Запускать Python-скрипт каждый день",
+          "triggers": "Как работают Trigger'ы?"
         },
         "voice": {
           "start": "Начать голосовой ввод",
@@ -2239,7 +2655,15 @@
         "unavailable": {
           "title": "AI Copilot недоступен",
           "detail": "Для этого экземпляра не настроен ни один AI provider. Настройте его в файле конфигурации Kestra, чтобы включить AI Copilot.",
-          "docs": "Просмотреть документацию"
+          "docs": "Просмотреть документацию",
+          "sendTooltip": "Отправка отключена, так как не настроен ни один AI провайдер.",
+          "notSent": "Ваш запрос не был отправлен"
+        },
+        "mcpTip": {
+          "title": "Используйте Kestra из Claude Code, Cursor и других MCP-клиентов",
+          "description": "Помимо Copilot, Kestra предоставляет MCP-сервер. Подключите к нему внешний MCP-клиент, чтобы управлять своими flows и executions с помощью уже используемых вами инструментов.",
+          "docs": "Посмотреть документацию",
+          "dismiss": "Больше не показывать"
         },
         "thinkingWords": [
           "Оркестрация",
@@ -2280,9 +2704,10 @@
           "dismiss": "Отклонить",
           "dismissed": "Отклонено",
           "applied": "Применено",
-          "previewBanner": "Просмотр изменения, предложенного ИИ — редактор доступен только для чтения, пока вы не примените или не отклоните его.",
+          "previewBanner": "Просмотр изменения, предложенного ИИ. Редактор доступен только для чтения, пока вы не примените или не отклоните его.",
           "applyTitle": "Применить flow",
-          "applyConfirm": "Сохранить flow {namespace}.{id} как черновую редакцию для проверки? Он будет создан, или будет добавлена новая черновая редакция, если он уже существует — черновики не запускаются triggers или subflows до публикации.",
+          "applyDraftTitle": "При применении сохраняется черновая редакция.",
+          "applyDraftHint": "Пока ничего не запускается. Triggers и subflows игнорируют черновики до публикации.",
           "applyConfirmDashboard": "Применить панель мониторинга {id}? Она будет создана или перезаписана, если уже существует.",
           "applyError": "Не удалось применить flow. Повторите попытку.",
           "applyErrorDashboard": "Не удалось применить панель мониторинга. Пожалуйста, попробуйте еще раз.",
@@ -2296,28 +2721,31 @@
           },
           "valid": "Действительный",
           "invalid": "Требует изменений"
+        },
+        "tray": {
+          "title": "Ожидающие изменения",
+          "applyFirst": "Сначала примените {flow}"
         }
       }
     },
     "playground": {
       "title": "Песочница",
-      "run_task_info": "Наведите курсор на любую task в редакторе Flow Code и нажмите кнопку \"Run task\", чтобы протестировать вашу task.",
+      "run_task_info": "Нажмите на зеленый треугольник рядом с Task в редакторе Flow Code, чтобы протестировать его.",
       "play_icon_info": "Вы также можете нажать на значок Play в представлениях No Code или Topology.",
-      "toggle": "Песочница",
       "run_task": "Запустить task",
+      "run_task_glyph": "Запустить Task (Shift+клик, чтобы также запустить последующие Task'и)",
       "run_this_task": "Запустить этот task",
       "run_task_and_downstream": "Запустить task и downstream",
-      "run_all_tasks": "Запустить все Tasks",
+      "run_whole_flow": "Запустить весь Flow",
       "history": "Последние 10 запусков",
-      "clear_history": "Очистить историю",
-      "tooltip_persistence": "Если вы выключите и снова включите Playground, информация останется, пока вы находитесь на странице."
+      "clear_history": "Очистить историю"
     },
     "submit": "Отправить",
     "accept": "Принять",
     "reject": "Отклонить",
     "last modified": "Последнее изменение",
     "run task in playground": "Запустить task в playground",
-    "defaultsToNamespaceFile": "По умолчанию для файла namespace: <code>{name}</code>",
+    "defaultsToNamespaceFile": "По умолчанию используется файл namespace: {name}",
     "no_file_choosen": "Файл не выбран",
     "dependency": {
       "controls": {
@@ -2361,7 +2789,7 @@
         "hidden_consumer": "Скрытый Flow",
         "ungrouped": "Без группы",
         "hub": {
-          "notice": "Этот узел имеет {count} связи — показаны только самые последние, чтобы граф оставался читаемым.",
+          "notice": "Этот узел имеет {count} связи. Показаны только самые последние, чтобы граф оставался читаемым.",
           "expand": "Загрузить больше связей",
           "expand_failed": "Не удалось загрузить больше связей. Пожалуйста, попробуйте еще раз."
         },
@@ -2458,6 +2886,7 @@
       "delete_confirm": "Вы уверены, что хотите удалить этот MCP сервер?",
       "no_servers": "Серверы MCP не найдены. Создайте первый сервер, чтобы предоставить триггеры MCP Tool внешним AI-агентам.",
       "server_id": "ID сервера",
+      "server_load_failed": "Сервер MCP не удалось загрузить, поэтому его нельзя редактировать. Обновите страницу, чтобы повторить попытку.",
       "id_placeholder": "например, my-mcp-server",
       "id_invalid": "ID должен начинаться с строчной буквы или цифры и содержать только строчные буквы, цифры, дефисы или подчеркивания",
       "main_tenant": "главная",
@@ -2493,6 +2922,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Добавьте следующее в вашу конфигурацию codex.json MCP:",
         "auth_basic_hint": "Перед запуском клиента установите <code>KESTRA_BASIC_AUTH</code> как переменную окружения, содержащую строку <code>username:password</code>, закодированную в base64.",
+        "auth_basic_codex_hint": "Перед запуском Codex установите {variable} как переменную окружения, содержащую {scheme} и следующую за ним строку {credentials}, закодированную в base64.",
         "auth_api_token_hint": "Перед запуском клиента установите <code>KESTRA_TOKEN</code> как переменную окружения.",
         "auth_oauth_client_id_hint": "Замените <code>&lt;client-id&gt;</code> на ID OAuth-клиента и зарегистрируйте <code>http://localhost:7777</code> как действительный URI перенаправления на этом клиенте.",
         "auth_oauth_browser_hint": "При первом подключении браузер откроет страницу входа провайдера идентификации."
@@ -2516,12 +2946,13 @@
         "tooltip": "Просмотр тестов flow"
       },
       "errors": {
-        "label": "{count} Ошибка(и)"
+        "label": "{count} Ошибка(и)",
+        "action": "{count} ошибка(и), перейти к следующей ошибке"
       }
     },
     "invalid_source_code": "Недопустимый исходный код",
     "source_search": {
-      "cannot_select_read_only": "Невозможно выбрать — у вас нет разрешения на редактирование {namespace} / {id}",
+      "cannot_select_read_only": "Невозможно выбрать: у вас нет разрешения на редактирование {namespace} / {id}",
       "collapse_all": "Свернуть все",
       "confirm_bar_excluded": "Ещё {count} совпадение не будет изменено. | Ещё {count} совпадения не будут изменены. | Ещё {count} совпадений не будет изменено.",
       "confirm_bar_message": "Заменить {matches} в {flows} редактируемых flow. {skipped} flow, доступных только для чтения, будут пропущены.",
@@ -2537,11 +2968,11 @@
       "empty_title": "Найдите значение среди flows, файлов и ключей",
       "error_title": "Неверное регулярное выражение",
       "examples_aria": "Примеры запросов",
-      "exclusion_flows_readonly": "Flows — {count} совпадение только для чтения: нужно разрешение FLOW · UPDATE. | Flows — {count} совпадения только для чтения: нужно разрешение FLOW · UPDATE. | Flows — {count} совпадений только для чтения: нужно разрешение FLOW · UPDATE.",
-      "exclusion_search_only": "{type} — {count} совпадение: только поиск, заменить нельзя. | {type} — {count} совпадения: только поиск, заменить нельзя. | {type} — {count} совпадений: только поиск, заменить нельзя.",
+      "exclusion_flows_readonly": "Flows · {count} совпадение только для чтения: нужно разрешение FLOW · UPDATE. | Flows · {count} совпадения только для чтения: нужно разрешение FLOW · UPDATE. | Flows · {count} совпадений только для чтения: нужно разрешение FLOW · UPDATE.",
+      "exclusion_search_only": "{type} · {count} совпадение: только поиск, заменить нельзя. | {type} · {count} совпадения: только поиск, заменить нельзя. | {type} · {count} совпадений: только поиск, заменить нельзя.",
       "exclusion_title": "{count} совпадение исключено из «Заменить все» | {count} совпадения исключены из «Заменить все» | {count} совпадений исключено из «Заменить все»",
       "expand_all": "Развернуть все",
-      "file_match_notice": "Путь файла совпал. Содержимое файла не ищется — откройте файл, чтобы искать внутри него.",
+      "file_match_notice": "Путь файла совпал. Содержимое файла не ищется. Откройте файл, чтобы искать внутри него.",
       "files_progress_banner_failed": "Файлы namespace ищутся по одному namespace за раз. Готово {done} из {total}, {failed} с ошибкой. Итог ещё изменится.",
       "files_progress_banner_ok": "Файлы namespace ищутся по одному namespace за раз. Готово {done} из {total}. Итог ещё изменится.",
       "flow_only_toggle_hint": "Учёт регистра, целое слово и регулярное выражение применяются только к flows. Пути файлов и ключи всегда сравниваются как обычный текст.",
@@ -2573,7 +3004,8 @@
       "open_in_secrets": "Открыть в secrets",
       "options_aria": "Параметры поиска",
       "path_only_hint": "Ищет только путь файла, а не его содержимое. Заменить нельзя.",
-      "preview_empty": "Выберите результат для предпросмотра. Нажмите на flow в списке результатов, чтобы увидеть его исходный код.",
+      "preview_empty_title": "Выберите результат для предпросмотра.",
+      "preview_empty_description": "Нажмите на flow в списке результатов, чтобы увидеть его исходный код.",
       "preview_error": "Не удалось загрузить исходный код flow",
       "previous_match": "Предыдущее совпадение",
       "rbac_banner": "{count} flows исключены из замены. У вас есть доступ на чтение, но нет доступа на редактирование в {namespace}. Попросите администратора namespace предоставить разрешение {permission}, чтобы включить их.",
@@ -2618,10 +3050,10 @@
       "show_replace": "Показать замену",
       "summary": "{matches} совпадений в {flows} flows",
       "summary_cross": "{matches} в {resources} среди {types}",
-      "tag_keys_only_never": "Только ключи — значения никогда не показываются и не ищутся",
-      "tag_keys_only_values": "Только ключи — значения не ищутся",
-      "tag_paths_only": "Только пути — содержимое файла не ищется",
-      "tag_search_only": "Только поиск — не заменяется",
+      "tag_keys_only_never": "Только ключи: значения никогда не показываются и не ищутся",
+      "tag_keys_only_values": "Только ключи: значения не ищутся",
+      "tag_paths_only": "Только пути: содержимое файла не ищется",
+      "tag_search_only": "Только поиск: не заменяется",
       "tag_source_code": "Исходный код",
       "truncated_flows": "Показаны первые {shown} из {total} совпадений. «Заменить все» применяется только к показанным совпадениям, сначала уточните запрос.",
       "truncated_type": "первые {shown} из {total}",
@@ -2677,7 +3109,7 @@
         "no_match": "Нет совпадений",
         "open": "Открыть {name}",
         "paste": "Вставить",
-        "save": "Сохранить flow",
+        "save": "Сохранить черновик",
         "search_placeholder": "Введите команду или найдите task…",
         "title": "Меню команд"
       },
@@ -2756,6 +3188,7 @@
         "unresolved_untouched": "Ваш YAML не изменён. Ничего не будет записано в flow, пока вы не замените реализацию."
       },
       "required_missing": "Обязательное поле не заполнено",
+      "required_group_missing": "Установите хотя бы одно из этих свойств",
       "required_unset_jump": "Перейти к первому",
       "required_unset_plural": "{count} обязательных полей ещё не заполнено",
       "required_unset_singular": "1 обязательное поле ещё не заполнено",
@@ -2785,7 +3218,7 @@
         "paste": "Вставить",
         "redo": "Повторить",
         "reorder": "Изменить порядок вверх / вниз",
-        "save": "Сохранить flow",
+        "save": "Сохранить черновик",
         "step_into": "Развернуть / перейти в группу",
         "step_out": "Свернуть / выйти к родительскому элементу",
         "title": "Сочетания клавиш",
@@ -2803,11 +3236,9 @@
       "undo": "Отменить",
       "upstream_outputs": "Выходные данные Upstream",
       "open_in_tabs": "Открыть в новых вкладках",
-      "open_mode_hint": "Задачи по умолчанию открываются в модальном окне. Вы можете сделать вкладки по умолчанию в {settings}."
+      "open_mode_hint": "Этот редактор по умолчанию открывается в модальном окне. Вы можете сделать вкладки по умолчанию в {settings}."
     },
     "blocks": "Блоки",
-    "move_panel_to_bottom": "Переместить панель вниз",
-    "move_panel_to_side": "Переместить панель в сторону",
     "pwa": {
       "install_title": "Установить Kestra",
       "install_description": "Установите Kestra как приложение для более быстрого доступа и полноэкранного режима.",
@@ -2817,6 +3248,58 @@
     "iteration": "Итерация",
     "iteration_number": "Итерация {number}",
     "delete_log_iteration": "Вы уверены, что хотите удалить журнал для {iteration}?",
-    "not started": "Не начато"
+    "not started": "Не начато",
+    "executionsTimeline": {
+      "bar": {
+        "label": "{flow}: {state}"
+      },
+      "breadcrumb": {
+        "all": "Все",
+        "total": "{count} запуск | {count} запуска | {count} запусков",
+        "failed": "{count} неудачных"
+      },
+      "toolbar": {
+        "panBack": "Прокрутить назад",
+        "panForward": "Прокрутить вперёд",
+        "zoomIn": "Увеличить",
+        "zoomOut": "Уменьшить",
+        "range": "{start} → {end} ({duration})"
+      },
+      "row": {
+        "openOwnPage": "Открыть эту страницу",
+        "runsCount": "{count} запуск | {count} запуска | {count} запусков",
+        "failedCount": "{count} неудачных"
+      },
+      "bucket": {
+        "hint": "Агрегировано: увеличьте масштаб для просмотра деталей выполнения",
+        "stateCount": "{state}: {count}"
+      },
+      "popover": {
+        "openExecution": "Открыть выполнение",
+        "showOnlyFlow": "Показать только этот flow"
+      },
+      "empty": {
+        "description": "Нет выполнений в выбранном диапазоне и фильтрах.",
+        "resetFilters": "Сбросить фильтры",
+        "widenRange": "Расширить до 7 дней"
+      },
+      "error": {
+        "title": "Не удалось загрузить временную шкалу",
+        "description": "Произошла ошибка при загрузке выполнений за этот период."
+      },
+      "truncated": {
+        "description": "Отображаются последние {shown} из {total} выполнений. Сузьте период времени или фильтры, чтобы увидеть все."
+      },
+      "scrubber": {
+        "label": "Плотность Execution с течением времени, перетащите, чтобы выбрать диапазон",
+        "ignoredFilters": "Полоса плотности не применяет эти фильтры: {filters}"
+      }
+    },
+    "chart mode": {
+      "counts": "Счётчики",
+      "timeline": "Временная шкала"
+    },
+    "search_in_flow_source": "Искать «{query}» в исходном коде потока",
+    "flows_matched_query": "{count} поток с «{query}» в идентификаторе или пространстве имен. | {count} потока с «{query}» в идентификаторе или пространстве имен. | {count} потоков с «{query}» в идентификаторе или пространстве имен."
   }
 }

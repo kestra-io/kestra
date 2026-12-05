@@ -1,17 +1,27 @@
 <template>
     <template v-if="initialInputs">
         <div v-if="isWizard && current?.kind === 'form' && (current.displayName || current.description)" class="wizard-step-header">
-            <h5 v-if="current.displayName" class="wizard-step-title">{{ current.displayName }}</h5>
-            <KsMarkdown v-if="current.description" :content="current.description" class="text-description" />
+            <h5 v-if="current.displayName" class="wizard-step-title">
+                {{ current.displayName }}
+                <KsTooltip v-if="stepDescriptionAsTooltip" placement="right" enterable>
+                    <template #content>
+                        <KsMarkdown class="description-tooltip" :content="current.description!" />
+                    </template>
+                    <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                </KsTooltip>
+            </h5>
+            <KsMarkdown v-if="current.description && !stepDescriptionAsTooltip" :content="current.description" class="text-description" />
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
             <KsFormItem
+                :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
                 :prop="input.id.includes('.') ? [input.id] : input.id"
                 :error="customInputs[input.id] ? undefined : inputError(input.id)"
                 :inlineMessage="true"
+                :class="{centered}"
             >
                 <template #label>
                     <span
@@ -19,7 +29,7 @@
                         draggable="true"
                         @dragstart="onInputDragStart($event, input.id)"
                     >
-                        <KsMarkdown :content="inputLabel(input)" class="d-inline-flex md-label" />
+                        <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
@@ -27,23 +37,33 @@
                             link
                             @click.prevent="copyInputRef(input.id)"
                         />
+                        <KsTooltip v-if="input.description && input.descriptionDisplayMode === 'TOOLTIP'" placement="right" enterable>
+                            <template #content>
+                                <KsMarkdown :data-testid="`input-description-${input.id}`" class="description-tooltip" :content="input.description" />
+                            </template>
+                            <KsButton
+                                :icon="InformationIcon"
+                                :aria-label="$t('description')"
+                                link
+                                @click.prevent
+                            />
+                        </KsTooltip>
                     </span>
                 </template>
+                <KsMarkdown v-if="input.description && input.descriptionDisplayMode !== 'TOOLTIP'" :data-testid="`input-description-${input.id}`" class="text-description" :content="input.description" />
                 <KsEditor
                     v-bind="editorBindings"
+                    class="editor"
                     :options="{fullHeight: false}"
                     :inline="true"
                     :navbar="false"
                     v-if="input.type === 'STRING' || input.type === 'URI' || input.type === 'EMAIL'"
                     :data-testid="`input-form-${input.id}`"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChange(input)"
+                    :modelValue="inputsValues[input.id] as string | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                     @confirm="onSubmit"
                 />
                 <KsSelect
-                    :fullHeight="false"
-                    :input="true"
-                    :navbar="false"
                     v-if="input.type === 'SELECT' && !input.isRadio"
                     :data-testid="`input-form-${input.id}`"
                     v-model="inputsValues[input.id]"
@@ -67,25 +87,22 @@
                 <KsRadioGroup
                     v-if="input.type === 'SELECT' && input.isRadio"
                     :data-testid="`input-form-${input.id}`"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChange(input)"
+                    :modelValue="inputsValues[input.id] as string | number | boolean | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 >
                     <KsRadio v-for="item in (input.values ?? []).map(toOption)" :key="item.value" :label="item.label" :value="item.value" />
                     <KsInput
                         v-if="input.allowCustomValue"
-                        v-model="inputsValues[input.id]"
-                        @update:model-value="onChange(input)"
+                        :modelValue="inputsValues[input.id] as string | number | undefined"
+                        @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                         :placeholder="$t('custom value')"
                     />
                 </KsRadioGroup>
                 <KsSelect
-                    :fullHeight="false"
-                    :input="true"
-                    :navbar="false"
                     v-if="input.type === 'MULTISELECT'"
                     :data-testid="`input-form-${input.id}`"
                     v-model="multiSelectInputs[input.id]"
-                    @update:model-value="onMultiSelectChange(input, $event)"
+                    @update:model-value="onMultiSelectChange(input, $event ?? [])"
                     multiple
                     filterable
                     clearable
@@ -108,38 +125,38 @@
                     type="password"
                     v-if="input.type === 'SECRET'"
                     :data-testid="`input-form-${input.id}`"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChange(input)"
+                    :modelValue="inputsValues[input.id] as string | number | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                     showPassword
                 />
                 <span v-if="input.type === 'INT'">
                     <KsInputNumber
                         :data-testid="`input-form-${input.id}`"
-                        v-model="inputsValues[input.id]"
-                        @update:model-value="onChange(input)"
-                        :min="input.min"
-                        :max="input.max && input.max >= (input.min || -Infinity) ? input.max : Infinity"
+                        :modelValue="inputsValues[input.id] as number | undefined"
+                        @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
+                        :min="numberMin(input)"
+                        :max="numberMax(input)"
                         :step="1"
                     />
-                    <div v-if="input.min || input.max" class="hint">{{ numberHint(input) }}</div>
+                    <div v-if="hasLimit(input.min) || hasLimit(input.max)" class="hint">{{ numberHint(input) }}</div>
                 </span>
                 <span v-if="input.type === 'FLOAT'">
                     <KsInputNumber
                         :data-testid="`input-form-${input.id}`"
-                        v-model="inputsValues[input.id]"
-                        @update:model-value="onChange(input)"
-                        :min="input.min"
-                        :max="input.max && input.max >= (input.min || -Infinity) ? input.max : Infinity"
+                        :modelValue="inputsValues[input.id] as number | undefined"
+                        @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
+                        :min="numberMin(input)"
+                        :max="numberMax(input)"
                         :step="0.001"
                     />
-                    <div v-if="input.min || input.max" class="hint">{{ numberHint(input) }}</div>
+                    <div v-if="hasLimit(input.min) || hasLimit(input.max)" class="hint">{{ numberHint(input) }}</div>
                 </span>
                 <KsSwitch
                     :data-testid="`input-form-${input.id}`"
                     v-if="input.type === 'BOOL'"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChangeBool(input)"
-                    class="w-100 boolean-inputs"
+                    :modelValue="inputsValues[input.id] as boolean | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChangeBool(input); }"
+                    class="boolean-inputs"
                 />
                 <KsDatePicker
                     :data-testid="`input-form-${input.id}`"
@@ -147,19 +164,24 @@
                     v-model="inputsValues[input.id]"
                     @update:model-value="onChange(input)"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
+                    :disabledDate="(date: Date) => isOutsideDateRange(input, date)"
                 />
+                <div v-if="input.type === 'DATETIME' && dateHint(input)" class="hint">{{ dateHint(input) }}</div>
                 <KsDatePicker
                     :data-testid="`input-form-${input.id}`"
                     v-if="input.type === 'DATE'"
                     v-model="inputsValues[input.id]"
                     @update:model-value="onChange(input)"
                     type="date"
+                    :disabledDate="(date: Date) => isOutsideDateRange(input, date)"
                 />
+                <div v-if="input.type === 'DATE' && dateHint(input)" class="hint">{{ dateHint(input) }}</div>
                 <KsTimePicker
                     :data-testid="`input-form-${input.id}`"
                     v-if="input.type === 'TIME'"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChange(input)"
+                    :modelValue="inputsValues[input.id] as string | Date | null | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                     type="time"
                 />
                 <div class="kel-input kel-input-file" v-if="input.type === 'FILE'">
@@ -173,25 +195,31 @@
                             @change="onFileChange(input, $event)"
                             autocomplete="off"
                         >
-                        <span class="file-placeholder" v-html="getFilePlaceholder(inputsValues[input.id])" />
+                        <span class="file-placeholder">
+                            <i18n-t v-if="namespaceFileName(inputsValues[input.id])" keypath="defaultsToNamespaceFile" tag="span" scope="global">
+                                <template #name><code>{{ namespaceFileName(inputsValues[input.id]) }}</code></template>
+                            </i18n-t>
+                            <template v-else>{{ chosenFileName(inputsValues[input.id]) ?? $t("no_file_choosen") }}</template>
+                        </span>
                     </div>
                 </div>
                 <div
                     v-if="input.type === 'ARRAY'"
                     :data-testid="`input-form-${input.id}`"
-                    class="w-100"
+                    class="array-input"
                 >
                     <div v-if="editingArrayId !== input.id" class="preview">
                         <div class="tags">
                             <KsTag
                                 v-for="(item, index) in parseArrayValue(input.id)"
                                 :key="index"
+                                class="tag"
                             >
                                 {{ item }}
                             </KsTag>
                         </div>
                         <KsButton
-                            class="p-3"
+                            class="array-edit-button"
                             @click="toggleArrayEdit(input.id)"
                             :icon="Pencil"
                         >
@@ -225,18 +253,18 @@
                                     :data-testid="`array-item-remove-${input.id}-${index}`"
                                     @click="removeArrayItem(input, index)"
                                 >
-                                    <DeleteOutline />
+                                    <Delete />
                                 </KsIconButton>
                             </div>
                         </div>
                         <KsButton
-                            class="add-new mt-1 border-0"
+                            class="add-new"
                             @click="addNewArrayItem(input)"
                             :icon="Plus"
                         >
                             {{ $t('add_new_item') }}
                         </KsButton>
-                        <div class="d-flex justify-content-end mt-2">
+                        <div class="array-edit-actions">
                             <KsButton
                                 @click="toggleArrayEdit(input.id)"
                                 type="primary"
@@ -252,37 +280,40 @@
                     v-if="customInputs[input.id]"
                     :input="input"
                     :errors="valueErrors(input.id)"
+                    :submitAttempted="submitAttempted"
                     :data-testid="`input-form-${input.id}`"
                     v-model="inputsValues[input.id]"
                     @update:model-value="onChange(input)"
                 />
                 <KsEditor
                     v-bind="editorBindings"
-                    :options="{fullHeight: false, showScroll: inputsValues[input.id]?.length > 530}"
+                    class="editor"
+                    :options="{fullHeight: false, showScroll: ((inputsValues[input.id] as string)?.length ?? 0) > 530}"
                     :inline="true"
                     :navbar="false"
                     v-if="(input.type === 'JSON' || input.type === 'ION') && !customInputs[input.id]"
                     :data-testid="`input-form-${input.id}`"
                     lang="json"
-                    v-model="inputsValues[input.id]"
+                    :modelValue="inputsValues[input.id] as string | undefined"
+                    @update:model-value="(val) => inputsValues[input.id] = val"
                 />
                 <KsEditor
                     v-bind="editorBindings"
+                    class="editor"
                     :options="{fullHeight: false}"
                     :inline="true"
                     :navbar="false"
                     v-if="input.type === 'YAML'"
                     :data-testid="`input-form-${input.id}`"
                     lang="yaml"
-                    :modelValue="inputsValues[input.id]"
-                    @change="onYamlChange(input, $event)"
+                    :modelValue="inputsValues[input.id] as string | undefined"
+                    @update:modelValue="(value) => { inputsValues[input.id] = value; onChange(input); }"
                 />
                 <KsDurationPicker
                     v-if="input.type === 'DURATION'"
-                    v-model="inputsValues[input.id]"
-                    @update:model-value="onChange(input)"
+                    :modelValue="inputsValues[input.id] as string | null | undefined"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 />
-                <KsMarkdown v-if="input.description" :data-testid="`input-form-${input.id}`" class="markdown-tooltip text-description" :content="input.description" />
             </KsFormItem>
         </template>
 
@@ -302,11 +333,11 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-end">
+        <div class="input-errors">
             <ValidationError v-if="inputErrors" :errors="inputErrors" />
         </div>
 
-        <div v-if="isWizard" class="wizard-nav">
+        <div v-if="isWizard && !(isOnRecap && hideRecapNavigation)" class="wizard-nav">
             <KsButton v-if="currentStep > 0" :icon="ChevronLeft" @click="goBack" data-testid="wizard-back">
                 {{ $t('back') }}
             </KsButton>
@@ -323,28 +354,31 @@
             </KsButton>
         </div>
 
-        <div v-if="isWizard && !isOnRecap" class="wizard-progress">
-            <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
-                <KsStep
-                    v-for="section in recapSections"
-                    :key="section.index"
-                    :title="section.title"
-                    :status="stepStatus(section.index)"
-                />
-            </KsSteps>
+        <div class="inputs-form-footer">
+            <slot name="footer" />
+            <div v-if="isWizard && !isOnRecap" class="wizard-progress">
+                <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
+                    <KsStep
+                        v-for="section in recapSections"
+                        :key="section.index"
+                        :title="section.title"
+                        :status="stepStatus(section.index)"
+                    />
+                </KsSteps>
+            </div>
         </div>
     </template>
 
-    <KsAlert type="info" :closable="false" class="mb-3" v-else>
+    <KsAlert type="info" :closable="false" class="no-inputs-alert" v-else>
         {{ $t("no inputs") }}
     </KsAlert>
 </template>
 
 <script setup lang="ts">
-    import {KsMessage, KsEditor, State, debounce, escapeHtml} from "@kestra-io/design-system"
+    import {KsMessage, KsEditor, State, debounce, dateUtils, dayjs} from "@kestra-io/design-system"
     import type {FormItemRule} from "@kestra-io/design-system"
     import ValidationError from "../flows/ValidationError.vue"
-    import {ref, reactive, computed, watch, onMounted, onBeforeUnmount, toRaw, markRaw, type Component, getCurrentInstance, nextTick} from "vue"
+    import {ref, reactive, computed, watch, onMounted, onBeforeUnmount, toRaw, markRaw, type Component, type Ref, getCurrentInstance, nextTick} from "vue"
     import {type Check, Execution, useExecutionsStore, ValidationEventPayload, ValidationResponse, ValueOptionLike} from "../../stores/executions"
     import {useI18n} from "vue-i18n"
     import {useEditorBindings} from "../../composables/useEditorBindings"
@@ -352,11 +386,12 @@
     import {normalize, flattenInputs, type InputType} from "../../utils/inputs"
     import {inputsToFormData} from "../../utils/submitTask"
     import * as Utils from "../../utils/utils"
-    import DeleteOutlineIcon from "vue-material-design-icons/DeleteOutline.vue"
+    import DeleteIcon from "vue-material-design-icons/Delete.vue"
     import PencilIcon from "vue-material-design-icons/Pencil.vue"
     import PlusIcon from "vue-material-design-icons/Plus.vue"
     import ContentSaveIcon from "vue-material-design-icons/ContentSave.vue"
     import ContentCopyIcon from "vue-material-design-icons/ContentCopy.vue"
+    import InformationIcon from "vue-material-design-icons/Information.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronLeftIcon from "vue-material-design-icons/ChevronLeft.vue"
@@ -375,29 +410,35 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
 
-    const modelValue = defineModel<Record<string, unknown>>()
+    const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
     const props = withDefaults(defineProps<{
-        executeClicked?: boolean;
+        submitAttempted?: boolean;
         initialInputs?: InputMetaData[];
         flow?: Flow;
         execution?: Execution;
         selectedTrigger?: SelectedTrigger;
         mode?: "flat" | "wizard";
-        formGroups?: Record<string, {displayName?: string; description?: string}>;
+        hideRecapNavigation?: boolean;
+        formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
         // Labels the execution will be created with, as `key:value`. Inputs are rendered against them,
         // so an expression or a default can read a label the caller already knows.
         renderLabels?: string[];
+        /** Centres each label vertically against its input, for inputs taller than one line. */
+        centered?: boolean;
     }>(), {
-        executeClicked: false,
+        submitAttempted: false,
         initialInputs: () => [],
         flow: undefined,
         execution: undefined,
         selectedTrigger: undefined,
         mode: "flat",
+        hideRecapNavigation: false,
         formGroups: undefined,
         renderLabels: undefined,
+        centered: false,
     })
 
     const emit = defineEmits<{
@@ -414,11 +455,23 @@
     const instance = getCurrentInstance()
     const editorBindings = useEditorBindings()
 
-    const inputsValues = reactive<Record<string, any>>({...modelValue.value})
-    const previousInputsValues = ref<Record<string, any>>({})
-    const inputsMetaData = ref<InputMetaData[]>([])
-    const multiSelectInputs = reactive<Record<string, any>>({})
+    const inputsValues = reactive<Record<string, unknown>>({...modelValue.value})
+    const previousInputsValues = ref<Record<string, unknown>>({})
+    const inputsMetaData: Ref<InputMetaData[]> = ref([])
+    const multiSelectInputs = reactive<Record<string, unknown[]>>({})
     const inputsValidated = ref<Set<string>>(new Set())
+    // Blanking an edited input's error until the server answers lets KsFormItem show it again even when the message is unchanged.
+    const revalidatingInputs = ref<Set<string>>(new Set())
+    const formItems = new Map<string, FormItemHandle>()
+
+    function setFormItem(id: string, el: unknown): void {
+        if (typeof (el as Partial<FormItemHandle> | null)?.validate === "function") {
+            formItems.set(id, el as FormItemHandle)
+        } else {
+            formItems.delete(id)
+        }
+    }
+
     const editingArrayId = ref<string | null>(null)
     const editableItems = reactive<Record<string, string[]>>({})
     const isComputingValues = ref(false)
@@ -427,7 +480,7 @@
     // `isDefault: true` for it — the default must not be written back over an input the user edited.
     const userEditedInputs = new Set<string>()
 
-    const DeleteOutline = markRaw(DeleteOutlineIcon) as Component
+    const Delete = markRaw(DeleteIcon) as Component
     const Pencil = markRaw(PencilIcon) as Component
     const Plus = markRaw(PlusIcon) as Component
     const ContentSave = markRaw(ContentSaveIcon) as Component
@@ -474,6 +527,10 @@
         onRecapChange: (val) => emit("update:onRecap", val),
     })
 
+    const stepDescriptionAsTooltip = computed(() =>
+        current.value?.descriptionDisplayMode === "TOOLTIP" && !!current.value.description && !!current.value.displayName,
+    )
+
     const inputRendererExtension = useInputRendererExtension()
 
     const customInputs = computed<Record<string, Component>>(() =>
@@ -515,7 +572,7 @@
     }
 
     function inputError(id: string): string | undefined {
-        if (isLoadingInput(id)) {
+        if (isLoadingInput(id) || revalidatingInputs.value.has(id)) {
             return undefined
         }
         const meta = inputsMetaData.value.find((it) => it.id === id && it.errors && it.errors.length > 0)
@@ -586,6 +643,9 @@
         input.isDefault = false
         modelValue.value = {...inputsValues}
         emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
+        revalidatingInputs.value.add(input.id)
+        // KsForm reads the value from the parent's model, which v-model only updates on the next tick.
+        nextTick(() => formItems.get(input.id)?.validate("change")?.catch(() => {}))
     }
 
     function onSubmit(): void {
@@ -687,11 +747,6 @@
         setTimeout(() => onChange(input), 300)
     }
 
-    function onYamlChange(input: InputMetaData, e: Event): void {
-        const target = e.target as HTMLInputElement
-        inputsValues[input.id] = target.value
-        onChange(input)
-    }
 
     const inputsValuesWithNoDefault = computed<Record<string, unknown>>(() => {
         return inputsMetaData.value.reduce((acc: Record<string, unknown>, input) => {
@@ -700,15 +755,63 @@
         }, {})
     })
 
+    function hasLimit(value: unknown): value is number {
+        return typeof value === "number"
+    }
+
+    function numberMin(input: InputMetaData): number {
+        return hasLimit(input.min) ? input.min : -Infinity
+    }
+
+    function numberMax(input: InputMetaData): number {
+        if (!hasLimit(input.max)) return Infinity
+        return hasLimit(input.min) && input.min > input.max ? Infinity : input.max
+    }
+
+    function dateLimit(value: unknown) {
+        const limit = dateUtils.parseIso(value)
+        return limit.isValid() ? limit : undefined
+    }
+
+    // A DATETIME picker works on the wall clock of the Time Zone preference, so its limits must be read there too.
+    function dateLimitForPicker(input: InputMetaData, value: unknown) {
+        const limit = dateLimit(value)
+        const shifted = limit !== undefined && input.type === "DATETIME" ? dateUtils.instantToPickerDate(limit.toDate()) : undefined
+        return shifted ? dayjs(shifted) : limit
+    }
+
+    function isOutsideDateRange(input: InputMetaData, date: Date): boolean {
+        const day = dayjs(date)
+        const after = dateLimitForPicker(input, input.after)
+        const before = dateLimitForPicker(input, input.before)
+        return (after !== undefined && day.endOf("day").isBefore(after))
+            || (before !== undefined && day.startOf("day").isAfter(before))
+    }
+
+    function dateLimitLabel(input: InputMetaData, value?: string): string | undefined {
+        return input.type === "DATETIME" && value ? dateUtils.dateFilter(value) : value
+    }
+
+    function dateHint(input: InputMetaData): string | undefined {
+        const after = dateLimitLabel(input, input.after)
+        const before = dateLimitLabel(input, input.before)
+        const hasAfter = dateLimit(input.after) !== undefined
+        const hasBefore = dateLimit(input.before) !== undefined
+        if (hasAfter && hasBefore) return t("inputs_date_range.between", {after, before})
+        if (hasAfter) return t("inputs_date_range.after", {after})
+        if (hasBefore) return t("inputs_date_range.before", {before})
+        return undefined
+    }
+
     function numberHint(input: InputMetaData): string | false {
         const {min, max} = input
 
-        if (min !== undefined && max !== undefined) {
+        if (hasLimit(min) && hasLimit(max)) {
             if (min > max) return `Minimum value ${min} is larger than maximum value ${max}, so we've removed the upper limit.`
             return `Minimum value is ${min}, maximum value is ${max}.`
-        } else if (min !== undefined) {
+        } else if (hasLimit(min)) {
             return `Minimum value is ${min}.`
-        } else if (max !== undefined) {
+        } else if (hasLimit(max)) {
             return `Maximum value is ${max}.`
         }
         return false
@@ -737,6 +840,7 @@
         const signature = formData ? formDataSignature(formData) : ""
 
         if (signature === lastValidatedSignature) {
+            revalidatingInputs.value.clear()
             return
         }
         if (pendingValidation?.signature === signature) {
@@ -745,8 +849,11 @@
 
         const requestGeneration = inputGeneration
 
+        // An edit reverted to the values in flight joins this check, which then answers for the current values.
+        const isCurrentRequest = () => requestGeneration === inputGeneration || currentSignature() === signature
+
         const metadataCallback = async (response: ValidationResponse): Promise<void> => {
-            if (requestGeneration !== inputGeneration) {
+            if (!isCurrentRequest()) {
                 return
             }
             emit("update:checks", response.checks || [])
@@ -755,7 +862,7 @@
                     acc.push({
                         ...it.input,
                         errors: it.errors,
-                        value: it.value || it.input.prefill,
+                        value: it.value === "" ? it.input.prefill : (it.value ?? it.input.prefill),
                         isDefault: it.isDefault,
                     })
                 }
@@ -804,18 +911,24 @@
             validated = true
         } finally {
             isComputingValues.value = false
+            if (isCurrentRequest()) {
+                revalidatingInputs.value.clear()
+            }
             if (pendingValidation?.signature === signature) {
                 pendingValidation = undefined
             }
         }
 
         if (validated) {
-            const latest = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
-            const latestSignature = latest ? formDataSignature(latest) : ""
-            if (latestSignature !== lastValidatedSignature) {
+            if (currentSignature() !== lastValidatedSignature) {
                 return validateInputs()
             }
         }
+    }
+
+    function currentSignature(): string {
+        const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
+        return formData ? formDataSignature(formData) : ""
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
@@ -915,14 +1028,14 @@
         updateArrayValue(input)
     }
 
-    function getFilePlaceholder(value: unknown): string {
-        if (typeof value === "string" && value.startsWith("nsfile://")) {
-            return t("defaultsToNamespaceFile", {name: escapeHtml(value.substring(10))})
-        }
-        if (value && typeof value === "object" && "name" in value && typeof (value as {name: unknown}).name === "string") {
-            return escapeHtml((value as {name: string}).name)
-        }
-        return t("no_file_choosen")
+    function namespaceFileName(value: unknown): string | undefined {
+        return typeof value === "string" && value.startsWith("nsfile://") ? value.substring(10) : undefined
+    }
+
+    function chosenFileName(value: unknown): string | undefined {
+        return value && typeof value === "object" && "name" in value && typeof (value as {name: unknown}).name === "string"
+            ? (value as {name: string}).name
+            : undefined
     }
 
     function inputRefExpression(id: string): string {
@@ -984,6 +1097,8 @@
                     modelValue.value = {...inputsValues}
                     emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
                     persistValues()
+                } else {
+                    revalidatingInputs.value.clear()
                 }
                 previousInputsValues.value = JSON.parse(JSON.stringify(val))
             },
@@ -1026,6 +1141,7 @@
     function invalidateValidationCache(): void {
         lastValidatedSignature = undefined
         pendingValidation = undefined
+        revalidatingInputs.value.clear()
         // A newly selected flow or execution brings its own inputs, which must take their defaults again.
         userEditedInputs.clear()
     }
@@ -1041,6 +1157,7 @@
     })
 
     defineExpose({
+        goBack,
         validateInputs,
         inputsValues,
         multiSelectInputs,
@@ -1057,8 +1174,13 @@
     })
 </script>
 
-<style scoped lang="scss">
+<style scoped>
+.centered {
+    align-items: center;
+}
+
 .md-label {
+    display: inline-flex;
     height: var(--ks-font-size-lg);
 }
 
@@ -1068,12 +1190,15 @@
     gap: var(--ks-spacing-1);
 }
 
-.wizard-progress {
+.inputs-form-footer {
     position: sticky;
     bottom: 0;
+    background: var(--ks-bg-surface);
+}
+
+.wizard-progress {
     margin-top: 1rem;
     padding: 0.75rem 0 0.25rem;
-    background: var(--ks-bg-surface);
     border-top: 1px solid var(--ks-border-default);
 }
 
@@ -1138,6 +1263,15 @@
     }
 }
 
+.input-errors {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.no-inputs-alert {
+    margin-bottom: var(--ks-spacing-4);
+}
+
 .hint {
     font-size: var(--ks-font-size-xs);
     color: var(--ks-text-secondary);
@@ -1149,34 +1283,16 @@
     color: var(--ks-text-secondary);
 }
 
-:deep(.boolean-inputs) {
+.description-tooltip {
+    max-width: 30rem;
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.boolean-inputs {
     display: flex;
     align-items: center;
-
-    .kel-radio-button {
-        &.is-active {
-            .kel-radio-button__original-radio:not(:disabled) + .kel-radio-button__inner {
-                color: var(--ks-text-primary);
-                background-color: var(--ks-btn-secondary-bg-active);
-                box-shadow: 0 0 0 0 var(--ks-border-focus);
-            }
-        }
-
-        .kel-radio-button__inner {
-            border: var(--ks-border-default);
-            transition: 0.3s ease-in-out;
-
-            &:hover {
-                color: var(--ks-text-secondary);
-                border-color: var(--ks-border-focus);
-                background-color: var(--ks-bg-surface);
-            }
-
-            &:first-child {
-                border-left: var(--ks-border-default);
-            }
-        }
-    }
+    width: 100%;
 }
 
 .kel-input-file {
@@ -1193,6 +1309,14 @@
 
 }
 
+.array-input {
+    width: 100%;
+}
+
+.array-edit-button {
+    padding: var(--ks-spacing-4);
+}
+
 .preview {
     display: flex;
     align-items: center;
@@ -1207,9 +1331,11 @@
         flex-wrap: wrap;
         align-items: center;
         padding: 5px;
+        min-height: 32px;
+        box-sizing: border-box;
         gap: 4px;
 
-        :deep(.kel-tag) {
+        & .tag {
             display: inline-flex;
             align-items: center;
             border-radius: 4px;
@@ -1233,17 +1359,12 @@
         }
 
         .array-cell {
-            :deep(.kel-input__wrapper) {
-                box-shadow: none;
-                border: 1px solid var(--ks-border-default);
-                border-radius: 5px;
-                padding-right: var(--ks-spacing-5);
-            }
-
-            :deep(.kel-input__inner) {
-                color: var(--ks-text-warning) !important;
-                font-size: var(--ks-font-size-sm) !important;
-            }
+            --ks-input-border-color: transparent;
+            --ks-input-border: 1px solid var(--ks-border-default);
+            --ks-input-radius: 5px;
+            --ks-input-inner-padding-end: 0.8125rem;
+            --ks-input-text-color: var(--ks-text-warning);
+            --ks-input-font-size: var(--ks-font-size-sm);
         }
 
         .controls-input {
@@ -1261,7 +1382,9 @@
     }
 
     .add-new {
+        margin-top: var(--ks-spacing-1);
         padding: 5px 8px;
+        border: 0;
         color: var(--ks-text-dim);
         font-size: var(--ks-font-size-sm);
         background: none;
@@ -1269,6 +1392,12 @@
         &:hover {
             color: var(--ks-text-secondary);
         }
+    }
+
+    .array-edit-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: var(--ks-spacing-2);
     }
 }
 
@@ -1281,13 +1410,10 @@
     }
 }
 
-:deep(.editor-container){
-        max-height: 200px;
-
-        & .ks-monaco-editor {
-            overflow-x: hidden;
-        }
-    }
+.editor {
+    --ks-editor-max-height: 200px;
+    --ks-editor-overflow-x: hidden;
+}
 
 .custom-file-input {
   color: transparent;

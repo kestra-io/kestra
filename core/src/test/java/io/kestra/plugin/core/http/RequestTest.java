@@ -26,8 +26,10 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import com.devskiller.friendly_id.FriendlyId;
 import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.context.TestRunContextFactory;
@@ -294,8 +296,10 @@ class RequestTest {
         }
     }
 
-    @Test
-    void selfSignedFailed() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = false)
+    void shouldRejectSelfSignedCertificateUnlessTrustAllIsEnabled(Boolean insecureTrustAllCertificates) {
         try (
             ApplicationContext applicationContext = ApplicationContext.run(Environment.TEST, "testssl");
             EmbeddedServer server = applicationContext.getBean(EmbeddedServer.class).start();
@@ -309,6 +313,7 @@ class RequestTest {
                     HttpConfiguration.builder()
                         .allowFailed(Property.ofValue(true))
                         .timeout(TimeoutConfiguration.builder().readIdleTimeout(Property.ofValue(Duration.ofSeconds(30))).build())
+                        .ssl(insecureTrustAllCertificates == null ? null : SslOptions.builder().insecureTrustAllCertificates(Property.ofValue(insecureTrustAllCertificates)).build())
                         .build()
                 )
                 .build();
@@ -400,7 +405,7 @@ class RequestTest {
         URI fileStorage = storageInterface.put(
             MAIN_TENANT,
             null,
-            new URI("/" + FriendlyId.createFriendlyId()),
+            new URI("/" + IdUtils.create()),
             new FileInputStream(file)
         );
 
@@ -428,7 +433,7 @@ class RequestTest {
         URI fileStorage = storageInterface.put(
             MAIN_TENANT,
             null,
-            new URI("/" + FriendlyId.createFriendlyId()),
+            new URI("/" + IdUtils.create()),
             new FileInputStream(file)
         );
 
@@ -483,7 +488,7 @@ class RequestTest {
                 bigStorage = storageInterface.put(
                     MAIN_TENANT,
                     null,
-                    new URI("/" + FriendlyId.createFriendlyId()),
+                    new URI("/" + IdUtils.create()),
                     in
                 );
             }

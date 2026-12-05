@@ -1,6 +1,6 @@
 <template>
     <div class="no-code" ref="scrollContainer">
-        <div class="p-4">
+        <div class="no-code-content">
             <Task
                 v-if="creatingTask || editingTask"
             />
@@ -15,7 +15,7 @@
                     </template>
                 </Wrapper>
 
-                <hr class="my-4">
+                <hr class="separator">
 
                 <Wrapper :key="v.fieldKey" v-for="(v) in fieldsFromSchemaRest" :transparent="LIST_FIELDS.includes(v.fieldKey)">
                     <template #tasks>
@@ -48,6 +48,7 @@
         DEFAULT_NAMESPACE_INJECTION_KEY,
         EDIT_TASK_FUNCTION_INJECTION_KEY,
         EDITING_TASK_INJECTION_KEY,
+        FIELD_VALIDATION_ERRORS_INJECTION_KEY,
         FIELDNAME_INJECTION_KEY,
         FULL_SCHEMA_INJECTION_KEY,
         FULL_SOURCE_INJECTION_KEY,
@@ -56,6 +57,7 @@
         REF_PATH_INJECTION_KEY,
         ROOT_SCHEMA_INJECTION_KEY,
         SCHEMA_DEFINITIONS_INJECTION_KEY,
+        SCHEMA_LOADER_INJECTION_KEY,
         SAVE_FLOW_FUNCTION_INJECTION_KEY,
         UPDATE_YAML_FUNCTION_INJECTION_KEY,
     } from "./injectionKeys"
@@ -69,6 +71,7 @@
     import {useScrollMemory} from "../../composables/useScrollMemory"
     import {defaultNamespace} from "../../composables/useNamespaces"
     import {LIST_FIELDS} from "./components/tasks/getTaskComponent"
+    import {blockPath, FLOW_ROOT_PATH, useFieldValidationErrors} from "./utils/useFieldValidationErrors"
     const props = defineProps<NoCodeProps>()
 
     function shouldMerge(schema?: JsonSchemaDef): boolean {
@@ -167,6 +170,13 @@
     provide(FULL_SCHEMA_INJECTION_KEY, computed(() => pluginsStore.flowSchema ?? {}))
     provide(ROOT_SCHEMA_INJECTION_KEY, computed(() => pluginsStore.flowRootSchema ?? {}))
     provide(SCHEMA_DEFINITIONS_INJECTION_KEY, computed(() => pluginsStore.flowDefinitions ?? {}))
+    provide(SCHEMA_LOADER_INJECTION_KEY, pluginsStore.flowSchemaLoader)
+
+    provide(FIELD_VALIDATION_ERRORS_INJECTION_KEY, useFieldValidationErrors(() => {
+        if (props.creatingTask) return undefined
+        if (!props.editingTask) return FLOW_ROOT_PATH
+        return blockPath(props.parentPath, props.refPath)
+    }))
 
     const emit = defineEmits<{
         (e: "createTask", parentPath: string, blockSchemaPath: string, refPath: number | undefined,  position: "after" | "before"): boolean | void;
@@ -183,7 +193,7 @@
     })
 
     provide(SAVE_FLOW_FUNCTION_INJECTION_KEY, () => {
-        flowStore.save?.()
+        flowStore.save?.(true)
     })
 
     provide(CREATE_TASK_FUNCTION_INJECTION_KEY, (parentPath, blockSchemaPath, refPath) => {
@@ -216,10 +226,18 @@
 
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .no-code {
         height: 100%;
         overflow-y: auto;
+
+        .no-code-content {
+            padding: var(--ks-spacing-5);
+        }
+
+        .separator {
+            margin: var(--ks-spacing-5) 0;
+        }
 
         hr {
             margin: 0;

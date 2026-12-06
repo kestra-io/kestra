@@ -80,6 +80,8 @@ describe("TourOverlay", () => {
             dockerUnavailable: vi.fn().mockResolvedValue(false),
             openExecution: vi.fn().mockResolvedValue(undefined),
             restoreEditorPanels: vi.fn(),
+            showDocsPanel: vi.fn(),
+            openEditorWith: vi.fn().mockResolvedValue(undefined),
         })
         mocks.trackOnboarding.mockReset()
 
@@ -235,5 +237,58 @@ describe("TourOverlay", () => {
         expect(signal?.aborted).toBe(true)
         expect(mocks.actions.waitForExecution).toHaveBeenCalledTimes(1)
         expect(document.body.textContent).not.toContain("The wait was aborted.")
+    })
+
+    it("resumes a skipped tour at the stopped scene without deleting the report flow", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.setStep("add_task")
+        store.skip()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=resume")
+
+        expect(router.currentRoute.value.query.tour).toBeUndefined()
+        expect(store.isGuidedActive).toBe(true)
+        expect(store.state.currentStepId).toBe("add_task")
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
+        expect(mocks.actions.showDocsPanel).toHaveBeenCalledTimes(1)
+        expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts fresh from the intro when ?tour=start is navigated to after skipping", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.setStep("add_task")
+        store.skip()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=start")
+
+        expect(store.isGuidedActive).toBe(true)
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(store.state.tour.introSeen).toBe(false)
+    })
+
+    it("does not reopen a completed tour on ?tour=resume", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.complete()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=resume")
+
+        expect(store.state.status).toBe("completed")
+        expect(store.isGuidedActive).toBe(false)
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
     })
 })

@@ -13,6 +13,7 @@
                 :is="blocked ? 'span' : RouterLink"
                 :to="blocked ? undefined : tourRoute"
                 class="product-tour-nudge__link"
+                data-test="product-tour-nudge-action"
                 :class="{'is-disabled': blocked}"
                 :aria-disabled="blocked ? 'true' : undefined"
             >
@@ -79,7 +80,7 @@
         }
 
         &.is-disabled {
-            opacity: 0.5;
+            opacity: var(--ks-opacity-disabled);
             cursor: not-allowed;
         }
     }

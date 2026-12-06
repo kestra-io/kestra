@@ -4,6 +4,7 @@
             <RouterLink :to="tourRoute" custom v-slot="{href, navigate}">
                 <KsSideBarItem
                     class="link"
+                    data-test="product-tour-entry"
                     :title="$t(translationKey(menuKey))"
                     :icon="Play"
                     :href="href"

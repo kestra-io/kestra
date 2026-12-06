@@ -304,7 +304,7 @@
             return false
         }
         try {
-            const isEligible = await variant.eligible()
+            const isEligible = await (variant.autoStartEligible ? variant.autoStartEligible() : variant.eligible())
             autoStartChecked = true
             if (!isEligible) {
                 return false

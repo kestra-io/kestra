@@ -60,6 +60,8 @@
     --ks-line-height-base: 1.5;
     --ks-line-height-loose: 1.75;
 
+    --ks-opacity-disabled: 0.5;
+
     --ks-duration-fast: 100ms;
     --ks-duration-base: 200ms;
     --ks-duration-slow: 300ms;

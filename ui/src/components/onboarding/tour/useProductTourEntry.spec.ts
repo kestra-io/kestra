@@ -576,7 +576,7 @@ describe("useProductTourEntryBlocked", () => {
         expect(blocked.value).toBe(false)
     })
 
-    it("is shared by the menu entry and the nudge", async () => {
+    it("blocks both the menu entry and the nudge while the variant answers blocked", async () => {
         gate.entryBlocked = () => entryBlocked()
         entryBlocked.mockResolvedValue(true)
         eligible.mockResolvedValue(true)

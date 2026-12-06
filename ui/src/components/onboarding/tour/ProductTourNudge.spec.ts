@@ -43,7 +43,7 @@ describe("ProductTourNudge", () => {
         const wrapper = mountNudge()
         await flushPromises()
 
-        const action = wrapper.find(".product-tour-nudge__link")
+        const action = wrapper.find("[data-test=product-tour-nudge-action]")
         expect(action.attributes("aria-disabled")).toBe("true")
         expect(action.attributes("href")).toBeUndefined()
         const tooltip = wrapper.findAllComponents({name: "KsTooltip"}).find((candidate) => candidate.props("content") === "onboarding.tour.entry_blocked")
@@ -58,7 +58,7 @@ describe("ProductTourNudge", () => {
         const wrapper = mountNudge()
         await flushPromises()
 
-        const action = wrapper.find(".product-tour-nudge__link")
+        const action = wrapper.find("[data-test=product-tour-nudge-action]")
         expect(action.attributes("aria-disabled")).toBeUndefined()
 
         await action.trigger("click")

@@ -41,7 +41,7 @@ describe("ProductTourItem", () => {
         const wrapper = mountItem()
         await flushPromises()
 
-        const item = wrapper.find(".link")
+        const item = wrapper.find("[data-test=product-tour-entry]")
         expect(item.attributes("aria-disabled")).toBe("true")
         const tooltip = wrapper.findComponent({name: "KsTooltip"})
         expect(tooltip.props("disabled")).toBe(false)
@@ -56,7 +56,7 @@ describe("ProductTourItem", () => {
         const wrapper = mountItem()
         await flushPromises()
 
-        const item = wrapper.find(".link")
+        const item = wrapper.find("[data-test=product-tour-entry]")
         expect(item.attributes("aria-disabled")).toBeUndefined()
         expect(wrapper.findComponent({name: "KsTooltip"}).props("disabled")).toBe(true)
 

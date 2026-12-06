@@ -27,6 +27,8 @@ export interface TourVariant<A = unknown> {
     entryRoute: (tenant?: string) => RouteLocationRaw;
     autoStartRoute: string;
     eligible: () => Promise<boolean>;
+    /** When set, auto-start on `autoStartRoute` reads it in place of `eligible()`, which still governs the in-app entries. */
+    autoStartEligible?: () => Promise<boolean>;
     /** When set, every in-app tour entry shows only while `eligible()` holds, even for a skipped tour, and is re-checked whenever `recheckOn` changes. */
     entryGate?: {recheckOn: WatchSource};
     /** When it answers true, the left-menu entry and the Blueprints nudge show disabled, with `<i18nPrefix>.entry_blocked` as tooltip. */

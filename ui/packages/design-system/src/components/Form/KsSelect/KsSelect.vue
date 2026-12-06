@@ -281,7 +281,6 @@
         & .kel-select__wrapper {
             background-color: var(--ks-select-bg, var(--ks-bg-input));
             border: var(--ks-select-border, none);
-            min-height: var(--ks-select-height, 30px);
             font-size: var(--ks-select-font-size, var(--ks-font-size-xs));
             box-shadow: inset 0 0 0 1px var(--ks-border-strong), 0 1px 2px var(--ks-shadow-element);
 
@@ -302,16 +301,19 @@
     }
 
     .kel-select:not(.kel-select--small, .kel-select--large) .kel-select__wrapper {
+        min-height: var(--ks-select-height, var(--kel-component-size));
         padding: var(--ks-select-padding, 4px 12px);
         gap: var(--ks-select-gap, 6px);
     }
 
     .kel-select--small .kel-select__wrapper {
+        min-height: var(--ks-select-height, var(--kel-component-size-small));
         padding: var(--ks-select-padding, 2px 8px);
         gap: var(--ks-select-gap, 4px);
     }
 
     .kel-select--large .kel-select__wrapper {
+        min-height: var(--ks-select-height, var(--kel-component-size-large));
         padding: var(--ks-select-padding, 8px 16px);
         gap: var(--ks-select-gap, 6px);
     }

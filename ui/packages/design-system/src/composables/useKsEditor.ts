@@ -17,8 +17,8 @@ import {useTaskIcon} from "./taskIcon"
 import {createPebbleEntryTracker, cursorPebbleBlockKey, isCursorInPebbleBlock, isPebbleEnabled} from "../utils/pebbleBlock"
 import PlaceholderContentWidget from "./PlaceholderContentWidget"
 import {useEditorDecorations} from "./useEditorDecorations"
+import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
 import {useEditorContentWidget} from "./useEditorContentWidget"
-import {useEditorGutterActions} from "./useEditorGutterActions"
 import {useEditorScrollMemory} from "./useEditorScrollMemory"
 import {useEditorDatePicker} from "./useEditorDatePicker"
 import {useFlowYamlEditor} from "./useFlowYamlEditor"
@@ -141,7 +141,10 @@ export function useKsEditor(
     })
     const {highlightPebble, highlightLinesRange, clearLinesRangeHighlights, highlightInitial} = decorationsApi
 
-    const gutterActionsApi = useEditorGutterActions(event => emit("gutter-action", event))
+    const runGlyphs = useEditorRunGlyphs({
+        glyphs: computed(() => props.runGlyphs),
+        onRun: (payload) => emit("run-glyph", payload),
+    })
 
     const {showWidgetContent, addContentWidget, removeContentWidget} = useEditorContentWidget({
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
@@ -509,9 +512,9 @@ export function useKsEditor(
         if (!isCodeEditor(ed)) return
 
         const codeEditor = ed
-        gutterActionsApi.attach(codeEditor)
 
         scrollMemory.restoreAndTrack(codeEditor)
+        runGlyphs.attach(codeEditor)
 
         if (!isDiff.value) {
             ed.onDidBlurEditorWidget?.(() => {
@@ -759,7 +762,6 @@ export function useKsEditor(
         clearLinesRangeHighlights,
         addContentWidget,
         removeContentWidget,
-        setGutterActions: gutterActionsApi.setGutterActions,
         insertTextAtCursor,
         getEditor,
     }

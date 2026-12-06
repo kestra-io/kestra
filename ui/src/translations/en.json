@@ -16,7 +16,9 @@
       "title": "Manage your scripts as Namespace Files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
       "open_files": "Open Files",
-      "dont_show_again": "Don't show again"
+      "dont_show_again": "Don't show again",
+      "show_example": "Show example",
+      "hide_example": "Hide example"
     },
     "more actions": "More actions",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Save to override and create a new revision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow deleted",
+      "description": "This flow was deleted after you opened it. Do you want to recreate it with your changes?",
+      "recreate": "Recreate"
+    },
     "override": {
       "title": "You are going to override the current flow",
       "details": "Previous flow can be restored from the Revisions tab."
@@ -186,6 +193,10 @@
     "flow_publish": {
       "done_title": "Published",
       "done": "Revision {revision} of {name} is live: triggers start it, other flows can call it, and its failures reach alert flows."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
+      "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
     },
     "save task": "Save Task",
     "saved": "Successfully saved",
@@ -1149,7 +1160,7 @@
         }
       }
     },
-    "back_to_dashboard": "Back to dashboard",
+    "back_to_home": "Back to home",
     "copy logs": "Copy logs",
     "fix_with_ai": "Fix with AI",
     "download logs": "Download logs",
@@ -1232,7 +1243,7 @@
       "viewChanges": "View changes",
       "discard": "Discard draft",
       "discardConfirm": "Discard the draft and go back to revision {revision}? Your unpublished changes are lost.",
-      "executeBlocked": "Execute runs the published revision. Publish your changes first, or run a task from the editor to try them.",
+      "executeBlocked": "Execute runs the published revision. Publish your changes first, or try them in the Playground.",
       "executeBlockedInvalid": "Fix {count} error, then publish to run your changes. | Fix {count} errors, then publish to run your changes."
     },
     "flow export": "Are you sure you want to export <code>{flowCount}</code> flow(s)?",
@@ -1289,6 +1300,7 @@
     "collapse all": "Collapse all",
     "expand": "Expand",
     "collapse": "Collapse",
+    "checks_failing": "{count} check failing | {count} checks failing",
     "filter_for": "Filter for",
     "filter_out": "Filter out",
     "copy_value": "Copy value",
@@ -2032,6 +2044,7 @@
       "valuePlaceholder": "Enter the secret value",
       "description": "Description",
       "descriptionPlaceholder": "Describe this secret",
+      "duplicate": "A secret with this name already exists",
       "tags": "Tags",
       "addTag": "Add tag"
     },
@@ -2749,13 +2762,13 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Click the Play icon beside a task in the Flow Code editor gutter to test it.",
-      "run_task_gutter": "Run task {id}. Shift+click also runs the downstream tasks.",
+      "run_task_info": "Click the green triangle next to a task in the Flow Code editor to test it.",
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
-      "toggle": "Playground",
       "run_task": "Run task",
+      "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history"
     },
@@ -2904,6 +2917,7 @@
       "delete_confirm": "Are you sure you want to delete this MCP server?",
       "no_servers": "No MCP servers found. Create your first server to expose MCP Tool triggers to external AI agents.",
       "server_id": "Server ID",
+      "server_load_failed": "The MCP server could not be loaded, so it cannot be edited. Refresh the page to try again.",
       "id_placeholder": "e.g. my-mcp-server",
       "id_invalid": "ID must start with a lowercase letter or digit, and contain only lowercase letters, digits, hyphens, or underscores",
       "main_tenant": "main",
@@ -2939,6 +2953,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Add the following to ~/.codex/config.toml:",
         "auth_basic_hint": "Set <code>KESTRA_BASIC_AUTH</code> as an environment variable containing a base64-encoded <code>username:password</code> string before starting the client.",
+        "auth_basic_codex_hint": "Set {variable} as an environment variable containing {scheme} followed by a base64-encoded {credentials} string before starting Codex.",
         "auth_api_token_hint": "Set <code>KESTRA_TOKEN</code> as an environment variable before starting the client.",
         "auth_oauth_client_id_hint": "Replace <code>&lt;client-id&gt;</code> with the OAuth client ID, and register <code>http://localhost:7777</code> as a valid redirect URI on that client.",
         "auth_oauth_browser_hint": "Your browser will open the identity provider's login page on first connection."
@@ -3251,8 +3266,6 @@
       "open_mode_hint": "This editor opens in a modal by default. You can make tabs the default in {settings}."
     },
     "blocks": "Blocks",
-    "move_panel_to_bottom": "Move panel to bottom",
-    "move_panel_to_side": "Move panel to side",
     "pwa": {
       "install_title": "Install Kestra",
       "install_description": "Install Kestra as an app for quicker access and a full-screen experience.",

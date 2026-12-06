@@ -25,9 +25,14 @@ vi.mock("../../composables/useEditorBindings", () => ({
     useEditorBindings: () => ({}),
 }))
 
-vi.mock("../../composables/playground/useFlowEditorRunTaskButton", () => {
+vi.mock("../../composables/playground/useFlowEditorRunTaskButton", async () => {
+    const {ref} = await import("vue")
     return {
-        default: () => ({runGutterAction: vi.fn()}),
+        default: () => ({
+            playgroundStore: {enabled: false},
+            highlightHoveredTask: vi.fn(),
+            highlightedLines: ref(undefined),
+        }),
     }
 })
 

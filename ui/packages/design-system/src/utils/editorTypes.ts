@@ -1,7 +1,6 @@
 import type * as monaco from "monaco-editor/editor/editor.api"
 import type {TaskIconProps} from "../composables/taskIcon"
 import type {DatePickerInstance} from "../composables/useEditorDatePicker"
-import type {EditorGutterAction, EditorGutterActionEvent} from "../composables/useEditorGutterActions"
 
 export type EditorOptions = monaco.editor.IStandaloneEditorConstructionOptions & {
     renderSideBySide?: boolean
@@ -40,11 +39,17 @@ export interface KsEditorExposes {
     clearLinesRangeHighlights: () => void
     addContentWidget: (widget: {id: string, position: monaco.IPosition, height: number, right: string}) => Promise<void>
     removeContentWidget: (id: string) => void
-    /** Draws a clickable run glyph in the gutter of each given line; a click emits `gutter-action`. */
-    setGutterActions: (actions: EditorGutterAction[]) => void
     insertTextAtCursor: (text: string) => void
     monaco: typeof monaco
     getEditor: () => monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined
+}
+
+/** A run button in the glyph margin, on the first line of what it runs. */
+export interface KsEditorRunGlyph {
+    id: string
+    line: number
+    label: string
+    disabled?: boolean
 }
 
 export interface KsEditorProps {
@@ -63,6 +68,8 @@ export interface KsEditorProps {
     configureLanguage?: (editor: monaco.editor.ICodeEditor | undefined, language: string, schemaType?: string) => Promise<void>
     loadTaskIcon?: TaskIconProps["loadIcon"]
     options?: KsEditorOptions
+    /** Undefined hides the glyph margin; an empty list keeps it, so it does not jump while the source is being typed. */
+    runGlyphs?: KsEditorRunGlyph[]
 }
 
 export type ResolvedKsEditorProps = KsEditorProps & Required<Pick<KsEditorProps,
@@ -81,7 +88,7 @@ export interface KsEditorEmit {
     (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
     (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
     (e: "editor-warnings", warnings: {line: number, message: string}[]): void
-    (e: "gutter-action", event: EditorGutterActionEvent): void
+    (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
 }
 
 export interface KsEditorTemplateRefs {

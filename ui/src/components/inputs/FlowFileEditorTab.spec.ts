@@ -65,8 +65,8 @@ vi.mock("../../stores/playground", () => ({
 vi.mock("../../composables/useEditorBindings", () => ({
     useEditorBindings: () => ({}),
 }))
-vi.mock("../../composables/playground/useFlowEditorRunTaskButton", () => ({
-    default: () => ({runGutterAction: vi.fn()}),
+vi.mock("../../composables/playground/useRunTaskGlyphs", () => ({
+    default: () => ({runGlyphs: undefined, onRunGlyph: vi.fn()}),
 }))
 vi.mock("@kestra-io/topology", () => ({
     flowYamlUtils: {getTypeAtPosition: vi.fn(), getVersionAtPosition: vi.fn()},

@@ -16,7 +16,9 @@
       "title": "Zarządzaj skryptami jako plikami namespace'u",
       "description": "Zamiast pisać skrypt inline, otwórz panel Pliki, dodaj go jako plik (np. main.py) i uruchom go ze swojego flow:",
       "open_files": "Otwórz pliki",
-      "dont_show_again": "Nie pokazuj ponownie"
+      "dont_show_again": "Nie pokazuj ponownie",
+      "show_example": "Pokaż przykład",
+      "hide_example": "Ukryj przykład"
     },
     "more actions": "Więcej akcji",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Zapisz, aby nadpisać i utworzyć nową wersję."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow usunięty",
+      "description": "Ten flow został usunięty po jego otwarciu. Czy chcesz utworzyć go ponownie z wprowadzonymi zmianami?",
+      "recreate": "Utwórz ponownie"
+    },
     "override": {
       "title": "Zamierzasz nadpisać bieżący Flow",
       "details": "Poprzedni Flow można przywrócić z zakładki Wersje."
@@ -186,6 +193,10 @@
     "flow_publish": {
       "done_title": "Opublikowano",
       "done": "Wersja {revision} Flow {name} jest aktywna: Triggery go uruchamiają, inne Flowy mogą go wywoływać, a jego błędy docierają do Flowów alertów."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Ten Flow to szkic. Nie ma opublikowanej wersji, więc Trigger'y i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny.",
+      "over_published": "Najnowsza wersja to szkic. Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
     },
     "save task": "Zapisz Task",
     "saved": "Pomyślnie zapisano",
@@ -1149,7 +1160,7 @@
         }
       }
     },
-    "back_to_dashboard": "Powrót do Dashboardu",
+    "back_to_home": "Wróć do strony głównej",
     "copy logs": "Kopiuj logi",
     "fix_with_ai": "Napraw za pomocą AI",
     "download logs": "Pobierz logi",
@@ -1232,7 +1243,7 @@
       "viewChanges": "Wyświetl zmiany",
       "discard": "Odrzuć szkic",
       "discardConfirm": "Odrzucić szkic i wrócić do wersji {revision}? Twoje nieopublikowane zmiany zostaną utracone.",
-      "executeBlocked": "Egzekucja uruchamia opublikowaną wersję. Najpierw opublikuj swoje zmiany lub uruchom Task z edytora, aby je wypróbować.",
+      "executeBlocked": "Egzekucja uruchamia opublikowaną wersję. Najpierw opublikuj swoje zmiany lub wypróbuj je w trybie Playground.",
       "executeBlockedInvalid": "Napraw {count} błąd, a następnie opublikuj, aby uruchomić zmiany. | Napraw {count} błędy, a następnie opublikuj, aby uruchomić zmiany. | Napraw {count} błędów, a następnie opublikuj, aby uruchomić zmiany."
     },
     "flow export": "Czy na pewno chcesz wyeksportować <code>{flowCount}</code> Flowów?",
@@ -1289,6 +1300,7 @@
     "collapse all": "Zwiń wszystko",
     "expand": "Rozwiń",
     "collapse": "Zwiń",
+    "checks_failing": "{count} nieudany check | {count} nieudane checki | {count} nieudanych checków",
     "filter_for": "Filtruj według",
     "filter_out": "Filtruj",
     "copy_value": "Kopiuj wartość",
@@ -2032,6 +2044,7 @@
       "valuePlaceholder": "Wprowadź wartość sekretu",
       "description": "Opis",
       "descriptionPlaceholder": "Opisz ten sekret",
+      "duplicate": "Sekret o tej nazwie już istnieje",
       "tags": "Tagi",
       "addTag": "Dodaj tag"
     },
@@ -2749,13 +2762,13 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Kliknij ikonę Play obok Taska w edytorze Flow Code, aby go przetestować.",
-      "run_task_gutter": "Uruchom Task {id}. Shift+kliknięcie uruchamia również Taski podrzędne.",
+      "run_task_info": "Kliknij zielony trójkąt obok Taska w edytorze kodu Flow, aby go przetestować.",
       "play_icon_info": "Możesz też kliknąć ikonę Play w widoku No Code lub Topology.",
-      "toggle": "Playground",
       "run_task": "Uruchom Task",
+      "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
+      "run_whole_flow": "Uruchom cały Flow",
       "history": "Ostatnie 10 uruchomień",
       "clear_history": "Wyczyść historię"
     },
@@ -2904,6 +2917,7 @@
       "delete_confirm": "Czy na pewno chcesz usunąć ten serwer MCP?",
       "no_servers": "Nie znaleziono serwerów MCP. Utwórz swój pierwszy serwer, aby udostępnić Triggery MCP Tool zewnętrznym agentom AI.",
       "server_id": "ID serwera",
+      "server_load_failed": "Nie można załadować serwera MCP, więc nie można go edytować. Odśwież stronę, aby spróbować ponownie.",
       "id_placeholder": "np. my-mcp-server",
       "id_invalid": "ID musi zaczynać się od małej litery lub cyfry i zawierać tylko małe litery, cyfry, myślniki lub podkreślenia",
       "main_tenant": "main",
@@ -2939,6 +2953,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Dodaj następujące elementy do ~/.codex/config.toml:",
         "auth_basic_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_BASIC_AUTH</code> jako zmienną środowiskową zawierającą zakodowany w base64 ciąg <code>username:password</code>.",
+        "auth_basic_codex_hint": "Przed uruchomieniem Codex ustaw {variable} jako zmienną środowiskową zawierającą {scheme}, a po nim zakodowany w base64 ciąg {credentials}.",
         "auth_api_token_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_TOKEN</code> jako zmienną środowiskową.",
         "auth_oauth_client_id_hint": "Zastąp <code>&lt;client-id&gt;</code> ID klienta OAuth i zarejestruj <code>http://localhost:7777</code> jako prawidłowy URI przekierowania dla tego klienta.",
         "auth_oauth_browser_hint": "Przy pierwszym połączeniu przeglądarka otworzy stronę logowania dostawcy tożsamości."
@@ -3251,8 +3266,6 @@
       "open_mode_hint": "Ten edytor domyślnie otwiera się w oknie modalnym. Możesz ustawić zakładki jako domyślne w {settings}."
     },
     "blocks": "Bloki",
-    "move_panel_to_bottom": "Przenieś panel na dół",
-    "move_panel_to_side": "Przenieś panel na bok",
     "pwa": {
       "install_title": "Zainstaluj Kestrę",
       "install_description": "Zainstaluj Kestrę jako aplikację, aby mieć szybszy dostęp i pełnoekranowy widok.",

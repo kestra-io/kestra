@@ -16,7 +16,9 @@
       "title": "अपनी स्क्रिप्ट को namespace फ़ाइलों के रूप में प्रबंधित करें",
       "description": "अपनी स्क्रिप्ट को इनलाइन लिखने के बजाय, फ़ाइलें पैनल खोलें, इसे एक फ़ाइल (जैसे main.py) के रूप में जोड़ें और अपने flow से चलाएँ:",
       "open_files": "फ़ाइलें खोलें",
-      "dont_show_again": "फिर से न दिखाएँ"
+      "dont_show_again": "फिर से न दिखाएँ",
+      "show_example": "उदाहरण दिखाएँ",
+      "hide_example": "उदाहरण छिपाएँ"
     },
     "more actions": "अधिक क्रियाएँ",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "ओवरराइड करने और एक नया संशोधन बनाने के लिए सहेजें।"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow हटाया गया",
+      "description": "इस flow को खोलने के बाद हटा दिया गया था। क्या आप इसे अपने बदलावों के साथ फिर से बनाना चाहते हैं?",
+      "recreate": "फिर से बनाएं"
+    },
     "override": {
       "title": "आप वर्तमान flow को अधिलेखित करने जा रहे हैं",
       "details": "पिछला flow Revisions टैब से पुनर्स्थापित किया जा सकता है।"
@@ -186,6 +193,10 @@
     "flow_publish": {
       "done_title": "प्रकाशित",
       "done": "{name} का Revision {revision} लाइव है: ट्रिगर इसे शुरू करते हैं, अन्य Flow इसे कॉल कर सकते हैं, और इसकी विफलताएं अलर्ट Flow तक पहुंचती हैं।"
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "यह Flow एक ड्राफ़्ट है। इसमें कोई प्रकाशित रिविज़न नहीं है, इसलिए Trigger और अन्य Flow इसे शुरू नहीं करते हैं। इसे Playground से चलाएँ, या इसे लाइव करने के लिए प्रकाशित करें।",
+      "over_published": "नवीनतम रिविज़न एक ड्राफ्ट है। शेड्यूल, वेबहुक और अन्य Flow तब तक प्रकाशित रिविज़न को चलाते रहेंगे जब तक आप इस ड्राफ्ट को प्रकाशित नहीं कर देते। इस बीच Flow Trigger Flow को शुरू नहीं करते हैं।"
     },
     "save task": "Task सहेजें",
     "saved": "सफलतापूर्वक सहेजा गया",
@@ -1149,7 +1160,7 @@
         }
       }
     },
-    "back_to_dashboard": "डैशबोर्ड पर वापस जाएं",
+    "back_to_home": "होम पर वापस",
     "copy logs": "Logs कॉपी करें",
     "fix_with_ai": "AI से ठीक करें",
     "download logs": "Logs डाउनलोड करें",
@@ -1232,7 +1243,7 @@
       "viewChanges": "परिवर्तन देखें",
       "discard": "ड्राफ्ट छोड़ें",
       "discardConfirm": "ड्राफ्ट को छोड़ दें और रिविजन {revision} पर वापस जाएं? आपके अप्रकाशित बदलाव खो जाएंगे।",
-      "executeBlocked": "एक्ज़ीक्यूट प्रकाशित रिविज़न चलाता है। पहले अपने बदलावों को प्रकाशित करें, या उन्हें आज़माने के लिए एडिटर से एक Task चलाएँ।",
+      "executeBlocked": "एक्ज़ीक्यूट प्रकाशित रिविज़न को चलाता है। पहले अपने बदलावों को प्रकाशित करें, या उन्हें Playground में आज़माएँ।",
       "executeBlockedInvalid": "{count} त्रुटि ठीक करें, फिर अपने परिवर्तनों को चलाने के लिए प्रकाशित करें। | {count} त्रुटियाँ ठीक करें, फिर अपने परिवर्तनों को चलाने के लिए प्रकाशित करें।"
     },
     "flow export": "क्या आप वाकई <code>{flowCount}</code> flow(s) को निर्यात करना चाहते हैं?",
@@ -1289,6 +1300,7 @@
     "collapse all": "सभी संक्षिप्त करें",
     "expand": "विस्तारित करें",
     "collapse": "संक्षिप्त करें",
+    "checks_failing": "{count} जांच विफल हो रही है | {count} जांचें विफल हो रही हैं",
     "filter_for": "इसके लिए फ़िल्टर करें",
     "filter_out": "फ़िल्टर करें",
     "copy_value": "मान कॉपी करें",
@@ -2032,6 +2044,7 @@
       "valuePlaceholder": "गुप्त मान दर्ज करें",
       "description": "विवरण",
       "descriptionPlaceholder": "इस secret का वर्णन करें",
+      "duplicate": "इस नाम का secret पहले से मौजूद है",
       "tags": "टैग",
       "addTag": "टैग जोड़ें"
     },
@@ -2749,13 +2762,13 @@
     },
     "playground": {
       "title": "प्लेग्राउंड",
-      "run_task_info": "Flow Code एडिटर गटर में किसी Task के बगल में Play आइकन पर क्लिक करके उसका परीक्षण करें।",
-      "run_task_gutter": "Task {id} चलाएँ। Shift+क्लिक डाउनस्ट्रीम Task भी चलाता है।",
+      "run_task_info": "इसे टेस्ट करने के लिए Flow Code एडिटर में किसी Task के बगल में हरे त्रिकोण पर क्लिक करें।",
       "play_icon_info": "आप No Code या Topology दृश्य में Play आइकन पर भी क्लिक कर सकते हैं।",
-      "toggle": "प्लेग्राउंड",
       "run_task": "Task चलाएँ",
+      "run_task_glyph": "Task चलाएँ (डाउनस्ट्रीम Task चलाने के लिए Shift+क्लिक भी करें)",
       "run_this_task": "इस task को चलाएं",
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
+      "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
       "clear_history": "इतिहास साफ़ करें"
     },
@@ -2904,6 +2917,7 @@
       "delete_confirm": "क्या आप वाकई इस MCP सर्वर को हटाना चाहते हैं?",
       "no_servers": "कोई MCP सर्वर नहीं मिला। बाहरी AI एजेंट्स के लिए MCP Tool triggers को एक्सपोज़ करने के लिए अपना पहला सर्वर बनाएं।",
       "server_id": "सर्वर ID",
+      "server_load_failed": "MCP सर्वर लोड नहीं किया जा सका, इसलिए इसे संपादित नहीं किया जा सकता है। पुनः प्रयास करने के लिए पृष्ठ को रीफ़्रेश करें।",
       "id_placeholder": "उदा. my-mcp-server",
       "id_invalid": "आईडी को एक छोटे अक्षर या अंक से शुरू होना चाहिए, और इसमें केवल छोटे अक्षर, अंक, हाइफन, या अंडरस्कोर शामिल होने चाहिए।",
       "main_tenant": "मुख्य",
@@ -2939,6 +2953,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "अपने codex.json MCP कॉन्फ़िगरेशन में निम्नलिखित जोड़ें:",
         "auth_basic_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_BASIC_AUTH</code> को एक पर्यावरण चर के रूप में सेट करें जिसमें base64-एन्कोडेड <code>username:password</code> स्ट्रिंग हो।",
+        "auth_basic_codex_hint": "Codex शुरू करने से पहले {variable} को एक पर्यावरण चर के रूप में सेट करें जिसमें {scheme} के बाद base64-एन्कोडेड {credentials} स्ट्रिंग हो।",
         "auth_api_token_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_TOKEN</code> को एक पर्यावरण चर के रूप में सेट करें।",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> को OAuth client ID से बदलें, और उस client पर <code>http://localhost:7777</code> को वैध redirect URI के रूप में पंजीकृत करें।",
         "auth_oauth_browser_hint": "पहले कनेक्शन पर आपका ब्राउज़र पहचान प्रदाता का लॉगिन पृष्ठ खोलेगा।"
@@ -3251,8 +3266,6 @@
       "open_mode_hint": "यह एडिटर डिफ़ॉल्ट रूप से एक modal में खुलता है। आप {settings} में टैब को डिफ़ॉल्ट बना सकते हैं।"
     },
     "blocks": "ब्लॉक",
-    "move_panel_to_bottom": "पैनल को नीचे ले जाएँ",
-    "move_panel_to_side": "पैनल को एक तरफ ले जाएँ",
     "pwa": {
       "install_title": "Kestra इंस्टॉल करें",
       "install_description": "तेज़ पहुंच और पूर्ण-स्क्रीन अनुभव के लिए Kestra को ऐप के रूप में इंस्टॉल करें।",

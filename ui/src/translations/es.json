@@ -16,7 +16,9 @@
       "title": "Gestiona tus scripts como archivos de namespace",
       "description": "En lugar de escribir tu script en línea, abre el panel Archivos, añádelo como archivo (p. ej., main.py) y ejecútalo desde tu flow:",
       "open_files": "Abrir archivos",
-      "dont_show_again": "No volver a mostrar"
+      "dont_show_again": "No volver a mostrar",
+      "show_example": "Mostrar ejemplo",
+      "hide_example": "Ocultar ejemplo"
     },
     "more actions": "Más acciones",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Guardar para sobrescribir y crear una nueva revisión."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminado",
+      "description": "Este flow se eliminó después de que lo abrieras. ¿Quieres volver a crearlo con tus cambios?",
+      "recreate": "Volver a crear"
+    },
     "override": {
       "title": "Vas a sobrescribir el flujo actual",
       "details": "El flow anterior se puede restaurar desde la pestaña de Revisions."
@@ -186,6 +193,10 @@
     "flow_publish": {
       "done_title": "Publicado",
       "done": "La revisión {revision} de {name} está activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow es un borrador. No tiene una revisión publicada, por lo que los Trigger y otros Flow no lo inician. Ejecútalo desde el Playground o publícalo para que esté activo.",
+      "over_published": "La última revisión es un borrador. Los schedules, webhooks y otros flows seguirán ejecutando la revisión publicada hasta que publiques este borrador. Los Flow triggers no iniciarán el flow mientras tanto."
     },
     "save task": "Guardar tarea",
     "saved": "Guardado exitosamente",
@@ -1149,7 +1160,7 @@
         }
       }
     },
-    "back_to_dashboard": "Volver al panel de control",
+    "back_to_home": "Volver a inicio",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Solucionar con IA",
     "download logs": "Descargar logs",
@@ -1232,7 +1243,7 @@
       "viewChanges": "Ver cambios",
       "discard": "Descartar borrador",
       "discardConfirm": "¿Descartar el borrador y volver a la revisión {revision}? Tus cambios no publicados se perderán.",
-      "executeBlocked": "Ejecutar ejecuta la revisión publicada. Publica tus cambios primero, o ejecuta una Task desde el editor para probarlos.",
+      "executeBlocked": "Ejecutar ejecuta la revisión publicada. Publica tus cambios primero, o pruébalos en el Playground.",
       "executeBlockedInvalid": "Corrige {count} error y luego publica para ejecutar tus cambios. | Corrige {count} errores y luego publica para ejecutar tus cambios."
     },
     "flow export": "¿Estás seguro de que quieres exportar <code>{flowCount}</code> flow(s)?",
@@ -1289,6 +1300,7 @@
     "collapse all": "Colapsar todo",
     "expand": "Expandir",
     "collapse": "Colapsar",
+    "checks_failing": "{count} comprobación fallida | {count} comprobaciones fallidas",
     "filter_for": "Filtrar por",
     "filter_out": "Filtrar",
     "copy_value": "Copiar valor",
@@ -2032,6 +2044,7 @@
       "valuePlaceholder": "Introduce el valor secreto",
       "description": "Descripción",
       "descriptionPlaceholder": "Describe este secreto",
+      "duplicate": "Ya existe un secreto con este nombre",
       "tags": "Etiquetas",
       "addTag": "Añadir etiqueta"
     },
@@ -2749,13 +2762,13 @@
     },
     "playground": {
       "title": "Área de Pruebas",
-      "run_task_info": "Haz clic en el icono de Reproducir junto a una Task en el margen del editor de código del Flow para probarla.",
-      "run_task_gutter": "Ejecutar Task {id}. Shift+clic también ejecuta los Tasks posteriores.",
+      "run_task_info": "Haz clic en el triángulo verde junto a una task en el editor de código del Flow para probarla.",
       "play_icon_info": "También puedes presionar el ícono de Play en las vistas No Code o Topology.",
-      "toggle": "Área de pruebas",
       "run_task": "Ejecutar task",
+      "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
+      "run_whole_flow": "Ejecutar Flow completo",
       "history": "Últimas 10 ejecuciones",
       "clear_history": "Borrar historial"
     },
@@ -2904,6 +2917,7 @@
       "delete_confirm": "¿Está seguro de que desea eliminar este servidor MCP?",
       "no_servers": "No se encontraron servidores MCP. Cree su primer servidor para exponer los triggers de la herramienta MCP a agentes de IA externos.",
       "server_id": "ID del servidor",
+      "server_load_failed": "No se pudo cargar el servidor MCP, por lo que no se puede editar. Actualiza la página para intentarlo de nuevo.",
       "id_placeholder": "p. ej. my-mcp-server",
       "id_invalid": "El id debe comenzar con una letra minúscula o un dígito, y contener solo letras minúsculas, dígitos, guiones o guiones bajos.",
       "main_tenant": "principal",
@@ -2939,6 +2953,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Agrega lo siguiente a tu configuración MCP en codex.json:",
         "auth_basic_hint": "Configure <code>KESTRA_BASIC_AUTH</code> como variable de entorno que contenga una cadena <code>username:password</code> codificada en base64 antes de iniciar el cliente.",
+        "auth_basic_codex_hint": "Configure {variable} como variable de entorno que contenga {scheme} seguido de una cadena {credentials} codificada en base64 antes de iniciar Codex.",
         "auth_api_token_hint": "Configure <code>KESTRA_TOKEN</code> como variable de entorno antes de iniciar el cliente.",
         "auth_oauth_client_id_hint": "Reemplace <code>&lt;client-id&gt;</code> con el ID de cliente OAuth y registre <code>http://localhost:7777</code> como URI de redirección válida en ese cliente.",
         "auth_oauth_browser_hint": "Su navegador abrirá la página de inicio de sesión del proveedor de identidad en la primera conexión."
@@ -3251,8 +3266,6 @@
       "open_mode_hint": "Este editor se abre en un modal por defecto. Puedes hacer que las pestañas sean el valor por defecto en {settings}."
     },
     "blocks": "Bloques",
-    "move_panel_to_bottom": "Mover panel a la parte inferior",
-    "move_panel_to_side": "Mover panel a un lado",
     "pwa": {
       "install_title": "Instalar Kestra",
       "install_description": "Instala Kestra como una aplicación para un acceso más rápido y una experiencia a pantalla completa.",

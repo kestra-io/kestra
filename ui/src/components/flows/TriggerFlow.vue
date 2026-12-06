@@ -1,22 +1,22 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="runAction" :disabled="actionDisabled">
+            <slot name="button" :execute="onClick" :disabled="isDisabled()">
                 <KsButton
-                    :id="actionId"
+                    id="execute-button"
                     :icon="PlayIcon"
                     :type="isBlocked ? 'default' : type"
-                    :disabled="actionDisabled"
+                    :disabled="isDisabled()"
                     :softDisabled="isBlocked"
                     :tooltip="isBlocked ? blockedReason : undefined"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? actionLabel : undefined"
+                    :aria-label="iconOnly ? $t('execute') : undefined"
                     @click="runAction()"
                     @mouseenter="isBlocked && emit('blocked')"
                     @focus="isBlocked && emit('blocked')"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ actionLabel }}
+                        {{ $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
@@ -227,13 +227,7 @@
         onClick()
     }
 
-    const actionId = "execute-button"
-
-    const actionDisabled = computed(() => isDisabled())
-
     const isBlocked = computed(() => Boolean(props.blockedReason))
-
-    const actionLabel = computed(() => t("execute"))
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,

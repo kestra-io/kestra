@@ -154,7 +154,7 @@
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
-        // Execute runs the published revision, and a draft-only flow has none
+        // on a draft-only flow, only the Playground's Run all tasks can run it
         if (flowStore.isDraftOnly) return false
         return !!canExecute.value
     })

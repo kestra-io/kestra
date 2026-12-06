@@ -58,8 +58,9 @@
                 @editorMounted="onEditorMounted"
                 @save="flow ? saveFlowYaml(): saveFileContent()"
                 @execute="execute"
-                @gutter-action="runGutterAction"
                 @editor-warnings="onKsEditorWarnings"
+                :runGlyphs="runGlyphs"
+                @run-glyph="onRunGlyph"
             >
                 <template #absolute>
                     <ContentSave v-if="!flow" data-test="file-save" :class="{'save-disabled': !isDirty || source === sendingContent}" @click="isDirty && saveFileContent()" />
@@ -104,7 +105,7 @@
     import {useMiscStore} from "override/stores/misc"
     import {useAiEnabled} from "../../composables/useAiEnabled"
     import {useProductTourStore} from "../../stores/productTour"
-    import useFlowEditorRunTaskButton from "../../composables/playground/useFlowEditorRunTaskButton"
+    import useRunTaskGlyphs from "../../composables/playground/useRunTaskGlyphs"
     import {useReadOnlyYamlKeys} from "../../composables/useReadOnlyYamlKeys"
     import {useViolationMarkers} from "../../composables/useViolationMarkers"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -485,7 +486,10 @@
         flowStore.executeFlow = true
     }
 
-    const {runGutterAction} = useFlowEditorRunTaskButton(computed(() => props.flow), editorRefElement, source)
+    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+        computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
+        source,
+    )
 </script>
 
 <style scoped>

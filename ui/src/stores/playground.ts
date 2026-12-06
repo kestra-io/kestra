@@ -1,6 +1,5 @@
 import {computed, ref, watch, type Ref} from "vue"
 import {defineStore} from "pinia"
-import {useUrlSearchParams} from "@vueuse/core"
 import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
 import {normalize} from "../utils/inputs"
@@ -60,24 +59,12 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     const flowStore = useFlowStore()
     const tourStore = useProductTourStore()
-    const params = useUrlSearchParams("history", {
-        removeFalsyValues: true,
-    })
-
-    /** Task runs are offered everywhere unless the user turned the Playground off in their settings. */
-    const available = computed(() =>
-        localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false" && !tourStore.isGuidedActive,
-    )
-
-    /** Whether the results panel is shown; a task run opens it, there is no mode to switch on first. */
-    const panelOpen = ref<boolean>(params.playground === "on" && available.value)
-    watch(panelOpen, (newValue) => {
-        if (newValue) {
-            params.playground = "on"
-        } else {
-            params.playground = ""
-        }
-    })
+    const available = computed(() => localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false"
+        && !tourStore.isGuidedActive
+        && flowStore.isAllowedEdit
+        && !flowStore.flow?.deleted)
+    /** Bumped on every run so the flow editor opens or focuses the Playground tab. */
+    const openTabRequest = ref(0)
 
     const route = useRoute()
     const router = useRouter()
@@ -92,7 +79,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
                 tenant: route.params.tenant,
             },
             query: {
-                playground: "on",
                 runUntilTaskId,
                 runDownstreamTasks: runDownstreamTasks ? "true" : undefined,
             },
@@ -280,7 +266,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     })
 
     function runFromQuery(){
-        if(route.query.runUntilTaskId) {
+        if(route.query.runUntilTaskId && available.value) {
             const {runUntilTaskId, runDownstreamTasks} = route.query
             runUntilTask(runUntilTaskId.toString(), Boolean(runDownstreamTasks))
 
@@ -298,6 +284,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     }
 
     async function runUntilTask(taskId?: string, runDownstreamTasks = false, customFormData?: Record<string, unknown>) {
+        openTabRequest.value++
         if(readyToStart.value === false) {
             console.warn("Playground is not ready to start, latest execution is still in progress")
             return
@@ -315,12 +302,10 @@ export const usePlaygroundStore = defineStore("playground", () => {
             }
             if (isSuccessfulFlowSaveOutcome(outcome)) {
                 await navigateToEdit(taskId, runDownstreamTasks)
-                panelOpen.value = true
             }
             return
         }
         starting.value = true
-        panelOpen.value = true
         try {
             await startRun(taskId, runDownstreamTasks, customFormData)
         } finally {
@@ -427,7 +412,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     return {
         available,
-        panelOpen,
+        openTabRequest,
         dropdownOpened,
         showInputPrompt,
         actionOptions,

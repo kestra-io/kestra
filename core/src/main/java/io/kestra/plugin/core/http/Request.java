@@ -130,7 +130,7 @@ import lombok.experimental.SuperBuilder;
                 """
         ),
         @Example(
-            title = "Make an HTTP GET request with a timeout. The `timeout` property specifies the maximum time allowed for the entire task to run, while the `options.connectTimeout`, `options.readTimeout`, `options.connectionPoolIdleTimeout`, and `options.readIdleTimeout` properties specify the time allowed for establishing a connection, reading data from the server, keeping an idle connection in the client's connection pool, and keeping a read connection idle before closing it, respectively.",
+            title = "Make an HTTP GET request with a timeout. The `timeout` property specifies the maximum time allowed for the entire task to run, while the `options.connectTimeout` `options.readIdleTimeout` properties specify the time allowed for establishing a connection and keeping a read connection idle before closing it, respectively.",
             full = true,
             code = """
                 id: timeout
@@ -143,10 +143,9 @@ import lombok.experimental.SuperBuilder;
                     timeout: PT10M # no default
                     method: GET
                     options:
-                      connectTimeout: PT1M # no default
-                      readTimeout: PT30S # 10 seconds by default
-                      connectionPoolIdleTimeout: PT10S # 0 seconds by default
-                      readIdleTimeout: PT10M # 300 seconds by default
+                      timeout:
+                        connectTimeout: PT1M # no default
+                        readIdleTimeout: PT10M # 300 seconds by default
                 """
         ),
         @Example(

@@ -1,3 +1,4 @@
+
 package io.kestra.plugin.core.namespace;
 
 import java.io.File;
@@ -38,7 +39,8 @@ import static io.kestra.core.utils.PathUtil.checkLeadingSlash;
     description = """
         Sends files to Namespace storage via glob patterns (`files`) or explicit maps (`filesMap`). `destination` controls the target folder (leading slash required); `conflict` sets overwrite/skip/error behavior.
 
-        Accepts WorkingDirectory outputs or other task file maps so you can rename or relocate files while uploading."""
+        Accepts WorkingDirectory outputs or other task file maps so you can rename or relocate files while uploading.
+        """
 )
 @Plugin(
     examples = {
@@ -66,7 +68,7 @@ import static io.kestra.core.utils.PathUtil.checkLeadingSlash;
                 """
         ),
         @Example(
-            title = "Upload a folder using a glob pattern. Note that the Regex syntax requires a `glob` pattern inspired by [Apache Ant patterns](https://ant.apache.org/manual/dirtasks.html#patterns). Make sure that your pattern starts with `glob:`, followed by the pattern. For example, use `glob:**/dbt/**` to upload the entire `dbt` folder (with all files and subdirectories) regardless of that folder's location in the directory structure.",
+            title = "Upload a folder using a glob pattern.",
             full = true,
             code = """
                 id: upload_dbt_project
@@ -115,109 +117,154 @@ import static io.kestra.core.utils.PathUtil.checkLeadingSlash;
     }
 )
 public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output> {
+
     @NotNull
-    @Schema(
-        title = "The namespace to which the files will be uploaded"
-    )
+    @Schema(title = "The namespace to which the files will be uploaded")
     private Property<String> namespace;
 
     @Schema(
         title = "A list of Regex that match files in the current directory",
-        description = "This should be a list of Regex matching the [Apache Ant patterns](https://ant.apache.org/manual/dirtasks.html#patterns)." +
-            "It's primarily intended to be used with the `WorkingDirectory` task"
+        description = "This should be a list of Regex matching the Apache Ant patterns."
     )
     private Property<List<String>> files;
 
     @Schema(
         title = "A map of key-value pairs where the key is the filename and the value is the URI of the file to upload.",
-        description = "This should be a map of URI, with the key being the filename that will be upload and the key the URI." +
-            "This property is intended to be used with the output files of other tasks. Many Kestra tasks, incl. all Downloads tasks, " +
-            "output a map of files so that you can directly pass the output property to this task e.g. " +
-            "[outputFiles in the S3 Downloads task](https://kestra.io/plugins/plugin-aws/tasks/s3/io.kestra.plugin.aws.s3.downloads#outputfiles) " +
-            "or the [files in the Archive Decompress task](https://kestra.io/plugins/plugin-compress/tasks/io.kestra.plugin.compress.archivedecompress#files).",
         anyOf = { Map.class, String.class }
     )
     @PluginProperty(dynamic = true)
     private Object filesMap;
 
-    @Schema(
-        title = "The destination folder",
-        description = "Required when providing a list of files."
-    )
+    @Schema(title = "The destination folder")
     @Builder.Default
     private Property<String> destination = Property.ofValue("/");
 
     @Builder.Default
-
     @Schema(
         title = "Which action to take when uploading a file that already exists",
         description = "Can be one of the following options: OVERWRITE, ERROR or SKIP. Default is OVERWRITE."
     )
-    private Property<Namespace.Conflicts> conflict = Property.ofValue(Namespace.Conflicts.OVERWRITE);
+    private Property<Namespace.Conflicts> conflict =
+        Property.ofValue(Namespace.Conflicts.OVERWRITE);
 
     @Override
-    @SuppressWarnings({ "unchecked" })
+    @SuppressWarnings("unchecked")
     public UploadFiles.Output run(RunContext runContext) throws Exception {
-        RunContext.FlowInfo flowInfo = runContext.flowInfo();
-        String renderedNamespace = namespace != null ? runContext.render(namespace).as(String.class).orElseThrow() : flowInfo.namespace();
-        String renderedDestination = checkLeadingSlash(runContext.render(destination).as(String.class).orElseThrow());
 
-        final Namespace storageNamespace = runContext.storage().namespace(renderedNamespace);
+        RunContext.FlowInfo flowInfo = runContext.flowInfo();
+
+        String renderedNamespace = namespace != null
+            ? runContext.render(namespace).as(String.class).orElseThrow()
+            : flowInfo.namespace();
+
+        String renderedDestination = checkLeadingSlash(
+            runContext.render(destination).as(String.class).orElseThrow()
+        );
+
+        final Namespace storageNamespace =
+            runContext.storage().namespace(renderedNamespace);
 
         if (files == null && filesMap == null) {
             throw new IllegalArgumentException("files or filesMap is required");
         }
 
         var renderedFiles = runContext.render(this.files).asList(String.class);
+
         if (!renderedFiles.isEmpty()) {
-            this.uploadFiles(runContext, renderedFiles, storageNamespace, renderedDestination);
+            this.uploadFiles(
+                runContext,
+                renderedFiles,
+                storageNamespace,
+                renderedDestination
+            );
         }
 
         if (filesMap != null) {
             Map<String, Object> readFilesMap;
+
             if (filesMap instanceof String stringValue) {
                 String renderedFilesMap = runContext.render(stringValue);
-                readFilesMap = JacksonMapper.ofJson().readValue(renderedFilesMap, Map.class);
+                readFilesMap = JacksonMapper.ofJson()
+                    .readValue(renderedFilesMap, Map.class);
             } else {
                 readFilesMap = (Map<String, Object>) filesMap;
             }
-            this.uploadFilesMap(runContext, readFilesMap, storageNamespace, renderedDestination);
+
+            this.uploadFilesMap(
+                runContext,
+                readFilesMap,
+                storageNamespace,
+                renderedDestination
+            );
         }
 
         return Output.builder().build();
     }
 
-    private void uploadFiles(RunContext runContext, List<String> files, Namespace storageNamespace, String destination)
-        throws IllegalVariableEvaluationException, IOException, URISyntaxException {
+    private void uploadFiles(
+        RunContext runContext,
+        List<String> files,
+        Namespace storageNamespace,
+        String destination
+    ) throws IllegalVariableEvaluationException, IOException, URISyntaxException {
+
         files = runContext.render(files);
 
         for (Path path : runContext.workingDir().findAllFilesMatching(files)) {
+
             File file = path.toFile();
-            Path resolve = Paths.get("/").resolve(runContext.workingDir().path().relativize(file.toPath()));
+
+            Path resolve = Paths.get("/")
+                .resolve(runContext.workingDir().path().relativize(file.toPath()));
 
             Path targetFilePath = Path.of(destination, resolve.toString());
-            storageNamespace.putFile(targetFilePath, new FileInputStream(file), runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow());
+
+            storageNamespace.putFile(
+                targetFilePath,
+                new FileInputStream(file),
+                runContext.render(conflict)
+                    .as(Namespace.Conflicts.class)
+                    .orElseThrow()
+            );
         }
     }
 
-    private void uploadFilesMap(RunContext runContext, Map<String, Object> filesMap, Namespace storageNamespace, String destination)
-        throws IOException, URISyntaxException, IllegalVariableEvaluationException {
+    private void uploadFilesMap(
+        RunContext runContext,
+        Map<String, Object> filesMap,
+        Namespace storageNamespace,
+        String destination
+    ) throws IOException, URISyntaxException, IllegalVariableEvaluationException {
+
         Map<String, Object> renderedMap = runContext.render(filesMap);
+
         for (Map.Entry<String, Object> entry : renderedMap.entrySet()) {
+
             String key = entry.getKey();
             Object value = entry.getValue();
-            if (key instanceof String targetFilePath && value instanceof String stringSourceFileURI) {
-                URI sourceFileURI = URI.create(stringSourceFileURI);
-                if (runContext.storage().isFileExist(sourceFileURI)) {
-                    storageNamespace.putFile(
-                        Path.of(destination, targetFilePath),
-                        runContext.storage().getFile(sourceFileURI),
-                        runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
-                    );
-                }
-            } else {
-                throw new IllegalArgumentException("filesMap must be a Map<String, String>");
+
+            if (!(value instanceof String stringSourceFileURI)) {
+                throw new IllegalArgumentException(
+                    "filesMap must be a Map<String, String>"
+                );
             }
+
+            URI sourceFileURI = URI.create(stringSourceFileURI);
+
+            // Fail instead of silently skipping a missing source file.
+            if (!runContext.storage().isFileExist(sourceFileURI)) {
+                throw new IOException(
+                    "Source file does not exist: " + sourceFileURI
+                );
+            }
+
+            storageNamespace.putFile(
+                Path.of(destination, key),
+                runContext.storage().getFile(sourceFileURI),
+                runContext.render(conflict)
+                    .as(Namespace.Conflicts.class)
+                    .orElseThrow()
+            );
         }
     }
 

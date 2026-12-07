@@ -83,11 +83,12 @@ public class HttpClient implements Closeable {
      * Matches a {@code network/prefixLength} allow/deny-list entry, e.g. {@code 169.254.0.0/16}.
      */
     private static final Pattern CIDR_ENTRY = Pattern.compile("^(?:(https?)://)?([^/]+)/(\\d{1,3})$");
+    private static final Pattern PROXY_HOST_FORBIDDEN_CHARACTERS = Pattern.compile("[@/?#\\\\\\s]");
 
     private transient CloseableHttpClient client;
     private transient BasicCredentialsProvider defaultCredentialsProvider;
     private boolean hasProxy;
-    private final Set<String> proxyHosts = new HashSet<>();
+    private final Set<String> systemProxyHosts = new HashSet<>();
     private final RunContext runContext;
     private final HttpConfiguration configuration;
     private ObservationRegistry observationRegistry;
@@ -174,13 +175,11 @@ public class HttpClient implements Closeable {
 
             if (StringUtils.isNotEmpty(proxyAddress)) {
                 this.hasProxy = true;
-                this.proxyHosts.add(proxyAddress.toLowerCase(Locale.ROOT));
                 int port = runContext.render(configuration.getProxy().getPort()).as(Integer.class)
                     .orElseThrow(() -> new IllegalArgumentException("A proxy port is required when a proxy address is set (options.proxy.port)."));
-                SocketAddress proxyAddr = new InetSocketAddress(
-                    proxyAddress,
-                    port
-                );
+                validateProxy(proxyAddress, port);
+                // Unresolved, so the name is resolved when connecting and goes through DeniedAddressDnsResolver.
+                SocketAddress proxyAddr = InetSocketAddress.createUnresolved(proxyAddress, port);
 
                 Proxy proxy = new Proxy(runContext.render(configuration.getProxy().getType()).as(Proxy.Type.class).orElse(null), proxyAddr);
 
@@ -674,10 +673,33 @@ public class HttpClient implements Closeable {
     }
 
     @SuppressWarnings("unchecked")
-    private void validateUri(URI uri) {
-        List<String> allowedList = (List<String>) ((DefaultRunContext) runContext).getTaskProperty("kestra.tasks.http.allowed-list", List.class).orElse(Collections.emptyList());
-        List<String> deniedList = deniedList();
+    private List<String> allowedList() {
+        return (List<String>) ((DefaultRunContext) runContext).getTaskProperty("kestra.tasks.http.allowed-list", List.class).orElse(Collections.emptyList());
+    }
 
+    private void validateProxy(String host, int port) {
+        List<String> allowedList = allowedList();
+        List<String> deniedList = deniedList();
+        if (allowedList.isEmpty() && deniedList.isEmpty()) {
+            return;
+        }
+
+        // These characters would make the guard read a different host than the one connected to.
+        if (PROXY_HOST_FORBIDDEN_CHARACTERS.matcher(host).find()) {
+            throw new IllegalArgumentException("The proxy address '%s' is not valid (options.proxy.address).".formatted(host));
+        }
+
+        URI proxyUri;
+        try {
+            proxyUri = new URI("http", null, host, port, null, null, null);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("The proxy address '%s' is not valid (options.proxy.address).".formatted(host), e);
+        }
+
+        checkAgainstLists(proxyUri, allowedList, deniedList);
+    }
+
+    private static void checkAgainstLists(URI uri, List<String> allowedList, List<String> deniedList) {
         if (allowedList.isEmpty() && deniedList.isEmpty()) {
             return;
         }
@@ -699,6 +721,13 @@ public class HttpClient implements Closeable {
         if (deniedList.stream().anyMatch(entry -> isListEntryMatch(entry, uri))) {
             throw new IllegalArgumentException("The URI %s is in the configured denied list (kestra.tasks.http.denied-list).".formatted(uri));
         }
+    }
+
+    private void validateUri(URI uri) {
+        List<String> allowedList = allowedList();
+        List<String> deniedList = deniedList();
+
+        checkAgainstLists(uri, allowedList, deniedList);
 
         if (this.hasProxy && !deniedList.isEmpty()) {
             // The proxy resolves the target, so the best Kestra can do is resolve it too; a name only the proxy can resolve is let through.
@@ -960,7 +989,7 @@ public class HttpClient implements Closeable {
             return;
         }
 
-        this.proxyHosts.add(host.toLowerCase(Locale.ROOT));
+        this.systemProxyHosts.add(host.toLowerCase(Locale.ROOT));
         if (user == null) {
             return;
         }
@@ -976,8 +1005,8 @@ public class HttpClient implements Closeable {
         @Override
         public InetAddress[] resolve(String host) throws UnknownHostException {
             InetAddress[] addresses = SystemDefaultDnsResolver.INSTANCE.resolve(host);
-            // The proxy host may legitimately sit in a denied range, the target behind it is checked in validateUri.
-            if (parseIpLiteral(host).isPresent() || proxyHosts.contains(host.toLowerCase(Locale.ROOT))) {
+            // Only the operator-configured system proxies are exempt, a task-level proxy is checked in validateProxy.
+            if (parseIpLiteral(host).isPresent() || systemProxyHosts.contains(host.toLowerCase(Locale.ROOT))) {
                 return addresses;
             }
 

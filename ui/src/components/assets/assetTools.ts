@@ -8,6 +8,8 @@ const TOOL_ICON_GROUPS: Record<string, string[]> = {
     "Terraform": ["io.kestra.plugin.ee.terraform", "io.kestra.plugin.terraform"],
     "OpenTofu": ["io.kestra.plugin.ee.opentofu", "io.kestra.plugin.opentofu"],
     "Ansible": ["io.kestra.plugin.ee.ansible", "io.kestra.plugin.ansible"],
+    "Helm": ["io.kestra.plugin.ee.helm", "io.kestra.plugin.helm"],
+    "Kubernetes": ["io.kestra.plugin.kubernetes"],
     "dbt": ["io.kestra.plugin.dbt"],
     "GCP": ["io.kestra.plugin.gcp"],
     "AWS": ["io.kestra.plugin.aws"],

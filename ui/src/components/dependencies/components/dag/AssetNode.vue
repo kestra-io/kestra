@@ -79,12 +79,13 @@
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
     import {Handle, Position} from "@xyflow/vue"
-    import {stringUtils, useTaskIcon} from "@kestra-io/design-system"
+    import {useTaskIcon} from "@kestra-io/design-system"
     import Sitemap from "vue-material-design-icons/Sitemap.vue"
     import PackageVariantClosed from "vue-material-design-icons/PackageVariantClosed.vue"
     import {usePluginsStore} from "../../../../stores/plugins"
     import AssetTools from "../../../assets/AssetTools.vue"
     import {assetTools} from "../../../assets/assetTools"
+    import {assetTypeLabel} from "../../../assets/assetType"
     import {statusIconOf, statusColorOf, normalizeStatus} from "../../utils/assetStatus"
     import {DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
     import type {AssetLifecycle} from "../../utils/types"
@@ -116,7 +117,7 @@
 
     const status = computed(() => normalizeStatus(props.data.status))
     const tools = computed(() => assetTools(props.data.metadata))
-    const typeName = computed(() => (props.data.assetType ? stringUtils.afterLastDot(props.data.assetType) : undefined))
+    const typeName = computed(() => (props.data.assetType ? assetTypeLabel(props.data.assetType) : undefined))
     const statusLabel = computed(() => t(`dependency.dag.status.${status.value}`))
 
     /** One class, not several booleans: the states are exclusive and stacking them clashed. */

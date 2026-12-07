@@ -111,12 +111,12 @@
     import {computed} from "vue"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
-    import {stringUtils} from "@kestra-io/design-system"
     import {cardName} from "../utils/cardName"
     import ArrowLeft from "vue-material-design-icons/ArrowLeft.vue"
     import Link from "./Link.vue"
     import AssetTools from "../../assets/AssetTools.vue"
     import {assetTools} from "../../assets/assetTools"
+    import {assetTypeLabel} from "../../assets/assetType"
     import {normalizeStatus, statusIconOf, statusColorOf} from "../utils/assetStatus"
     import {ASSET, FLOW} from "../utils/types"
     import type {Types, Node, AssetRun, AssetLifecycle} from "../utils/types"
@@ -179,7 +179,7 @@
         },
         {
             label: t("type"),
-            value: metadata.value.assetType ? stringUtils.afterLastDot(metadata.value.assetType) : undefined,
+            value: metadata.value.assetType ? assetTypeLabel(metadata.value.assetType) : undefined,
         },
         {
             label: t("plugins.names"),

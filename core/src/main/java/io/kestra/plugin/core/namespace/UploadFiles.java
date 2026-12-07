@@ -2,6 +2,7 @@ package io.kestra.plugin.core.namespace;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -208,13 +209,17 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
             Object value = entry.getValue();
             if (key instanceof String targetFilePath && value instanceof String stringSourceFileURI) {
                 URI sourceFileURI = URI.create(stringSourceFileURI);
-                if (runContext.storage().isFileExist(sourceFileURI)) {
-                    storageNamespace.putFile(
-                        Path.of(destination, targetFilePath),
-                        runContext.storage().getFile(sourceFileURI),
-                        runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
+                if (!runContext.storage().isFileExist(sourceFileURI)) {
+                    throw new FileNotFoundException(
+                        "Source file '%s' does not exist.".formatted(sourceFileURI)
                     );
                 }
+
+                storageNamespace.putFile(
+                    Path.of(destination, targetFilePath),
+                    runContext.storage().getFile(sourceFileURI),
+                    runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
+                );
             } else {
                 throw new IllegalArgumentException("filesMap must be a Map<String, String>");
             }

@@ -1087,6 +1087,99 @@ class FlowControllerTest {
     }
 
     @Test
+    void revisionsReturnTheMessageOfEachSave() {
+        String flowId = IdUtils.create();
+        String flowUri = "/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flowId;
+
+        client.toBlocking().retrieve(
+            POST("/api/v1/main/flows?message=" + urlEncode("Create the flow"), generateFlowAsString(flowId, TEST_NAMESPACE, "a")).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        client.toBlocking().retrieve(
+            PUT(flowUri, generateFlowAsString(flowId, TEST_NAMESPACE, "b")).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        FlowWithSource updated = client.toBlocking().retrieve(
+            PUT(flowUri + "?message=" + urlEncode("  Rename the input to c  "), generateFlowAsString(flowId, TEST_NAMESPACE, "c")).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+
+        assertThat(updated.getMessage()).isEqualTo("Rename the input to c");
+        List<FlowWithSource> revisions = client.toBlocking().retrieve(GET(flowUri + "/revisions"), Argument.listOf(FlowWithSource.class));
+        assertThat(revisions)
+            .extracting(FlowWithSource::getRevision, FlowWithSource::getMessage)
+            .containsExactly(
+                tuple(1, "Create the flow"),
+                tuple(2, null),
+                tuple(3, "Rename the input to c")
+            );
+    }
+
+    @Test
+    void messageWrittenInTheYamlIsNotStoredOnTheRevision() {
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            message: written in the source
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(flowId, TEST_NAMESPACE);
+
+        FlowWithSource created = client.toBlocking().retrieve(POST("/api/v1/main/flows", source).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+
+        assertThat(created.getMessage()).isNull();
+    }
+
+    @Test
+    void messageLongerThanTheLimitIsRejected() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", generateFlowAsString(flowId, TEST_NAMESPACE, "a")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        String tooLong = "x".repeat(AbstractFlow.MESSAGE_MAX_LENGTH + 1);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(
+                PUT("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flowId + "?message=" + tooLong, generateFlowAsString(flowId, TEST_NAMESPACE, "b")).contentType(MediaType.APPLICATION_YAML),
+                FlowWithSource.class
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(UNPROCESSABLE_ENTITY.getCode());
+        assertThat(client.toBlocking().retrieve(GET("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flowId + "/revisions"), Argument.listOf(FlowWithSource.class))).hasSize(1);
+    }
+
+    @Test
+    void namespaceUpdatePutsTheMessageOnlyOnTheFlowsItChanges() {
+        String namespace = "io.kestra.revisionmessage" + IdUtils.create().toLowerCase();
+        String unchanged = generateFlowAsString("unchanged", namespace, "a");
+
+        client.toBlocking().retrieve(
+            POST("/api/v1/main/flows/" + namespace + "?message=" + urlEncode("First import"), String.join("---\n", unchanged, generateFlowAsString("changed", namespace, "a")))
+                .contentType(MediaType.APPLICATION_YAML),
+            Argument.listOf(FlowWithSource.class)
+        );
+        client.toBlocking().retrieve(
+            POST("/api/v1/main/flows/" + namespace + "?message=" + urlEncode("Rename the input to b"), String.join("---\n", unchanged, generateFlowAsString("changed", namespace, "b")))
+                .contentType(MediaType.APPLICATION_YAML),
+            Argument.listOf(FlowWithSource.class)
+        );
+
+        assertThat(client.toBlocking().retrieve(GET("/api/v1/main/flows/" + namespace + "/unchanged/revisions"), Argument.listOf(FlowWithSource.class)))
+            .extracting(FlowWithSource::getRevision, FlowWithSource::getMessage)
+            .containsExactly(tuple(1, "First import"));
+        assertThat(client.toBlocking().retrieve(GET("/api/v1/main/flows/" + namespace + "/changed/revisions"), Argument.listOf(FlowWithSource.class)))
+            .extracting(FlowWithSource::getRevision, FlowWithSource::getMessage)
+            .containsExactly(tuple(1, "First import"), tuple(2, "Rename the input to b"));
+    }
+
+    private static String urlEncode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    @Test
     void updateFlowAsDraftWithUnrecognizedProperty() {
         // Regression: updating a draft with an unknown task property should return 200, not 422.
         String flowId = IdUtils.create();

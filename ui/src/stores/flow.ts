@@ -640,7 +640,7 @@ export const useFlowStore = defineStore("flow", () => {
                 throw e
             })
     }
-    function saveFlow(options: { flow: string, draft?: boolean }) {
+    function saveFlow(options: { flow: string, draft?: boolean, message?: string }) {
         let namespace: string
         let id: string
         try {
@@ -656,6 +656,7 @@ export const useFlowStore = defineStore("flow", () => {
             id,
             body: options.flow,
             draft: options.draft ?? false,
+            message: options.message,
         }).then(data => {
             flow.value = data as Flow
 

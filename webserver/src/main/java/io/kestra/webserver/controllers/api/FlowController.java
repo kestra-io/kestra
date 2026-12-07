@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.reactivestreams.Publisher;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -84,6 +85,7 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -95,6 +97,7 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
 @Controller("/api/v1/{tenant}/flows")
 @Slf4j
 public class FlowController {
+    private static final String MESSAGE_PARAMETER_DESCRIPTION = "Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.";
 
     @Inject
     private FlowRepositoryInterface flowRepository;
@@ -366,7 +369,9 @@ public class FlowController {
     public HttpResponse<FlowWithSource> createFlow(
         @RequestBody(description = "The flow source code") @Body String flow,
         @Parameter(description = "Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.")
-        @QueryValue(defaultValue = "false") boolean draft) throws ConstraintViolationException {
+        @QueryValue(defaultValue = "false") boolean draft,
+        @Parameter(description = MESSAGE_PARAMETER_DESCRIPTION)
+        @QueryValue @Nullable @Size(max = AbstractFlow.MESSAGE_MAX_LENGTH) String message) throws ConstraintViolationException {
         final String tenantId = tenantService.resolveTenant();
 
         // Draft is metadata about the revision, not part of the YAML body, so it comes from the
@@ -377,7 +382,7 @@ public class FlowController {
         // be persisted without them, so a syntactically unparsable create is still rejected.
         GenericFlow genericFlow;
         try {
-            genericFlow = parseFlowSource(flow).toBuilder().draft(draft).build();
+            genericFlow = parseFlowSource(flow).toBuilder().draft(draft).message(StringUtils.trimToNull(message)).build();
         } catch (ConstraintViolationException e) {
             if (!draft) {
                 throw e;
@@ -387,7 +392,8 @@ public class FlowController {
                 tenantId,
                 Objects.toString(raw.get("namespace"), null),
                 Objects.toString(raw.get("id"), null),
-                flow
+                flow,
+                message
             );
         }
         return HttpResponse.ok(doCreate(genericFlow));
@@ -398,13 +404,14 @@ public class FlowController {
      * the provided identity. Drafts are deliberately allowed to be invalid since the backend is
      * the authoritative validator.
      */
-    private static GenericFlow draftFromSource(final String tenantId, final String namespace, final String id, final String source) {
+    private static GenericFlow draftFromSource(final String tenantId, final String namespace, final String id, final String source, @Nullable final String message) {
         return GenericFlow.builder()
             .tenantId(tenantId)
             .namespace(namespace)
             .id(id)
             .source(source)
             .draft(true)
+            .message(StringUtils.trimToNull(message))
             .build();
     }
 
@@ -432,10 +439,12 @@ public class FlowController {
     public List<FlowInterface> updateFlowsInNamespace(
         @Parameter(description = "The flow namespace") @PathVariable String namespace,
         @RequestBody(description = "A list of flows source code") @Body @Nullable String flows,
-        @Parameter(description = "If missing flow should be deleted") @QueryValue(defaultValue = "true") Boolean delete) throws Exception {
+        @Parameter(description = "If missing flow should be deleted") @QueryValue(defaultValue = "true") Boolean delete,
+        @Parameter(description = MESSAGE_PARAMETER_DESCRIPTION)
+        @QueryValue @Nullable @Size(max = AbstractFlow.MESSAGE_MAX_LENGTH) String message) throws Exception {
         List<GenericFlow> genericFlows = parseMultiFlowSource(flows);
 
-        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, false);
+        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, false, message);
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -450,7 +459,9 @@ public class FlowController {
         @Parameter(description = "The flow namespace") @PathVariable String namespace,
         @RequestBody(description = "A list of flow files") @Part("flows") Publisher<CompletedFileUpload> flowsPublisher,
         @Parameter(description = "If namespace of all provided flows should be overridden") @QueryValue(defaultValue = "false") Boolean override,
-        @Parameter(description = "If missing flows should be deleted") @QueryValue(defaultValue = "true") Boolean delete) throws Exception {
+        @Parameter(description = "If missing flows should be deleted") @QueryValue(defaultValue = "true") Boolean delete,
+        @Parameter(description = MESSAGE_PARAMETER_DESCRIPTION)
+        @QueryValue @Nullable @Size(max = AbstractFlow.MESSAGE_MAX_LENGTH) String message) throws Exception {
         List<CompletedFileUpload> flowFiles = Flux.from(flowsPublisher)
             .collectList()
             .blockOptional()
@@ -466,10 +477,14 @@ public class FlowController {
             genericFlows.add(parseFlowSource(source));
         }
 
-        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, false);
+        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, false, message);
     }
 
-    protected List<FlowInterface> bulkUpdateOrCreate(@Nullable String namespace, List<GenericFlow> flows, Boolean delete, Boolean allowNamespaceChild) throws Exception {
+    protected List<FlowInterface> bulkUpdateOrCreate(@Nullable String namespace, List<GenericFlow> parsedFlows, Boolean delete, Boolean allowNamespaceChild, @Nullable String message) throws Exception {
+        String trimmedMessage = StringUtils.trimToNull(message);
+        List<GenericFlow> flows = parsedFlows.stream()
+            .<GenericFlow> map(flow -> flow.toBuilder().message(trimmedMessage).build())
+            .toList();
 
         // list all uids of updated flows
         Set<String> uids = flows
@@ -570,7 +585,9 @@ public class FlowController {
         @Parameter(description = "The flow id") @PathVariable String id,
         @RequestBody(description = "The flow source code") @Body String source,
         @Parameter(description = "Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.")
-        @QueryValue(defaultValue = "false") boolean draft) throws ConstraintViolationException, FlowProcessingException, QueueException {
+        @QueryValue(defaultValue = "false") boolean draft,
+        @Parameter(description = MESSAGE_PARAMETER_DESCRIPTION)
+        @QueryValue @Nullable @Size(max = AbstractFlow.MESSAGE_MAX_LENGTH) String message) throws ConstraintViolationException, FlowProcessingException, QueueException {
         final String tenantId = tenantService.resolveTenant();
         Optional<Flow> existingFlow = flowRepository.findById(tenantId, namespace, id);
 
@@ -584,12 +601,12 @@ public class FlowController {
         // For draft saves, tolerate unparsable YAML by falling back to the path-variable identity.
         GenericFlow genericFlow;
         try {
-            genericFlow = GenericFlow.fromYaml(tenantId, source).toBuilder().draft(draft).build();
+            genericFlow = GenericFlow.fromYaml(tenantId, source).toBuilder().draft(draft).message(StringUtils.trimToNull(message)).build();
         } catch (ConstraintViolationException e) {
             if (!draft) {
                 throw e;
             }
-            genericFlow = draftFromSource(tenantId, namespace, id, source);
+            genericFlow = draftFromSource(tenantId, namespace, id, source, message);
         }
 
         try {
@@ -625,9 +642,11 @@ public class FlowController {
         @RequestBody(description = "A list of flows source code split with \"---\"") @Body @Nullable String flows,
         @Parameter(description = "If missing flow should be deleted") @QueryValue(defaultValue = "true") Boolean delete,
         @Parameter(description = "The namespace where to update flows") @QueryValue @Nullable String namespace,
-        @Parameter(description = "If namespace child should are allowed to be updated") @QueryValue(defaultValue = "false") Boolean allowNamespaceChild) throws Exception {
+        @Parameter(description = "If namespace child should are allowed to be updated") @QueryValue(defaultValue = "false") Boolean allowNamespaceChild,
+        @Parameter(description = MESSAGE_PARAMETER_DESCRIPTION)
+        @QueryValue @Nullable @Size(max = AbstractFlow.MESSAGE_MAX_LENGTH) String message) throws Exception {
         List<GenericFlow> genericFlows = parseMultiFlowSource(flows);
-        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, allowNamespaceChild);
+        return this.bulkUpdateOrCreate(namespace, genericFlows, delete, allowNamespaceChild, message);
     }
 
     @Delete(uri = "{namespace}/{id}")

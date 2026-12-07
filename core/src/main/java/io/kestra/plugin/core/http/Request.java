@@ -130,7 +130,7 @@ import lombok.experimental.SuperBuilder;
                 """
         ),
         @Example(
-            title = "Make an HTTP GET request with a timeout. The `timeout` property specifies the maximum time allowed for the entire task to run, while the `options.timeout.connectTimeout` `options.timeout.readIdleTimeout` properties specify the time allowed for establishing a connection and keeping a read connection idle before closing it, respectively.",
+            title = "Make an HTTP GET request with a timeout. The `timeout` property specifies the maximum time allowed for the entire task to run, while the `options.timeout.connectTimeout` and `options.timeout.readIdleTimeout` properties specify the time allowed for establishing a connection and keeping a read connection idle before closing it, respectively.",
             full = true,
             code = """
                 id: timeout

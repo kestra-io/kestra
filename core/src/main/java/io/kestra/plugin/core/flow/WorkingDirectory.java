@@ -245,7 +245,7 @@ public class WorkingDirectory extends Sequential implements NamespaceFilesInterf
                     while ((entry = archive.getNextEntry()) != null) {
                         if (!entry.isDirectory()) {
                             try {
-                                Path file = runContext.workingDir().path().resolve(entry.getName());
+                                Path file = runContext.workingDir().resolve(Path.of(entry.getName()));
                                 Files.createDirectories(file.getParent());
                                 Files.createFile(file);
                                 Files.write(file, archive.readAllBytes());

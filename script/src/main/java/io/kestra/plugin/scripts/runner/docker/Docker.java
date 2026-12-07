@@ -172,6 +172,8 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private static final Pattern NEWLINE_PATTERN = Pattern.compile("([^\\r\\n]+)[\\r\\n]+");
 
     private static final String VOLUME_ENABLED_CONFIG = "volume-enabled";
+    private static final String PRIVILEGED_ENABLED_CONFIG = "privileged-enabled";
+    private static final String HOST_NETWORK_ENABLED_CONFIG = "host-network-enabled";
     private static final String LABEL_PREFIX = "kestra.io/";
     private static final String TASKRUN_ATTEMPT_LABEL = LABEL_PREFIX + ScriptService.LABEL_TASKRUN_ATTEMPT;
     // Matches the wording of Docker Engine; other engines may word it differently and then surface their original exception.
@@ -234,7 +236,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     protected List<String> dns;
 
     @Schema(
-        title = "Docker network mode to use e.g. `host`, `none`, etc."
+        title = "Docker network mode to use e.g. `host`, `none`, etc.",
+        description = """
+            The `host` and `container:<id>` modes are disabled by default for security reasons; if you are sure you want to use them,
+            enable that feature in the [plugin configuration](https://kestra.io/docs/configuration-guide/plugins)
+            by setting `host-network-enabled` to `true`.
+
+            Here is how you can add that setting to your kestra configuration:
+            ```yaml
+            kestra:
+              plugins:
+                configurations:
+                  - type: io.kestra.plugin.scripts.runner.docker.Docker
+                    values:
+                      host-network-enabled: true
+            ```"""
     )
     @PluginProperty(dynamic = true)
     protected String networkMode;
@@ -335,7 +351,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private String shmSize;
 
     @Schema(
-        title = "Give extended privileges to this container."
+        title = "Give extended privileges to this container.",
+        description = """
+            Privileged containers are disabled by default for security reasons; if you are sure you want to use them,
+            enable that feature in the [plugin configuration](https://kestra.io/docs/configuration-guide/plugins)
+            by setting `privileged-enabled` to `true`.
+
+            Here is how you can add that setting to your kestra configuration:
+            ```yaml
+            kestra:
+              plugins:
+                configurations:
+                  - type: io.kestra.plugin.scripts.runner.docker.Docker
+                    values:
+                      privileged-enabled: true
+            ```"""
     )
     private Property<Boolean> privileged;
 
@@ -835,6 +865,29 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             .withReadOnly(false);
     }
 
+    static void checkHostIsolation(
+        final boolean privileged,
+        @Nullable final String networkMode,
+        final boolean privilegedEnabled,
+        final boolean hostNetworkEnabled) {
+        if (privileged && !privilegedEnabled) {
+            throw new IllegalArgumentException(
+                "Privileged containers are disabled by default. Set '%s' to true in the plugin configuration of the Docker task runner to allow them."
+                    .formatted(PRIVILEGED_ENABLED_CONFIG)
+            );
+        }
+
+        if (networkMode != null && !hostNetworkEnabled) {
+            String normalized = networkMode.trim().toLowerCase(Locale.ROOT);
+            if ("host".equals(normalized) || normalized.startsWith("container:")) {
+                throw new IllegalArgumentException(
+                    "The network mode '%s' is disabled by default. Set '%s' to true in the plugin configuration of the Docker task runner to allow it."
+                        .formatted(networkMode, HOST_NETWORK_ENABLED_CONFIG)
+                );
+            }
+        }
+    }
+
     static boolean isMissingBindSource(final Throwable throwable, @Nullable final String source) {
         if (source == null) {
             return false;
@@ -1104,12 +1157,21 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             hostConfig.withShmSize(convertBytes(runContext.render(this.getShmSize())));
         }
 
-        if (this.getPrivileged() != null) {
-            hostConfig.withPrivileged(runContext.render(this.getPrivileged()).as(Boolean.class).orElseThrow());
+        Boolean renderedPrivileged = this.getPrivileged() != null ? runContext.render(this.getPrivileged()).as(Boolean.class).orElseThrow() : null;
+        String renderedNetworkMode = this.getNetworkMode() != null ? runContext.render(this.getNetworkMode(), additionalVars) : null;
+        checkHostIsolation(
+            Boolean.TRUE.equals(renderedPrivileged),
+            renderedNetworkMode,
+            runContext.<Boolean> pluginConfiguration(PRIVILEGED_ENABLED_CONFIG).orElse(false),
+            runContext.<Boolean> pluginConfiguration(HOST_NETWORK_ENABLED_CONFIG).orElse(false)
+        );
+
+        if (renderedPrivileged != null) {
+            hostConfig.withPrivileged(renderedPrivileged);
         }
 
-        if (this.getNetworkMode() != null) {
-            hostConfig.withNetworkMode(runContext.render(this.getNetworkMode(), additionalVars));
+        if (renderedNetworkMode != null) {
+            hostConfig.withNetworkMode(renderedNetworkMode);
         }
 
         if (this.getPortBindings() != null) {

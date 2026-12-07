@@ -194,7 +194,7 @@ const NEVER_TRANSLATED_WORDS = new Set([
     // Brands, product and format names.
     "kestra", "console", "copilot", "github", "gitlab", "bitbucket", "slack", "docker", "kubernetes",
     "markdown", "terraform", "curl", "python", "java", "javascript", "node", "npm", "linux", "macos", "windows",
-    "claude", "codex", "openai", "gemini", "anthropic", "cursor", "pebble", "elasticsearch",
+    "claude", "codex", "openai", "gemini", "anthropic", "cursor", "opencode", "pebble", "elasticsearch",
     "kafka", "postgres", "mysql", "redis", "aws", "gcp", "azure",
     // Acronyms and units.
     "ai", "api", "bearer", "cli", "cpu", "csv", "gb", "http", "https", "iam", "iso", "jwt", "json",

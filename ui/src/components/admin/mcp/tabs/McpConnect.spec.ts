@@ -46,6 +46,15 @@ describe("McpConnect", () => {
         expect(JSON.parse(await snippetFor("cursor", "API_TOKEN")).mcpServers.docs.headers.Authorization).toBe("Bearer ${env:KESTRA_TOKEN}")
     })
 
+    it("references environment variables with OpenCode's {env:} syntax and keeps OAuth for OAuth servers only", async () => {
+        const token = JSON.parse(await snippetFor("opencode", "API_TOKEN")).mcp.docs
+        expect(token).toMatchObject({type: "remote", oauth: false, headers: {Authorization: "Bearer {env:KESTRA_TOKEN}"}})
+        expect(JSON.parse(await snippetFor("opencode", "BASIC")).mcp.docs.headers.Authorization).toBe("Basic {env:KESTRA_BASIC_AUTH}")
+        const oauth = JSON.parse(await snippetFor("opencode", "OAUTH")).mcp.docs
+        expect(oauth.oauth).toBeUndefined()
+        expect(oauth.headers).toBeUndefined()
+    })
+
     it("offers the edition's token action only on a private server that authenticates with API tokens", () => {
         const action = mountConnect("API_TOKEN").get("[data-test=token-action]")
         expect(action.text()).toBe("docs")

@@ -1183,6 +1183,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">This execution is still running, deleting it will not stop it.<br />You need to kill the execution to stop it.</div>",
     "restore": "Restore",
     "restore confirm": "Are you sure you want to restore the revision <code>{revision}</code>?",
+    "restored revision message": "Restore revision {revision}",
     "bulk delete": "Are you sure you want to delete <code>{executionCount}</code> execution(s)?",
     "bulk replay": "Are you sure you want to replay {executionCount} execution(s)?",
     "bulk change state": "Are you sure you want to change the state of {executionCount} execution(s)?",

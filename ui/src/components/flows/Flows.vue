@@ -811,7 +811,6 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--ks-spacing-2);
-    padding-top: var(--ks-spacing-3);
-    padding-bottom: var(--ks-spacing-3);
+    padding-block: var(--ks-spacing-3);
 }
 </style>

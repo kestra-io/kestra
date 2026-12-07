@@ -52,7 +52,6 @@ import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.flows.input.InputAndValue;
 import io.kestra.core.models.hierarchies.FlowGraph;
 import io.kestra.core.models.storage.FileMetas;
-import io.kestra.core.models.tasks.RunnableTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.topologies.FlowNode;
 import io.kestra.core.models.topologies.FlowTopology;
@@ -1822,35 +1821,10 @@ public class ExecutionController {
         @Parameter(description = "The task run id") @NotBlank @QueryValue String taskRunId) {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
-        if (execution.getState().isTerminated()) {
-            throw new ConflictException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(executionId));
-        }
-
-        TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
-            .orElseThrow(
-                () -> new NoSuchElementException(
-                    "Cannot resubmit task run: no task run '%s' on execution '%s'.".formatted(taskRunId, executionId)
-                )
-            );
-
-        if (State.Type.SUBMITTED != taskRun.getState().getCurrent()) {
-            throw new ConflictException(
-                "Cannot resubmit task run '%s': the task run is not submitted, its current state is %s.".formatted(taskRun.getId(), taskRun.getState().getCurrent())
-            );
-        }
-
-        Flow flow = flowRepository.findByExecutionWithoutAcl(execution);
-        Task task;
         try {
-            task = flow.findTaskByTaskId(taskRun.getTaskId());
+            ExecutionService.validateResubmitTaskRun(execution, taskRunId, () -> flowRepository.findByExecutionWithoutAcl(execution));
         } catch (InternalException e) {
             throw new IllegalStateException(e.getMessage(), e);
-        }
-
-        if (!task.isSendToWorkerTask() || !(task instanceof RunnableTask<?>)) {
-            throw new ConflictException(
-                "Cannot resubmit task run '%s': task '%s' is not a worker task.".formatted(taskRun.getId(), task.getId())
-            );
         }
 
         return awaitBlockingAction(

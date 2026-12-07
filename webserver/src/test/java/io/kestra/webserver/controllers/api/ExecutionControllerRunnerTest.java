@@ -3727,6 +3727,46 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    @LoadFlowsWithTenant({ "flows/valids/working-directory-taskrun.yml" })
+    void shouldSurfaceExecutorFailureAsConflictWhenResubmitFailsInExecutor(String tenantId) {
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+        Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "working-directory-taskrun");
+        TaskRun workingDirTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution.getId())
+            .namespace(execution.getNamespace())
+            .flowId(execution.getFlowId())
+            .taskId("workingDir")
+            .state(new State().withState(State.Type.RUNNING))
+            .build();
+        TaskRun submittedChild = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution.getId())
+            .namespace(execution.getNamespace())
+            .flowId(execution.getFlowId())
+            .taskId("log-taskrun")
+            .parentTaskRunId(workingDirTaskRun.getId())
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution savedExecution = this.executionRepositoryInterface.save(
+            execution.withState(State.Type.RUNNING).withTaskRunList(List.of(workingDirTaskRun, submittedChild))
+        );
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + savedExecution.getId() + "/actions/resubmit?taskRunId=" + submittedChild.getId(), null),
+                Execution.class
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+        assertThat(e.getMessage()).contains("has not been opened by any worker");
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/pause-test.yaml" })
     void shouldForceRunExecutionAPausedFlow() throws QueueException, TimeoutException {
         // Run execution until it is paused

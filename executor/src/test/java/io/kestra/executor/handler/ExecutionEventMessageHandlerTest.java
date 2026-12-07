@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
@@ -374,7 +375,7 @@ class ExecutionEventMessageHandlerTest {
             .build();
 
         assertThatThrownBy(() -> executionEventMessageHandler.resubmitWorkerTask(flow, execution, taskRun.getId()))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(ConflictException.class)
             .hasMessageContaining("not submitted");
     }
 }

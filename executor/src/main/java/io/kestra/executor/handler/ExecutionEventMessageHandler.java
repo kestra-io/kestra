@@ -25,20 +25,19 @@ import io.kestra.core.models.flows.quota.Quota;
 import io.kestra.core.models.flows.sla.ExecutionMonitoringSLA;
 import io.kestra.core.models.flows.sla.SLA;
 import io.kestra.core.models.flows.sla.SLAMonitor;
-import io.kestra.core.models.tasks.RunnableTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.runners.*;
 import io.kestra.core.services.ConcurrencyLimitResolver;
+import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.QuotaService;
 import io.kestra.core.trace.TraceUtils;
 import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.ListUtils;
-import io.kestra.core.utils.Logs;
 import io.kestra.core.utils.TruthUtils;
 import io.kestra.core.worker.StickyWorkerRouting;
 import io.kestra.core.worker.WorkerQueues;
@@ -478,30 +477,10 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
      */
     public void resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
         throws InternalException, QueueException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
-        if (execution.getState().isTerminated()) {
-            throw new IllegalStateException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
-        }
-
-        TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
-            .orElseThrow(
-                () -> new IllegalStateException(
-                    "Cannot resubmit task run: no task run '%s' on execution '%s'.".formatted(taskRunId, execution.getId())
-                )
-            );
-
-        if (State.Type.SUBMITTED != taskRun.getState().getCurrent()) {
-            throw new IllegalStateException(
-                "Cannot resubmit task run '%s': the task run is not submitted, its current state is %s.".formatted(taskRunId, taskRun.getState().getCurrent())
-            );
-        }
+        TaskRun taskRun = ExecutionService.validateResubmitTaskRun(execution, taskRunId, () -> flow);
 
         ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, taskRun);
         WorkerTask workerTask = executorTask.workerTask();
-        if (!workerTask.getTask().isSendToWorkerTask() || !(workerTask.getTask() instanceof RunnableTask<?>)) {
-            throw new IllegalStateException(
-                "Cannot resubmit task run '%s': task '%s' is not a worker task.".formatted(taskRunId, workerTask.getTask().getId())
-            );
-        }
 
         Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueue(flow, execution, workerTask, executorTask.runContext());
         if (routing.isPresent() && (routing.get().disposition() == WorkerQueueRouting.Disposition.FAIL || routing.get().disposition() == WorkerQueueRouting.Disposition.CANCEL)) {
@@ -517,7 +496,6 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
             .orElse(null);
 
         emitWorkerTask(execution, workerTask, workerQueueId);
-        Logs.logTaskRun(taskRun, Level.WARN, "Resubmit WorkerTask.");
         executorTask.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", taskRun.getId());
     }
 

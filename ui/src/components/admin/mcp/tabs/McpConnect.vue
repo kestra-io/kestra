@@ -51,13 +51,6 @@
         </KsTabs>
 
         <section class="section">
-            <component
-                :is="connectTokenAction"
-                v-if="connectTokenAction && usesApiToken"
-                :serverId="serverId"
-                :serverUrl="serverUrl"
-            />
-
             <div class="hints">
                 <i18n-t
                     v-if="authHintKey === 'mcp.connect_tab.auth_basic_codex_hint'"
@@ -80,6 +73,12 @@
                     v-else-if="authHintKey"
                     class="hint"
                     v-html="$t(authHintKey)"
+                />
+                <component
+                    :is="connectTokenAction"
+                    v-if="connectTokenAction && usesApiToken"
+                    :serverId="serverId"
+                    :serverUrl="serverUrl"
                 />
                 <p class="hint">
                     {{ clientHint }}

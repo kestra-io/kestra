@@ -9,7 +9,7 @@ import {useExecutionsStore, type ValidationResponse} from "../../stores/executio
 import type {Flow} from "../../stores/flow"
 
 const response: ValidationResponse = {
-    checks: [],
+    checks: [{when: "{{ inputs.reason == 'QA' }}", message: "QA runs need a ticket", style: "WARNING", behavior: "CREATE_EXECUTION"}],
     inputs: [{
         enabled: true,
         isDefault: true,
@@ -29,16 +29,18 @@ describe("InputsForm validation by the caller", () => {
         store.validateExecution = validateExecution
         const validate = vi.fn(() => Promise.resolve(response))
 
-        i18nShallowMount(InputsForm, {
+        const wrapper = i18nShallowMount(InputsForm, {
             props: {
                 flow: {id: "restart_service", namespace: "infrastructure.ops"} as unknown as Flow,
                 initialInputs: [{id: "reason", type: "STRING"}],
+                selectedTrigger: {inputs: {reason: "QA"}},
                 validate,
             },
         })
         await flushPromises()
 
-        expect(validate).toHaveBeenCalledTimes(1)
+        expect(validate).toHaveBeenCalledWith(expect.any(FormData))
         expect(validateExecution).not.toHaveBeenCalled()
+        expect(wrapper.emitted("update:checks")).toContainEqual([response.checks])
     })
 })

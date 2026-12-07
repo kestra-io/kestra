@@ -1,12 +1,14 @@
-import {describe, it, expect, vi} from "vitest"
+import {afterEach, describe, it, expect, vi} from "vitest"
 const loadFlowForExecution = vi.fn().mockResolvedValue(undefined)
+const validateExecution = vi.fn().mockResolvedValue({checks: [], inputs: []})
+const executionsStore: {flow?: object} = {}
 
 vi.mock("../../stores/api", () => ({
     useApiStore: () => ({posthogEvents: vi.fn()}),
 }))
 
 vi.mock("../../stores/executions", () => ({
-    useExecutionsStore: () => ({flow: undefined, loadFlowForExecution, loadNamespaces: vi.fn(), flowsExecutable: [], namespaces: []}),
+    useExecutionsStore: () => Object.assign(executionsStore, {loadFlowForExecution, validateExecution, loadNamespaces: vi.fn(), flowsExecutable: [], namespaces: []}),
 }))
 
 
@@ -15,13 +17,21 @@ vi.mock("../../stores/flow", () => ({
 }))
 
 const toastSuccess = vi.fn()
-vi.mock("../../utils/toast", () => ({
+vi.mock("../../utils/toast", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../utils/toast")>(),
     useToast: () => ({success: toastSuccess, error: vi.fn(), confirm: vi.fn()}),
 }))
 
+import {flushPromises} from "@vue/test-utils"
+import {setActivePinia} from "pinia"
 import TriggerFlow from "./TriggerFlow.vue"
 import FlowRun from "./FlowRun.vue"
-import {i18nShallowMount} from "../../../tests/unit/i18nMount"
+import {i18nMount, i18nShallowMount} from "../../../tests/unit/i18nMount"
+import {routedPinia} from "../../../tests/unit/memoryRouter"
+
+afterEach(() => {
+    executionsStore.flow = undefined
+})
 
 function mountTriggerFlow(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
     return i18nShallowMount(TriggerFlow, {
@@ -39,6 +49,21 @@ describe("TriggerFlow — submit override", () => {
         const wrapper = mountTriggerFlow({submit})
 
         expect(wrapper.findComponent(FlowRun).props("replaySubmit")).toBe(submit)
+    })
+
+    it("validates the inputs through the validate prop instead of the flow's endpoint", async () => {
+        setActivePinia(routedPinia())
+        executionsStore.flow = {id: "my_flow", namespace: "company.team", inputs: [{id: "reason", type: "STRING"}]}
+        const validate = vi.fn().mockResolvedValue({checks: [], inputs: []})
+
+        i18nMount(TriggerFlow, {
+            props: {flowId: "my_flow", namespace: "company.team", validate},
+            global: {stubs: {KsDialog: {template: "<div><slot /></div>"}, Curl: true, WebhookCurl: true, LabelInput: true, FlowRunActions: true}},
+        })
+        await flushPromises()
+
+        expect(validate).toHaveBeenCalled()
+        expect(validateExecution).not.toHaveBeenCalled()
     })
 
     it("defaults to the normal execute path (replaySubmit unset) when no submit override is given", () => {

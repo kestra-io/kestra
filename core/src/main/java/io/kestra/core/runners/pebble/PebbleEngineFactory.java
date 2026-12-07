@@ -47,14 +47,22 @@ public class PebbleEngineFactory {
     }
 
     public PebbleEngine createWithMaskedFunctions(VariableRenderer renderer, final List<String> functionsToMask) {
+        return createWithMaskedFunctions(renderer, functionsToMask, List.of());
+    }
 
+    /**
+     * Like {@link #createWithMaskedFunctions(VariableRenderer, List)}, but {@code functionsToBlock} are removed from the
+     * engine rather than masked, since masking still invokes the function, so any expression calling one fails to evaluate.
+     */
+    public PebbleEngine createWithMaskedFunctions(VariableRenderer renderer, final List<String> functionsToMask, final List<String> functionsToBlock) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
 
         this.applicationContext.getBeansOfType(Extension.class).stream()
             .map(
                 e -> functionsToMask.stream().anyMatch(fun -> e.getFunctions().containsKey(fun))
-                    ? extensionWithMaskedFunctions(renderer, e, functionsToMask)
-                    : e
+                    || functionsToBlock.stream().anyMatch(fun -> e.getFunctions().containsKey(fun))
+                        ? extensionWithMaskedFunctions(renderer, e, functionsToMask, functionsToBlock)
+                        : e
             )
             .forEach(builder::extension);
 
@@ -77,7 +85,7 @@ public class PebbleEngineFactory {
         return builder;
     }
 
-    private Extension extensionWithMaskedFunctions(VariableRenderer renderer, Extension initialExtension, List<String> maskedFunctions) {
+    private Extension extensionWithMaskedFunctions(VariableRenderer renderer, Extension initialExtension, List<String> maskedFunctions, List<String> blockedFunctions) {
         return (Extension) Proxy.newProxyInstance(
             initialExtension.getClass().getClassLoader(),
             new Class[] { Extension.class },
@@ -85,6 +93,7 @@ public class PebbleEngineFactory {
             {
                 if (method.getName().equals("getFunctions")) {
                     return initialExtension.getFunctions().entrySet().stream()
+                        .filter(entry -> !blockedFunctions.contains(entry.getKey()))
                         .map(entry ->
                         {
                             if (maskedFunctions.contains(entry.getKey())) {

@@ -268,4 +268,42 @@ class SecureVariableRendererFactoryTest {
         assertThat(result).isEqualTo("******");
         assertThat(result).doesNotContain("my-secret-value-12345");
     }
+
+    @Test
+    void shouldNotEvaluateHttpWhenRenderedWithSecureRenderer() {
+        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
+
+        assertThatThrownBy(() -> debugRenderer.render("{{ http(uri='http://localhost:1') }}", flowContext()))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("Function or Macro [http] does not exist");
+    }
+
+    @Test
+    void shouldNotEvaluateSubflowWhenRenderedWithSecureRenderer() {
+        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
+
+        assertThatThrownBy(() -> debugRenderer.render("{{ subflow(namespace='io.kestra.unittest', id='x') }}", flowContext()))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("Function or Macro [subflow] does not exist");
+    }
+
+    @Test
+    void shouldNotEvaluateHttpThroughRenderWhenRenderedWithSecureRenderer() {
+        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
+
+        assertThatThrownBy(() -> debugRenderer.render("{{ render('{{ ht' ~ 'tp(uri=\"http://localhost:1\") }}') }}", flowContext()))
+            .rootCause()
+            .hasMessageContaining("Function or Macro [http] does not exist");
+    }
+
+    @Test
+    void shouldKeepHttpWhenRenderedWithBaseRenderer() {
+        assertThatThrownBy(() -> renderer.render("{{ http(uri='http://localhost:1') }}", flowContext()))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageNotContaining("does not exist");
+    }
+
+    private static Map<String, Object> flowContext() {
+        return Map.of("flow", Map.of("namespace", "io.kestra.unittest", "tenantId", "main"));
+    }
 }

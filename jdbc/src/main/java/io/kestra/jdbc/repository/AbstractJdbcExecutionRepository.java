@@ -137,6 +137,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     }
 
     @Override
+    public long countWithoutAcl(String tenantId, List<QueryFilter> filters) {
+        return this.jdbcRepository.count(this.defaultFilterWithNoACL(tenantId).and(this.filter(filters, "start_date", Resource.EXECUTION)));
+    }
+
+    @Override
     public List<String> findDistinctFieldValues(String tenantId, QueryFilter.Field field, List<QueryFilter> filters, Pageable pageable) {
         return findDistinctFieldValues(tenantId, field, filters, pageable, QueryFilter.Resource.EXECUTION);
     }

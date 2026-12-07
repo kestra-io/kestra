@@ -71,6 +71,12 @@ public interface ExecutionRepositoryInterface extends QueryBuilderInterface<Exec
      */
     Optional<Execution> findLatestForStatesWithoutAcl(String tenantId, String namespace, String flowId, List<State.Type> states);
 
+    /**
+     * Counts the executions of a tenant matching the filters, without applying the caller's namespace ACL,
+     * for trusted callers that gate access themselves.
+     */
+    long countWithoutAcl(String tenantId, List<QueryFilter> filters);
+
     ArrayListTotal<Execution> find(
         Pageable pageable,
         @Nullable String tenantId,

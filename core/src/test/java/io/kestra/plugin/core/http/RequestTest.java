@@ -2,6 +2,7 @@ package io.kestra.plugin.core.http;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
@@ -40,6 +42,7 @@ import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.storages.Storage;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -65,6 +68,8 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 @KestraTest
 @Execution(ExecutionMode.SAME_THREAD)
@@ -452,6 +457,119 @@ class RequestTest {
 
         assertThat(output.getBody()).isEqualTo("world > " + IOUtils.toString(new FileInputStream(file), StandardCharsets.UTF_8));
         assertThat(output.getCode()).isEqualTo(200);
+    }
+
+    @Test
+    void shouldCloseStorageInputStreamWhenMultipartFileIsUploaded() throws Exception {
+        File file = new File(Objects.requireNonNull(
+            RequestTest.class.getClassLoader().getResource("application-test.yml")
+        ).toURI());
+
+        URI fileStorage;
+        try (InputStream fileInput = new FileInputStream(file)) {
+            fileStorage = storageInterface.put(
+                MAIN_TENANT,
+                null,
+                new URI("/" + IdUtils.create()),
+                fileInput
+            );
+        }
+
+        Request task = Request.builder()
+            .id(RequestTest.class.getSimpleName())
+            .type(RequestTest.class.getName())
+            .method(Property.ofValue("POST"))
+            .contentType(Property.ofValue(MediaType.MULTIPART_FORM_DATA))
+            .uri(Property.ofValue(serverUrl() + "/post/multipart"))
+            .formData(Property.ofValue(ImmutableMap.of(
+                "hello", "world",
+                "file", fileStorage.toString()
+            )))
+            .build();
+
+        RunContext runContext = spy(
+            TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of())
+        );
+        Storage storage = spy(runContext.storage());
+        doReturn(storage).when(runContext).storage();
+
+        AtomicBoolean inputClosed = new AtomicBoolean();
+
+        try (InputStream trackedInput = new FilterInputStream(storage.getFile(fileStorage)) {
+            @Override
+            public void close() throws IOException {
+                inputClosed.set(true);
+                super.close();
+            }
+        }) {
+            doReturn(trackedInput).when(storage).getFile(fileStorage);
+
+            Request.Output output = task.run(runContext);
+
+            assertThat(inputClosed).isTrue();
+            assertThat(output.getBody()).isEqualTo(
+                "world > " + Files.readString(file.toPath(), StandardCharsets.UTF_8)
+            );
+            assertThat(output.getCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void shouldCloseStorageInputStreamWhenMultipartFileHasCustomFilename() throws Exception {
+        File file = new File(Objects.requireNonNull(
+            RequestTest.class.getClassLoader().getResource("application-test.yml")
+        ).toURI());
+
+        URI fileStorage;
+        try (InputStream fileInput = new FileInputStream(file)) {
+            fileStorage = storageInterface.put(
+                MAIN_TENANT,
+                null,
+                new URI("/" + IdUtils.create()),
+                fileInput
+            );
+        }
+
+        Request task = Request.builder()
+            .id(RequestTest.class.getSimpleName())
+            .type(RequestTest.class.getName())
+            .method(Property.ofValue("POST"))
+            .contentType(Property.ofValue(MediaType.MULTIPART_FORM_DATA))
+            .uri(Property.ofValue(serverUrl() + "/post/multipart"))
+            .formData(Property.ofValue(ImmutableMap.of(
+                "hello", "world",
+                "file", ImmutableMap.of(
+                    "content", fileStorage.toString(),
+                    "name", "test.yml"
+                )
+            )))
+            .build();
+
+        RunContext runContext = spy(
+            TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of())
+        );
+        Storage storage = spy(runContext.storage());
+        doReturn(storage).when(runContext).storage();
+
+        AtomicBoolean inputClosed = new AtomicBoolean();
+
+        try (InputStream trackedInput = new FilterInputStream(storage.getFile(fileStorage)) {
+            @Override
+            public void close() throws IOException {
+                inputClosed.set(true);
+                super.close();
+            }
+        }) {
+            doReturn(trackedInput).when(storage).getFile(fileStorage);
+
+            Request.Output output = task.run(runContext);
+
+            assertThat(inputClosed).isTrue();
+            assertThat(output.getBody()).isEqualTo(
+                "world > " + Files.readString(file.toPath(), StandardCharsets.UTF_8)
+            );
+            assertThat(output.getCode()).isEqualTo(200);
+        }
     }
 
     @Test

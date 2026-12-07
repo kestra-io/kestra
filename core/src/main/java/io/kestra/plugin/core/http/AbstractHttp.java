@@ -113,8 +113,11 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                         if (render.startsWith("kestra://")) {
                             File tempFile = runContext.workingDir().createTempFile().toFile();
 
-                            try (OutputStream outputStream = new FileOutputStream(tempFile)) {
-                                IOUtils.copyLarge(runContext.storage().getFile(new URI(render)), outputStream);
+                            try (
+                                var inputStream = runContext.storage().getFile(new URI(render));
+                                OutputStream outputStream = new FileOutputStream(tempFile)
+                            ) {
+                                IOUtils.copyLarge(inputStream, outputStream);
                             }
 
                             multipart.put(key, tempFile);
@@ -128,8 +131,11 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                         File tempFile = runContext.workingDir().createTempFile().toFile();
                         File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(name)).toUri());
 
-                        try (OutputStream outputStream = new FileOutputStream(renamedFile)) {
-                            IOUtils.copyLarge(runContext.storage().getFile(new URI(content)), outputStream);
+                        try (
+                            var inputStream = runContext.storage().getFile(new URI(content));
+                            OutputStream outputStream = new FileOutputStream(renamedFile)
+                        ) {
+                            IOUtils.copyLarge(inputStream, outputStream);
                         }
 
                         multipart.put(key, renamedFile);

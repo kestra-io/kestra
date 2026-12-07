@@ -1453,12 +1453,17 @@ public class ExecutionService {
      * @return a list of zero or more {@link ExecutionKilledExecution}.
      */
     public List<ExecutionKilledExecution> killLoopSubExecutions(final String tenantId, final String executionId) {
-        return toLoopSubExecutionKills(tenantId, executionRepository.findLoopSubExecutions(tenantId, executionId, null).stream());
+        return toLoopSubExecutionKills(
+            tenantId,
+            executionRepository.findLoopSubExecutions(tenantId, executionId, null).stream()
+                .filter(subExecution -> subExecution.getState().isRunning() || subExecution.getState().isPaused() || subExecution.getState().isBreakpoint())
+        );
     }
 
     /**
      * Same as {@link #killLoopSubExecutions(String, String)}, scoped to the iterations of a single Loop task run,
-     * for when that Loop is interrupted while its parent execution keeps going.
+     * for when that Loop is interrupted while its parent execution keeps going. Every iteration that is not terminated
+     * is killed, including one just resumed and still {@code RESTARTED}.
      *
      * @param loopTaskRun the Loop task run in the parent execution.
      * @return a list of zero or more {@link ExecutionKilledExecution}.
@@ -1468,12 +1473,12 @@ public class ExecutionService {
             loopTaskRun.getTenantId(),
             executionRepository.findLoopSubExecutions(loopTaskRun.getTenantId(), loopTaskRun.getExecutionId(), loopTaskRun.getTaskId()).stream()
                 .filter(subExecution -> subExecution.getLoopRun() != null && loopTaskRun.getId().equals(subExecution.getLoopRun().taskRunId()))
+                .filter(subExecution -> !subExecution.getState().isTerminated())
         );
     }
 
     private static List<ExecutionKilledExecution> toLoopSubExecutionKills(final String tenantId, final Stream<Execution> subExecutions) {
         return subExecutions
-            .filter(subExecution -> subExecution.getState().isRunning() || subExecution.getState().isPaused() || subExecution.getState().isBreakpoint())
             .map(
                 subExecution -> (ExecutionKilledExecution) ExecutionKilledExecution.builder()
                     .executionId(subExecution.getId())

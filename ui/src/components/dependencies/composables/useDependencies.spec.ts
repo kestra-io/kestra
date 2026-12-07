@@ -393,6 +393,26 @@ describe("useDependencies composable", () => {
       expect(blur?.itemStyle?.color).toBe("selected-bg")
     })
 
+    it("greys out a retired asset of the Tree view and names its status in its label", async () => {
+      const graphRef = makeGraphRef()
+      const asset = (id: string, lifecycle: {label: string; retired?: boolean}) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({data: [asset("vm-old", {label: "Destroyed", retired: true}), asset("vm", {label: "Active"})], count: 2})
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "nonexistent", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await nextTick()
+
+      const {graphNodes} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+      const retired = graphNodes.value.find(n => n.id === "vm-old")!
+      const live = graphNodes.value.find(n => n.id === "vm")!
+      expect(retired.itemStyle?.color).toBe("faded-bg")
+      expect(live.itemStyle?.color).toBe("assets-bg")
+      expect((retired.label as {formatter?: string}).formatter).toBe("vm-old\nDestroyed")
+    })
+
     it("unselected nodes have blur.itemStyle matching their default base colour", async () => {
       const {graphNodes} = mountControlled("nonexistent")
       await nextTick()

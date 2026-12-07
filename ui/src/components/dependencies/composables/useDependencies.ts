@@ -15,7 +15,7 @@ import {useMiscStore} from "override/stores/misc"
 import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET, nodesOf, edgesOf} from "../utils/types"
 import {transformResponse} from "../utils/transform"
 import {drawnElements, edgeKindToken} from "../utils/relationKind"
-import type {Types, Node, Element, ElementsResult} from "../utils/types"
+import type {AssetLifecycle, Types, Node, Element, ElementsResult} from "../utils/types"
 
 const NODE_BG = {
     default:  "--ks-dependencies-node-background-default",
@@ -229,6 +229,7 @@ export function useDependencies(
                 const isFaded    = hasSelection && !isSelected && !isNeighbor
                 const isDimmed   = hasFilter && !shownNodeIDs.value!.has(node.id)
                 const isAsset    = node.metadata.subtype === ASSET
+                const lifecycle  = isAsset ? (node.metadata as {lifecycle?: AssetLifecycle}).lifecycle : undefined
 
                 const execState  = subtype === EXECUTION
                     ? (node.metadata as {state?: string}).state
@@ -255,6 +256,9 @@ export function useDependencies(
                     bgColor     = inScope ? (execColor ?? cssVar(scopeBG)) : cssVar(NODE_BG.faded)
                     borderColor = inScope ? (execColor ?? cssVar(scopeBorder)) : cssVar(NODE_BORDER.faded)
                     opacity     = 0.75
+                } else if (lifecycle?.retired) {
+                    bgColor     = cssVar(NODE_BG.faded)
+                    borderColor = cssVar(NODE_BORDER.faded)
                 } else if (isAsset) {
                     bgColor     = execColor ?? cssVar(NODE_BG.assets)
                     borderColor = execColor ?? cssVar(NODE_BORDER.assets)
@@ -288,7 +292,7 @@ export function useDependencies(
                     // Asset ids are long, so the asset graph reveals labels on hover only.
                     label: {
                         show:            subtype !== ASSET,
-                        formatter:       node.flow,
+                        formatter:       lifecycle ? `${node.flow}\n${lifecycle.label}` : node.flow,
                         position:        "bottom",
                         color:           labelColor,
                         fontSize:        10,

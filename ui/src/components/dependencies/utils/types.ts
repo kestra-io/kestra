@@ -50,7 +50,16 @@ type Asset = {
     status?: string;
     /** Most recent runs that wrote the asset, newest first. */
     runs?: AssetRun[];
+    /** The status the host shows for the asset elsewhere, such as its lifecycle in an inventory. */
+    lifecycle?: AssetLifecycle;
 } & HubInfo;
+
+export type AssetLifecycle = {
+    label: string;
+    type?: "success" | "warning" | "danger" | "info";
+    /** The resource no longer exists, so its node is greyed out. */
+    retired?: boolean;
+};
 
 export type AssetRun = {
     executionId?: string;

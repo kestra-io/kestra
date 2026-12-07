@@ -64,7 +64,7 @@
     import {computeTrace, extendTraceWithDirectEdges, traceEdgeKey} from "../../utils/dagTrace"
     import {DAG_CARD, DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
     import {ASSET, nodesOf, edgesOf} from "../../utils/types"
-    import type {Element} from "../../utils/types"
+    import type {AssetLifecycle, Element} from "../../utils/types"
     import {isLineageEdge} from "../../utils/relationKind"
     import {dagEdgeStyle} from "../../utils/dagEdge"
     import {cardName} from "../../utils/cardName"
@@ -156,6 +156,7 @@
             status?: string;
             updated?: string;
             displayName?: string;
+            lifecycle?: AssetLifecycle;
         }
         const isAsset = node.metadata.subtype === ASSET
         const label = node.flow || node.id
@@ -178,6 +179,7 @@
                 metadata: isAsset ? (metadata.assetMetadata ?? {}) : {},
                 status: isAsset ? (metadata.status ?? "unknown") : "unknown",
                 updated: metadata.updated,
+                lifecycle: isAsset ? metadata.lifecycle : undefined,
             },
         }]
     }))

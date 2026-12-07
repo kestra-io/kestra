@@ -1,5 +1,5 @@
 <template>
-    <div :class="['card', status, cardState]">
+    <div :class="['card', status, cardState, {retired: data.lifecycle?.retired}]" :data-retired="data.lifecycle?.retired ? true : undefined">
         <Handle type="target" :position="Position.Left" />
 
         <div class="tile">
@@ -43,6 +43,16 @@
                     size="small"
                     class="age"
                 >{{ statusLabel }}</KsText>
+                <KsTag
+                    v-if="data.lifecycle"
+                    :type="data.lifecycle.type"
+                    size="small"
+                    truncate
+                    class="lifecycle"
+                    data-test="asset-node-lifecycle"
+                >
+                    {{ data.lifecycle.label }}
+                </KsTag>
                 <KsText
                     v-if="typeName"
                     size="small"
@@ -77,6 +87,7 @@
     import {assetTools} from "../../../assets/assetTools"
     import {statusIconOf, statusColorOf, normalizeStatus} from "../../utils/assetStatus"
     import {DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
+    import type {AssetLifecycle} from "../../utils/types"
 
     const props = defineProps<{
         id: string;
@@ -89,6 +100,7 @@
             metadata?: Record<string, unknown>;
             status: string;
             updated?: string;
+            lifecycle?: AssetLifecycle;
         };
     }>()
 
@@ -177,6 +189,15 @@
             opacity: 0.6;
         }
 
+        &.retired {
+            background: var(--ks-bg-inactive);
+            filter: grayscale(1);
+        }
+
+        &.retired .name {
+            color: var(--ks-text-muted);
+        }
+
         .tile {
             display: flex;
             align-items: center;
@@ -246,6 +267,11 @@
 
         .tools {
             flex: 0 0 auto;
+        }
+
+        .lifecycle {
+            flex: 0 1 auto;
+            min-width: 0;
         }
 
         .kind {

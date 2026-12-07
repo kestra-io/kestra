@@ -25,3 +25,16 @@ describe("NodeDetails tools", () => {
         expect(wrapper.findAll("[data-test=node-tools] [data-test=asset-tool]").map((tool) => tool.text())).toEqual(tools)
     })
 })
+
+describe("NodeDetails status", () => {
+    beforeEach(() => setActivePinia(createPinia()))
+
+    it("shows the status the host gives for an asset rather than an untracked freshness", () => {
+        const asset = {id: "vm", type: NODE, flow: "vm", metadata: {subtype: ASSET, lifecycle: {label: "Active", type: "success"}}} as Node
+
+        const wrapper = i18nMount(NodeDetails, {locales: en, props: {node: asset}, global: {stubs: {Link: true, RouterLink: true}}})
+
+        expect(wrapper.find("[data-test=node-lifecycle]").text()).toBe("Active")
+        expect(wrapper.find("[data-test=node-freshness]").exists()).toBe(false)
+    })
+})

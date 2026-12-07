@@ -18,11 +18,22 @@
             >
                 {{ shortName }}
             </KsText>
-            <span v-if="status" :class="['state', status]">
-                <KsIcon size="sm" :color="statusColor">
-                    <component :is="statusIcon" />
-                </KsIcon>
-                {{ $t(`dependency.dag.status.${status}`) }}
+            <span v-if="lifecycle || status" class="statuses">
+                <KsTag
+                    v-if="lifecycle"
+                    :type="lifecycle.type"
+                    size="small"
+                    round
+                    data-test="node-lifecycle"
+                >
+                    {{ lifecycle.label }}
+                </KsTag>
+                <span v-if="status" :class="['state', status]" data-test="node-freshness">
+                    <KsIcon size="sm" :color="statusColor">
+                        <component :is="statusIcon" />
+                    </KsIcon>
+                    {{ $t(`dependency.dag.status.${status}`) }}
+                </span>
             </span>
         </header>
 
@@ -108,7 +119,7 @@
     import {assetTools} from "../../assets/assetTools"
     import {normalizeStatus, statusIconOf, statusColorOf} from "../utils/assetStatus"
     import {ASSET, FLOW} from "../utils/types"
-    import type {Types, Node, AssetRun} from "../utils/types"
+    import type {Types, Node, AssetRun, AssetLifecycle} from "../utils/types"
 
     const props = defineProps<{
         node: Node;
@@ -134,6 +145,7 @@
         totalDegree?: number;
         expandable?: boolean;
         exhausted?: boolean;
+        lifecycle?: AssetLifecycle;
     })
 
     const tools = computed(() => (metadata.value.subtype === ASSET ? assetTools(metadata.value.assetMetadata) : []))
@@ -146,9 +158,13 @@
     // `expandable`, not `node.id`: the id falls back to the graph uid once anonymized.
     const canExpand = computed(() => (metadata.value.subtype === ASSET || metadata.value.subtype === FLOW) && Boolean(metadata.value.expandable))
 
-    const status = computed(() =>
-        (metadata.value.subtype === ASSET ? normalizeStatus(metadata.value.status) : undefined),
-    )
+    const lifecycle = computed(() => (metadata.value.subtype === ASSET ? metadata.value.lifecycle : undefined))
+    // "Not tracked" next to the status the host gives would read as a second, contradicting status
+    const status = computed(() => {
+        if (metadata.value.subtype !== ASSET) return undefined
+        const freshness = normalizeStatus(metadata.value.status)
+        return lifecycle.value && freshness === "unknown" ? undefined : freshness
+    })
     const statusIcon = computed(() => statusIconOf(status.value))
     const statusColor = computed(() => statusColorOf(status.value))
 
@@ -219,6 +235,12 @@
             align-items: center;
             justify-content: space-between;
             gap: var(--ks-spacing-3);
+        }
+
+        .statuses {
+            display: flex;
+            align-items: center;
+            gap: var(--ks-spacing-2);
         }
 
         .title {

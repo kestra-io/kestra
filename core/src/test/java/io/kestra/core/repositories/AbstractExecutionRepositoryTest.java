@@ -894,6 +894,25 @@ public abstract class AbstractExecutionRepositoryTest {
     }
 
     @Test
+    protected void shouldCountOnlyTheExecutionsMatchingTheFiltersWhenCountingWithoutAcl() {
+        var tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        List<Label> labels = List.of(new Label("origin", "batch"));
+        executionRepository.save(buildWithCreatedDate(tenant, Instant.now().minus(Duration.ofMinutes(5))).withLabels(labels));
+        executionRepository.save(buildWithCreatedDate(tenant, Instant.now().minus(Duration.ofHours(3))).withLabels(labels));
+        executionRepository.save(buildWithCreatedDate(tenant, Instant.now().minus(Duration.ofMinutes(5))));
+
+        long count = executionRepository.countWithoutAcl(
+            tenant,
+            List.of(
+                QueryFilter.builder().field(Field.LABELS).operation(Op.EQUALS).value(Map.of("origin", "batch")).build(),
+                QueryFilter.builder().field(Field.START_DATE).operation(Op.GREATER_THAN_OR_EQUAL_TO).value(ZonedDateTime.now().minusHours(1)).build()
+            )
+        );
+
+        assertThat(count).isEqualTo(1L);
+    }
+
+    @Test
     protected void dashboard_fetchData() throws IOException {
         var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
         var executionDuration = Duration.ofMinutes(220);

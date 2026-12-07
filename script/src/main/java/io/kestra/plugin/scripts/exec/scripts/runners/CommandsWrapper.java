@@ -262,6 +262,18 @@ public class CommandsWrapper implements TaskCommands {
                 throw new IllegalArgumentException("The kotlp 'logFlushInterval' option requires 'logDir' to be set.");
             }
 
+            // kotlp parents its spans, and the ones it captures, on this trace context.
+            String traceParent = runContext.getTraceParent();
+            if (traceParent != null) {
+                // The env map of the caller may be immutable.
+                Map<String, String> envWithTraceParent = new HashMap<>();
+                if (this.env != null) {
+                    envWithTraceParent.putAll(this.env);
+                }
+                envWithTraceParent.put(KotlpUtils.TRACEPARENT_ENV, traceParent);
+                this.env = envWithTraceParent;
+            }
+
             String workingDir = String.valueOf(runnerVars.getOrDefault(ScriptService.VAR_WORKING_DIR, this.workingDirectory));
             List<String> wrapped = new ArrayList<>(finalCommands.size() + 7);
             if (!this.isWindowsTarget()) {

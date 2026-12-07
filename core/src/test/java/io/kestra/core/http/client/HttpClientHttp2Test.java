@@ -343,8 +343,8 @@ class HttpClientHttp2Test {
 
             assertThat(response.getBody()).isEqualTo("response body");
 
-            // 3 entries for the request, 3 for the response and the warning about the bodies
-            String messages = TestsUtils.awaitLogs(logs, 7).stream().map(LogEntry::getMessage).collect(Collectors.joining("\n"));
+            // 3 entries for the request, 3 for the response, the response code and the warning about the bodies
+            String messages = TestsUtils.awaitLogs(logs, 8).stream().map(LogEntry::getMessage).collect(Collectors.joining("\n"));
             assertThat(messages).contains("X-Unit: Request").containsIgnoringCase("X-Unit: Response");
             assertThat(messages).contains("The request and response bodies cannot be logged with the HTTP version HTTP_2");
         }

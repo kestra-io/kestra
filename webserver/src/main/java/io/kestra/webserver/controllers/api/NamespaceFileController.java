@@ -244,6 +244,7 @@ public class NamespaceFileController {
     private List<NamespaceFile> importArchive(String tenantId, String namespace, Path archive, boolean dryRun) throws Exception {
         List<NamespaceFile> createdFiles = new ArrayList<>();
         List<String> invalidEntries = new ArrayList<>();
+        boolean onlyConflicts = true;
         Set<Path> archivedFiles = new HashSet<>();
         Set<Path> archivedDirectories = new HashSet<>();
         try (ZipInputStream zip = ProtectedZipInputStream.of(new BufferedInputStream(Files.newInputStream(archive)), securityConfiguration.zipBombProtection())) {
@@ -272,6 +273,7 @@ public class NamespaceFileController {
                     if (!dryRun || e instanceof ProtectedZipInputStream.ZipBombDetectedException) {
                         throw e;
                     }
+                    onlyConflicts &= e instanceof ConflictException;
                     Throwable reason = e instanceof FlowProcessingException && e.getCause() != null ? e.getCause() : e;
                     invalidEntries.add("'%s' (%s)".formatted(entry.getName(), reason.getMessage().strip().replaceAll("\\s*\\R\\s*", "; ")));
                 }
@@ -279,13 +281,12 @@ public class NamespaceFileController {
         }
 
         if (!invalidEntries.isEmpty()) {
-            throw new IllegalArgumentException(
-                "The archive was not imported because %s invalid: %s%s.".formatted(
-                    invalidEntries.size() == 1 ? "1 entry is" : "%d entries are".formatted(invalidEntries.size()),
-                    invalidEntries.stream().limit(MAX_REPORTED_INVALID_ENTRIES).collect(Collectors.joining("; ")),
-                    invalidEntries.size() > MAX_REPORTED_INVALID_ENTRIES ? "; and %d more".formatted(invalidEntries.size() - MAX_REPORTED_INVALID_ENTRIES) : ""
-                )
+            String message = "The archive was not imported because %s invalid: %s%s.".formatted(
+                invalidEntries.size() == 1 ? "1 entry is" : "%d entries are".formatted(invalidEntries.size()),
+                invalidEntries.stream().limit(MAX_REPORTED_INVALID_ENTRIES).collect(Collectors.joining("; ")),
+                invalidEntries.size() > MAX_REPORTED_INVALID_ENTRIES ? "; and %d more".formatted(invalidEntries.size() - MAX_REPORTED_INVALID_ENTRIES) : ""
             );
+            throw onlyConflicts ? new ConflictException(message) : new IllegalArgumentException(message);
         }
         return createdFiles;
     }

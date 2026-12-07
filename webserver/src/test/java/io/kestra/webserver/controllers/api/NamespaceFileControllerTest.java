@@ -627,7 +627,7 @@ class NamespaceFileControllerTest {
             )
         );
 
-        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
         assertThat(e.getResponse().getBody(String.class).orElse(""))
             .contains("4 entries are invalid")
             .contains("'data/x.txt'")

@@ -107,6 +107,22 @@ describe("SideBar section collapse", () => {
         wrapper.unmount()
     })
 
+    it("leaves a section the user closed alone when the menu changes under the current page", async () => {
+        localStorage.setItem("menuSectionsCollapsed", JSON.stringify({admin: true}))
+        setActivePinia(createPinia())
+        const {wrapper, collapsed} = await mountSideBar()
+
+        await wrapper.setProps({menu: [
+            {id: "catalog", title: "Catalog", child: [{id: "apps", title: "Apps", href: "/apps"}]},
+            {id: "admin", title: "Admin", child: [{id: "flows", title: "Flows", href: "/flows"}]},
+        ]})
+        await flushPromises()
+
+        expect(collapsed().Admin).toBe(true)
+
+        wrapper.unmount()
+    })
+
     it("leaves the current section closed when the user closes it while on one of its pages", async () => {
         const {wrapper, collapsed} = await mountSideBar()
 

@@ -269,7 +269,8 @@
 
     let lastActiveSectionId = activeSectionId.value
 
-    watch(activeSectionId, (id) => {
+    watch(() => $route.path, () => {
+        const id = activeSectionId.value
         if (!id || id === lastActiveSectionId) return
         lastActiveSectionId = id
         if (layoutStore.menuSectionsCollapsed[id]) layoutStore.setMenuSectionCollapsed(id, false)

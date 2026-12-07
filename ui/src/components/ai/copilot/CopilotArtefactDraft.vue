@@ -4,6 +4,7 @@
             <KsText size="small" class="copilot-draft-title">
                 <KsIcon class="copilot-draft-icon"><FileDocumentOutline /></KsIcon>
                 {{ $t(`ai.copilot.draft.title.${draft.kind.toLowerCase()}`) }}
+                <code v-if="flowTarget" class="copilot-draft-target" data-test="copilot-draft-target">{{ flowTarget }}</code>
             </KsText>
             <KsCodeStatus
                 :status="draft.valid ? 'valid' : 'error'"
@@ -53,6 +54,7 @@
 <script setup lang="ts">
     import {computed} from "vue"
     import FileDocumentOutline from "vue-material-design-icons/FileDocumentOutline.vue"
+    import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import {useApplyDraft} from "./useApplyDraft"
     import type {ArtefactDraftEvent} from "./types"
 
@@ -79,6 +81,18 @@
             || (props.draft.kind === "DASHBOARD" && dashboardSupported.value)
             || (props.draft.kind === "APP" && appSupported),
     )
+
+    // Names the flow a draft would write to, so a proposal aimed at the wrong flow (a new id where a
+    // change to the open flow was asked for) is visible before Apply.
+    const flowTarget = computed(() => {
+        if (props.draft.kind !== "FLOW") return ""
+        try {
+            const parsed = YAML_UTILS.parse(props.draft.yaml)
+            return parsed?.namespace && parsed?.id ? `${parsed.namespace}.${parsed.id}` : ""
+        } catch {
+            return ""
+        }
+    })
 
     // Render the YAML as a fenced code block so KsMarkdown syntax-highlights it (matching the
     // assistant transcript), rather than showing it as flat monospace text.
@@ -112,6 +126,10 @@
         align-items: center;
         gap: var(--ks-spacing-1);
         font-size: var(--ks-font-size-sm);
+    }
+
+    .copilot-draft-target {
+        overflow-wrap: anywhere;
     }
 
     .copilot-draft-constraints {

@@ -58,7 +58,17 @@ describe("TriggerFlow — submit override", () => {
 
         i18nMount(TriggerFlow, {
             props: {flowId: "my_flow", namespace: "company.team", validate},
-            global: {stubs: {KsDialog: {template: "<div><slot /></div>"}, Curl: true, WebhookCurl: true, LabelInput: true, FlowRunActions: true}},
+            global: {
+                stubs: {
+                    KsDialog: {template: "<div><slot /></div>"},
+                    KsMarkdown: {template: "<div />"},
+                    KsEditor: {template: "<div />"},
+                    Curl: true,
+                    WebhookCurl: true,
+                    LabelInput: true,
+                    FlowRunActions: true,
+                },
+            },
         })
         await flushPromises()
 

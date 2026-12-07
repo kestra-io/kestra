@@ -3,6 +3,7 @@ package io.kestra.core.runners;
 import java.time.ZonedDateTime;
 import java.util.*;
 
+import io.kestra.core.exceptions.FlowNotFoundException;
 import org.apache.commons.lang3.stream.Streams;
 
 import com.google.common.collect.ImmutableMap;
@@ -131,6 +132,19 @@ public final class ExecutableUtils {
                             return Optional.empty();
                         }
                         ExecutionService executionService = ((DefaultRunContext) runContext).services().additionalService(ExecutionService.class);
+                        ensureSubflowCanRun(
+                            flowExecutorInterface.findByIdFromTask(
+                                currentExecution.getTenantId(),
+                                subflowExecution.getNamespace(),
+                                subflowExecution.getFlowId(),
+                                currentTask.subflowId().revision(),
+                                currentExecution.getTenantId(),
+                                currentFlow.getNamespace(),
+                                currentFlow.getId()
+                            )
+                                .orElseThrow(() -> new FlowNotFoundException("Flow not found")),
+                            runContext
+                        );
                         try {
                             Execution restarted = executionService.restart(subflowExecution, null);
 
@@ -170,6 +184,7 @@ public final class ExecutableUtils {
                         return new IllegalStateException(msg);
                     });
 
+                ensureSubflowCanRun(flow, runContext);
                 if (flow.isDisabled()) {
                     String msg = "Cannot execute a flow which is disabled";
                     runContext.logger().error(msg);
@@ -250,6 +265,22 @@ public final class ExecutableUtils {
                 );
             })
         );
+    }
+
+    private static void ensureSubflowCanRun(FlowInterface flow, RunContext runContext) {
+        if (flow.isDisabled()) {
+            String msg = "Cannot execute flow '%s'.'%s': it is disabled.".formatted(flow.getNamespace(), flow.getId());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
+
+        if (flow instanceof FlowWithException fwe) {
+            // The flow could not be resolved for runtime, either because it is invalid or because
+            // governance blocks it. Which one it was is in the carried message, so state neither here.
+            String msg = "Cannot execute flow '%s'.'%s': %s".formatted(flow.getNamespace(), flow.getId(), fwe.getException());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
     }
 
     private static List<Label> filterLabels(List<Label> labels, FlowInterface flow) {

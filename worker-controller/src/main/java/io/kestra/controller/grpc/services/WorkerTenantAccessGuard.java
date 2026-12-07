@@ -1,6 +1,7 @@
 package io.kestra.controller.grpc.services;
 
 import io.kestra.controller.grpc.WorkerConnectionInfo;
+import io.kestra.core.server.ServiceInstance;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.annotation.Secondary;
@@ -20,6 +21,14 @@ public interface WorkerTenantAccessGuard {
      */
     void checkStreamIdentity(WorkerConnectionInfo connectionInfo);
 
+    /**
+     * Checks that a heartbeat only reports, or changes the state of, the service instance of the calling worker.
+     *
+     * @param instance the service instance the heartbeat payload names
+     * @throws io.grpc.StatusRuntimeException with {@code PERMISSION_DENIED} when the calling worker does not own this instance
+     */
+    void checkHeartbeatIdentity(ServiceInstance instance);
+
     @Singleton
     @Requires(missingBeans = WorkerTenantAccessGuard.class)
     @Secondary
@@ -27,6 +36,10 @@ public interface WorkerTenantAccessGuard {
 
         @Override
         public void checkStreamIdentity(WorkerConnectionInfo connectionInfo) {
+        }
+
+        @Override
+        public void checkHeartbeatIdentity(ServiceInstance instance) {
         }
     }
 }

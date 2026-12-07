@@ -12,6 +12,7 @@ import io.kestra.core.exceptions.FlowBlockedException;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.serializers.JacksonMapper;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -110,6 +111,17 @@ class TriggerStateTest {
         boolean changed = computed.hasDefinitionChanged(TriggerV2.builder().id("trigger").type("io.kestra.tests.Trigger").batchSize(50).build());
 
         assertThat(changed).isTrue();
+    }
+
+    @Test
+    void shouldReadATypeFromANewerVersionAsUnknown() throws Exception {
+        String json = JacksonMapper.ofJson().writeValueAsString(TriggerState.of(TRIGGER_ID, TriggerType.SCHEDULE, null, 0))
+            .replace("\"SCHEDULE\"", "\"SOME_NEWER_TYPE\"");
+
+        TriggerState state = JacksonMapper.ofJson().readValue(json, TriggerState.class);
+
+        assertThat(state.getType()).isEqualTo(TriggerType.UNKNOWN);
+        assertThat(TriggerType.isEvaluatedByScheduler(state.getType())).isFalse();
     }
 
     private static Clock clockAt(Instant instant) {

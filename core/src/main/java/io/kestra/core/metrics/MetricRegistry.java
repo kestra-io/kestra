@@ -59,6 +59,8 @@ public class MetricRegistry {
     public static final String METRIC_WORKER_TASKS_RUNNING_COUNT_DESCRIPTION = "The number of tasks currently evaluating inside the Worker";
     public static final String METRIC_WORKER_ENDED_DURATION = "worker.ended.duration";
     public static final String METRIC_WORKER_ENDED_DURATION_DESCRIPTION = "Task run duration inside the Worker";
+    public static final String METRIC_WORKER_TASK_DURATION = "worker.task.duration";
+    public static final String METRIC_WORKER_TASK_DURATION_DESCRIPTION = "Time spent by the Worker processing a task attempt, from the moment it picks the task up, excluding queue time";
     public static final String METRIC_WORKER_TRIGGER_DURATION = "worker.trigger.duration";
     public static final String METRIC_WORKER_TRIGGER_DURATION_DESCRIPTION = "Trigger evaluation duration inside the Worker";
     public static final String METRIC_WORKER_TRIGGER_RUNNING_COUNT = "worker.trigger.running.count";
@@ -493,7 +495,8 @@ public class MetricRegistry {
                 tags
             ),
             TAG_NAMESPACE_ID, workerTask.getTaskRun().getNamespace(),
-            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()
+            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId(),
+            TAG_ATTEMPT_COUNT, String.valueOf(workerTask.getTaskRun().attemptNumber() + 1)
         );
         baseTags = ArrayUtils.addAll(baseTags, TAG_WORKER_GROUP, WorkerGroups.normalize(workerGroupId));
         return workerTask.getTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTask.getTaskRun().getTenantId());

@@ -34,7 +34,7 @@
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" @execution-trigger="handleExecutionStart" />
+            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" :validate @execution-trigger="handleExecutionStart" />
             <template #footer>
                 <FlowRunActions :flowRun="flowRunRef" />
             </template>
@@ -100,7 +100,7 @@
     import {useI18n} from "vue-i18n"
     import {useToast} from "../../utils/toast"
     import {useApiStore} from "../../stores/api"
-    import {useExecutionsStore} from "../../stores/executions"
+    import {useExecutionsStore, type ValidationResponse} from "../../stores/executions"
     import {useFlowStore} from "../../stores/flow"
     import FlowRun, {type ReplaySubmitOptions} from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
@@ -120,6 +120,7 @@
         renderLabels?: string[]
         compact?: boolean
         label?: string
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
     }>(), {
         disabled: false,
         type: "primary",
@@ -128,6 +129,7 @@
         lazy: false,
         renderLabels: undefined,
         compact: false,
+        validate: undefined,
     })
 
     const {t} = useI18n({useScope: "global"})

@@ -148,7 +148,7 @@
 
     defineOptions({inheritAttrs: false})
 
-    type ClientId = "claude_desktop" | "claude_code" | "cursor" | "codex";
+    type ClientId = "claude_desktop" | "claude_code" | "cursor" | "codex" | "opencode";
 
     const OAUTH_CLIENT_ID_PLACEHOLDER = "<client-id>"
     const OAUTH_CALLBACK_PORT = "7777"
@@ -189,6 +189,7 @@
         {label: t("mcp.connect_tab.claude_code"), value: "claude_code"},
         {label: t("mcp.connect_tab.cursor"), value: "cursor"},
         {label: t("mcp.connect_tab.codex"), value: "codex"},
+        {label: t("mcp.connect_tab.opencode"), value: "opencode"},
     ])
 
     /**
@@ -264,12 +265,30 @@
         return lines.join("\n")
     })
 
+    /** OpenCode tries OAuth on every remote server unless told otherwise, so only an OAUTH server keeps it. */
+    const opencodeConfig = computed(() => {
+        const config: Record<string, unknown> = {type: "remote", url: serverUrl.value}
+        if (isPublic.value || authType.value !== "OAUTH") {
+            config.oauth = false
+        }
+        if (authHeader.value) {
+            config.headers = {Authorization: `${authHeader.value.scheme} {env:${authHeader.value.variable}}`}
+        }
+        return JSON.stringify({
+            $schema: "https://opencode.ai/config.json",
+            mcp: {
+                [serverId.value]: config,
+            },
+        }, null, 2)
+    })
+
     const snippetCode = computed<string>(() => {
         switch (selectedClient.value) {
         case "claude_desktop": return claudeDesktopConfig.value
         case "claude_code": return claudeCodeCommand.value
         case "cursor": return cursorConfig.value
         case "codex": return codexConfig.value
+        case "opencode": return opencodeConfig.value
         default: return ""
         }
     })

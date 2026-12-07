@@ -16,7 +16,7 @@
             <KsTag
                 v-else
                 size="small"
-                :closable="removable"
+                :closable="removableTools?.includes(tool)"
                 class="asset-tool"
                 data-test="asset-tool"
                 @close="emit('remove', tool)"
@@ -45,7 +45,7 @@
     defineProps<{
         tools: string[];
         compact?: boolean;
-        removable?: boolean;
+        removableTools?: string[];
     }>()
 
     const emit = defineEmits<{

@@ -260,6 +260,14 @@
 
     const translationKey = (suffix: string) => `${variant.i18nPrefix}.${suffix}`
 
+    const autoStartAllowedByVariant = async () => {
+        try {
+            return !variant.autoStartEligible || await variant.autoStartEligible()
+        } catch {
+            return false
+        }
+    }
+
     const consumeStartQuery = async () => {
         const mode = route.query.tour
         if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
@@ -270,7 +278,7 @@
         await router.replace({name: route.name ?? undefined, params: route.params, query})
         if (mode === TourQueryMode.AUTO) {
             syncTourScope()
-            if (!tourStore.canAutoStart) {
+            if (!tourStore.canAutoStart || !(await autoStartAllowedByVariant())) {
                 return false
             }
         }

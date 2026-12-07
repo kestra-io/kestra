@@ -339,4 +339,54 @@ describe("TourOverlay", () => {
             expect(store.isGuidedActive).toBe(true)
         })
     })
+
+    describe("from a tour link", () => {
+        const openLink = async (mode: string) => {
+            await router.push(`/?tour=${mode}`)
+            wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+            await flushPromises()
+            return useProductTourStore()
+        }
+
+        it("does not start the tour from an auto link when the variant's auto-start check answers false, and drops the query", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(false)
+
+            const store = await openLink("auto")
+
+            expect(store.state.status).toBe("not_started")
+            expect(router.currentRoute.value.query.tour).toBeUndefined()
+        })
+
+        it("does not start the tour from an auto link when the variant's auto-start check fails", async () => {
+            mocks.autoStartEligible = vi.fn().mockRejectedValue(new Error("The check failed."))
+
+            const store = await openLink("auto")
+
+            expect(store.state.status).toBe("not_started")
+        })
+
+        it("starts the tour from an auto link when the variant's auto-start check answers true", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(true)
+
+            const store = await openLink("auto")
+
+            expect(store.isGuidedActive).toBe(true)
+        })
+
+        it("starts the tour from an auto link without reading eligible when the variant has no auto-start check", async () => {
+            const store = await openLink("auto")
+
+            expect(store.isGuidedActive).toBe(true)
+            expect(mocks.eligible).not.toHaveBeenCalled()
+        })
+
+        it("starts the tour from a start link whatever the variant's auto-start check answers", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(false)
+
+            const store = await openLink("start")
+
+            expect(store.isGuidedActive).toBe(true)
+            expect(mocks.autoStartEligible).not.toHaveBeenCalled()
+        })
+    })
 })

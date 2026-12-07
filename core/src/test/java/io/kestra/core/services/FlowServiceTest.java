@@ -233,20 +233,27 @@ class FlowServiceTest {
     }
 
     @Test
-    void shouldRejectImportWhenFlowViolatesConstraints() {
-        String source = """
+    void shouldRejectImportWhenFlowUpdateViolatesConstraints() throws FlowProcessingException {
+        flowService.importFlow("my-tenant", """
+            id: import_invalid
+            namespace: some.namespace
+            tasks:
+            - id: task
+              type: io.kestra.plugin.core.log.Log
+              message: hello""");
+        String invalidUpdate = """
             id: import_invalid
             namespace: some.namespace
             tasks:
             - id: task
               type: io.kestra.plugin.core.log.Log""";
 
-        assertThatThrownBy(() -> flowService.importFlow("my-tenant", source, true))
+        assertThatThrownBy(() -> flowService.importFlow("my-tenant", invalidUpdate, true))
             .isInstanceOf(ConstraintViolationException.class)
             .hasMessageContaining("message: must not be null");
-        assertThatThrownBy(() -> flowService.importFlow("my-tenant", source))
+        assertThatThrownBy(() -> flowService.importFlow("my-tenant", invalidUpdate))
             .isInstanceOf(ConstraintViolationException.class);
-        assertThat(flowRepository.findById("my-tenant", "some.namespace", "import_invalid")).isEmpty();
+        assertThat(flowRepository.findById("my-tenant", "some.namespace", "import_invalid").orElseThrow().getRevision()).isEqualTo(1);
     }
 
     @Test

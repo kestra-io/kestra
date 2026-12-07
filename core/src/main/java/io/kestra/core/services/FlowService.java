@@ -612,10 +612,13 @@ public class FlowService {
         );
 
         FlowWithSource flowToImport = flowParsingService.parse(flow, true);
-        modelValidator.validate(flowParsingService.parseForValidation(flowToImport));
         throwOnCyclicDependency(flowToImport);
 
         if (dryRun) {
+            // The repository validates an update but not a create, and a dry run must reject exactly what the write would.
+            if (maybeExisting.isPresent()) {
+                modelValidator.validate(flowParsingService.parseForValidation(flowToImport));
+            }
             return maybeExisting
                 .map(
                     previous -> previous.isSameWithSource(flowToImport) && !previous.isDeleted() ? previous

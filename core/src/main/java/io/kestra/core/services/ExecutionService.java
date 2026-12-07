@@ -1838,8 +1838,11 @@ public class ExecutionService {
 
         Execution newExecution = execution;
         if (execution.getState().isCreated()) {
-            // like an unqueued one, it skips the concurrency gate and claims no slot
-            newExecution = execution.withState(State.Type.RUNNING).withMetadata(execution.getMetadata().withConcurrencyScopes(List.of()));
+            newExecution = execution.withState(State.Type.RUNNING);
+            if (execution.getMetadata() != null && execution.getMetadata().getConcurrencyScopes() == null) {
+                // like an unqueued one, it skips the concurrency gate and claims no slot
+                newExecution = newExecution.withMetadata(execution.getMetadata().withConcurrencyScopes(List.of()));
+            }
         }
 
         if (execution.getState().getCurrent() == State.Type.QUEUED) {

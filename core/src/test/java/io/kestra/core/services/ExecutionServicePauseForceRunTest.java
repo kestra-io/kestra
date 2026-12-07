@@ -1,5 +1,6 @@
 package io.kestra.core.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.async.AsyncOperationsConfiguration;
@@ -119,6 +120,17 @@ class ExecutionServicePauseForceRunTest {
         // it skips the concurrency gate, so it must not give back a slot when it ends
         assertThat(forced.getMetadata().getConcurrencyScopes()).isEmpty();
         verify(eventPublisher).publishEvent(any());
+    }
+
+    @Test
+    void shouldKeepTheSlotClaimWhenForceRunningAnExecutionHoldingASlot() throws Exception {
+        Execution resumed = execution(State.Type.RESTARTED);
+        resumed = resumed.withMetadata(resumed.getMetadata().withConcurrencyScopes(List.of("tenant|io.kestra.tests|flow")));
+
+        Execution forced = executionService.forceRun(resumed, flow);
+
+        assertThat(forced.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(forced.getMetadata().getConcurrencyScopes()).containsExactly("tenant|io.kestra.tests|flow");
     }
 
     @Test

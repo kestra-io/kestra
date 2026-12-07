@@ -219,7 +219,10 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                             }
                         }
 
-                        if ((execution.getState().getCurrent() == State.Type.CREATED || execution.getState().restartedAfterTermination())) {
+                        if (
+                            (execution.getState().getCurrent() == State.Type.CREATED || execution.getState().restartedAfterTermination())
+                                && (execution.getMetadata() == null || execution.getMetadata().getConcurrencyScopes() == null)
+                        ) {
                             // handle concurrency limits — flow, namespace and tenant scoped; an execution that
                             // runs claims one slot in every scope, the first limit reached defines the behavior
                             // LOOP executions are virtual iterations of the parent flow; they must not consume

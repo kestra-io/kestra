@@ -157,8 +157,12 @@ public class ExecutorService {
                     runContextLoggerFactory.create(executionRunning.getExecution()).get().error(
                         "Execution is FAILED due to {}concurrency limit exceeded.", scopeDescription(limit)
                     );
+                    Execution execution = executionRunning.getExecution();
+                    List<TaskRun> taskRuns = execution.getTaskRunList() == null ? null : execution.getTaskRunList().stream()
+                        .map(taskRun -> taskRun.getState().isTerminated() ? taskRun : taskRun.withState(State.Type.FAILED))
+                        .toList();
                     yield executionRunning
-                        .withExecution(executionRunning.getExecution().withState(State.Type.FAILED))
+                        .withExecution(execution.withTaskRunList(taskRuns).withState(State.Type.FAILED))
                         .withConcurrencyState(ExecutionRunning.ConcurrencyState.FAILED);
                 }
 

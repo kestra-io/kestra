@@ -1,5 +1,6 @@
 package io.kestra.core.scheduler.model;
 
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -32,7 +33,7 @@ public enum TriggerType {
      * The types the scheduler evaluates. The scheduling queries select on this rather than exclude the others,
      * so that a type this version does not know is never scheduled.
      */
-    public static final Set<TriggerType> EVALUATED_BY_SCHEDULER = EnumSet.of(SCHEDULE, POLLING, REALTIME);
+    public static final Set<TriggerType> EVALUATED_BY_SCHEDULER = Collections.unmodifiableSet(EnumSet.of(SCHEDULE, POLLING, REALTIME));
 
     @JsonCreator
     public static TriggerType fromString(final String value) {

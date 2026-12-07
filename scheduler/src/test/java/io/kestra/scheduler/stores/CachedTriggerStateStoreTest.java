@@ -32,6 +32,18 @@ class CachedTriggerStateStoreTest {
         assertThat(states).extracting(TriggerState::uid).containsExactlyInAnyOrderElementsOf(ids.stream().map(TriggerId::uid).toList());
     }
 
+    @Test
+    void shouldNotOverwriteStateWhenTypeIsUnknown() {
+        InMemoryTriggerStateStore delegate = new InMemoryTriggerStateStore();
+        TriggerId id = triggerId("a");
+        delegate.save(TriggerState.of(id, TriggerType.UNSCHEDULED, null, 0));
+        CachedTriggerStateStore cachedStore = new CachedTriggerStateStore(delegate, new SchedulerConfiguration(1, Duration.ofSeconds(5), 2, Duration.ofMinutes(5)));
+
+        cachedStore.save(TriggerState.of(id, TriggerType.UNKNOWN, null, 0));
+
+        assertThat(delegate.findByIdWithoutAcl(id)).get().extracting(TriggerState::getType).isEqualTo(TriggerType.UNSCHEDULED);
+    }
+
     private static TriggerId triggerId(String id) {
         return TriggerId.of("tenant", "io.kestra.tests", "flow", id);
     }

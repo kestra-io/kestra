@@ -114,7 +114,7 @@ class TriggerStateTest {
     }
 
     @Test
-    void shouldReadATypeFromANewerVersionAsUnknown() throws Exception {
+    void shouldReadTypeAsUnknownWhenWrittenByANewerVersion() throws Exception {
         String json = JacksonMapper.ofJson().writeValueAsString(TriggerState.of(TRIGGER_ID, TriggerType.SCHEDULE, null, 0))
             .replace("\"SCHEDULE\"", "\"SOME_NEWER_TYPE\"");
 

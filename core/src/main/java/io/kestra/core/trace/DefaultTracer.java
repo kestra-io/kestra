@@ -86,7 +86,7 @@ class DefaultTracer implements Tracer {
         return inNewContext(spanName, attributesBuilder.build(), callable);
     }
 
-    // The spans created while the callable runs, from another thread or process like kotlp, must be children of the new span.
+    // What the callable starts on another thread or in another process, like an HTTP call, must be a child of the new span.
     private <V> V inRunContext(RunContext runContext, Callable<V> callable) {
         String previousTraceParent = runContext.getTraceParent();
         String traceParent = TraceUtils.traceParent(Span.current().getSpanContext());

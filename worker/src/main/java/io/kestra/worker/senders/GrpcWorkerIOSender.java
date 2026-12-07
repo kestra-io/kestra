@@ -69,7 +69,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
     /**
      * Strategy for sending data to the controller.
      */
-    enum SendStrategy {
+    public enum SendStrategy {
         /** Send each item individually via separate gRPC calls. */
         PER_ITEM,
         /** Send the entire batch in a single gRPC call. */
@@ -95,7 +95,7 @@ public class GrpcWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender 
      * @param onAccepted optional callback invoked with each item once the controller has replied to the call that
      *        carried it, so after it has processed the item. Pass {@code null} when nothing depends on it.
      */
-    GrpcWorkerIOSender(final WorkerQueueRegistry workerQueueRegistry,
+    public GrpcWorkerIOSender(final WorkerQueueRegistry workerQueueRegistry,
         final String name,
         final Class<T> eventType,
         final SendStrategy sendStrategy,

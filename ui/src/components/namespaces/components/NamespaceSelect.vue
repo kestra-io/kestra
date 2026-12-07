@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, onMounted} from "vue"
+    import {computed, onMounted, watch} from "vue"
     import {useNamespacesStore} from "override/stores/namespaces"
     import FolderOpenOutline from "vue-material-design-icons/FolderOpenOutline.vue"
     import Lock from "vue-material-design-icons/Lock.vue"
@@ -103,10 +103,13 @@
         )
     }
 
-    onMounted(() => {
-        const ids = [modelValue.value].flat().filter(Boolean) as string[]
-        namespacesStore.loadAutocomplete({ids})
+    watch(() => props.readOnly, (readOnly) => {
+        if (!readOnly) {
+            namespacesStore.loadAutocomplete({ids: validValues.value})
+        }
+    }, {immediate: true})
 
+    onMounted(() => {
         if (props.autoDefault && (modelValue.value === undefined || modelValue.value.length === 0)) {
             const defaultNamespaceVal = defaultNamespace()
             if (Array.isArray(modelValue.value)) {

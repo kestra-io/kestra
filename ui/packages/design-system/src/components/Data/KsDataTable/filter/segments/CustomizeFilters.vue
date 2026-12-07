@@ -90,6 +90,7 @@
         type FilterConfiguration,
         type FilterKeyConfig,
         type AppliedFilter,
+        isPickableKey,
     } from "../utils/filterTypes"
     import {buildNewFilter} from "../utils/filterChipFactory"
 
@@ -106,7 +107,7 @@
     }>()
 
     const groupableKeys = computed(() =>
-        props.configuration.keys.filter((key) => key.groupable !== false),
+        props.configuration.keys.filter((key) => key.groupable !== false && isPickableKey(key)),
     )
 
     const search = ref("")

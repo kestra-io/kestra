@@ -110,6 +110,7 @@
                                 )
                         "
                         @resize="handleLogScrollerResize"
+                        @scroll.passive="rememberScrollTop"
                     >
                         <template #default="{item, active}">
                             <DynamicScrollerItem
@@ -288,7 +289,7 @@
     import {logsFontSize} from "../../composables/useLogDisplay"
     import {useI18n} from "vue-i18n"
     import {RouterLink} from "vue-router"
-    import {useResizeObserver} from "@vueuse/core"
+    import {useMutationObserver, useResizeObserver} from "@vueuse/core"
     import Download from "vue-material-design-icons/Download.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import * as OutputsAPI from "@kestra-io/kestra-sdk/outputs"
@@ -1343,6 +1344,27 @@
             `${taskRunIndex}/${logIndex}`
         ] = logIndicesByLevel
     }
+
+    const scrollTopByScrollerEl = new WeakMap<HTMLElement, number>()
+
+    function rememberScrollTop(event: Event) {
+        if (event.target instanceof HTMLElement) {
+            scrollTopByScrollerEl.set(event.target, event.target.scrollTop)
+        }
+    }
+
+    /** The task run scroller reorders its rows after an update, and moving a row in the DOM resets its log scroller to the top without a scroll event. */
+    useMutationObserver(
+        () => taskRunScroller.value?.$el,
+        () => Object.values(logsScrollerRefs.value).forEach((scroller) => {
+            const el = scroller?.$el
+            const scrollTop = el ? scrollTopByScrollerEl.get(el) : undefined
+            if (el && scrollTop !== undefined && el.scrollTop === 0 && scrollTop > 0) {
+                el.scrollTop = scrollTop
+            }
+        }),
+        {childList: true, subtree: true},
+    )
 
     function logsScrollerRef(el: Element | ComponentPublicInstance | null, ...ids: Array<string | number>) {
         const scroller = isLogsScroller(el) ? el : undefined

@@ -106,6 +106,15 @@
                             @follow="emit('follow', $event)"
                         />
                     </span>
+                    <span class="popup-action">
+                        <Resubmit
+                            :key="`resubmit-${runKey}`"
+                            labeled
+                            :execution="execution"
+                            :taskRun="currentTaskRun"
+                            @follow="emit('follow', $event)"
+                        />
+                    </span>
 
                     <span class="popup-action">
                         <TaskRunActions
@@ -288,6 +297,7 @@
     import Restart from "./overview/components/actions/Restart.vue"
     import ChangeStatus from "./ChangeStatus.vue"
     import Interrupt from "./Interrupt.vue"
+    import Resubmit from "./Resubmit.vue"
     import WorkerInfo from "./WorkerInfo.vue"
     import MetricsTable from "./MetricsTable.vue"
     import TaskRunActions from "./TaskRunActions.vue"

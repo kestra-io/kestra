@@ -10,7 +10,9 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.event.Level;
 
 import io.kestra.core.exceptions.FlowNotFoundException;
+import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
+import io.kestra.core.exceptions.NoMatchingWorkerQueueException;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.metrics.MetricRegistry;
@@ -23,6 +25,7 @@ import io.kestra.core.models.flows.quota.Quota;
 import io.kestra.core.models.flows.sla.ExecutionMonitoringSLA;
 import io.kestra.core.models.flows.sla.SLA;
 import io.kestra.core.models.flows.sla.SLAMonitor;
+import io.kestra.core.models.tasks.RunnableTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
@@ -35,6 +38,7 @@ import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.Logs;
 import io.kestra.core.utils.TruthUtils;
 import io.kestra.core.worker.StickyWorkerRouting;
 import io.kestra.core.worker.WorkerQueues;
@@ -349,13 +353,9 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                                     .map(WorkerQueueRouting::workerQueueId)
                                                     .map(WorkerQueues::toDispatchKey)
                                                     .orElse(null);
-                                                if (workerTask.getWorkingDirectoryId() != null && !(workerTask.getTask() instanceof WorkingDirectory.Open)) {
-                                                    emitToWorkingDirectoryWorker(processedExecution, workerTask, workerQueueId, workerTaskResults);
-                                                } else {
-                                                    TaskRun taskRun = workerTask.getTaskRun().withState(State.Type.SUBMITTED);
-                                                    workerJobEventQueue.emit(workerQueueId, WorkerJobEvent.of(workerTask.withTaskRun(taskRun), workerQueueId));
-                                                    workerTaskResults.add(new WorkerTaskResult(taskRun));
-                                                }
+                                                TaskRun taskRun = workerTask.getTaskRun().withState(State.Type.SUBMITTED);
+                                                emitWorkerTask(processedExecution, workerTask.withTaskRun(taskRun), workerQueueId);
+                                                workerTaskResults.add(new WorkerTaskResult(taskRun));
                                             }
 
                                             // flowable attempt state transition to running
@@ -474,16 +474,62 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     }
 
     /**
-     * Sends a task of a WorkingDirectory to the worker holding its folder.
+     * Re-creates and re-emits a {@link WorkerTask} for a task run still in the {@code SUBMITTED} state.
      */
-    private void emitToWorkingDirectoryWorker(Execution execution, WorkerTask workerTask, String workerQueueId, List<WorkerTaskResult> workerTaskResults) throws QueueException {
-        String workerId = WorkingDirectory.boundWorkerId(execution, workerTask.getWorkingDirectoryId())
-            .orElseThrow(() -> new IllegalStateException("The WorkingDirectory task run '%s' has not been opened by any worker.".formatted(workerTask.getWorkingDirectoryId())));
+    public void resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
+        throws InternalException, QueueException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
+        if (execution.getState().isTerminated()) {
+            throw new IllegalStateException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
+        }
 
-        WorkerTask submitted = workerTask.withTaskRun(workerTask.getTaskRun().withState(State.Type.SUBMITTED));
-        WorkerJobEvent event = stickyWorkerRouting.get().route(submitted, workerQueueId, workerId);
-        workerJobEventQueue.emit(event.key(), event);
-        workerTaskResults.add(new WorkerTaskResult(submitted.getTaskRun()));
+        TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
+            .orElseThrow(
+                () -> new IllegalStateException(
+                    "Cannot resubmit task run: no task run '%s' on execution '%s'.".formatted(taskRunId, execution.getId())
+                )
+            );
+
+        if (State.Type.SUBMITTED != taskRun.getState().getCurrent()) {
+            throw new IllegalStateException(
+                "Cannot resubmit task run '%s': the task run is not submitted, its current state is %s.".formatted(taskRunId, taskRun.getState().getCurrent())
+            );
+        }
+
+        ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, taskRun);
+        WorkerTask workerTask = executorTask.workerTask();
+        if (!workerTask.getTask().isSendToWorkerTask() || !(workerTask.getTask() instanceof RunnableTask<?>)) {
+            throw new IllegalStateException(
+                "Cannot resubmit task run '%s': task '%s' is not a worker task.".formatted(taskRunId, workerTask.getTask().getId())
+            );
+        }
+
+        Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueue(flow, execution, workerTask, executorTask.runContext());
+        if (routing.isPresent() && (routing.get().disposition() == WorkerQueueRouting.Disposition.FAIL || routing.get().disposition() == WorkerQueueRouting.Disposition.CANCEL)) {
+            throw new IllegalStateException(
+                "Cannot resubmit task run '%s': no workers are available for %s."
+                    .formatted(taskRunId, WorkerQueues.forLog(routing.get().tags(), routing.get().workerQueueId()))
+            );
+        }
+
+        String workerQueueId = routing
+            .map(WorkerQueueRouting::workerQueueId)
+            .map(WorkerQueues::toDispatchKey)
+            .orElse(null);
+
+        emitWorkerTask(execution, workerTask, workerQueueId);
+        Logs.logTaskRun(taskRun, Level.WARN, "Resubmit WorkerTask.");
+        executorTask.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", taskRun.getId());
+    }
+
+    private void emitWorkerTask(Execution execution, WorkerTask workerTask, String workerQueueId) throws QueueException {
+        if (workerTask.getWorkingDirectoryId() != null && !(workerTask.getTask() instanceof WorkingDirectory.Open)) {
+            String workerId = WorkingDirectory.boundWorkerId(execution, workerTask.getWorkingDirectoryId())
+                .orElseThrow(() -> new IllegalStateException("The WorkingDirectory task run '%s' has not been opened by any worker.".formatted(workerTask.getWorkingDirectoryId())));
+            WorkerJobEvent event = stickyWorkerRouting.get().route(workerTask, workerQueueId, workerId);
+            workerJobEventQueue.emit(event.key(), event);
+        } else {
+            workerJobEventQueue.emit(workerQueueId, WorkerJobEvent.of(workerTask, workerQueueId));
+        }
     }
 
     private Execution fail(Execution message, Exception e) {

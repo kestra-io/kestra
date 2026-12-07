@@ -44,7 +44,6 @@ import io.micronaut.core.annotation.Nullable;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.propagation.ContextPropagators;
-import io.opentelemetry.context.propagation.TextMapPropagator;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.validation.ConstraintViolationException;
@@ -1181,15 +1180,15 @@ public class ExecutorService {
         return workerQueueService.resolveWorkerQueueForJob(flow, routed, runContext);
     }
 
-    private Optional<TaskRun> enclosingWorkingDirectory(TaskRun taskRun, ExecutorContext executor) {
+    private Optional<TaskRun> enclosingWorkingDirectory(TaskRun taskRun, Execution execution, Flow flow) {
         Optional<TaskRun> parent = Optional.ofNullable(taskRun.getParentTaskRunId())
-            .flatMap(id -> executor.getExecution().findTaskRunByTaskRunIdIfPresent(id));
+            .flatMap(execution::findTaskRunByTaskRunIdIfPresent);
         while (parent.isPresent()) {
-            if (executor.getFlow().findTaskByTaskIdOrNull(parent.get().getTaskId()) instanceof WorkingDirectory) {
+            if (flow.findTaskByTaskIdOrNull(parent.get().getTaskId()) instanceof WorkingDirectory) {
                 return parent;
             }
             parent = Optional.ofNullable(parent.get().getParentTaskRunId())
-                .flatMap(id -> executor.getExecution().findTaskRunByTaskRunIdIfPresent(id));
+                .flatMap(execution::findTaskRunByTaskRunIdIfPresent);
         }
         return Optional.empty();
     }
@@ -1485,14 +1484,29 @@ public class ExecutorService {
         return executor.withExecution(newExecution, "handleKilling");
     }
 
+    public ExecutorContext.ExecutorWorkerTask buildWorkerTask(Flow flow, Execution execution, TaskRun taskRun) throws InternalException {
+        Task task = flow.findTaskByTaskId(taskRun.getTaskId());
+        RunContext runContext = runContextFactory.of(flow, task, execution, taskRun);
+
+        openTelemetry
+            .map(OpenTelemetry::getPropagators)
+            .map(ContextPropagators::getTextMapPropagator)
+            .ifPresent(propagator -> propagator.inject(Context.current(), runContext, RunContextTextMapSetter.INSTANCE));
+
+        WorkerTask workerTask = WorkerTask.builder()
+            .data(WorkerTaskData.from(runContext))
+            .taskRun(taskRun)
+            .task(task)
+            .executionKind(execution.getKind())
+            .workingDirectoryId(enclosingWorkingDirectory(taskRun, execution, flow).map(TaskRun::getId).orElse(null))
+            .build();
+        return new ExecutorContext.ExecutorWorkerTask(workerTask, runContext);
+    }
+
     private ExecutorContext handleWorkerTasks(final ExecutorContext executor) throws InternalException, QueueException {
         if (executor.getExecution().getTaskRunList() == null || executor.getExecution().getState().getCurrent() == State.Type.KILLING) {
             return executor;
         }
-
-        Optional<TextMapPropagator> textMapPropagator = openTelemetry
-            .map(OpenTelemetry::getPropagators)
-            .map(ContextPropagators::getTextMapPropagator);
 
         // submit TaskRun when receiving created, must be done after the state execution store
         Map<Boolean, List<ExecutorContext.ExecutorWorkerTask>> workerTasks = executor.getExecution()
@@ -1501,19 +1515,10 @@ public class ExecutorService {
             .filter(taskRun -> taskRun.getState().getCurrent().isCreated() && executor.getExecution().getFixtureForTaskRun(taskRun).isEmpty())
             .map(throwFunction(taskRun ->
             {
-                Task task = executor.getFlow().findTaskByTaskId(taskRun.getTaskId());
-                RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
-
-                // inject the traceparent into the run context
-                textMapPropagator.ifPresent(propagator -> propagator.inject(Context.current(), runContext, RunContextTextMapSetter.INSTANCE));
-
-                WorkerTask workerTask = WorkerTask.builder()
-                    .data(WorkerTaskData.from(runContext))
-                    .taskRun(taskRun)
-                    .task(task)
-                    .executionKind(executor.getExecution().getKind())
-                    .workingDirectoryId(enclosingWorkingDirectory(taskRun, executor).map(TaskRun::getId).orElse(null))
-                    .build();
+                ExecutorContext.ExecutorWorkerTask executorWorkerTask = buildWorkerTask(executor.getFlow(), executor.getExecution(), taskRun);
+                WorkerTask workerTask = executorWorkerTask.workerTask();
+                RunContext runContext = executorWorkerTask.runContext();
+                Task task = workerTask.getTask();
                 if (workerTask.getWorkingDirectoryId() != null && task.getWorkerSelector() != null) {
                     runContext.logger().warn("The workerSelector of task '{}' is ignored: it runs on the worker holding the folder of its WorkingDirectory.", task.getId());
                 }

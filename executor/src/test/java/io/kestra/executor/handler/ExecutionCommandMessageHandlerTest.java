@@ -27,6 +27,7 @@ import io.kestra.core.executor.command.Pause;
 import io.kestra.core.executor.command.Replay;
 import io.kestra.core.executor.command.Reschedule;
 import io.kestra.core.executor.command.Restart;
+import io.kestra.core.executor.command.ResubmitTaskRun;
 import io.kestra.core.executor.command.Resume;
 import io.kestra.core.executor.command.ResumeFromBreakpoint;
 import io.kestra.core.executor.command.Unqueue;
@@ -755,6 +756,20 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isEmpty();
         verify(executionService, never()).reschedule(any(), any());
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), any());
+    }
+
+    @Test
+    void shouldResubmitTaskRunAndEmitAsyncSucceededWithoutMutatingExecution() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
     }
 
     // ---- helpers ----

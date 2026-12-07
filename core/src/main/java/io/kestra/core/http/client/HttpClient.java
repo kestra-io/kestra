@@ -235,8 +235,9 @@ public class HttpClient implements Closeable {
         }
     }
 
-    private boolean insecureTrustAllCertificates() {
-        return this.configuration.getSsl() != null && this.configuration.getSsl().getInsecureTrustAllCertificates() != null;
+    private boolean insecureTrustAllCertificates() throws IllegalVariableEvaluationException {
+        return this.configuration.getSsl() != null
+            && runContext.render(this.configuration.getSsl().getInsecureTrustAllCertificates()).as(Boolean.class).orElse(false);
     }
 
     private boolean tcpExtendedKeepAliveEnabled() throws IllegalVariableEvaluationException {

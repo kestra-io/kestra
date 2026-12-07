@@ -678,7 +678,15 @@
             return undefined
         }
 
-        return dayjs.duration(Math.round(expiration.diff(now) / 1000) * 1000).toISOString()
+        const seconds = Math.round(expiration.diff(now) / 1000)
+        const time = dayjs.duration((seconds % 86_400) * 1000)
+
+        return dayjs.duration({
+            days: Math.floor(seconds / 86_400),
+            hours: time.hours(),
+            minutes: time.minutes(),
+            seconds: time.seconds(),
+        }).toISOString()
     }
 
     const currentExpiration = computed(() => {

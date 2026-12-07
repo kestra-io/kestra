@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -20,11 +21,16 @@ import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionId;
+import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
+import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.ProcessedFlow;
+import io.kestra.core.scheduler.events.TriggerEvent;
+import io.kestra.core.scheduler.events.TriggerExecutionDeleted;
+import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
@@ -32,6 +38,7 @@ import io.kestra.core.services.TaskOutputService;
 import io.kestra.executor.ExecutionStateStore;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.KillSwitchActionService;
+import io.kestra.plugin.core.trigger.Schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -44,6 +51,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,6 +78,8 @@ class ExecutionCommandMessageHandlerTest {
     KillSwitchService killSwitchService;
     @Mock
     KillSwitchActionService killSwitchActionService;
+    @Mock
+    TriggerEventQueue triggerEventQueue;
 
     ExecutionCommandMessageHandler handler;
     Create createCommand;
@@ -88,7 +98,8 @@ class ExecutionCommandMessageHandlerTest {
             asyncOperationService,
             executionEventMessageHandler,
             killSwitchService,
-            killSwitchActionService
+            killSwitchActionService,
+            triggerEventQueue
         );
         createCommand = Create.of(new ExecutionId("tenant", "ns", "flow-id", "exec-1", null))
             .withOperationId("op-1");
@@ -132,6 +143,41 @@ class ExecutionCommandMessageHandlerTest {
 
         // Then — FAILED outcome must be signalled so the controller gets a 409, not a 504
         verify(asyncOperationService).emitProcessedIfAsync(eq(createCommand), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), any());
+    }
+
+    @Test
+    void shouldReleaseTriggerLockWhenCreateFailsBeforeTheExecutionExists() {
+        // Given
+        Create scheduled = createCommand.withTrigger(ExecutionTrigger.builder().id("schedule").type(Schedule.class.getName()).build());
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        // When
+        handler.handle(scheduled);
+
+        // Then
+        ArgumentCaptor<TriggerEvent> released = ArgumentCaptor.forClass(TriggerEvent.class);
+        verify(triggerEventQueue).send(released.capture());
+        assertThat(released.getValue()).isInstanceOfSatisfying(
+            TriggerExecutionDeleted.class, event ->
+            {
+                assertThat(event.id().uid()).isEqualTo(TriggerId.of("tenant", "ns", "flow-id", "schedule").uid());
+                assertThat(event.executionId()).isEqualTo("exec-1");
+            }
+        );
+    }
+
+    @Test
+    void shouldKeepTriggerLockWhenCreateFailsForAnExistingExecution() {
+        // Given
+        Create scheduled = createCommand.withTrigger(ExecutionTrigger.builder().id("schedule").type(Schedule.class.getName()).build());
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+        when(executionStateStore.findByIdWithoutAcl("exec-1")).thenReturn(mock(Execution.class));
+
+        // When
+        handler.handle(scheduled);
+
+        // Then
+        verifyNoInteractions(triggerEventQueue);
     }
 
     @Test

@@ -106,12 +106,6 @@ public class ScheduleOnDates extends AbstractTrigger implements Schedulable, Tri
     }
 
     @Override
-    public ZonedDateTime nextEvaluationDate() {
-        // TODO this may be the next date from now?
-        return SchedulerClock.now();
-    }
-
-    @Override
     public Optional<ZonedDateTime> previousEvaluationDate(ConditionContext conditionContext) throws IllegalVariableEvaluationException {
         RunContext runContext = conditionContext.getRunContext();
         ZonedDateTime now = SchedulerClock.now();

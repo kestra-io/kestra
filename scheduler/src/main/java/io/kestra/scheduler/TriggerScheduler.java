@@ -29,6 +29,7 @@ import io.kestra.core.exceptions.InvalidTriggerConfigurationException;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.conditions.ConditionContext;
+import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.FlowId;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
@@ -206,7 +207,7 @@ public class TriggerScheduler {
                 Logs.logTrigger(newTriggerState, log, Level.INFO, "New state initialized");
             } catch (InvalidTriggerConfigurationException e) {
                 logError(clock, conditionContext, flow, trigger.getId(), e);
-                disableInvalidTrigger(clock, newTriggerState);
+                disableInvalidTrigger(clock, newTriggerState, conditionContext.getRunContext().logger(), e);
             } catch (Exception e) {
                 logError(clock, conditionContext, flow, trigger.getId(), e);
             }
@@ -261,7 +262,7 @@ public class TriggerScheduler {
                 }
             } catch (InvalidTriggerConfigurationException e) {
                 logError(clock, conditionContext, flow, trigger.getId(), e);
-                disableInvalidTrigger(clock, triggerState);
+                disableInvalidTrigger(clock, triggerState, conditionContext.getRunContext().logger(), e);
             } catch (Exception e) {
                 logError(clock, conditionContext, flow, trigger.getId(), e);
             }
@@ -465,15 +466,16 @@ public class TriggerScheduler {
             logger.error("Unable to evaluate trigger '{}'", trigger.getId(), e);
 
             if (e instanceof InvalidTriggerConfigurationException) {
-                disableInvalidTrigger(clock, triggerState);
+                disableInvalidTrigger(clock, triggerState, logger, e);
                 return;
             }
 
+            ZonedDateTime failedDate = triggerState.context().getDate();
             ZonedDateTime recoveredNextEvaluationDate;
             try {
-                recoveredNextEvaluationDate = NextEvaluationDate.get(clock, trigger);
-            } catch (InvalidTriggerConfigurationException invalid) {
-                disableInvalidTrigger(clock, triggerState);
+                recoveredNextEvaluationDate = NextEvaluationDate.get(clock, trigger, triggerState.context(), context.conditionContext());
+            } catch (RuntimeException invalid) {
+                disableInvalidTrigger(clock, triggerState, logger, invalid);
                 return;
             }
 
@@ -485,13 +487,14 @@ public class TriggerScheduler {
             triggerStateStore.save(triggerState);
 
             // Send the FAILED execution
+            boolean scheduled = trigger instanceof Schedulable && failedDate != null;
             TriggerEvaluationResult failed = new TriggerEvaluationResult(
                 IdUtils.create(),
                 State.Type.FAILED,
-                null,
+                scheduled ? ExecutionTrigger.of(trigger, Map.of("date", failedDate)) : null,
                 null,
                 context.flow().getRevision(),
-                scheduledTime.toInstant(),
+                scheduled ? failedDate.toInstant() : scheduledTime.toInstant(),
                 null
             );
 
@@ -499,8 +502,15 @@ public class TriggerScheduler {
         }
     }
 
-    private void disableInvalidTrigger(Clock clock, TriggerState triggerState) {
+    private void disableInvalidTrigger(Clock clock, TriggerState triggerState, Logger logger, Throwable cause) {
         triggerStateStore.save(triggerState.disabled(clock, true).locked(clock, false));
+        Logs.logTrigger(
+            triggerState,
+            logger,
+            Level.WARN,
+            "Disabled: the trigger configuration is invalid ({}). Fix the flow, then enable the trigger again.",
+            cause.getMessage()
+        );
     }
 
     private void processSchedulableTrigger(Clock clock, ZonedDateTime scheduleTime, TriggerEvaluationContext triggerEvaluationContext, TriggerState triggerState, Schedulable trigger) {
@@ -581,14 +591,7 @@ public class TriggerScheduler {
             return Optional.of(currentTriggerState.updateForNextEvaluationDate(clock, nextEvaluationDate));
         } catch (Exception e) {
             if (e instanceof InvalidTriggerConfigurationException) {
-                triggerStateStore.save(currentTriggerState.disabled(clock, true));
-                Logs.logTrigger(
-                    currentTriggerState,
-                    logger,
-                    Level.WARN,
-                    "Disabled: the trigger configuration is invalid ({}). Fix the flow, then enable the trigger again.",
-                    e.getMessage()
-                );
+                disableInvalidTrigger(clock, currentTriggerState, logger, e);
             }
             Logs.logTrigger(
                 lastTriggerEvaluationContext.triggerState(),

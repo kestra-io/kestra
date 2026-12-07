@@ -680,9 +680,8 @@ public class ExecutionController {
         @Parameter(description = "The flow id") @PathVariable String id,
         @Parameter(description = "The webhook trigger uid") @PathVariable String key,
         @Parameter(description = "Optional additional path segments") @Nullable @PathVariable String path,
-        @Nullable @Body MultipartBody parts,
         HttpRequest<?> request) {
-        return this.webhookMultipart(namespace, id, key, path, parts, request);
+        return this.webhookMultipart(namespace, id, key, path, webhookBodyService.parts(request), request);
     }
 
     // Hidden from the API spec: this is the same endpoint as the route that takes any other content type, which
@@ -697,9 +696,8 @@ public class ExecutionController {
         @Parameter(description = "The flow id") @PathVariable String id,
         @Parameter(description = "The webhook trigger uid") @PathVariable String key,
         @Parameter(description = "Optional additional path segments") @Nullable @PathVariable String path,
-        @Nullable @Body MultipartBody parts,
         HttpRequest<?> request) {
-        return this.webhookMultipart(namespace, id, key, path, parts, request);
+        return this.webhookMultipart(namespace, id, key, path, webhookBodyService.parts(request), request);
     }
 
     @AnonymousAccess

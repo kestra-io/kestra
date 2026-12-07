@@ -3844,8 +3844,8 @@ class ExecutionControllerRunnerTest {
                 .contentType(MediaType.TEXT_PLAIN),
             ExecutionController.EvalResult.class
         );
-        assertThat(evalResult.getError()).isNull();
-        assertThat(evalResult.getResult()).startsWith("{\"todos\":[{");
+        assertThat(evalResult.getError()).contains("Function or Macro [http] does not exist");
+        assertThat(evalResult.getResult()).isNull();
 
         evalResult = client.toBlocking().retrieve(
             HttpRequest

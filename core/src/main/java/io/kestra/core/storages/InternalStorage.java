@@ -157,9 +157,13 @@ public class InternalStorage implements Storage {
             return;
         }
 
+        // a parent namespace can own storage directly, so it is only exempt for URIs under the caller's own namespace
+        boolean inOwnNamespace = context.getNamespace() != null
+            && directoryPath.startsWith(PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR);
+
         // a candidate that is not a real namespace has no restriction of its own but would inherit its parents' ones
         StorageContext.candidateNamespaces(uri).stream()
-            .filter(namespace -> !isSelfOrAncestor(namespace))
+            .filter(namespace -> !(inOwnNamespace && isSelfOrAncestor(namespace)))
             .filter(namespace -> !namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()))
             .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
             .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));

@@ -577,15 +577,25 @@ public class ExecutionService {
         Set<String> untouchedTaskRunIds,
         Map<String, String> mappingTaskRunId,
         String newExecutionId) throws InternalException {
-        List<TaskRun> tasksToRestart = execution.getTaskRunList()
+        List<TaskRun> nonTerminatedTaskRuns = execution.getTaskRunList()
             .stream()
             .filter(taskRun -> !untouchedTaskRunIds.contains(taskRun.getId()))
             .filter(taskRun -> !taskRun.getState().isTerminated())
             .toList();
 
-        Set<String> taskRunToRestartMapped = tasksToRestart
+        // The folder of a WorkingDirectory cannot be carried over, so its task runs are dropped and it runs again from its open task.
+        Set<String> workingDirectoryChildrenIds = this.workerTaskChildren(
+            flow,
+            execution,
+            nonTerminatedTaskRuns.stream().map(TaskRun::getId).collect(Collectors.toSet())
+        );
+        List<TaskRun> tasksToRestart = nonTerminatedTaskRuns
             .stream()
-            .map(TaskRun::getId)
+            .filter(taskRun -> !workingDirectoryChildrenIds.contains(taskRun.getId()))
+            .toList();
+
+        Set<String> taskRunToRestartMapped = Stream
+            .concat(tasksToRestart.stream().map(TaskRun::getId), workingDirectoryChildrenIds.stream())
             .map(mappingTaskRunId::get)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
@@ -1762,7 +1772,7 @@ public class ExecutionService {
             .filter(throwPredicate(s ->
             {
                 TaskRun taskRun = execution.findTaskRunByTaskRunId(s);
-                Task task = flow.findTaskByTaskId(taskRun.getTaskId());
+                Task task = flow.findTaskByTaskIdOrNull(taskRun.getTaskId());
                 return (task instanceof WorkingDirectory);
             }))
             .collect(Collectors.toSet());

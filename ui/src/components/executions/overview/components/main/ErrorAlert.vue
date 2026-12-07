@@ -42,14 +42,14 @@
 </template>
 
 <script setup lang="ts">
-    import {onMounted, ref} from "vue"
+    import {computed, ref, watch} from "vue"
 
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import ChevronUp from "vue-material-design-icons/ChevronUp.vue"
 
     import {Execution, useExecutionsStore} from "../../../../../stores/executions"
     import {Log} from "../../../../../stores/logs"
-    import {handledIf} from "../../../../../utils/kestraHttp"
+    import {handled, handledIf} from "../../../../../utils/kestraHttp"
     import LogLine from "../../../../logs/LogLine.vue"
     import {stripBackticks} from "../../../../../utils/logs"
     import {linkTagsAsText} from "../../../../logs/linkify"
@@ -64,7 +64,7 @@
     const expanded = ref(false)
     const logs = ref<Log[]>([])
 
-    const to = {
+    const to = computed(() => ({
         name: "executions/update/logs",
         params: {
             tenantId: props.execution.tenantId,
@@ -75,19 +75,19 @@
         query: {
             "filters[level][GREATER_THAN_OR_EQUAL_TO]": "ERROR",
         },
-    }
+    }))
 
     const failedAt = (state?: {histories?: {state?: string; date?: string}[]}) =>
         new Date(state?.histories?.findLast(history => history.state === "FAILED")?.date ?? 0).getTime()
 
     /** The task run that failed first: errors and finally tasks run after it and would otherwise hide its error. */
-    const firstFailedTaskRunId = props.execution.taskRunList
+    const firstFailedTaskRunId = (execution: Execution) => execution.taskRunList
         ?.filter(taskRun => taskRun.state?.current === "FAILED")
         .sort((a, b) => failedAt(a.state) - failedAt(b.state))[0]?.id
 
-    const loadErrorLogs = (taskRunId?: string) => store.loadLogs({
+    const loadErrorLogs = (executionId: string, taskRunId?: string) => store.loadLogs({
         store: false,
-        executionId: props.execution.id,
+        executionId,
         filters: [
             {field: "level", operation: "GREATER_THAN_OR_EQUAL_TO", value: "ERROR"},
             ...(taskRunId ? [{field: "taskRunId" as const, operation: "EQUALS" as const, value: taskRunId}] : []),
@@ -96,19 +96,23 @@
         sort: ["timestamp:desc"],
     })
 
-    onMounted(async () => {
+    watch(() => props.execution.id, async (executionId) => {
+        expanded.value = false
+        logs.value = []
         try {
             // Only the last MAX_PREVIEW_LOGS errors are ever shown, so ask the server
             // for just those (newest first) instead of the full error log list.
-            let response = firstFailedTaskRunId ? await loadErrorLogs(firstFailedTaskRunId) : []
-            if (!response.length) response = await loadErrorLogs()
+            const taskRunId = firstFailedTaskRunId(props.execution)
+            let response = taskRunId ? await loadErrorLogs(executionId, taskRunId) : []
+            if (!response.length) response = await loadErrorLogs(executionId)
 
-            if (response.length) logs.value = [...response].reverse()
+            if (executionId === props.execution.id) logs.value = [...response].reverse()
         } catch (e: unknown) {
             // The user may lack ACCESS_LOGS; anything else is left to the global toast.
-            handledIf(e, [403, 404])
+            if (executionId === props.execution.id) handledIf(e, [403, 404])
+            else handled(e)
         }
-    })
+    }, {immediate: true})
 </script>
 
 <style scoped>

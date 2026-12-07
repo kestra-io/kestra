@@ -194,10 +194,10 @@
                 taskRunId,
                 patchedOutputs(outputsByTaskRun.value[taskRunId] ?? {}, changes.map(row => ({keys: row.keys, value: parsed.value[row.path].value}))),
             ]))
-            const replayed = await ExecutionsAPI.replayExecutionWithOverrides({
+            const replayed = await ExecutionsAPI.replayExecution({
                 executionId: props.execution.id,
                 taskRunId: props.taskRun.id,
-                outputs: outputs as Parameters<typeof ExecutionsAPI.replayExecutionWithOverrides>[0]["outputs"],
+                outputs: outputs as Parameters<typeof ExecutionsAPI.replayExecution>[0]["outputs"],
             })
             isOpen.value = false
             toast.success(t("replayed"))

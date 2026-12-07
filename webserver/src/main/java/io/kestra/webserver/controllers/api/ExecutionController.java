@@ -154,7 +154,6 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -1502,17 +1501,22 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/replay")
     @Operation(tags = { "Executions" }, summary = "Create a new execution from an old one and start it from a specified task run id")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
-    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed")
+    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed, or if an overridden task run is not reused by the replay")
     public HttpResponse<Execution> replayExecution(
         @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
-        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints) throws Exception {
+        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
+        @RequestBody(description = "The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.") @Nullable @Body ReplayWithOverridesRequest overrides)
+        throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
         executionReplayService.validateReplay(execution, taskRunId, revision);
 
-        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints);
+        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints, overrides == null ? null : overrides.outputs());
+    }
+
+    public record ReplayWithOverridesRequest(@Nullable Map<String, Map<String, Object>> outputs) {
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1555,29 +1559,6 @@ public class ExecutionController {
             return flowInputOutput.readExecutionInputs(flow, current.toBuilder().id(newExecutionId).build(), inputs)
                 .flatMap(newInputs -> Mono.fromCallable(() -> blockingReplay(current.withInputs(newInputs), newExecutionId, taskRunId, revision, breakpoints)));
         });
-    }
-
-    @ExecuteOn(TaskExecutors.IO)
-    @Post(uri = "/{executionId}/actions/replay-with-overrides")
-    @Operation(
-        tags = { "Executions" },
-        summary = "Create a new execution from an old one and start it from a task run, on the original flow revision, with the outputs of previous task runs replaced"
-    )
-    @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
-    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed, or if an overridden task run is not reused by the replay")
-    public HttpResponse<Execution> replayExecutionWithOverrides(
-        @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
-        @Parameter(description = "The taskrun id") @QueryValue String taskRunId,
-        @RequestBody(description = "The outputs to use, by id of a previous task run. They replace all the outputs of that task run.") @Valid @Body ReplayWithOverridesRequest request)
-        throws Exception {
-        Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
-
-        executionReplayService.validateReplay(execution, taskRunId, execution.getFlowRevision());
-
-        return blockingReplay(execution, IdUtils.create(), taskRunId, null, Optional.empty(), request.outputs());
-    }
-
-    public record ReplayWithOverridesRequest(@NotEmpty Map<String, Map<String, Object>> outputs) {
     }
 
     @ExecuteOn(TaskExecutors.IO)

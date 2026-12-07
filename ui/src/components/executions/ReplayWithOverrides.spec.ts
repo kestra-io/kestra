@@ -7,12 +7,12 @@ import {useFlowStore} from "../../stores/flow"
 import ReplayWithOverrides from "./ReplayWithOverrides.vue"
 import type {ExecutionTaskRun} from "./executionTaskRun"
 
-const {taskRunOutputs, replayExecutionWithOverrides} = vi.hoisted(() => ({
+const {taskRunOutputs, replayExecution} = vi.hoisted(() => ({
     taskRunOutputs: vi.fn(),
-    replayExecutionWithOverrides: vi.fn(),
+    replayExecution: vi.fn(),
 }))
 
-vi.mock("@kestra-io/kestra-sdk/executions", () => ({replayExecutionWithOverrides}))
+vi.mock("@kestra-io/kestra-sdk/executions", () => ({replayExecution}))
 vi.mock("@kestra-io/kestra-sdk/outputs", () => ({taskRunOutputs}))
 
 vi.mock("vue-router", async (importOriginal) => ({
@@ -53,7 +53,7 @@ async function openDialog() {
     const flowStore = useFlowStore()
     flowStore.loadFlow = vi.fn().mockResolvedValue(flow) as typeof flowStore.loadFlow
     taskRunOutputs.mockResolvedValue({values: {store_code: "KR-0412 ", qty_delta: -12}})
-    replayExecutionWithOverrides.mockResolvedValue({id: "replayed", namespace: "company.stores", flowId: "inventory_batch"})
+    replayExecution.mockResolvedValue({id: "replayed", namespace: "company.stores", flowId: "inventory_batch"})
 
     const wrapper = i18nMount(ReplayWithOverrides, {
         locales: en,
@@ -93,7 +93,7 @@ describe("ReplayWithOverrides", () => {
         await wrapper.find("input[aria-label='outputs.fetch_store.values.store_code']").setValue("KR-0412")
         await wrapper.find("[data-test='replay-confirm']").trigger("click")
 
-        expect(replayExecutionWithOverrides).toHaveBeenCalledWith({
+        expect(replayExecution).toHaveBeenCalledWith({
             executionId: "exec1",
             taskRunId: "tr-save",
             outputs: {"tr-fetch": {values: {store_code: "KR-0412", qty_delta: -12}}},

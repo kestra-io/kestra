@@ -1014,13 +1014,13 @@ export type ExecutionControllerLastExecutionResponse = {
 };
 
 export type ExecutionControllerReplayWithOverridesRequest = {
-    outputs: {
+    outputs?: {
         [key: string]: {
             [key: string]: {
                 [key: string]: unknown;
             };
         };
-    };
+    } | null;
 };
 
 export type ExecutionControllerReviewDecision = 'APPROVE' | 'DENY';
@@ -7569,7 +7569,10 @@ export type PauseExecutionResponses = {
 export type PauseExecutionResponse = PauseExecutionResponses[keyof PauseExecutionResponses];
 
 export type ReplayExecutionData = {
-    body?: never;
+    /**
+     * The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.
+     */
+    body?: ExecutionControllerReplayWithOverridesRequest;
     path: {
         /**
          * the original execution id to clone
@@ -7604,7 +7607,7 @@ export type ReplayExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be replayed
+     * if the execution cannot be replayed, or if an overridden task run is not reused by the replay
      */
     409: ProblemDetail;
     /**
@@ -7682,57 +7685,6 @@ export type ReplayExecutionWithinputsResponses = {
 };
 
 export type ReplayExecutionWithinputsResponse = ReplayExecutionWithinputsResponses[keyof ReplayExecutionWithinputsResponses];
-
-export type ReplayExecutionWithOverridesData = {
-    /**
-     * The outputs to use, by id of a previous task run. They replace all the outputs of that task run.
-     */
-    body: ExecutionControllerReplayWithOverridesRequest;
-    path: {
-        /**
-         * the original execution id to clone
-         */
-        executionId: string;
-        tenant: string;
-    };
-    query: {
-        /**
-         * The taskrun id
-         */
-        taskRunId: string;
-    };
-    url: '/api/v1/{tenant}/executions/{executionId}/actions/replay-with-overrides';
-};
-
-export type ReplayExecutionWithOverridesErrors = {
-    /**
-     * Authentication required
-     */
-    401: ProblemDetail;
-    /**
-     * Access denied
-     */
-    403: ProblemDetail;
-    /**
-     * if the execution cannot be replayed, or if an overridden task run is not reused by the replay
-     */
-    409: ProblemDetail;
-    /**
-     * Internal server error
-     */
-    500: ProblemDetail;
-};
-
-export type ReplayExecutionWithOverridesError = ReplayExecutionWithOverridesErrors[keyof ReplayExecutionWithOverridesErrors];
-
-export type ReplayExecutionWithOverridesResponses = {
-    /**
-     * On success
-     */
-    200: Execution;
-};
-
-export type ReplayExecutionWithOverridesResponse = ReplayExecutionWithOverridesResponses[keyof ReplayExecutionWithOverridesResponses];
 
 export type ValidateReplayExecutionData = {
     body?: never;

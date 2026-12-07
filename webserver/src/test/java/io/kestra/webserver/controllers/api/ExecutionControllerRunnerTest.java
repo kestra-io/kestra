@@ -1200,7 +1200,7 @@ class ExecutionControllerRunnerTest {
     private void replayWithOverrides(Execution execution, String fromTaskId, String overriddenTaskId, Map<String, Object> outputs) {
         client.toBlocking().retrieve(
             HttpRequest.POST(
-                "/api/v1/main/executions/%s/actions/replay-with-overrides?taskRunId=%s".formatted(execution.getId(), execution.findTaskRunsByTaskId(fromTaskId).getFirst().getId()),
+                "/api/v1/main/executions/%s/actions/replay?taskRunId=%s".formatted(execution.getId(), execution.findTaskRunsByTaskId(fromTaskId).getFirst().getId()),
                 Map.of("outputs", Map.of(execution.findTaskRunsByTaskId(overriddenTaskId).getFirst().getId(), outputs))
             ),
             Execution.class
@@ -4584,7 +4584,7 @@ class ExecutionControllerRunnerTest {
             () -> client.toBlocking().retrieve(
                 POST(
                     "/api/v1/%s/executions/%s/actions/replay".formatted(tenantId, pausedExecution.getId()),
-                    List.of(pausedExecution.getId())
+                    Map.of()
                 ),
                 Execution.class
             )

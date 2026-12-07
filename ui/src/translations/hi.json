@@ -2957,6 +2957,8 @@
         "cursor_hint": "`~/.cursor/mcp.json` में निम्नलिखित जोड़ें:",
         "codex": "Codex (OpenAI)",
         "codex_hint": "अपने codex.json MCP कॉन्फ़िगरेशन में निम्नलिखित जोड़ें:",
+        "opencode": "OpenCode",
+        "opencode_hint": "अपने प्रोजेक्ट में opencode.json में, या ~/.config/opencode/opencode.json में निम्नलिखित जोड़ें:",
         "auth_basic_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_BASIC_AUTH</code> को एक पर्यावरण चर के रूप में सेट करें जिसमें base64-एन्कोडेड <code>username:password</code> स्ट्रिंग हो।",
         "auth_basic_codex_hint": "Codex शुरू करने से पहले {variable} को एक पर्यावरण चर के रूप में सेट करें जिसमें {scheme} के बाद base64-एन्कोडेड {credentials} स्ट्रिंग हो।",
         "auth_api_token_hint": "क्लाइंट शुरू करने से पहले <code>KESTRA_TOKEN</code> को एक पर्यावरण चर के रूप में सेट करें।",

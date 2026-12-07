@@ -64,9 +64,6 @@ public final class TraceUtils {
         return builder.build();
     }
 
-    /**
-     * Formats a span context as a W3C {@code traceparent}, or returns {@code null} if it is not valid (tracing disabled).
-     */
     @Nullable
     public static String traceParent(SpanContext spanContext) {
         if (!spanContext.isValid()) {

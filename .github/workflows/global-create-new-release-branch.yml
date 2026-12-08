@@ -39,6 +39,7 @@ jobs:
           gh-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           fetch-depth: 0
           path: kestra
+          permission-contents: write
 
       # Setup build
       - uses: kestra-io/actions/composite/setup-build@main

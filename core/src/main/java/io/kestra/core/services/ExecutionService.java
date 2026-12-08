@@ -1017,6 +1017,11 @@ public class ExecutionService {
                 return resume(subExecution, flow, newState, inputs, resumed);
             } else {
                 unpausedExecution = this.markAs(execution, flow, pausedTaskRun.get().getId(), newState, inputs, resumed);
+                // a kill must end every paused task run (e.g. pauses inside a Parallel), not only the first one, or the execution stays KILLING
+                Optional<TaskRun> nextPausedTaskRun;
+                while (newState == State.Type.KILLING && (nextPausedTaskRun = unpausedExecution.findFirstByState(State.Type.PAUSED)).isPresent()) {
+                    unpausedExecution = this.markAs(unpausedExecution, flow, nextPausedTaskRun.get().getId(), newState, inputs, resumed);
+                }
             }
         } else {
             // we are in a manual execution pause, not triggered by the Pause task, so we just switch the execution to the new state.

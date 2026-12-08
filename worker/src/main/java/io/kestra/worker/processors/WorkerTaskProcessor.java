@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -181,6 +182,7 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
     }
 
     private WorkerTaskResult runTask(WorkerTask workerTask, boolean cleanUp, DefaultRunContext providedRunContext) {
+        final long processingStart = System.nanoTime();
         String[] metricTags = metricRegistry.tags(workerTask, workerGroup);
 
         this.metricRegistry
@@ -347,6 +349,10 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
             if (cleanUp && runContext != null) {
                 runContext.cleanup();
             }
+
+            this.metricRegistry
+                .timer(MetricRegistry.METRIC_WORKER_TASK_DURATION, MetricRegistry.METRIC_WORKER_TASK_DURATION_DESCRIPTION, metricTags)
+                .record(System.nanoTime() - processingStart, TimeUnit.NANOSECONDS);
         }
     }
 

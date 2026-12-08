@@ -966,6 +966,12 @@ public record QueryFilter(
             public List<Field> supportedField() {
                 return List.of(Field.NAMESPACE);
             }
+        },
+        EVENT_SHARE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.STATUS);
+            }
         };
 
         public abstract List<Field> supportedField();

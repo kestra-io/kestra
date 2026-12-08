@@ -3,8 +3,10 @@ package io.kestra.core.runners;
 import java.util.Optional;
 
 import io.kestra.core.docs.JsonSchemaGenerator;
+import io.kestra.core.events.EventAttachmentStorage;
 import io.kestra.core.models.ServerType;
 import io.kestra.core.models.tasks.runners.TaskLogLineMatcher;
+import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.KVStoreService;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.UriProvider;
@@ -66,6 +68,20 @@ public class Services {
      */
     public JsonSchemaGenerator jsonSchemaGenerator() {
         return applicationContext.getBean(JsonSchemaGenerator.class);
+    }
+
+    /**
+     * Provides access to the {@link ExecutionDepthConfiguration} bean.
+     */
+    public ExecutionDepthConfiguration executionDepthConfiguration() {
+        return applicationContext.getBean(ExecutionDepthConfiguration.class);
+    }
+
+    /**
+     * Provides access to the {@link EventAttachmentStorage} bean.
+     */
+    public EventAttachmentStorage eventAttachmentStorage() {
+        return applicationContext.getBean(EventAttachmentStorage.class);
     }
 
     /**

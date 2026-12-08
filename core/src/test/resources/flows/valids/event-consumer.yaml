@@ -1,0 +1,15 @@
+id: event-consumer
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: emit
+    type: io.kestra.plugin.core.event.Emit
+    event:
+      type: test.shipment.created
+      subject: "{{ trigger.event.subject }}"
+
+triggers:
+  - id: on-orders
+    type: io.kestra.plugin.core.trigger.Event
+    on:
+      types: test.order.*

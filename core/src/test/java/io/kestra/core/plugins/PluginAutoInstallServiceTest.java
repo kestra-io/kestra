@@ -121,7 +121,7 @@ class PluginAutoInstallServiceTest {
 
     @Test
     void shouldIgnoreNonFqcnTypeValues() {
-        // Given — `type:` keys that are not plugin types: flow inputs and retry blocks
+        // Given: `type:` keys that are not plugin types, in flow inputs, retry blocks and event types
         String yaml = """
             id: my-flow
             namespace: company
@@ -135,6 +135,10 @@ class PluginAutoInstallServiceTest {
                   type: constant
                   interval: PT1S
                   maxAttempt: 3
+              - id: emit
+                type: io.kestra.plugin.core.event.Emit
+                event:
+                  type: sales.order.created
             """;
         when(pluginRegistry.findClassByIdentifier(anyString())).thenReturn(null);
 
@@ -143,8 +147,8 @@ class PluginAutoInstallServiceTest {
         // When
         Set<String> missing = service.findMissingTypes(yaml);
 
-        // Then — STRING and constant are not package-shaped and must not be reported
-        assertThat(missing).containsExactly("io.kestra.plugin.http.request.Request");
+        // Then: STRING, constant and sales.order.created are not class names and must not be reported
+        assertThat(missing).containsExactlyInAnyOrder("io.kestra.plugin.http.request.Request", "io.kestra.plugin.core.event.Emit");
     }
 
     @Test

@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 import io.kestra.core.async.AsyncOperationService;
@@ -41,6 +42,7 @@ import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.core.vnodes.VNodeController;
 import io.kestra.core.vnodes.internals.DefaultVNodesAssigner;
+import io.kestra.scheduler.events.EventRouter;
 import io.kestra.scheduler.internals.DefaultSchedulableTriggerFetcher;
 import io.kestra.scheduler.internals.SchedulableEvaluator;
 import io.kestra.scheduler.pubsub.TriggerKillPublisher;
@@ -50,9 +52,9 @@ import io.kestra.scheduler.stores.CachedTriggerStateStore;
 import io.kestra.scheduler.stores.FlowMetaStore;
 import io.kestra.scheduler.utils.CollectorTriggerExecutionPublisher;
 import io.kestra.scheduler.utils.InMemoryFlowMetaStore;
-import io.kestra.scheduler.utils.InMemoryVNodesAssignmentChannel;
 import io.kestra.scheduler.utils.InMemoryTriggerEventQueue;
 import io.kestra.scheduler.utils.InMemoryTriggerStateStore;
+import io.kestra.scheduler.utils.InMemoryVNodesAssignmentChannel;
 
 import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -113,6 +115,7 @@ class DefaultSchedulerTest {
     private CollectorTriggerExecutionPublisher triggerExecutionPublisher;
     private TestingMaintenanceService maintenanceService;
     private FlowGovernanceNotifier flowGovernanceNotifier;
+    private EventRouter eventRouter;
 
     @BeforeEach
     void beforeEach() {
@@ -134,6 +137,7 @@ class DefaultSchedulerTest {
         this.triggerSchedulingLoopFactory = new TriggerSchedulingLoopFactory(newTriggerScheduler(), newTriggerEventHandler(), metricRegistry);
         this.maintenanceService = new TestingMaintenanceService();
         this.flowGovernanceNotifier = new FlowGovernanceNotifier();
+        this.eventRouter = Mockito.mock(EventRouter.class);
     }
 
     @AfterEach
@@ -189,6 +193,42 @@ class DefaultSchedulerTest {
 
         assertThat(scheduler1.isActive()).isFalse();
         assertThat(scheduler2.isActive()).isFalse();
+    }
+
+    @Test
+    void shouldSubscribeEventRouterToEveryOwnedVNodeWhenVNodesAreRebalanced() {
+        try (DefaultScheduler scheduler1 = createDefaultScheduler(); DefaultScheduler scheduler2 = createDefaultScheduler(Mockito.mock(EventRouter.class))) {
+            scheduler1.start(2);
+            serviceLivenessStore.put(scheduler1);
+            vNodeController.checkServicesAndRebalanceVNodes();
+            Set<Integer> allVNodes = scheduler1.currentVNodesAssignment();
+
+            scheduler2.start(2);
+            serviceLivenessStore.put(scheduler2);
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            InOrder inOrder = Mockito.inOrder(eventRouter);
+            inOrder.verify(eventRouter).onVNodesAssigned(allVNodes);
+            inOrder.verify(eventRouter).onVNodesRevoked();
+            inOrder.verify(eventRouter).onVNodesAssigned(scheduler1.currentVNodesAssignment());
+            assertThat(scheduler1.currentVNodesAssignment()).isNotEmpty().isNotEqualTo(allVNodes);
+        }
+    }
+
+    @Test
+    void shouldStartSchedulingLoopsWhenEventRouterFailsToStart() {
+        Mockito.doThrow(new IllegalStateException("repository unavailable")).when(eventRouter).onVNodesAssigned(Mockito.anySet());
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            assertThat(scheduler.currentVNodesAssignment()).isNotEmpty();
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(
+                () -> assertThat(scheduler.schedulingLoops()).isNotEmpty().allMatch(TriggerSchedulingLoop::isRunning)
+            );
+        }
     }
 
     @Test
@@ -287,9 +327,11 @@ class DefaultSchedulerTest {
     @Test
     void shouldAssignAllVNodesToSchedulingLoopsWhenMaxThreadsIsGreaterThanAssignedVNodes() {
         // GIVEN
-        try (DefaultScheduler scheduler1 = createDefaultScheduler();
+        try (
+            DefaultScheduler scheduler1 = createDefaultScheduler();
             DefaultScheduler scheduler2 = createDefaultScheduler();
-            DefaultScheduler scheduler3 = createDefaultScheduler();) {
+            DefaultScheduler scheduler3 = createDefaultScheduler();
+        ) {
             scheduler1.start(8);
             scheduler2.start(8);
             scheduler3.start(8);
@@ -350,6 +392,10 @@ class DefaultSchedulerTest {
     }
 
     DefaultScheduler createDefaultScheduler() {
+        return createDefaultScheduler(eventRouter);
+    }
+
+    DefaultScheduler createDefaultScheduler(EventRouter eventRouter) {
         return new DefaultScheduler(
             triggerSchedulingLoopFactory,
             vNodesAssigner,
@@ -360,6 +406,7 @@ class DefaultSchedulerTest {
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,
+            eventRouter,
             SchedulerClock.getClock()
         );
     }

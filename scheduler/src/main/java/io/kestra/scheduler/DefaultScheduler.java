@@ -28,6 +28,7 @@ import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.core.vnodes.VNodesAssigner;
+import io.kestra.scheduler.events.EventRouter;
 
 import io.micronaut.context.annotation.Primary;
 import io.micronaut.context.event.ApplicationEventPublisher;
@@ -67,6 +68,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
     private final MaintenanceService maintenanceService;
     private final FlowGovernanceNotifier flowGovernanceNotifier;
+    private final EventRouter eventRouter;
 
     // Consumers
     // Thread-safe: mutated by the vNodes rebalance listener thread and iterated from doStop().
@@ -90,7 +92,8 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         @Named("cached") final TriggerStateStore triggerStateStore,
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
-        final FlowGovernanceNotifier flowGovernanceNotifier) {
+        final FlowGovernanceNotifier flowGovernanceNotifier,
+        final EventRouter eventRouter) {
         this(
             schedulerEventLoopFactory,
             vNodesAssigner,
@@ -101,6 +104,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,
+            eventRouter,
             SchedulerClock.getClock()
         );
     }
@@ -115,6 +119,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
         final FlowGovernanceNotifier flowGovernanceNotifier,
+        final EventRouter eventRouter,
         final Clock clock) {
         super(ServiceType.SCHEDULER, eventPublisher);
         this.schedulerEventLoopFactory = schedulerEventLoopFactory;
@@ -125,6 +130,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         this.metricRegistry = metricRegistry;
         this.maintenanceService = maintenanceService;
         this.flowGovernanceNotifier = flowGovernanceNotifier;
+        this.eventRouter = eventRouter;
         this.clock = clock;
         this.setState(ServiceState.CREATED);
     }
@@ -171,6 +177,12 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
             MetricRegistry.METRIC_SCHEDULER_ASSIGNED_VNODES_COUNT_DESCRIPTION, new AtomicInteger(0)
         );
 
+        try {
+            eventRouter.startEventTriggerMetaStore();
+        } catch (RuntimeException e) {
+            log.error("Unable to load the event triggers of the flows, the load is retried at the next vNode assignment.", e);
+        }
+
         // Subscribe to trigger vNodes assignment/revocation
         this.rebalanceDisposable = vNodesAssigner.subscribe(this.getId(), new VNodesAssigner.VNodeAssignmentListener() {
             @Override
@@ -180,6 +192,12 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
                 }
 
                 metricAssignedVNodesCount.set(0);
+
+                try {
+                    eventRouter.onVNodesRevoked();
+                } catch (RuntimeException e) {
+                    log.error("Unable to stop routing events for the revoked vNodes.", e);
+                }
 
                 // Stop the WorkerTriggerResult/TriggerEvent Queues consumption
                 stopAllConsumers();
@@ -209,6 +227,12 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
                 // Restart scheduling only if not in maintenance mode
                 if (!maintenanceService.isInMaintenanceMode()) {
                     startScheduling(false);
+                }
+
+                try {
+                    eventRouter.onVNodesAssigned(currentVNodesAssignment);
+                } catch (RuntimeException e) {
+                    log.error("Unable to start routing events for vNodes {}, event triggers will not start flows until the next assignment.", currentVNodesAssignment, e);
                 }
             }
         });
@@ -390,6 +414,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
         // Stop all queues consumption
         stopAllConsumers();
+        eventRouter.close();
 
         // Stop all scheduling loops
         stopAllSchedulingLoop(true);

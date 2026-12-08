@@ -1,0 +1,15 @@
+id: event-producer-foreach
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: each
+    type: io.kestra.plugin.core.flow.Loop
+    values: '["a", "b", "c"]'
+    tasks:
+      - id: emit
+        type: io.kestra.plugin.core.event.Emit
+        event:
+          type: test.order.created
+          subject: "{{ item.value }}"
+          data:
+            rows: 1

@@ -291,6 +291,9 @@ public final class RunVariables {
             executionMap.put("outputs", executionOutputs);
         }
 
+        int depth = execution.getMetadata() == null ? 0 : execution.getMetadata().executionDepthOrZero();
+        executionMap.put("_context", Map.of("depth", depth));
+
         return executionMap.build();
     }
 

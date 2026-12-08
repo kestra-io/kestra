@@ -31,6 +31,7 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.multipleflows.MultipleConditionStateStore;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
 import io.kestra.core.notification.AsyncOperationAggregator;
+import io.kestra.core.queues.VNodeDispatchQueueInterface;
 import io.kestra.core.queues.event.Event;
 import io.kestra.core.repositories.*;
 import io.kestra.core.runners.ApprovalRequestHandler;
@@ -93,6 +94,7 @@ import io.kestra.executor.KillSwitchActionService;
 import io.kestra.executor.SLAMonitorProcessor;
 import io.kestra.executor.SLAService;
 import io.kestra.executor.configuration.ExecutorConfiguration;
+import io.kestra.executor.events.EventPublisher;
 import io.kestra.executor.handler.ExecutionCommandMessageHandler;
 import io.kestra.executor.handler.ExecutionEventMessageHandler;
 import io.kestra.executor.handler.ExecutionKilledExecutionMessageHandler;
@@ -399,7 +401,8 @@ public final class ExecutorTestHarness {
             flowMetaStore,
             killSwitchService,
             killSwitchActionService,
-            List.of(workerTaskResultListener)
+            List.of(workerTaskResultListener),
+            new EventPublisher(Mockito.mock(VNodeDispatchQueueInterface.class))
         );
         this.executionKilledExecutionMessageHandler = new ExecutionKilledExecutionMessageHandler(
             executorService,

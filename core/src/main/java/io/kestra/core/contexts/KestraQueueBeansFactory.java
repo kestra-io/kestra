@@ -1,6 +1,7 @@
 package io.kestra.core.contexts;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent;
+import io.kestra.core.events.EmittedEvent;
 import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.mcp.models.McpSessionEvent;
@@ -197,6 +198,11 @@ public class KestraQueueBeansFactory {
     @QueueBean
     public VNodeDispatchQueueInterface<TriggerEvent> triggerEventQueue(QueueFactoryInterface queueFactoryInterface, SchedulerConfiguration schedulerConfiguration) {
         return queueFactoryInterface.vNodeDispatchQueue(TriggerEvent.class, schedulerConfiguration.vnodes());
+    }
+
+    @QueueBean
+    public VNodeDispatchQueueInterface<EmittedEvent> emittedEventQueue(QueueFactoryInterface queueFactoryInterface, SchedulerConfiguration schedulerConfiguration) {
+        return queueFactoryInterface.vNodeDispatchQueue(EmittedEvent.class, schedulerConfiguration.vnodes());
     }
 
     @QueueBean

@@ -129,7 +129,7 @@
     const route = useRoute()
     const {t} = useI18n()
 
-    const {saveAsDraft} = useFlowEditorActions()
+    const {saveAsDraft, executeShortcut} = useFlowEditorActions()
     const flowStore = useFlowStore()
     const editorBindings = useEditorBindings()
 
@@ -494,9 +494,7 @@
         }
     }
 
-    const execute = () => {
-        flowStore.executeFlow = true
-    }
+    const execute = () => executeShortcut()
 
     const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
         computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),

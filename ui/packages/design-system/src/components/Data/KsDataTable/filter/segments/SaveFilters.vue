@@ -21,9 +21,6 @@
         <div class="save-form">
             <KsAlert v-if="hasDuplicate" type="error" :closable="false">
                 {{ $t("filter.save duplicate") }}
-                <template #icon>
-                    <CloseCircleOutline />
-                </template>
             </KsAlert>
             <div>
                 <label>{{ $t("filter.name.label") }}</label>
@@ -108,7 +105,7 @@
     import type {AppliedFilter, FilterGroup, LogicalOperator, SavedFilter} from "../utils/filterTypes"
     import {isWrapperGroup} from "../utils/filterTypes"
     import {isDateRangeValue} from "../utils/filterChipFactory"
-    import {CloseCircleOutline, ContentSave} from "../utils/icons"
+    import {ContentSave} from "../utils/icons"
 
     interface PreviewLeaf {
         id: string;

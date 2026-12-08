@@ -59,9 +59,6 @@
                 class="no-options"
             >
                 {{ $t('filter.no options found') }}
-                <template #icon>
-                    <InformationOutline />
-                </template>
             </KsAlert>
         </div>
 
@@ -85,7 +82,7 @@
 
 <script setup lang="ts">
     import {computed, nextTick, onMounted, ref} from "vue"
-    import {Close, InformationOutline, Magnify, Plus} from "../utils/icons"
+    import {Close, Magnify, Plus} from "../utils/icons"
     import {
         type FilterConfiguration,
         type FilterKeyConfig,

@@ -494,6 +494,24 @@ class ExecutionCommandMessageHandlerTest {
         verify(flowMetaStore, never()).findById(any(), any(), any(), any());
     }
 
+    @Test
+    void replayShouldForwardOutputOverridesToExecutionService() throws Exception {
+        Map<String, Map<String, Object>> overrides = Map.of("reused-task-run", Map.of("value", "overridden"));
+        var command = replayCommand.withTaskRunId("replayed-task-run").withOutputOverrides(overrides);
+        var flow = mock(FlowWithSource.class);
+        var newExecution = mockExecution("new-exec-id", "tenant", "ns", "flow-id");
+        var context = mock(ExecutorContext.class);
+        when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        when(executionService.replay(any(), eq(flow), eq("replayed-task-run"), isNull(), any(), eq(true), eq("new-exec-id"), eq(overrides)))
+            .thenReturn(newExecution);
+        when(executionEventMessageHandler.handle(any())).thenReturn(Optional.of(context));
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).contains(context);
+    }
+
     // ---- lock-path command dispatch ----
 
     @Test

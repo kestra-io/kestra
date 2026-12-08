@@ -144,8 +144,7 @@
         return value !== null && typeof value === "object"
     }
 
-    // The replay reuses a task run that ended before this one started; a task with several such runs is read through a dynamic key.
-    function reusedTaskRuns() {
+    function singleReusedTaskRunByTaskId() {
         const start = props.taskRun.state?.startDate
         const reused = (props.execution.taskRunList ?? []).filter(taskRun =>
             taskRun.id !== props.taskRun.id
@@ -167,7 +166,7 @@
                 store: false,
             })
             const task = findTask(flow, props.taskRun.taskId)
-            const reused = reusedTaskRuns()
+            const reused = singleReusedTaskRunByTaskId()
             const paths = task ? readPaths(ownTemplates(task)).filter(path => reused.has(path.taskId)) : []
 
             const outputs = Object.fromEntries(await Promise.all([...new Set(paths.map(path => reused.get(path.taskId)!.id))].map(async taskRunId =>

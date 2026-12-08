@@ -25,7 +25,6 @@ export function findTask(node: unknown, taskId: string): Record<string, unknown>
     return undefined
 }
 
-/** The templates of the task's own properties, not of the tasks it holds. */
 export function ownTemplates(task: Record<string, unknown>): string[] {
     const templates: string[] = []
     const visit = (value: unknown, root: boolean) => {
@@ -38,7 +37,6 @@ export function ownTemplates(task: Record<string, unknown>): string[] {
     return templates
 }
 
-// Pebble is only parsed on the server; this scan keeps to `{{ }}` and skips `{% %}` and `{# #}`.
 function printBlocks(template: string): string[] {
     const blocks: string[] = []
     let index = 0
@@ -55,7 +53,6 @@ function printBlocks(template: string): string[] {
     return blocks
 }
 
-/** The output paths read with literal keys only; a chain followed by a dynamic key or a call is left out entirely. */
 export function readPaths(templates: string[]): OutputPath[] {
     const paths = new Map<string, OutputPath>()
     for (const block of templates.flatMap(printBlocks)) {
@@ -69,7 +66,6 @@ export function readPaths(templates: string[]): OutputPath[] {
     return [...paths.values()]
 }
 
-/** Applies the new values to a copy of the outputs, shorter paths first so a nested value wins over its parent. */
 export function patchedOutputs(outputs: Record<string, unknown>, patches: {keys: string[], value: unknown}[]): Record<string, unknown> {
     let patched = cloneDeep(outputs)
     for (const {keys, value} of [...patches].sort((a, b) => a.keys.length - b.keys.length)) {
@@ -91,7 +87,6 @@ export function editableText(value: unknown): string {
     return typeof value === "string" ? value : JSON.stringify(value)
 }
 
-/** An output has no declared type, so the new value takes the type of the current one. */
 export function parseOverride(original: unknown, text: string): ParsedOverride {
     const trimmed = text.trim()
     if (text === editableText(original)) return {value: original ?? null}

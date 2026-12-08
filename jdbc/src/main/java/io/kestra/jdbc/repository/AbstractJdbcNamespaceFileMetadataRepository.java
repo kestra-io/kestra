@@ -1,5 +1,6 @@
 package io.kestra.jdbc.repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -17,15 +18,30 @@ import org.jooq.impl.DSL;
 import io.kestra.core.models.FetchVersion;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.TenantAndNamespace;
+import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
+import io.kestra.core.models.tasks.retrys.Random;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.NamespaceFileMetadataRepositoryInterface;
+import io.kestra.core.utils.RetryUtils;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.annotation.Nullable;
 
 public abstract class AbstractJdbcNamespaceFileMetadataRepository extends AbstractJdbcRepository implements NamespaceFileMetadataRepositoryInterface {
-    private static final int MAX_SAVE_ATTEMPTS = 10;
+    // a concurrent insert of the first revision of a path hits the primary key: read again
+    private static final RetryUtils.Retryer SAVE_RETRYER = RetryUtils.Instance.<Object, RuntimeException> builder()
+        .policy(
+            Random.builder()
+                .minInterval(Duration.ofMillis(5))
+                .maxInterval(Duration.ofMillis(25))
+                .maxAttempts(-1)
+                .maxDuration(Duration.ofSeconds(5))
+                .build()
+        )
+        .failureFunction(failed -> failed.getCause() instanceof RuntimeException e ? e : new KestraRuntimeException(failed))
+        .build()
+        .retryerIf(e -> e instanceof IntegrityConstraintViolationException);
 
     protected final io.kestra.jdbc.AbstractJdbcRepository<NamespaceFileMetadata> jdbcRepository;
 
@@ -190,14 +206,7 @@ public abstract class AbstractJdbcNamespaceFileMetadataRepository extends Abstra
 
     @Override
     public NamespaceFileMetadata save(NamespaceFileMetadata namespaceFileMetadata) {
-        for (int attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
-            try {
-                return trySave(namespaceFileMetadata);
-            } catch (IntegrityConstraintViolationException e) {
-                // a concurrent writer inserted the first revision of this path before us: read again
-            }
-        }
-        throw new IllegalStateException("Unable to save namespace file '" + namespaceFileMetadata.getPath() + "' after " + MAX_SAVE_ATTEMPTS + " attempts due to concurrent writes");
+        return SAVE_RETRYER.run(() -> trySave(namespaceFileMetadata));
     }
 
     private NamespaceFileMetadata trySave(NamespaceFileMetadata namespaceFileMetadata) {

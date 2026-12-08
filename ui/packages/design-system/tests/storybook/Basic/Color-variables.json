@@ -12,6 +12,7 @@
   "--ks-bg-info",
   "--ks-bg-input",
   "--ks-bg-overlay",
+  "--ks-bg-panel-btn-shown",
   "--ks-bg-scrim",
   "--ks-bg-sidebar",
   "--ks-bg-success",

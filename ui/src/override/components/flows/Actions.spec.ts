@@ -4,7 +4,8 @@ import {type VueWrapper} from "@vue/test-utils"
 import KestraDesignSystem from "@kestra-io/design-system"
 
 const publish = vi.fn().mockResolvedValue(undefined)
-const saveAndExecute = vi.fn()
+const saveDraftForExecution = vi.fn()
+const publishForExecution = vi.fn()
 
 const routeState = {tab: "edit"}
 const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false, publishedRevision: undefined as number | undefined}
@@ -61,7 +62,8 @@ vi.mock("../../../components/flows/useFlowEditorActions", () => ({
         isDraft: computed(() => true),
         publish,
         saveAsDraft: vi.fn(),
-        saveAndExecute,
+        saveDraftForExecution,
+        publishForExecution,
         exportYaml: vi.fn(),
         copyFlow: vi.fn(),
         deleteFlow: vi.fn(),
@@ -69,6 +71,7 @@ vi.mock("../../../components/flows/useFlowEditorActions", () => ({
 }))
 
 import Actions from "./Actions.vue"
+import TriggerFlow from "../../../components/flows/TriggerFlow.vue"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 
 const messages = {
@@ -147,15 +150,16 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         },
     )
 
-    it.each(["edit", "overview", "executions"])("replaces Execute with Publish & Execute on the %s tab of a flow with only drafts", async (tab) => {
+    it.each(["edit", "overview", "executions"])("turns Execute into Publish & Execute on the %s tab of a flow with only drafts", (tab) => {
         routeState.tab = tab
         flowState.isDraftOnly = true
 
-        const wrapper = mountActions()
-        expect(findExecute(wrapper).exists()).toBe(false)
-
-        await wrapper.get("[data-test='flow-publish-and-execute']").trigger("click")
-        expect(saveAndExecute).toHaveBeenCalledOnce()
+        expect(mountActions().findComponent(TriggerFlow).props()).toMatchObject({
+            label: "Publish & Execute",
+            publishFirst: true,
+            saveDraft: saveDraftForExecution,
+            publish: publishForExecution,
+        })
     })
 
     it("names the published revision Execute runs on a draft over it", () => {

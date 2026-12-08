@@ -1,17 +1,17 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
+import {reactive} from "vue"
 import {createPinia, setActivePinia} from "pinia"
 import type {Flow} from "@kestra-io/kestra-sdk"
 
 const saveAll = vi.fn()
-const confirm = vi.fn()
 const flowStore: {
     flow: Partial<Flow>,
     isCreating: boolean,
-    isReadOnly: boolean,
-    isAllowedExecute: boolean,
-    executeFlow: boolean,
+    haveChange: boolean,
+    flowErrors: string[],
+    executeFlow: boolean | "publish",
     saveAll: typeof saveAll,
-} = {flow: {}, isCreating: false, isReadOnly: false, isAllowedExecute: true, executeFlow: false, saveAll}
+} = reactive({flow: {}, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
@@ -23,45 +23,41 @@ vi.mock("vue-i18n", () => ({
 vi.mock("override/stores/misc", () => ({
     useMiscStore: () => ({configs: {}}),
 }))
-vi.mock("@kestra-io/design-system", async (importOriginal) => ({
-    ...await importOriginal<typeof import("@kestra-io/design-system")>(),
-    KsMessageBox: {confirm},
-}))
 vi.mock("../../stores/flow", async (importOriginal) => ({
     ...await importOriginal<typeof import("../../stores/flow")>(),
     useFlowStore: () => flowStore,
 }))
 
-describe("useFlowEditorActions: the Ctrl/Cmd+E shortcut", () => {
+describe("useFlowEditorActions: executing a draft", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
-        saveAll.mockReset().mockResolvedValue("saved")
-        confirm.mockReset()
-        flowStore.executeFlow = false
-    })
-
-    it("opens the execute dialog on a published flow, without publishing", async () => {
-        flowStore.flow = {draft: false}
-        const {useFlowEditorActions} = await import("./useFlowEditorActions")
-
-        await useFlowEditorActions().executeShortcut()
-
-        expect(flowStore.executeFlow).toBe(true)
-        expect(confirm).not.toHaveBeenCalled()
-        expect(saveAll).not.toHaveBeenCalled()
+        saveAll.mockReset().mockImplementation(async () => {
+            flowStore.haveChange = false
+            return "saved"
+        })
+        Object.assign(flowStore, {flow: {}, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
     it.each([
-        {answer: "confirmed", reply: () => Promise.resolve(), published: true},
-        {answer: "cancelled", reply: () => Promise.reject(new Error("cancel")), published: false},
-    ])("publishes a draft only once the user has $answer", async ({reply, published}) => {
-        flowStore.flow = {draft: true, id: "hello"}
-        confirm.mockImplementation(reply)
+        {state: "published", draft: false, request: true},
+        {state: "draft", draft: true, request: "publish"},
+    ])("opens the execute dialog of a $state flow with Ctrl/Cmd+E as $request", async ({draft, request}) => {
+        flowStore.flow = {draft}
         const {useFlowEditorActions} = await import("./useFlowEditorActions")
 
-        await useFlowEditorActions().executeShortcut()
+        useFlowEditorActions().executeShortcut()
 
-        expect(confirm).toHaveBeenCalledOnce()
-        expect(saveAll.mock.calls).toEqual(published ? [[false]] : [])
+        expect(flowStore.executeFlow).toBe(request)
+    })
+
+    it.each([
+        {errors: [], saved: [[true]], ready: true},
+        {errors: ["Unknown task type"], saved: [], ready: false},
+    ])("saves unsaved edits as a draft before the dialog opens, unless the flow has errors ($errors)", async ({errors, saved, ready}) => {
+        Object.assign(flowStore, {flow: {draft: true}, haveChange: true, flowErrors: errors})
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+
+        expect(await useFlowEditorActions().saveDraftForExecution()).toBe(ready)
+        expect(saveAll.mock.calls).toEqual(saved)
     })
 })

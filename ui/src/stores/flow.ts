@@ -159,7 +159,7 @@ export const useFlowStore = defineStore("flow", () => {
     const taskErrors = ref<ValidationError[]>()
     const metrics = ref<string[]>()
     const tasksWithMetrics = ref<string[]>()
-    const executeFlow = ref<boolean>(false)
+    const executeFlow = ref<boolean | "publish">(false)
     const executeFlowRequestedAt = ref(0)
     watch(executeFlow, (value) => {
         if (value) executeFlowRequestedAt.value = Date.now()

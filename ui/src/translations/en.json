@@ -190,6 +190,7 @@
     "publish_draft": "Publish draft",
     "draft": "Draft",
     "draft_flow_warning": "The latest revision of this flow is a draft. The execution will run against the latest published revision instead - publish the draft (or run it from the playground) to execute your latest changes.",
+    "draft_flow_publish_warning": "The latest revision of this flow is a draft. Publish & Execute publishes it as a new revision, then executes that revision.",
     "save_draft": "Save draft",
     "flow_publish": {
       "description": "Makes this revision live: triggers start it, other flows can call it, and its failures reach alert flows.",
@@ -2833,7 +2834,6 @@
     "no_history": "No history available",
     "export_as": "Export as .{format}",
     "publish_and_execute": "Publish & Execute",
-    "publish_and_execute_confirm": "Publish the current content of {flow} as a new revision, then execute it?",
     "welcome_copilot": {
       "button_cta": "Create flow from scratch",
       "need_help": "Need Help?",

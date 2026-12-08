@@ -1,5 +1,5 @@
 <template>
-    <div class="flow-run-actions">
+    <div ref="root" class="flow-run-actions">
         <ValidationMessages :messages="flowRun?.validationMessages ?? []" />
         <KsButton
             v-if="flowRun?.canPrefill"
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-    import type {Component} from "vue"
+    import {ref, type Component} from "vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import ValidationMessages from "./ValidationMessages.vue"
 
@@ -50,6 +50,12 @@
     }
 
     defineProps<{flowRun: FlowRunInstance | null}>()
+
+    const root = ref<HTMLElement>()
+
+    defineExpose({
+        focusExecute: () => root.value?.querySelector<HTMLButtonElement>(".flow-run-trigger-button")?.focus(),
+    })
 </script>
 
 <style scoped>

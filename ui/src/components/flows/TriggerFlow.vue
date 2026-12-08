@@ -1,7 +1,7 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="onClick" :disabled="isDisabled()">
+            <slot name="button" :execute="() => onClick()" :disabled="isDisabled()">
                 <KsButton
                     id="execute-button"
                     :icon="PlayIcon"
@@ -28,15 +28,25 @@
             :appendToBody="true"
             scrollable
             large
+            @opened="onOpened"
         >
             <template #header>
                 <i18n-t keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" :validate @execution-trigger="handleExecutionStart" />
+            <FlowRun
+                ref="flowRunRef"
+                :embed="true"
+                :renderLabels="renderLabels"
+                :replaySubmit="submit"
+                :validate="publishOnSubmit ? validateDraft : validate"
+                :beforeExecute="publishOnSubmit ? publish : undefined"
+                :buttonText="publishOnSubmit ? 'publish_and_execute' : undefined"
+                @execution-trigger="handleExecutionStart"
+            />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" />
             </template>
         </KsDialog>
         <KsDialog
@@ -121,6 +131,10 @@
         compact?: boolean
         label?: string
         validate?: (formData?: FormData) => Promise<ValidationResponse>
+        /** Opens the dialog in its publishing mode on a click, not only on a publish request. */
+        publishFirst?: boolean
+        saveDraft?: () => Promise<boolean>
+        publish?: () => Promise<boolean>
     }>(), {
         disabled: false,
         type: "primary",
@@ -146,6 +160,8 @@
     const isOpen = ref(false)
     const isSelectFlowOpen = ref(false)
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
+    const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
+    const publishOnSubmit = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
     const localNamespace = ref<string | undefined>(undefined)
@@ -204,7 +220,19 @@
         isOpen.value = newValue
     }
 
-    function onClick() {
+    // Without a revision the backend validates against the published one, which lacks the draft's inputs.
+    function validateDraft(formData?: FormData) {
+        const {namespace, id, revision} = executionsStore.flow!
+        return executionsStore.validateExecution({namespace, id, revision, formData, labels: props.renderLabels})
+    }
+
+    function onOpened() {
+        flowRunActionsRef.value?.focusExecute()
+    }
+
+    async function onClick(publish = props.publishFirst) {
+        publishOnSubmit.value = publish && props.publish !== undefined
+        if (publishOnSubmit.value && props.saveDraft && !(await props.saveDraft())) return
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
             toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
@@ -241,7 +269,7 @@
                 flowStore.executeFlow = false
             } else if (!isDisabled()) {
                 flowStore.executeFlow = false
-                onClick()
+                onClick(value === "publish" || props.publishFirst)
             }
         },
         {immediate: true},

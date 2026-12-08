@@ -345,6 +345,12 @@
             "rootAlias": "primary/500"
           },
           {
+            "name": "ks/Color test PR",
+            "value": "#ffffff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
             "name": "ks/bg-active",
             "value": "#f7f7f8",
             "var": "gray-neutral/50",
@@ -1975,6 +1981,12 @@
             "rootAlias": "primary/300"
           },
           {
+            "name": "ks/Color test PR",
+            "value": "#ffffff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
             "name": "ks/bg-active",
             "value": "#2f3342",
             "var": "gray-cool/500",
@@ -3603,6 +3615,12 @@
             "value": "#9869f7",
             "var": "primary/300",
             "rootAlias": "primary/300"
+          },
+          {
+            "name": "ks/Color test PR",
+            "value": "#ffffff",
+            "var": "",
+            "rootAlias": ""
           },
           {
             "name": "ks/bg-active",

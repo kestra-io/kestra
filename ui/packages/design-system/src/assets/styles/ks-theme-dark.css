@@ -9,6 +9,9 @@ html.dark {
     --ks-artwork-border: var(--ks-blue-200);
     --ks-artwork-fill: var(--ks-primary-300);
 
+    /* Color test PR */
+    --ks-color test pr: var(--ks-gray-cool-white);
+
     /* bg */
     --ks-bg-active: var(--ks-gray-cool-500);
     --ks-bg-badge: var(--ks-gray-cool-800);

@@ -9,6 +9,9 @@
     --ks-artwork-border: var(--ks-blue-400);
     --ks-artwork-fill: var(--ks-primary-500);
 
+    /* Color test PR */
+    --ks-color test pr: var(--ks-gray-cool-white);
+
     /* bg */
     --ks-bg-active: var(--ks-gray-neutral-50);
     --ks-bg-badge: var(--ks-gray-neutral-white);

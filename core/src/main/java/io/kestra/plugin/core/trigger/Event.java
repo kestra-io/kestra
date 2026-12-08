@@ -101,15 +101,7 @@ public class Event extends AbstractTrigger implements TriggerOutput<Event.Output
 
         @AssertTrue(message = "Each type must be a valid event type, optionally ending with '.*', and must not start with 'kestra.'.")
         boolean isTypesValid() {
-            return types == null || types.stream().allMatch(On::isValidPattern);
-        }
-
-        private static boolean isValidPattern(String type) {
-            if (type == null) {
-                return false;
-            }
-            String base = type.endsWith(".*") ? type.substring(0, type.length() - 2) : type;
-            return EventTypes.isValid(base) && !EventTypes.isReserved(base + ".");
+            return types == null || types.stream().allMatch(EventTypes::isValidPattern);
         }
     }
 

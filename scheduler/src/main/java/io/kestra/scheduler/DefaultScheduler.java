@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import com.google.common.annotations.VisibleForTesting;
 
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.runners.Scheduler;
 import io.kestra.core.scheduler.SchedulerClock;
@@ -62,6 +63,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
     // Stores
     private final TriggerStateStore triggerStateStore;
+    private final WaiterStateStore waiterStateStore;
 
     // Services
     private final MetricRegistry metricRegistry;
@@ -90,6 +92,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         final ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher,
         final TriggerEventQueue triggerEventQueue,
         @Named("cached") final TriggerStateStore triggerStateStore,
+        @Named("cached") final WaiterStateStore waiterStateStore,
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
         final FlowGovernanceNotifier flowGovernanceNotifier,
@@ -101,6 +104,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
             eventPublisher,
             triggerEventQueue,
             triggerStateStore,
+            waiterStateStore,
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,
@@ -116,6 +120,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         final ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher,
         final TriggerEventQueue triggerEventQueue,
         final TriggerStateStore triggerStateStore,
+        final WaiterStateStore waiterStateStore,
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
         final FlowGovernanceNotifier flowGovernanceNotifier,
@@ -127,6 +132,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         this.vNodesAssigner = vNodesAssigner;
         this.triggerEventQueue = triggerEventQueue;
         this.triggerStateStore = triggerStateStore;
+        this.waiterStateStore = waiterStateStore;
         this.metricRegistry = metricRegistry;
         this.maintenanceService = maintenanceService;
         this.flowGovernanceNotifier = flowGovernanceNotifier;
@@ -195,6 +201,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
                 try {
                     eventRouter.onVNodesRevoked();
+                    waiterStateStore.init(Set.of());
                 } catch (RuntimeException e) {
                     log.error("Unable to stop routing events for the revoked vNodes.", e);
                 }
@@ -230,9 +237,10 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
                 }
 
                 try {
+                    waiterStateStore.init(currentVNodesAssignment);
                     eventRouter.onVNodesAssigned(currentVNodesAssignment);
                 } catch (RuntimeException e) {
-                    log.error("Unable to start routing events for vNodes {}, event triggers will not start flows until the next assignment.", currentVNodesAssignment, e);
+                    log.error("Unable to start routing events for vNodes {}, events will not start flows nor resume waiting tasks until the next assignment.", currentVNodesAssignment, e);
                 }
             }
         });

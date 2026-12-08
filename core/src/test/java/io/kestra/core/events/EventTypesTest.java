@@ -34,4 +34,23 @@ class EventTypesTest {
         assertThat(EventTypes.matches("com.acme.order.*", "com.acme.orders.loaded")).isFalse();
         assertThat(EventTypes.matches("com.acme.order.*", "com.acme.order")).isFalse();
     }
+
+    @Test
+    void shouldAcceptExactTypeOrWildcardPrefixAsPattern() {
+        assertThat(EventTypes.isValidPattern("com.acme.order.created")).isTrue();
+        assertThat(EventTypes.isValidPattern("com.acme.order.*")).isTrue();
+        assertThat(EventTypes.isValidPattern("kestra.flow.*")).isFalse();
+        assertThat(EventTypes.isValidPattern("kestra.*")).isFalse();
+        assertThat(EventTypes.isValidPattern("Not A Type")).isFalse();
+        assertThat(EventTypes.isValidPattern(null)).isFalse();
+    }
+
+    @Test
+    void shouldAcceptSingleSegmentWildcardPatternWhenNotReserved() {
+        assertThat(EventTypes.isValidPattern("sales.*")).isTrue();
+        assertThat(EventTypes.isValidPattern("kestra.*")).isFalse();
+        assertThat(EventTypes.isValidPattern("*")).isFalse();
+        assertThat(EventTypes.isValidPattern(".*")).isFalse();
+        assertThat(EventTypes.isValidPattern("sales")).isFalse();
+    }
 }

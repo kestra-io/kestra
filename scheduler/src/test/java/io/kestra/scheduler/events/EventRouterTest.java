@@ -18,6 +18,7 @@ import io.kestra.core.events.EventProducer;
 import io.kestra.core.events.EventShareResolver;
 import io.kestra.core.events.NoEventShareResolver;
 import io.kestra.core.events.SharedDelivery;
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.exceptions.FlowBlockedException;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -83,7 +84,7 @@ class EventRouterTest {
         when(eventShareResolver.resolve(any())).thenReturn(List.of(new SharedDelivery("share-1", "finance", "finance.inbound", Map.of())));
         router = new EventRouter(
             eventTriggerMetaStore, eventMatcher, mock(VNodeDispatchQueueInterface.class), executionCommandQueue, runContextFactory, flowParsingService, namespaceService,
-            eventShareResolver, new ExecutionDepthConfiguration(3)
+            eventShareResolver, new ExecutionDepthConfiguration(3), mock(WaiterStateStore.class)
         );
     }
 
@@ -140,7 +141,7 @@ class EventRouterTest {
         when(eventTriggerMetaStore.findByType("tenant", TYPE)).thenReturn(List.of(failing, filtered, working));
         EventRouter routerWithMatcher = new EventRouter(
             eventTriggerMetaStore, realEventMatcher, mock(VNodeDispatchQueueInterface.class), executionCommandQueue, runContextFactory, flowParsingService, namespaceService,
-            new NoEventShareResolver(), new ExecutionDepthConfiguration(100)
+            new NoEventShareResolver(), new ExecutionDepthConfiguration(100), mock(WaiterStateStore.class)
         );
 
         routerWithMatcher.route(event(TYPE));

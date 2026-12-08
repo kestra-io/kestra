@@ -1,0 +1,19 @@
+id: event-responder-slow-children
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: wait
+    type: io.kestra.plugin.core.event.WaitForEvent
+    timeout: PT1M
+    on:
+      types: test.reply.sent
+      subject: "{{ execution.id }}"
+    tasks:
+      - id: request
+        type: io.kestra.plugin.core.event.Emit
+        event:
+          type: test.request.sent
+          subject: "{{ execution.id }}"
+      - id: sleep
+        type: io.kestra.plugin.core.flow.Sleep
+        duration: PT3S

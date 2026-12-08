@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.kestra.core.events.DeliverEvent;
 import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import org.reactivestreams.Publisher;
@@ -66,6 +67,7 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.Logs;
 import io.kestra.core.utils.MapUtils;
+import io.kestra.plugin.core.event.WaitForEvent;
 import io.kestra.plugin.core.flow.Approval;
 import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.plugin.core.flow.Loop;
@@ -947,6 +949,52 @@ public class ExecutionService {
         this.notifyLoopParent(cancelled, State.Type.RESTARTED);
         this.notifyLoopParent(cancelled, cancelled.getState().getCurrent());
         return cancelled;
+    }
+
+    /**
+     * Hands an event to a WaitForEvent task run of {@code execution}: a paused one resumes, a running one keeps it until its children end.
+     *
+     * @return the updated execution, or empty when the command does not target a waiting WaitForEvent task run of this tenant
+     */
+    public Optional<Execution> deliverEvent(final Execution execution, FlowInterface flow, DeliverEvent command) throws Exception {
+        Optional<TaskRun> maybeTaskRun = execution.findTaskRunByTaskRunIdIfPresent(command.taskRunId());
+        final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);
+        if (
+            !Objects.equals(execution.getTenantId(), command.tenantId())
+                || maybeTaskRun.isEmpty()
+                || maybeTaskRun.get().getState().isTerminated()
+                || !(flowWithSource.findTaskByTaskIdOrNull(maybeTaskRun.get().getTaskId()) instanceof WaitForEvent)
+        ) {
+            log.debug("Ignoring the event delivered to task run '{}' of execution '{}': it is not a waiting WaitForEvent task run.", command.taskRunId(), execution.getId());
+            return Optional.empty();
+        }
+
+        TaskRun taskRun = maybeTaskRun.get();
+        Map<String, Object> outputs = new HashMap<>(taskOutputService.getOutputs(taskRun));
+        if (
+            taskRun.getState().getCurrent() != State.Type.PAUSED
+                && taskRun.getState().getHistories().stream().anyMatch(history -> history.getState() == State.Type.PAUSED)
+                && outputs.get(WaitForEvent.OUTPUT_EVENT) == null
+        ) {
+            log.debug("Ignoring the event delivered to task run '{}' of execution '{}': the task already resumed without an event.", command.taskRunId(), execution.getId());
+            return Optional.empty();
+        }
+        if (taskRun.getState().getCurrent() != State.Type.PAUSED && outputs.get(WaitForEvent.OUTPUT_EVENT) != null) {
+            log.debug("Ignoring the event delivered to task run '{}' of execution '{}': the task already received an event.", command.taskRunId(), execution.getId());
+            return Optional.empty();
+        }
+        outputs.put(WaitForEvent.OUTPUT_EVENT, command.event());
+        outputs.put(WaitForEvent.OUTPUT_FAILED, command.failed());
+        taskOutputService.saveOutputs(taskRun, outputs);
+
+        if (taskRun.getState().getCurrent() != State.Type.PAUSED) {
+            return Optional.of(execution);
+        }
+
+        Execution resumed = this.markAs(execution, flowWithSource, taskRun.getId(), command.failed() ? State.Type.FAILED : State.Type.SUCCESS);
+        this.eventPublisher.publishEvent(CrudEvent.of(execution, resumed));
+        this.notifyLoopParent(resumed, resumed.getState().getCurrent());
+        return Optional.of(resumed);
     }
 
     private void notifyLoopParent(Execution execution, State.Type state) throws QueueException {

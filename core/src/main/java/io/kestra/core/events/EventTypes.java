@@ -10,6 +10,7 @@ public final class EventTypes {
     public static final String TYPE_REGEX = "^[a-z0-9_]+(\\.[a-z0-9_]+)+$";
 
     private static final Pattern VALID = Pattern.compile(TYPE_REGEX);
+    private static final Pattern VALID_PATTERN_BASE = Pattern.compile("^[a-z0-9_]+(\\.[a-z0-9_]+)*$");
     private static final String RESERVED_PREFIX = "kestra.";
     private static final String INTERNAL_PREFIX = "kestra.internal.";
     private static final String WILDCARD_SUFFIX = ".*";
@@ -19,6 +20,17 @@ public final class EventTypes {
 
     public static boolean isValid(String type) {
         return type != null && VALID.matcher(type).matches();
+    }
+
+    public static boolean isValidPattern(String pattern) {
+        if (pattern == null) {
+            return false;
+        }
+        if (pattern.endsWith(WILDCARD_SUFFIX)) {
+            String base = pattern.substring(0, pattern.length() - WILDCARD_SUFFIX.length());
+            return VALID_PATTERN_BASE.matcher(base).matches() && !isReserved(base + ".");
+        }
+        return isValid(pattern) && !isReserved(pattern + ".");
     }
 
     public static boolean isReserved(String type) {

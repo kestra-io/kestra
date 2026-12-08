@@ -1,5 +1,6 @@
 package io.kestra.scheduler.events;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -7,18 +8,22 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import io.kestra.core.events.DeliverEvent;
 import io.kestra.core.events.EmittedEvent;
 import io.kestra.core.events.Event;
 import io.kestra.core.events.EventCausality;
+import io.kestra.core.events.EventId;
 import io.kestra.core.events.EventOrigin;
 import io.kestra.core.events.EventProducer;
 import io.kestra.core.events.EventShareResolver;
 import io.kestra.core.events.EventSources;
 import io.kestra.core.events.EventTypes;
+import io.kestra.core.events.EventWaiter;
 import io.kestra.core.events.SharedDelivery;
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.exceptions.FlowBlockedException;
-import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.KestraRuntimeException;
+import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.models.Label;
@@ -32,6 +37,7 @@ import io.kestra.core.queues.VNodeDispatchQueueInterface;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.services.LabelService;
 import io.kestra.core.services.NamespaceService;
@@ -40,13 +46,14 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.scheduler.internals.TriggerFlowParser;
 
 import jakarta.inject.Inject;
+import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Starts the flows whose {@link io.kestra.plugin.core.trigger.Event} trigger matches an emitted event, consuming the
- * events of the vNodes assigned to this scheduler. The execution id is derived from the event and the trigger, so a
- * redelivered event maps to the execution it already created.
+ * Starts the flows whose {@link io.kestra.plugin.core.trigger.Event} trigger matches an emitted event, and delivers it
+ * to the WaitForEvent task runs waiting on its subject, consuming the events of the vNodes assigned to this scheduler.
+ * A waiter is deleted before the event is delivered to it, so it receives at most one event.
  */
 @Singleton
 @Slf4j
@@ -61,6 +68,7 @@ public class EventRouter implements AutoCloseable {
     private final NamespaceService namespaceService;
     private final EventShareResolver eventShareResolver;
     private final ExecutionDepthConfiguration executionDepthConfiguration;
+    private final WaiterStateStore waiterStateStore;
 
     private boolean metaStoreStarted;
     private QueueSubscriber<EmittedEvent> subscriber;
@@ -74,7 +82,8 @@ public class EventRouter implements AutoCloseable {
         FlowParsingService flowParsingService,
         NamespaceService namespaceService,
         EventShareResolver eventShareResolver,
-        ExecutionDepthConfiguration executionDepthConfiguration) {
+        ExecutionDepthConfiguration executionDepthConfiguration,
+        @Named("cached") WaiterStateStore waiterStateStore) {
         this.eventTriggerMetaStore = Objects.requireNonNull(eventTriggerMetaStore);
         this.eventMatcher = Objects.requireNonNull(eventMatcher);
         this.emittedEventQueue = Objects.requireNonNull(emittedEventQueue);
@@ -84,6 +93,7 @@ public class EventRouter implements AutoCloseable {
         this.namespaceService = Objects.requireNonNull(namespaceService);
         this.eventShareResolver = Objects.requireNonNull(eventShareResolver);
         this.executionDepthConfiguration = Objects.requireNonNull(executionDepthConfiguration);
+        this.waiterStateStore = Objects.requireNonNull(waiterStateStore);
     }
 
     /**
@@ -128,12 +138,16 @@ public class EventRouter implements AutoCloseable {
     }
 
     void route(Event event) {
-        if (EventTypes.isInternal(event.type())) {
-            return;
-        }
-        startTriggeredFlows(event);
-        if (event.shareable() && event.origin() == null) {
-            deliverThroughShares(event);
+        if (EmittedEvent.WAITER_REGISTERED.equals(event.type())) {
+            register(event);
+        } else if (EmittedEvent.WAITER_RELEASED.equals(event.type())) {
+            release(event);
+        } else if (!EventTypes.isInternal(event.type())) {
+            startTriggeredFlows(event);
+            deliverToWaiters(event);
+            if (event.shareable() && event.origin() == null) {
+                deliverThroughShares(event);
+            }
         }
     }
 
@@ -148,6 +162,7 @@ public class EventRouter implements AutoCloseable {
                 continue;
             }
             startTriggeredFlows(shared);
+            deliverToWaiters(shared);
         }
     }
 
@@ -168,6 +183,33 @@ public class EventRouter implements AutoCloseable {
             false,
             new EventOrigin(delivery.shareId(), event.tenantId())
         );
+    }
+
+    private void register(Event event) {
+        EventWaiter waiter;
+        try {
+            waiter = JacksonMapper.toMap(event.data(), EventWaiter.class);
+        } catch (IllegalArgumentException e) {
+            log.error("Ignoring the registration of the event waiter of task run '{}': its data cannot be read.", event.producer().taskRunId(), e);
+            return;
+        }
+        if (!Objects.equals(waiter.tenantId(), event.tenantId())) {
+            log.warn(
+                "Ignoring the registration of the event waiter of task run '{}': its tenant '{}' is not the tenant '{}' of the event.",
+                waiter.taskRunId(), waiter.tenantId(), event.tenantId()
+            );
+            return;
+        }
+        waiterStateStore.save(waiter);
+    }
+
+    private void release(Event event) {
+        Object taskRunId = event.data().get("taskRunId");
+        if (event.producer() == null || !(taskRunId instanceof String id) || !id.equals(event.producer().taskRunId())) {
+            log.warn("Ignoring the release of the event waiter of task run '{}': it was not sent by that task run.", taskRunId);
+            return;
+        }
+        waiterStateStore.delete(id);
     }
 
     private void startTriggeredFlows(Event event) {
@@ -195,6 +237,29 @@ public class EventRouter implements AutoCloseable {
         }
     }
 
+    private void deliverToWaiters(Event event) {
+        if (event.subject() == null) {
+            return;
+        }
+        for (EventWaiter waiter : waiterStateStore.find(event.subject())) {
+            if (!Objects.equals(waiter.tenantId(), event.tenantId())) {
+                continue;
+            }
+            boolean failed = matchesAny(waiter.failOn(), event.type());
+            if (!failed && !matchesAny(waiter.types(), event.type())) {
+                continue;
+            }
+            if (!isAllowed(event, waiter.tenantId(), waiter.namespace())) {
+                log.warn(
+                    "Not delivering event '{}' to task run '{}' of execution '{}': namespace '{}' does not allow namespace '{}'.",
+                    event.id(), waiter.taskRunId(), waiter.executionId(), event.namespace(), waiter.namespace()
+                );
+                continue;
+            }
+            emit(toDelivery(waiter, event, failed), event);
+        }
+    }
+
     /** Whether the producer's namespace lets a flow of that tenant and namespace receive the event, as for a Flow trigger. */
     private boolean isAllowed(Event event, String tenantId, String namespace) {
         return namespaceService.isAllowedNamespace(event.tenantId(), event.namespace(), tenantId, namespace);
@@ -210,6 +275,24 @@ public class EventRouter implements AutoCloseable {
                 e
             );
         }
+    }
+
+    private static DeliverEvent toDelivery(EventWaiter waiter, Event event, boolean failed) {
+        return new DeliverEvent(
+            waiter.tenantId(),
+            waiter.namespace(),
+            waiter.flowId(),
+            waiter.executionId(),
+            waiter.taskRunId(),
+            event.toVariables(),
+            failed,
+            Instant.now(),
+            EventId.create()
+        );
+    }
+
+    private static boolean matchesAny(List<String> patterns, String type) {
+        return patterns.stream().anyMatch(pattern -> EventTypes.matches(pattern, type));
     }
 
     /**

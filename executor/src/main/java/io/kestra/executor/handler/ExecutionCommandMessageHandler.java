@@ -9,6 +9,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
+import io.kestra.core.events.DeliverEvent;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.*;
@@ -39,6 +40,7 @@ import io.kestra.executor.ExecutionDelayStateStore;
 import io.kestra.executor.ExecutionStateStore;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.ExecutorMessageHandler;
+import io.kestra.executor.ExecutorService;
 import io.kestra.executor.KillSwitchActionService;
 
 import io.micronaut.core.propagation.PropagatedContext;
@@ -61,6 +63,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
     private final KillSwitchService killSwitchService;
     private final KillSwitchActionService killSwitchActionService;
     private final TriggerEventQueue triggerEventQueue;
+    private final ExecutorService executorService;
 
     @Inject
     public ExecutionCommandMessageHandler(
@@ -75,7 +78,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         ExecutionEventMessageHandler executionEventMessageHandler,
         KillSwitchService killSwitchService,
         KillSwitchActionService killSwitchActionService,
-        TriggerEventQueue triggerEventQueue) {
+        TriggerEventQueue triggerEventQueue,
+        ExecutorService executorService) {
         this.executionService = executionService;
         this.executionStateStore = executionStateStore;
         this.executionDelayStateStore = executionDelayStateStore;
@@ -88,6 +92,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         this.killSwitchService = killSwitchService;
         this.killSwitchActionService = killSwitchActionService;
         this.triggerEventQueue = triggerEventQueue;
+        this.executorService = executorService;
     }
 
     @Override
@@ -139,6 +144,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                             .orElse(null);
                     case ChangeTaskRunState changeTaskRunStateCommand ->
                         executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    case DeliverEvent deliverEventCommand ->
+                        executionService.deliverEvent(execution, flow, deliverEventCommand).orElse(null);
                     case UpdateLabels updateLabels ->
                         executionService.updateLabels(execution, updateLabels.labels());
                     case UpdateStatus updateStatusCommand ->
@@ -157,6 +164,9 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     }
                     default -> throw new IllegalStateException("Unexpected value: " + message); // should never happen, would be a bug
                 };
+                if (newExecution != null) {
+                    executorService.publishReleasedWaiters(flow, execution, newExecution);
+                }
                 return newExecution != null ? executorContext.withExecution(migrateOutputs(flow, newExecution), "ExecutionCommandMessageHandler") : null;
             } catch (Exception e) {
                 log.error("Unable to process event for execution {}: ignoring {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);

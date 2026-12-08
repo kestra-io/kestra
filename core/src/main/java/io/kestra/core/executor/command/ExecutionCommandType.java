@@ -8,6 +8,7 @@ public enum ExecutionCommandType {
     CREATE,
     REPLAY,
     CHANGE_TASK_RUN_STATE,
+    DELIVER_EVENT,
     FORCE_RUN,
     PAUSE,
     RESCHEDULE,

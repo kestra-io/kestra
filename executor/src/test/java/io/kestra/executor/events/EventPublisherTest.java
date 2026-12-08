@@ -1,6 +1,7 @@
 package io.kestra.executor.events;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.VNodeDispatchQueueInterface;
 import io.kestra.core.runners.WorkerTaskResult;
+import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.plugin.core.event.Emit;
 import io.kestra.plugin.core.log.Log;
 
@@ -25,16 +27,21 @@ import static org.mockito.Mockito.mock;
 
 class EventPublisherTest {
     @SuppressWarnings("unchecked")
-    private final EventPublisher eventPublisher = new EventPublisher(mock(VNodeDispatchQueueInterface.class));
+    private final EventPublisher eventPublisher = new EventPublisher(
+        mock(VNodeDispatchQueueInterface.class),
+        new SchedulerConfiguration(16, Duration.ofSeconds(5), 100, Duration.ofMinutes(5))
+    );
 
     private final Flow flow = Flow.builder()
         .tenantId("tenant")
         .namespace("company.sales")
         .id("create_order")
-        .tasks(List.of(
-            Emit.builder().id("emit").type(Emit.class.getName()).event(Emit.EventSpec.builder().type("sales.order.created").build()).build(),
-            Log.builder().id("log").type(Log.class.getName()).message("Hello").build()
-        ))
+        .tasks(
+            List.of(
+                Emit.builder().id("emit").type(Emit.class.getName()).event(Emit.EventSpec.builder().type("sales.order.created").build()).build(),
+                Log.builder().id("log").type(Log.class.getName()).message("Hello").build()
+            )
+        )
         .build();
 
     private final Execution execution = Execution.newExecution(flow, List.of());
@@ -88,11 +95,33 @@ class EventPublisherTest {
         assertThat(eventPublisher.toEmittedEvents(flow, execution, result("log", State.Type.SUCCESS))).isEmpty();
     }
 
+    @Test
+    void shouldDropEventWhenTypeIsReserved() {
+        WorkerTaskResult result = result("emit", State.Type.SUCCESS, EmittedEvent.WAITER_RELEASED);
+
+        assertThat(eventPublisher.toEmittedEvents(flow, execution, result)).isEmpty();
+    }
+
+    @Test
+    void shouldDropEventWhenSubjectExceedsLimit() {
+        WorkerTaskResult result = result("emit", State.Type.SUCCESS, "sales.order.created", "x".repeat(251));
+
+        assertThat(eventPublisher.toEmittedEvents(flow, execution, result)).isEmpty();
+    }
+
     private WorkerTaskResult result(String taskId, State.Type state) {
+        return result(taskId, state, "sales.order.created");
+    }
+
+    private WorkerTaskResult result(String taskId, State.Type state, String type) {
+        return result(taskId, state, type, "order-42");
+    }
+
+    private WorkerTaskResult result(String taskId, State.Type state, String type, String subject) {
         Map<String, Object> emitted = new HashMap<>();
         emitted.put("id", "event-id");
-        emitted.put("type", "sales.order.created");
-        emitted.put("subject", "order-42");
+        emitted.put("type", type);
+        emitted.put("subject", subject);
         emitted.put("data", Map.of("orderId", "42"));
         emitted.put("attachments", Map.of("invoice", "kestra:///_events/event-id/invoice.pdf"));
         emitted.put("correlationId", execution.getId());

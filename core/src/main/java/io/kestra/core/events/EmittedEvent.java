@@ -8,7 +8,7 @@ import io.kestra.core.queues.event.VNodeDispatchEvent;
 public record EmittedEvent(Event event) implements VNodeDispatchEvent {
 
     public static final String WAITER_REGISTERED = "kestra.internal.waiter.registered";
-    public static final String WAITER_CANCELLED = "kestra.internal.waiter.cancelled";
+    public static final String WAITER_RELEASED = "kestra.internal.waiter.released";
 
     @Override
     public String key() {

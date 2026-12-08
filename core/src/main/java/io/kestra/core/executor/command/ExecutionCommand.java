@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.*;
 
 import io.kestra.core.async.AsyncOperation;
 import io.kestra.core.events.Actor;
+import io.kestra.core.events.DeliverEvent;
 import io.kestra.core.events.EventId;
 import io.kestra.core.models.HasUID;
 import io.kestra.core.queues.event.DispatchEvent;
@@ -23,6 +24,7 @@ import jakarta.annotation.Nullable;
         @JsonSubTypes.Type(value = Create.class, name = "CREATE"),
         @JsonSubTypes.Type(value = Replay.class, name = "REPLAY"),
         @JsonSubTypes.Type(value = ChangeTaskRunState.class, name = "CHANGE_TASK_RUN_STATE"),
+        @JsonSubTypes.Type(value = DeliverEvent.class, name = "DELIVER_EVENT"),
         @JsonSubTypes.Type(value = ForceRun.class, name = "FORCE_RUN"),
         @JsonSubTypes.Type(value = Pause.class, name = "PAUSE"),
         @JsonSubTypes.Type(value = Reschedule.class, name = "RESCHEDULE"),

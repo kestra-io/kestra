@@ -1,0 +1,13 @@
+id: event-reply
+namespace: io.kestra.tests.events
+
+inputs:
+  - id: subject
+    type: STRING
+
+tasks:
+  - id: reply
+    type: io.kestra.plugin.core.event.Emit
+    event:
+      type: test.reply.sent
+      subject: "{{ inputs.subject }}"

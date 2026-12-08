@@ -22,6 +22,8 @@ import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 import io.kestra.core.async.AsyncOperationService;
+import io.kestra.core.events.EventWaiter;
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.lock.LockService;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.queues.BroadcastQueueInterface;
@@ -40,8 +42,12 @@ import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.vnodes.VNodeController;
+import io.kestra.core.vnodes.VNodes;
+import io.kestra.core.vnodes.VNodesAssignmentEvent;
 import io.kestra.core.vnodes.internals.DefaultVNodesAssigner;
+import io.kestra.scheduler.events.CachedWaiterStateStore;
 import io.kestra.scheduler.events.EventRouter;
 import io.kestra.scheduler.internals.DefaultSchedulableTriggerFetcher;
 import io.kestra.scheduler.internals.SchedulableEvaluator;
@@ -116,6 +122,7 @@ class DefaultSchedulerTest {
     private TestingMaintenanceService maintenanceService;
     private FlowGovernanceNotifier flowGovernanceNotifier;
     private EventRouter eventRouter;
+    private WaiterStateStore waiterStateStore;
 
     @BeforeEach
     void beforeEach() {
@@ -138,6 +145,7 @@ class DefaultSchedulerTest {
         this.maintenanceService = new TestingMaintenanceService();
         this.flowGovernanceNotifier = new FlowGovernanceNotifier();
         this.eventRouter = Mockito.mock(EventRouter.class);
+        this.waiterStateStore = Mockito.mock(WaiterStateStore.class);
     }
 
     @AfterEach
@@ -212,6 +220,52 @@ class DefaultSchedulerTest {
             inOrder.verify(eventRouter).onVNodesRevoked();
             inOrder.verify(eventRouter).onVNodesAssigned(scheduler1.currentVNodesAssignment());
             assertThat(scheduler1.currentVNodesAssignment()).isNotEmpty().isNotEqualTo(allVNodes);
+        }
+    }
+
+    @Test
+    void shouldInitWaiterStoreBeforeRoutingEventsWhenVNodesAreAssigned() {
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            InOrder inOrder = Mockito.inOrder(waiterStateStore, eventRouter);
+            inOrder.verify(waiterStateStore).init(scheduler.currentVNodesAssignment());
+            inOrder.verify(eventRouter).onVNodesAssigned(scheduler.currentVNodesAssignment());
+        }
+    }
+
+    @Test
+    void shouldReloadWaitersSavedMeanwhileWhenVNodesComeBackAfterARevocation() {
+        WaiterStateStore delegate = Mockito.mock(WaiterStateStore.class);
+        CachedWaiterStateStore cachedWaiterStateStore = new CachedWaiterStateStore(delegate, SCHEDULER_CONFIGURATION);
+        this.waiterStateStore = cachedWaiterStateStore;
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            EventWaiter waiter = new EventWaiter(
+                "main", "io.kestra.tests", "flow", IdUtils.create(), IdUtils.create(), "order-1",
+                List.of("order.paid"), List.of(), VNodes.computeVNode(SCHEDULER_CONFIGURATION.vnodes(), "order-1")
+            );
+            Mockito.when(delegate.findAllForVNodes(Mockito.anySet())).thenReturn(List.of(waiter));
+
+            Set<Integer> allVNodes = scheduler.currentVNodesAssignment();
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRequest(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", Instant.now(), Set.of()
+            ));
+            Instant epoch = Instant.now().plusSeconds(1);
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRequest(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", epoch, Set.of(scheduler.getId())
+            ));
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRelease(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", epoch, Map.of(scheduler.getId(), allVNodes)
+            ));
+
+            assertThat(cachedWaiterStateStore.find("order-1")).containsExactly(waiter);
         }
     }
 
@@ -403,6 +457,7 @@ class DefaultSchedulerTest {
             NOOP_EVENT_PUBLISHER,
             triggerEventQueue,
             triggerStateStore,
+            waiterStateStore,
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,

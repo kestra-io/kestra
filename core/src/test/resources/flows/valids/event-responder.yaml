@@ -1,0 +1,17 @@
+id: event-responder
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: reply
+    type: io.kestra.plugin.core.event.Emit
+    event:
+      type: test.reply.sent
+      subject: "{{ trigger.event.subject }}"
+      data:
+        answer: 42
+
+triggers:
+  - id: on-requests
+    type: io.kestra.plugin.core.trigger.Event
+    on:
+      types: test.request.sent

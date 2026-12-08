@@ -1090,6 +1090,10 @@ function deleteFlowAndDependencies(router: Router) {
         return labelsArray.some(label => label.key === "system.readOnly" && label.value === "true")
     })
 
+    const isAllowedExecute = computed((): boolean =>
+        Boolean(authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value?.namespace)),
+    )
+
     const isReadOnly = computed(() => {
         return flow.value?.deleted || !isAllowedEdit.value || readOnlySystemLabel.value
     })
@@ -1147,6 +1151,7 @@ function deleteFlowAndDependencies(router: Router) {
     return {
         creationId,
         isAllowedEdit,
+        isAllowedExecute,
         readOnlySystemLabel,
         isReadOnly,
         baseOutdatedTranslationKey,

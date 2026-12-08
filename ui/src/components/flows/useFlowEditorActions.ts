@@ -9,7 +9,7 @@ import {usePluginsStore} from "../../stores/plugins"
 import {useMiscStore} from "override/stores/misc"
 import {useCoreStore} from "../../stores/core"
 import {useToast} from "../../utils/toast"
-import {KsNotification} from "@kestra-io/design-system"
+import {KsMessageBox, KsNotification} from "@kestra-io/design-system"
 import {asProblem} from "@kestra-io/kestra-sdk"
 import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
@@ -30,6 +30,7 @@ export function useFlowEditorActions() {
     const isReadOnly = computed(() => flowStore.isReadOnly)
     const isAllowedEdit = computed(() => flowStore.isAllowedEdit)
     const isDraft = computed(() => flowStore.flow?.draft ?? false)
+    const canExecute = computed(() => flowStore.isAllowedExecute)
     const tenant = computed(() => route.params.tenant)
 
     async function flushDirtyFiles() {
@@ -269,6 +270,22 @@ export function useFlowEditorActions() {
         }
     }
 
+    /** The Ctrl/Cmd+E shortcut: a draft cannot run, so it asks to publish the editor's content and runs that revision. */
+    async function executeShortcut() {
+        if (!isDraft.value) {
+            flowStore.executeFlow = true
+            return
+        }
+        if (isReadOnly.value || !canExecute.value || hasErrors.value) return
+
+        const confirmed = await KsMessageBox.confirm(
+            t("publish_and_execute_confirm", {flow: flowStore.flow?.id}),
+            t("publish_and_execute"),
+            {type: "warning", confirmButtonText: t("publish_and_execute"), cancelButtonText: t("cancel")},
+        ).then(() => true, () => false)
+        if (confirmed) await saveAndExecute()
+    }
+
     function exportYaml() {
         if (!flowStore.flow || !flowStore.flowYaml) return
         const {id, namespace} = flowStore.flow
@@ -307,6 +324,7 @@ export function useFlowEditorActions() {
         isReadOnly,
         isAllowedEdit,
         isDraft,
+        canExecute,
         // actions
         publish,
         /** @deprecated since 2.1, use `publish` instead. */
@@ -314,6 +332,7 @@ export function useFlowEditorActions() {
         saveAsDraft,
         publishDraft,
         saveAndExecute,
+        executeShortcut,
         exportYaml,
         copyFlow,
         deleteFlow,

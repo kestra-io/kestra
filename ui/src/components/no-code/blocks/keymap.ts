@@ -6,6 +6,8 @@ export interface BlockEditorKeyBinding {
     alt?: string[]
     group: BlockEditorKeymapGroup
     i18nKey: string
+    /** Listed in the help but answered by a page-wide listener, so the block editor must not claim the chord. */
+    displayOnly?: boolean
 }
 
 export const BLOCK_EDITOR_KEYMAP: BlockEditorKeyBinding[] = [
@@ -29,6 +31,7 @@ export const BLOCK_EDITOR_KEYMAP: BlockEditorKeyBinding[] = [
     {id: "reorder", keys: ["Alt+ArrowUp", "Alt+ArrowDown"], group: "edit", i18nKey: "block_editor.shortcuts.reorder"},
 
     {id: "save", keys: ["Meta+s", "Control+s"], group: "global", i18nKey: "block_editor.shortcuts.save"},
+    {id: "publish", keys: ["Meta+Alt+s", "Control+Alt+s"], group: "global", i18nKey: "block_editor.shortcuts.publish", displayOnly: true},
     {id: "undo", keys: ["Meta+z", "Control+z"], group: "global", i18nKey: "block_editor.shortcuts.undo"},
     {id: "redo", keys: ["Meta+Shift+z", "Control+y"], group: "global", i18nKey: "block_editor.shortcuts.redo"},
     {id: "help", keys: ["?"], group: "global", i18nKey: "block_editor.shortcuts.toggle"},

@@ -8,10 +8,6 @@ const saveAsDraft = vi.fn()
 const saveAndExecute = vi.fn()
 const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
 
-vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {isAllowed: (_resource: string, action: string) => action !== "EXECUTE" || state.canExecute}}),
-}))
-
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => state,
 }))
@@ -23,6 +19,7 @@ vi.mock("./useFlowEditorActions", () => ({
         hasErrors: computed(() => state.hasErrors),
         isReadOnly: computed(() => false),
         isDraft: computed(() => state.isDraft),
+        canExecute: computed(() => state.canExecute),
         publish,
         saveAsDraft,
         saveAndExecute,

@@ -2833,6 +2833,7 @@
     "no_history": "No history available",
     "export_as": "Export as .{format}",
     "publish_and_execute": "Publish & Execute",
+    "publish_and_execute_confirm": "Publish the current content of {flow} as a new revision, then execute it?",
     "welcome_copilot": {
       "button_cta": "Create flow from scratch",
       "need_help": "Need Help?",
@@ -3219,6 +3220,7 @@
         "paste": "Paste",
         "redo": "Redo",
         "reorder": "Reorder up / down",
+        "publish": "Publish",
         "save": "Save draft",
         "step_into": "Expand / step into a group",
         "step_out": "Collapse / step out to parent",

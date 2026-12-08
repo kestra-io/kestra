@@ -529,10 +529,17 @@ class FlowInputOutputTest {
             .required(false)
             .build();
         FileInput file = FileInput.builder().id("file").type(Type.FILE).build();
+        ArrayInput files = ArrayInput.builder().id("files").type(Type.ARRAY).itemType(Type.FILE).build();
+        TableInput reports = TableInput.builder().id("reports").type(Type.TABLE).columns(List.of(FileInput.builder().id("report").type(Type.FILE).build())).build();
+        Map<String, Object> data = Map.of(
+            "file", "/tmp/kestra-preview-not-read.csv",
+            "files", List.of("/tmp/kestra-preview-not-read.csv"),
+            "reports", List.of(Map.of("report", "/tmp/kestra-preview-not-read.csv"))
+        );
 
         // When
         List<InputAndValue> results = flowInputOutput.resolveInputsMasked(
-            List.of(secret, kv, file), null, DEFAULT_TEST_EXECUTION, Map.of("file", "/tmp/kestra-preview-not-read.csv"), restrictedVariableRendererFactory.createOrGet()
+            List.of(secret, kv, file, files, reports), null, DEFAULT_TEST_EXECUTION, data, restrictedVariableRendererFactory.createOrGet()
         );
 
         // Then
@@ -540,8 +547,8 @@ class FlowInputOutputTest {
             assertThat(result.value()).isNull();
             assertThat(result.exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
         });
-        assertThat(results.get(2).value()).isEqualTo("/tmp/kestra-preview-not-read.csv");
-        assertThat(results.get(2).exceptions()).isNullOrEmpty();
+        assertThat(results.subList(2, 5)).extracting(InputAndValue::value).containsExactly(data.get("file"), data.get("files"), data.get("reports"));
+        assertThat(results.subList(2, 5)).allSatisfy(result -> assertThat(result.exceptions()).isNullOrEmpty());
     }
 
     @Test

@@ -424,10 +424,6 @@ public class FlowInputOutput {
         return resolveInputs(inputs, flow, execution, data, true, false, false);
     }
 
-    /**
-     * Resolves inputs for a preview: expressions are rendered with {@code renderer}, a local FILE path is returned
-     * unread, and a render error carries the messages of its whole cause chain.
-     */
     public List<InputAndValue> resolveInputsMasked(
         final List<Input<?>> inputs,
         final FlowInterface flow,
@@ -539,6 +535,23 @@ public class FlowInputOutput {
             return collection.stream().map(element -> mask(element, masker)).toList();
         }
         return object;
+    }
+
+    /** Whether a preview leaves this value unread: a local path for a FILE input, an ARRAY of FILE items or a TABLE FILE column. */
+    public static boolean hasUnreadLocalFile(final Input<?> input, @Nullable final Object value) {
+        if (input instanceof TableInput table && value instanceof List<?> rows) {
+            return rows.stream().anyMatch(row -> row instanceof Map<?, ?> cells
+                && ListUtils.emptyOnNull(table.getColumns()).stream().anyMatch(column -> hasUnreadLocalFile(column, cells.get(column.getId()))));
+        }
+        Type itemType = input instanceof ItemTypeInterface items ? items.getItemType() : null;
+        if (Type.FILE == itemType && value instanceof Collection<?> items) {
+            return items.stream().anyMatch(FlowInputOutput::isLocalPath);
+        }
+        return Type.FILE == input.getType() && isLocalPath(value);
+    }
+
+    private static boolean isLocalPath(@Nullable final Object value) {
+        return value instanceof String path && !URIFetcher.supports(path);
     }
 
     /**
@@ -693,8 +706,8 @@ public class FlowInputOutput {
                 resolvable.isDefault(true);
             }
 
-            if (rendering.preview() && Type.FILE == input.getType() && value instanceof String path && !URIFetcher.supports(path)) {
-                resolvable.resolveWithValue(path);
+            if (rendering.preview() && hasUnreadLocalFile(input, value)) {
+                resolvable.resolveWithValue(value);
                 return resolvable.get();
             }
 

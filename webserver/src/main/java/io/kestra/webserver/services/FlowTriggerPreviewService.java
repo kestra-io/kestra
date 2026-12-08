@@ -24,7 +24,6 @@ import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.InputAndValue;
-import io.kestra.core.models.property.URIFetcher;
 import io.kestra.core.models.triggers.TimeWindow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.FlowInputOutput;
@@ -263,8 +262,8 @@ public class FlowTriggerPreviewService {
                 inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression, renderErrors.remove(key)));
             } else if (hasRenderError(resolvedInput)) {
                 inputs.add(renderFailure(flow, input, source, triggerExpression, resolvedInput));
-            } else if (isUnreadFile(input, resolvedInput.value())) {
-                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? (String) resolvedInput.value() : triggerExpression, null));
+            } else if (FlowInputOutput.hasUnreadLocalFile(input, resolvedInput.value())) {
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? Objects.toString(resolvedInput.value()) : triggerExpression, null));
             } else {
                 Object value = Type.SECRET == input.getType() ? null : resolvedInput.value();
                 inputs.add(new PreviewInput(input.getId(), input.getType(), value, source, triggerExpression, errorOf(resolvedInput)));
@@ -291,10 +290,6 @@ public class FlowTriggerPreviewService {
         }
         log.warn("The input '{}' of the flow '{}.{}' could not be rendered: {}", input.getId(), flow.getNamespace(), flow.getId(), String.join(" ", messages));
         return new PreviewInput(input.getId(), input.getType(), null, source, expression, RENDER_FAILED);
-    }
-
-    private static boolean isUnreadFile(Input<?> input, @Nullable Object value) {
-        return Type.FILE == input.getType() && value instanceof String path && !URIFetcher.supports(path);
     }
 
     private static boolean hasRenderError(InputAndValue input) {

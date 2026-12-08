@@ -170,6 +170,9 @@
                     class="no-options"
                 >
                     {{ $t('filter.no options found') }}
+                    <template #icon>
+                        <InformationOutline />
+                    </template>
                 </KsAlert>
             </template>
             <template v-else>
@@ -197,6 +200,9 @@
                     class="no-options"
                 >
                     {{ $t('filter.no options found') }}
+                    <template #icon>
+                        <InformationOutline />
+                    </template>
                 </KsAlert>
             </template>
         </div>
@@ -205,7 +211,7 @@
 
 <script setup lang="ts">
     import {computed, nextTick, onMounted, ref, watch} from "vue"
-    import {Magnify, ChevronDown} from "../utils/icons"
+    import {Magnify, InformationOutline, ChevronDown} from "../utils/icons"
     import KsExecutionStatus from "../../../KsExecutionStatus/KsExecutionStatus.vue"
     import {resolveStateGroups, type ResolvedGroup} from "../utils/stateGroups"
     import {formatCount} from "../utils/helpers"

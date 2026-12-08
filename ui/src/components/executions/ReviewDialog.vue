@@ -63,6 +63,8 @@
         afterReview?: {label: string; to: RouteLocationRaw};
     } & /* @vue-ignore */ {onClosed?: () => void}>()
 
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+
     const visible = defineModel<boolean>({default: false})
 
     const REVIEW_COMMENT_PART = "kestra_review_comment"
@@ -156,6 +158,7 @@
                 }
                 await executionsStore.review(options)
                 visible.value = false
+                emit("reviewed", decision)
                 const afterReview = props.afterReview
                 toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
             } finally {

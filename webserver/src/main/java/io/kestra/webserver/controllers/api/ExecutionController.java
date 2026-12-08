@@ -108,6 +108,7 @@ import io.kestra.webserver.services.ExecutionCreationService;
 import io.kestra.webserver.services.ExecutionDeletionService;
 import io.kestra.webserver.services.ExecutionDependenciesStreamingService;
 import io.kestra.webserver.services.ExecutionReplayService;
+import io.kestra.webserver.services.FlowTriggerPreviewService;
 import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.FileRendererService;
 import io.kestra.webserver.services.MicronautHttpService;
@@ -201,6 +202,9 @@ public class ExecutionController {
 
     @Inject
     private ExecutionReplayService executionReplayService;
+
+    @Inject
+    private FlowTriggerPreviewService flowTriggerPreviewService;
 
     @Inject
     private NamespaceService namespaceService;
@@ -2951,6 +2955,24 @@ public class ExecutionController {
     }
 
     @ExecuteOn(TaskExecutors.IO)
+    @Get(uri = "/{executionId}/flow-triggers")
+    @Operation(
+        tags = { "Executions" },
+        summary = "List the flows a Playground execution would have started",
+        description = "A Playground execution starts no Flow trigger. This lists the flows a normal execution with the same result would have started, with the inputs they would have received, and starts none of them. Only the flows the caller can read are listed."
+    )
+    public ApiFlowTriggerPreview previewFlowTriggers(
+        @Parameter(description = "The Playground execution id") String executionId) throws InternalException {
+        Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId)
+            .orElseThrow(() -> new io.kestra.core.exceptions.NotFoundException("Execution %s not found when previewing its flow triggers".formatted(executionId)));
+        if (ExecutionKind.PLAYGROUND != execution.getKind()) {
+            throw new IllegalArgumentException("Flow triggers can only be previewed for a Playground execution, and execution '%s' is not one.".formatted(executionId));
+        }
+
+        return ApiFlowTriggerPreview.of(flowTriggerPreviewService.preview(execution));
+    }
+
+    @ExecuteOn(TaskExecutors.IO)
     @Get(uri = "/flows/{namespace}/{flowId}")
     @Operation(tags = { "Executions" }, summary = "Get flow information's for an execution")
     public FlowForExecution getFlowFromExecution(
@@ -3216,6 +3238,54 @@ public class ExecutionController {
                 execution.getNamespace(),
                 execution.getState().getStartDate(),
                 execution.getState().getCurrent()
+            );
+        }
+    }
+
+    public record ApiFlowTriggerPreview(
+        @Schema(description = "False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty") boolean evaluated,
+        @Schema(description = "The number of flows whose Flow trigger listens to the flow of the execution") int listeners,
+        @NotNull @Schema(description = "The flows a normal execution with the same result would have started") List<ApiFlow> flows) {
+
+        public record ApiFlow(
+            @NotNull String namespace,
+            @NotNull String flowId,
+            @NotNull @Schema(description = "The id of the Flow trigger") String triggerId,
+            @NotNull @Schema(description = "WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell") FlowTriggerPreviewService.Outcome outcome,
+            @Schema(description = "Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window") FlowTriggerPreviewService.Uncertainty uncertainty,
+            @NotNull @Schema(description = "The other flows a MAY_START trigger waits for") List<ApiWaitsFor> waitsFor,
+            @NotNull @Schema(description = "The inputs the execution would have received") List<ApiInput> inputs) {
+        }
+
+        public record ApiWaitsFor(String namespace, String flowId) {
+        }
+
+        public record ApiInput(
+            @NotNull String id,
+            @Schema(description = "Null for an input the trigger sets and the flow does not declare") Type type,
+            @Schema(description = "The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`") Object value,
+            @NotNull @Schema(description = "Where the value comes from: the trigger, the default of the flow, or nowhere") FlowTriggerPreviewService.InputSource source,
+            @Schema(description = "The expression the value is rendered from") String expression,
+            @Schema(description = "Why the value cannot be resolved") String error) {
+        }
+
+        public static ApiFlowTriggerPreview of(FlowTriggerPreviewService.Preview preview) {
+            return new ApiFlowTriggerPreview(
+                preview.evaluated(),
+                preview.listeners(),
+                preview.flows().stream()
+                    .map(
+                        flow -> new ApiFlow(
+                            flow.namespace(),
+                            flow.flowId(),
+                            flow.triggerId(),
+                            flow.outcome(),
+                            flow.uncertainty(),
+                            flow.waitsFor().stream().map(waitsFor -> new ApiWaitsFor(waitsFor.namespace(), waitsFor.flowId())).toList(),
+                            flow.inputs().stream().map(input -> new ApiInput(input.id(), input.type(), input.value(), input.source(), input.expression(), input.error())).toList()
+                        )
+                    )
+                    .toList()
             );
         }
     }

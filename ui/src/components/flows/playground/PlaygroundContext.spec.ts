@@ -13,7 +13,8 @@ vi.mock("@kestra-io/kestra-sdk/executions", async (importOriginal) => ({
 }))
 
 const stubs = {
-    ExecutionVariableExplorer: {name: "ExecutionVariableExplorer", props: ["context"], template: "<div />"},
+    KsJsonTree: {name: "KsJsonTree", props: ["value", "selectedPath", "defaultExpanded"], emits: ["select"], template: "<div />"},
+    ExpressionDebugger: {name: "ExpressionDebugger", props: ["execution", "expression"], template: "<div />"},
 }
 
 function run(id: string, current: Execution["state"]["current"]): Execution {
@@ -31,7 +32,7 @@ function rendered(context: Record<string, unknown>) {
 }
 
 function shownContext(wrapper: ReturnType<typeof i18nMount>) {
-    return wrapper.findComponent({name: "ExecutionVariableExplorer"}).props("context")
+    return wrapper.findComponent({name: "KsJsonTree"}).props("value")
 }
 
 describe("PlaygroundContext", () => {
@@ -76,5 +77,22 @@ describe("PlaygroundContext", () => {
         await flushPromises()
 
         expect(shownContext(wrapper)).toEqual({execution: {id: "selected"}})
+    })
+
+    test("lists the roots an expression reaches for first, leaves empty ones out, and seeds the expression with a node's Pebble path", async () => {
+        useExecutionsStore().execution = run("run", "SUCCESS")
+        vi.mocked(evalExpression).mockResolvedValueOnce(rendered({
+            addSecretConsumer: {},
+            tasks: {extract: {state: "SUCCESS"}},
+            outputs: {"my-stats": {values: {count: 42}}},
+            inputs: {customer: "acme"},
+        }))
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
+        await flushPromises()
+        expect(Object.keys(shownContext(wrapper))).toEqual(["inputs", "outputs", "tasks"])
+
+        await wrapper.findComponent({name: "KsJsonTree"}).vm.$emit("select", ".outputs[\"my-stats\"].values.count", 42)
+        expect(wrapper.findComponent({name: "ExpressionDebugger"}).props("expression")).toBe("{{ outputs[\"my-stats\"].values.count }}")
     })
 })

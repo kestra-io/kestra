@@ -54,7 +54,7 @@ export default meta
 type Story = StoryObj<typeof meta>;
 
 /**
- * Every root of the rendered context is a section, and the outputs of the task runs a replay
+ * The rendered context is one tree, its roots collapsed, and the outputs of the task runs a replay
  * reused are listed with the ones it produced.
  */
 export const Default: Story = {
@@ -64,15 +64,16 @@ export const Default: Story = {
     play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
         const canvas = within(canvasElement)
 
-        // A task id is listed twice, under `outputs` and under `tasks`, in that order.
-        const [taskOutputs] = await canvas.findAllByText("my-stats", undefined, {timeout: 5000})
-        expect(canvas.getAllByText("extract")).toHaveLength(2)
-        for (const key of ["customer", "region", "team", "revision", "originalId"]) {
-            expect(canvas.getByText(key)).toBeTruthy()
+        const outputs = await canvas.findByText("\"outputs\"", undefined, {timeout: 5000})
+        for (const root of ["inputs", "vars", "labels", "execution", "flow", "tasks"]) {
+            expect(canvas.getByText(`"${root}"`)).toBeTruthy()
         }
+        expect(canvas.queryByText("\"extract\"")).toBeNull()
 
-        await userEvent.click(taskOutputs)
-        await waitFor(() => expect(canvas.getByText(/"count"/)).toBeTruthy(), {timeout: 3000})
+        await userEvent.click(within(outputs.parentElement!).getByRole("button", {name: "Expand"}))
+        for (const task of ["extract", "load", "my-stats"]) {
+            await waitFor(() => expect(canvas.getByText(`"${task}"`)).toBeTruthy(), {timeout: 3000})
+        }
     },
 }
 
@@ -92,9 +93,9 @@ export const EvaluationError: Story = {
         const canvas = within(canvasElement)
 
         await waitFor(() => expect(canvas.getByText(/Unable to find `secret`/)).toBeTruthy(), {timeout: 5000})
-        expect(canvas.queryByText("extract")).toBeNull()
+        expect(canvas.queryByText("\"outputs\"")).toBeNull()
 
         await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-test=playground-context-retry]")!)
-        await waitFor(() => expect(canvas.getAllByText("extract")).toHaveLength(2), {timeout: 5000})
+        await waitFor(() => expect(canvas.getByText("\"outputs\"")).toBeTruthy(), {timeout: 5000})
     },
 }

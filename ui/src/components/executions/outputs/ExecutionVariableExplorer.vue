@@ -208,7 +208,6 @@
         KsJsonTree,
         KsTag,
         copyToClipboard,
-        isPlainObject,
     } from "@kestra-io/design-system"
     import * as OutputsAPI from "@kestra-io/kestra-sdk/outputs"
 
@@ -238,14 +237,11 @@
             taskId: string;
             outputs: Record<string, unknown>;
         };
-        /** The variables the backend rendered for the execution: one section per root, in place of the outputs endpoints. */
-        context?: Record<string, unknown>;
         hideDebugger?: boolean;
         sidebarWidth?: string;
         debugWidth?: string;
     }>(), {
         scope: undefined,
-        context: undefined,
         sidebarWidth: "25%",
         debugWidth: "30%",
     })
@@ -350,7 +346,7 @@
     watch(
         () => [execution.value?.id, execution.value?.state?.current] as const,
         async ([id], previous) => {
-            if (props.scope || props.context) return
+            if (props.scope) return
             if (id !== previous?.[0]) {
                 tasksWithOutputs.value = undefined
                 taskOutputMetaByRunId.value = {}
@@ -465,22 +461,8 @@
 
     /* ------------------------------- Sections -------------------------------- */
 
-    // The roots an expression reaches for first; the context's other roots follow alphabetically.
-    const CONTEXT_ROOTS = ["inputs", "vars", "labels", "trigger", "outputs", "execution", "flow"]
-
-    function contextSections(context: Record<string, unknown>): ExplorerSection[] {
-        const others = Object.keys(context).filter((root) => !CONTEXT_ROOTS.includes(root)).sort()
-        return [...CONTEXT_ROOTS, ...others].flatMap((root) => {
-            const value = context[root]
-            return isPlainObject(value) ? [{key: root, label: root, items: itemsFromRecord(value, root)}] : []
-        })
-    }
-
     const sections = computed<ExplorerSection[]>(() => {
         const exec = execution.value
-        if (props.context) {
-            return contextSections(props.context)
-        }
         if (props.scope) {
             return [{
                 key: "taskOutputs",
@@ -710,23 +692,6 @@
             if (target) void selectItem(target)
         },
         {immediate: true},
-    )
-
-    watch(
-        () => props.context,
-        async () => {
-            if (!selectedBase.value) return
-            const item = sections.value.flatMap((section) => section.items)
-                .find((candidate) => candidate.expression === selectedBase.value)
-            if (!item) {
-                selectedValue.value = undefined
-                selectedBase.value = ""
-                return
-            }
-            const wasOpen = detailOpen.value
-            await selectItem(item)
-            detailOpen.value = wasOpen
-        },
     )
 </script>
 

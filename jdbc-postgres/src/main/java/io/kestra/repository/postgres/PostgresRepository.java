@@ -109,7 +109,9 @@ public class PostgresRepository<T> extends io.kestra.jdbc.AbstractJdbcRepository
         )
             .fetch();
 
-        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : 0;
+        // An empty page carries no total_count, so count separately: a page past the end
+        // must still report the real total, as the MySQL repository does.
+        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : context.fetchCount(select);
 
         List<E> map = results
             .map((Record record) -> mapper.map((R) record));

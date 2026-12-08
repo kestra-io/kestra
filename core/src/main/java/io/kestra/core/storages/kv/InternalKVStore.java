@@ -161,21 +161,50 @@ public class InternalKVStore implements KVStore {
                 return Optional.empty();
             }
 
-            if (Optional.ofNullable(metadata.getExpirationDate()).map(Instant.now()::isAfter).orElse(false)) {
+            if (isExpired(metadata)) {
                 this.delete(key);
                 throw new ResourceExpiredException("The requested value has expired");
             }
         }
 
-        StorageObject withMetadata;
-        try {
-            withMetadata = this.storage.getWithMetadata(this.tenant, this.namespace, this.storageUri(key, version));
-        } catch (FileNotFoundException e) {
-            return Optional.empty();
-        }
-        KVValueAndMetadata kvStoreValueWrapper = KVValueAndMetadata.from(withMetadata);
+        return readExistingVersion(key, version)
+            .map(throwFunction(withMetadata -> (String) KVValueAndMetadata.from(withMetadata).value()));
+    }
 
-        return Optional.of((String) (kvStoreValueWrapper.value()));
+    /**
+     * Reads the given version, falling back to the most recent lower version that exists in storage
+     * when the metadata is ahead of the storage (a put is in flight, or its write failed).
+     * The fallback stops at the first lower version that is deleted or expired, which must never be served again.
+     */
+    private Optional<StorageObject> readExistingVersion(String key, int version) throws IOException {
+        for (int candidate = version; candidate >= 1; candidate--) {
+            if (candidate != version && !isActiveVersion(key, candidate)) {
+                return Optional.empty();
+            }
+            try {
+                StorageObject value = this.storage.getWithMetadata(this.tenant, this.namespace, this.storageUri(key, candidate));
+                if (candidate != version) {
+                    log.warn(
+                        "KV '{}' version {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available version {} instead.",
+                        key, version, this.namespace, candidate
+                    );
+                }
+                return Optional.of(value);
+            } catch (FileNotFoundException e) {
+                // keep looking at lower versions
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean isActiveVersion(String key, int version) throws IOException {
+        return this.kvMetadataRepository.findByName(this.tenant, this.namespace, key, version)
+            .map(metadata -> !metadata.isDeleted() && !isExpired(metadata))
+            .orElse(false);
+    }
+
+    private static boolean isExpired(PersistedKvMetadata metadata) {
+        return Optional.ofNullable(metadata.getExpirationDate()).map(Instant.now()::isAfter).orElse(false);
     }
 
     /**

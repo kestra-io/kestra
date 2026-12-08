@@ -10,6 +10,7 @@ import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.kv.PersistedKvMetadata;
 
 import io.micronaut.data.model.Pageable;
+import jakarta.annotation.Nullable;
 
 public interface KvMetadataRepositoryInterface extends SaveRepositoryInterface<PersistedKvMetadata> {
     Set<String> findDistinctNamespace(String tenantId);
@@ -18,6 +19,15 @@ public interface KvMetadataRepositoryInterface extends SaveRepositoryInterface<P
         String tenantId,
         String namespace,
         String name) throws IOException;
+
+    /**
+     * Find a specific version of a KV metadata entry, deleted ones included, or the latest one when no version is given.
+     */
+    Optional<PersistedKvMetadata> findByName(
+        String tenantId,
+        String namespace,
+        String name,
+        @Nullable Integer version) throws IOException;
 
     default ArrayListTotal<PersistedKvMetadata> find(
         Pageable pageable,

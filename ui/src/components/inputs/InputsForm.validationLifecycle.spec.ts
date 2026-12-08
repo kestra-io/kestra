@@ -8,6 +8,8 @@ import InputsForm from "./InputsForm.vue"
 import {useExecutionsStore, type InputMetaData} from "../../stores/executions"
 import type {Flow} from "../../stores/flow"
 
+const messages = {"is required": "{field} is required"}
+
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}, name: "flow"}),
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
@@ -82,6 +84,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -133,6 +136,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -183,6 +187,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -226,6 +231,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
                 inputs: [{enabled: true, isDefault: false, input: {id, type, required: true}, errors: []}],
             })
             const wrapper = i18nMount(createTestHarness([{id, type, required: true}]), {
+                messages,
                 global: {plugins: [KestraDesignSystem]},
             })
             await flushPromises()
@@ -287,6 +293,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
             .mockResolvedValue(withError)
 
         const wrapper = i18nMount(createTestHarness([{id: "code", type: "STRING", required: true}]), {
+            messages,
             global: {plugins: [KestraDesignSystem]},
         })
         await flushPromises()

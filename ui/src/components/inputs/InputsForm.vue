@@ -412,7 +412,7 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
-    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined; $el?: HTMLElement}
 
     const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
@@ -478,6 +478,11 @@
         } else {
             formItems.delete(id)
         }
+    }
+
+    /** Moves the keyboard focus to an input's control, for a caller that has just refused the form because of it. */
+    function focusInput(id: string): void {
+        formItems.get(id)?.$el?.querySelector<HTMLElement>("input, textarea, [tabindex]:not([tabindex='-1'])")?.focus()
     }
 
     const editingArrayId = ref<string | null>(null)
@@ -973,7 +978,7 @@
             }]
         }
 
-        return undefined
+        return [{required: true, message: t("is required", {field: inputLabel(input)})}]
     }
 
     function parseArrayValue(inputId: string): unknown[] {
@@ -1168,6 +1173,7 @@
 
     defineExpose({
         goBack,
+        focusInput,
         validateInputs,
         inputsValues,
         multiSelectInputs,

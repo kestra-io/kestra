@@ -41,7 +41,6 @@ import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.retrys.Exponential;
 import io.kestra.core.models.tasks.runners.*;
 import io.kestra.core.runners.RunContext;
-import io.kestra.core.utils.Await;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.RetryUtils;
 import io.kestra.core.utils.UnixModeToPosixFilePermissions;
@@ -437,10 +436,11 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
 
         try (DockerClient dockerClient = dockerClient(runContext, image, resolvedHost)) {
             AtomicReference<String> containerIdRef = new AtomicReference<>();
+            AtomicBoolean containerExited = new AtomicBoolean(false);
 
             onKill(() ->
             {
-                if (containerIdRef.get() != null) {
+                if (containerIdRef.get() != null && !containerExited.get()) {
                     kill(dockerClient, containerIdRef.get(), logger);
                 }
             });
@@ -630,10 +630,8 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     .build();
             }
 
-            AtomicBoolean ended = new AtomicBoolean(false);
-
             try {
-                dockerClient.logContainerCmd(runContainerId)
+                ResultCallback.Adapter<Frame> logCallback = dockerClient.logContainerCmd(runContainerId)
                     .withFollowStream(true)
                     .withStdErr(true)
                     .withStdOut(true)
@@ -682,18 +680,19 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                                     this.send(log, entry.getKey() == StreamType.STDERR);
                                 }));
                             } catch (Exception e) {
-                                throw new RuntimeException(e);
+                                // onError ignores an error reported once the callback is closed, so it must come before onComplete.
+                                onError(e);
+                            } finally {
+                                super.onComplete();
                             }
-
-                            ended.set(true);
-                            super.onComplete();
                         }
                     });
 
                 WaitContainerResultCallback result = dockerClient.waitContainerCmd(runContainerId).start();
 
                 Integer exitCode = result.awaitStatusCode();
-                Await.await().forever().until(ended::get);
+                containerExited.set(true);
+                logCallback.awaitCompletion();
 
                 if (exitCode != 0) {
                     TaskException failure = new TaskException(exitCode, defaultLogConsumer);

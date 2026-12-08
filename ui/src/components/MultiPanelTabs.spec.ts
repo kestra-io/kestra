@@ -1,8 +1,10 @@
-import {beforeEach, describe, expect, test, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {markRaw, ref} from "vue"
-import KestraDesignSystem from "@kestra-io/design-system"
+import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
 import MultiPanelTabs from "./MultiPanelTabs.vue"
+import type {Panel, TabLive} from "../utils/multiPanelTypes"
 import {i18nMount} from "../../tests/unit/i18nMount"
 
 const splitterWidth = ref(0)
@@ -15,8 +17,8 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
 const IconStub = markRaw({template: "<span class='icon-stub' />"})
 const PaneStub = markRaw({name: "PaneStub", template: "<div class='pane-stub' />"})
 
-function makePanel(uid: string) {
-    const tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
+function makePanel(uid: string, dirty = false): Panel<TabLive> {
+    const tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub, dirty}
     return {tabs: [tab], activeTab: tab, size: 50}
 }
 
@@ -24,10 +26,10 @@ const globalConfig = {
     plugins: [KestraDesignSystem],
 }
 
-function mountTabs() {
+function mountTabs(modelValue = [makePanel("a"), makePanel("b")]) {
     return i18nMount(MultiPanelTabs, {
         global: globalConfig,
-        props: {modelValue: [makePanel("a"), makePanel("b")]},
+        props: {modelValue},
     })
 }
 
@@ -100,6 +102,145 @@ describe("MultiPanelTabs maximize", () => {
         await wrapper.vm.$nextTick()
 
         expect(wrapper.findAll(".content-panel").length).toBe(2)
+    })
+})
+
+describe("MultiPanelTabs close", () => {
+    beforeEach(() => setActivePinia(createPinia()))
+    afterEach(() => vi.restoreAllMocks())
+
+    function mockCloseConfirmation() {
+        type Confirmation = Awaited<ReturnType<typeof KsMessageBox.confirm>>
+        let accept!: () => void
+        let cancel!: () => void
+        const pending = new Promise<Confirmation>((resolve, reject) => {
+            accept = () => resolve("confirm" as Confirmation)
+            cancel = () => reject("cancel")
+        })
+        const confirm = vi.spyOn(KsMessageBox, "confirm").mockReturnValue(pending)
+        return {confirm, accept, cancel}
+    }
+
+    test("closes a clean tab with X without prompting", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountTabs()
+
+        await wrapper.get("[data-tab-id='a'] [data-test='tab-close']").trigger("click")
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(wrapper.find("[data-tab-id='a']").exists()).toBe(false)
+        expect(wrapper.emitted("removeTab")).toEqual([["a"]])
+    })
+
+    test.each([
+        {action: "X", confirmed: true},
+        {action: "X", confirmed: false},
+        {action: "middle-click", confirmed: true},
+        {action: "middle-click", confirmed: false},
+    ])("handles $action on a dirty tab with confirmation $confirmed", async ({action, confirmed}) => {
+        const {confirm, accept, cancel} = mockCloseConfirmation()
+        const wrapper = mountTabs([makePanel("a", true), makePanel("b")])
+        const tab = wrapper.get("[data-tab-id='a']")
+
+        if (action === "X") {
+            await tab.get("[data-test='tab-close']").trigger("click")
+        } else {
+            await tab.trigger("mouseup", {button: 1})
+        }
+
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(wrapper.get("[data-tab-id='a']").find("[data-test='tab-dirty']").exists()).toBe(true)
+        expect(wrapper.emitted("removeTab")).toBeUndefined()
+
+        if (confirmed) accept()
+        else cancel()
+        await flushPromises()
+
+        expect(wrapper.find("[data-tab-id='a']").exists()).toBe(!confirmed)
+        expect(wrapper.find("[data-tab-id='b']").exists()).toBe(true)
+        expect(wrapper.emitted("removeTab")).toEqual(confirmed ? [["a"]] : undefined)
+    })
+
+    function mountBulkClose() {
+        const first = makePanel("a", true)
+        first.tabs.push(makePanel("b", true).activeTab)
+        return i18nMount(MultiPanelTabs, {
+            global: {
+                ...globalConfig,
+                stubs: {
+                    KsDropdown: {template: "<div><slot name='dropdown' /></div>"},
+                    KsDropdownMenu: {template: "<div><slot /></div>"},
+                    KsDropdownItem: {template: "<button><slot /></button>"},
+                },
+            },
+            props: {modelValue: [first, makePanel("c", true)]},
+        })
+    }
+
+    test.each([
+        {action: "close_all_tabs", confirmed: true, remaining: ["c"]},
+        {action: "close_all_tabs", confirmed: false, remaining: ["a", "b", "c"]},
+        {action: "close_all_panels", confirmed: true, remaining: []},
+        {action: "close_all_panels", confirmed: false, remaining: ["a", "b", "c"]},
+    ])("prompts once for $action with confirmation $confirmed", async ({action, confirmed, remaining}) => {
+        const {confirm, accept, cancel} = mockCloseConfirmation()
+        const wrapper = mountBulkClose()
+        const openTabs = () => wrapper.findAll("[role='tab']").map(tab => tab.attributes("data-tab-id"))
+
+        await wrapper.findAll("button").find(button => button.text() === `multi_panel_editor.${action}`)!.trigger("click")
+
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(openTabs()).toEqual(["a", "b", "c"])
+
+        if (confirmed) accept()
+        else cancel()
+        await flushPromises()
+
+        expect(openTabs()).toEqual(remaining)
+        expect(confirm).toHaveBeenCalledTimes(1)
+    })
+
+    test("closes the original tab after its panel moves", async () => {
+        const {accept} = mockCloseConfirmation()
+        const first = makePanel("a", true)
+        const second = makePanel("b")
+        const wrapper = mountTabs([first, second])
+        await wrapper.get("[data-tab-id='a'] [data-test='tab-close']").trigger("click")
+        await wrapper.setProps({modelValue: [second, first]})
+
+        accept()
+        await flushPromises()
+
+        expect(wrapper.findAll("[role='tab']").map(tab => tab.attributes("data-tab-id"))).toEqual(["b"])
+    })
+
+    test.each([
+        {action: "close_all_tabs", remaining: ["d", "c"]},
+        {action: "close_all_panels", remaining: ["d"]},
+    ])("keeps clean tabs opened during $action confirmation", async ({action, remaining}) => {
+        const {accept} = mockCloseConfirmation()
+        const wrapper = mountBulkClose()
+        await wrapper.findAll("button").find(button => button.text() === `multi_panel_editor.${action}`)!.trigger("click")
+        wrapper.props("modelValue")[0].tabs.push(makePanel("d").activeTab)
+
+        accept()
+        await flushPromises()
+
+        expect(wrapper.findAll("[role='tab']").map(tab => tab.attributes("data-tab-id"))).toEqual(remaining)
+    })
+
+    test("keeps a tab that becomes dirty while bulk confirmation is open", async () => {
+        const {accept} = mockCloseConfirmation()
+        const wrapper = mountBulkClose()
+        const newlyDirtyTab = wrapper.props("modelValue")[1].tabs[0]
+        newlyDirtyTab.dirty = false
+        await wrapper.findAll("button").find(button => button.text() === "multi_panel_editor.close_all_panels")!.trigger("click")
+        newlyDirtyTab.dirty = true
+
+        accept()
+        await flushPromises()
+
+        expect(wrapper.findAll("[role='tab']").map(tab => tab.attributes("data-tab-id"))).toEqual(["c"])
     })
 })
 

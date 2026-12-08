@@ -19,7 +19,7 @@
                     </KsTooltip>
                 </KsDropdownItem>
                 <KsDropdownItem
-                    v-if="(haveChange || isDraft) && !flowStore.isCreating && !flowStore.isDraftOnly"
+                    v-if="(haveChange || isDraft) && !flowStore.isCreating && !flowStore.isDraftOnly && canExecute"
                     :icon="PlayBoxOutline"
                     data-test="flow-publish-and-execute"
                     :disabled="hasErrors || isReadOnly"
@@ -38,10 +38,17 @@
     import PlayBoxOutline from "vue-material-design-icons/PlayBoxOutline.vue"
     import Publish from "vue-material-design-icons/Publish.vue"
     import {useFlowStore} from "../../stores/flow"
+    import {useAuthStore} from "override/stores/auth"
+    import resource from "../../models/resource"
+    import action from "../../models/action"
     import {useFlowEditorActions} from "./useFlowEditorActions"
 
     const flowStore = useFlowStore()
+    const authStore = useAuthStore()
     const {haveChange, canSave, hasErrors, isReadOnly, isDraft, publish, saveAsDraft, saveAndExecute} = useFlowEditorActions()
 
+    const canExecute = computed(() =>
+        Boolean(authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flowStore.flow?.namespace)),
+    )
     const isPublishPrimary = computed(() => isDraft.value && !haveChange.value && !flowStore.isCreating)
 </script>

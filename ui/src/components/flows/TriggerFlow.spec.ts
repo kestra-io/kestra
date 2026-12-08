@@ -3,8 +3,9 @@ const loadFlowForExecution = vi.fn().mockResolvedValue(undefined)
 const validateExecution = vi.fn().mockResolvedValue({checks: [], inputs: []})
 const executionsStore: {flow?: object} = {}
 
+const posthogEvents = vi.fn()
 vi.mock("../../stores/api", () => ({
-    useApiStore: () => ({posthogEvents: vi.fn()}),
+    useApiStore: () => ({posthogEvents}),
 }))
 
 vi.mock("../../stores/executions", () => ({
@@ -12,8 +13,9 @@ vi.mock("../../stores/executions", () => ({
 }))
 
 
+const flowStore = {executeFlow: false, executeFlowRequestedAt: 0}
 vi.mock("../../stores/flow", () => ({
-    useFlowStore: () => ({executeFlow: false}),
+    useFlowStore: () => flowStore,
 }))
 
 const toastSuccess = vi.fn()
@@ -31,6 +33,7 @@ import {routedPinia} from "../../../tests/unit/memoryRouter"
 
 afterEach(() => {
     executionsStore.flow = undefined
+    Object.assign(flowStore, {executeFlow: false, executeFlowRequestedAt: 0})
 })
 
 function mountTriggerFlow(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
@@ -144,5 +147,33 @@ describe("TriggerFlow — execution-started feedback", () => {
         await wrapper.vm.$nextTick()
 
         expect(toastSuccess).not.toHaveBeenCalled()
+    })
+})
+
+describe("TriggerFlow — execution requested before it mounted", () => {
+    it.each([
+        {when: "a fresh request", requestedAt: () => Date.now(), disabled: false, opens: true, pending: false},
+        {when: "a fresh request on a disabled button", requestedAt: () => Date.now(), disabled: true, opens: false, pending: true},
+        {when: "a stale request", requestedAt: () => Date.now() - 60_000, disabled: false, opens: false, pending: false},
+    ])("handles $when", async ({requestedAt, disabled, opens, pending}) => {
+        posthogEvents.mockClear()
+        Object.assign(flowStore, {executeFlow: true, executeFlowRequestedAt: requestedAt()})
+
+        mountTriggerFlow({disabled})
+        await flushPromises()
+
+        expect(posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")).toBe(opens)
+        expect(flowStore.executeFlow).toBe(pending)
+    })
+})
+
+describe("TriggerFlow — label", () => {
+    it("replaces the Execute text with the given label", () => {
+        const wrapper = i18nMount(TriggerFlow, {
+            props: {flowId: "my_flow", namespace: "company.team", label: "Execute revision 4"},
+            global: {stubs: {KsDialog: true}},
+        })
+
+        expect(wrapper.get("#execute-button").text()).toBe("Execute revision 4")
     })
 })

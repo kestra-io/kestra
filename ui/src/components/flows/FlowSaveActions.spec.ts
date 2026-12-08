@@ -6,7 +6,11 @@ import KestraDesignSystem, {KsDropdownItem} from "@kestra-io/design-system"
 const publish = vi.fn()
 const saveAsDraft = vi.fn()
 const saveAndExecute = vi.fn()
-const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false})
+const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
+
+vi.mock("override/stores/auth", () => ({
+    useAuthStore: () => ({user: {isAllowed: (_resource: string, action: string) => action !== "EXECUTE" || state.canExecute}}),
+}))
 
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => state,
@@ -57,7 +61,7 @@ const publishMenuItem = () => menuItem("Publish")
 describe("FlowSaveActions", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        Object.assign(state, {isDraft: false, haveChange: false, isCreating: false, hasErrors: false})
+        Object.assign(state, {isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
     })
 
     it.each([
@@ -109,6 +113,14 @@ describe("FlowSaveActions", () => {
         await (await menuItem("Publish & Execute")).trigger("click")
 
         expect(saveAndExecute).toHaveBeenCalledOnce()
+    })
+
+    it("offers no Publish & Execute to a user who may not execute the flow", async () => {
+        Object.assign(state, {isDraft: true, haveChange: true, canExecute: false})
+        await mainButton().trigger("click")
+
+        await publishMenuItem()
+        expect(wrapper!.findAllComponents(KsDropdownItem).map(item => item.text())).not.toContain("Publish & Execute")
     })
 
     it("keeps an invalid draft savable, but not publishable", async () => {

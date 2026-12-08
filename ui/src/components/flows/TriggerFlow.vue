@@ -132,6 +132,9 @@
         validate: undefined,
     })
 
+    // A request left by a save whose button never mounted must not open the dialog on a later page
+    const EXECUTE_REQUEST_TTL_MS = 2000
+
     const {t} = useI18n({useScope: "global"})
     const isMobile = useIsMobile()
     const iconOnly = computed(() => props.compact && isMobile.value)
@@ -231,13 +234,16 @@
 
     watch(
         () => flowStore.executeFlow,
-        (value) => {
-            if (value && !isDisabled()) {
+        (value, previous) => {
+            if (!value) return
+            const isStaleOnMount = previous === undefined && Date.now() - flowStore.executeFlowRequestedAt > EXECUTE_REQUEST_TTL_MS
+            if (isStaleOnMount) {
+                flowStore.executeFlow = false
+            } else if (!isDisabled()) {
                 flowStore.executeFlow = false
                 onClick()
             }
         },
-        // Publish & Execute mounts this button only once the draft-only flow is published
         {immediate: true},
     )
 

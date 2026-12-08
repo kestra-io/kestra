@@ -144,7 +144,6 @@
         return !!canExecute.value
     })
 
-    // Execute runs the latest published revision, not the draft being shown
     const executeLabel = computed(() =>
         flow.value?.draft && flowStore.publishedRevision !== undefined
             ? t("execute_revision", {revision: flowStore.publishedRevision})

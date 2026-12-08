@@ -22,7 +22,7 @@ import lombok.Getter;
 
 @Singleton
 public class VariableRenderer {
-    private static final Pattern RAW_PATTERN = Pattern.compile("(\\{%-*\\s*raw\\s*-*%}(.*?)\\{%-*\\s*endraw\\s*-*%})");
+    private static final Pattern RAW_PATTERN = Pattern.compile("(\\{%-*\\s*raw\\s*-*%}(.*?)\\{%-*\\s*endraw\\s*-*%})", Pattern.DOTALL);
     public static final int MAX_RENDERING_AMOUNT = 100;
     public static final String RENDER_DEPTH_VAR = "__kestra_render_depth";
 

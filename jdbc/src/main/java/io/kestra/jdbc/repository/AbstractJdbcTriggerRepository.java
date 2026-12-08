@@ -23,6 +23,7 @@ import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.TriggerRepositoryInterface;
 import io.kestra.core.scheduler.model.TriggerState;
+import io.kestra.core.scheduler.model.TriggerType;
 import io.kestra.core.scheduler.store.TriggerStateStore;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.ListUtils;
@@ -41,6 +42,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     private static final Field<Long> NEXT_EVALUATION_EPOCH_FIELD = field("next_evaluation_epoch", Long.class);
     private static final Field<Boolean> LOCKED_FIELD = field("locked", Boolean.class);
     private static final Field<Integer> VNODE_FIELD = field("vnode", Integer.class);
+    private static final Field<String> TYPE_FIELD = field("type", String.class);
     private static final Field<Object> FLOW_ID_FIELD = field("flow_id");
     private static final Field<Object> WORKER_ID_FIELD = field("worker_id");
     private static final Field<Object> VALUE_FIELD = field("value");
@@ -325,6 +327,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                     .where(NEXT_EVALUATION_EPOCH_FIELD.le(epochMilli).or(NEXT_EVALUATION_EPOCH_FIELD.isNull()))
                     .and(LOCKED_FIELD.isNull().or(LOCKED_FIELD.eq(locked)))
                     .and(VNODE_FIELD.in(vNodes))
+                    .and(TYPE_FIELD.isNull().or(TYPE_FIELD.in(TriggerType.EVALUATED_BY_SCHEDULER.stream().map(Enum::name).toList())))
                     .orderBy(NEXT_EVALUATION_EPOCH_FIELD.asc())
                     .fetch()
             )

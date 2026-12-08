@@ -101,33 +101,16 @@ jobs:
     name: Generate Configuration Schema
     needs: [build-artifacts]
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-rc')
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download executable
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: exe
-          path: build/executable
-
-      - name: Prepare executable
-        run: cp build/executable/* build/executable/kestra && chmod +x build/executable/kestra
-
-      - name: Generate and publish schema
-        uses: kestra-io/actions/composite/kestra/kestra-configuration-schema@main
-        with:
-          kestra-version: ${{ github.ref_name }}
-          executable-path: build/executable/kestra
-          output-path: oss.json
-          gcs-destination: kestra-api-storage_prd/configuration-schema/${{ github.ref_name }}/
-          gcp-credentials-json: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-
-      - name: Slack - Schema generation failure
-        if: failure()
-        uses: kestra-io/actions/composite/slack-status@main
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          channel: 'C09FF36GKE1'
+    uses: kestra-io/actions/.github/workflows/kestra-configuration-schema.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      kestra-version: ${{ github.ref_name }}
+      output-path: oss.json
+      gcs-destination: kestra-api-storage_prd/configuration-schema/${{ github.ref_name }}/
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
   publish-github:
     name: Github Release

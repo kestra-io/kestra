@@ -23,6 +23,7 @@ import com.github.dockerjava.api.model.Container;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.runners.AbstractTaskRunnerTest;
+import io.kestra.core.models.tasks.runners.DefaultLogConsumer;
 import io.kestra.core.models.tasks.runners.ScriptService;
 import io.kestra.core.models.tasks.runners.TaskException;
 import io.kestra.core.models.tasks.runners.TaskRunner;
@@ -271,6 +272,48 @@ class DockerTest extends AbstractTaskRunnerTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getExitCode()).isZero();
+    }
+
+    @Test
+    void shouldFailWhenTheLastLogLineWithoutNewlineCannotBeConsumed() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var commands = initScriptCommands(runContext);
+        Mockito.when(commands.getLogConsumer()).thenReturn(new DefaultLogConsumer(runContext) {
+            @Override
+            public void accept(String line, Boolean isStdErr) {
+                if ("last".equals(line)) {
+                    throw new IllegalStateException("Cannot consume the last line.");
+                }
+                super.accept(line, isStdErr);
+            }
+        });
+        Mockito.when(commands.getCommands()).thenReturn(Property.ofValue(
+            ScriptService.scriptCommands(List.of("/bin/sh", "-c"), Collections.emptyList(), List.of("printf 'first\\nlast'"))
+        ));
+
+        assertThatThrownBy(() -> taskRunner().run(runContext, commands, Collections.emptyList()))
+            .hasMessage("Cannot consume the last line.");
+    }
+
+    @Test
+    void shouldFailWhenALogLineInTheMiddleOfTheStreamCannotBeConsumed() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var commands = initScriptCommands(runContext);
+        Mockito.when(commands.getLogConsumer()).thenReturn(new DefaultLogConsumer(runContext) {
+            @Override
+            public void accept(String line, Boolean isStdErr) {
+                if ("middle".equals(line)) {
+                    throw new IllegalStateException("Cannot consume the middle line.");
+                }
+                super.accept(line, isStdErr);
+            }
+        });
+        Mockito.when(commands.getCommands()).thenReturn(Property.ofValue(
+            ScriptService.scriptCommands(List.of("/bin/sh", "-c"), Collections.emptyList(), List.of("printf 'first\\nmiddle\\nlast\\n'"))
+        ));
+
+        assertThatThrownBy(() -> taskRunner().run(runContext, commands, Collections.emptyList()))
+            .hasMessage("Cannot consume the middle line.");
     }
 
     public static void callOnKill(TaskRunner<?> taskRunner, Runnable runnable) throws Exception {

@@ -166,6 +166,16 @@
     min-width: 0;
 }
 
+.labels-container.wrap .label.kel-check-tag {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.labels-container.wrap .label-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .label-more {
     flex-shrink: 0;
     border: 0;

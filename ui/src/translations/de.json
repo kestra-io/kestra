@@ -2740,7 +2740,41 @@
       "history": "Letzte 10 Runs",
       "clear_history": "Verlauf löschen",
       "context": "Kontext",
-      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden."
+      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden.",
+      "flow_triggers": {
+        "would_start": "Würde {count} Flow starten | Würde {count} Flows starten",
+        "none_would_start": "Kein Flow würde starten",
+        "may_start_count": "{count} können starten",
+        "would_fail_count": "{count} würde nicht starten",
+        "listening": "{count} Flow hört auf diesen Flow | {count} Flows hören auf diesen Flow",
+        "not_started": "Nicht gestartet",
+        "may_start": "Kann starten",
+        "would_fail": "Würde nicht starten",
+        "ended_in": "Dieser Run endete in {state}. Ein Playground-Run startet niemals andere Flows.",
+        "paused": "Dieser Run ist pausiert. Ein Playground-Run startet niemals andere Flows.",
+        "stopped_before_end": "Dieser Run wurde vor dem Ende gestoppt, daher greift noch kein Flow-Trigger. Führe den gesamten Flow aus, um zu sehen, welche Flows eine normale Execution starten würde.",
+        "other_listeners": "{count} weiterer Flow wartet auf ein anderes Ergebnis. | {count} weitere Flows warten auf ein anderes Ergebnis.",
+        "only_readable": "Es werden nur Flows aufgelistet, die du anzeigen kannst.",
+        "trigger_of": "Listet über den Trigger {trigger} von {flow}",
+        "waits_for": "Es wartet auch auf {flows}.",
+        "time_window": "Es startet nur innerhalb seines Zeitfensters.",
+        "condition": "Ob es startet, hängt von einer Bedingung ab, die diese Vorschau nicht evaluiert.",
+        "input_count": "{count} Input | {count} Inputs",
+        "no_inputs": "Keine Inputs",
+        "would_fail_reason": "Eine normale Execution würde {flow} als FAILED starten, da seine Inputs ungültig sind.",
+        "error": "Es konnte nicht überprüft werden, welche Flows eine normale Execution starten würde.",
+        "source": {
+          "expression": "von {expression}",
+          "trigger": "vom Trigger gesetzt",
+          "default": "Standard von {flow}",
+          "none": "optional, kein Standardwert"
+        },
+        "value": {
+          "hidden": "Versteckt",
+          "not_set": "Nicht gesetzt",
+          "pending": "Aufgelöst, wenn der Trigger startet"
+        }
+      }
     },
     "submit": "Absenden",
     "accept": "Akzeptieren",

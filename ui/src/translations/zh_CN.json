@@ -2740,7 +2740,41 @@
       "history": "最近10次运行",
       "clear_history": "清除历史记录",
       "context": "上下文",
-      "context_error": "无法加载此运行的上下文。"
+      "context_error": "无法加载此运行的上下文。",
+      "flow_triggers": {
+        "would_start": "将启动 {count} 个 Flow",
+        "none_would_start": "没有 Flow 会启动",
+        "may_start_count": "{count} 可能开始",
+        "would_fail_count": "{count} 将无法启动",
+        "listening": "{count} 个 flow 监听此 flow",
+        "not_started": "未开始",
+        "may_start": "可能开始",
+        "would_fail": "启动失败",
+        "ended_in": "此运行以 {state} 结束。Playground 运行永远不会启动其他 Flow。",
+        "paused": "此运行已暂停。Playground 运行从不启动其他 Flow。",
+        "stopped_before_end": "本次运行在结束前已停止，因此尚未应用任何 Flow trigger。请运行整个 flow，以查看正常 execution 会启动哪些 flow。",
+        "other_listeners": "{count} 个 Flow 正在监听另一个结果。",
+        "only_readable": "仅列出您可查看的 Flow。",
+        "trigger_of": "通过 {flow} 的 {trigger} 触发器监听",
+        "waits_for": "它还会等待 {flows}。",
+        "time_window": "它只在其时间窗口内启动。",
+        "condition": "是否启动取决于此预览未评估的条件。",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "无输入",
+        "would_fail_reason": "一个正常的 execution 会将 {flow} 标记为 FAILED，因为其 input 无效。",
+        "error": "无法检查正常执行会启动哪些 flow。",
+        "source": {
+          "expression": "来自 {expression}",
+          "trigger": "由 Trigger 设置",
+          "default": "{flow} 的默认值",
+          "none": "可选，无默认值"
+        },
+        "value": {
+          "hidden": "隐藏",
+          "not_set": "未设置",
+          "pending": "当 trigger 启动时解决"
+        }
+      }
     },
     "submit": "提交",
     "accept": "接受",

@@ -2740,7 +2740,41 @@
       "history": "Последние 10 запусков",
       "clear_history": "Очистить историю",
       "context": "Контекст",
-      "context_error": "Не удалось загрузить контекст этого запуска."
+      "context_error": "Не удалось загрузить контекст этого запуска.",
+      "flow_triggers": {
+        "would_start": "Запустит {count} Flow | Запустит {count} Flow | Запустит {count} Flow",
+        "none_would_start": "Ни один flow не запустится",
+        "may_start_count": "{count} может начаться",
+        "would_fail_count": "{count} не запустится | {count} не запустятся | {count} не запустятся",
+        "listening": "{count} flow прослушивает этот flow | {count} flow прослушивают этот flow | {count} flow прослушивают этот flow",
+        "not_started": "Не начато",
+        "may_start": "Может начаться",
+        "would_fail": "Не удалось бы запустить",
+        "ended_in": "Этот запуск завершился со статусом {state}. Запуск Playground никогда не запускает другие Flow.",
+        "paused": "Этот запуск приостановлен. Запуск Playground никогда не запускает другие Flow.",
+        "stopped_before_end": "Этот запуск остановился до завершения, поэтому trigger Flow еще не сработал. Запустите flow целиком, чтобы увидеть, какие flows запустило бы обычное выполнение.",
+        "other_listeners": "{count} другой flow ожидает другой результат. | {count} других flow ожидают другой результат. | {count} других flow ожидают другой результат.",
+        "only_readable": "Перечислены только те Flow, которые вы можете просматривать.",
+        "trigger_of": "Прослушивает через trigger {trigger} из {flow}",
+        "waits_for": "Он также ожидает {flows}.",
+        "time_window": "Он запускается только в пределах своего временного окна.",
+        "condition": "Запуск зависит от условия, которое не оценивается в этом предварительном просмотре.",
+        "input_count": "{count} input | {count} input'а | {count} input'ов",
+        "no_inputs": "Нет входных данных",
+        "would_fail_reason": "Обычная Execution запустила бы {flow} как FAILED, потому что его input'ы недействительны.",
+        "error": "Не удалось проверить, какие Flow запустит обычная Execution.",
+        "source": {
+          "expression": "из {expression}",
+          "trigger": "установлено Trigger'ом",
+          "default": "по умолчанию для {flow}",
+          "none": "необязательно, без значения по умолчанию"
+        },
+        "value": {
+          "hidden": "Скрыто",
+          "not_set": "Не установлено",
+          "pending": "Разрешено при запуске триггера"
+        }
+      }
     },
     "submit": "Отправить",
     "accept": "Принять",

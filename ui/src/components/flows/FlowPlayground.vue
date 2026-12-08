@@ -54,6 +54,7 @@
                     <p>{{ $t("playground.run_task_info") }}</p>
                     <p>{{ $t("playground.play_icon_info") }}</p>
                 </div>
+                <PlaygroundFlowTriggers v-if="executionsStore.execution" :execution="executionsStore.execution" />
             </div>
             <div class="run-history" :class="{'history-visible': historyVisible}">
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
@@ -107,6 +108,7 @@
     import ExecutionMetric from "../executions/ExecutionMetric.vue"
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
     import PlaygroundContext from "./playground/PlaygroundContext.vue"
+    import PlaygroundFlowTriggers from "./playground/PlaygroundFlowTriggers.vue"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
@@ -241,7 +243,12 @@
         border-left: 1px solid transparent;
         width: 0;
         overflow: hidden;
-        transition: all .2s ease-in-out;
+        transition: width var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+
         h3{
             display: flex;
             align-items: center;

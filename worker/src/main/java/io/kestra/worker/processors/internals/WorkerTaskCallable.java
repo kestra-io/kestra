@@ -65,8 +65,7 @@ public class WorkerTaskCallable extends AbstractWorkerCallable {
                     .counter(
                         MetricRegistry.METRIC_WORKER_TIMEOUT_COUNT,
                         MetricRegistry.METRIC_WORKER_TIMEOUT_COUNT_DESCRIPTION,
-                        // The timeout policy has no retries, so the attempt count is always 1.
-                        metricRegistry.tags(this.workerTask, this.workerGroup, MetricRegistry.TAG_ATTEMPT_COUNT, String.valueOf(1))
+                        metricRegistry.tags(this.workerTask, this.workerGroup)
                     )
                     .increment()
             );

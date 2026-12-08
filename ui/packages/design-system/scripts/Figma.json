@@ -340,15 +340,9 @@
           },
           {
             "name": "ks/Artwork-fill",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
-          },
-          {
-            "name": "ks/Color test PR",
-            "value": "#ffffff",
-            "var": "",
-            "rootAlias": ""
           },
           {
             "name": "ks/bg-active",
@@ -502,7 +496,7 @@
           },
           {
             "name": "ks/border-focus",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -580,7 +574,7 @@
           },
           {
             "name": "ks/btn-primary-bg-default",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -659,6 +653,66 @@
           {
             "name": "ks/chart-cancelled",
             "value": "#6f6f7b",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-1",
+            "value": "#6929c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#a56eff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#1192e8",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#005d5d",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#9f1853",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#002d9c",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#ee538b",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#b28600",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#009d9a",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#8a3800",
             "var": "",
             "rootAlias": ""
           },
@@ -742,9 +796,9 @@
           },
           {
             "name": "ks/chart-running",
-            "value": "#631bff",
-            "var": "",
-            "rootAlias": ""
+            "value": "#631bf3",
+            "var": "primary/500",
+            "rootAlias": "primary/500"
           },
           {
             "name": "ks/chart-skipped",
@@ -916,7 +970,7 @@
           },
           {
             "name": "ks/editor-property",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -934,7 +988,7 @@
           },
           {
             "name": "ks/icon-active",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -952,7 +1006,7 @@
           },
           {
             "name": "ks/icon-hover",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -1102,7 +1156,7 @@
           },
           {
             "name": "ks/text-link",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -1444,7 +1498,7 @@
           },
           {
             "name": "primary/500",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "",
             "rootAlias": ""
           },
@@ -1981,12 +2035,6 @@
             "rootAlias": "primary/300"
           },
           {
-            "name": "ks/Color test PR",
-            "value": "#ffffff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
             "name": "ks/bg-active",
             "value": "#2f3342",
             "var": "gray-cool/500",
@@ -2036,9 +2084,9 @@
           },
           {
             "name": "ks/bg-info",
-            "value": "#14181f",
-            "var": "gray-cool/950",
-            "rootAlias": "gray-cool/950"
+            "value": "#718bfe1a",
+            "var": "",
+            "rootAlias": ""
           },
           {
             "name": "ks/bg-input",
@@ -2072,9 +2120,9 @@
           },
           {
             "name": "ks/bg-success",
-            "value": "#14181f",
-            "var": "gray-cool/950",
-            "rootAlias": "gray-cool/950"
+            "value": "#06f0b11a",
+            "var": "",
+            "rootAlias": ""
           },
           {
             "name": "ks/bg-surface",
@@ -2138,7 +2186,7 @@
           },
           {
             "name": "ks/border-focus",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -2216,7 +2264,7 @@
           },
           {
             "name": "ks/btn-primary-bg-default",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -2295,6 +2343,66 @@
           {
             "name": "ks/chart-cancelled",
             "value": "#b4b4c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-1",
+            "value": "#8a3ffc",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#d4bbff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#33b1ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#007d79",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#ff7eb6",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#4589ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#d12771",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#d2a106",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#08bdba",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#ba4e00",
             "var": "",
             "rootAlias": ""
           },
@@ -2744,9 +2852,9 @@
           },
           {
             "name": "ks/text-muted",
-            "value": "#404559",
-            "var": "gray-cool/400",
-            "rootAlias": "gray-cool/400"
+            "value": "#cfd3d6",
+            "var": "gray-cool/200",
+            "rootAlias": "gray-cool/200"
           },
           {
             "name": "ks/text-primary",
@@ -3080,7 +3188,7 @@
           },
           {
             "name": "primary/500",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "",
             "rootAlias": ""
           },
@@ -3617,12 +3725,6 @@
             "rootAlias": "primary/300"
           },
           {
-            "name": "ks/Color test PR",
-            "value": "#ffffff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
             "name": "ks/bg-active",
             "value": "#2e2e3c",
             "var": "gray-neutral/700",
@@ -3642,9 +3744,9 @@
           },
           {
             "name": "ks/bg-elevated",
-            "value": "#111115",
-            "var": "gray-neutral/950",
-            "rootAlias": "gray-neutral/950"
+            "value": "#1a1c22",
+            "var": "gray-neutral/900",
+            "rootAlias": "gray-neutral/900"
           },
           {
             "name": "ks/bg-error",
@@ -3672,9 +3774,9 @@
           },
           {
             "name": "ks/bg-info",
-            "value": "#111115",
-            "var": "gray-neutral/950",
-            "rootAlias": "gray-neutral/950"
+            "value": "#718bfe1a",
+            "var": "",
+            "rootAlias": ""
           },
           {
             "name": "ks/bg-input",
@@ -3708,9 +3810,9 @@
           },
           {
             "name": "ks/bg-success",
-            "value": "#111115",
-            "var": "gray-neutral/950",
-            "rootAlias": "gray-neutral/950"
+            "value": "#06f0b11a",
+            "var": "",
+            "rootAlias": ""
           },
           {
             "name": "ks/bg-surface",
@@ -3852,7 +3954,7 @@
           },
           {
             "name": "ks/btn-primary-bg-default",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "primary/500",
             "rootAlias": "primary/500"
           },
@@ -3931,6 +4033,66 @@
           {
             "name": "ks/chart-cancelled",
             "value": "#b4b4c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-1",
+            "value": "#8a3ffc",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#d4bbff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#33b1ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#007d79",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#ff7eb6",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#4589ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#d12771",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#d2a106",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#08bdba",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#ba4e00",
             "var": "",
             "rootAlias": ""
           },
@@ -4380,9 +4542,9 @@
           },
           {
             "name": "ks/text-muted",
-            "value": "#7e7e9b",
-            "var": "gray-neutral/400",
-            "rootAlias": "gray-neutral/400"
+            "value": "#d0d0da",
+            "var": "gray-neutral/200",
+            "rootAlias": "gray-neutral/200"
           },
           {
             "name": "ks/text-primary",
@@ -4716,7 +4878,7 @@
           },
           {
             "name": "primary/500",
-            "value": "#631bff",
+            "value": "#631bf3",
             "var": "",
             "rootAlias": ""
           },

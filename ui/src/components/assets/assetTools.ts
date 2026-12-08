@@ -10,6 +10,8 @@ const TOOL_ICON_GROUPS: Record<string, string[]> = {
     "Ansible": ["io.kestra.plugin.ee.ansible", "io.kestra.plugin.ansible"],
     "Helm": ["io.kestra.plugin.ee.helm", "io.kestra.plugin.helm"],
     "Kubernetes": ["io.kestra.plugin.kubernetes"],
+    "Puppet": ["io.kestra.plugin.ee.puppet"],
+    "Chef": ["io.kestra.plugin.ee.chef"],
     "dbt": ["io.kestra.plugin.dbt"],
     "GCP": ["io.kestra.plugin.gcp"],
     "AWS": ["io.kestra.plugin.aws"],

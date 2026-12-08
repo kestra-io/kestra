@@ -15,6 +15,7 @@ import io.kestra.core.models.HasUID;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.Plugin;
 import io.kestra.core.models.SoftDeletable;
+import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.flows.FlowAction;
 import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.utils.IdUtils;
@@ -81,14 +82,21 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @NotBlank
     protected String type;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The name shown for this asset in the UI.")
     protected String displayName;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "A description of this asset.")
     protected String description;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "Free-form metadata attached to this asset.")
     protected Map<String, Object> metadata;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(max = 100)
+    @PluginProperty(dynamic = true)
     @Schema(
         title = "The day-2 actions offered on this asset, each backing onto a flow.",
         description = "Assets and flows are decoupled, and actions edited from the UI or the API are not written back to the flow. " +
@@ -100,12 +108,14 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     @Nullable
     @Valid
+    @PluginProperty(dynamic = true)
     @Schema(title = "The asset this one is part of.", description = "At most one parent. Parent depth is limited by the service layer, not by this model.")
     private AssetRelationRef partOf;
 
     @Nullable
     @Size(max = 50)
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @PluginProperty(dynamic = true)
     @Schema(title = "Assets related to this one.", description = "Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.")
     private List<@Valid AssetRelationRef> related;
 

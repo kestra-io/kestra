@@ -88,7 +88,7 @@
         "vue": "^3.5.42",
         "vue-echarts": "^8.0.1",
         "vue-gtag": "^3.7.1",
-        "vue-i18n": "^11.4.14",
+        "vue-i18n": "^11.4.26",
         "vue-material-design-icons": "^5.3.1",
         "vue-router": "^5.1.0",
         "vue-virtual-scroller": "^3.0.4",

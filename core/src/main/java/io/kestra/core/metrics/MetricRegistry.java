@@ -11,6 +11,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -136,6 +137,10 @@ public class MetricRegistry {
     public static final String METRIC_EXECUTOR_EXECUTION_DURATION_DESCRIPTION = "Execution duration inside the Executor";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION = "executor.execution.message.process";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution message processed by the Executor";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY = "executor.execution.command.latency";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY_DESCRIPTION = "Time between an execution command being sent and the Executor starting to process it";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION = "executor.execution.command.process.duration";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution command processed by the Executor";
     public static final String METRIC_EXECUTOR_KILLED_COUNT = "executor.killed.count";
     public static final String METRIC_EXECUTOR_KILLED_COUNT_DESCRIPTION = "The total number of executions killed events received the Executor";
     public static final String METRIC_EXECUTOR_SLA_EXPIRED_COUNT = "executor.sla.expired.count";
@@ -299,6 +304,7 @@ public class MetricRegistry {
     public static final String TAG_TENANT_ID = "tenant_id";
     public static final String TAG_CLASS_NAME = "class_name";
     public static final String TAG_EXECUTION_KILLED_TYPE = "execution_killed_type";
+    public static final String TAG_EXECUTION_COMMAND_TYPE = "execution_command_type";
     public static final String TAG_LABEL_PREFIX = "label";
     /**
      * Sentinel value representing logical absence of label.
@@ -691,6 +697,13 @@ public class MetricRegistry {
             TAG_EXECUTION_KILLED_TYPE, executionKilled.getType(),
         };
         return executionKilled.getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, executionKilled.getTenantId());
+    }
+
+    public String[] tags(ExecutionCommand command) {
+        var baseTags = new String[] {
+            TAG_EXECUTION_COMMAND_TYPE, command.type().name(),
+        };
+        return command.tenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, command.tenantId());
     }
 
     /**

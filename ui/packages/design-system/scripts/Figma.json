@@ -411,6 +411,12 @@
             "rootAlias": "gray-neutral/white"
           },
           {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#eee7fe",
+            "var": "primary/100",
+            "rootAlias": "primary/100"
+          },
+          {
             "name": "ks/bg-scrim",
             "value": "#ffffffb2",
             "var": "",
@@ -2071,6 +2077,12 @@
             "rootAlias": "gray-cool/800"
           },
           {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#2c303f",
+            "var": "gray-cool/600",
+            "rootAlias": "gray-cool/600"
+          },
+          {
             "name": "ks/bg-scrim",
             "value": "#14181fcc",
             "var": "",
@@ -3729,6 +3741,12 @@
             "value": "#1a1c22",
             "var": "gray-neutral/900",
             "rootAlias": "gray-neutral/900"
+          },
+          {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#2e2e3c",
+            "var": "gray-neutral/700",
+            "rootAlias": "gray-neutral/700"
           },
           {
             "name": "ks/bg-scrim",

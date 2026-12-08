@@ -472,9 +472,6 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         );
     }
 
-    /**
-     * Re-creates and re-emits a {@link WorkerTask} for a task run still in the {@code SUBMITTED} state.
-     */
     public void resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
         throws InternalException, QueueException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
         TaskRun taskRun = ExecutionService.validateResubmitTaskRun(execution, taskRunId, () -> flow);

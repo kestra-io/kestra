@@ -51,6 +51,7 @@ import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowForExecution;
 import io.kestra.core.models.flows.FlowInterface;
@@ -3700,7 +3701,7 @@ class ExecutionControllerRunnerTest {
 
     @Test
     @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
-    void shouldResubmitSubmittedTaskRunAndCompleteExecution(String tenantId) throws QueueException {
+    void shouldResubmitSubmittedTaskRunAndCompleteExecution(String tenantId) throws QueueException, InternalException {
         when(tenantService.resolveTenant()).thenReturn(tenantId);
         Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "minimal");
         TaskRun submittedTaskRun = TaskRun.builder()
@@ -3710,6 +3711,7 @@ class ExecutionControllerRunnerTest {
             .namespace(execution.getNamespace())
             .flowId(execution.getFlowId())
             .taskId("date")
+            .attempts(List.of(TaskRunAttempt.builder().state(new State().withState(Type.FAILED)).build()))
             .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
             .build();
         execution = execution.withState(State.Type.RUNNING).withTaskRunList(List.of(submittedTaskRun));
@@ -3723,7 +3725,12 @@ class ExecutionControllerRunnerTest {
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
         Execution completed = awaitExecution(execution.getId(), exec -> exec.getState().getCurrent() == Type.SUCCESS);
         assertThat(completed.getTaskRunList()).hasSize(1);
-        assertThat(completed.getTaskRunList().getFirst().getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        TaskRun completedTaskRun = completed.getTaskRunList().getFirst();
+        assertThat(completedTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        assertThat(completedTaskRun.getAttempts()).hasSize(2);
+        assertThat(completedTaskRun.getAttempts().getLast().getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        Map<String, Object> outputs = taskOutputService.getOutputs(completedTaskRun.toBuilder().tenantId(tenantId).build());
+        assertThat(outputs).containsKey("value");
     }
 
     @Test

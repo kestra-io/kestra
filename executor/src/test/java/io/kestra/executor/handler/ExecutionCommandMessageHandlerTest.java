@@ -19,6 +19,7 @@ import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.executor.command.ChangeTaskRunState;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -770,6 +771,21 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isEmpty();
         verify(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenResubmitTaskRunIsNoLongerSubmittedUnderLock() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        doThrow(new ConflictException("Cannot resubmit task run 'tr-1': the task run is not submitted, its current state is RUNNING."))
+            .when(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
     }
 
     // ---- helpers ----

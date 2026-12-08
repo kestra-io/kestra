@@ -74,6 +74,21 @@ describe("KsSteps", () => {
         expect(wrapper.find(".kel-steps").exists()).toBe(false)
     })
 
+    test("variant=bar marks the step a process stopped on", () => {
+        const wrapper = mount({
+            components: {KsSteps, KsStep},
+            template: `
+                <ks-steps variant="bar">
+                    <ks-step title="A" status="success" />
+                    <ks-step title="B" status="error" />
+                    <ks-step title="C" status="wait" />
+                </ks-steps>
+            `,
+        }, {global: globalConfig})
+
+        expect(wrapper.findAll(".ks-stepbar__seg").map((seg) => seg.classes().find((name) => name.startsWith("is-")))).toEqual(["is-filled", "is-error", "is-upcoming"])
+    })
+
     test("variant=bar treats missing/unknown status as upcoming", () => {
         const wrapper = mount({
             components: {KsSteps, KsStep},

@@ -41,11 +41,12 @@
                         data-test="inputs-form-label"
                         :data-value="input.id"
                         class="input-label-row"
-                        draggable="true"
-                        @dragstart="onInputDragStart($event, input.id)"
+                        :draggable="references ? 'true' : undefined"
+                        @dragstart="references && onInputDragStart($event, input.id)"
                     >
                         <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
+                            v-if="references"
                             data-test="inputs-form-copy-input-ref"
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
@@ -451,6 +452,8 @@
         renderLabels?: string[];
         /** Centres each label vertically against its input, for inputs taller than one line. */
         centered?: boolean;
+        /** Lets each label hand out its input's expression, by a copy button and by dragging it: for someone writing a flow, not for someone filling a form. */
+        references?: boolean;
         /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
         validate?: (formData?: FormData) => Promise<ValidationResponse>;
         /** Ids of the inputs a caller fixed: shown read-only, and never required of the user. */
@@ -466,6 +469,7 @@
         formGroups: undefined,
         renderLabels: undefined,
         centered: false,
+        references: true,
         validate: undefined,
         lockedInputs: undefined,
     })

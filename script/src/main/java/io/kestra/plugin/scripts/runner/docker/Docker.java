@@ -172,6 +172,8 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private static final Pattern NEWLINE_PATTERN = Pattern.compile("([^\\r\\n]+)[\\r\\n]+");
 
     private static final String VOLUME_ENABLED_CONFIG = "volume-enabled";
+    private static final String LABEL_PREFIX = "kestra.io/";
+    private static final String TASKRUN_ATTEMPT_LABEL = LABEL_PREFIX + ScriptService.LABEL_TASKRUN_ATTEMPT;
     // Matches the wording of Docker Engine; other engines may word it differently and then surface their original exception.
     private static final String MISSING_BIND_SOURCE_MESSAGE = "bind source path does not exist";
     private static final List<String> DOCKER_SOCKET_ERROR_MESSAGES = List.of(
@@ -432,7 +434,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         String image = runContext.render(this.image, additionalVars);
 
         String resolvedHost = DockerService.findHost(runContext, this.host);
-        Map<String, String> labels = ScriptService.labels(runContext, "kestra.io/");
+        Map<String, String> labels = ScriptService.labels(runContext, LABEL_PREFIX);
 
         try (DockerClient dockerClient = dockerClient(runContext, image, resolvedHost)) {
             AtomicReference<String> containerIdRef = new AtomicReference<>();
@@ -450,16 +452,26 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             boolean resumeEnabled = Boolean.TRUE.equals(resumeProp);
 
             String containerId = null;
+            Map<String, String> resumedContainerLabels = null;
 
-            if (resumeEnabled) {
-                List<Container> existing = dockerClient.listContainersCmd()
+            int attemptsCount = Integer.parseInt(labels.get(TASKRUN_ATTEMPT_LABEL));
+            if (resumeEnabled && attemptsCount > 0) {
+                // Each resubmission adds an attempt, so the container carries a lower attempt than the current one.
+                Map<String, String> anyAttemptLabels = new HashMap<>(labels);
+                anyAttemptLabels.remove(TASKRUN_ATTEMPT_LABEL);
+                Optional<Container> existing = dockerClient.listContainersCmd()
                     .withShowAll(true)
-                    .withLabelFilter(labels)
-                    .exec();
+                    .withLabelFilter(anyAttemptLabels)
+                    .exec()
+                    .stream()
+                    .filter(container -> attemptLabel(container) < attemptsCount)
+                    .max(Comparator.comparingInt(Docker::attemptLabel));
 
-                if (!existing.isEmpty()) {
-                    containerId = existing.getFirst().getId();
+                if (existing.isPresent()) {
+                    containerId = existing.get().getId();
                     containerIdRef.set(containerId);
+                    resumedContainerLabels = new HashMap<>(labels);
+                    resumedContainerLabels.put(TASKRUN_ATTEMPT_LABEL, String.valueOf(attemptLabel(existing.get())));
                     logger.debug("Resuming existing container: {}", containerId);
                 }
             }
@@ -596,7 +608,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                         logger.debug("Attaching to logs of container {}", containerId);
                     }
                     if (needVolume && FileHandlingStrategy.VOLUME.equals(strategy)) {
-                        List<String> labelsList = labels.entrySet()
+                        List<String> labelsList = resumedContainerLabels.entrySet()
                             .stream()
                             .map(entry -> String.join("=", entry.getKey(), entry.getValue()))
                             .toList();
@@ -843,6 +855,10 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         return false;
     }
 
+    private static int attemptLabel(final Container container) {
+        return Integer.parseInt(container.getLabels().get(TASKRUN_ATTEMPT_LABEL));
+    }
+
     private static String missingMountSourceMessage(final String source) {
         return ("Unable to create the Docker container because the MOUNT working directory '%s' does not exist on the Docker daemon host. "
             + "The MOUNT file handling strategy requires the Docker daemon to access the worker task temporary directory at the same absolute path. "
@@ -977,7 +993,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         String image = runContext.render(this.image, additionalVars);
 
         CreateContainerCmd container = dockerClient.createContainerCmd(image)
-            .withLabels(ScriptService.labels(runContext, "kestra.io/"));
+            .withLabels(ScriptService.labels(runContext, LABEL_PREFIX));
 
         HostConfig hostConfig = new HostConfig();
 

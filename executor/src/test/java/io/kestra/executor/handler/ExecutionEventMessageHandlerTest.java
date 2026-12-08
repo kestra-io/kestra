@@ -340,12 +340,18 @@ class ExecutionEventMessageHandlerTest {
             }
         });
         try {
-            executionEventMessageHandler.resubmitWorkerTask(flow, execution, taskRun.getId());
+            Execution updated = executionEventMessageHandler.resubmitWorkerTask(flow, execution, taskRun.getId());
 
             assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
             assertThat(emitted.get().getTaskRun().getId()).isEqualTo(taskRun.getId());
             assertThat(emitted.get().getTaskRun().getState().getCurrent()).isEqualTo(State.Type.SUBMITTED);
+            assertThat(emitted.get().getTaskRun().getResubmitted()).isTrue();
             assertThat(emitted.get().getTask().getId()).isEqualTo("log");
+            assertThat(updated.findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
+
+            assertThatThrownBy(() -> executionEventMessageHandler.resubmitWorkerTask(flow, updated, taskRun.getId()))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already been re-submitted");
         } finally {
             subscriber.close();
         }

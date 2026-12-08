@@ -126,7 +126,7 @@
 
                     <Resubmit
                         component="KsDropdownItem"
-                        :key="`resubmit-${currentTaskRun.id}-${currentAttemptIndex}-${selectedAttempt?.state.startDate}`"
+                        :key="`resubmit-${currentTaskRun.id}`"
                         :execution="execution"
                         :taskRun="currentTaskRun"
                         @follow="emit('follow', $event)"

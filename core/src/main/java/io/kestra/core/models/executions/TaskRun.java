@@ -28,7 +28,7 @@ import lombok.*;
 @AllArgsConstructor
 @Getter
 @Builder(toBuilder = true)
-@JsonIgnoreProperties({"assets", "assetEmits"})
+@JsonIgnoreProperties({ "assets", "assetEmits" })
 public class TaskRun implements TenantInterface {
     @NotNull
     @Hidden
@@ -71,6 +71,10 @@ public class TaskRun implements TenantInterface {
     @With
     Boolean forceExecution;
 
+    @With
+    @Nullable
+    Boolean resubmitted;
+
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
      */
@@ -105,6 +109,7 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
+            this.resubmitted,
             this.outputs
         );
     }
@@ -133,6 +138,7 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
+            this.resubmitted,
             this.outputs
         );
     }
@@ -180,6 +186,7 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
+            this.resubmitted,
             this.outputs
         );
     }

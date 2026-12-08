@@ -1503,6 +1503,22 @@ public class ExecutorService {
         return new ExecutorContext.ExecutorWorkerTask(workerTask, runContext);
     }
 
+    public Optional<WorkerQueueRouting> resolveWorkerQueueAndLog(Flow flow, Execution execution, ExecutorContext.ExecutorWorkerTask executorTask)
+        throws NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
+        WorkerTask workerTask = executorTask.workerTask();
+        RunContext runContext = executorTask.runContext();
+        if (workerTask.getWorkingDirectoryId() != null && workerTask.getTask().getWorkerSelector() != null) {
+            runContext.logger().warn("The workerSelector of task '{}' is ignored: it runs on the worker holding the folder of its WorkingDirectory.", workerTask.getTask().getId());
+        }
+
+        Optional<WorkerQueueRouting> routing = resolveWorkerQueue(flow, execution, workerTask, runContext);
+        if (routing.isPresent() && !routing.get().isDefault() && routing.get().disposition() == WorkerQueueRouting.Disposition.WAIT_AND_DISPATCH) {
+            String workerQueueForLog = WorkerQueues.forLog(routing.get().tags(), routing.get().workerQueueId());
+            runContext.logger().info("No workers are available for {}, waiting for one to be available.", workerQueueForLog);
+        }
+        return routing;
+    }
+
     private ExecutorContext handleWorkerTasks(final ExecutorContext executor) throws InternalException, QueueException {
         if (executor.getExecution().getTaskRunList() == null || executor.getExecution().getState().getCurrent() == State.Type.KILLING) {
             return executor;
@@ -1518,14 +1534,10 @@ public class ExecutorService {
                 ExecutorContext.ExecutorWorkerTask executorWorkerTask = buildWorkerTask(executor.getFlow(), executor.getExecution(), taskRun);
                 WorkerTask workerTask = executorWorkerTask.workerTask();
                 RunContext runContext = executorWorkerTask.runContext();
-                Task task = workerTask.getTask();
-                if (workerTask.getWorkingDirectoryId() != null && task.getWorkerSelector() != null) {
-                    runContext.logger().warn("The workerSelector of task '{}' is ignored: it runs on the worker holding the folder of its WorkingDirectory.", task.getId());
-                }
                 // Resolve the target Worker Queue for this task
                 Optional<WorkerQueueRouting> routing;
                 try {
-                    routing = resolveWorkerQueue(executor.getFlow(), executor.getExecution(), workerTask, runContext);
+                    routing = resolveWorkerQueueAndLog(executor.getFlow(), executor.getExecution(), executorWorkerTask);
                 } catch (NoMatchingWorkerQueueException | IllegalVariableEvaluationException e) {
                     runContext.logger()
                         .error(e.getMessage(), workerTask.getTaskRun().getId(), e);
@@ -1538,12 +1550,7 @@ public class ExecutorService {
                 WorkerQueueRouting r = routing.get();
                 String workerQueueForLog = WorkerQueues.forLog(r.tags(), r.workerQueueId());
                 return switch (r.disposition()) {
-                    case DISPATCH -> new ExecutorContext.ExecutorWorkerTask(workerTask, runContext);
-                    case WAIT_AND_DISPATCH -> {
-                        runContext.logger()
-                            .info("No workers are available for {}, waiting for one to be available.", workerQueueForLog);
-                        yield new ExecutorContext.ExecutorWorkerTask(workerTask, runContext);
-                    }
+                    case DISPATCH, WAIT_AND_DISPATCH -> new ExecutorContext.ExecutorWorkerTask(workerTask, runContext);
                     case FAIL -> {
                         runContext.logger()
                             .error("No workers are available for {}, failing the task.", workerQueueForLog);

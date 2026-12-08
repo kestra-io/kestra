@@ -760,15 +760,18 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
-    void shouldResubmitTaskRunAndEmitAsyncSucceededWithoutMutatingExecution() throws Exception {
+    void shouldResubmitTaskRunAndReturnUpdatedExecutionWithSucceededOutcome() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        when(executionEventMessageHandler.resubmitWorkerTask(flow, existing, "tr-1")).thenReturn(updated);
 
         Optional<ExecutorContext> result = handler.handle(command);
 
-        assertThat(result).isEmpty();
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution()).isEqualTo(updated);
         verify(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
     }

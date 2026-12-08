@@ -66,6 +66,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     private final ConcurrencyLimitStateStore concurrencyLimitStateStore;
     private final ConcurrencyLimitResolver concurrencyLimitResolver;
     private final ExecutorService executorService;
+    private final ExecutionService executionService;
     private final QuotaService quotaService;
     private final FlowMetaStoreInterface flowMetaStore;
     private final KeyedDispatchQueueInterface<WorkerJobEvent> workerJobEventQueue;
@@ -88,6 +89,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         ConcurrencyLimitStateStore concurrencyLimitStateStore,
         ConcurrencyLimitResolver concurrencyLimitResolver,
         ExecutorService executorService,
+        ExecutionService executionService,
         QuotaService quotaService,
         FlowMetaStoreInterface flowMetaStore,
         KeyedDispatchQueueInterface<WorkerJobEvent> workerJobEventQueue,
@@ -110,6 +112,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         this.concurrencyLimitStateStore = concurrencyLimitStateStore;
         this.concurrencyLimitResolver = concurrencyLimitResolver;
         this.executorService = executorService;
+        this.executionService = executionService;
         this.quotaService = quotaService;
         this.flowMetaStore = flowMetaStore;
         this.workerJobEventQueue = workerJobEventQueue;
@@ -472,14 +475,15 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         );
     }
 
-    public void resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
+    public Execution resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
         throws InternalException, QueueException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
-        TaskRun taskRun = ExecutionService.validateResubmitTaskRun(execution, taskRunId, () -> flow);
+        TaskRun taskRun = executionService.validateResubmitTaskRun(execution, taskRunId, flow);
+        TaskRun resubmittedTaskRun = taskRun.withResubmitted(true);
 
-        ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, taskRun);
+        ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, resubmittedTaskRun);
         WorkerTask workerTask = executorTask.workerTask();
 
-        Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueue(flow, execution, workerTask, executorTask.runContext());
+        Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueueAndLog(flow, execution, executorTask);
         if (routing.isPresent() && (routing.get().disposition() == WorkerQueueRouting.Disposition.FAIL || routing.get().disposition() == WorkerQueueRouting.Disposition.CANCEL)) {
             throw new IllegalStateException(
                 "Cannot resubmit task run '%s': no workers are available for %s."
@@ -494,6 +498,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
 
         emitWorkerTask(execution, workerTask, workerQueueId);
         executorTask.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", taskRun.getId());
+        return executionService.markTaskRunResubmitted(execution, resubmittedTaskRun);
     }
 
     private void emitWorkerTask(Execution execution, WorkerTask workerTask, String workerQueueId) throws QueueException {

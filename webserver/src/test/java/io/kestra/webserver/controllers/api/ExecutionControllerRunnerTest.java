@@ -3702,12 +3702,14 @@ class ExecutionControllerRunnerTest {
     @Test
     @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
     void shouldResubmitSubmittedTaskRunAndCompleteExecution(String tenantId) throws QueueException, InternalException {
+        ExecutionCrudEventListener.reset();
         when(tenantService.resolveTenant()).thenReturn(tenantId);
         Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "minimal");
+        String executionId = execution.getId();
         TaskRun submittedTaskRun = TaskRun.builder()
             .id(IdUtils.create())
             .tenantId(tenantId)
-            .executionId(execution.getId())
+            .executionId(executionId)
             .namespace(execution.getNamespace())
             .flowId(execution.getFlowId())
             .taskId("date")
@@ -3718,15 +3720,23 @@ class ExecutionControllerRunnerTest {
         this.executionRepositoryInterface.save(execution);
 
         HttpResponse<Execution> response = client.toBlocking().exchange(
-            HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + submittedTaskRun.getId(), null),
+            HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + executionId + "/actions/resubmit?taskRunId=" + submittedTaskRun.getId(), null),
             Execution.class
         );
 
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
-        Execution completed = awaitExecution(execution.getId(), exec -> exec.getState().getCurrent() == Type.SUCCESS);
+        CrudEvent<Execution> resubmitUpdate = awaitEvent(
+            CrudEventType.UPDATE,
+            executionId,
+            it -> it.getTaskRunList().stream().anyMatch(tr -> submittedTaskRun.getId().equals(tr.getId()) && Boolean.TRUE.equals(tr.getResubmitted()))
+        );
+        assertThat(resubmitUpdate.getActor()).isEqualTo(ACTOR);
+
+        Execution completed = awaitExecution(executionId, exec -> exec.getState().getCurrent() == Type.SUCCESS);
         assertThat(completed.getTaskRunList()).hasSize(1);
         TaskRun completedTaskRun = completed.getTaskRunList().getFirst();
         assertThat(completedTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        assertThat(completedTaskRun.getResubmitted()).isTrue();
         assertThat(completedTaskRun.getAttempts()).hasSize(2);
         assertThat(completedTaskRun.getAttempts().getLast().getState().getCurrent()).isEqualTo(Type.SUCCESS);
         Map<String, Object> outputs = taskOutputService.getOutputs(completedTaskRun.toBuilder().tenantId(tenantId).build());

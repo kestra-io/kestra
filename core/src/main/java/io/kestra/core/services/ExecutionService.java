@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -1970,14 +1969,7 @@ public class ExecutionService {
         return changed;
     }
 
-    /**
-     * Validates that {@code taskRunId} on {@code execution} can be re-submitted to a Worker.
-     *
-     * @throws ConflictException if the execution is terminated, the task run is not {@code SUBMITTED}, or the task is not a worker task
-     * @throws NoSuchElementException if the task run does not exist on the execution
-     * @throws InternalException if the task cannot be found in the flow
-     */
-    public static TaskRun validateResubmitTaskRun(Execution execution, String taskRunId, Supplier<Flow> flowSupplier) throws InternalException {
+    public TaskRun validateResubmitTaskRun(Execution execution, String taskRunId, Flow flow) throws InternalException {
         if (execution.getState().isTerminated()) {
             throw new ConflictException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
         }
@@ -1995,7 +1987,13 @@ public class ExecutionService {
             );
         }
 
-        Task task = flowSupplier.get().findTaskByTaskId(taskRun.getTaskId());
+        if (Boolean.TRUE.equals(taskRun.getResubmitted())) {
+            throw new ConflictException(
+                "Cannot resubmit task run '%s': the task run has already been re-submitted.".formatted(taskRun.getId())
+            );
+        }
+
+        Task task = flow.findTaskByTaskId(taskRun.getTaskId());
         if (!task.isSendToWorkerTask() || !(task instanceof RunnableTask<?>)) {
             throw new ConflictException(
                 "Cannot resubmit task run '%s': task '%s' is not a worker task.".formatted(taskRun.getId(), task.getId())
@@ -2003,6 +2001,12 @@ public class ExecutionService {
         }
 
         return taskRun;
+    }
+
+    public Execution markTaskRunResubmitted(Execution execution, TaskRun taskRun) throws InternalException {
+        Execution updated = execution.withTaskRun(taskRun.withResubmitted(true));
+        eventPublisher.publishEvent(CrudEvent.of(execution, updated));
+        return updated;
     }
 
     /**

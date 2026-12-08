@@ -106,7 +106,7 @@
                             @follow="emit('follow', $event)"
                         />
                     </span>
-                    <span class="popup-action">
+                    <span v-if="currentTaskRun.state.current === State.SUBMITTED" class="popup-action">
                         <Resubmit
                             :key="`resubmit-${runKey}`"
                             labeled
@@ -277,7 +277,7 @@
 <script setup lang="ts">
     import {computed, inject, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
-    import {dayjs} from "@kestra-io/design-system"
+    import {dayjs, State} from "@kestra-io/design-system"
     import {Duration, type NodeAction} from "@kestra-io/topology"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import Close from "vue-material-design-icons/Close.vue"

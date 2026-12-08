@@ -1816,16 +1816,13 @@ public class ExecutionController {
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
     @ApiResponse(responseCode = "409", description = "if the task run cannot be re-submitted")
     @ApiResponse(responseCode = "404", description = "if the execution or the task run is not found")
+    @ApiResponse(responseCode = "500", description = "if the task definition is not found in the flow")
     public Mono<HttpResponse<Execution>> resubmitTaskRun(
         @Parameter(description = "The execution id") @PathVariable String executionId,
-        @Parameter(description = "The task run id") @NotBlank @QueryValue String taskRunId) {
+        @Parameter(description = "The task run id") @NotBlank @QueryValue String taskRunId) throws InternalException {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
-        try {
-            ExecutionService.validateResubmitTaskRun(execution, taskRunId, () -> flowRepository.findByExecutionWithoutAcl(execution));
-        } catch (InternalException e) {
-            throw new IllegalStateException(e.getMessage(), e);
-        }
+        executionService.validateResubmitTaskRun(execution, taskRunId, flowRepository.findByExecutionWithoutAcl(execution));
 
         return awaitBlockingAction(
             execution.getTenantId(), executionId, "Resubmit task run", actorResolver.resolve(),

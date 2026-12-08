@@ -1280,6 +1280,91 @@ class ExecutionControllerTest {
     }
 
     @Test
+    void shouldReturnConflictWhenResubmittingAnAlreadyResubmittedTaskRun() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: leaf
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(IdUtils.create(), TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
+        String executionId = IdUtils.create();
+        TaskRun resubmittedTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("leaf")
+            .resubmitted(true)
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(MAIN_TENANT)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.RUNNING))
+            .taskRunList(List.of(resubmittedTaskRun))
+            .build();
+        executionRepository.save(execution);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + resubmittedTaskRun.getId(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorWhenResubmittedTaskIsMissingFromFlow() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: leaf
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(IdUtils.create(), TESTS_FLOW_NS);
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
+        String executionId = IdUtils.create();
+        TaskRun missingTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("missing-task")
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution execution = Execution.builder()
+            .id(executionId)
+            .tenantId(MAIN_TENANT)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.RUNNING))
+            .taskRunList(List.of(missingTaskRun))
+            .build();
+        executionRepository.save(execution);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/resubmit?taskRunId=" + missingTaskRun.getId(), null)
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.getCode());
+    }
+
+    @Test
     void shouldReturnUnprocessableEntityWhenChangingTaskRunStateWithoutState() {
         HttpClientResponseException e = assertThrows(
             HttpClientResponseException.class,

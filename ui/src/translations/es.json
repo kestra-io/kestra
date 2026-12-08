@@ -2738,7 +2738,41 @@
       "run_task_and_downstream": "Ejecutar task y downstream",
       "run_whole_flow": "Ejecutar Flow completo",
       "history": "Últimas 10 ejecuciones",
-      "clear_history": "Borrar historial"
+      "clear_history": "Borrar historial",
+      "flow_triggers": {
+        "would_start": "Se iniciaría {count} flow | Se iniciarían {count} flows",
+        "none_would_start": "Ningún Flow se iniciaría",
+        "may_start_count": "{count} puede iniciar",
+        "would_fail_count": "{count} no se iniciarían",
+        "listening": "{count} Flow escucha este Flow | {count} Flows escuchan este Flow",
+        "not_started": "No iniciado",
+        "may_start": "Puede iniciar",
+        "would_fail": "Fallaría al iniciar",
+        "ended_in": "Esta ejecución terminó en {state}. Una ejecución de Playground nunca inicia otros flows.",
+        "paused": "Esta ejecución está en pausa. Una ejecución de Playground nunca inicia otros Flows.",
+        "stopped_before_end": "Esta ejecución se detuvo antes de finalizar, por lo que aún no se aplica ningún trigger de Flow. Ejecuta todo el flow para ver qué flows iniciaría una ejecución normal.",
+        "other_listeners": "{count} Flow más escucha otro resultado. | {count} Flows más escuchan otro resultado.",
+        "only_readable": "Solo se muestran los Flows que puedes ver.",
+        "trigger_of": "Escucha a través del trigger {trigger} de {flow}",
+        "waits_for": "También espera a {flows}.",
+        "time_window": "Solo se inicia dentro de su ventana de tiempo.",
+        "condition": "Si se inicia, depende de una condición que esta vista previa no evalúa.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sin inputs",
+        "would_fail_reason": "Una ejecución normal iniciaría {flow} como FAILED, porque sus inputs no son válidos.",
+        "error": "No se pudo verificar qué flows iniciaría una ejecución normal.",
+        "source": {
+          "expression": "desde {expression}",
+          "trigger": "establecido por el trigger",
+          "default": "predeterminado de {flow}",
+          "none": "opcional, sin valor predeterminado"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "No establecido",
+          "pending": "Resuelto cuando el trigger se inicia"
+        }
+      }
     },
     "submit": "Enviar",
     "accept": "Aceptar",

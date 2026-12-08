@@ -9,7 +9,7 @@ import {usePluginsStore} from "../../stores/plugins"
 import {useMiscStore} from "override/stores/misc"
 import {useCoreStore} from "../../stores/core"
 import {useToast} from "../../utils/toast"
-import {KsMessageBox, KsNotification} from "@kestra-io/design-system"
+import {KsNotification} from "@kestra-io/design-system"
 import {asProblem} from "@kestra-io/kestra-sdk"
 import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
@@ -270,20 +270,27 @@ export function useFlowEditorActions() {
         }
     }
 
-    /** The Ctrl/Cmd+E shortcut: a draft cannot run, so it asks to publish the editor's content and runs that revision. */
-    async function executeShortcut() {
-        if (!isDraft.value) {
-            flowStore.executeFlow = true
-            return
-        }
-        if (isReadOnly.value || !canExecute.value || hasErrors.value) return
+    /** Opens the execute dialog in its publishing mode: it saves a draft first, and publishes only on submit. */
+    function publishAndExecute() {
+        flowStore.executeFlow = "publish"
+    }
 
-        const confirmed = await KsMessageBox.confirm(
-            t("publish_and_execute_confirm", {flow: flowStore.flow?.id}),
-            t("publish_and_execute"),
-            {type: "warning", confirmButtonText: t("publish_and_execute"), cancelButtonText: t("cancel")},
-        ).then(() => true, () => false)
-        if (confirmed) await saveAndExecute()
+    /** The Ctrl/Cmd+E shortcut: a draft cannot run, so its execute dialog publishes before it runs. */
+    function executeShortcut() {
+        if (isDraft.value) publishAndExecute()
+        else flowStore.executeFlow = true
+    }
+
+    /** Saves unsaved edits as a draft, so the execute dialog shows the inputs being edited. */
+    async function saveDraftForExecution(): Promise<boolean> {
+        if (hasErrors.value) return false
+        if (haveChange.value) await saveAsDraft()
+        return !haveChange.value
+    }
+
+    async function publishForExecution(): Promise<boolean> {
+        await publish()
+        return !isDraft.value
     }
 
     function exportYaml() {
@@ -333,6 +340,9 @@ export function useFlowEditorActions() {
         publishDraft,
         saveAndExecute,
         executeShortcut,
+        publishAndExecute,
+        saveDraftForExecution,
+        publishForExecution,
         exportYaml,
         copyFlow,
         deleteFlow,

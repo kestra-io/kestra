@@ -47,24 +47,19 @@
                 :label="$t('restore')"
                 @click="restoreFlow"
             />
-            <NavBarAction
-                v-else-if="shouldShowPublishAndExecute"
-                type="primary"
-                :icon="Play"
-                :label="$t('publish_and_execute')"
-                :tooltip="$t('flow_publish.description')"
-                :disabled="editorHasErrors"
-                data-test="flow-publish-and-execute"
-                @click="editorSaveAndExecute"
-            />
             <TriggerFlow
-                v-else-if="shouldShowExecute"
+                v-else-if="shouldShowExecute || shouldShowPublishAndExecute"
                 type="primary"
                 compact
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
                 :label="executeLabel"
+                :disabled="flowStore.isDraftOnly && editorHasErrors"
+                :publishFirst="flowStore.isDraftOnly"
+                :saveDraft="canEdit ? editorSaveDraftForExecution : undefined"
+                :publish="canEdit ? editorPublishForExecution : undefined"
+                :data-test="flowStore.isDraftOnly ? 'flow-publish-and-execute' : undefined"
             />
         </template>
     </NavBarActions>
@@ -77,7 +72,6 @@
     import {useFlowStore} from "../../../stores/flow"
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import Pencil from "vue-material-design-icons/Pencil.vue"
-    import Play from "vue-material-design-icons/Play.vue"
     import Restore from "vue-material-design-icons/Restore.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import Download from "vue-material-design-icons/Download.vue"
@@ -124,7 +118,8 @@
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,
         hasErrors: editorHasErrors,
-        saveAndExecute: editorSaveAndExecute,
+        saveDraftForExecution: editorSaveDraftForExecution,
+        publishForExecution: editorPublishForExecution,
     } = useFlowEditorActions()
 
     const {selectDashboard: onSelectDashboard} = useDashboardSelection()
@@ -144,11 +139,12 @@
         return !!canExecute.value
     })
 
-    const executeLabel = computed(() =>
-        flow.value?.draft && flowStore.publishedRevision !== undefined
+    const executeLabel = computed(() => {
+        if (flowStore.isDraftOnly) return t("publish_and_execute")
+        return flow.value?.draft && flowStore.publishedRevision !== undefined
             ? t("execute_revision", {revision: flowStore.publishedRevision})
-            : undefined,
-    )
+            : undefined
+    })
 
     const canEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value?.namespace),

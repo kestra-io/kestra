@@ -13,7 +13,7 @@ vi.mock("../../stores/executions", () => ({
 }))
 
 
-const flowStore = {executeFlow: false, executeFlowRequestedAt: 0}
+const flowStore: {executeFlow: boolean | "publish", executeFlowRequestedAt: number} = {executeFlow: false, executeFlowRequestedAt: 0}
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => flowStore,
 }))
@@ -175,5 +175,43 @@ describe("TriggerFlow — label", () => {
         })
 
         expect(wrapper.get("#execute-button").text()).toBe("Execute revision 4")
+    })
+})
+
+describe("TriggerFlow — publishing a draft from the dialog", () => {
+    const publish = vi.fn().mockResolvedValue(true)
+
+    it.each([
+        {request: "publish" as const, saved: true, publishes: true},
+        {request: "publish" as const, saved: false, publishes: undefined},
+        {request: true, saved: true, publishes: false},
+    ])("on a $request request with the draft saved: $saved, the dialog publishes on submit: $publishes", async ({request, saved, publishes}) => {
+        posthogEvents.mockClear()
+        validateExecution.mockClear()
+        const saveDraft = vi.fn().mockResolvedValue(saved)
+        Object.assign(flowStore, {executeFlow: request, executeFlowRequestedAt: Date.now()})
+
+        const wrapper = mountTriggerFlow({saveDraft, publish})
+        await flushPromises()
+
+        const opened = posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")
+        expect(opened).toBe(publishes !== undefined)
+        expect(saveDraft).toHaveBeenCalledTimes(request === "publish" ? 1 : 0)
+        if (!opened) return
+        const flowRun = wrapper.findComponent(FlowRun)
+        expect(flowRun.props("beforeExecute")).toBe(publishes ? publish : undefined)
+        expect(flowRun.props("buttonText")).toBe(publishes ? "publish_and_execute" : "launch execution")
+    })
+
+    it("validates the inputs against the saved draft revision, not the published one", async () => {
+        validateExecution.mockClear()
+        executionsStore.flow = {id: "my_flow", namespace: "company.team", revision: 2, draft: true}
+        Object.assign(flowStore, {executeFlow: "publish", executeFlowRequestedAt: Date.now()})
+
+        const wrapper = mountTriggerFlow({saveDraft: vi.fn().mockResolvedValue(true), publish})
+        await flushPromises()
+        await wrapper.findComponent(FlowRun).props("validate")!()
+
+        expect(validateExecution).toHaveBeenCalledWith(expect.objectContaining({revision: 2}))
     })
 })

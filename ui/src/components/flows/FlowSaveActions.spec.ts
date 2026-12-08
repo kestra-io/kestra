@@ -5,7 +5,7 @@ import KestraDesignSystem, {KsDropdownItem} from "@kestra-io/design-system"
 
 const publish = vi.fn()
 const saveAsDraft = vi.fn()
-const saveAndExecute = vi.fn()
+const publishAndExecute = vi.fn()
 const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
 
 vi.mock("../../stores/flow", () => ({
@@ -22,7 +22,7 @@ vi.mock("./useFlowEditorActions", () => ({
         canExecute: computed(() => state.canExecute),
         publish,
         saveAsDraft,
-        saveAndExecute,
+        publishAndExecute,
     }),
 }))
 
@@ -109,7 +109,7 @@ describe("FlowSaveActions", () => {
 
         await (await menuItem("Publish & Execute")).trigger("click")
 
-        expect(saveAndExecute).toHaveBeenCalledOnce()
+        expect(publishAndExecute).toHaveBeenCalledOnce()
     })
 
     it("offers no Publish & Execute to a user who may not execute the flow", async () => {

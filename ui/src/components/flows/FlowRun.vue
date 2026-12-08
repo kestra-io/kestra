@@ -6,8 +6,8 @@
         </KsAlert>
         <KsAlert v-if="flow.draft" type="warning" showIcon :closable="false">
             <strong>{{ $t('draft') }}</strong><br>
-            {{ $t('draft_flow_warning') }}
-            <div v-if="canPublishDraft" class="draft-publish-action">
+            {{ beforeExecute ? $t('draft_flow_publish_warning') : $t('draft_flow_warning') }}
+            <div v-if="canPublishDraft && !beforeExecute" class="draft-publish-action">
                 <KsButton type="primary" size="small" :loading="publishing" data-test="publish-draft" @click="onPublishDraft">
                     {{ $t('publish_draft') }}
                 </KsButton>
@@ -185,6 +185,8 @@
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
         validate?: (formData?: FormData) => Promise<ValidationResponse>
+        /** Runs once the form is valid, before the execution starts; resolving false cancels it. */
+        beforeExecute?: () => Promise<boolean>
     }>(), {
         replay: undefined,
         redirect: true,
@@ -463,6 +465,7 @@
                                 playgroundStore.showInputPrompt = false
                                 playgroundStore.actionOptions = undefined
                             } else {
+                                if (props.beforeExecute && !(await props.beforeExecute())) return
                                 await executeTask(submitor, flow.value, mergedInputs, {
                                     redirect: props.redirect,
                                     newTab: newTab.value,

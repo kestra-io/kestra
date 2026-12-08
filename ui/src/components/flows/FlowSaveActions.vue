@@ -23,7 +23,7 @@
                     :icon="PlayBoxOutline"
                     data-test="flow-publish-and-execute"
                     :disabled="hasErrors || isReadOnly"
-                    @click="saveAndExecute"
+                    @click="publishAndExecute"
                 >
                     {{ $t("publish_and_execute") }}
                 </KsDropdownItem>
@@ -41,6 +41,6 @@
     import {useFlowEditorActions} from "./useFlowEditorActions"
 
     const flowStore = useFlowStore()
-    const {haveChange, canSave, hasErrors, isReadOnly, isDraft, canExecute, publish, saveAsDraft, saveAndExecute} = useFlowEditorActions()
+    const {haveChange, canSave, hasErrors, isReadOnly, isDraft, canExecute, publish, saveAsDraft, publishAndExecute} = useFlowEditorActions()
     const isPublishPrimary = computed(() => isDraft.value && !haveChange.value && !flowStore.isCreating)
 </script>

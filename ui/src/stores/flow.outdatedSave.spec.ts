@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
+import {flushPromises} from "@vue/test-utils"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import {KsMessageBox} from "@kestra-io/design-system"
 import type {Flow} from "./flow"
@@ -51,7 +52,7 @@ vi.mock("@kestra-io/kestra-sdk/flows", () => ({
 
 vi.mock("@kestra-io/design-system", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@kestra-io/design-system")>()
-    const KsNotification = Object.assign(vi.fn(), {closeAll: vi.fn()})
+    const KsNotification = Object.assign(vi.fn(() => ({close: vi.fn()})), {closeAll: vi.fn()})
     return {...actual, KsMessageBox: vi.fn(), KsNotification}
 })
 
@@ -140,6 +141,88 @@ describe("flow store outdated save confirmation", () => {
         expect(KsMessageBox).not.toHaveBeenCalled()
         expect(updateFlow).toHaveBeenCalledTimes(1)
         expect(outcome).toBe("saved")
+    })
+
+    it("validates a queued edit against the revision returned by the preceding write", async () => {
+        const store = await setupOutdatedStore()
+        validateFlows.mockResolvedValue([{index: 0, outdated: false}])
+        vi.mocked(KsMessageBox).mockRejectedValue(new Error("cancel"))
+        const firstResponse = {
+            id: "my-flow", namespace: "my.ns", revision: 2, source: FLOW_YAML,
+            disabled: false, draft: false, deleted: false, tasks: [],
+        }
+        let finishFirstSave!: (flow: typeof firstResponse) => void
+        updateFlow.mockReturnValueOnce(new Promise(resolve => {
+            finishFirstSave = resolve
+        }))
+
+        const firstSave = store.saveAll()
+        await flushPromises()
+        store.flowYaml = `${FLOW_YAML}\n# queued edit\n`
+        const queuedSave = store.saveAll()
+        await flushPromises()
+        validateFlows.mockResolvedValue([{index: 0, outdated: true}])
+        const duplicateSave = store.saveAll()
+
+        finishFirstSave(firstResponse)
+        await expect(firstSave).resolves.toBe("saved")
+        await expect(Promise.all([queuedSave, duplicateSave])).resolves.toEqual(["no_op", "no_op"])
+
+        expect(KsMessageBox).toHaveBeenCalledTimes(1)
+        expect(updateFlow).toHaveBeenCalledTimes(1)
+        expect(validateFlows.mock.calls.at(-1)?.[0].body).toBe(`revision: 3\n${store.flowYaml}`)
+        expect(store.haveChange).toBe(true)
+    })
+
+    it.each([true, false])("shares an open publish confirmation with same-source saves (confirm=%s)", async confirmed => {
+        const store = await setupOutdatedStore()
+        store.flow!.draft = true
+        let close!: () => void
+        vi.mocked(KsMessageBox).mockReturnValueOnce(new Promise((resolve, reject) => {
+            close = () => confirmed ? resolve(CONFIRMED) : reject("cancel")
+        }))
+
+        const publish = store.publishDraft()
+        await flushPromises()
+        expect(KsMessageBox).toHaveBeenCalledTimes(1)
+        const implicit = store.saveAll()
+        const draft = store.saveAsDraft()
+        close()
+
+        const outcome = confirmed ? "saved" : "no_op"
+        await expect(Promise.all([publish, implicit, draft])).resolves.toEqual([outcome, outcome, outcome])
+        expect(KsMessageBox).toHaveBeenCalledTimes(1)
+        expect(updateFlow.mock.calls.map(([request]) => request.draft)).toEqual(confirmed ? [false] : [])
+    })
+
+    it("keeps the next edit independent of a cancelled confirmation", async () => {
+        const store = await setupOutdatedStore()
+        let cancel!: () => void
+        vi.mocked(KsMessageBox).mockImplementationOnce(() => new Promise((_, reject) => {
+            cancel = () => reject("cancel")
+        })).mockResolvedValueOnce(CONFIRMED)
+
+        const first = store.saveAll()
+        await flushPromises()
+        store.flowYaml += "\n# next edit"
+        const second = store.saveAll()
+        cancel()
+
+        await expect(Promise.all([first, second])).resolves.toEqual(["no_op", "saved"])
+        expect(KsMessageBox).toHaveBeenCalledTimes(2)
+        expect(updateFlow.mock.calls.map(([request]) => request.body)).toEqual([store.flowYaml])
+    })
+
+    it.each([true, false])("respects the overwrite decision during creation (confirm=%s)", async confirmed => {
+        const store = await setupOutdatedStore()
+        store.isCreating = true
+        if (confirmed) vi.mocked(KsMessageBox).mockResolvedValueOnce(CONFIRMED)
+        else vi.mocked(KsMessageBox).mockRejectedValueOnce("cancel")
+
+        await expect(store.saveAll()).resolves.toBe(confirmed ? "redirect_to_update" : "no_op")
+        expect(updateFlow).toHaveBeenCalledTimes(confirmed ? 1 : 0)
+        expect(store.isCreating).toBe(!confirmed)
+        expect(store.haveChange).toBe(!confirmed)
     })
 
     // save() backs the no-code editor's Ctrl+S (useKeyboardSave) and must gate too

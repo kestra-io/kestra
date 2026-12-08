@@ -14,6 +14,8 @@ import {asProblem} from "@kestra-io/kestra-sdk"
 import type {KestraHttpError} from "../../utils/kestraHttp"
 import PluginInstallToast from "../plugins/PluginInstallToast.vue"
 
+const reportedSaveErrors = new WeakSet<object>()
+
 export function useFlowEditorActions() {
     const flowStore = useFlowStore()
     const executionsStore = useExecutionsStore()
@@ -157,6 +159,10 @@ export function useFlowEditorActions() {
     }
 
     function reportSaveError(error: unknown) {
+        if (error && typeof error === "object") {
+            if (reportedSaveErrors.has(error)) return
+            reportedSaveErrors.add(error)
+        }
         const httpError = error as KestraHttpError
         if (httpError?.status === 401) {
             toast.error(t("errors.401.content"), t("errors.401.title"), {duration: 2000})
@@ -195,9 +201,7 @@ export function useFlowEditorActions() {
             await flowStore.publishDraft()
             await flushDirtyFiles()
         } catch (error) {
-            if ((error as KestraHttpError)?.status === 401) {
-                toast.error(t("errors.401.content"), t("errors.401.title"), {duration: 2000})
-            }
+            reportSaveError(error)
         }
     }
 

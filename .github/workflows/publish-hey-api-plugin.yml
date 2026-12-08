@@ -70,6 +70,7 @@ jobs:
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: hey-api-plugin
+          permission-contents: write
 
       - name: Create GitHub Release with the tarball
         working-directory: .

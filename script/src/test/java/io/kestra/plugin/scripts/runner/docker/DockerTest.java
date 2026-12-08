@@ -372,8 +372,8 @@ class DockerTest extends AbstractTaskRunnerTest {
             initialContainerThread.interrupt();
             initialContainerThread.join();
 
-            // Create a new RunContext with the same taskRunId to maintain labels AND the same method to get a similar context
-            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRunId);
+            // The executor resubmits the task run of a dead worker with an extra RESUBMITTED attempt
+            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRun(taskRunId).onRunningResend());
 
             var anotherTaskRunner = ((Docker) taskRunner())
                 .toBuilder()
@@ -392,6 +392,9 @@ class DockerTest extends AbstractTaskRunnerTest {
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Resuming existing container:"));
             LogEntry createContainerLog = TestsUtils
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Container created:"));
+            LogEntry volumeLog = TestsUtils
+                .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Volume found with name"));
+            assertThat(volumeLog).withFailMessage("the volume of the resumed container should be found").isNotNull();
 
             // Assert that the log messages are present
             assertThat(createContainerLog).withFailMessage("create container log should not be null").isNotNull();
@@ -485,8 +488,8 @@ class DockerTest extends AbstractTaskRunnerTest {
             initialContainerThread.interrupt();
             initialContainerThread.join();
 
-            // Create a new RunContext with the same taskRunId to maintain labels AND the same method to get a similar context
-            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRunId);
+            // A second worker death resubmits the task run again, so it is two attempts ahead of its container
+            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRun(taskRunId).onRunningResend().onRunningResend());
 
             var anotherTaskRunner = ((Docker) taskRunner())
                 .toBuilder()
@@ -505,6 +508,9 @@ class DockerTest extends AbstractTaskRunnerTest {
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Container created:"));
             LogEntry awaitLog = TestsUtils
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Resuming existing container:"));
+            LogEntry volumeLog = TestsUtils
+                .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Volume found with name"));
+            assertThat(volumeLog).withFailMessage("the volume of the resumed container should be found").isNotNull();
 
             // Assert that the log messages are present
             assertThat(createContainerLog).withFailMessage("create container log should not be null").isNotNull();

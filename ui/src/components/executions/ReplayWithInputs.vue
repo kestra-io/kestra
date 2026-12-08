@@ -46,7 +46,7 @@
 
     const handleReplaySubmit = async ({inputs, breakpoints}: any) => {
 
-        const formData = inputsToFormData({$moment: moment}, flow.value.inputs, inputs)
+        const formData = inputsToFormData({$moment: moment}, flow.value.inputs, inputs) ?? new FormData()
         let response = await executionsStore.replayExecutionWithInputs({
             executionId: props.execution.id,
             taskRunId: props.taskRun?.id,

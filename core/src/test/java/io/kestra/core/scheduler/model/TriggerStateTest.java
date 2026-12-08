@@ -124,6 +124,15 @@ class TriggerStateTest {
         assertThat(TriggerType.isEvaluatedByScheduler(state.getType())).isFalse();
     }
 
+    @Test
+    void shouldKeepUnknownTypeWhenUpdatedFromTrigger() {
+        TriggerState unknown = TriggerState.of(TRIGGER_ID, TriggerType.UNKNOWN, null, 0);
+
+        TriggerState updated = unknown.update(clockAt(NOW), TriggerV1.builder().id("trigger").type("io.kestra.tests.Trigger").build(), 2);
+
+        assertThat(updated.getType()).isEqualTo(TriggerType.UNKNOWN);
+    }
+
     private static Clock clockAt(Instant instant) {
         return Clock.fixed(instant, ZoneOffset.UTC);
     }

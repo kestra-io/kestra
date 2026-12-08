@@ -15,7 +15,6 @@ import com.google.common.annotations.VisibleForTesting;
 import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.core.scheduler.model.TriggerState;
-import io.kestra.core.scheduler.model.TriggerType;
 import io.kestra.core.scheduler.store.TriggerStateStore;
 import io.kestra.core.vnodes.VNodes;
 
@@ -109,12 +108,6 @@ public class CachedTriggerStateStore implements TriggerStateStore {
      */
     @Override
     public TriggerState save(TriggerState triggerState) {
-        // Writing it back would replace the type set by the newer version that wrote it.
-        if (TriggerType.UNKNOWN == triggerState.getType()) {
-            LOG.debug("Skipping save of trigger state {}, its type was written by a newer version", triggerState.uid());
-            return triggerState;
-        }
-
         TriggerState saved = delegate.save(triggerState);
         int vnode = triggerState.getVnode();
         partitionedCache

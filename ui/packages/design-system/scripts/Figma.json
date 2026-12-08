@@ -411,6 +411,12 @@
             "rootAlias": "gray-neutral/white"
           },
           {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#eee7fe",
+            "var": "primary/100",
+            "rootAlias": "primary/100"
+          },
+          {
             "name": "ks/bg-scrim",
             "value": "#ffffffb2",
             "var": "",
@@ -829,6 +835,36 @@
             "value": "#7738f5",
             "var": "primary/400",
             "rootAlias": "primary/400"
+          },
+          {
+            "name": "ks/dependencies-edge-produces",
+            "value": "#1761fd",
+            "var": "blue/500",
+            "rootAlias": "blue/500"
+          },
+          {
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#15b983",
+            "var": "green/500",
+            "rootAlias": "green/500"
+          },
+          {
+            "name": "ks/dependencies-edge-upstream-of",
+            "value": "#f95800",
+            "var": "orange/500",
+            "rootAlias": "orange/500"
+          },
+          {
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#f0b429",
+            "var": "yellow/500",
+            "rootAlias": "yellow/500"
+          },
+          {
+            "name": "ks/dependencies-edge-related",
+            "value": "#424256",
+            "var": "gray-neutral/600",
+            "rootAlias": "gray-neutral/600"
           },
           {
             "name": "ks/dependencies-node-background-assets",
@@ -2041,6 +2077,12 @@
             "rootAlias": "gray-cool/800"
           },
           {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#2c303f",
+            "var": "gray-cool/600",
+            "rootAlias": "gray-cool/600"
+          },
+          {
             "name": "ks/bg-scrim",
             "value": "#14181fcc",
             "var": "",
@@ -2459,6 +2501,36 @@
             "value": "#cdb6fb",
             "var": "primary/200",
             "rootAlias": "primary/200"
+          },
+          {
+            "name": "ks/dependencies-edge-produces",
+            "value": "#718bfe",
+            "var": "blue/300",
+            "rootAlias": "blue/300"
+          },
+          {
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#43f6b6",
+            "var": "green/300",
+            "rootAlias": "green/300"
+          },
+          {
+            "name": "ks/dependencies-edge-upstream-of",
+            "value": "#ff8b61",
+            "var": "orange/300",
+            "rootAlias": "orange/300"
+          },
+          {
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#fce070",
+            "var": "yellow/300",
+            "rootAlias": "yellow/300"
+          },
+          {
+            "name": "ks/dependencies-edge-related",
+            "value": "#ecebef",
+            "var": "gray-cool/100",
+            "rootAlias": "gray-cool/100"
           },
           {
             "name": "ks/dependencies-node-background-assets",
@@ -3671,6 +3743,12 @@
             "rootAlias": "gray-neutral/900"
           },
           {
+            "name": "ks/bg-panel-btn-shown",
+            "value": "#2e2e3c",
+            "var": "gray-neutral/700",
+            "rootAlias": "gray-neutral/700"
+          },
+          {
             "name": "ks/bg-scrim",
             "value": "#0e1016cc",
             "var": "",
@@ -4089,6 +4167,36 @@
             "value": "#9869f7",
             "var": "primary/300",
             "rootAlias": "primary/300"
+          },
+          {
+            "name": "ks/dependencies-edge-produces",
+            "value": "#718bfe",
+            "var": "blue/300",
+            "rootAlias": "blue/300"
+          },
+          {
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#43f6b6",
+            "var": "green/300",
+            "rootAlias": "green/300"
+          },
+          {
+            "name": "ks/dependencies-edge-upstream-of",
+            "value": "#ff8b61",
+            "var": "orange/300",
+            "rootAlias": "orange/300"
+          },
+          {
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#fce070",
+            "var": "yellow/300",
+            "rootAlias": "yellow/300"
+          },
+          {
+            "name": "ks/dependencies-edge-related",
+            "value": "#d0d0da",
+            "var": "gray-neutral/200",
+            "rootAlias": "gray-neutral/200"
           },
           {
             "name": "ks/dependencies-node-background-assets",

@@ -76,6 +76,10 @@ jobs:
     name: Publish Docker
     needs: [backend-tests, frontend-tests]
     if: "!failure() && !cancelled() && github.ref == 'refs/heads/develop'"
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     uses: kestra-io/actions/.github/workflows/kestra-oss-publish-docker.yml@main
     with:
       plugin-version: 'LATEST-SNAPSHOT'

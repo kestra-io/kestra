@@ -11,6 +11,7 @@ import java.security.KeyManagementException;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLHandshakeException;
@@ -83,11 +85,12 @@ public class HttpClient implements Closeable {
      * Matches a {@code network/prefixLength} allow/deny-list entry, e.g. {@code 169.254.0.0/16}.
      */
     private static final Pattern CIDR_ENTRY = Pattern.compile("^(?:(https?)://)?([^/]+)/(\\d{1,3})$");
+    private static final Pattern PROXY_HOST_FORBIDDEN_CHARACTERS = Pattern.compile("[@/?#\\\\\\s]");
 
     private transient CloseableHttpClient client;
     private transient BasicCredentialsProvider defaultCredentialsProvider;
     private boolean hasProxy;
-    private final Set<String> proxyHosts = new HashSet<>();
+    private final Set<String> systemProxyHosts = new HashSet<>();
     private final RunContext runContext;
     private final HttpConfiguration configuration;
     private ObservationRegistry observationRegistry;
@@ -174,13 +177,11 @@ public class HttpClient implements Closeable {
 
             if (StringUtils.isNotEmpty(proxyAddress)) {
                 this.hasProxy = true;
-                this.proxyHosts.add(proxyAddress.toLowerCase(Locale.ROOT));
                 int port = runContext.render(configuration.getProxy().getPort()).as(Integer.class)
                     .orElseThrow(() -> new IllegalArgumentException("A proxy port is required when a proxy address is set (options.proxy.port)."));
-                SocketAddress proxyAddr = new InetSocketAddress(
-                    proxyAddress,
-                    port
-                );
+                validateProxy(proxyAddress, port);
+                // Unresolved, so the name is resolved when connecting and goes through DeniedAddressDnsResolver.
+                SocketAddress proxyAddr = InetSocketAddress.createUnresolved(proxyAddress, port);
 
                 Proxy proxy = new Proxy(runContext.render(configuration.getProxy().getType()).as(Proxy.Type.class).orElse(null), proxyAddr);
 
@@ -674,10 +675,33 @@ public class HttpClient implements Closeable {
     }
 
     @SuppressWarnings("unchecked")
-    private void validateUri(URI uri) {
-        List<String> allowedList = (List<String>) ((DefaultRunContext) runContext).getTaskProperty("kestra.tasks.http.allowed-list", List.class).orElse(Collections.emptyList());
-        List<String> deniedList = deniedList();
+    private List<String> allowedList() {
+        return (List<String>) ((DefaultRunContext) runContext).getTaskProperty("kestra.tasks.http.allowed-list", List.class).orElse(Collections.emptyList());
+    }
 
+    private void validateProxy(String host, int port) {
+        List<String> allowedList = allowedList();
+        List<String> deniedList = deniedList();
+        if (allowedList.isEmpty() && deniedList.isEmpty()) {
+            return;
+        }
+
+        // These characters would make the guard read a different host than the one connected to.
+        if (PROXY_HOST_FORBIDDEN_CHARACTERS.matcher(host).find()) {
+            throw new IllegalArgumentException("The proxy address '%s' is not valid (options.proxy.address).".formatted(host));
+        }
+
+        URI proxyUri;
+        try {
+            proxyUri = new URI("http", null, host, port, null, null, null);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("The proxy address '%s' is not valid (options.proxy.address).".formatted(host), e);
+        }
+
+        checkAgainstLists(proxyUri, allowedList, deniedList);
+    }
+
+    private static void checkAgainstLists(URI uri, List<String> allowedList, List<String> deniedList) {
         if (allowedList.isEmpty() && deniedList.isEmpty()) {
             return;
         }
@@ -690,15 +714,22 @@ public class HttpClient implements Closeable {
 
         // first check that if there is an allow list, it matches one
         if (!allowedList.isEmpty()) {
-            if (allowedList.stream().noneMatch(entry -> isListEntryMatch(entry, uri))) {
+            if (allowedList.stream().noneMatch(entry -> isListEntryMatch(entry, uri, false))) {
                 throw new IllegalArgumentException("The URI %s is not in the configured allowed list (kestra.tasks.http.allowed-list).".formatted(uri));
             }
         }
 
         // then check that there are no exclusion for it
-        if (deniedList.stream().anyMatch(entry -> isListEntryMatch(entry, uri))) {
+        if (deniedList.stream().anyMatch(entry -> isListEntryMatch(entry, uri, true))) {
             throw new IllegalArgumentException("The URI %s is in the configured denied list (kestra.tasks.http.denied-list).".formatted(uri));
         }
+    }
+
+    private void validateUri(URI uri) {
+        List<String> allowedList = allowedList();
+        List<String> deniedList = deniedList();
+
+        checkAgainstLists(uri, allowedList, deniedList);
 
         if (this.hasProxy && !deniedList.isEmpty()) {
             // The proxy resolves the target, so the best Kestra can do is resolve it too; a name only the proxy can resolve is let through.
@@ -855,8 +886,14 @@ public class HttpClient implements Closeable {
      * An entry matches its host exactly. Write it as {@code *.api.trusted.com} to also match every subdomain of
      * {@code api.trusted.com} (not {@code api.trusted.com} itself, which needs its own entry), or as a
      * {@code network/prefixLength} CIDR range (e.g. {@code 169.254.0.0/16}) to match every address in it.
+     * <p>
+     * An entry path matches whole segments only: {@code /v1/reports} matches {@code /v1/reports} and
+     * {@code /v1/reports/daily}, not {@code /v1/reports-admin}. A request path with a {@code .} or {@code ..}
+     * segment is never resolved here since the server may resolve it differently, so it matches a path-scoped entry
+     * only when {@code matchDotSegments} is true, which fails closed for a denied list. Path parameters
+     * ({@code /admin;x=1}) are ignored, as servlet containers do.
      */
-    private static boolean isListEntryMatch(String entry, URI uri) {
+    private static boolean isListEntryMatch(String entry, URI uri, boolean matchDotSegments) {
         ResolvedAuthority requestAuthority = resolveAuthority(uri);
         if (requestAuthority == null) {
             return false;
@@ -902,13 +939,35 @@ public class HttpClient implements Closeable {
 
         String entryPath = entryUri.getPath();
         if (entryPath != null && !entryPath.isEmpty() && !"/".equals(entryPath)) {
-            String path = uri.getPath() == null ? "" : uri.getPath();
-            if (!path.startsWith(entryPath)) {
+            String path = withoutPathParameters(uri.getPath() == null ? "" : uri.getPath());
+            if (hasDotSegment(path)) {
+                return matchDotSegments;
+            }
+
+            if (!isPathPrefix(entryPath, path)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static boolean isPathPrefix(String entryPath, String path) {
+        if (!path.startsWith(entryPath)) {
+            return false;
+        }
+
+        return entryPath.endsWith("/") || path.length() == entryPath.length() || path.charAt(entryPath.length()) == '/';
+    }
+
+    private static String withoutPathParameters(String path) {
+        return Arrays.stream(path.split("/", -1))
+            .map(segment -> segment.contains(";") ? segment.substring(0, segment.indexOf(';')) : segment)
+            .collect(Collectors.joining("/"));
+    }
+
+    private static boolean hasDotSegment(String path) {
+        return Arrays.stream(path.split("/", -1)).anyMatch(segment -> ".".equals(segment) || "..".equals(segment));
     }
 
     /**
@@ -960,7 +1019,7 @@ public class HttpClient implements Closeable {
             return;
         }
 
-        this.proxyHosts.add(host.toLowerCase(Locale.ROOT));
+        this.systemProxyHosts.add(host.toLowerCase(Locale.ROOT));
         if (user == null) {
             return;
         }
@@ -976,8 +1035,8 @@ public class HttpClient implements Closeable {
         @Override
         public InetAddress[] resolve(String host) throws UnknownHostException {
             InetAddress[] addresses = SystemDefaultDnsResolver.INSTANCE.resolve(host);
-            // The proxy host may legitimately sit in a denied range, the target behind it is checked in validateUri.
-            if (parseIpLiteral(host).isPresent() || proxyHosts.contains(host.toLowerCase(Locale.ROOT))) {
+            // Only the operator-configured system proxies are exempt, a task-level proxy is checked in validateProxy.
+            if (parseIpLiteral(host).isPresent() || systemProxyHosts.contains(host.toLowerCase(Locale.ROOT))) {
                 return addresses;
             }
 

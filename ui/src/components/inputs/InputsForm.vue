@@ -14,6 +14,10 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
+            <div v-if="sectionStarts.has(input.id)" class="wizard-step-header" data-test="inputs-section">
+                <h5 class="wizard-step-title">{{ sectionStarts.get(input.id)?.title }}</h5>
+                <KsMarkdown v-if="sectionStarts.get(input.id)?.description" :content="sectionStarts.get(input.id)?.description" class="text-description" />
+            </div>
             <KsFormItem v-if="isLocked(input)" :class="{centered}" :error="inputError(input.id)" :inlineMessage="true" data-testid="locked-input">
                 <template #label>
                     <KsMarkdown :content="inputLabel(input)" class="md-label" />
@@ -444,7 +448,8 @@
         flow?: Flow;
         execution?: Execution;
         selectedTrigger?: SelectedTrigger;
-        mode?: "flat" | "wizard";
+        /** "wizard" gives each FORM its own step and ends on a recap; "sections" keeps them on one page, each under its title. */
+        mode?: "flat" | "wizard" | "sections";
         hideRecapNavigation?: boolean;
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
         // Labels the execution will be created with, as `key:value`. Inputs are rendered against them,
@@ -547,6 +552,7 @@
         isOnRecap,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         inputLabel,
         recapSections,
         recapDisplayValue,

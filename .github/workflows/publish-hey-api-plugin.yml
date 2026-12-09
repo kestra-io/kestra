@@ -66,8 +66,8 @@ jobs:
         id: hey-api-plugin-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.GH_BOT_APP_ID }}
-          private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: kestra-io
           repositories: hey-api-plugin
 

@@ -18,7 +18,7 @@ jobs:
       id: check-ee-branch
       uses: kestra-io/actions/composite/github-script@main
       with:
-        gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+        gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
         gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
         repositories: kestra-io/kestra-ee
         script: |
@@ -48,7 +48,7 @@ jobs:
         && steps.check-ee-branch.outputs.exists == 'false' }}
       uses: kestra-io/actions/composite/repository-dispatch@main
       with:
-        gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+        gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
         gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
         repository: kestra-io/kestra-ee
         event-type: "oss-updated"

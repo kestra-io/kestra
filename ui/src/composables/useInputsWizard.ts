@@ -45,17 +45,13 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
 
     const steps = computed<WizardStep[]>(() => isWizard.value ? buildWizardSteps(props.initialInputs) : [])
 
-    // An input outside any FORM that follows one starts a section too, or it would read as the last field of that FORM.
+    // Inputs outside any FORM that follow one start a section too, or they would read as the last fields of that FORM.
     const sectionStarts = computed(() => {
         const steps = props.mode === "sections" ? buildWizardSteps(props.initialInputs) : []
-        const firstShown = (step?: WizardStep) => step?.leafIds?.find(id => inputsMetaData.value.some(meta => meta.id === id))
-        const sections = steps.filter((step, index) =>
-            step.kind === "form" || (step.kind === "plain" && steps[index - 1]?.kind === "form" && firstShown(steps[index - 1]) !== undefined),
-        )
-        return new Map(sections.flatMap((section): [string, WizardStep[]][] => {
-            const first = firstShown(section)
-            return first ? [[first, [section]]] : []
-        }))
+        const firstShown = (step: WizardStep) => step.leafIds?.find(id => inputsMetaData.value.some(meta => meta.id === id))
+        const shown = steps.filter(step => firstShown(step) !== undefined)
+        const sections = shown.filter((step, index) => step.kind === "form" || shown[index - 1]?.kind === "form")
+        return new Map(sections.map((section): [string, WizardStep[]] => [firstShown(section)!, [section]]))
     })
 
     const currentStep = ref(0)

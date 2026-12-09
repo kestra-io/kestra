@@ -6,7 +6,7 @@
         :class="`is-${segState}`"
         role="listitem"
         :aria-label="title || undefined"
-        :aria-current="segState === 'active' ? 'step' : undefined"
+        :aria-current="segState === 'active' || segState === 'error' ? 'step' : undefined"
     />
     <ElStep
         v-else

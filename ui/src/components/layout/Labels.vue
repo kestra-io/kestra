@@ -10,7 +10,7 @@
             data-test="label"
             truncate
         >
-            <span class="label-text" :title="wrap ? undefined : text(label)">{{ text(label) }}</span>
+            <span class="label-text" :title="text(label)">{{ text(label) }}</span>
         </KsCheckTag>
         <KsPopover
             v-if="hiddenLabels.length"

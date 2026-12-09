@@ -16,14 +16,14 @@ const FORM_INPUTS = [
     {id: "name", type: "STRING"},
 ] as unknown as InputMetaData[]
 
-function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}, mode: "wizard" | "sections" = "wizard") {
+function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}, mode: "wizard" | "sections" = "wizard", initialInputs = FORM_INPUTS) {
     let api!: ReturnType<typeof useInputsWizard>
     const inputsValues = reactive<Record<string, unknown>>({})
     const inputsMetaData = ref<InputMetaData[]>(meta)
     const Comp = defineComponent({
         setup() {
             api = useInputsWizard({
-                props: {initialInputs: FORM_INPUTS, mode, flow: flow as Flow},
+                props: {initialInputs, mode, flow: flow as Flow},
                 inputsMetaData,
                 inputsValues,
                 multiSelectInputs: reactive({}),
@@ -151,6 +151,20 @@ describe("useInputsWizard sections", () => {
 
         inputsMetaData.value = [{id: "name", type: "STRING"} as InputMetaData]
         expect(api.sectionStarts.value.size).toBe(0)
+    })
+
+    test("ends a section before ungrouped inputs even when the FORM right before them shows nothing", () => {
+        const inputs = [
+            {id: "env", type: "FORM", displayName: "Environment", inputs: [{id: "region", type: "STRING"}]},
+            {id: "owner", type: "FORM", displayName: "Owner", inputs: [{id: "team", type: "STRING"}]},
+            {id: "name", type: "STRING"},
+        ] as unknown as InputMetaData[]
+        const {api} = mountWizard([
+            {id: "env.region", type: "STRING"} as InputMetaData,
+            {id: "name", type: "STRING"} as InputMetaData,
+        ], undefined, "sections", inputs)
+
+        expect([...api.sectionStarts.value].map(([id, [section]]) => [id, section.kind])).toEqual([["env.region", "form"], ["name", "plain"]])
     })
 
     test("heads nothing in the wizard, which titles its steps itself", () => {

@@ -87,6 +87,7 @@ describe("KsSteps", () => {
         }, {global: globalConfig})
 
         expect(wrapper.findAll(".ks-stepbar__seg").map((seg) => seg.classes().find((name) => name.startsWith("is-")))).toEqual(["is-filled", "is-error", "is-upcoming"])
+        expect(wrapper.findAll(".ks-stepbar__seg").map((seg) => seg.attributes("aria-current"))).toEqual([undefined, "step", undefined])
     })
 
     test("variant=bar treats missing/unknown status as upcoming", () => {

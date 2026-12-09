@@ -6,6 +6,12 @@ import {NODE_DETAILS_PEEK, OPENING_VIEW, READABLE_ZOOM} from "./utils/constants"
 import {TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
 import type {FlowGraph, GraphTaskRun} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
+import * as dagre from "dagre"
+
+vi.mock("dagre", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("dagre")>()
+    return {...actual, layout: vi.fn(actual.layout)}
+})
 
 const EMPTY_GRAPH: FlowGraph = {nodes: [], edges: [], clusters: []}
 
@@ -616,5 +622,232 @@ describe("Topology dependency path on hover", () => {
         await nextTick()
 
         expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
+    })
+})
+
+describe("Topology collapsed lanes persistence", () => {
+    const PARALLEL = "io.kestra.plugin.core.flow.Parallel"
+    const LOG = "io.kestra.plugin.core.log.Log"
+    const GRAPH_TASK = "io.kestra.core.models.hierarchies.GraphTask"
+    const STORAGE_KEY = "topology-collapsed-lanes:main:company.team:my_flow"
+    const OTHER_FLOW_KEY = "topology-collapsed-lanes:main:company.team:other_flow"
+    const child = (uid: string) => `${uid}.${uid}_a`
+    const lane = (uid: string) => ({
+        cluster: {uid: `cluster_${uid}`, type: "io.kestra.core.models.hierarchies.GraphCluster", taskNode: {uid, task: {type: PARALLEL}}},
+        nodes: [uid, child(uid)],
+        parents: [],
+        start: uid,
+        end: child(uid),
+    })
+    const graph: FlowGraph = {
+        nodes: ["first", "second"].flatMap((uid) => [
+            {uid, type: GRAPH_TASK, task: {id: uid, type: PARALLEL}},
+            {uid: child(uid), type: GRAPH_TASK, task: {id: `${uid}_a`, type: LOG}},
+        ]),
+        edges: [{source: "first", target: child("first")}, {source: child("first"), target: "second"}, {source: "second", target: child("second")}],
+        clusters: [lane("first"), lane("second")],
+    }
+
+    interface LaneGestures {
+        collapseCluster: (clusterUid: string, regenerate: boolean) => void
+        expand: (expandData: {id: string}) => void
+        uncollapseAll: () => void
+        collapseAll: () => void
+    }
+
+    async function mountPersisted(props: Record<string, unknown> = {}) {
+        const {probe, VueFlow} = vueFlowProbe()
+        const wrapper = i18nMount(Topology, {
+            props: {id: "vfid", source: "", flowGraph: graph, isReadOnly: false, isAllowedEdit: true, lanesStorageKey: STORAGE_KEY, ...props},
+            global: {stubs: {VueFlow}},
+        })
+        await settle()
+        probe.vueFlow.emits.nodesInitialized([])
+        return {vueFlow: probe.vueFlow, wrapper, gestures: wrapper.vm as unknown as LaneGestures}
+    }
+
+    const findNode = (vueFlow: VueFlowInstance, uid: string) => vueFlow.getNodes.value.find((node) => node.id === uid)
+
+    const isCollapsed = (vueFlow: VueFlowInstance, uid: string) =>
+        findNode(vueFlow, uid)?.type === "collapsedcluster" && !findNode(vueFlow, child(uid))
+
+    const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]")
+
+    beforeEach(() => {
+        localStorage.clear()
+        vi.mocked(dagre.layout).mockClear()
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    it("should open with the lanes collapsed on the previous visit", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+
+        const {vueFlow} = await mountPersisted()
+
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
+        expect(isCollapsed(vueFlow, "first")).toBe(false)
+    })
+
+    it("should lay the graph out only once when it opens with collapsed lanes", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+
+        await mountPersisted()
+
+        expect(dagre.layout).toHaveBeenCalledTimes(1)
+    })
+
+    it("should ignore stored lanes the flow no longer has", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["removed", "second"]))
+
+        const {vueFlow, wrapper, gestures} = await mountPersisted()
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
+
+        gestures.collapseCluster("cluster_first", true)
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(["second", "first"])
+    })
+
+    it("should open every lane without a storage key", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+
+        const {vueFlow} = await mountPersisted({lanesStorageKey: undefined})
+
+        expect(isCollapsed(vueFlow, "second")).toBe(false)
+    })
+
+    it.each([
+        ["collapsing a lane", (gestures: LaneGestures) => gestures.collapseCluster("cluster_first", true), ["first"]],
+        ["collapsing every lane", (gestures: LaneGestures) => gestures.collapseAll(), ["first", "second"]],
+    ])("should remember the lanes after %s", async (_label, gesture, expected) => {
+        const {wrapper, gestures} = await mountPersisted()
+
+        gesture(gestures)
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(expected)
+    })
+
+    it.each([
+        ["expanding a lane", (gestures: LaneGestures) => gestures.expand({id: "second"}), ["first"]],
+        ["expanding every lane", (gestures: LaneGestures) => gestures.uncollapseAll(), []],
+    ])("should remember the lanes after %s", async (_label, gesture, expected) => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["first", "second"]))
+        const {wrapper, gestures} = await mountPersisted()
+
+        gesture(gestures)
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(expected)
+    })
+
+    it("should not remember the lane opened around the failed task", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["first", "second"]))
+        const setItem = vi.spyOn(Storage.prototype, "setItem")
+
+        const {vueFlow, wrapper, gestures} = await mountPersisted({openingTaskId: "first_a"})
+
+        expect(isCollapsed(vueFlow, "first")).toBe(false)
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
+        expect(setItem).not.toHaveBeenCalled()
+
+        gestures.expand({id: "second"})
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(["first"])
+    })
+
+    it("should forget the lane opened around the failed task once every lane is expanded", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["first"]))
+
+        const {wrapper, gestures} = await mountPersisted({openingTaskId: "first_a"})
+        gestures.uncollapseAll()
+        await settle()
+        wrapper.unmount()
+
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it("should forget a lane kept open around the failed task once it is collapsed and expanded again", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["first"]))
+
+        const {wrapper, gestures} = await mountPersisted({openingTaskId: "first_a"})
+        gestures.collapseCluster("cluster_first", true)
+        await settle()
+        gestures.expand({id: "first"})
+        await settle()
+        wrapper.unmount()
+
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it("should restore the lanes once the storage key arrives", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+
+        const {vueFlow, wrapper} = await mountPersisted({lanesStorageKey: undefined, flowGraph: {nodes: [], edges: [], clusters: []}})
+        await wrapper.setProps({lanesStorageKey: STORAGE_KEY, flowGraph: graph})
+        await settle()
+
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
+    })
+
+    it("should open another flow with its own remembered lanes", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+        localStorage.setItem(OTHER_FLOW_KEY, JSON.stringify(["first"]))
+
+        const {vueFlow, wrapper} = await mountPersisted()
+        await wrapper.setProps({lanesStorageKey: OTHER_FLOW_KEY, flowGraph: {...graph}})
+        await settle()
+
+        expect(isCollapsed(vueFlow, "first")).toBe(true)
+        expect(isCollapsed(vueFlow, "second")).toBe(false)
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(["second"])
+    })
+
+    it("should keep the last gesture on a flow when another flow opens right after", async () => {
+        const {wrapper, gestures} = await mountPersisted()
+
+        gestures.collapseCluster("cluster_first", true)
+        await settle()
+        await wrapper.setProps({lanesStorageKey: OTHER_FLOW_KEY, flowGraph: {...graph}})
+        await settle()
+        gestures.collapseCluster("cluster_second", true)
+        await settle()
+        wrapper.unmount()
+
+        expect(stored()).toEqual(["first"])
+        expect(JSON.parse(localStorage.getItem(OTHER_FLOW_KEY)!)).toEqual(["second"])
+    })
+
+    it("should not write the lanes when the graph is regenerated", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+        const setItem = vi.spyOn(Storage.prototype, "setItem")
+        const removeItem = vi.spyOn(Storage.prototype, "removeItem")
+        const {vueFlow, wrapper} = await mountPersisted()
+
+        await wrapper.setProps({flowGraph: {...graph}, taskDetailsVersion: 1, isHorizontal: false})
+        await settle()
+        wrapper.unmount()
+
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
+        expect(setItem).not.toHaveBeenCalled()
+        expect(removeItem).not.toHaveBeenCalled()
+    })
+
+    it("should keep the remembered lanes when the graph arrives after the topology opens", async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
+
+        const {vueFlow, wrapper} = await mountPersisted({flowGraph: {nodes: [], edges: [], clusters: []}})
+        await wrapper.setProps({flowGraph: graph})
+        await settle()
+
+        expect(isCollapsed(vueFlow, "second")).toBe(true)
     })
 })

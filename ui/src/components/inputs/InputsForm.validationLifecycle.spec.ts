@@ -125,13 +125,13 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         store.validateExecution = vi.fn().mockResolvedValue({
             checks: [],
             inputs: [
-                {enabled: true, isDefault: false, input: {id: "approval.approver", type: "STRING", required: true}, errors: []},
+                {enabled: true, isDefault: false, input: {id: "approval.approver", type: "STRING", required: true, displayName: "Approver"}, errors: []},
                 {enabled: true, isDefault: false, input: {id: "reason", type: "STRING", required: true}, errors: []},
             ],
         })
 
         const harness = createTestHarness([
-            {id: "approval.approver", type: "STRING", required: true},
+            {id: "approval.approver", type: "STRING", required: true, displayName: "Approver"},
             {id: "reason", type: "STRING", required: true},
         ])
 
@@ -149,7 +149,8 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
 
         await vi.waitFor(() => {
             expect(wrapper.text().match(/is required/g)).toHaveLength(2)
-            expect(wrapper.text()).toContain("approval.approver is required")
+            expect(wrapper.text()).toContain("Approver is required")
+            expect(wrapper.text()).not.toContain("approval.approver is required")
             expect(wrapper.text()).toContain("reason is required")
         })
 

@@ -50,7 +50,7 @@ export function useFlowFields(flowSource: ComputedRef<string>){
         // schema-driven leaf or branch value, never anything an index signature couldn't describe.
         modelValue: parsedFlow.value[key] as FieldValue | undefined,
         required: pluginsStore.flowRootSchema?.required ?? [],
-        disabled: !flowStore.isCreating && (key === "id" || key === "namespace"),
+        disabled: !flowStore.isCreating && !flowStore.isDraftOnly && (key === "id" || key === "namespace"),
         schema: pluginsStore.flowRootProperties?.[key] ?? {},
         fieldKey: key,
         task: parsedFlow.value,

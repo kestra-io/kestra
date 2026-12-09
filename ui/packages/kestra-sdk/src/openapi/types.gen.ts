@@ -29,6 +29,10 @@ export type AbstractFlow = {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     variables?: {
         [key: string]: unknown;
@@ -1170,6 +1174,10 @@ export type Flow = AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
@@ -1277,6 +1285,10 @@ export type FlowForExecution = AbstractFlow & {
      */
     draft: boolean;
     /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
+    /**
      * Labels as a list of Label (key/value pairs) or as a map of string to string.
      */
     labels?: MapObjectObject;
@@ -1341,6 +1353,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
     disabled?: boolean;
     deleted?: boolean;
     draft?: boolean;
+    draftId?: string;
     labels?: Array<Label>;
     inputs?: Array<InputObject>;
     outputs?: Array<Output>;
@@ -1455,6 +1468,10 @@ export type FlowWithSource = Flow & AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.

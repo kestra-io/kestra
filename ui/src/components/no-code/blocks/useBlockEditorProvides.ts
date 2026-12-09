@@ -49,7 +49,7 @@ export function useBlockEditorProvides(ctx: BlockEditorProvideContext) {
     provide(PARENT_PATH_INJECTION_KEY, props.parentPath ?? "")
     provide(REF_PATH_INJECTION_KEY, props.refPath)
     provide(POSITION_INJECTION_KEY, props.position ?? "after")
-    provide(CREATING_FLOW_INJECTION_KEY, flowStore.isCreating ?? false)
+    provide(CREATING_FLOW_INJECTION_KEY, Boolean(flowStore.isCreating || flowStore.isDraftOnly))
     provide(DEFAULT_NAMESPACE_INJECTION_KEY, computed(() => flowStore.flow?.namespace ?? defaultNamespace() ?? FALLBACK_NAMESPACE))
     provide(CREATING_TASK_INJECTION_KEY, props.creatingTask ?? false)
     provide(EDITING_TASK_INJECTION_KEY, props.editingTask ?? false)

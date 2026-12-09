@@ -18,7 +18,7 @@ const source = (id: string) => [
     "",
 ].join("\n")
 
-// `id` and `namespace` are immutable once a flow exists. The no-code panel has
+// `id` and `namespace` are immutable once a flow is published. The no-code panel has
 // always greyed them out; these cover the same rule in the YAML editor, where
 // the edit used to be accepted and then undone a second later (#17615).
 test.describe("Flow editor — immutable id and namespace", () => {
@@ -79,11 +79,17 @@ test.describe("Flow editor — immutable id and namespace", () => {
         await expect(editorText(page)).toContainText(flowId)
     }
 
-    async function createFlow(page: Page) {
+    async function createDraft(page: Page) {
         await seedEditor(page)
 
         await page.getByRole("button", {name: "Save as draft", exact: true}).click()
         await expect(page.getByRole("heading", {name: "Successfully saved as draft"})).toBeVisible()
+    }
+
+    async function createFlow(page: Page) {
+        await createDraft(page)
+        await page.locator("[data-test=\"flow-publish\"]").click()
+        await expect(page.getByRole("heading", {name: "Published", exact: true})).toBeVisible()
 
         // Land on the saved flow's editor explicitly, so the store is in the
         // "existing flow" state rather than still mid-creation.
@@ -132,5 +138,15 @@ test.describe("Flow editor — immutable id and namespace", () => {
 
         // Nothing is saved yet, so there is no immutable value to protect.
         await expect(editorText(page)).toContainText(`id: ${flowId}_edited`)
+    })
+
+    test("leaves both fields editable until the flow is first published", async ({page}) => {
+        await createDraft(page)
+
+        await typeOnLine(page, 0, "_renamed")
+
+        // Saving the draft under its new id moves the editor to the renamed flow.
+        await expect(editorText(page)).toContainText(`id: ${flowId}_renamed`)
+        await page.waitForURL(`**/flows/edit/${NAMESPACE}/${flowId}_renamed/**`, {timeout: 15000})
     })
 })

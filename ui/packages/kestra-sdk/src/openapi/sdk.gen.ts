@@ -3191,7 +3191,7 @@ export const _666C64Ed = <ThrowOnError extends boolean = true>(parameters: {
 /**
  * Validate a flow and save it as a draft
  *
- * Validates the source and saves it as the flow's draft revision in a single call, replacing the head revision when it is already a draft. When `baseSourceHash` does not match the head revision's source, nothing is saved and the head revision is returned with `conflict` set.
+ * Validates the source and saves it as the flow's draft revision in a single call, replacing the head revision when it is already a draft. When `baseSourceHash` does not match the head revision's source, nothing is saved and the head revision is returned with `conflict` set. Until the flow is first published, a source carrying another id or namespace renames it: the returned flow has the new identity and the previous one is deleted.
  */
 export const _97C2E24 = <ThrowOnError extends boolean = true>(parameters: {
     namespace: string;

@@ -161,7 +161,10 @@
 
     watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
 
-    onMounted(() => playgroundStore.runFromQuery())
+    onMounted(() => {
+        playgroundStore.runFromQuery()
+        playgroundStore.restoreExecutions().catch(() => undefined)
+    })
 
     onUnmounted(() => {
         autosaveStore.stop()

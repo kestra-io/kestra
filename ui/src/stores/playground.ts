@@ -17,6 +17,9 @@ import {routeQueryToQueryFilters} from "../utils/queryFilters"
 // its graph helpers put Vue Flow and dagre in the bundle every page loads.
 const graphUtils = () => import("@kestra-io/topology/vue-flow-utils")
 
+const DRAFT_ID_LABEL = "system.draftId"
+const RESTORED_EXECUTIONS = 10
+
 export interface ExecutionWithGraph extends Execution {
     graph?: FlowGraph;
 }
@@ -99,6 +102,23 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     const executionsStore = useExecutionsStore()
 
+    /** Brings back a draft's playground runs, found by its draft id since a rename changes the flow they ran under. */
+    async function restoreExecutions() {
+        const draftId = flowStore.flow?.draftId
+        if (!draftId || executions.value.length) return
+        const page = await executionsStore.findExecutions({
+            [`filters[labels][EQUALS][${DRAFT_ID_LABEL}]`]: draftId,
+            "filters[kind][EQUALS]": "PLAYGROUND",
+            sort: "state.startDate:desc",
+            size: RESTORED_EXECUTIONS,
+            commit: false,
+        })
+        const restored = await Promise.all((page.results ?? []).map(({id}) => executionsStore.loadExecution({id, store: false})))
+        if (!executions.value.length && flowStore.flow?.draftId === draftId) {
+            executions.value = restored
+        }
+    }
+
     const taskIdToTaskRunIdMap: Map<string, string>  = new Map()
 
     async function triggerExecution(flow: Flow, breakpoints?: string[], customFormData?: Record<string, unknown>) {
@@ -137,6 +157,11 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
     async function checkCanReplay(taskId?: string, graph?: FlowGraph) {
         const lastExecution = executions.value.length ? executions.value[0] : undefined
+
+        // A run made before the draft was renamed belongs to a flow that no longer exists.
+        if (lastExecution && (lastExecution.namespace !== flowStore.flow?.namespace || lastExecution.flowId !== flowStore.flow?.id)) {
+            return false
+        }
 
         if(lastExecution && lastExecution.flowRevision && flowStore.flow?.revision
             && lastExecution.flowRevision < flowStore.flow.revision){
@@ -420,6 +445,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         executions,
         latestExecution,
         clearExecutions,
+        restoreExecutions,
         runUntilTask,
         runFromQuery,
         executionState,

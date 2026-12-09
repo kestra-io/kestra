@@ -67,6 +67,7 @@ import io.kestra.core.serializers.ParseReport;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.topologies.FlowTopologyService;
 import io.kestra.core.utils.ExecutorsUtils;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.utils.SecretUtils;
@@ -165,6 +166,10 @@ public class FlowService {
     public FlowWithSource create(GenericFlow flow) throws FlowProcessingException, QueueException {
         // FIXME validation is done both here and in the repo
         this.validateFlow(flow);
+
+        if (flow.isDraft() && flow.getDraftId() == null) {
+            flow = flow.toBuilder().draftId(IdUtils.create()).build();
+        }
 
         FlowWithSource created = flowRepository.create(flow);
 
@@ -376,6 +381,14 @@ public class FlowService {
         if (previous == null || previous.getConcurrency() == null) {
             initConcurrencyLimit(flow);
         }
+    }
+
+    /**
+     * @return whether the flow was ever published: until then nothing can reference it, so it may still be renamed
+     */
+    public boolean hasPublishedRevision(FlowInterface flow) {
+        return flowRepository.findRevisions(flow.getTenantId(), flow.getNamespace(), flow.getId(), false).stream()
+            .anyMatch(revision -> !revision.isDraft());
     }
 
     /**

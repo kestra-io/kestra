@@ -399,6 +399,34 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    void shouldLabelThePlaygroundExecutionsOfADraftWithItsDraftIdAcrossARename() {
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """;
+        String flowId = IdUtils.create();
+        String renamedId = IdUtils.create();
+        FlowWithSource draft = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/flows?draft=true", source.formatted(flowId, TESTS_FLOW_NS)).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+
+        Execution beforeRename = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId + "?revision=1&kind=PLAYGROUND", null), Execution.class);
+        client.toBlocking().exchange(
+            HttpRequest.PUT("/api/v1/main/flows/" + TESTS_FLOW_NS + "/" + flowId + "/draft", source.formatted(renamedId, TESTS_FLOW_NS)).contentType(MediaType.APPLICATION_YAML));
+        Execution afterRename = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + renamedId + "?revision=1&kind=PLAYGROUND", null), Execution.class);
+
+        Label draftLabel = new Label(Label.DRAFT_ID, draft.getDraftId());
+        assertThat(beforeRename.getLabels()).contains(draftLabel);
+        assertThat(afterRename.getLabels()).contains(draftLabel);
+        assertThat(afterRename.getFlowId()).isEqualTo(renamedId);
+    }
+
+    @Test
     void executingADeletedFlowRevisionIsRejected() {
         // Deletion appends a revision flagged deleted rather than a fixture (@LoadFlows cannot
         // express "deleted"), so build and delete the flow directly through the repository.

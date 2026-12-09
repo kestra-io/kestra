@@ -1,6 +1,6 @@
 import {computed, nextTick, ref, watch} from "vue"
 import {defineStore} from "pinia"
-import {useRoute} from "vue-router"
+import {useRoute, useRouter} from "vue-router"
 import {KsMessageBox} from "@kestra-io/design-system"
 import {globalI18n} from "../translations/i18n"
 import {useFlowStore, type Flow, type FlowValidations} from "./flow"
@@ -9,6 +9,8 @@ import {handled, type KestraHttpError} from "../utils/kestraHttp"
 import {AUTOSAVE_STORAGE_PREFIX as STORAGE_PREFIX} from "../utils/flowAutosaveStorage"
 
 export const AUTOSAVE_DELAY = 1_000
+/** A changed id or namespace renames the flow on the server, so it waits for a longer pause than a half-typed id takes. */
+export const RENAME_DELAY = 5_000
 export const OFFLINE_RETRY_DELAY = 10_000
 export const PUBLISHED_NOTICE_DURATION = 2_500
 
@@ -38,6 +40,7 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
     const flowStore = useFlowStore()
     const {unreachable} = useServerReachability()
     const route = useRoute()
+    const router = useRouter()
 
     const status = ref<AutosaveStatus>("idle")
     const conflict = ref<AutosaveConflict>()
@@ -140,9 +143,24 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
         pending.forEach(resolve => resolve(validation))
     }
 
+    /** Whether the YAML names another flow than the one loaded, which only a flow that was never published may do. */
+    function identityChange(): "none" | "rename" | "incomplete" {
+        const flow = flowStore.flow
+        if (!flow || !flowStore.isDraftOnly) return "none"
+        const {id, namespace} = flowStore.flowYamlMetadata ?? {}
+        if (!id || !namespace) return "incomplete"
+        return id === flow.id && namespace === flow.namespace ? "none" : "rename"
+    }
+
     function schedule() {
         clearTimeout(debounce)
-        debounce = setTimeout(() => sync().catch(() => undefined), AUTOSAVE_DELAY)
+        const change = identityChange()
+        if (change === "incomplete") {
+            // Stays buffered in the browser: there is no flow to save it under until it has an id and a namespace again.
+            settleWaiters(currentValidation())
+            return
+        }
+        debounce = setTimeout(() => sync().catch(() => undefined), change === "rename" ? RENAME_DELAY : AUTOSAVE_DELAY)
     }
 
     function onEdit(source: string) {
@@ -217,15 +235,23 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
 
     function onSynced(key: string, source: string, serverSource: string) {
         const current = readBuffer(key)
-        if (!current || current.source === source) {
-            clearBuffer(key)
-        } else {
-            writeBuffer({source: current.source, base: serverSource}, key)
+        clearBuffer(key)
+        if (current && current.source !== source) {
+            // Under the flow's current key, which a rename has just changed.
+            writeBuffer({source: current.source, base: serverSource})
         }
+        followRename()
         flowStore.flowYamlOrigin = source
         flowStore.revisions = undefined
         status.value = flowStore.haveChange ? "pending" : "idle"
         if (status.value === "pending") schedule()
+    }
+
+    function followRename() {
+        const flow = flowStore.flow
+        const params = route?.params
+        if (!flow || !params?.id || (params.id === flow.id && params.namespace === flow.namespace)) return
+        router.replace({name: route.name, params: {...params, namespace: flow.namespace, id: flow.id}, query: route.query})
     }
 
     async function keepLocal() {

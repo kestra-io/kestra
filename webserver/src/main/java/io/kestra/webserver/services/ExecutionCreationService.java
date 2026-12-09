@@ -177,8 +177,14 @@ public class ExecutionCreationService {
             );
         }
 
+        List<Label> commandLabels = labels;
+        if (ExecutionKind.PLAYGROUND == kind && flow.getDraftId() != null) {
+            commandLabels = new ArrayList<>(labels);
+            commandLabels.add(new Label(Label.DRAFT_ID, flow.getDraftId()));
+        }
+
         Create createCommand = Create.of(new ExecutionId(flow.getTenantId(), flow.getNamespace(), flow.getId(), executionId, flow.getRevision()))
-            .withLabels(labels)
+            .withLabels(commandLabels)
             .withInputs(executionInputs)
             .withScheduleDate(scheduleDate)
             .withKind(kind)

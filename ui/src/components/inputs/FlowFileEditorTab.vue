@@ -303,6 +303,7 @@
     const metadataGuarded = computed(() => Boolean(monacoEditor.value)
         && props.flow
         && !flowStore.isCreating
+        && !flowStore.isDraftOnly
         && !flowStore.isReadOnly
         && previewSource.value === undefined)
 

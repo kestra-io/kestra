@@ -307,7 +307,8 @@ export const useFlowStore = defineStore("flow", () => {
             }
             return
         }
-        if (!isCreating.value) {
+        // A flow that was never published is renamed by saving its draft under the new id or namespace.
+        if (!isCreating.value && !isDraftOnly.value) {
             try{
                 if (flowBeforeEdit && flowOnValidation &&
                         (flowOnValidation.id !== flowBeforeEdit.id ||
@@ -954,7 +955,13 @@ function deleteFlowAndDependencies(router: Router) {
             flowValidation.value = (result.validation ?? {}) as FlowValidations
         }
         if (!result.conflict && result.flow) {
-            flow.value = result.flow as Flow
+            const saved = result.flow as Flow
+            if (flow.value && (saved.id !== flow.value.id || saved.namespace !== flow.value.namespace)) {
+                // Only a flow that was never published is renamed, and it still is not once renamed.
+                hasPublishedRevision.value = false
+                publishedRevisionFlowKey.value = `${saved.namespace}/${saved.id}`
+            }
+            flow.value = saved
         }
         return result
     }

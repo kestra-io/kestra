@@ -1209,6 +1209,62 @@ class FlowControllerTest {
     }
 
     @Test
+    void shouldRenameAFlowThatWasNeverPublishedAndKeepItsDraftId() {
+        String flowId = IdUtils.create();
+        String renamedId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """;
+        FlowWithSource draft = client.toBlocking().retrieve(
+            POST("/api/v1/main/flows?draft=true", source.formatted(flowId, TEST_NAMESPACE)).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        String flowsUri = "/api/v1/main/flows/" + TEST_NAMESPACE + "/";
+
+        FlowController.DraftSaveResult renamed = client.toBlocking().retrieve(
+            PUT(flowsUri + flowId + "/draft", source.formatted(renamedId, TEST_NAMESPACE)).contentType(MediaType.APPLICATION_YAML),
+            FlowController.DraftSaveResult.class
+        );
+
+        assertThat(draft.getDraftId()).isNotNull();
+        assertThat(renamed.flow().getId()).isEqualTo(renamedId);
+        assertThat(renamed.flow().isDraft()).isTrue();
+        assertThat(renamed.flow().getDraftId()).isEqualTo(draft.getDraftId());
+        assertThat(client.toBlocking().retrieve(GET(flowsUri + renamedId + "?source=true"), FlowWithSource.class).getDraftId()).isEqualTo(draft.getDraftId());
+        HttpClientResponseException previous = assertThrows(HttpClientResponseException.class, () -> client.toBlocking().retrieve(GET(flowsUri + flowId)));
+        assertThat(previous.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void shouldRefuseToRenameAFlowOnceItWasPublished() {
+        String flowId = IdUtils.create();
+        String renamedId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """;
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", source.formatted(flowId, TEST_NAMESPACE)).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        String flowsUri = "/api/v1/main/flows/" + TEST_NAMESPACE + "/";
+
+        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () -> client.toBlocking().retrieve(
+            PUT(flowsUri + flowId + "/draft", source.formatted(renamedId, TEST_NAMESPACE)).contentType(MediaType.APPLICATION_YAML),
+            FlowController.DraftSaveResult.class
+        ));
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+        assertThat(client.toBlocking().retrieve(GET(flowsUri + flowId), Flow.class).isDraft()).isFalse();
+        HttpClientResponseException renamed = assertThrows(HttpClientResponseException.class, () -> client.toBlocking().retrieve(GET(flowsUri + renamedId)));
+        assertThat(renamed.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+    }
+
+    @Test
     void createFlowAsDraftWithUnrecognizedProperty() {
         String flowId = IdUtils.create();
         // unknown task property: a constraint violation that a draft is allowed to carry

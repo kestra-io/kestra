@@ -45,7 +45,7 @@ vi.mock("@kestra-io/topology/vue-flow-utils", () => ({
     getNextTaskNodes: () => [],
 }))
 
-const runningExecution = {id: "e1", kind: "PLAYGROUND", flowRevision: 1, state: {current: "CREATED"}}
+const runningExecution = {id: "e1", namespace: "ns", flowId: "f", kind: "PLAYGROUND", flowRevision: 1, state: {current: "CREATED"}}
 
 async function playgroundAfterFirstRun(taskRunList: Record<string, unknown>[] = [{id: "tr-b", taskId: "b"}]) {
     const {usePlaygroundStore} = await import("./playground")
@@ -102,6 +102,8 @@ describe("playground reuse of earlier task results", () => {
         ])
         executionsStore.replayExecution.mockResolvedValueOnce({
             id: "e2",
+            namespace: "ns",
+            flowId: "f",
             state: {current: "RESTARTED"},
             taskRunList: [
                 {id: "tr-a2", taskId: "a", state: {current: "SUCCESS"}},
@@ -131,6 +133,8 @@ describe("playground reuse of earlier task results", () => {
         ])
         const replayed = {
             id: "e2",
+            namespace: "ns",
+            flowId: "f",
             kind: "PLAYGROUND",
             flowRevision: 1,
             state: {current: "RESTARTED"},
@@ -152,6 +156,8 @@ describe("playground reuse of earlier task results", () => {
 
         executionsStore.replayExecution.mockResolvedValueOnce({
             id: "e3",
+            namespace: "ns",
+            flowId: "f",
             state: {current: "RESTARTED"},
             taskRunList: [
                 {id: "tr-a3", taskId: "a", state: {current: "SUCCESS"}},
@@ -178,6 +184,8 @@ describe("playground reuse of earlier task results", () => {
         ])
         executionsStore.replayExecution.mockResolvedValueOnce({
             id: "e2",
+            namespace: "ns",
+            flowId: "f",
             state: {current: "RESTARTED"},
             taskRunList: [
                 {id: "tr-a2", taskId: "a", state: {current: "SUCCESS"}},
@@ -190,5 +198,16 @@ describe("playground reuse of earlier task results", () => {
 
         expect(playground.latestExecution?.id).toBe("e2")
         expect(reused.e2).toEqual({taskRunIds: ["tr-a2"], logs: []})
+    })
+
+    it("starts a new run instead of replaying one made before the draft was renamed", async () => {
+        const playground = await playgroundAfterFirstRun()
+        flowStore.flow = {...flowAt(1, "hello"), id: "renamed"}
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2", flowId: "renamed"})
+
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.replayExecution).not.toHaveBeenCalled()
+        expect(playground.latestExecution?.id).toBe("e2")
     })
 })

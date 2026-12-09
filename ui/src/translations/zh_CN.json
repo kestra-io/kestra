@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "总执行持续时间（分钟）",
     "task runs": "Task 运行",
     "task runs duration (in minutes)": "总 Task 运行持续时间（分钟）",
-    "last 24 hours": "过去 24 小时",
-    "last 7 days": "过去 7 天",
-    "last 30 days": "过去 30 天",
     "since {date}": "自 {date} 起",
     "usage period": "使用期限",
     "email": "电子邮件",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "返回仪表板",
+    "back_to_home": "返回主页",
     "copy logs": "复制日志",
     "fix_with_ai": "使用 AI 修复",
     "download logs": "下载日志",
@@ -2741,7 +2738,43 @@
       "run_task_and_downstream": "运行 task 和下游",
       "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
-      "clear_history": "清除历史记录"
+      "clear_history": "清除历史记录",
+      "context": "上下文",
+      "context_error": "无法加载此运行的上下文。",
+      "flow_triggers": {
+        "would_start": "将启动 {count} 个 Flow",
+        "none_would_start": "没有 Flow 会启动",
+        "may_start_count": "{count} 可能开始",
+        "would_fail_count": "{count} 将无法启动",
+        "listening": "{count} 个 flow 监听此 flow",
+        "not_started": "未开始",
+        "may_start": "可能开始",
+        "would_fail": "启动失败",
+        "ended_in": "此运行以 {state} 结束。Playground 运行永远不会启动其他 Flow。",
+        "paused": "此运行已暂停。Playground 运行从不启动其他 Flow。",
+        "stopped_before_end": "本次运行在结束前已停止，因此尚未应用任何 Flow trigger。请运行整个 flow，以查看正常 execution 会启动哪些 flow。",
+        "other_listeners": "{count} 个 Flow 正在监听另一个结果。",
+        "only_readable": "仅列出您可查看的 Flow。",
+        "trigger_of": "通过 {flow} 的 {trigger} 触发器监听",
+        "waits_for": "它还会等待 {flows}。",
+        "time_window": "它只在其时间窗口内启动。",
+        "condition": "是否启动取决于此预览未评估的条件。",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "无输入",
+        "would_fail_reason": "一个正常的 execution 会将 {flow} 标记为 FAILED，因为其 input 无效。",
+        "error": "无法检查正常执行会启动哪些 flow。",
+        "source": {
+          "expression": "来自 {expression}",
+          "trigger": "由 Trigger 设置",
+          "default": "{flow} 的默认值",
+          "none": "可选，无默认值"
+        },
+        "value": {
+          "hidden": "隐藏",
+          "not_set": "未设置",
+          "pending": "当 trigger 启动时解决"
+        }
+      }
     },
     "submit": "提交",
     "accept": "接受",
@@ -2925,6 +2958,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "将以下内容添加到您的codex.json MCP配置中：",
         "auth_basic_hint": "在启动客户端之前，将 <code>KESTRA_BASIC_AUTH</code> 设置为包含 base64 编码的 <code>username:password</code> 字符串的环境变量。",
+        "auth_basic_codex_hint": "在启动 Codex 之前，将 {variable} 设置为包含 {scheme} 加上 base64 编码的 {credentials} 字符串的环境变量。",
         "auth_api_token_hint": "在启动客户端之前，将 <code>KESTRA_TOKEN</code> 设置为环境变量。",
         "auth_oauth_client_id_hint": "将 <code>&lt;client-id&gt;</code> 替换为 OAuth 客户端 ID，并在该客户端上将 <code>http://localhost:7777</code> 注册为有效的重定向 URI。",
         "auth_oauth_browser_hint": "首次连接时，您的浏览器将打开身份提供商的登录页面。"

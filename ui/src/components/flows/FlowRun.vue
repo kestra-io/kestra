@@ -23,6 +23,7 @@
                         :selectedTrigger="selectedTrigger"
                         :flow="flow"
                         :renderLabels="renderLabels"
+                        :validate
                         mode="wizard"
                         :hideRecapNavigation="!embed"
                         v-model="inputs"
@@ -138,7 +139,7 @@
     import {useAuthStore} from "override/stores/auth"
     import resource from "../../models/resource"
     import action from "../../models/action"
-    import type {Label, Execution, Check} from "../../stores/executions"
+    import type {Label, Execution, Check, ValidationResponse} from "../../stores/executions"
     import type {Flow} from "../../stores/flow"
     import {buildExecutionLabelStrings, hasForbiddenUserSystemLabels, hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import {executeTask, normalizeInputValues} from "../../utils/submitTask"
@@ -183,6 +184,7 @@
         autoPrefill?: boolean
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
     }>(), {
         replay: undefined,
         redirect: true,
@@ -193,6 +195,7 @@
         buttonIcon: () => Play as Component,
         buttonTestId: "execute-dialog-button",
         autoPrefill: false,
+        validate: undefined,
         renderLabels: undefined,
     })
 

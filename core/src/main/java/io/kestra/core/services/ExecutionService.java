@@ -67,6 +67,7 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.Logs;
 import io.kestra.core.utils.MapUtils;
 import io.kestra.plugin.core.flow.Approval;
+import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.LoopUntil;
 import io.kestra.plugin.core.flow.Pause;
@@ -573,15 +574,25 @@ public class ExecutionService {
         Set<String> untouchedTaskRunIds,
         Map<String, String> mappingTaskRunId,
         String newExecutionId) throws InternalException {
-        List<TaskRun> tasksToRestart = execution.getTaskRunList()
+        List<TaskRun> nonTerminatedTaskRuns = execution.getTaskRunList()
             .stream()
             .filter(taskRun -> !untouchedTaskRunIds.contains(taskRun.getId()))
             .filter(taskRun -> !taskRun.getState().isTerminated())
             .toList();
 
-        Set<String> taskRunToRestartMapped = tasksToRestart
+        // The folder of a WorkingDirectory cannot be carried over, so its task runs are dropped and it runs again from its open task.
+        Set<String> workingDirectoryChildrenIds = this.workerTaskChildren(
+            flow,
+            execution,
+            nonTerminatedTaskRuns.stream().map(TaskRun::getId).collect(Collectors.toSet())
+        );
+        List<TaskRun> tasksToRestart = nonTerminatedTaskRuns
             .stream()
-            .map(TaskRun::getId)
+            .filter(taskRun -> !workingDirectoryChildrenIds.contains(taskRun.getId()))
+            .toList();
+
+        Set<String> taskRunToRestartMapped = Stream
+            .concat(tasksToRestart.stream().map(TaskRun::getId), workingDirectoryChildrenIds.stream())
             .map(mappingTaskRunId::get)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
@@ -1340,6 +1351,11 @@ public class ExecutionService {
                     throw new IllegalArgumentException(APPROVAL_RESUME_REFUSED.formatted(execution.getId()));
                 }
                 unpausedExecution = this.markAs(execution, flow, pausedTaskRun.get().getId(), newState, inputs, resumed);
+                // a kill must end every paused task run (e.g. pauses inside a Parallel), not only the first one, or the execution stays KILLING
+                Optional<TaskRun> nextPausedTaskRun;
+                while (newState == State.Type.KILLING && (nextPausedTaskRun = unpausedExecution.findFirstByState(State.Type.PAUSED)).isPresent()) {
+                    unpausedExecution = this.markAs(unpausedExecution, flow, nextPausedTaskRun.get().getId(), newState, inputs, resumed);
+                }
                 inputDefinitions = task instanceof PausableTask pausableTask ? pausableTask.resumeInputs() : null;
             }
         } else {
@@ -1594,15 +1610,7 @@ public class ExecutionService {
      * -polling callers (e.g. the {@code subflow()} function) don't depend on the WebhookService.
      */
     private void emitCreateAndAwait(Execution execution) {
-        Optional<String> traceParent = openTelemetry
-            .map(OpenTelemetry::getPropagators)
-            .map(ContextPropagators::getTextMapPropagator)
-            .map(propagator ->
-            {
-                Map<String, String> carrier = new HashMap<>();
-                propagator.inject(io.opentelemetry.context.Context.current(), carrier, Map::put);
-                return carrier.get("traceparent");
-            });
+        Optional<String> traceParent = TracePropagation.traceParent(openTelemetry, io.opentelemetry.context.Context.current());
 
         Create command = Create.of(new ExecutionId(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getId(), execution.getFlowRevision()))
             .withKind(execution.getKind())
@@ -1725,7 +1733,7 @@ public class ExecutionService {
             .filter(throwPredicate(s ->
             {
                 TaskRun taskRun = execution.findTaskRunByTaskRunId(s);
-                Task task = flow.findTaskByTaskId(taskRun.getTaskId());
+                Task task = flow.findTaskByTaskIdOrNull(taskRun.getTaskId());
                 return (task instanceof WorkingDirectory);
             }))
             .collect(Collectors.toSet());

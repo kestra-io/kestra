@@ -144,7 +144,10 @@ describe("useInputsWizard sections", () => {
 
         expect(api.isWizard.value).toBe(false)
         expect(api.visibleInputs.value.map(input => input.id)).toEqual(["env.region", "name"])
-        expect([...api.sectionStarts.value].map(([id, section]) => [id, section.title])).toEqual([["env.region", "Environment"]])
+        expect([...api.sectionStarts.value].map(([id, [section]]) => [id, section.kind, section.displayName])).toEqual([
+            ["env.region", "form", "Environment"],
+            ["name", "plain", undefined],
+        ])
 
         inputsMetaData.value = [{id: "name", type: "STRING"} as InputMetaData]
         expect(api.sectionStarts.value.size).toBe(0)

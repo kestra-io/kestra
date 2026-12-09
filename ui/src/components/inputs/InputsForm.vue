@@ -14,10 +14,21 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
-            <div v-if="sectionStarts.has(input.id)" class="wizard-step-header" data-test="inputs-section">
-                <h5 class="wizard-step-title">{{ sectionStarts.get(input.id)?.title }}</h5>
-                <KsMarkdown v-if="sectionStarts.get(input.id)?.description" :content="sectionStarts.get(input.id)?.description" class="text-description" />
-            </div>
+            <template v-for="section in sectionStarts.get(input.id)" :key="section.kind">
+                <KsDivider v-if="section.kind === 'plain'" data-test="inputs-section-end" />
+                <div v-else-if="section.displayName || section.description" class="wizard-step-header" data-test="inputs-section">
+                    <h5 v-if="section.displayName" class="wizard-step-title">
+                        {{ section.displayName }}
+                        <KsTooltip v-if="section.description && section.descriptionDisplayMode === 'TOOLTIP'" placement="right" enterable>
+                            <template #content>
+                                <KsMarkdown class="description-tooltip" :content="section.description" />
+                            </template>
+                            <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                        </KsTooltip>
+                    </h5>
+                    <KsMarkdown v-if="section.description && !(section.displayName && section.descriptionDisplayMode === 'TOOLTIP')" :content="section.description" class="text-description" />
+                </div>
+            </template>
             <KsFormItem
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
@@ -889,6 +900,10 @@
             }, [])
             await nextTick() // wait for the DOM to update validations before updating defaults
             updateDefaults()
+            // A default the server computed has to reach the form's model too, or its field fails "required" while showing a value.
+            if (Object.keys(inputsValues).some(id => inputsValues[id] !== modelValue.value[id])) {
+                modelValue.value = {...inputsValues}
+            }
         }
 
         const run = async (): Promise<void> => {

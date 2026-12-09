@@ -53,13 +53,22 @@ const meta: Meta<typeof PlaygroundContext> = {
 export default meta
 type Story = StoryObj<typeof meta>;
 
+const evaluated: unknown[] = []
+
 /**
  * The rendered context is one tree, its roots collapsed, and the outputs of the task runs a replay
- * reused are listed with the ones it produced.
+ * reused are listed with the ones it produced. Clicking a value evaluates it.
  */
 export const Default: Story = {
     beforeEach() {
-        mockStoryApiRoutes({[EVAL_ROUTE]: {result: JSON.stringify(CONTEXT)}})
+        evaluated.length = 0
+        mockStoryApiRoutes({
+            [EVAL_ROUTE]: ({body}: {body?: unknown}) => {
+                if (body === "{{ printContext() }}") return {result: JSON.stringify(CONTEXT)}
+                evaluated.push(body)
+                return {result: "42"}
+            },
+        })
     },
     play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
         const canvas = within(canvasElement)
@@ -74,6 +83,11 @@ export const Default: Story = {
         for (const task of ["extract", "load", "my-stats"]) {
             await waitFor(() => expect(canvas.getByText(`"${task}"`)).toBeTruthy(), {timeout: 3000})
         }
+
+        await userEvent.click(within(canvas.getByText("\"my-stats\"").parentElement!).getByRole("button", {name: "Expand"}))
+        await userEvent.click(within((await canvas.findByText("\"values\"")).parentElement!).getByRole("button", {name: "Expand"}))
+        await userEvent.click(await canvas.findByText("\"count\""))
+        await waitFor(() => expect(evaluated).toEqual(["{{ outputs[\"my-stats\"].values.count }}"]), {timeout: 3000})
     },
 }
 

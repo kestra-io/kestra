@@ -88,6 +88,8 @@
         /** File URI of the selected value, previewed without waiting for an evaluation. */
         fileUri?: string;
         hideTitle?: boolean;
+        /** Evaluate each suggested expression as soon as it arrives. */
+        autoEvaluate?: boolean;
     }>()
 
     const editorBindings = useEditorBindings()
@@ -103,6 +105,7 @@
         (value) => {
             editorValue.value = value ?? ""
             clear()
+            if (props.autoEvaluate) void onDebug()
         },
     )
 
@@ -156,9 +159,12 @@
         if (!executionId || !editorValue.value) return
 
         clear()
+        const body = editorValue.value
 
         try {
-            const response = await evalExpression({executionId, body: editorValue.value})
+            const response = await evalExpression({executionId, body})
+            // A slower answer for an expression the user has since replaced would show the wrong value.
+            if (body !== editorValue.value) return
 
             if (response.error) {
                 error.value = response.error
@@ -176,6 +182,7 @@
                 resultLang.value = ""
             }
         } catch (err) {
+            if (body !== editorValue.value) return
             error.value = (err as Error).message ?? t("eval.failed")
         }
     }

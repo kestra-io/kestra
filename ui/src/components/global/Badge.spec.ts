@@ -1,5 +1,5 @@
 import {describe, expect, test} from "vitest"
-import {KsTag, KsTooltip} from "@kestra-io/design-system"
+import {KsTag} from "@kestra-io/design-system"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import Badge from "./Badge.vue"
 

@@ -15,13 +15,13 @@ jobs:
     # Above the curl ceiling in ee-compile-check, so curl's own error wins.
     timeout-minutes: 50
     # The `secrets` context is not allowed in `if:` conditions, so expose the
-    # app-id as a job-level env var (the `env` context IS allowed in `if:`) and
+    # client id as a job-level env var (the `env` context IS allowed in `if:`) and
     # gate the steps on that instead.
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
     - name: Checkout  # required so the local composite action below can resolve
-      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != '' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != '' }}
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Dependabot PRs are not forks, but GitHub still withholds repo secrets from
@@ -31,13 +31,14 @@ jobs:
       # these secrets aren't available to the run.
     - name: Generate GitHub App token for kestra-ee dispatch
       id: ee-token
-      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != '' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != '' }}
       uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
       with:
-        client-id: ${{ secrets.GH_BOT_APP_ID }}
+        client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
         private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
         owner: kestra-io
         repositories: kestra-ee
+        permission-contents: write
 
       # Run the EE compileJava check for this PR's ref on a Kestra instance and
       # surface the result inline. The flow resolves the matching kestra-ee ref
@@ -46,7 +47,7 @@ jobs:
       if: ${{ github.event_name == 'pull_request'
         && github.event.pull_request.number != ''
         && github.event.pull_request.head.repo.fork == false
-        && env.GH_BOT_APP_ID != '' }}
+        && env.GH_BOT_CLIENT_ID != '' }}
       uses: ./.github/actions/ee-compile-check
       with:
         webhook-url: ${{ secrets.KESTRA_CI_EEBUILD_WEBHOOK_URL }}
@@ -61,7 +62,7 @@ jobs:
       if: ${{ github.event_name == 'pull_request'
         && github.event.pull_request.number != ''
         && github.event.pull_request.head.repo.fork == false
-        && env.GH_BOT_APP_ID != '' }}
+        && env.GH_BOT_CLIENT_ID != '' }}
       with:
         token: ${{ steps.ee-token.outputs.token }}
         repository: kestra-io/kestra-ee
@@ -129,6 +130,9 @@ jobs:
       backend: ${{ steps.changes.outputs.backend }}
       e2e: ${{ steps.changes.outputs.e2e }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: changes
         with:
@@ -148,15 +152,16 @@ jobs:
               - 'e2e/**'
             backend:
               - '!{ui,e2e,.github}/**'
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # Diff with local git: the REST listing spends the repository's hourly API quota.
+          token: ''
 
   # Fills in whatever the PR left missing or stale and commits it straight onto the branch, so the
   # author does not have to run the generator by hand — the same convenience kestra-ee already has.
   # The scheduled `auto-translate-ui-keys.yml` still runs independently and remains the way to
   # translate `develop` or to force a full re-translation from a branch.
   #
-  # Branches in this repository only: a fork PR is withheld the GCP credentials and the app token
-  # cannot push to a fork. Those PRs still get the check below, they just have to run the
+  # Branches in this repository only: a fork PR gets no WIF identity and the app token cannot push
+  # to a fork. Those PRs still get the check below, they just have to run the
   # generator themselves.
   #
   # Not when a bot pushed: the generated commit is pushed as the Kestra GitHub App and starts this
@@ -169,46 +174,40 @@ jobs:
       needs.file-changes.outputs.translations == 'true'
       && github.event.pull_request.head.repo.fork == false
       && github.event.sender.type != 'Bot'
+      && github.repository == 'kestra-io/kestra'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-    # Gemini is reached through Vertex AI with the `GCP_SERVICE_ACCOUNT` key. The secret itself is never
-    # put in the job env, where `npm ci` would see it: only whether it is set is mirrored, so the steps
-    # can be gated on it and a repository without it skips generation instead of failing.
-    env:
-      HAS_GCP_CREDENTIALS: ${{ secrets.GCP_SERVICE_ACCOUNT != '' }}
+      # Gemini is called as translator through WIF (SEC-2311).
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         with:
           # The branch itself, not the PR's merge commit, so the generated commit can be pushed back.
           ref: ${{ github.head_ref }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         with:
           node-version-file: 'ui/.nvmrc'
 
       - name: Install Node dependencies
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         run: npm ci --ignore-scripts
         working-directory: ui
 
       - name: Authenticate to Google Cloud
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/956000344026/locations/global/workloadIdentityPools/github/providers/github
+          service_account: translator@kestra-dev.iam.gserviceaccount.com
 
       - name: Generate missing and stale translations
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         run: npm run translations:generate
         working-directory: ui
-        # Set here and not on the job: the auth step exports `GOOGLE_CLOUD_PROJECT` (the project the key
-        # belongs to), which would override a job-level value and send the calls to the wrong project.
+        # Set here and not on the job: the auth step exports `GOOGLE_CLOUD_PROJECT` (the service account's
+        # project), which would override a job-level value and send the calls to the wrong project.
         env:
           GOOGLE_CLOUD_PROJECT: kestra-prd
           GOOGLE_CLOUD_LOCATION: global
@@ -217,17 +216,15 @@ jobs:
       # now and limited to `contents`, so the branch's dependencies and scripts never run beside it.
       - name: Generate GitHub App token
         id: app-token
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra
           permission-contents: write
 
       - name: Commit them onto the pull request
-        if: env.HAS_GCP_CREDENTIALS == 'true'
         # The branch name is chosen by whoever pushed it, so keep it out of the script itself:
         # interpolated directly, a `$(...)` in the name would run on the runner.
         env:
@@ -262,9 +259,9 @@ jobs:
     if: "always() && (needs.file-changes.outputs.translations == 'true' || needs.file-changes.outputs.ui == 'true')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # The `secrets` context is not allowed in `if:`, so the app id is mirrored into env for the guards below.
+    # The `secrets` context is not allowed in `if:`, so the client id is mirrored into env for the guards below.
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout
@@ -278,10 +275,10 @@ jobs:
       # with a warning and the EE run this merge dispatches is the enforcing one.
       - name: Generate GitHub App token for kestra-ee
         id: ee-token
-        if: github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != ''
+        if: github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra-ee
@@ -410,16 +407,16 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    # The `secrets` context is not allowed in `if:`, so the app id is mirrored into env for the guards below.
+    # The `secrets` context is not allowed in `if:`, so the client id is mirrored into env for the guards below.
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
       - name: Generate GitHub App token for kestra-ee
         id: ee-token
-        if: env.GH_BOT_APP_ID != ''
+        if: env.GH_BOT_CLIENT_ID != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra-ee

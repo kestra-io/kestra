@@ -745,9 +745,6 @@
     "executions duration (in minutes)": "Total executions duration (in minutes)",
     "task runs": "Task runs",
     "task runs duration (in minutes)": "Total task runs duration (in minutes)",
-    "last 24 hours": "last 24 hours",
-    "last 7 days": "last 7 days",
-    "last 30 days": "last 30 days",
     "since {date}": "since {date}",
     "usage period": "Usage period",
     "email": "Email",
@@ -1161,7 +1158,7 @@
         }
       }
     },
-    "back_to_dashboard": "Back to dashboard",
+    "back_to_home": "Back to home",
     "copy logs": "Copy logs",
     "fix_with_ai": "Fix with AI",
     "download logs": "Download logs",
@@ -2732,16 +2729,52 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Hover over any task in the Flow Code editor and click the \"Run task\" button to test your task.",
+      "run_task_info": "Click the green triangle next to a task in the Flow Code editor to test it.",
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
-      "toggle": "Playground",
       "run_task": "Run task",
+      "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
-      "run_all_tasks": "Run All Tasks",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history",
-      "tooltip_persistence": "If you turn Playground off and back on, the information remains as long as you stay on the page."
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "flow_triggers": {
+        "would_start": "Would start {count} flow | Would start {count} flows",
+        "none_would_start": "No flow would start",
+        "may_start_count": "{count} may start",
+        "would_fail_count": "{count} would fail to start",
+        "listening": "{count} flow listens to this flow | {count} flows listen to this flow",
+        "not_started": "Not started",
+        "may_start": "May start",
+        "would_fail": "Would fail to start",
+        "ended_in": "This run ended in {state}. A Playground run never starts other flows.",
+        "paused": "This run is paused. A Playground run never starts other flows.",
+        "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run the whole flow to see which flows a normal execution would start.",
+        "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
+        "only_readable": "Only flows you can view are listed.",
+        "trigger_of": "Listens through the trigger {trigger} of {flow}",
+        "waits_for": "It also waits for {flows}.",
+        "time_window": "It only starts inside its time window.",
+        "condition": "Whether it starts depends on a condition this preview does not evaluate.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "No inputs",
+        "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",
+        "error": "Could not check which flows a normal execution would start.",
+        "source": {
+          "expression": "from {expression}",
+          "trigger": "set by the trigger",
+          "default": "default of {flow}",
+          "none": "optional, no default"
+        },
+        "value": {
+          "hidden": "Hidden",
+          "not_set": "Not set",
+          "pending": "Resolved when the trigger starts"
+        }
+      }
     },
     "submit": "Submit",
     "accept": "Accept",
@@ -2925,6 +2958,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Add the following to ~/.codex/config.toml:",
         "auth_basic_hint": "Set <code>KESTRA_BASIC_AUTH</code> as an environment variable containing a base64-encoded <code>username:password</code> string before starting the client.",
+        "auth_basic_codex_hint": "Set {variable} as an environment variable containing {scheme} followed by a base64-encoded {credentials} string before starting Codex.",
         "auth_api_token_hint": "Set <code>KESTRA_TOKEN</code> as an environment variable before starting the client.",
         "auth_oauth_client_id_hint": "Replace <code>&lt;client-id&gt;</code> with the OAuth client ID, and register <code>http://localhost:7777</code> as a valid redirect URI on that client.",
         "auth_oauth_browser_hint": "Your browser will open the identity provider's login page on first connection."
@@ -3241,8 +3275,6 @@
       "open_mode_hint": "This editor opens in a modal by default. You can make tabs the default in {settings}."
     },
     "blocks": "Blocks",
-    "move_panel_to_bottom": "Move panel to bottom",
-    "move_panel_to_side": "Move panel to side",
     "pwa": {
       "install_title": "Install Kestra",
       "install_description": "Install Kestra as an app for quicker access and a full-screen experience.",

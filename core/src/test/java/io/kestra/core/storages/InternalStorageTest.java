@@ -114,6 +114,18 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldDenyAccessToStorageOwnedDirectlyByAParentNamespace() throws IOException {
+        URI parentOwned = URI.create("kestra:///company/prod-flow/wd/cache/cache.zip");
+        denyNamespace("company");
+        InternalStorage storage = storage(null);
+
+        assertThatThrownBy(() -> storage.getFile(parentOwned)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatThrownBy(() -> storage.putFile(new ByteArrayInputStream(new byte[0]), parentOwned)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team-x/flow/executions/exec/out.ion"))).isInstanceOf(ResourceAccessDeniedException.class);
+        verify(storageInterface, never()).put(any(), any(), any(), any(InputStream.class));
+    }
+
+    @Test
     void shouldRejectParentTraversalOutOfTheOwnFlowStorage() {
         URI traversal = URI.create("kestra:///company/team/my-flow/executions/../../../victim/flow/executions/e/out.ion");
         InternalStorage storage = storage(null);

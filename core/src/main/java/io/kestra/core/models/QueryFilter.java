@@ -937,6 +937,18 @@ public record QueryFilter(
                 return List.of(Field.QUERY, Field.NAMESPACE, Field.POLICY_SCOPE, Field.ENFORCEMENT);
             }
         },
+        SYNC {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.TYPE);
+            }
+
+            @Override
+            public List<Op> supportedOp(Field field) {
+                // A sync covers a set of namespaces, so a partial match on a namespace names nothing. Nor does a type need a negation
+                return List.of(Op.EQUALS, Op.IN);
+            }
+        },
         CASE {
             @Override
             public List<Field> supportedField() {

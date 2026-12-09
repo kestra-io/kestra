@@ -45,6 +45,7 @@ jobs:
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           fetch-depth: 0
           ref: ${{ steps.parse-and-check-inputs.outputs.release_branch }}
+          permission-contents: write
 
       # Configure
       - name: Git - Configure

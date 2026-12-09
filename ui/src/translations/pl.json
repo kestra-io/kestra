@@ -614,7 +614,6 @@
       "graph-orientation": "Orientacja grafu",
       "zoom-in": "Powiększ",
       "zoom-out": "Pomniejsz",
-      "zoom-reset": "Zresetuj powiększenie",
       "zoom-fit": "Dopasuj",
       "invalid": "Błąd grafu",
       "invalid_description": "Wystąpił błąd podczas ładowania grafu. Proszę sprawdzić kod źródłowy pod kątem błędów.",

@@ -282,6 +282,7 @@
     import {placePeek, type PeekRect} from "./utils/peekPlacement"
     import {untilNodesMeasured, useScreenshot} from "./composables/useScreenshot"
     import {useViewportRefit} from "./composables/useViewportRefit"
+    import {centeredViewport, findTaskUid, firstRunningTaskId, graphBounds, isLargeGraph, isRectInView, layoutRects, startViewport, visibleRect, type Rect} from "./utils/openingView"
     import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, LOD_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, PILL_ZOOM_COMPENSATION_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
     import type {TaskDiffStatus} from "./utils/flowDiff"
     import type {LoopLaneData} from "./utils/loopOutcome"
@@ -327,6 +328,7 @@
         selectedNodeUid?: string;
         // For Storybook / tests only, to start the canvas pre-zoomed at a given level of detail.
         defaultViewport?: Partial<Viewport>;
+        openingTaskId?: string;
     }>(), {
         isHorizontal: false,
         isReadOnly: true,
@@ -356,6 +358,7 @@
         diffStatuses: undefined,
         selectedNodeUid: undefined,
         defaultViewport: undefined,
+        openingTaskId: undefined,
     })
 
     // The Ks* components render Element Plus markup in the `kel` namespace their styles target.
@@ -479,7 +482,7 @@
         }
         : undefined))
 
-    const initialFitDone = ref(false)
+    const initialViewportDone = ref(false)
 
     const dropEdgeId = ref<string | undefined>(undefined)
     const draggingNodeId = ref<string | undefined>(undefined)
@@ -577,50 +580,68 @@
         ],
     )
 
+    const openingTaskUid = () => {
+        const taskId = props.openingTaskId ?? (props.playgroundEnabled ? undefined : firstRunningTaskId(props.execution))
+        return taskId ? findTaskUid(taskId, props.flowGraph.nodes.map((node) => node.uid)) : undefined
+    }
+
     onMounted(() => {
         generateGraph()
     })
 
-    let expandedSubflowsAtLastGraph = props.expandedSubflows
-
     watch(() => props.flowGraph, () => {
-        const subflowExpanded = props.expandedSubflows !== expandedSubflowsAtLastGraph
-        expandedSubflowsAtLastGraph = props.expandedSubflows
-        generateGraph(subflowExpanded)
+        generateGraph()
     })
 
     watch(() => props.isHorizontal, () => {
         generateGraph(true)
     })
 
-    watch(isRunning, () => {
+    watch([isRunning, () => Boolean(props.execution)], () => {
         generateGraph()
     })
 
     const shell = ref<HTMLDivElement>()
-    const {fitGraph} = useViewportRefit(shell, vueFlowStore)
+    const {fitGraph, applyView} = useViewportRefit(shell, vueFlowStore)
+
+    let laidOutRects = new Map<string, Rect>()
+
+    function openingView() {
+        const targetUid = openingTaskUid()
+        return () => {
+            const container = vueFlowState.dimensions
+            const bounds = graphBounds(laidOutRects)
+            if (!container.width || !container.height || !bounds || !isLargeGraph(bounds, container)) {
+                return vueFlowStore.fitView()
+            }
+            const start = startViewport(laidOutRects, bounds, container, props.isHorizontal)
+            const target = targetUid ? visibleRect(targetUid, laidOutRects) : undefined
+            const isTargetOffscreen = target !== undefined && !isRectInView(target, start, container)
+            return vueFlowStore.setViewport(isTargetOffscreen ? centeredViewport(target, bounds, container) : start)
+        }
+    }
 
     const FOCUS_MAX_ZOOM = 1
 
     function focusTask(taskId: string) {
         const node = getNodes.value.find((candidate) => afterLastDot(candidate.id) === taskId)
-        if (node) vueFlowStore.fitView({nodes: [{id: node.id}], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
+        if (node) applyView(() => vueFlowStore.fitView({nodes: [{id: node.id}], maxZoom: FOCUS_MAX_ZOOM, duration: 300}))
     }
 
     defineExpose({focusTask})
 
-    const refitOnNodesInitialized = ref(false)
+    const reopenOnNodesInitialized = ref(false)
     onNodesInitialized(() => {
-        if (!initialFitDone.value) {
-            initialFitDone.value = true
+        if (!initialViewportDone.value) {
+            initialViewportDone.value = true
             // A caller passing its own starting zoom (Storybook, tests) means fitView() would
             // immediately discard it.
-            if (!props.defaultViewport) fitGraph()
+            if (!props.defaultViewport) applyView(openingView())
             return
         }
-        if (refitOnNodesInitialized.value) {
-            refitOnNodesInitialized.value = false
-            fitGraph()
+        if (reopenOnNodesInitialized.value) {
+            reopenOnNodesInitialized.value = false
+            applyView(openingView())
         }
     })
 
@@ -628,7 +649,7 @@
         generateGraph()
     })
 
-    const generateGraph = (shouldFit = false) => {
+    const generateGraph = (shouldReopen = false) => {
         setEdges([])
         setNodes([])
 
@@ -661,9 +682,10 @@
             )
 
             if (elements) {
+                laidOutRects = layoutRects(elements)
                 setNodes(elements.filter(isNode))
                 setEdges(elements.filter(isEdge))
-                if (shouldFit) refitOnNodesInitialized.value = true
+                if (shouldReopen) reopenOnNodesInitialized.value = true
                 emit("loading", false)
             }
         })
@@ -789,7 +811,7 @@
         }
 
         if (regenerate) {
-            generateGraph(true)
+            generateGraph()
         }
     }
 
@@ -809,7 +831,7 @@
 
         collapsed.value.forEach(n => collapseCluster(CLUSTER_PREFIX + n, false))
 
-        generateGraph(true)
+        generateGraph()
     }
 
 
@@ -818,7 +840,7 @@
         hiddenNodes.value = []
         edgeReplacer.value = {}
         clusterToNode.value = []
-        generateGraph(true)
+        generateGraph()
     }
 
     const outermostLaneUids = (uids: string[]) =>

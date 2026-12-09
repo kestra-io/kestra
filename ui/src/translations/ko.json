@@ -614,7 +614,6 @@
       "graph-orientation": "그래프 방향",
       "zoom-in": "확대",
       "zoom-out": "축소",
-      "zoom-reset": "확대/축소 재설정",
       "zoom-fit": "맞춤",
       "invalid": "그래프 오류",
       "invalid_description": "그래프를 로드하는 중 오류가 발생했습니다. 소스 코드에서 오류를 확인하세요.",

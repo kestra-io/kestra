@@ -614,7 +614,6 @@
       "graph-orientation": "Orientamento del grafico",
       "zoom-in": "Zoom avanti",
       "zoom-out": "Zoom indietro",
-      "zoom-reset": "Reimposta zoom",
       "zoom-fit": "Adatta",
       "invalid": "Errore del grafico",
       "invalid_description": "Si è verificato un errore durante il caricamento del grafico. Si prega di controllare il codice sorgente per errori.",

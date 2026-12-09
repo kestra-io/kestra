@@ -614,7 +614,6 @@
       "graph-orientation": "Orientation du graph",
       "zoom-in": "Zoomer",
       "zoom-out": "Dézoomer",
-      "zoom-reset": "Zoom par défaut",
       "zoom-fit": "Voir tout",
       "invalid": "Erreur de graphe",
       "invalid_description": "Une erreur s'est produite lors du chargement du graphique. Veuillez vérifier le code source pour les erreurs.",

@@ -113,6 +113,35 @@ describe("useViewportRefit", () => {
         expect(fitView).not.toHaveBeenCalled()
     })
 
+    it("should re-apply the last view strategy on resize, not a full fit", async () => {
+        const {fitView, viewport, refit} = await mountFitted()
+        const openAtStart = vi.fn(() => {
+            viewport.value = {x: 40, y: 100, zoom: 0.75}
+        })
+
+        await refit.applyView(openAtStart)
+        await resizeAndSettle(500, 600)
+
+        expect(openAtStart).toHaveBeenCalledTimes(2)
+        expect(fitView).not.toHaveBeenCalled()
+    })
+
+    it("should defer a view applied while the container is hidden until it is shown", async () => {
+        const {viewport, refit} = mountRefit()
+        const openAtStart = vi.fn(() => {
+            viewport.value = {x: 40, y: 100, zoom: 0.75}
+        })
+
+        resize(0, 0)
+        await refit.applyView(openAtStart)
+        expect(openAtStart).not.toHaveBeenCalled()
+
+        resize(800, 600)
+        await nextTick()
+
+        expect(openAtStart).toHaveBeenCalledTimes(1)
+    })
+
     it("should drop a pending refit once unmounted", async () => {
         const {wrapper, fitView} = await mountFitted()
 

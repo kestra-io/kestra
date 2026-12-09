@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "name": "a schedule set in the code, with a time zone",
+      "set": { "cron": "0 6 * * *", "timezone": "Europe/Paris", "flowId": "deploy_orders", "taskId": "deploy", "setBy": "jane@acme.com", "now": "2026-12-09T10:15:30Z" },
+      "written": "{\"cron\":\"0 6 * * *\",\"timezone\":\"Europe/Paris\",\"source\":\"task\",\"setBy\":\"jane@acme.com\",\"setAt\":\"2026-12-09T10:15:30Z\",\"flowId\":\"deploy_orders\",\"taskId\":\"deploy\"}",
+      "read": { "cron": "0 6 * * *", "timezone": "Europe/Paris", "source": "task", "setBy": "jane@acme.com", "setAt": "2026-12-09T10:15:30Z", "flowId": "deploy_orders", "taskId": "deploy", "setInCode": true }
+    },
+    {
+      "name": "a schedule set in the code, in the server's time zone, by no one",
+      "set": { "cron": "*/30 * * * *", "flowId": "deploy_orders", "taskId": "deploy", "now": "2026-12-09T10:15:30Z" },
+      "written": "{\"cron\":\"*/30 * * * *\",\"source\":\"task\",\"setAt\":\"2026-12-09T10:15:30Z\",\"flowId\":\"deploy_orders\",\"taskId\":\"deploy\"}",
+      "read": { "cron": "*/30 * * * *", "source": "task", "setAt": "2026-12-09T10:15:30Z", "flowId": "deploy_orders", "taskId": "deploy", "setInCode": true }
+    }
+  ]
+}

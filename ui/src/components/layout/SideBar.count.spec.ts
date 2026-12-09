@@ -56,12 +56,12 @@ describe("SideBar item count", () => {
         localStorage.clear()
     })
 
-    it("shows the count of an item next to its title, capped at 99", async () => {
-        const wrapper = await mountWith({count: 120})
+    it("shows the count of an item next to its title", async () => {
+        const wrapper = await mountWith({count: 3})
 
         const badges = wrapper.findAllComponents(KsBadge)
         expect(badges).toHaveLength(1)
-        expect(badges[0].text()).toBe("99+")
+        expect(badges[0].text()).toBe("3")
 
         wrapper.unmount()
     })

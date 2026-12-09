@@ -103,7 +103,7 @@
         "@vitest/browser-playwright": "^5.0.5",
         "@vitest/coverage-v8": "^5.0.5",
         "@vue/compiler-sfc": "^3.5.44",
-        "@vue/content-mapper": "4.0.0-alpha.9",
+        "@vue/content-mapper": "4.0.0-alpha.10",
         "@vue/test-utils": "^2.5.1",
         "eslint": "^10.13.0",
         "eslint-plugin-storybook": "11.0.0",

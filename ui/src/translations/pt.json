@@ -433,7 +433,7 @@
     "restart": "Reiniciar",
     "restart tooltip": "Reiniciar a execução a partir da task <code>{state}</code>",
     "restarted": "A execução foi reiniciada",
-    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}?",
+    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}? As tasks falhadas são executadas novamente na revisão {revision}, a revisão em que esta execução correu.",
     "restart subflow warning": "Esta execução foi criada por uma execução pai e deve ser reiniciada a partir dela. Reiniciá-la sozinha deixará a execução pai FAILED e suas próximas tasks não serão executadas. Vá para o {parent} para reiniciá-la.",
     "restart subflow warning link": "execução pai",
     "replay": "Repetir",
@@ -2741,6 +2741,7 @@
       "clear_history": "Limpar histórico",
       "context": "Contexto",
       "context_error": "Não foi possível carregar o contexto desta execução.",
+      "context_intro": "Tudo o que uma expressão Pebble pode ler no ponto em que esta execução parou. Clique num valor para o avaliar na caixa de expressão.",
       "flow_triggers": {
         "would_start": "Iniciaria {count} Flow | Iniciaria {count} Flows",
         "none_would_start": "Nenhum flow iniciaria",

@@ -49,7 +49,7 @@
     "test": "npm run test:lint && npm run check:types && npm run test:unit && npm run test:storybook",
     "build:watch": "vite build --watch",
     "build-storybook": "storybook build",
-    "check:types": "node ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.storybook.json --runExternalCode && node ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.node.json",
+    "check:types": "tsc --noEmit -p tsconfig.storybook.json --runExternalCode && tsc --noEmit -p tsconfig.node.json",
     "lint": "oxlint --fix && eslint --fix",
     "test:lint": "oxlint && eslint",
     "test:unit": "vitest run --config vitest.unit.config.ts",

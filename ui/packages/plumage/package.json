@@ -40,7 +40,7 @@
         "dev": "tsdown --watch",
         "prepublishOnly": "npm run build",
         "test": "npm run test:lint && npm run check:types && npm run test:unit",
-        "check:types": "node ../../node_modules/typescript/bin/tsc --noEmit",
+        "check:types": "tsc --noEmit",
         "lint": "oxlint --fix && eslint --fix",
         "test:lint": "oxlint && eslint",
         "test:unit": "vitest run --config vitest.unit.config.ts",

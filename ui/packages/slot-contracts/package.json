@@ -23,7 +23,7 @@
     "scripts": {
         "build": "tsdown",
         "dev": "tsdown --watch",
-        "check:types": "node ../../node_modules/typescript/bin/tsc --noEmit",
+        "check:types": "tsc --noEmit",
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {

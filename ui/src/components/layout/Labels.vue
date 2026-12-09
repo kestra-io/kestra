@@ -8,6 +8,7 @@
             @change="updateLabel(label)"
             class="label"
             data-test="label"
+            truncate
         >
             <span class="label-text" :title="wrap ? undefined : text(label)">{{ text(label) }}</span>
         </KsCheckTag>
@@ -154,26 +155,8 @@
     }
 }
 
-.labels-container:not(.wrap) .label-text {
-    display: inline-block;
-    max-width: 12rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-}
-
-.labels-container:not(.wrap) .label.kel-check-tag {
-    min-width: 0;
-}
-
-.labels-container.wrap .label.kel-check-tag {
-    min-width: 0;
-    max-width: 100%;
-}
-
-.labels-container.wrap .label-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
+.labels-container:not(.wrap) .label {
+    max-width: 12.75rem;
 }
 
 .label-more {

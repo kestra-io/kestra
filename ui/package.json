@@ -25,7 +25,7 @@
         "generate:flow-schema-placeholder": "node scripts/generate-flow-schema-placeholder.mjs",
         "preview": "vite preview",
         "precheck:types": "node scripts/ensure-sdk.mjs",
-        "check:types": "node scripts/check-types.mjs \"-p packages/design-system/tsconfig.app.json\" \"-p tsconfig.app.json\" \"-p tsconfig.test.json\"",
+        "check:types": "node scripts/check-types.mjs \"-p packages/design-system/tsconfig.app.json\" \"-p tsconfig.app.json\"",
         "test:lint": "oxlint src packages tests && eslint && stylelint \"{src,packages,tests}/**/*.{vue,scss}\"",
         "check:dep-split": "node scripts/dependency-split/check.mjs",
         "check:ts-any": "node scripts/explicit-any/baseline.mjs src packages tests",

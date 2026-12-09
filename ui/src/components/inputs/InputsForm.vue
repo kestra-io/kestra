@@ -15,8 +15,8 @@
 
         <template v-for="input in visibleInputs" :key="input.id">
             <template v-for="section in sectionStarts.get(input.id)" :key="section.kind">
-                <KsDivider v-if="section.kind === 'plain'" data-test="inputs-section-end" />
-                <div v-else-if="section.displayName || section.description" class="wizard-step-header" data-test="inputs-section">
+                <KsDivider v-if="section.kind === 'plain' || !(section.displayName || section.description)" data-test="inputs-section-end" />
+                <div v-else class="wizard-step-header" data-test="inputs-section">
                     <h5 v-if="section.displayName" class="wizard-step-title">
                         {{ section.displayName }}
                         <KsTooltip v-if="section.description && section.descriptionDisplayMode === 'TOOLTIP'" placement="right" enterable>

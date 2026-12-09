@@ -32,4 +32,8 @@ jobs:
     uses: kestra-io/actions/.github/workflows/kestra-security-scan.yml@main
     with:
       metadata: ${{ github.event.inputs.metadata }}
-    secrets: inherit
+    secrets:
+      OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
+      OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
+      OTLP_SECURITY_ENDPOINT: ${{ secrets.OTLP_SECURITY_ENDPOINT }}
+      OTLP_SECURITY_HEADERS: ${{ secrets.OTLP_SECURITY_HEADERS }}

@@ -16,6 +16,7 @@ import io.kestra.core.services.ExecutionLogService;
 import io.kestra.core.utils.TypeConverter;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
@@ -126,7 +127,7 @@ public class PurgeLogs extends Task implements RunnableTask<PurgeLogs.Output>, S
         title = "The number of log rows deleted per batch",
         description = "Only applies on MySQL. When set, deletion runs in batches of this size using `DELETE ... LIMIT n` to stay within `group_replication_transaction_size_limit`. When not set, all matching rows are deleted in a single transaction."
     )
-    private Property<Integer> batchSize;
+    private Property<@Min(1) Integer> batchSize;
 
     @Override
     public Output run(RunContext runContext) throws Exception {

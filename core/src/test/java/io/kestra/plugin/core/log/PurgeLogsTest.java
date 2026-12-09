@@ -15,10 +15,12 @@ import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.LogEntry;
+import io.kestra.core.models.property.Property;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.runners.TestRunnerUtils;
 import io.kestra.core.services.TaskOutputService;
 
+import io.micronaut.validation.validator.Validator;
 import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
@@ -36,6 +38,22 @@ class PurgeLogsTest {
 
     @Inject
     private TaskOutputService taskOutputService;
+
+    @Inject
+    private Validator validator;
+
+    @Test
+    void shouldRejectZeroBatchSize() {
+        var purge = PurgeLogs.builder()
+            .id("purge")
+            .type(PurgeLogs.class.getName())
+            .endDate(Property.ofValue("2099-01-01T00:00:00Z"))
+            .batchSize(Property.ofValue(0))
+            .build();
+
+        assertThat(validator.validate(purge))
+            .anySatisfy(violation -> assertThat(violation.getPropertyPath().toString()).contains("batchSize"));
+    }
 
     @Test
     @LoadFlows("flows/valids/purge_logs_no_arguments.yaml")

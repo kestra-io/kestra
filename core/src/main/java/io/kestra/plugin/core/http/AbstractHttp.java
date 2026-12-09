@@ -3,6 +3,7 @@ package io.kestra.plugin.core.http;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -112,11 +113,7 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
 
                         if (render.startsWith("kestra://")) {
                             File tempFile = runContext.workingDir().createTempFile().toFile();
-
-                            try (OutputStream outputStream = new FileOutputStream(tempFile)) {
-                                IOUtils.copyLarge(runContext.storage().getFile(new URI(render)), outputStream);
-                            }
-
+                            copyFromStorage(runContext, render, tempFile);
                             multipart.put(key, tempFile);
                         } else {
                             multipart.put(key, render);
@@ -127,11 +124,7 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
 
                         File tempFile = runContext.workingDir().createTempFile().toFile();
                         File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(name)).toUri());
-
-                        try (OutputStream outputStream = new FileOutputStream(renamedFile)) {
-                            IOUtils.copyLarge(runContext.storage().getFile(new URI(content)), outputStream);
-                        }
-
+                        copyFromStorage(runContext, content, renamedFile);
                         multipart.put(key, renamedFile);
                     } else {
                         multipart.put(key, JacksonMapper.ofJson().writeValueAsString(e.getValue()));
@@ -181,6 +174,15 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
         }
 
         return request.build();
+    }
+
+    private static void copyFromStorage(RunContext runContext, String storageUri, File destination) throws IOException, URISyntaxException {
+        try (
+            InputStream inputStream = runContext.storage().getFile(new URI(storageUri));
+            OutputStream outputStream = new FileOutputStream(destination)
+        ) {
+            IOUtils.copyLarge(inputStream, outputStream);
+        }
     }
 
     private Charset defaultCharset(RunContext runContext) throws IllegalVariableEvaluationException {

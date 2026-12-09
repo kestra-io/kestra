@@ -2739,6 +2739,9 @@
       "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history",
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
       "flow_triggers": {
         "would_start": "Would start {count} flow | Would start {count} flows",
         "none_would_start": "No flow would start",

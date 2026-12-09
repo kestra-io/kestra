@@ -36,7 +36,7 @@
         "build": "tsdown",
         "dev": "tsdown --watch",
         "generate:standalone": "node scripts/generate-standalone-css.mjs",
-        "check:types": "node ../../node_modules/typescript/bin/tsc --noEmit --runExternalCode",
+        "check:types": "tsc --noEmit --runExternalCode",
         "test": "npm run test:unit",
         "test:unit": "vitest run --config vitest.unit.config.ts",
         "test:unit:watch": "vitest --config vitest.unit.config.ts",

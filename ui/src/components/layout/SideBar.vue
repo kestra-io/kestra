@@ -259,7 +259,9 @@
     }
 
     function getSectionCollapsed(section: MenuItem): boolean {
-        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section) && (section.defaultCollapsed ?? true))
+        const id = menuSectionId(section)
+        if (id === revealedSectionId.value) return false
+        return getCollapsedById(id, !sectionHasActiveChild(section) && (section.defaultCollapsed ?? true))
     }
 
     const activeSectionId = computed(() => {
@@ -268,16 +270,21 @@
     })
 
     let lastActiveSectionId = activeSectionId.value
+    // Shown open while the user is in it, without touching the state they saved for it.
+    const revealedSectionId = ref<string>()
 
     watch(() => $route.path, () => {
         const id = activeSectionId.value
+        if (id !== revealedSectionId.value) revealedSectionId.value = undefined
         if (!id || id === lastActiveSectionId) return
         lastActiveSectionId = id
-        if (layoutStore.menuSectionsCollapsed[id]) layoutStore.setMenuSectionCollapsed(id, false)
+        revealedSectionId.value = id
     })
 
     function onSectionCollapseChange(section: MenuItem, collapsed: boolean) {
-        layoutStore.setMenuSectionCollapsed(menuSectionId(section), collapsed)
+        const id = menuSectionId(section)
+        if (id === revealedSectionId.value) revealedSectionId.value = undefined
+        layoutStore.setMenuSectionCollapsed(id, collapsed)
     }
 
     function getDisplayedItems(section: MenuItem): MenuItem[] {

@@ -82,7 +82,7 @@ describe("SideBar section collapse", () => {
         wrapper.unmount()
     })
 
-    it("reopens a section the user closed once they land on one of its pages from another section", async () => {
+    it("shows a section the user closed as open while they are on one of its pages, and closed again once they leave it", async () => {
         localStorage.setItem("menuSectionsCollapsed", JSON.stringify({admin: true}))
         setActivePinia(createPinia())
         const {wrapper, collapsed} = await mountSideBar()
@@ -90,6 +90,11 @@ describe("SideBar section collapse", () => {
         await goTo("/iam")
 
         expect(collapsed().Admin).toBe(false)
+        expect(JSON.parse(localStorage.getItem("menuSectionsCollapsed")!)).toEqual({admin: true})
+
+        await goTo("/flows")
+
+        expect(collapsed().Admin).toBe(true)
 
         wrapper.unmount()
     })
@@ -116,6 +121,20 @@ describe("SideBar section collapse", () => {
             {id: "catalog", title: "Catalog", child: [{id: "apps", title: "Apps", href: "/apps"}]},
             {id: "admin", title: "Admin", child: [{id: "flows", title: "Flows", href: "/flows"}]},
         ]})
+        await flushPromises()
+
+        expect(collapsed().Admin).toBe(true)
+
+        wrapper.unmount()
+    })
+
+    it("closes a section shown open for the current page when the user closes it by hand", async () => {
+        localStorage.setItem("menuSectionsCollapsed", JSON.stringify({admin: true}))
+        setActivePinia(createPinia())
+        const {wrapper, collapsed} = await mountSideBar()
+        await goTo("/iam")
+
+        wrapper.findAllComponents(KsSideBarSection)[2].vm.$emit("update:collapsed", true)
         await flushPromises()
 
         expect(collapsed().Admin).toBe(true)

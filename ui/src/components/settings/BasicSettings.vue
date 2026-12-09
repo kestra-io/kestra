@@ -297,7 +297,7 @@
             </SettingRow>
         </Block>
 
-        <Block :heading="$t('settings.blocks.sidebar.label')">
+        <Block v-if="menu.some((section) => section.child?.length)" :heading="$t('settings.blocks.sidebar.label')">
             <SettingRow
                 :label="$t('settings.blocks.sidebar.fields.items')"
                 :description="$t('settings.blocks.sidebar.descriptions.items')"

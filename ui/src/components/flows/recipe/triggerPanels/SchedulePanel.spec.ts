@@ -51,6 +51,22 @@ describe("SchedulePanel", () => {
         expect(wrapper.emitted("update:cron")).toBeUndefined()
     })
 
+    it("stays on custom once picked over a preset cron, until a preset is picked again", async () => {
+        const wrapper = i18nMount(SchedulePanel, {props: {cron: "0 9 * * *"}})
+        const segmented = wrapper.getComponent({name: "KsSegmented"})
+
+        segmented.vm.$emit("update:modelValue", "custom")
+        await wrapper.vm.$nextTick()
+
+        expect(segmented.props("modelValue")).toBe("custom")
+        expect(wrapper.find(".hint").exists()).toBe(false)
+
+        segmented.vm.$emit("update:modelValue", "hourly")
+        await wrapper.vm.$nextTick()
+
+        expect(segmented.props("modelValue")).toBe("hourly")
+    })
+
     it("updates the frequency and hint when the cron is edited", async () => {
         const wrapper = i18nMount(SchedulePanel, {props: {cron: DEFAULT_CRON}})
         const input = wrapper.get("[data-test=\"recipe-cron-input\"]")

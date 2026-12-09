@@ -11,7 +11,7 @@ import lombok.Getter;
 public class SslOptions {
     @Schema(
         title = "Whether to disable checking of the remote SSL certificate.",
-        description = "Only applies if no trust store is configured. Note: This makes the SSL connection insecure and should only be used for testing. If you are using a self-signed certificate, set up a trust store instead."
+        description = "When `true`, any certificate and any hostname are accepted, which makes the connection insecure: use it for testing only. When `false` or unset, the certificate and hostname are verified."
     )
     private final Property<Boolean> insecureTrustAllCertificates;
 }

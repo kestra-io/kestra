@@ -55,6 +55,7 @@ import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.utils.TypeConverter;
 
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
 import jakarta.inject.Inject;
@@ -135,8 +136,8 @@ public class FlowInputOutput {
         if (ListUtils.isEmpty(inputs))
             return Mono.just(Collections.emptyList());
 
-        return readData(inputs, execution, data, false)
-            .map(inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
+        return withRequestContext(readData(inputs, execution, data, false),
+            inputData -> resolveInputs(inputs, flow, execution, inputData, false, renderDescriptions, false));
     }
 
     /**
@@ -200,7 +201,18 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Publisher<CompletedPart> data) {
-        return readData(inputs, execution, data, true).map(inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+        return withRequestContext(readData(inputs, execution, data, true), inputData -> this.readExecutionInputs(inputs, flow, execution, inputData));
+    }
+
+    // The multipart read hops to another thread, which loses the request and its user, which the asset ACL of an ASSET input relies on.
+    private static <T, R> Mono<R> withRequestContext(Mono<T> mono, Function<T, R> mapper) {
+        PropagatedContext requestContext = PropagatedContext.getOrEmpty();
+        return mono.map(value ->
+        {
+            try (PropagatedContext.Scope ignored = requestContext.propagate()) {
+                return mapper.apply(value);
+            }
+        });
     }
 
     private Mono<Map<String, Object>> readData(List<Input<?>> rawInputs, Execution execution, Publisher<CompletedPart> data, boolean uploadFiles) {
@@ -412,6 +424,19 @@ public class FlowInputOutput {
         return resolveInputs(inputs, flow, execution, data, true, false, false);
     }
 
+    /**
+     * Resolves inputs for a preview: expressions are rendered with {@code renderer}, a local FILE path is returned
+     * unread, and a render error carries the messages of its whole cause chain.
+     */
+    public List<InputAndValue> resolveInputsMasked(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final VariableRenderer renderer) {
+        return resolveInputs(inputs, flow, execution, data, false, false, true, renderer);
+    }
+
     /** Resolves Pause resume form defaults and descriptions with secrets masked. */
     public List<InputAndValue> resolveResumeInputs(
         final List<Input<?>> inputs,
@@ -429,6 +454,18 @@ public class FlowInputOutput {
         final boolean decryptSecrets,
         final boolean renderDescriptions,
         final boolean forExecution) {
+        return resolveInputs(inputs, flow, execution, data, decryptSecrets, renderDescriptions, forExecution, null);
+    }
+
+    private List<InputAndValue> resolveInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final boolean decryptSecrets,
+        final boolean renderDescriptions,
+        final boolean forExecution,
+        final @Nullable VariableRenderer renderer) {
         if (inputs == null) {
             return Collections.emptyList();
         }
@@ -443,11 +480,14 @@ public class FlowInputOutput {
                 .collect(Collectors.toMap(it -> it.get().input().getId(), Function.identity(), (o1, o2) -> o1, LinkedHashMap::new))
         );
 
-        // Inputs are always rendered with the real secret values (e.g. `secret('X') | length` must be right), the
-        // secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
+        // Unless a renderer is given, inputs are rendered with the real secret values (e.g. `secret('X') | length` must be
+        // right), the secrets used are then masked in what is returned, as it is done for logs, unless they must be decrypted.
         final Map<String, Object> nullDefaults = nullDefaultInputs(flow);
-        final DefaultRunContext runContext = (DefaultRunContext) runContextFactory.get().of(flow, execution, vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults)));
-        final InputRendering rendering = new InputRendering(runContext, nullDefaults);
+        final Function<RunVariables.Builder, RunVariables.Builder> withNullDefaults = vars -> vars.withInputs(MapUtils.flattenToNestedMap(nullDefaults));
+        final DefaultRunContext runContext = (DefaultRunContext) (renderer == null
+            ? runContextFactory.get().of(flow, execution, withNullDefaults)
+            : runContextFactory.get().of(flow, execution, withNullDefaults, false, renderer));
+        final InputRendering rendering = new InputRendering(runContext, nullDefaults, renderer != null);
 
         resolvableInputMap.values().forEach(input -> resolveInputValue(input, flow, execution, resolvableInputMap, rendering, renderDescriptions, forExecution));
 
@@ -506,7 +546,20 @@ public class FlowInputOutput {
      * {@code null} until they are resolved: {@link RunVariables} would otherwise render all the defaults when
      * building the run context, which could fail on a Pebble expression.
      */
-    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults) {
+    private record InputRendering(RunContext runContext, Map<String, Object> nullDefaults, boolean preview) {
+        String renderErrorMessage(final Exception e) {
+            if (!preview) {
+                return e.getMessage();
+            }
+            StringJoiner messages = new StringJoiner(" ");
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause.getMessage() != null) {
+                    messages.add(cause.getMessage());
+                }
+            }
+            return messages.toString();
+        }
+
         Map<String, Object> variablesFor(final Map<String, InputAndValue> dependencies) {
             Map<String, Object> flatInputs = new HashMap<>(nullDefaults);
             dependencies.forEach((id, dependency) -> flatInputs.put(id, dependency.value()));
@@ -589,7 +642,7 @@ public class FlowInputOutput {
                     });
                 }
             } catch (Exception e) {
-                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                 return resolvable.get();
             }
             if (renderDescriptions && input.getDescription() != null && PebbleUtil.containsOpeningBlockDelimiter(input.getDescription())) {
@@ -603,7 +656,7 @@ public class FlowInputOutput {
                 try {
                     input = table.withMatchingDefaults(resolveDefaultValue(table, runContext, variables) instanceof List<?> rows ? rows : List.of());
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
             }
@@ -634,10 +687,15 @@ public class FlowInputOutput {
                         value = table.matchingRows(rows);
                     }
                 } catch (Exception e) {
-                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(e.getMessage(), input));
+                    resolvable.resolveWithError(InputOutputValidationException.ofRenderError(rendering.renderErrorMessage(e), input));
                     return resolvable.get();
                 }
                 resolvable.isDefault(true);
+            }
+
+            if (rendering.preview() && Type.FILE == input.getType() && value instanceof String path && !URIFetcher.supports(path)) {
+                resolvable.resolveWithValue(path);
+                return resolvable.get();
             }
 
             // validate and parse input value

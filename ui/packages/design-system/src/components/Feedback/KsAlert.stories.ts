@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {expect} from "storybook/test"
 import KsAlert from "./KsAlert.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
+import CloseCircleOutline from "vue-material-design-icons/CloseCircleOutline.vue"
 
 const meta: Meta<typeof KsAlert> = {
     title: "Components/Feedback/KsAlert",
@@ -244,6 +245,27 @@ export const WithAction: Story = {
             const close = alert.querySelector(".kel-alert__close-btn")?.getBoundingClientRect()
             if (close) await expect(action.right).toBeLessThan(close.left)
         }
+    },
+}
+
+export const CustomIcon: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsAlert, CloseCircleOutline},
+        template: `
+            <div style="padding:24px;display:flex;flex-direction:column;gap:12px">
+                <ks-alert data-test="custom" type="error" title="A saved filter already has this name." :closable="false">
+                    <template #icon><CloseCircleOutline data-test="custom-icon" /></template>
+                </ks-alert>
+                <ks-alert data-test="default" type="error" title="Without the slot, the icon of the type is drawn." :closable="false" />
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const icon = (testId: string) => canvasElement.querySelector(`[data-test="${testId}"] .kel-alert__icon`)!
+        await expect(icon("custom").querySelector("[data-test='custom-icon']")).not.toBeNull()
+        await expect(icon("default").querySelector(".material-design-icon")).not.toBeNull()
+        await expect(icon("default").querySelector("[data-test='custom-icon']")).toBeNull()
     },
 }
 

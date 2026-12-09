@@ -141,7 +141,7 @@
                 />
                 <ReuseViewer v-if="detailOpen" />
             </div>
-            <KsCollapse v-model="debugOpen" class="variable-explorer__mobile-debug">
+            <KsCollapse v-if="!hideDebugger" v-model="debugOpen" class="variable-explorer__mobile-debug">
                 <KsCollapseItem name="expression" :title="$t('variable_explorer.expression')">
                     <ExpressionDebugger
                         hideTitle
@@ -175,7 +175,7 @@
             </KsSplitterPanel>
 
             <!-- Right: evaluate a Pebble expression against the live execution -->
-            <KsSplitterPanel v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
+            <KsSplitterPanel v-if="!hideDebugger" v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
                 <div class="debug">
                     <ExpressionDebugger
                         :execution="execution"
@@ -237,6 +237,7 @@
             taskId: string;
             outputs: Record<string, unknown>;
         };
+        hideDebugger?: boolean;
         sidebarWidth?: string;
         debugWidth?: string;
     }>(), {
@@ -696,6 +697,12 @@
 
 <style scoped>
 .variable-explorer {
+    /* Reset what an enclosing editor splitter (MultiPanelTabs) sets, since custom properties inherit. */
+    --ks-splitter-panel-display: flex;
+    --ks-splitter-panel-rows: none;
+    --ks-splitter-panel-bg: transparent;
+    --ks-splitter-bar-size: 0;
+
     display: flex;
     width: 100%;
     height: 100%;

@@ -35,6 +35,8 @@ jobs:
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: artifact-sdk
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Checkout artifact-sdk
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

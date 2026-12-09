@@ -23,6 +23,7 @@ jobs:
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repository: kestra-io/kestra
           ref: develop
+          permission-contents: write
           # full history: a shallow clone has no merge base with the chore branch,
           # so the merge below fails with "refusing to merge unrelated histories"
           fetch-depth: 0
@@ -58,6 +59,7 @@ jobs:
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra
+          permission-pull-requests: write
 
       - name: Checkout the chore/update-kestra-sdk branch
         shell: bash

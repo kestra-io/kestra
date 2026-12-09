@@ -58,4 +58,49 @@ class UriAccessGuardTest {
             }
         })).isEmpty();
     }
+
+    @Test
+    void shouldRejectAdjacentPathWhenAllowedEntryHasPath() {
+        List<String> allowed = List.of("https://api.example.test/v1/reports");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports-admin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports"), allowed, List.of())).isEmpty();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/daily"), allowed, List.of())).isEmpty();
+    }
+
+    @Test
+    void shouldRejectDotSegmentsWhenAllowedEntryHasPath() {
+        List<String> allowed = List.of("https://api.example.test/v1/reports");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/../admin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/%2e%2e/admin"), allowed, List.of())).isPresent();
+    }
+
+    @Test
+    void shouldRejectDotSegmentsWhenDeniedEntryHasPath() {
+        List<String> denied = List.of("https://api.example.test/admin");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/x/../admin"), List.of(), denied)).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/admin-public"), List.of(), denied)).isEmpty();
+    }
+
+    @Test
+    void shouldIgnoreDotSegmentsWhenEntryHasNoPath() {
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/a/../b"), List.of("https://api.example.test"), List.of())).isEmpty();
+    }
+
+    @Test
+    void shouldIgnorePathParametersWhenMatchingEntryPath() {
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/admin;x=1"), List.of(), List.of("https://api.example.test/admin"))).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/..;x=1/admin"), List.of("https://api.example.test/v1/reports"), List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports;x=1"), List.of("https://api.example.test/v1/reports"), List.of())).isEmpty();
+    }
+
+    @Test
+    void shouldMatchEntryEndingWithSlashAsPrefix() {
+        List<String> allowed = List.of("https://api.example.test/v1/");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports"), allowed, List.of())).isEmpty();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v10/reports"), allowed, List.of())).isPresent();
+    }
 }

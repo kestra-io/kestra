@@ -185,6 +185,11 @@
 
     .ks-readonly-yaml-line {
         background-color: var(--ks-bg-inactive);
+        z-index: -1;
+    }
+
+    .monaco-editor .view-overlays .current-line {
+        z-index: -2;
     }
 
     .editor-content-widget-content {

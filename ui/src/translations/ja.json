@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "総実行時間（分単位）",
     "task runs": "Task実行",
     "task runs duration (in minutes)": "合計Task実行時間 (分)",
-    "last 24 hours": "過去24時間",
-    "last 7 days": "過去7日間",
-    "last 30 days": "過去30日間",
     "since {date}": "{date}以降",
     "usage period": "使用期間",
     "email": "メール",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "ダッシュボードに戻る",
+    "back_to_home": "ホームに戻る",
     "copy logs": "Logsをコピー",
     "fix_with_ai": "AIで修正",
     "download logs": "Logsをダウンロード",
@@ -2748,7 +2745,43 @@
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
-      "clear_history": "履歴をクリア"
+      "clear_history": "履歴をクリア",
+      "context": "コンテキスト",
+      "context_error": "この実行のコンテキストを読み込めませんでした。",
+      "flow_triggers": {
+        "would_start": "{count} Flow を開始します",
+        "none_would_start": "Flowが開始されません",
+        "may_start_count": "{count} 開始可能",
+        "would_fail_count": "{count} 件が起動に失敗します",
+        "listening": "{count} 個のFlowがこのFlowをリッスンしています",
+        "not_started": "未開始",
+        "may_start": "5月に開始",
+        "would_fail": "起動に失敗します",
+        "ended_in": "この実行は{state}で終了しました。Playground実行は他のFlowを開始しません。",
+        "paused": "この実行は一時停止されています。Playgroundの実行は他のFlowを開始しません。",
+        "stopped_before_end": "この実行は終了前に停止したため、Flow trigger はまだ適用されていません。通常の実行によってどの flow が開始されるかを確認するには、flow 全体を実行してください。",
+        "other_listeners": "他に {count} 件のFlowが別の結果をリッスンしています。",
+        "only_readable": "表示可能なFlowのみがリストされます。",
+        "trigger_of": "{flow} の Trigger {trigger} を介してリッスンします",
+        "waits_for": "また、{flows}を待機します。",
+        "time_window": "時間枠内でのみ開始されます。",
+        "condition": "開始するかどうかは、このプレビューでは評価されない条件によって異なります。",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "入力なし",
+        "would_fail_reason": "入力が無効なため、通常のExecutionでは{flow}がFAILEDとして開始されます。",
+        "error": "通常のExecutionがどのFlowを開始するか確認できませんでした。",
+        "source": {
+          "expression": "{expression}から",
+          "trigger": "Triggerによって設定",
+          "default": "{flow} のデフォルト",
+          "none": "任意、デフォルトなし"
+        },
+        "value": {
+          "hidden": "非表示",
+          "not_set": "未設定",
+          "pending": "トリガー開始時に解決済み"
+        }
+      }
     },
     "submit": "送信",
     "accept": "承認",
@@ -2932,6 +2965,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "codex.json MCP設定に次を追加してください:",
         "auth_basic_hint": "クライアントを起動する前に、base64エンコードされた<code>username:password</code>文字列を含む<code>KESTRA_BASIC_AUTH</code>を環境変数として設定してください。",
+        "auth_basic_codex_hint": "Codexを起動する前に、{scheme}の後にbase64エンコードされた{credentials}文字列が続く値を含む{variable}を環境変数として設定してください。",
         "auth_api_token_hint": "クライアントを起動する前に<code>KESTRA_TOKEN</code>を環境変数として設定してください。",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code>をOAuthクライアントIDに置き換え、そのクライアントに有効なリダイレクトURIとして<code>http://localhost:7777</code>を登録してください。",
         "auth_oauth_browser_hint": "初回接続時にブラウザがIDプロバイダーのログインページを開きます。"

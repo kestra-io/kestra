@@ -1,7 +1,9 @@
 package io.kestra.plugin.core.http;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
@@ -26,6 +29,9 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -62,6 +68,9 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 @KestraTest
 @Execution(ExecutionMode.SAME_THREAD)
@@ -293,8 +302,10 @@ class RequestTest {
         }
     }
 
-    @Test
-    void selfSignedFailed() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = false)
+    void shouldRejectSelfSignedCertificateUnlessTrustAllIsEnabled(Boolean insecureTrustAllCertificates) {
         try (
             ApplicationContext applicationContext = ApplicationContext.run(Environment.TEST, "testssl");
             EmbeddedServer server = applicationContext.getBean(EmbeddedServer.class).start();
@@ -308,6 +319,7 @@ class RequestTest {
                     HttpConfiguration.builder()
                         .allowFailed(Property.ofValue(true))
                         .timeout(TimeoutConfiguration.builder().readIdleTimeout(Property.ofValue(Duration.ofSeconds(30))).build())
+                        .ssl(insecureTrustAllCertificates == null ? null : SslOptions.builder().insecureTrustAllCertificates(Property.ofValue(insecureTrustAllCertificates)).build())
                         .build()
                 )
                 .build();
@@ -412,12 +424,14 @@ class RequestTest {
             .formData(Property.ofValue(ImmutableMap.of("hello", "world", "file", fileStorage.toString())))
             .build();
 
-        RunContext runContext = TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of());
+        RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
 
         Request.Output output = task.run(runContext);
 
         assertThat(output.getBody()).isEqualTo("world > " + IOUtils.toString(new FileInputStream(file), StandardCharsets.UTF_8));
         assertThat(output.getCode()).isEqualTo(200);
+        assertThat(streamClosed).isTrue();
     }
 
     @Test
@@ -440,12 +454,80 @@ class RequestTest {
             .formData(Property.ofValue(ImmutableMap.of("hello", "world", "file", ImmutableMap.of("content", fileStorage.toString(), "name", "test.yml"))))
             .build();
 
-        RunContext runContext = TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of());
+        RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
 
         Request.Output output = task.run(runContext);
 
         assertThat(output.getBody()).isEqualTo("world > " + IOUtils.toString(new FileInputStream(file), StandardCharsets.UTF_8));
         assertThat(output.getCode()).isEqualTo(200);
+        assertThat(streamClosed).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void shouldCloseStorageInputStreamWhenMultipartCopyFails(boolean customFilename) throws Exception {
+        var fileStorage = storageInterface.put(
+            MAIN_TENANT,
+            null,
+            new URI("/" + IdUtils.create()),
+            new ByteArrayInputStream("payload".getBytes(StandardCharsets.UTF_8))
+        );
+
+        Object fileEntry = customFilename
+            ? ImmutableMap.of("content", fileStorage.toString(), "name", "test.yml")
+            : fileStorage.toString();
+
+        var task = Request.builder()
+            .id(RequestTest.class.getSimpleName())
+            .type(RequestTest.class.getName())
+            .method(Property.ofValue("POST"))
+            .contentType(Property.ofValue(MediaType.MULTIPART_FORM_DATA))
+            .uri(Property.ofValue(serverUrl() + "/post/multipart"))
+            .formData(Property.ofValue(ImmutableMap.of("hello", "world", "file", fileEntry)))
+            .build();
+
+        RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, true);
+
+        assertThatThrownBy(() -> task.run(runContext))
+            .isInstanceOf(IOException.class)
+            .hasMessage("Simulated storage read failure");
+        assertThat(streamClosed).isTrue();
+    }
+
+    private static AtomicBoolean trackStorageStreamClose(RunContext runContext, URI storageUri, boolean failOnRead) throws IOException {
+        var closed = new AtomicBoolean(false);
+        var storage = spy(runContext.storage());
+        doReturn(storage).when(runContext).storage();
+        doAnswer(invocation ->
+        {
+            var delegate = (InputStream) invocation.callRealMethod();
+            return new FilterInputStream(delegate) {
+                @Override
+                public int read() throws IOException {
+                    if (failOnRead) {
+                        throw new IOException("Simulated storage read failure");
+                    }
+                    return super.read();
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    if (failOnRead) {
+                        throw new IOException("Simulated storage read failure");
+                    }
+                    return super.read(b, off, len);
+                }
+
+                @Override
+                public void close() throws IOException {
+                    closed.set(true);
+                    super.close();
+                }
+            };
+        }).when(storage).getFile(storageUri);
+        return closed;
     }
 
     @Test

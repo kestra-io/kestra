@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "Durée totale d'exécutions (en minutes)",
     "task runs": "Exécutions de Task",
     "task runs duration (in minutes)": "Durée totale des exécutions de Task (en minutes)",
-    "last 24 hours": "dernières 24 heures",
-    "last 7 days": "7 derniers jours",
-    "last 30 days": "les 30 derniers jours",
     "since {date}": "depuis le {date}",
     "usage period": "Période d'utilisation",
     "email": "E-mail",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Retour au tableau de bord",
+    "back_to_home": "Retour à l'accueil",
     "copy logs": "Copier les logs",
     "fix_with_ai": "Corriger avec l'IA",
     "download logs": "Télécharger les logs",
@@ -2741,7 +2738,43 @@
       "run_task_and_downstream": "Exécuter la task et en aval",
       "run_whole_flow": "Exécuter le Flow entier",
       "history": "Dernières 10 exécutions",
-      "clear_history": "Effacer l'historique"
+      "clear_history": "Effacer l'historique",
+      "context": "Contexte",
+      "context_error": "Le contexte de cette exécution n'a pas pu être chargé.",
+      "flow_triggers": {
+        "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
+        "none_would_start": "Aucun flow ne démarrerait",
+        "may_start_count": "{count} peut démarrer",
+        "would_fail_count": "{count} ne démarreraient pas",
+        "listening": "{count} flow écoute ce flow | {count} flows écoutent ce flow",
+        "not_started": "Non démarré",
+        "may_start": "Peut démarrer",
+        "would_fail": "Ne démarrerait pas",
+        "ended_in": "Cette exécution s'est terminée en {state}. Une exécution Playground ne démarre jamais d'autres Flows.",
+        "paused": "Cette exécution est en pause. Une exécution Playground ne démarre jamais d'autres flows.",
+        "stopped_before_end": "Cette exécution s'est arrêtée avant la fin, aucun trigger de Flow ne s'applique donc pour le moment. Exécutez l'intégralité du flow pour voir quels flows une exécution normale déclencherait.",
+        "other_listeners": "{count} Flow supplémentaire écoute un autre résultat. | {count} Flows supplémentaires écoutent un autre résultat.",
+        "only_readable": "Seuls les flows que vous pouvez voir sont listés.",
+        "trigger_of": "Écoute via le trigger {trigger} de {flow}",
+        "waits_for": "Il attend également {flows}.",
+        "time_window": "Il ne démarre que dans sa fenêtre temporelle.",
+        "condition": "Son démarrage dépend d'une condition que cet aperçu n'évalue pas.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Aucun input",
+        "would_fail_reason": "Une exécution normale démarrerait le {flow} en tant que FAILED, car ses inputs sont invalides.",
+        "error": "Impossible de vérifier quels flows une exécution normale démarrerait.",
+        "source": {
+          "expression": "de {expression}",
+          "trigger": "défini par le trigger",
+          "default": "par défaut de {flow}",
+          "none": "facultatif, pas de valeur par défaut"
+        },
+        "value": {
+          "hidden": "Masqué",
+          "not_set": "Non défini",
+          "pending": "Résolu au démarrage du Trigger"
+        }
+      }
     },
     "submit": "Soumettre",
     "accept": "Accepter",
@@ -2925,6 +2958,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Ajoutez ce qui suit à votre configuration MCP codex.json :",
         "auth_basic_hint": "Définissez <code>KESTRA_BASIC_AUTH</code> comme variable d'environnement contenant une chaîne <code>username:password</code> encodée en base64 avant de démarrer le client.",
+        "auth_basic_codex_hint": "Définissez {variable} comme variable d'environnement contenant {scheme} suivi d'une chaîne {credentials} encodée en base64 avant de démarrer Codex.",
         "auth_api_token_hint": "Définissez <code>KESTRA_TOKEN</code> comme variable d'environnement avant de démarrer le client.",
         "auth_oauth_client_id_hint": "Remplacez <code>&lt;client-id&gt;</code> par l'ID client OAuth, et enregistrez <code>http://localhost:7777</code> comme URI de redirection valide sur ce client.",
         "auth_oauth_browser_hint": "Votre navigateur ouvrira la page de connexion du fournisseur d'identité lors de la première connexion."

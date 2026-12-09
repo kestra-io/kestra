@@ -746,9 +746,6 @@
     "executions duration (in minutes)": "Общая длительность выполнения (в минутах)",
     "task runs": "Запуски Task'ов",
     "task runs duration (in minutes)": "Общая длительность Task Run (в минутах)",
-    "last 24 hours": "последние 24 часа",
-    "last 7 days": "последние 7 дней",
-    "last 30 days": "последние 30 дней",
     "since {date}": "с {date}",
     "usage period": "Период использования",
     "email": "Email",
@@ -1162,7 +1159,7 @@
         }
       }
     },
-    "back_to_dashboard": "Вернуться на панель управления",
+    "back_to_home": "Вернуться на главную",
     "copy logs": "Копировать логи",
     "fix_with_ai": "Исправить с помощью AI",
     "download logs": "Скачать логи",
@@ -2741,7 +2738,43 @@
       "run_task_and_downstream": "Запустить task и downstream",
       "run_whole_flow": "Запустить весь Flow",
       "history": "Последние 10 запусков",
-      "clear_history": "Очистить историю"
+      "clear_history": "Очистить историю",
+      "context": "Контекст",
+      "context_error": "Не удалось загрузить контекст этого запуска.",
+      "flow_triggers": {
+        "would_start": "Запустит {count} Flow | Запустит {count} Flow | Запустит {count} Flow",
+        "none_would_start": "Ни один flow не запустится",
+        "may_start_count": "{count} может начаться",
+        "would_fail_count": "{count} не запустится | {count} не запустятся | {count} не запустятся",
+        "listening": "{count} flow прослушивает этот flow | {count} flow прослушивают этот flow | {count} flow прослушивают этот flow",
+        "not_started": "Не начато",
+        "may_start": "Может начаться",
+        "would_fail": "Не удалось бы запустить",
+        "ended_in": "Этот запуск завершился со статусом {state}. Запуск Playground никогда не запускает другие Flow.",
+        "paused": "Этот запуск приостановлен. Запуск Playground никогда не запускает другие Flow.",
+        "stopped_before_end": "Этот запуск остановился до завершения, поэтому trigger Flow еще не сработал. Запустите flow целиком, чтобы увидеть, какие flows запустило бы обычное выполнение.",
+        "other_listeners": "{count} другой flow ожидает другой результат. | {count} других flow ожидают другой результат. | {count} других flow ожидают другой результат.",
+        "only_readable": "Перечислены только те Flow, которые вы можете просматривать.",
+        "trigger_of": "Прослушивает через trigger {trigger} из {flow}",
+        "waits_for": "Он также ожидает {flows}.",
+        "time_window": "Он запускается только в пределах своего временного окна.",
+        "condition": "Запуск зависит от условия, которое не оценивается в этом предварительном просмотре.",
+        "input_count": "{count} input | {count} input'а | {count} input'ов",
+        "no_inputs": "Нет входных данных",
+        "would_fail_reason": "Обычная Execution запустила бы {flow} как FAILED, потому что его input'ы недействительны.",
+        "error": "Не удалось проверить, какие Flow запустит обычная Execution.",
+        "source": {
+          "expression": "из {expression}",
+          "trigger": "установлено Trigger'ом",
+          "default": "по умолчанию для {flow}",
+          "none": "необязательно, без значения по умолчанию"
+        },
+        "value": {
+          "hidden": "Скрыто",
+          "not_set": "Не установлено",
+          "pending": "Разрешено при запуске триггера"
+        }
+      }
     },
     "submit": "Отправить",
     "accept": "Принять",
@@ -2925,6 +2958,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Добавьте следующее в вашу конфигурацию codex.json MCP:",
         "auth_basic_hint": "Перед запуском клиента установите <code>KESTRA_BASIC_AUTH</code> как переменную окружения, содержащую строку <code>username:password</code>, закодированную в base64.",
+        "auth_basic_codex_hint": "Перед запуском Codex установите {variable} как переменную окружения, содержащую {scheme} и следующую за ним строку {credentials}, закодированную в base64.",
         "auth_api_token_hint": "Перед запуском клиента установите <code>KESTRA_TOKEN</code> как переменную окружения.",
         "auth_oauth_client_id_hint": "Замените <code>&lt;client-id&gt;</code> на ID OAuth-клиента и зарегистрируйте <code>http://localhost:7777</code> как действительный URI перенаправления на этом клиенте.",
         "auth_oauth_browser_hint": "При первом подключении браузер откроет страницу входа провайдера идентификации."

@@ -19,10 +19,11 @@ jobs:
       - uses: kestra-io/actions/composite/checkout-and-auth@main
         name: Checkout
         with:
-          gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+          gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repository: kestra-io/kestra
           ref: develop
+          permission-contents: write
           # full history: a shallow clone has no merge base with the chore branch,
           # so the merge below fails with "refusing to merge unrelated histories"
           fetch-depth: 0
@@ -54,10 +55,11 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra
+          permission-pull-requests: write
 
       - name: Checkout the chore/update-kestra-sdk branch
         shell: bash

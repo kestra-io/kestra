@@ -253,13 +253,16 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, useSlots, watch} from "vue"
+    import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, watch} from "vue"
     import {Background, ControlButton, Controls, getNodesBounds, isEdge, isNode, Panel, setupVueFlow, useVueFlowStore, VueFlow, type Node, type Viewport} from "@xyflow/vue"
     import ClusterNode from "./nodes/ClusterNode.vue"
     import DotNode from "./nodes/DotNode.vue"
     import FlowSummaryChip from "./nodes/FlowSummaryChip.vue"
     import EdgeNode from "./nodes/EdgeNode.vue"
-    import TaskNode from "./nodes/TaskNode.vue"
+    import TaskNode, {type TaskType} from "./nodes/TaskNode.vue"
+    import type {LaneTaskNode} from "./nodes/LaneHeader.vue"
+    import type {NodeAction} from "./nodes/NodeMenu.vue"
+    import type {GraphExecution, GraphTaskRun} from "./utils/vueFlowUtils"
     import TriggerNode from "./nodes/TriggerNode.vue"
     import CollapsedClusterNode from "./nodes/CollapsedClusterNode.vue"
     import Plus from "vue-material-design-icons/Plus.vue"
@@ -391,7 +394,19 @@
         VueFlowUtils.buildEffectiveGetNodeDimensions(Boolean(props.execution), props.getNodeDimensions),
     )
 
-    const slots = useSlots()
+    const slots = defineSlots<{
+        taskActions?(props: {
+            variant?: string;
+            task?: TaskType | LaneTaskNode["task"];
+            actions: NodeAction[];
+            execution?: GraphExecution;
+            taskRuns: GraphTaskRun[];
+            taskRun?: GraphTaskRun;
+        }): unknown;
+        loopScope?(props: {uid: string; lane: LoopLaneData}): unknown;
+        scopeBar?(props: {setLanesCollapsed: (uids: string[], shouldCollapse: boolean) => void; collapsedLanes: Set<string>}): unknown;
+        taskDetails?(props: Node): unknown;
+    }>()
     const isZoomedInEnoughForPeek = computed(() => lod.value === "expanded")
     const hoveredNodeUid = ref<string | undefined>(undefined)
     const pinnedNodeUid = ref<string | undefined>(undefined)

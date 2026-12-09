@@ -6,7 +6,7 @@
         :disabled="readOnly"
         @update:modelValue="changeField"
     >
-        <KsOption v-for="key in allKeys" :key="key.key" :label="key.label" :value="key.key" />
+        <KsOption v-for="key in pickableKeys" :key="key.key" :label="key.label" :value="key.key" />
     </KsSelect>
 
     <KsSelect
@@ -152,6 +152,8 @@
         type AppliedFilter,
         type FilterKeyConfig,
         type FilterValue,
+        isPickableKey,
+        hasStaticOptions,
     } from "./utils/filterTypes"
     import {ChevronDown, Delete} from "./utils/icons"
     import {formatCount} from "./utils/helpers"
@@ -170,6 +172,10 @@
 
     const options = ref<FilterValue[]>([])
     const popoverOpen = ref(false)
+
+    const pickableKeys = computed<FilterKeyConfig[]>(
+        () => props.allKeys.filter((key) => isPickableKey(key, props.filter.key)),
+    )
 
     const keyConfig = computed<FilterKeyConfig | null>(
         () => props.allKeys.find((key) => key.key === props.filter.key) ?? null,
@@ -235,6 +241,8 @@
         emit("update", {...props.filter, value, valueLabel})
 
     const optionsLoaded = ref(false)
+
+    const shouldLoadOptionsUpFront = computed(() => !isMulti.value || hasStaticOptions(keyConfig.value))
 
     const ensureOptions = async () => {
         if (optionsLoaded.value || !keyConfig.value?.valueProvider) return
@@ -364,7 +372,7 @@
     watch(() => props.filter.key, () => {
         optionsLoaded.value = false
         options.value = []
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 
     watch(popoverOpen, (visible) => {
@@ -377,7 +385,7 @@
     })
 
     onMounted(() => {
-        if (!isMulti.value) ensureOptions()
+        if (shouldLoadOptionsUpFront.value) ensureOptions()
     })
 </script>
 

@@ -577,9 +577,9 @@
     const defaultSort = sortFromQuery(route.query.sort, {prop: "id", order: "ascending"})
     const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         rememberPageSize(size)
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     watch(filterQueryKey, () => {
@@ -811,6 +811,6 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--ks-spacing-2);
-    padding-top: var(--ks-spacing-3);
+    padding-block: var(--ks-spacing-3);
 }
 </style>

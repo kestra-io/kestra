@@ -17,7 +17,7 @@ vi.mock("./MultiPanelTabs.vue", () => ({
 vi.mock("./MultiPanelEditorTabs.vue", () => ({
     default: {
         template: "<div><slot /></div>",
-        props: ["tabs", "openTabs"],
+        props: ["tabs", "openTabs", "shownTabs"],
         emits: ["update:tabs"],
     },
 }))

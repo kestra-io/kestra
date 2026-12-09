@@ -21,6 +21,7 @@
     --ks-bg-info: var(--ks-blue-50);
     --ks-bg-input: var(--ks-gray-neutral-white);
     --ks-bg-overlay: var(--ks-gray-neutral-white);
+    --ks-bg-panel-btn-shown: var(--ks-primary-100);
     --ks-bg-scrim: rgba(255, 255, 255, 0.7);
     --ks-bg-sidebar: var(--ks-gray-neutral-white);
     --ks-bg-success: var(--ks-green-50);

@@ -141,7 +141,8 @@ public final class TriggerState implements TriggerId {
         return update(clock)
             .stopAfter(trigger.getStopAfter())
             .sourceDisabled(trigger.isDisabled())
-            .type(TriggerType.from(trigger))
+            // A type written by a newer version is kept, so that saving the update is refused rather than replacing it.
+            .type(TriggerType.UNKNOWN == type ? TriggerType.UNKNOWN : TriggerType.from(trigger))
             .flowRevision(flowRevision)
             .definitionHash(TriggerDefinitions.hash(trigger))
             .build();

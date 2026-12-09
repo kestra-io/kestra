@@ -3,11 +3,13 @@ package io.kestra.core.http.client;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import io.kestra.core.utils.ListUtils;
 
@@ -88,11 +90,11 @@ public final class UriAccessGuard {
             return Optional.of(new Violation(Violation.Reason.NO_HOST, uri.toString(), null));
         }
 
-        if (!allowedList.isEmpty() && allowedList.stream().noneMatch(entry -> isListEntryMatch(entry, uri))) {
+        if (!allowedList.isEmpty() && allowedList.stream().noneMatch(entry -> isListEntryMatch(entry, uri, false))) {
             return Optional.of(new Violation(Violation.Reason.NOT_ALLOWED, uri.toString(), null));
         }
 
-        if (deniedList.stream().anyMatch(entry -> isListEntryMatch(entry, uri))) {
+        if (deniedList.stream().anyMatch(entry -> isListEntryMatch(entry, uri, true))) {
             return Optional.of(new Violation(Violation.Reason.DENIED, uri.toString(), null));
         }
 
@@ -256,8 +258,14 @@ public final class UriAccessGuard {
      * An entry matches its host exactly. Write it as {@code *.api.trusted.com} to also match every subdomain of
      * {@code api.trusted.com} (not {@code api.trusted.com} itself, which needs its own entry), or as a
      * {@code network/prefixLength} CIDR range (e.g. {@code 169.254.0.0/16}) to match every address in it.
+     * <p>
+     * An entry path matches whole segments only: {@code /v1/reports} matches {@code /v1/reports} and
+     * {@code /v1/reports/daily}, not {@code /v1/reports-admin}. A request path with a {@code .} or {@code ..}
+     * segment is never resolved here since the server may resolve it differently, so it matches a path-scoped entry
+     * only when {@code matchDotSegments} is true, which fails closed for a denied list. Path parameters
+     * ({@code /admin;x=1}) are ignored, as servlet containers do.
      */
-    static boolean isListEntryMatch(String entry, URI uri) {
+    static boolean isListEntryMatch(String entry, URI uri, boolean matchDotSegments) {
         ResolvedAuthority requestAuthority = resolveAuthority(uri);
         if (requestAuthority == null) {
             return false;
@@ -303,13 +311,35 @@ public final class UriAccessGuard {
 
         String entryPath = entryUri.getPath();
         if (entryPath != null && !entryPath.isEmpty() && !"/".equals(entryPath)) {
-            String path = uri.getPath() == null ? "" : uri.getPath();
-            if (!path.startsWith(entryPath)) {
+            String path = withoutPathParameters(uri.getPath() == null ? "" : uri.getPath());
+            if (hasDotSegment(path)) {
+                return matchDotSegments;
+            }
+
+            if (!isPathPrefix(entryPath, path)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static boolean isPathPrefix(String entryPath, String path) {
+        if (!path.startsWith(entryPath)) {
+            return false;
+        }
+
+        return entryPath.endsWith("/") || path.length() == entryPath.length() || path.charAt(entryPath.length()) == '/';
+    }
+
+    private static String withoutPathParameters(String path) {
+        return Arrays.stream(path.split("/", -1))
+            .map(segment -> segment.contains(";") ? segment.substring(0, segment.indexOf(';')) : segment)
+            .collect(Collectors.joining("/"));
+    }
+
+    private static boolean hasDotSegment(String path) {
+        return Arrays.stream(path.split("/", -1)).anyMatch(segment -> ".".equals(segment) || "..".equals(segment));
     }
 
     /**

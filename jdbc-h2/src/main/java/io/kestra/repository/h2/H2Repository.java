@@ -136,26 +136,9 @@ public class H2Repository<T> extends io.kestra.jdbc.AbstractJdbcRepository<T> {
             .replace("_", "\\_");
     }
 
-    @SuppressWarnings("unchecked")
+    @Override
     public <R extends Record, E> ArrayListTotal<E> fetchPage(DSLContext context, SelectConditionStep<R> select, Pageable pageable, RecordMapper<R, E> mapper) {
-        Result<Record> results = this.limit(
-            context.select(DSL.asterisk(), DSL.count().over().as("total_count"))
-                .from(
-                    this
-                        .sort(select, pageable)
-                        .asTable("page")
-                )
-                .where(DSL.noCondition()),
-            pageable
-        )
-            .fetch();
-
-        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : 0;
-
-        List<E> map = results
-            .map((Record record) -> mapper.map((R) record));
-
-        return new ArrayListTotal<>(map, totalCount);
+        return this.fetchPageWithWindowCount(context, select, pageable, mapper);
     }
 
     // The queue uses JdbcTableConfig and QueueJdbcDataSourceProvider directly, so it needs no H2Repository bean.

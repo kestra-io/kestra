@@ -401,6 +401,35 @@ public abstract class AbstractJdbcRepository<T> {
 
     abstract public <R extends Record, E> ArrayListTotal<E> fetchPage(DSLContext context, SelectConditionStep<R> select, Pageable pageable, RecordMapper<R, E> mapper);
 
+    @SuppressWarnings("unchecked")
+    protected <R extends Record, E> ArrayListTotal<E> fetchPageWithWindowCount(DSLContext context, SelectConditionStep<R> select, Pageable pageable, RecordMapper<R, E> mapper) {
+        Result<Record> results = this.limit(
+            context.select(DSL.asterisk(), DSL.count().over().as("total_count"))
+                .from(
+                    this
+                        .sort(select, pageable)
+                        .asTable("page")
+                )
+                .where(DSL.noCondition()),
+            pageable
+        )
+            .fetch();
+
+        int totalCount;
+        if (!results.isEmpty()) {
+            totalCount = results.getFirst().get("total_count", Integer.class);
+        } else if (pageable != null && pageable.getSize() != -1 && (pageable.getNumber() > 1 || pageable.getSize() == 0)) {
+            totalCount = context.fetchCount(select);
+        } else {
+            totalCount = 0;
+        }
+
+        List<E> map = results
+            .map((Record record) -> mapper.map((R) record));
+
+        return new ArrayListTotal<>(map, totalCount);
+    }
+
     public <R extends Record> ArrayListTotal<T> fetchPage(DSLContext context, SelectConditionStep<R> select, Pageable pageable) {
         return this.fetchPage(context, select, pageable, this::map);
     }

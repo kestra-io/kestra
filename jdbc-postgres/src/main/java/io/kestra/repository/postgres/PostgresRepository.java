@@ -94,27 +94,9 @@ public class PostgresRepository<T> extends io.kestra.jdbc.AbstractJdbcRepository
             .set(excluded(fields));
     }
 
-    @SuppressWarnings("unchecked")
     @Override
     public <R extends Record, E> ArrayListTotal<E> fetchPage(DSLContext context, SelectConditionStep<R> select, Pageable pageable, RecordMapper<R, E> mapper) {
-        Result<Record> results = this.limit(
-            context.select(DSL.asterisk(), DSL.count().over().as("total_count"))
-                .from(
-                    this
-                        .sort(select, pageable)
-                        .asTable("page")
-                )
-                .where(DSL.noCondition()),
-            pageable
-        )
-            .fetch();
-
-        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : 0;
-
-        List<E> map = results
-            .map((Record record) -> mapper.map((R) record));
-
-        return new ArrayListTotal<>(map, totalCount);
+        return this.fetchPageWithWindowCount(context, select, pageable, mapper);
     }
 
     @Override

@@ -143,7 +143,45 @@ class AbstractJdbcRepositoryTest {
 
         @Override
         public <R extends Record, E> ArrayListTotal<E> fetchPage(DSLContext context, SelectConditionStep<R> select, Pageable pageable, RecordMapper<R, E> mapper) {
-            return new ArrayListTotal<>(0);
+            return this.fetchPageWithWindowCount(context, select, pageable, mapper);
         }
+    }
+
+    @Test
+    void shouldReturnTotalCountWhenPageIsPastTheEnd() {
+        DSLContext dsl = DSL.using("jdbc:h2:mem:fetchpage_test;DB_CLOSE_DELAY=-1");
+        dsl.execute("CREATE TABLE IF NOT EXISTS page_test (id INT PRIMARY KEY, grp VARCHAR(32))");
+        dsl.execute("DELETE FROM page_test");
+        for (int i = 1; i <= 5; i++) {
+            dsl.execute("INSERT INTO page_test (id, grp) VALUES (?, ?)", i, i <= 3 ? "a" : "b");
+        }
+
+        Field<Integer> idField = DSL.field(DSL.name("id"), Integer.class);
+        Field<String> grpField = DSL.field(DSL.name("grp"), String.class);
+        var table = DSL.table(DSL.name("page_test"));
+
+        SelectConditionStep<Record> allSelect = dsl.select().from(table).where(DSL.noCondition());
+
+        // Page 1 returns 2 rows and total 5
+        ArrayListTotal<Integer> page1 = repository.fetchPage(dsl, allSelect, Pageable.from(1, 2), r -> r.get(idField));
+        assertThat(page1).hasSize(2);
+        assertThat(page1.getTotal()).isEqualTo(5L);
+
+        // Page 4 is past the end: 0 rows, but total must still be 5
+        ArrayListTotal<Integer> page4 = repository.fetchPage(dsl, allSelect, Pageable.from(4, 2), r -> r.get(idField));
+        assertThat(page4).isEmpty();
+        assertThat(page4.getTotal()).isEqualTo(5L);
+
+        // Filtered query on page past the end returns 0 rows and filtered total (3)
+        SelectConditionStep<Record> filteredSelect = dsl.select().from(table).where(grpField.eq("a"));
+        ArrayListTotal<Integer> filteredPage3 = repository.fetchPage(dsl, filteredSelect, Pageable.from(3, 2), r -> r.get(idField));
+        assertThat(filteredPage3).isEmpty();
+        assertThat(filteredPage3.getTotal()).isEqualTo(3L);
+
+        // Empty result set returns 0 rows and total 0
+        SelectConditionStep<Record> emptySelect = dsl.select().from(table).where(grpField.eq("missing"));
+        ArrayListTotal<Integer> emptyPage2 = repository.fetchPage(dsl, emptySelect, Pageable.from(2, 2), r -> r.get(idField));
+        assertThat(emptyPage2).isEmpty();
+        assertThat(emptyPage2.getTotal()).isZero();
     }
 }

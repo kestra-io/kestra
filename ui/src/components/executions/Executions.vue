@@ -94,6 +94,7 @@
                         />
                     </template>
                 </KSFilter>
+                <slot name="afterFilter" />
             </template>
 
             <template v-if="showStatChart('counts')" #top>

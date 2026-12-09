@@ -791,6 +791,8 @@
                 background: var(--ks-bg-surface);
                 border: 1px solid var(--ks-border-default);
                 border-radius: var(--ks-radius-base);
+                /* A hovered row tints each of its cells, which on a card draws separate blocks inside it. */
+                --ks-table-row-hover-bg: transparent;
 
                 &::after {
                     content: "";

@@ -67,6 +67,13 @@ class LabelTest {
     }
 
     @Test
+    void shouldKeepColonsInValueWhenParsingKeyValueLabel() {
+        Map<String, String> result = Label.from("url:https://example.com:8443/path");
+
+        assertThat(result).isEqualTo(Map.of("url", "https://example.com:8443/path"));
+    }
+
+    @Test
     void shouldGetMapGivenDistinctLabels() {
         Map<String, String> result = Label.toMap(
             List.of(

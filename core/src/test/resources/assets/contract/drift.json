@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "a check found a configured resource changed",
+      "write": { "kind": "checked", "changed": ["file:/var/www/html/index.html", "service:nginx"], "executionId": "4aZqPw8xTn2mYc7VbR1sKe", "at": "2026-12-09T10:15:30Z" },
+      "written": { "status": "drifted", "checkedAt": "2026-12-09T10:15:30Z", "executionId": "4aZqPw8xTn2mYc7VbR1sKe", "attributes": ["file:/var/www/html/index.html", "service:nginx"] },
+      "read": { "status": "drifted", "checkedAt": "2026-12-09T10:15:30Z", "executionId": "4aZqPw8xTn2mYc7VbR1sKe", "attributes": ["file:/var/www/html/index.html", "service:nginx"] }
+    },
+    {
+      "name": "a check found a configured resource as configured",
+      "write": { "kind": "checked", "changed": [], "executionId": "5bArQx9yUo3nZd8WcS2tLf", "at": "2026-12-09T11:00:00Z" },
+      "written": { "status": "inSync", "checkedAt": "2026-12-09T11:00:00Z", "executionId": "5bArQx9yUo3nZd8WcS2tLf", "attributes": [] },
+      "read": { "status": "inSync", "checkedAt": "2026-12-09T11:00:00Z", "executionId": "5bArQx9yUo3nZd8WcS2tLf", "attributes": [] }
+    },
+    {
+      "name": "a reviewer kept the drift of a configured resource",
+      "write": { "kind": "kept", "changed": ["tags.owner"], "fingerprint": "9f86d081884c7d65", "by": "jane@acme.com", "executionId": "6cBsRy0zVp4oAe9XdT3uMg", "at": "2026-12-09T12:30:00Z" },
+      "written": { "status": "kept", "decidedAt": "2026-12-09T12:30:00Z", "by": "jane@acme.com", "executionId": "6cBsRy0zVp4oAe9XdT3uMg", "attributes": ["tags.owner"], "fingerprint": "9f86d081884c7d65" },
+      "read": { "status": "kept", "decidedAt": "2026-12-09T12:30:00Z", "by": "jane@acme.com", "executionId": "6cBsRy0zVp4oAe9XdT3uMg", "attributes": ["tags.owner"] }
+    }
+  ]
+}

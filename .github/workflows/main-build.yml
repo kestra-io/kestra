@@ -92,12 +92,22 @@ jobs:
     name: Publish Docker
     needs: [backend-tests, frontend-tests, design-system-frontend-tests]
     if: "!failure() && !cancelled() && github.ref == 'refs/heads/develop'"
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     uses: kestra-io/actions/.github/workflows/kestra-oss-publish-docker.yml@main
     with:
       java-version: 25
       notify-in-slack-release-channel: false
       use-kestra-base-images: true
-    secrets: inherit
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_RELEASES_WEBHOOK_URL: ${{ secrets.SLACK_RELEASES_WEBHOOK_URL }}
+      OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
+      OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
 
 
   publish-develop-maven:
@@ -120,33 +130,16 @@ jobs:
     name: Generate Configuration Schema
     needs: [publish-develop-docker]
     if: "!failure() && !cancelled() && github.ref == 'refs/heads/develop'"
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download executable
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: exe
-          path: build/executable
-
-      - name: Prepare executable
-        run: cp build/executable/* build/executable/kestra && chmod +x build/executable/kestra
-
-      - name: Generate and publish schema
-        uses: kestra-io/actions/composite/kestra/kestra-configuration-schema@main
-        with:
-          kestra-version: develop
-          executable-path: build/executable/kestra
-          output-path: oss.json
-          gcs-destination: kestra-api-storage_prd/configuration-schema/develop/
-          gcp-credentials-json: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-
-      - name: Slack - Schema generation failure
-        if: failure()
-        uses: kestra-io/actions/composite/slack-status@main
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          channel: 'C09FF36GKE1'
+    uses: kestra-io/actions/.github/workflows/kestra-configuration-schema.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      kestra-version: develop
+      output-path: oss.json
+      gcs-destination: kestra-api-storage_prd/configuration-schema/develop/
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
   end:
     runs-on: ubuntu-latest

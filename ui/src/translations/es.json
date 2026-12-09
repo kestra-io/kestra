@@ -745,9 +745,6 @@
     "executions duration (in minutes)": "Duración total de ejecuciones (en minutos)",
     "task runs": "Task runs",
     "task runs duration (in minutes)": "Duración total de las ejecuciones de Task (en minutos)",
-    "last 24 hours": "últimas 24 horas",
-    "last 7 days": "últimos 7 días",
-    "last 30 days": "últimos 30 días",
     "since {date}": "desde {date}",
     "usage period": "Período de uso",
     "email": "Correo electrónico",
@@ -1161,7 +1158,7 @@
         }
       }
     },
-    "back_to_dashboard": "Volver al panel de control",
+    "back_to_home": "Volver a inicio",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Solucionar con IA",
     "download logs": "Descargar logs",
@@ -2732,16 +2729,51 @@
     },
     "playground": {
       "title": "Área de Pruebas",
-      "run_task_info": "Pasa el cursor sobre cualquier task en el editor de Flow Code y haz clic en el botón \"Run task\" para probar tu task.",
+      "run_task_info": "Haz clic en el triángulo verde junto a una task en el editor de código del Flow para probarla.",
       "play_icon_info": "También puedes presionar el ícono de Play en las vistas No Code o Topology.",
-      "toggle": "Área de pruebas",
       "run_task": "Ejecutar task",
+      "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
-      "run_all_tasks": "Ejecutar Todas las Tasks",
+      "run_whole_flow": "Ejecutar Flow completo",
       "history": "Últimas 10 ejecuciones",
       "clear_history": "Borrar historial",
-      "tooltip_persistence": "Si desactivas y vuelves a activar el Playground, la información permanece mientras te mantengas en la página."
+      "context": "Contexto",
+      "context_error": "No se pudo cargar el contexto de esta ejecución.",
+      "flow_triggers": {
+        "would_start": "Se iniciaría {count} flow | Se iniciarían {count} flows",
+        "none_would_start": "Ningún Flow se iniciaría",
+        "may_start_count": "{count} puede iniciar",
+        "would_fail_count": "{count} no se iniciarían",
+        "listening": "{count} Flow escucha este Flow | {count} Flows escuchan este Flow",
+        "not_started": "No iniciado",
+        "may_start": "Puede iniciar",
+        "would_fail": "Fallaría al iniciar",
+        "ended_in": "Esta ejecución terminó en {state}. Una ejecución de Playground nunca inicia otros flows.",
+        "paused": "Esta ejecución está en pausa. Una ejecución de Playground nunca inicia otros Flows.",
+        "stopped_before_end": "Esta ejecución se detuvo antes de finalizar, por lo que aún no se aplica ningún trigger de Flow. Ejecuta todo el flow para ver qué flows iniciaría una ejecución normal.",
+        "other_listeners": "{count} Flow más escucha otro resultado. | {count} Flows más escuchan otro resultado.",
+        "only_readable": "Solo se muestran los Flows que puedes ver.",
+        "trigger_of": "Escucha a través del trigger {trigger} de {flow}",
+        "waits_for": "También espera a {flows}.",
+        "time_window": "Solo se inicia dentro de su ventana de tiempo.",
+        "condition": "Si se inicia, depende de una condición que esta vista previa no evalúa.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sin inputs",
+        "would_fail_reason": "Una ejecución normal iniciaría {flow} como FAILED, porque sus inputs no son válidos.",
+        "error": "No se pudo verificar qué flows iniciaría una ejecución normal.",
+        "source": {
+          "expression": "desde {expression}",
+          "trigger": "establecido por el trigger",
+          "default": "predeterminado de {flow}",
+          "none": "opcional, sin valor predeterminado"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "No establecido",
+          "pending": "Resuelto cuando el trigger se inicia"
+        }
+      }
     },
     "submit": "Enviar",
     "accept": "Aceptar",
@@ -2925,6 +2957,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Agrega lo siguiente a tu configuración MCP en codex.json:",
         "auth_basic_hint": "Configure <code>KESTRA_BASIC_AUTH</code> como variable de entorno que contenga una cadena <code>username:password</code> codificada en base64 antes de iniciar el cliente.",
+        "auth_basic_codex_hint": "Configure {variable} como variable de entorno que contenga {scheme} seguido de una cadena {credentials} codificada en base64 antes de iniciar Codex.",
         "auth_api_token_hint": "Configure <code>KESTRA_TOKEN</code> como variable de entorno antes de iniciar el cliente.",
         "auth_oauth_client_id_hint": "Reemplace <code>&lt;client-id&gt;</code> con el ID de cliente OAuth y registre <code>http://localhost:7777</code> como URI de redirección válida en ese cliente.",
         "auth_oauth_browser_hint": "Su navegador abrirá la página de inicio de sesión del proveedor de identidad en la primera conexión."
@@ -3241,8 +3274,6 @@
       "open_mode_hint": "Este editor se abre en un modal por defecto. Puedes hacer que las pestañas sean el valor por defecto en {settings}."
     },
     "blocks": "Bloques",
-    "move_panel_to_bottom": "Mover panel a la parte inferior",
-    "move_panel_to_side": "Mover panel a un lado",
     "pwa": {
       "install_title": "Instalar Kestra",
       "install_description": "Instala Kestra como una aplicación para un acceso más rápido y una experiencia a pantalla completa.",

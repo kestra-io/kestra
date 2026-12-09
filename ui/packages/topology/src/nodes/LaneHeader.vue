@@ -100,7 +100,7 @@
 
     export interface LaneTaskNode {
         uid: string;
-        task: {type: string} & Record<string, unknown>;
+        task: {id?: string; type: string} & Record<string, unknown>;
     }
 
     defineOptions({name: "LaneHeader"})

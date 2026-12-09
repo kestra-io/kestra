@@ -728,6 +728,7 @@
         }
 
         .result-match {
+            padding: 0;
             background: transparent;
             color: var(--ks-text-link);
             font-weight: var(--ks-font-weight-semibold);

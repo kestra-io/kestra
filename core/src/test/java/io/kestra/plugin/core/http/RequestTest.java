@@ -43,7 +43,6 @@ import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
-import io.kestra.core.storages.Storage;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -426,7 +425,7 @@ class RequestTest {
             .build();
 
         RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
-        AtomicBoolean streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
 
         Request.Output output = task.run(runContext);
 
@@ -456,7 +455,7 @@ class RequestTest {
             .build();
 
         RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
-        AtomicBoolean streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, false);
 
         Request.Output output = task.run(runContext);
 
@@ -468,7 +467,7 @@ class RequestTest {
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void shouldCloseStorageInputStreamWhenMultipartCopyFails(boolean customFilename) throws Exception {
-        URI fileStorage = storageInterface.put(
+        var fileStorage = storageInterface.put(
             MAIN_TENANT,
             null,
             new URI("/" + IdUtils.create()),
@@ -479,7 +478,7 @@ class RequestTest {
             ? ImmutableMap.of("content", fileStorage.toString(), "name", "test.yml")
             : fileStorage.toString();
 
-        Request task = Request.builder()
+        var task = Request.builder()
             .id(RequestTest.class.getSimpleName())
             .type(RequestTest.class.getName())
             .method(Property.ofValue("POST"))
@@ -489,7 +488,7 @@ class RequestTest {
             .build();
 
         RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of()));
-        AtomicBoolean streamClosed = trackStorageStreamClose(runContext, fileStorage, true);
+        var streamClosed = trackStorageStreamClose(runContext, fileStorage, true);
 
         assertThatThrownBy(() -> task.run(runContext))
             .isInstanceOf(IOException.class)
@@ -498,12 +497,12 @@ class RequestTest {
     }
 
     private static AtomicBoolean trackStorageStreamClose(RunContext runContext, URI storageUri, boolean failOnRead) throws IOException {
-        AtomicBoolean closed = new AtomicBoolean(false);
-        Storage storage = spy(runContext.storage());
+        var closed = new AtomicBoolean(false);
+        var storage = spy(runContext.storage());
         doReturn(storage).when(runContext).storage();
         doAnswer(invocation ->
         {
-            InputStream delegate = (InputStream) invocation.callRealMethod();
+            var delegate = (InputStream) invocation.callRealMethod();
             return new FilterInputStream(delegate) {
                 @Override
                 public int read() throws IOException {

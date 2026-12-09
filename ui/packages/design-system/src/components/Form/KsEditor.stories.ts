@@ -333,6 +333,29 @@ export const DiffResolvesDiffEditor: Story = {
     },
 }
 
+export const DiffFollowsItsContentHeight: Story = {
+    parameters: {controls: {disable: true}, docs: {description: {story: "With `fullHeight: false` the diff editor grows to its content. `editor.hideUnchangedRegions` folds the lines that did not change, once the diff worker has compared both sides."}}},
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const lines = Array.from({length: 30}, (_, i) => `key${i} = ${i}`)
+            return {
+                original: lines.join("\n"),
+                value: ref(lines.map((line, i) => i === 15 ? "key15 = changed" : line).join("\n")),
+            }
+        },
+        template: "<div style=\"padding:24px;width:640px\"><ks-editor v-model=\"value\" :original=\"original\" lang=\"ini\" readOnly :options=\"{fullHeight: false, customHeight: 0, diffSideBySide: false, editor: {hideUnchangedRegions: {enabled: true}}}\" /></div>",
+    }),
+    play: async ({canvasElement}) => {
+        await waitFor(() => {
+            const box = canvasElement.querySelector<HTMLElement>(".editor-container")?.getBoundingClientRect()
+            const last = [...canvasElement.querySelectorAll<HTMLElement>(".modified-in-monaco-diff-editor .view-line")].find(line => line.textContent?.replaceAll("\u00a0", " ") === "key29 = 29")
+            if (!box || !last) throw new Error("the last line of the diff is not rendered, so the diff box did not grow to its content")
+            if (last.getBoundingClientRect().bottom > box.bottom + 1) throw new Error("the last line of the diff is below the diff box")
+        }, {timeout: 10000})
+    },
+}
+
 export const InstallsWindowHelpers: Story = {
     parameters: {controls: {disable: true}},
     render: handleStory("helpers", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),

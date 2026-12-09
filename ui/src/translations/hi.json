@@ -2749,7 +2749,43 @@
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
       "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
-      "clear_history": "इतिहास साफ़ करें"
+      "clear_history": "इतिहास साफ़ करें",
+      "context": "संदर्भ",
+      "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
+      "flow_triggers": {
+        "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
+        "none_would_start": "कोई Flow शुरू नहीं होगा",
+        "may_start_count": "{count} शुरू हो सकते हैं",
+        "would_fail_count": "{count} शुरू होने में विफल रहेंगे",
+        "listening": "यह Flow {count} Flow द्वारा सुना जाता है | यह Flow {count} Flow द्वारा सुना जाता है",
+        "not_started": "शुरू नहीं हुआ",
+        "may_start": "शुरू हो सकता है",
+        "would_fail": "शुरू करने में विफल रहेगा",
+        "ended_in": "यह रन {state} में समाप्त हुआ। एक Playground रन कभी भी अन्य Flow शुरू नहीं करता है।",
+        "paused": "यह रन रोका गया है। एक Playground रन कभी भी अन्य Flow शुरू नहीं करता है।",
+        "stopped_before_end": "यह रन समाप्त होने से पहले ही रुक गया, इसलिए अभी कोई Flow trigger लागू नहीं होता है। यह देखने के लिए कि एक सामान्य निष्पादन किन flows को शुरू करेगा, पूरे flow को चलाएं।",
+        "other_listeners": "{count} और Flow दूसरे परिणाम के लिए सुनते हैं। | {count} और Flow दूसरे परिणाम के लिए सुनते हैं।",
+        "only_readable": "केवल वही Flow सूचीबद्ध हैं जिन्हें आप देख सकते हैं।",
+        "trigger_of": "{flow} के {trigger} ट्रिगर के माध्यम से सुनता है",
+        "waits_for": "यह {flows} के लिए भी प्रतीक्षा करता है।",
+        "time_window": "यह केवल अपनी समय सीमा के भीतर ही शुरू होता है।",
+        "condition": "यह शुरू होता है या नहीं, यह एक शर्त पर निर्भर करता है जिसका यह पूर्वावलोकन मूल्यांकन नहीं करता है।",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "कोई इनपुट नहीं",
+        "would_fail_reason": "एक सामान्य execution {flow} को FAILED के रूप में शुरू करेगा, क्योंकि इसके input अमान्य हैं।",
+        "error": "यह जांच नहीं कर सका कि एक सामान्य execution कौन से Flow शुरू करेगा।",
+        "source": {
+          "expression": "से {expression}",
+          "trigger": "ट्रिगर द्वारा सेट किया गया",
+          "default": "{flow} का डिफ़ॉल्ट",
+          "none": "वैकल्पिक, कोई डिफ़ॉल्ट नहीं"
+        },
+        "value": {
+          "hidden": "छिपा हुआ",
+          "not_set": "सेट नहीं है",
+          "pending": "ट्रिगर शुरू होने पर हल किया गया"
+        }
+      }
     },
     "submit": "प्रस्तुत करें",
     "accept": "स्वीकारें",

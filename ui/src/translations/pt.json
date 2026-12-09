@@ -2749,7 +2749,43 @@
       "run_task_and_downstream": "Executar task & downstream",
       "run_whole_flow": "Executar o flow completo",
       "history": "Últimas 10 execuções",
-      "clear_history": "Limpar histórico"
+      "clear_history": "Limpar histórico",
+      "context": "Contexto",
+      "context_error": "Não foi possível carregar o contexto desta execução.",
+      "flow_triggers": {
+        "would_start": "Iniciaria {count} Flow | Iniciaria {count} Flows",
+        "none_would_start": "Nenhum flow iniciaria",
+        "may_start_count": "{count} pode iniciar",
+        "would_fail_count": "{count} falharia ao iniciar",
+        "listening": "{count} flow escuta este flow | {count} flows escutam este flow",
+        "not_started": "Não iniciado",
+        "may_start": "Pode começar",
+        "would_fail": "Falharia ao iniciar",
+        "ended_in": "Esta execução terminou em {state}. Uma execução do Playground nunca inicia outros flows.",
+        "paused": "Esta execução está pausada. Uma execução do Playground nunca inicia outros flows.",
+        "stopped_before_end": "Esta execução parou antes do fim, portanto nenhum Flow trigger é aplicado ainda. Execute todo o flow para ver quais flows uma execução normal iniciaria.",
+        "other_listeners": "{count} Flow escuta por outro resultado. | {count} Flows escutam por outro resultado.",
+        "only_readable": "Apenas os Flows que você pode visualizar estão listados.",
+        "trigger_of": "Escuta através do trigger {trigger} de {flow}",
+        "waits_for": "Também aguarda por {flows}.",
+        "time_window": "Ele só inicia dentro da sua janela de tempo.",
+        "condition": "Se ele inicia, depende de uma condição que esta pré-visualização não avalia.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sem inputs",
+        "would_fail_reason": "Uma execução normal iniciaria {flow} como FAILED, porque seus inputs são inválidos.",
+        "error": "Não foi possível verificar quais flows uma execução normal iniciaria.",
+        "source": {
+          "expression": "de {expression}",
+          "trigger": "definido pelo trigger",
+          "default": "padrão de {flow}",
+          "none": "opcional, sem padrão"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "Não definido",
+          "pending": "Resolvido quando o trigger inicia"
+        }
+      }
     },
     "submit": "Enviar",
     "accept": "Aceitar",

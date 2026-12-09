@@ -6,9 +6,10 @@ import {TOUR_SCENES, type TourScene} from "./tourScenes"
 import {useTourActions} from "./useTourActions"
 import {shouldShowWelcome} from "../../../utils/welcomeGuard"
 
-/** Values of the `?tour=` query: `start` always starts the tour, `auto` only if it never ran in this browser. */
+/** Values of the `?tour=` query: `start` always starts the tour, `resume` continues a skipped one, `auto` only if it never ran in this browser. */
 export enum TourQueryMode {
     START = "start",
+    RESUME = "resume",
     AUTO = "auto",
 }
 

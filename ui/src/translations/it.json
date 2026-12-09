@@ -615,6 +615,7 @@
       "zoom-in": "Zoom avanti",
       "zoom-out": "Zoom indietro",
       "zoom-fit": "Adatta",
+      "minimap": "Panoramica dell'intero grafico. Clicca o trascina per spostare la visualizzazione.",
       "invalid": "Errore del grafico",
       "invalid_description": "Si è verificato un errore durante il caricamento del grafico. Si prega di controllare il codice sorgente per errori.",
       "load_error": "Impossibile caricare il grafico della topologia. Riprova.",

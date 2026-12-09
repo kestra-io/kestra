@@ -1,8 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {defineComponent, h, inject, nextTick, watch, type ComputedRef} from "vue"
 import {useVueFlow, useVueFlowStore, type VueFlowInstance} from "@xyflow/vue"
+import {flushPromises} from "@vue/test-utils"
 import Topology from "./Topology.vue"
-import {NODE_DETAILS_PEEK, OPENING_VIEW, READABLE_ZOOM} from "./utils/constants"
+import {MINIMAP, NODE_DETAILS_PEEK, OPENING_VIEW, READABLE_ZOOM} from "./utils/constants"
 import {TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
 import type {FlowGraph, GraphTaskRun} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
@@ -350,6 +351,91 @@ describe("Topology opening view", () => {
 
         expect(fitView).not.toHaveBeenCalled()
         expect(setViewport).not.toHaveBeenCalled()
+    })
+})
+
+describe("Topology minimap", () => {
+    async function open(props: Record<string, unknown>, container = CONTAINER) {
+        const probe = {} as {vueFlow: VueFlowInstance; setCenter: ReturnType<typeof vi.fn>; dimensions: Record<string, number>}
+        const VueFlow = defineComponent({
+            setup(_, {slots}) {
+                probe.vueFlow = useVueFlow()
+                probe.dimensions = useVueFlowStore().dimensions
+                vi.spyOn(probe.vueFlow, "fitView").mockResolvedValue(true)
+                vi.spyOn(probe.vueFlow, "setViewport").mockImplementation(async (viewport) => {
+                    probe.vueFlow.setState({transform: [viewport.x ?? 0, viewport.y ?? 0, viewport.zoom ?? 1]})
+                    return true
+                })
+                probe.setCenter = vi.spyOn(probe.vueFlow, "setCenter").mockResolvedValue(true)
+                Object.assign(probe.dimensions, container)
+                return () => h("div", slots.default?.())
+            },
+        })
+        const wrapper = i18nMount(Topology, {
+            props: {id: "vfid", source: "", flowGraph: LARGE_FLOW_GRAPH, isHorizontal: true, ...props},
+            global: {
+                stubs: {
+                    VueFlow,
+                    Panel: {template: "<div><slot /></div>"},
+                    Controls: true,
+                    Background: true,
+                },
+            },
+        })
+        await settle()
+        probe.vueFlow.emits.nodesInitialized([])
+        await settle()
+        await vi.dynamicImportSettled()
+        await flushPromises()
+        return {...probe, wrapper}
+    }
+
+    const minimap = (wrapper: Awaited<ReturnType<typeof open>>["wrapper"]) => wrapper.find("[data-test='topology-minimap']")
+
+    it("should show the minimap on a large flow", async () => {
+        const {wrapper} = await open({})
+
+        expect(minimap(wrapper).exists()).toBe(true)
+        expect(minimap(wrapper).attributes("aria-label")).toBeTruthy()
+    })
+
+    it("should not show the minimap on a flow that fits", async () => {
+        const {wrapper} = await open({flowGraph: FLOW_GRAPH})
+
+        expect(minimap(wrapper).exists()).toBe(false)
+    })
+
+    it("should not show the minimap in a narrow panel", async () => {
+        const {wrapper} = await open({}, {width: MINIMAP.MIN_CONTAINER_WIDTH_PX - 1, height: 600})
+
+        expect(minimap(wrapper).exists()).toBe(false)
+    })
+
+    it("should not show the minimap when the caller sets its own viewport", async () => {
+        const {wrapper} = await open({defaultViewport: {x: 0, y: 0, zoom: 1}})
+
+        expect(minimap(wrapper).exists()).toBe(false)
+    })
+
+    it("should keep its opening decision when the opening rule runs again", async () => {
+        const {vueFlow, dimensions, wrapper} = await open({})
+
+        Object.assign(dimensions, {width: 100000, height: 100000})
+        await wrapper.setProps({isHorizontal: false})
+        await settle()
+        vueFlow.emits.nodesInitialized([])
+        await settle()
+
+        expect(minimap(wrapper).exists()).toBe(true)
+    })
+
+    it("should centre the view on the clicked point at the current zoom", async () => {
+        const {vueFlow, setCenter, wrapper} = await open({})
+        const zoom = vueFlow.viewport.value.zoom
+
+        minimap(wrapper).element.dispatchEvent(new PointerEvent("pointerdown", {button: 0, pointerId: 1, clientX: 90, clientY: 60}))
+
+        expect(setCenter).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), {zoom})
     })
 })
 

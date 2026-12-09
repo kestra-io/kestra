@@ -121,6 +121,12 @@ export const OPENING_VIEW = {
     FIT_VIEW_PADDING: 0.1,
 } as const
 
+export const MINIMAP = {
+    WIDTH_PX: 180,
+    HEIGHT_PX: 120,
+    MIN_CONTAINER_WIDTH_PX: 480,
+} as const
+
 export const NODE_DETAILS_PEEK = {
     HOVER_INTENT_MS: 300,
     CLOSE_GRACE_MS: 150,

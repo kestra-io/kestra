@@ -17,7 +17,7 @@ const PaneStub = markRaw({template: "<div />"})
 
 function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
     const tab: Tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
-    return {...tab, ...extra, deserialize: (value: string) => value === uid ? tab : undefined}
+    return {...tab, ...extra, deserialize: (value: string) => value === uid ? {...tab} : undefined}
 }
 
 const editorElements = [
@@ -115,6 +115,7 @@ describe("MultiPanelGenericEditorView with a maximized panel", () => {
         const wrapper = mountEditor()
         const hiddenTab: TabLive = wrapper.vm.panels[1].tabs[0]
         hiddenTab.dirty = true
+        hiddenTab.confirmDiscardOnClose = true
         await maximizeFirstPanel(wrapper)
 
         await headerButton(wrapper, "topology").trigger("click")

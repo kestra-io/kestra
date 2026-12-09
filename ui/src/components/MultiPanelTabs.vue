@@ -605,11 +605,13 @@
 
     type CanCloseTab = (tab: TabLive) => boolean
 
+    const requiresCloseConfirmation = (tab: TabLive) => Boolean(tab.dirty && tab.confirmDiscardOnClose)
+
     function confirmCloseDirtyTabs(tabs: TabLive[], close: (canClose: CanCloseTab) => void) {
         const targetedTabs = new Set(tabs)
-        const dirtyTabs = new Set(tabs.filter(tab => tab.dirty))
+        const dirtyTabs = new Set(tabs.filter(requiresCloseConfirmation))
         hasPendingDirtyTabs = dirtyTabs.size > 0
-        guardedClose(() => close(tab => targetedTabs.has(tab) && (!tab.dirty || dirtyTabs.has(tab))))
+        guardedClose(() => close(tab => targetedTabs.has(tab) && (!requiresCloseConfirmation(tab) || dirtyTabs.has(tab))))
         hasPendingDirtyTabs = false
     }
 

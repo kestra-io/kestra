@@ -17,8 +17,8 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
 const IconStub = markRaw({template: "<span class='icon-stub' />"})
 const PaneStub = markRaw({name: "PaneStub", template: "<div class='pane-stub' />"})
 
-function makePanel(uid: string, dirty = false): Panel<TabLive> {
-    const tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub, dirty}
+function makePanel(uid: string, dirty = false, confirmDiscardOnClose = dirty): Panel<TabLive> {
+    const tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub, dirty, confirmDiscardOnClose}
     return {tabs: [tab], activeTab: tab, size: 50}
 }
 
@@ -161,9 +161,26 @@ describe("MultiPanelTabs close", () => {
         expect(wrapper.emitted("removeTab")).toEqual(confirmed ? [["a"]] : undefined)
     })
 
-    function mountBulkClose() {
-        const first = makePanel("a", true)
-        first.tabs.push(makePanel("b", true).activeTab)
+    test.each(["X", "middle-click"] as const)("closes an unguarded dirty tab via %s without prompting", async (action) => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountTabs([makePanel("a", true, false), makePanel("b")])
+        const tab = wrapper.get("[data-tab-id='a']")
+        expect(tab.find("[data-test='tab-dirty']").exists()).toBe(true)
+
+        if (action === "X") {
+            await tab.get("[data-test='tab-close']").trigger("click")
+        } else {
+            await tab.trigger("mouseup", {button: 1})
+        }
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(wrapper.find("[data-tab-id='a']").exists()).toBe(false)
+        expect(wrapper.emitted("removeTab")).toEqual([["a"]])
+    })
+
+    function mountBulkClose(confirmDiscardOnClose = true) {
+        const first = makePanel("a", true, confirmDiscardOnClose)
+        first.tabs.push(makePanel("b", true, confirmDiscardOnClose).activeTab)
         return i18nMount(MultiPanelTabs, {
             global: {
                 ...globalConfig,
@@ -173,9 +190,22 @@ describe("MultiPanelTabs close", () => {
                     KsDropdownItem: {template: "<button><slot /></button>"},
                 },
             },
-            props: {modelValue: [first, makePanel("c", true)]},
+            props: {modelValue: [first, makePanel("c", true, confirmDiscardOnClose)]},
         })
     }
+
+    test.each([
+        {action: "close_all_tabs", remaining: ["c"]},
+        {action: "close_all_panels", remaining: []},
+    ])("closes unguarded dirty tabs via $action without prompting", async ({action, remaining}) => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountBulkClose(false)
+
+        await wrapper.findAll("button").find(button => button.text() === `multi_panel_editor.${action}`)!.trigger("click")
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(wrapper.findAll("[role='tab']").map(tab => tab.attributes("data-tab-id"))).toEqual(remaining)
+    })
 
     test.each([
         {action: "close_all_tabs", confirmed: true, remaining: ["c"]},

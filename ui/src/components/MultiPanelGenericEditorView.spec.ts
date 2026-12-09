@@ -30,7 +30,7 @@ const PaneStub = markRaw({template: "<div/>"})
 
 function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
     const tab: Tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
-    return {...tab, ...extra, deserialize: (v: string) => v === uid ? tab : undefined}
+    return {...tab, ...extra, deserialize: (v: string) => v === uid ? {...tab} : undefined}
 }
 
 const placementElements = [
@@ -110,6 +110,7 @@ describe("MultiPanelGenericEditorView view placement", () => {
         const wrapper = mountPlacement(["code", "doc"])
         const tab: TabLive = wrapper.vm.panels[0].tabs[0]
         tab.dirty = true
+        tab.confirmDiscardOnClose = true
         const topBar = wrapper.getComponent(MultiPanelEditorTabs)
 
         topBar.vm.$emit("update:tabs", "code")
@@ -123,6 +124,21 @@ describe("MultiPanelGenericEditorView view placement", () => {
         await flushPromises()
 
         expect(confirm).toHaveBeenCalledTimes(2)
+        expect(wrapper.vm.openTabs).toEqual(["doc"])
+        expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
+    })
+
+    test("closes an unguarded dirty tab from the top bar without prompting", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountPlacement(["code", "doc"])
+        const tab: TabLive = wrapper.vm.panels[0].tabs[0]
+        tab.dirty = true
+        const topBar = wrapper.getComponent(MultiPanelEditorTabs)
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).not.toHaveBeenCalled()
         expect(wrapper.vm.openTabs).toEqual(["doc"])
         expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
     })

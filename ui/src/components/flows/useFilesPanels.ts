@@ -25,6 +25,7 @@ export function getTabFromFilesTab(tab: EditorTabProps): Tab {
             icon: () => h(TypeIcon, {name:tab.name}),
         },
         component: () => h(markRaw(FlowFileEditorTab), tab),
+        confirmDiscardOnClose: !tab.flow,
     } satisfies Tab
 }
 

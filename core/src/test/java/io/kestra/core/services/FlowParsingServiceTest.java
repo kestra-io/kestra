@@ -17,6 +17,7 @@ import io.kestra.plugin.core.log.Log;
 import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KestraTest
 class FlowParsingServiceTest {
@@ -67,6 +68,25 @@ class FlowParsingServiceTest {
         Log task = (Log) parsed.getTasks().getFirst();
         assertThat(task.getLevel()).isEqualTo(Property.ofValue(Level.INFO));
         assertThat(parsed.getSource()).isEqualTo(source);
+    }
+
+    @Test
+    void shouldRejectDuplicateKeysWhenParsingStrictly() {
+        // Given a source where the same flow key is written twice
+        String source = """
+            id: test
+            namespace: io.kestra.unittest
+            id: other
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hi
+            """;
+
+        // When / Then the strict parse reports the duplicate instead of silently keeping the last value
+        assertThatThrownBy(() -> flowParsingService.parse(null, source, true))
+            .isInstanceOf(FlowProcessingException.class)
+            .hasMessageContaining("Duplicate field 'id'");
     }
 
     @Test

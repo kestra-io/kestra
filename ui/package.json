@@ -40,7 +40,7 @@
         "lint": "oxlint --fix src packages tests && eslint --fix && stylelint \"{src,packages,tests}/**/*.{vue,scss}\"",
         "storybook": "storybook dev -p 6006",
         "build-storybook": "storybook build",
-        "postinstall": "npx patch-package"
+        "postinstall": "npx patch-package && npm rebuild typescript"
     },
     "dependencies": {
         "@kestra-io/plumage": "*",

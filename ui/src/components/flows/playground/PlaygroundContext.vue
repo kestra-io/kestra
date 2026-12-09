@@ -44,7 +44,6 @@
     const {t} = useI18n()
     const executionsStore = useExecutionsStore()
 
-    // The roots an expression reaches for first; the others follow alphabetically, and empty ones are left out.
     const FIRST_ROOTS = ["inputs", "vars", "labels", "trigger", "outputs", "execution", "flow", "tasks"]
 
     const rendered = ref<Record<string, unknown>>()
@@ -63,7 +62,6 @@
         }))
     })
 
-    // The tree prefixes a root key with a dot, which a Pebble expression does not take.
     function onSelect(path: string) {
         selectedPath.value = path
         expression.value = `{{ ${path.replace(/^\./, "")} }}`
@@ -71,10 +69,10 @@
     let latestLoad = 0
 
     async function load() {
+        const current = ++latestLoad
         const executionId = executionsStore.execution?.id
         if (!executionId) return
 
-        const current = ++latestLoad
         error.value = undefined
         try {
             const response = await evalExpression({executionId, body: "{{ printContext() }}"})
@@ -92,7 +90,6 @@
         }
     }
 
-    // A run reads a different context once it stops, so a state change reloads it like a new run does.
     watch(
         [() => executionsStore.execution?.id, () => executionsStore.execution?.state?.current],
         ([id], [previousId]) => {

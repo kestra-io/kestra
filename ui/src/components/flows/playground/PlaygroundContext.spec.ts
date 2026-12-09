@@ -50,7 +50,6 @@ describe("PlaygroundContext", () => {
 
         const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
         await flushPromises()
-        // An update that leaves the state alone, as the followed run sends for every task run.
         executionsStore.execution = run("run", "RUNNING")
         await flushPromises()
         expect(evalExpression).toHaveBeenCalledTimes(1)
@@ -77,6 +76,21 @@ describe("PlaygroundContext", () => {
         await flushPromises()
 
         expect(shownContext(wrapper)).toEqual({execution: {id: "selected"}})
+    })
+
+    test("ignores the context of a run cleared while it loads", async () => {
+        const executionsStore = useExecutionsStore()
+        executionsStore.execution = run("cleared", "SUCCESS")
+        let answer: (response: {result: string}) => void = () => {}
+        vi.mocked(evalExpression).mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
+        executionsStore.execution = undefined
+        await flushPromises()
+        answer(rendered({execution: {id: "cleared"}}))
+        await flushPromises()
+
+        expect(wrapper.findComponent({name: "KsJsonTree"}).exists()).toBe(false)
     })
 
     test("lists the roots an expression reaches for first, leaves empty ones out, and seeds the expression with a node's Pebble path", async () => {

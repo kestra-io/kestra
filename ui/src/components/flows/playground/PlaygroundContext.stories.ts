@@ -15,7 +15,6 @@ const EXECUTION = {
     taskRunList: [],
 }
 
-// What `printContext()` renders for a replay of `load`: `extract` and `my-stats` were reused from the previous run.
 const CONTEXT = {
     outputs: {
         extract: {value: "rows for acme"},

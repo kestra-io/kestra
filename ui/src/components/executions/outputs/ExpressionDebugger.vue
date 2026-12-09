@@ -163,7 +163,6 @@
 
         try {
             const response = await evalExpression({executionId, body})
-            // A slower answer for an expression the user has since replaced would show the wrong value.
             if (body !== editorValue.value) return
 
             if (response.error) {

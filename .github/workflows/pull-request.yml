@@ -16,10 +16,10 @@ jobs:
     # app-id as a job-level env var (the `env` context IS allowed in `if:`) and
     # gate the steps on that instead.
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
     - name: Checkout  # required so the local composite action below can resolve
-      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != '' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != '' }}
       uses: actions/checkout@v7
 
       # Dependabot PRs are not forks, but GitHub still withholds repo secrets from
@@ -29,10 +29,10 @@ jobs:
       # these secrets aren't available to the run.
     - name: Generate GitHub App token for kestra-ee dispatch
       id: ee-token
-      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != '' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != '' }}
       uses: actions/create-github-app-token@v3
       with:
-        app-id: ${{ secrets.GH_BOT_APP_ID }}
+        client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
         private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
         owner: kestra-io
         repositories: kestra-ee
@@ -44,7 +44,7 @@ jobs:
       if: ${{ github.event_name == 'pull_request'
         && github.event.pull_request.number != ''
         && github.event.pull_request.head.repo.fork == false
-        && env.GH_BOT_APP_ID != '' }}
+        && env.GH_BOT_CLIENT_ID != '' }}
       uses: ./.github/actions/ee-compile-check
       with:
         webhook-url: ${{ secrets.KESTRA_CI_EEBUILD_WEBHOOK_URL }}
@@ -59,7 +59,7 @@ jobs:
       if: ${{ github.event_name == 'pull_request'
         && github.event.pull_request.number != ''
         && github.event.pull_request.head.repo.fork == false
-        && env.GH_BOT_APP_ID != '' }}
+        && env.GH_BOT_CLIENT_ID != '' }}
       with:
         token: ${{ steps.ee-token.outputs.token }}
         repository: kestra-io/kestra-ee
@@ -229,7 +229,7 @@ jobs:
     timeout-minutes: 10
     # The `secrets` context is not allowed in `if:`, so the app id is mirrored into env for the guards below.
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
         name: Checkout
@@ -243,10 +243,10 @@ jobs:
       # with a warning and the EE run this merge dispatches is the enforcing one.
       - name: Generate GitHub App token for kestra-ee
         id: ee-token
-        if: github.event.pull_request.head.repo.fork == false && env.GH_BOT_APP_ID != ''
+        if: github.event.pull_request.head.repo.fork == false && env.GH_BOT_CLIENT_ID != ''
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra-ee

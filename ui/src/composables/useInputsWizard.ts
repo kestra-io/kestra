@@ -13,7 +13,7 @@ interface UseInputsWizardDeps {
     props: {
         initialInputs?: InputMetaData[];
         flow?: Flow;
-        mode?: "flat" | "wizard";
+        mode?: "flat" | "wizard" | "sections";
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
     };
     inputsMetaData: Ref<InputMetaData[]>;
@@ -44,6 +44,15 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
     const formValuesStorageKey = computed(() => isWizard.value ? executeFormValuesStorageKey(props.flow) : undefined)
 
     const steps = computed<WizardStep[]>(() => isWizard.value ? buildWizardSteps(props.initialInputs) : [])
+
+    // "sections" keeps every FORM on one page: each is headed by its title, at its first input the form shows.
+    const sectionStarts = computed(() => {
+        const sections = props.mode === "sections" ? buildWizardSteps(props.initialInputs).filter(step => step.kind === "form") : []
+        return new Map(sections.flatMap((section): [string, WizardStep][] => {
+            const first = section.leafIds?.find(id => inputsMetaData.value.some(meta => meta.id === id))
+            return first ? [[first, section]] : []
+        }))
+    })
 
     const currentStep = ref(0)
     // Steps the user has passed via Next (sticky — never cleared, so editing from recap and
@@ -214,6 +223,7 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
         visited,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         formIds,
         inputLabel,
         recapSections,

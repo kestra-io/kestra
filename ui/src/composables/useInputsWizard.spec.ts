@@ -16,14 +16,14 @@ const FORM_INPUTS = [
     {id: "name", type: "STRING"},
 ] as unknown as InputMetaData[]
 
-function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}) {
+function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}, mode: "wizard" | "sections" = "wizard") {
     let api!: ReturnType<typeof useInputsWizard>
     const inputsValues = reactive<Record<string, unknown>>({})
     const inputsMetaData = ref<InputMetaData[]>(meta)
     const Comp = defineComponent({
         setup() {
             api = useInputsWizard({
-                props: {initialInputs: FORM_INPUTS, mode: "wizard", flow: flow as Flow},
+                props: {initialInputs: FORM_INPUTS, mode, flow: flow as Flow},
                 inputsMetaData,
                 inputsValues,
                 multiSelectInputs: reactive({}),
@@ -132,5 +132,27 @@ describe("useInputsWizard persistValues / restorePersistedValues", () => {
         expect(inputsValues["env.region"]).toBe("us-east")
         expect(inputsValues["notAnInput"]).toBeUndefined()
         expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    })
+})
+
+describe("useInputsWizard sections", () => {
+    test("keeps every input on one page and heads a FORM at the first of its inputs the form shows", () => {
+        const {api, inputsMetaData} = mountWizard([
+            {id: "env.region", type: "STRING"} as InputMetaData,
+            {id: "name", type: "STRING"} as InputMetaData,
+        ], undefined, "sections")
+
+        expect(api.isWizard.value).toBe(false)
+        expect(api.visibleInputs.value.map(input => input.id)).toEqual(["env.region", "name"])
+        expect([...api.sectionStarts.value].map(([id, section]) => [id, section.title])).toEqual([["env.region", "Environment"]])
+
+        inputsMetaData.value = [{id: "name", type: "STRING"} as InputMetaData]
+        expect(api.sectionStarts.value.size).toBe(0)
+    })
+
+    test("heads nothing in the wizard, which titles its steps itself", () => {
+        const {api} = mountWizard([{id: "env.region", type: "STRING"} as InputMetaData])
+
+        expect(api.sectionStarts.value.size).toBe(0)
     })
 })

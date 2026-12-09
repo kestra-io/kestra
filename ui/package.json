@@ -25,7 +25,7 @@
         "generate:flow-schema-placeholder": "node scripts/generate-flow-schema-placeholder.mjs",
         "preview": "vite preview",
         "precheck:types": "node scripts/ensure-sdk.mjs",
-        "check:types": "npm run check:types:ds && echo \"Design system types checked\" && npm run check:types:app && echo \"App types checked\"",
+        "check:types": "npm run check:types:ds && npm run check:types:app",
         "check:types:ds": "tsc --runExternalCode -p packages/design-system/tsconfig.app.json",
         "check:types:app": "tsc --runExternalCode -p tsconfig.app.json",
         "test:lint": "oxlint src packages tests && eslint && stylelint \"{src,packages,tests}/**/*.{vue,scss}\"",

@@ -200,7 +200,7 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          workload_identity_provider: projects/956000344026/locations/global/workloadIdentityPools/github/providers/github
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: translator@kestra-dev.iam.gserviceaccount.com
 
       - name: Generate missing and stale translations

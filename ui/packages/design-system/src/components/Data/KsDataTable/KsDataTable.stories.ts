@@ -1,11 +1,12 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {ref} from "vue"
+import {ref, type ConcreteComponent} from "vue"
 import {within, userEvent, expect, waitFor} from "storybook/test"
 import KsDataTable from "./KsDataTable.vue"
 import KsTableColumn from "../KsTable/KsTableColumn.vue"
 import KsTag from "../KsTag/KsTag.vue"
 import KsButton from "../../Basic/KsButton/KsButton.vue"
 import KsInput from "../../Form/KsInput.vue"
+import KsExecutionStatus from "../KsExecutionStatus/KsExecutionStatus.vue"
 
 const SAMPLE_DATA = Array.from({length: 30}, (_, i) => ({
     id: `flow-${String(i + 1).padStart(3, "0")}`,
@@ -16,9 +17,11 @@ const SAMPLE_DATA = Array.from({length: 30}, (_, i) => ({
 
 const meta: Meta<typeof KsDataTable> = {
     title: "Components/Data/KsDataTable",
-    component: KsDataTable,
+    // A generic <script setup> component types as a bare function, which Storybook's component field does not accept.
+    component: KsDataTable as ConcreteComponent,
     tags: ["autodocs"],
     parameters: {
+        controls: {disable: true},
         docs: {
             description: {
                 component: "KsDataTable is an all-in-one data table with built-in pagination, row selection (with shift-click range), loading state, and optional filter navbar.",
@@ -371,6 +374,65 @@ export const PaginationRoundtrip: Story = {
     },
 }
 
+export const DeleteLastRowOfLastPage: Story = {
+    name: "Pagination — deleting the only row of the last page",
+    render: () => ({
+        components: {KsDataTable, KsTableColumn, KsButton},
+        setup() {
+            const rows = ref(SAMPLE_DATA.slice(0, 21))
+            const page = ref(3)
+            const size = ref(10)
+            const pagedData = ref<typeof SAMPLE_DATA>([])
+            const total = ref(0)
+            const table = ref<{reload: () => Promise<void>}>()
+            const loadData = async ({page: p, size: s}: {page: number; size: number}) => {
+                pagedData.value = rows.value.slice((p - 1) * s, p * s)
+                total.value = pagedData.value.length ? rows.value.length : 0
+            }
+            const onPageChanged = ({page: p, size: s}: {page: number; size: number}) => {
+                page.value = p
+                size.value = s
+            }
+            const remove = (id: string) => {
+                rows.value = rows.value.filter((row) => row.id !== id)
+                table.value?.reload()
+            }
+            return {pagedData, total, page, size, table, loadData, onPageChanged, remove}
+        },
+        template: `
+            <div style="padding: 24px">
+                <ks-data-table
+                    ref="table"
+                    :data="pagedData"
+                    :total="total"
+                    :load-data="loadData"
+                    :current-page="page"
+                    :page-size="size"
+                    @page-changed="onPageChanged"
+                >
+                    <ks-table-column prop="id" label="Flow ID" />
+                    <ks-table-column label="Actions">
+                        <template #default="{row}">
+                            <ks-button size="small" @click="remove(row.id)">Delete</ks-button>
+                        </template>
+                    </ks-table-column>
+                </ks-data-table>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await canvas.findByText("flow-021")
+
+        await userEvent.click(canvas.getByRole("button", {name: "Delete"}))
+
+        await canvas.findByText("flow-011")
+        expect(canvas.queryByText("flow-001")).toBeNull()
+        expect(canvas.getAllByRole("button", {name: "Delete"})).toHaveLength(10)
+        expect(canvasElement.querySelector(".kel-pager")).not.toBeNull()
+    },
+}
+
 export const FitHeight: Story = {
     name: "fitHeight — bounded container with tall slot content",
     parameters: {
@@ -467,4 +529,52 @@ export const FitHeightEmptyBounded: Story = {
         await expect(body).toBeTruthy()
         await waitFor(() => expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1))
     },
+}
+
+const MOBILE_CARD_DATA = [
+    {id: "2qncB78e", flowId: "monthly_close", namespace: "company.finance", status: "FAILED", startDate: "3 days ago", duration: "6.11 s"},
+    {id: "6m097hBN", flowId: "bulk_fail", namespace: "company.finance", status: "SUCCESS", startDate: "3 days ago", duration: "1.02 s"},
+    {id: "xwUmQvrt", flowId: "regional_sync_with_a_very_long_flow_name_that_must_not_overflow", namespace: "company.finance", status: "RUNNING", startDate: "3 days ago", duration: "2.40 s"},
+]
+
+/**
+ * Below 768px, `mobileColumns` turns each row into a card: the `leading` column (status dot), the bold `title`,
+ * a `titleAside` on the right, then a second line with the `meta` columns joined by a dot and a `metaAside` on the right.
+ * Columns that are not listed are hidden; the regular table comes back from 768px.
+ */
+export const MobileCards: Story = {
+    parameters: {
+        viewport: {
+            options: {
+                mobile: {name: "Mobile", styles: {width: "390px", height: "844px"}},
+            },
+        },
+    },
+    globals: {
+        viewport: {value: "mobile", isRotated: false},
+    },
+    render: () => ({
+        components: {KsDataTable, KsTableColumn, KsExecutionStatus},
+        setup: () => ({data: MOBILE_CARD_DATA}),
+        template: `
+            <div style="padding: 0">
+                <ks-data-table
+                    :data="data"
+                    :total="data.length"
+                    :mobile-columns="{leading: 'status', title: 'flowId', titleAside: 'startDate', meta: ['namespace', 'id'], metaAside: 'duration'}"
+                >
+                    <ks-table-column prop="id" label="Id" />
+                    <ks-table-column prop="status" label="State">
+                        <template #default="{row}">
+                            <ks-execution-status :status="row.status" size="small" dot />
+                        </template>
+                    </ks-table-column>
+                    <ks-table-column prop="flowId" label="Flow" />
+                    <ks-table-column prop="namespace" label="Namespace" />
+                    <ks-table-column prop="startDate" label="Start date" />
+                    <ks-table-column prop="duration" label="Duration" />
+                </ks-data-table>
+            </div>
+        `,
+    }),
 }

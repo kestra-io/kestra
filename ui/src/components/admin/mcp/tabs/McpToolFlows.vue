@@ -23,6 +23,7 @@
             fitHeight
             :data="filteredTools"
             :total="filteredTools.length"
+            :pageSizeOptions="[filteredTools.length || 1]"
             :loading="loading"
             :rowKey="rowKey"
             :noDataText="$t('mcp.tools.no_tools')"
@@ -294,7 +295,7 @@
     watch(() => route.params.id, load)
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
     .mcp-tools {
         display: flex;
         flex-direction: column;

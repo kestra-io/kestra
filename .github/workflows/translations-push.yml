@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
     env:
-      GH_BOT_APP_ID: ${{ secrets.GH_BOT_APP_ID }}
+      GH_BOT_CLIENT_ID: ${{ secrets.GH_BOT_CLIENT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout
@@ -40,13 +40,14 @@ jobs:
       # for every branch this workflow runs on (develop, releases/*).
       - name: Generate GitHub App token for kestra-ee
         id: ee-token
-        if: env.GH_BOT_APP_ID != ''
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        if: env.GH_BOT_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           owner: kestra-io
           repositories: kestra-ee
+          permission-contents: read
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout - EE sources
@@ -55,6 +56,8 @@ jobs:
           repository: kestra-io/kestra-ee
           ref: ${{ github.ref_name }}
           token: ${{ steps.ee-token.outputs.token }}
+          # Node with the checker runs below: it must not find the token in .git/config.
+          persist-credentials: false
           path: kestra-ee
           sparse-checkout: |
             ui-ee/src/
@@ -80,7 +83,7 @@ jobs:
     steps:
       - uses: kestra-io/actions/composite/repository-dispatch@main
         with:
-          gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+          gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repository: kestra-io/kestra-ee
           event-type: "oss-translations-updated"

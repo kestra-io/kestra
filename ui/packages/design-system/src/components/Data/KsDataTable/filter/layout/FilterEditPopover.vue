@@ -113,7 +113,7 @@
 
     defineExpose({toggleDialog, isDialogVisible})
 </script>
-<style lang="scss" scoped>
+<style scoped>
 .edit-container {
     display: contents;
 }
@@ -126,7 +126,7 @@
     bottom: 0;
     z-index: var(--ks-z-dropdown);
 
-    .edit-popup {
+    & .edit-popup {
         background: var(--ks-bg-elevated);
         border: 1px solid var(--ks-border-default);
         border-radius: 8px;
@@ -138,9 +138,12 @@
     }
 }
 
-.filter-popup-enter-active,
+.filter-popup-enter-active {
+    transition: opacity var(--ks-duration-fast) var(--ks-ease-out), transform var(--ks-duration-fast) var(--ks-ease-out);
+}
+
 .filter-popup-leave-active {
-    transition: all 0.1s ease-out;
+    transition: opacity var(--ks-duration-fast) var(--ks-ease-in), transform var(--ks-duration-fast) var(--ks-ease-in);
 }
 
 .filter-popup-enter-from {
@@ -157,5 +160,17 @@
 .filter-popup-leave-to {
     opacity: 0;
     transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filter-popup-enter-active,
+    .filter-popup-leave-active {
+        transition: opacity var(--ks-duration-fast) var(--ks-ease-standard);
+    }
+
+    .filter-popup-enter-from,
+    .filter-popup-leave-to {
+        transform: none;
+    }
 }
 </style>

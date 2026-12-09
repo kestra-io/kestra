@@ -2,18 +2,15 @@
     <div class="flow-editor-shell">
         <MultiPanelGenericEditorView
             ref="editorView"
-            :editorElements="EDITOR_ELEMENTS"
+            :key="`${route.params.namespace}/${route.params.id}`"
+            :editorElements="editorElements"
             :defaultActiveTabs="tabs"
             :saveKey
             :preSerializePanels="preSerializePanels"
-            :bottomVisible="playgroundMode"
             @set-tab-value="setTabValue"
         >
             <template #actions>
                 <FlowEditorStats />
-            </template>
-            <template #bottom-panel>
-                <FlowPlayground v-if="playgroundMode" />
             </template>
             <template #footer>
                 <KeyShortcuts />
@@ -24,22 +21,23 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, markRaw, onMounted, onUnmounted, ref, watch} from "vue"
+    import {computed, markRaw, onMounted, onUnmounted, provide, ref, watch} from "vue"
     import {useRoute, useRouter} from "vue-router"
     import * as Utils from "../../utils/utils"
     import {usePlaygroundStore} from "../../stores/playground"
 
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
-    import FlowPlayground from "./FlowPlayground.vue"
     import FlowEditorStats from "override/components/flows/FlowEditorStats.vue"
     import KeyShortcuts from "../inputs/KeyShortcuts.vue"
     import NoCode from "../no-code/NoCode.vue"
     import BlockEditor from "../no-code/blocks/BlockEditor.vue"
     import {useTriggerDraftStore} from "../../stores/triggerDraft"
-    import {DEFAULT_ACTIVE_TABS, EDITOR_ELEMENTS} from "override/components/flows/panelDefinition"
+    import {EDITOR_ELEMENTS} from "override/components/flows/panelDefinition"
+    import {getDefaultActiveTabs} from "./defaultActiveTabs"
     import {useFilesPanels, useInitialFilesTabs} from "./useFilesPanels"
     import {useTopologyPanels} from "./useTopologyPanels"
     import {useKeyShortcuts} from "../../utils/useKeyShortcuts"
+    import {usePublishShortcut} from "./usePublishShortcut"
     import {storageKeys} from "../../utils/constants"
 
     import {useNoCodePanelsFull} from "./useNoCodePanels"
@@ -48,6 +46,7 @@
     import {useTabTracking} from "../../composables/useTabTracking"
     import {Panel, Tab} from "../../utils/multiPanelTypes"
     import MultiPanelGenericEditorView from "../MultiPanelGenericEditorView.vue"
+    import {OPEN_EDITOR_TAB_INJECTION_KEY} from "../no-code/injectionKeys"
 
     function isTabFlowRelated(element: Tab){
         return ["code", "nocode", "topology"].includes(element.uid)
@@ -59,6 +58,7 @@
     const flowStore = useFlowStore()
     const {showKeyShortcuts} = useKeyShortcuts()
     const {trackTabOpen} = useTabTracking()
+    usePublishShortcut()
 
     const alwaysSaveKey = computed(() => `el-fl-${flowStore.flow?.namespace}-${flowStore.flow?.id}`)
     const saveKey = computed(() => flowStore.isCreating ? undefined : alwaysSaveKey.value)
@@ -72,6 +72,8 @@
     const route = useRoute()
     const router = useRouter()
     const editorView = ref<InstanceType<typeof MultiPanelGenericEditorView> | null>(null)
+
+    provide(OPEN_EDITOR_TAB_INJECTION_KEY, openTab)
 
     onMounted(async () => {
         if(route.query.ai === "open"){
@@ -142,10 +144,23 @@
     const pluginsStore = usePluginsStore()
     const playgroundStore = usePlaygroundStore()
 
-    const playgroundMode = computed(() => playgroundStore.enabled)
+    function openTab(uid: string) {
+        if (editorView.value?.openTabs.includes(uid)) {
+            editorView.value?.focusTab(uid)
+        } else {
+            editorView.value?.setTabValue(uid)
+        }
+    }
+
+    const editorElements = computed(() => playgroundStore.available
+        ? EDITOR_ELEMENTS
+        : EDITOR_ELEMENTS.filter(element => element.uid !== "playground"))
+
+    watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
+
+    onMounted(() => playgroundStore.runFromQuery())
 
     onUnmounted(() => {
-        playgroundStore.enabled = false
         playgroundStore.clearExecutions()
     })
 
@@ -177,7 +192,7 @@
         source: computed(() => flowStore.flowYaml),
     })
 
-    const tabs = computed(() => DEFAULT_ACTIVE_TABS)
+    const tabs = getDefaultActiveTabs()
 
     flowStore.creationId = flowStore.creationId ?? Utils.uid()
 
@@ -208,7 +223,7 @@
     }, {immediate: true})
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
     .flow-editor-shell {
         position: relative;
         height: 100%;

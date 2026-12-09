@@ -42,3 +42,9 @@
     @use '../../../assets/styles/el-ns';
     @use 'element-plus/theme-chalk/src/collapse-item';
 </style>
+
+<style>
+    .kel-collapse-item.is-disabled .kel-collapse-item__header {
+        cursor: var(--ks-collapse-item-disabled-cursor, not-allowed);
+    }
+</style>

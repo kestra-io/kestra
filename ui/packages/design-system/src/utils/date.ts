@@ -18,6 +18,7 @@ const LOCALE_LOADERS: Record<string, () => Promise<unknown>> = {
     pt: () => import("dayjs/locale/pt"),
     "pt-br": () => import("dayjs/locale/pt-br"),
     ru: () => import("dayjs/locale/ru"),
+    tr: () => import("dayjs/locale/tr"),
     "zh-cn": () => import("dayjs/locale/zh-cn"),
 }
 
@@ -41,6 +42,36 @@ export function currentTimezone(): string {
     return localStorage.getItem(TIMEZONE_STORAGE_KEY) || dayjs.tz.guess()
 }
 
+/**
+ * The date picker edits a browser-local `Date`, so the digits it shows are the browser's wall clock.
+ * Turns the instant held by the form into the `Date` whose local fields read as that instant does
+ * in `timezone` (the Time Zone preference), so the picker shows the same zone as the rest of the UI.
+ */
+export function instantToPickerDate(value: unknown, timezone: string = currentTimezone()): Date | undefined {
+    if (value === null || value === undefined || value === "") {
+        return undefined
+    }
+    const zoned = dayjs(value as dayjs.ConfigType).tz(timezone)
+    if (!zoned.isValid()) {
+        return undefined
+    }
+    return new Date(zoned.year(), zoned.month(), zoned.date(), zoned.hour(), zoned.minute(), zoned.second(), zoned.millisecond())
+}
+
+/**
+ * Inverse of {@link instantToPickerDate}: reads the picker's local fields as a wall clock in
+ * `timezone` and returns the matching instant.
+ */
+export function pickerDateToInstant(value: Date | null | undefined, timezone: string = currentTimezone()): Date | undefined {
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+        return undefined
+    }
+    const pad = (n: number, width = 2) => String(n).padStart(width, "0")
+    const wallClock = `${pad(value.getFullYear(), 4)}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} `
+        + `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}.${pad(value.getMilliseconds(), 3)}`
+    return dayjs.tz(wallClock, timezone).toDate()
+}
+
 export interface TimezoneOffset {
     zone: string
     /** Minutes east of UTC, as of now. */
@@ -48,8 +79,6 @@ export interface TimezoneOffset {
     /** The same offset as "+09:00". */
     formattedOffset: string
 }
-
-let timezonesCache: {zones: TimezoneOffset[]; localOffset: number; extra?: string} | undefined
 
 // Typed here rather than through the ES2022.Intl lib so that consuming apps (EE included) are not
 // forced to widen their own tsconfig `lib` just to compile the design system.
@@ -67,27 +96,13 @@ function describeZone(zone: string): TimezoneOffset {
  * Every IANA zone with its current offset, sorted west to east, plus `alsoInclude` when the list
  * omits it. `Intl.supportedValuesOf` returns canonical zones only, so a stored link name such as
  * "US/Eastern" has no entry and a picker bound to this list would silently drop the user's setting.
- *
- * Memoised, since each entry costs one `Intl.DateTimeFormat` and there are over four hundred of
- * them, and re-derived when the machine's own offset moves so a tab open across a DST transition
- * does not keep showing the old offsets.
  */
 export function timezonesWithOffset(alsoInclude?: string): TimezoneOffset[] {
-    const localOffset = new Date().getTimezoneOffset()
+    const zones = supportedTimeZones()
 
-    if (timezonesCache?.localOffset !== localOffset || timezonesCache.extra !== alsoInclude) {
-        const zones = supportedTimeZones()
+    if (alsoInclude && !zones.includes(alsoInclude)) zones.push(alsoInclude)
 
-        if (alsoInclude && !zones.includes(alsoInclude)) zones.push(alsoInclude)
-
-        timezonesCache = {
-            zones: zones.map(describeZone).sort((a, b) => a.offset - b.offset),
-            localOffset,
-            extra: alsoInclude,
-        }
-    }
-
-    return timezonesCache.zones
+    return zones.map(describeZone).sort((a, b) => a.offset - b.offset)
 }
 
 /**

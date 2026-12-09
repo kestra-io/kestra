@@ -1,6 +1,6 @@
 <template>
     <div class="expression-debugger">
-        <h2>{{ $t("eval.expression") }}</h2>
+        <h2 v-if="!hideTitle">{{ $t("eval.expression") }}</h2>
         <KsEditor
             v-bind="editorBindings"
             v-model="editorValue"
@@ -68,12 +68,14 @@
 
 <script setup lang="ts">
     import {ref, computed, watch} from "vue"
+    import {useI18n} from "vue-i18n"
 
     import Download from "vue-material-design-icons/Download.vue"
     import {KsEditor, KsButton, KsAlert, copyToClipboard} from "@kestra-io/design-system"
     import {evalExpression} from "@kestra-io/kestra-sdk/executions"
 
     import {useEditorBindings} from "../../../composables/useEditorBindings"
+    import {useToast} from "../../../utils/toast"
     import * as Utils from "../../../utils/utils"
     import type {Execution} from "../../../stores/executions"
 
@@ -85,9 +87,14 @@
         expression?: string;
         /** File URI of the selected value, previewed without waiting for an evaluation. */
         fileUri?: string;
+        hideTitle?: boolean;
+        /** Evaluate each suggested expression as soon as it arrives. */
+        autoEvaluate?: boolean;
     }>()
 
     const editorBindings = useEditorBindings()
+    const {t} = useI18n()
+    const toast = useToast()
 
     const editorValue = ref(props.expression ?? "")
 
@@ -98,6 +105,7 @@
         (value) => {
             editorValue.value = value ?? ""
             clear()
+            if (props.autoEvaluate) void onDebug()
         },
     )
 
@@ -120,7 +128,10 @@
 
     const resultSize = computed(() => Utils.humanTextSize(result.value ?? ""))
 
-    const copyFullResult = () => copyToClipboard(result.value ?? "")
+    const copyFullResult = async () => {
+        await copyToClipboard(result.value ?? "")
+        toast.success(t("copied"))
+    }
 
     const downloadFullResult = () => Utils.downloadText(
         result.value ?? "",
@@ -148,9 +159,11 @@
         if (!executionId || !editorValue.value) return
 
         clear()
+        const body = editorValue.value
 
         try {
-            const response = await evalExpression({executionId, body: editorValue.value})
+            const response = await evalExpression({executionId, body})
+            if (body !== editorValue.value) return
 
             if (response.error) {
                 error.value = response.error
@@ -168,12 +181,13 @@
                 resultLang.value = ""
             }
         } catch (err) {
-            error.value = (err as Error).message ?? "Failed to evaluate expression"
+            if (body !== editorValue.value) return
+            error.value = (err as Error).message ?? t("eval.failed")
         }
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .expression-debugger {
     display: flex;
     flex-direction: column;

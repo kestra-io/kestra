@@ -84,13 +84,17 @@ public class ServerEventSender {
             .builder()
             .uuid(UUID.randomUUID().toString())
             .sessionUuid(SESSION_UUID)
-            .instanceUuid(instanceService.fetch())
+            .instanceUuid(instanceUuid())
             .serverType(serverType)
             .serverVersion(versionProvider.getVersion())
             .reportedAt(now.atZone(ZoneId.systemDefault()))
             .payload(event)
             .zoneId(ZoneId.systemDefault())
             .build();
+    }
+
+    protected String instanceUuid() {
+        return instanceService.fetch();
     }
 
     protected MutableHttpRequest<ServerEvent> request(ServerEvent event, Type type) throws Exception {
@@ -105,7 +109,7 @@ public class ServerEventSender {
      * Sends a pre-serialized event payload (raw JSON bytes) to the reporting endpoint.
      * <p>
      * This is used by the controller to relay telemetry reports received from workers
-     * without deserializing and re-serializing the event.
+     * without rebuilding the event.
      *
      * @param payload the raw JSON bytes of the serialized {@link ServerEvent}
      * @param eventType the event type name

@@ -44,6 +44,12 @@ public class GrpcServerEventSender extends ServerEventSender {
         this.workerInfo = workerInfo;
     }
 
+    // A worker has no database to read the instance uuid from, the controller sets it when relaying the event.
+    @Override
+    protected String instanceUuid() {
+        return null;
+    }
+
     /** {@inheritDoc} */
     @Override
     public void send(final Instant now, final Type type, Object event) {

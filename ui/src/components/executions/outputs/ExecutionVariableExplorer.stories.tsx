@@ -1,11 +1,15 @@
+import {markRaw, type Component} from "vue";
 import {vueRouter} from "storybook-vue3-router";
-import type {Meta, StoryObj} from "@storybook/vue3";
+import type {Meta, StoryObj} from "@storybook/vue3-vite";
 import type {ExecutionTrigger} from "@kestra-io/kestra-sdk";
+import CodeTags from "vue-material-design-icons/CodeTags.vue";
+import FlaskOutline from "vue-material-design-icons/FlaskOutline.vue";
 import {waitFor, within, userEvent, expect} from "storybook/test";
 
 import {mockStoryApiRoutes} from "../../../../.storybook/apiMock";
 import {useExecutionsStore, type Execution} from "../../../stores/executions";
 import ExecutionVariableExplorer from "./ExecutionVariableExplorer.vue";
+import MultiPanelTabs from "../../MultiPanelTabs.vue";
 
 // Task-output payloads served through the fetch-layer API double (see meta.beforeEach below):
 // `vi.mock("@kestra-io/kestra-sdk/outputs")` would be a silent no-op here, because the SDK is a
@@ -216,5 +220,36 @@ export const FileTaskOutputDetails: Story = {
             expect(canvas.getByText(/44090/)).toBeTruthy();
             expect(canvas.getByText(/"headers"/)).toBeTruthy();
         }, {timeout: 5000});
+    },
+};
+
+/**
+ * Docked in an editor panel, as the Playground's Outputs tab is: the editor splitter's panel
+ * layout variables must not leak into the explorer's own splitters.
+ */
+export const InsideEditorPanel: Story = {
+    render: () => ({
+        setup() {
+            const tab = (uid: string, label: string, icon: Component, component: Component) => ({uid, button: {label, icon: markRaw(icon)}, component: markRaw(component)})
+            const code = tab("code", "Flow Code", CodeTags, () => <div />)
+            const outputs = tab("outputs", "Playground", FlaskOutline, () => <ExecutionVariableExplorer sidebarWidth="40%" />)
+            const panels = [
+                {tabs: [code], activeTab: code, size: 50},
+                {tabs: [outputs], activeTab: outputs, size: 50},
+            ]
+            return () => <MultiPanelTabs modelValue={panels} style="height: 600px" />
+        },
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(await waitFor(() => canvas.getByText("environment"), {timeout: 5000}));
+
+        const viewer = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".viewer");
+            expect(element).not.toBeNull();
+            return element!;
+        });
+        const explorer = viewer.closest<HTMLElement>(".variable-explorer")!;
+        expect(viewer.getBoundingClientRect().height).toBeGreaterThan(explorer.getBoundingClientRect().height * 0.9);
     },
 };

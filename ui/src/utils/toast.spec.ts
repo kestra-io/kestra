@@ -16,16 +16,36 @@ vi.mock("@kestra-io/design-system", () => {
     return {
         KsNotification,
         KsMarkdown: {name: "KsMarkdown"},
+        KsButton: {name: "KsButton"},
         KsMessageBox: {confirm: vi.fn()},
         KsTable: {name: "KsTable"},
         KsTableColumn: {name: "KsTableColumn"},
     }
 })
 
-import {KsNotification} from "@kestra-io/design-system"
+import type {VNode} from "vue"
+import {KsButton, KsMessageBox, KsNotification, KsTableColumn} from "@kestra-io/design-system"
 import {makeToast} from "./toast"
 
 const t = (key: string) => key
+
+describe("toast.confirm", () => {
+    beforeEach(() => {
+        vi.mocked(KsMessageBox.confirm).mockReset().mockResolvedValue("confirm" as never)
+    })
+
+    it("shouldShowTheWarningIconAndCancelButtonByDefault", async () => {
+        await makeToast(t).confirm("Are you sure?", () => {})
+
+        expect(KsMessageBox.confirm).toHaveBeenCalledWith(expect.anything(), "confirmation", {type: "warning", showCancelButton: true})
+    })
+
+    it("shouldDropTheIconAndTheCancelButtonWhenAskedTo", async () => {
+        await makeToast(t).confirm("Are you sure?", () => {}, false, false)
+
+        expect(KsMessageBox.confirm).toHaveBeenCalledWith(expect.anything(), "confirmation", {type: undefined, showCancelButton: false})
+    })
+})
 
 describe("toast.saved", () => {
     beforeEach(() => {
@@ -60,5 +80,62 @@ describe("toast.saved", () => {
         // Then the blanket closeAll must not run and the unrelated toast must survive
         expect(KsNotification.closeAll).not.toHaveBeenCalled()
         expect(unrelatedHandle.close).not.toHaveBeenCalled()
+    })
+})
+
+describe("toast.error", () => {
+    beforeEach(() => {
+        vi.mocked(KsNotification).mockClear()
+    })
+
+    it("should translate the message column header of a list of errors", () => {
+        const markingT = (key: string) => `t:${key}`
+
+        makeToast(markingT).error([{message: "a"}, {message: "b"}])
+
+        const {message} = vi.mocked(KsNotification).mock.lastCall![0] as {message: VNode}
+        const column = (message.children as VNode[]).find(child => child.type === KsTableColumn)
+        expect(column?.props?.label).toBe("t:toast_message_column")
+    })
+})
+
+describe("toast.requestError", () => {
+    beforeEach(() => {
+        vi.mocked(KsNotification).mockClear()
+    })
+
+    const failure = (status: number) => Object.assign(new Error("Request failed"), {status, response: {data: {detail: "Not found"}}})
+
+    it("should stay silent when the global handler already toasted the failure", () => {
+        makeToast(t).requestError(failure(404), "Could not delete")
+
+        expect(KsNotification).not.toHaveBeenCalled()
+    })
+
+    it("should toast a failure the global handler leaves to the caller", () => {
+        makeToast(t).requestError(failure(400), "Could not delete")
+
+        expect(KsNotification).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("toast.success", () => {
+    beforeEach(() => {
+        createdHandles.length = 0
+        vi.mocked(KsNotification).mockClear()
+    })
+
+    it("should run the action of its button and close itself", () => {
+        const onClick = vi.fn()
+
+        makeToast(t).success("Your review has been recorded", undefined, {action: {label: "Back to Approvals", onClick}})
+
+        const options = vi.mocked(KsNotification).mock.lastCall![0] as {message: VNode; action?: unknown}
+        expect(options).not.toHaveProperty("action")
+        const button = (options.message.children as VNode[]).find(child => child.type === KsButton)!
+        expect((button.children as {default: () => string}).default()).toBe("Back to Approvals")
+        ;(button.props!.onClick as () => void)()
+        expect(onClick).toHaveBeenCalledOnce()
+        expect(createdHandles[0].close).toHaveBeenCalledOnce()
     })
 })

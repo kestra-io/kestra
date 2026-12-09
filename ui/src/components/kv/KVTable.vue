@@ -6,12 +6,14 @@
         :total="hasVisibleColumns ? total : 0"
         :currentPage="urlPage"
         :pageSize="urlSize"
-        :defaultSort="{prop: 'key', order: 'ascending'}"
-        @page-changed="({page, size}: {page: number; size: number}) => router.push({query: {...route.query, page: String(page), size: String(size)}})"
+        :defaultSort="defaultSort"
+        @page-changed="onPageChanged"
         @sort-change="({prop, order}: {prop: string | null; order: string | null}) => router.push({query: {...route.query, sort: `${prop}:${order === 'ascending' ? 'asc' : 'desc'}`}})"
         :no-data-text="hasVisibleColumns ? $t('no_results.kv_pairs') : $t('no_results.all_columns_hidden')"
         :no-data-description="hasVisibleColumns ? undefined : $t('no_results.all_columns_hidden_description')"
         :fitHeight="!paneView"
+        selectable
+        :rowSelectable="isRowSelectable"
         :showSelection="!paneView"
         :rowKey="(row: KvEntry) => `${row.namespace}-${row.key}`"
     >
@@ -121,7 +123,7 @@
                     placement="left"
                     @click="viewKvModal(scope.row)"
                 >
-                    <Eye />
+                    <TextSearch />
                 </KsIconButton>
             </template>
         </KsTableColumn>
@@ -135,7 +137,7 @@
                     placement="left"
                     @click="updateKvModal(scope.row)"
                 >
-                    <FileDocumentEdit />
+                    <Pencil />
                 </KsIconButton>
             </template>
         </KsTableColumn>
@@ -165,8 +167,6 @@
                 <NamespaceSelect
                     v-model="kv.namespace"
                     :readOnly="kv.update"
-                    :includeSystemNamespace="true"
-                    all
                 />
             </KsFormItem>
 
@@ -301,8 +301,8 @@
     import Delete from "vue-material-design-icons/Delete.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import ContentSave from "vue-material-design-icons/ContentSave.vue"
-    import FileDocumentEdit from "vue-material-design-icons/FileDocumentEdit.vue"
-    import Eye from "vue-material-design-icons/Eye.vue"
+    import Pencil from "vue-material-design-icons/Pencil.vue"
+    import TextSearch from "vue-material-design-icons/TextSearch.vue"
 
     import {KsId, KsIconButton, KsEditor, KsFilter as KSFilter, groupBy, deepMerge} from "@kestra-io/design-system"
     import type {FormInstance, FormItemRule} from "@kestra-io/design-system"
@@ -310,7 +310,7 @@
     import {date as formatDate} from "../../utils/filters"
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import InheritedKVs from "./InheritedKVs.vue"
-    import {formatKvValueForDisplay, hydrateKvValueForForm, serializeKvValueForSave, type KvFormValue} from "./kvValue"
+    import {formatKvValueForDisplay, hydrateKvValueForForm, kvValueSource, serializeKvValueForSave, type KvFormValue} from "./kvValue"
     import TimeSelect from "../executions/date-select/TimeSelect.vue"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"
     import useRestoreUrl from "../../composables/useRestoreUrl"
@@ -323,9 +323,12 @@
     import * as Utils from "../../utils/utils"
     import {useToast} from "../../utils/toast"
     import {storageKeys} from "../../utils/constants"
+    import {usePageSize} from "../../composables/usePageSize"
     import {useKvFilter} from "../filter/configurations/kvFilter"
+    import {latestRequest} from "../../utils/latestRequest"
+    import {handledIf} from "../../utils/kestraHttp"
 
-    import {dateUtils, dayjs, useTableColumns} from "@kestra-io/design-system"
+    import {dateUtils, dayjs, sortFromQuery, useTableColumns} from "@kestra-io/design-system"
 
     import {useAuthStore} from "override/stores/auth"
     import {useNamespacesStore} from "override/stores/namespaces"
@@ -358,8 +361,13 @@
     const namespaceFilter = (namespace: string): QueryFilter[] =>
         [{field: "namespace", operation: "EQUALS", value: namespace}]
 
+    const isRowSelectable = () => true
+
+    const startLoad = latestRequest()
+
     const loadData = async ({page, size, sort}: {page: number; size: number; sort?: string}) => {
         if (!loadInit.value) return
+        const isLatest = startLoad()
         const activeFilters = routeQueryToQueryFilters(route.query)
         const kvsResponse = await KvAPI.listAllKeys(loadQuery({
             size,
@@ -392,6 +400,7 @@
             }
         }
 
+        if (!isLatest()) return
         kvs.value = allKvs
         total.value = kvsResponse.total ?? 0
     }
@@ -407,7 +416,14 @@
     }
 
     const urlPage = computed(() => Number(route.query.page) || 1)
-    const urlSize = computed(() => Number(route.query.size) || 25)
+    const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
+
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
+        rememberPageSize(size)
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
+    }
+
+    const defaultSort = sortFromQuery(route.query.sort, {prop: "key", order: "ascending"})
 
     const filterQueryKey = computed(() => {
         const {page: _p, size: _s, sort: _so, ...filters} = route.query
@@ -533,7 +549,7 @@
 
 
     const kvModalTitle = computed(() => {
-        return kv.value.key ? t("kv.update", {key: kv.value.key}) : t("kv.add")
+        return kv.value.update ? t("kv.update", {key: kv.value.key}) : t("kv.add")
     })
 
     const addKvDrawerVisible = computed({
@@ -567,6 +583,18 @@
         ],
         ttl: [
             {validator: durationValidator, trigger: "change"},
+        ],
+        description: [
+            {
+                validator: (_rule: FormItemRule, value: string | undefined, callback: (error?: Error) => void) => {
+                    if ([...(value ?? "")].some(char => (char.codePointAt(0) ?? 0) > 0xff)) {
+                        callback(new Error(t("kv.description_latin1")))
+                    } else {
+                        callback()
+                    }
+                },
+                trigger: "change",
+            },
         ],
     })
 
@@ -605,23 +633,34 @@
 
     const total = ref(0)
 
+    /** The table only holds the current page, so a key missing from it is looked up on the server before a create overwrites it. */
     function kvKeyDuplicate(_rule: FormItemRule, value: string, callback: (error?: Error) => void) {
-        if (kv.value.update === undefined && kvs.value && kvs.value.find(r => r.namespace === kv.value.namespace && r.key === value)) {
-            return callback(new Error(t("kv.duplicate")))
-        } else {
-            callback()
+        const namespace = kv.value.namespace
+        if (kv.value.update !== undefined || !value || !namespace) {
+            return callback()
         }
+        if (kvs.value?.some(r => r.namespace === namespace && r.key === value)) {
+            return callback(new Error(t("kv.duplicate")))
+        }
+        namespacesStore.kv({namespace, key: value})
+            .then(() => callback(new Error(t("kv.duplicate"))))
+            .catch((e: unknown) => {
+                handledIf(e, [403, 404])
+                callback()
+            })
     }
 
     async function updateKvModal(entry: KvEntry) {
         if (entry.namespace === undefined || entry.key === undefined) return
         kv.value.namespace = entry.namespace
         kv.value.key = entry.key
-        const {type, value}: KvDetail = await namespacesStore.kv({namespace: entry.namespace, key: entry.key})
+        const body = await namespacesStore.kvBody({namespace: entry.namespace, key: entry.key})
+        const {type, value}: KvDetail = JSON.parse(body)
         kv.value.type = type ?? "STRING"
         // Force the type reset before setting the value
         await nextTick()
-        kv.value.value = hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
+        const source = type === "JSON" || type === "NUMBER" ? kvValueSource(body) : undefined
+        kv.value.value = source ?? hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
         kv.value.update = true
         kv.value.description = entry.description ?? undefined
         kv.value.expirationDate = entry.expirationDate ?? undefined
@@ -639,7 +678,15 @@
             return undefined
         }
 
-        return dayjs.duration(Math.round(expiration.diff(now) / 1000) * 1000).toISOString()
+        const seconds = Math.round(expiration.diff(now) / 1000)
+        const time = dayjs.duration((seconds % 86_400) * 1000)
+
+        return dayjs.duration({
+            days: Math.floor(seconds / 86_400),
+            hours: time.hours(),
+            minutes: time.minutes(),
+            seconds: time.seconds(),
+        }).toISOString()
     }
 
     const currentExpiration = computed(() => {
@@ -675,7 +722,7 @@
     }
 
     function removeKv(namespace: string, key: string) {
-        toast.confirm(t("delete confirm"), async () => {
+        toast.confirm(t("delete confirm", {name: key}), async () => {
             return namespacesStore
                 .deleteKv({namespace, key: key})
                 .then(() => {
@@ -686,19 +733,19 @@
     }
 
     function removeKvs() {
-        const groupedByNamespace = groupBy(selection.value, (item) => item.namespace)
+        const groupedByNamespace = groupBy(selection.value, (item) => item.namespace ?? "")
         const withDeletePermissionGroupedKvs = Object.fromEntries(Object.entries(groupedByNamespace).filter(([namespace]) => authStore.user?.isAllowed(resource.KVSTORE, action.DELETE, namespace)))
         const withDeletePermissionNamespaces = Object.keys(withDeletePermissionGroupedKvs)
         const withoutDeletePermissionNamespaces = Object.keys(groupedByNamespace).filter(n => !withDeletePermissionNamespaces.includes(n))
         toast.confirm(
             t("kv.delete multiple.confirm", {name: Object.values(withDeletePermissionGroupedKvs).reduce((count, group) => count + group.length, 0)}) +
-                (withoutDeletePermissionNamespaces.length === 0 ? "" : "\n" + t("kv.delete multiple.warning")),
+                (withoutDeletePermissionNamespaces.length === 0 ? "" : "\n" + t("kv.delete multiple.warning", {namespaces: withoutDeletePermissionNamespaces.join(", ")})),
             async () => {
                 Object.entries(withDeletePermissionGroupedKvs).forEach(([namespace, group]) => {
                     namespacesStore
                         .deleteKvs({namespace, request: {keys: group.flatMap(item => item.key ? [item.key] : [])}})
                         .then(() => {
-                            toast.deleted(`${group.length} KV(s) from ${namespace} namespace`)
+                            toast.success(t("kv.delete multiple.deleted", {count: group.length, namespace}), t("deleted"))
                             toggleAllUnselected()
                             dataTable.value?.reload()
                         })
@@ -795,7 +842,7 @@
     })
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
     .expiration-hint {
         display: block;
         margin-top: var(--ks-spacing-1);

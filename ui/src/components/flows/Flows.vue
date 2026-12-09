@@ -3,7 +3,7 @@
         <template #actions>
             <NavBarActions>
                 <NavBarAction v-if="canRead" :icon="Download" :label="$t('export_csv')" @click="exportFlowsAsStream(route.query)" />
-                <NavBarAction :icon="Upload" :label="$t('import')" @click="file?.click()" />
+                <NavBarAction v-if="canImport" :icon="Upload" :label="$t('import')" @click="file?.click()" />
                 <NavBarAction :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
 
                 <template #primary>
@@ -20,7 +20,7 @@
             </NavBarActions>
         </template>
     </TopNavBar>
-    <section :class="{'full-container': fitHeightResolved}">
+    <section class="flows" :class="{'full-container': fitHeightResolved}">
         <KsDataTable
             ref="dataTable"
             :loadData="loadData"
@@ -28,12 +28,14 @@
             :total="flowStore.total"
             :currentPage="urlPage"
             :pageSize="urlSize"
-            :defaultSort="{prop: 'id', order: 'ascending'}"
-            @page-changed="({page, size}: {page: number; size: number}) => router.push({query: {...route.query, page: String(page), size: String(size)}})"
+            :defaultSort="defaultSort"
+            @page-changed="onPageChanged"
             @ready="ready = true"
             @row-click="onRowClick"
+            :mobileColumns="mobileColumns"
             @sort-change="({prop, order}: {prop: string | null; order: string | null}) => router.push({query: {...route.query, sort: `${prop}:${order === 'descending' ? 'desc' : 'asc'}`}})"
             :rowClassName="rowClasses"
+            :rowStyle="{cursor: 'pointer'}"
             :selectable="canCheck"
             :selectionMapper="selectionMapper"
             :no-data-text="$t('no_results.flows')"
@@ -58,13 +60,27 @@
                     @update-properties="updateDisplayColumns"
                     :defaultScope="defaultScopeFilter"
                 />
+
+                <div v-if="!embed && searchQuery" class="source-row">
+                    <KsIcon :size="16"><TextBoxSearch /></KsIcon>
+                    <KsText type="secondary">{{ $t("flows_matched_query", {count: flowStore.total, query: searchQuery}) }}</KsText>
+                    <router-link
+                        :to="{name: 'flows/search', query: sourceSearchQuery}"
+                        custom
+                        v-slot="{href, navigate}"
+                    >
+                        <KsLink :href="href" @click="navigate" type="primary">
+                            {{ $t("search_in_flow_source", {query: searchQuery}) }}
+                        </KsLink>
+                    </router-link>
+                </div>
             </template>
 
             <template #bulk-actions>
                 <KsButton v-if="canRead" :icon="Download" @click="exportFlows()">
                     {{ $t("export") }}
                 </KsButton>
-                <KsButton v-if="canDelete" @click="deleteFlows" :icon="TrashCan">
+                <KsButton v-if="canDelete" @click="deleteFlows" :icon="Delete">
                     {{ $t("delete") }}
                 </KsButton>
                 <KsButton
@@ -203,14 +219,14 @@
                                     }
                                 }"
                             >
-                                <KsExecutionStatus :status="getLastExecution(scope.row as Flow)!.status" size="small" />
+                                <KsExecutionStatus :status="getLastExecution(scope.row as Flow)!.status" size="small" :dot="isMobile" />
                             </router-link>
                         </div>
                     </template>
                 </KsTableColumn>
 
                 <KsTableColumn
-                    v-else-if="colProp === 'state' && user?.hasAny(resource.EXECUTION)"
+                    v-else-if="colProp === 'state' && user?.hasAny(resource.EXECUTION) && canViewCharts"
                     prop="state"
                     :label="$t('execution statistics')"
                     className="row-graph"
@@ -267,7 +283,7 @@
 
             </template>
 
-            <KsTableColumn columnKey="action" className="row-action" :label="$t('actions')">
+            <KsTableColumn columnKey="action" className="row-action" :label="$t('actions')" fixed="right">
                 <template #default="scope">
                     <div class="flow-actions-cell">
                         <KsIconButton
@@ -290,7 +306,7 @@
             large
         >
             <template #header>
-                <i18n-t v-if="selectedFlow?.id" keypath="execute the flow" tag="span">
+                <i18n-t v-if="selectedFlow?.id" keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ selectedFlow.id }}</code></template>
                 </i18n-t>
             </template>
@@ -310,6 +326,9 @@
 
 <script setup lang="ts">
     import {ref, computed, useTemplateRef, watch} from "vue"
+    import {useIsMobile} from "../../composables/useIsMobile"
+    import {usePageSize} from "../../composables/usePageSize"
+    import {isPlainRowActivation} from "../../utils/rowNavigation"
     import {useRoute, useRouter, type LocationQuery} from "vue-router"
     import {useI18n} from "vue-i18n"
     import BreakableText from "../BreakableText"
@@ -323,7 +342,7 @@
     import Plus from "vue-material-design-icons/Plus.vue"
     import Upload from "vue-material-design-icons/Upload.vue"
     import Download from "vue-material-design-icons/Download.vue"
-    import TrashCan from "vue-material-design-icons/TrashCan.vue"
+    import Delete from "vue-material-design-icons/Delete.vue"
     import TextBoxSearch from "vue-material-design-icons/TextBoxSearch.vue"
     import CircleOpacity from "vue-material-design-icons/CircleOpacity.vue"
 
@@ -333,7 +352,7 @@
     import FileDocumentRemoveOutline from "vue-material-design-icons/FileDocumentRemoveOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
 
-    import {KsExecutionStatus, KsIconButton, deepMerge} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText, deepMerge} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
     import TriggerAvatar from "./TriggerAvatar.vue"
 
@@ -353,18 +372,19 @@
 
     import {useFlowStore} from "../../stores/flow"
     import {useApiStore} from "../../stores/api"
+    import {parseFlowsSearchQuery} from "../../utils/flowSearchQuery"
     import {useAuthStore} from "override/stores/auth"
+    import {useCanViewDashboardCharts} from "../../composables/useCanViewDashboardCharts"
     import {useMiscStore} from "override/stores/misc"
     import {useExecutionsStore} from "../../stores/executions"
 
-    import {useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
+    import {sortFromQuery, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import useRouteContext from "../../composables/useRouteContext"
     import {useFlowsTableExtension} from "override/components/flows/flowsTableExtension"
-    import type {ExecutionControllerLastExecutionResponse, QueryFilter} from "@kestra-io/kestra-sdk"
-    import type {Flow} from "../../stores/flow"
+    import type {ExecutionControllerLastExecutionResponse, Flow, QueryFilter} from "@kestra-io/kestra-sdk"
     import useFlowsBulkActions from "./useFlowsBulkActions"
+    import {defaultTimeRange} from "../executions/timeRangeWiden"
 
-    const NON_NAVIGATING_TARGETS = "a, button, input, canvas, [role='button']"
 
     const props = withDefaults(defineProps<{
         topbar?: boolean;
@@ -399,6 +419,8 @@
     const toast = useToast()
 
     const flowFilter = useFlowFilter()
+
+    const isMobile = useIsMobile()
 
     const lastExecutionByFlowReady = ref(false)
     const latestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
@@ -471,6 +493,17 @@
         initialVisibleColumns: [],
     })
 
+    const mobileColumns = computed(() => {
+        const shown = (prop: string) => displayColumns.value.includes(prop) ? prop : undefined
+        return {
+            leading: shown("state.current"),
+            title: "id",
+            meta: ["namespace"].filter(shown),
+            metaAside: shown("state.startDate"),
+            actions: "action",
+        }
+    })
+
     watch(extensionColumnsVisible, visible => {
         if (visible && flowStore.flows?.length) {
             loadExtensionData(flowStore.flows)
@@ -478,13 +511,22 @@
     })
 
     const user = computed(() => authStore.user)
+    const canViewCharts = useCanViewDashboardCharts(() => props.namespace)
     const canCheck = computed(() => canRead.value || canDelete.value || canUpdate.value)
     const canCreate = computed(() => user?.value?.hasAnyActionOnAnyNamespace(resource.FLOW, action.CREATE))
+    const canImport = computed(() => user?.value?.hasAnyActionOnAnyNamespace(resource.FLOW, action.IMPORT))
     const routeNamespace = computed(() => route.query.namespace as string | undefined)
     const canRead = computed(() => user?.value?.isAllowed(resource.FLOW, action.VIEW, routeNamespace.value))
     const canDelete = computed(() => user?.value?.isAllowed(resource.FLOW, action.DELETE, routeNamespace.value))
     const canUpdate = computed(() => user?.value?.isAllowed(resource.FLOW, action.UPDATE, routeNamespace.value))
     const canExecute = (flow: Flow) => flow && !flow.deleted && user?.value?.isAllowed(resource.FLOW, action.EXECUTE, flow.namespace)
+
+    const parsedSearch = computed(() => {
+        const explicitNs = props.namespace ? (route.params.id as string || props.namespace) : undefined
+        return parseFlowsSearchQuery(route.query, explicitNs)
+    })
+    const searchQuery = computed(() => parsedSearch.value.searchQuery)
+    const sourceSearchQuery = computed(() => parsedSearch.value.sourceSearchQuery)
 
     const routeInfo = computed(() => ({title: t("flows")}))
 
@@ -517,17 +559,11 @@
             })
     }
 
-    const onRowClick = (item: Flow, column: {type?: string} | undefined, event: Event) => {
-        if (column?.type === "selection") return
-
-        const click = event as MouseEvent
-        // a modifier-click is the browser's own open-in-a-new-tab gesture, which RouterLink deliberately
-        // lets through without preventDefault, so the current tab must stay where it is
-        if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey || click.button !== 0) return
-        if ((event.target as HTMLElement)?.closest(NON_NAVIGATING_TARGETS)) return
+    const onRowClick = (item: Flow, column: {type?: string} | null | undefined, event: Event) => {
+        if (!isPlainRowActivation(column, event)) return
 
         router.push({
-            name: route.name?.toString().replace("/list", "/update"),
+            name: "flows/update",
             params: {namespace: item.namespace, id: item.id, tenant: route.params.tenant},
         })
     }
@@ -538,7 +574,13 @@
     })
 
     const urlPage = computed(() => Number(route.query.page) || 1)
-    const urlSize = computed(() => Number(route.query.size) || 25)
+    const defaultSort = sortFromQuery(route.query.sort, {prop: "id", order: "ascending"})
+    const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
+
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
+        rememberPageSize(size)
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
+    }
 
     watch(filterQueryKey, () => {
         dataTable.value?.resetAndReload()
@@ -676,7 +718,7 @@
     }
 
     function chartFilters(): QueryFilter[] {
-        const DEFAULT_DURATION = miscStore.configs?.chartDefaultDuration ?? "PT24H"
+        const DEFAULT_DURATION = defaultTimeRange(miscStore.configs?.chartDefaultDuration)
         return [{
             field: "timeRange",
             value: DEFAULT_DURATION,
@@ -700,24 +742,19 @@
     })
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .full-container {
     min-height: 0;
     display: flex;
     flex-direction: column;
 
-    > * {
+    & > * {
         flex: 1;
     }
 }
 
 .shadow {
     box-shadow: 0px 2px 4px 0px var(--ks-shadow-element) !important;
-}
-
-:deep(nav .dropdown-menu) {
-    display: flex;
-    width: 20rem;
 }
 
 .flow-id {
@@ -749,12 +786,8 @@
     vertical-align: middle;
 }
 
-:deep(.flows-table) .kel-table__row {
-    cursor: pointer;
-}
-
-:deep(.flows-table) th.row-action .cell {
-    padding-right: var(--ks-spacing-4);
+.flows {
+    --ks-table-action-header-padding-right: var(--ks-spacing-4);
 }
 
 .header-actions-list {
@@ -771,5 +804,13 @@
     justify-content: center;
     gap: 0.25rem;
     padding-right: var(--ks-spacing-4);
+}
+
+.source-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ks-spacing-2);
+    padding-block: var(--ks-spacing-3);
 }
 </style>

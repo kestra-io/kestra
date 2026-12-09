@@ -69,11 +69,14 @@ export default {
             "deselect all": "Deselect All",
             "no options found": "No options found",
             "show default": "Show Default",
+            "option_selected": "{label} selected",
             "operator": "Filter operator",
             "close": "Close",
             "remove_filter": "Remove filter",
             "add_filter_for": "Add filter for {label}",
             "is_between": "Is Between",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Predefined",
                 "custom": "Custom Range",
@@ -110,6 +113,7 @@ export default {
                 "IS_NOT_NULL": "Label key exists with any value",
                 "REGEX": "Advanced pattern matching using regular expressions",
                 "PREFIX": "Namespace hierarchy matching (e.g., 'com.example' matches 'com.example.app')",
+                "BETWEEN": "Numeric comparison - value must be between min and max, both included",
             },
             "hierarchy": {
                 "all": "Default",
@@ -117,6 +121,8 @@ export default {
                 "parent_description": "Show only top-level/root executions",
             },
             "execution_kind": {
+                "standard": "Standard",
+                "standard_description": "Standard execution outside of Playground, Loop or Test",
                 "normal": "Normal",
                 "playground": "Playground",
                 "loop": "Loop",
@@ -129,6 +135,14 @@ export default {
             "scope": {
                 "label": "Scope",
                 "description": "Filter by execution scope",
+            },
+            "origin": {
+                "label": "Origin",
+                "description": "Filter by how the execution was started",
+                "manual": "Manual",
+                "manual_description": "Executions started manually from the UI",
+                "triggered": "Triggered",
+                "triggered_description": "Executions started by a trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -291,6 +305,10 @@ export default {
                 "label": "Operation ID",
                 "description": "Filter by async operation identifier",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filter by the searchable inputs and outputs of the execution",
+            },
             "taskRunId": {
                 "label": "Task Run ID",
                 "description": "Filter by task run identifier",
@@ -393,6 +411,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Search MCP tools",
                 "search_executions": "Search executions",
+                "search_tasks": "Search tasks",
                 "search_dashboards": "Search dashboards...",
                 "search_flows": "Search flows",
                 "search_logs": "Search logs",
@@ -475,11 +494,14 @@ export default {
             "deselect all": "Alle abwählen",
             "no options found": "Keine Optionen gefunden",
             "show default": "Standard anzeigen",
+            "option_selected": "{label} ausgewählt",
             "operator": "Filter-Operator",
             "close": "Schließen",
             "remove_filter": "Filter entfernen",
             "add_filter_for": "Filter für {label} hinzufügen",
             "is_between": "Liegt zwischen",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Vordefiniert",
                 "custom": "Benutzerdefinierter Bereich",
@@ -516,6 +538,7 @@ export default {
                 "IS_NOT_NULL": "Label-Key existiert mit beliebigem Wert",
                 "REGEX": "Erweiterte Mustererkennung mit regulären Ausdrücken",
                 "PREFIX": "Abgleich der Namespace-Hierarchie (z. B. passt 'com.example' auf 'com.example.app')",
+                "BETWEEN": "Numerischer Vergleich – der Wert muss zwischen min und max liegen, beides inklusive",
             },
             "hierarchy": {
                 "all": "Standard",
@@ -523,6 +546,8 @@ export default {
                 "parent_description": "Nur Executions der obersten Ebene anzeigen",
             },
             "execution_kind": {
+                "standard": "Standard",
+                "standard_description": "Standard-Execution außerhalb von Playground, Loop oder Test",
                 "normal": "Normal",
                 "playground": "Playground",
                 "loop": "Schleife",
@@ -535,6 +560,14 @@ export default {
             "scope": {
                 "label": "Bereich",
                 "description": "Nach Execution-Bereich filtern",
+            },
+            "origin": {
+                "label": "Ursprung",
+                "description": "Nach Startart der Ausführung filtern",
+                "manual": "Manuell",
+                "manual_description": "Manuell über die UI gestartete Ausführungen",
+                "triggered": "Ausgelöst",
+                "triggered_description": "Von einem Trigger gestartete Ausführungen",
             },
             "namespace": {
                 "label": "Namespace",
@@ -697,6 +730,10 @@ export default {
                 "label": "Operations-ID",
                 "description": "Nach ID des asynchronen Vorgangs filtern",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filtern nach den durchsuchbaren Inputs und Outputs der Execution",
+            },
             "taskRunId": {
                 "label": "Task-Run-ID",
                 "description": "Nach Task-Run-ID filtern",
@@ -799,6 +836,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "MCP-Tools durchsuchen",
                 "search_executions": "Executions durchsuchen",
+                "search_tasks": "Tasks durchsuchen",
                 "search_dashboards": "Dashboards durchsuchen…",
                 "search_flows": "Flows durchsuchen",
                 "search_logs": "Logs durchsuchen",
@@ -881,11 +919,14 @@ export default {
             "deselect all": "Deseleccionar todo",
             "no options found": "No se encontraron opciones",
             "show default": "Mostrar predeterminado",
+            "option_selected": "{label} seleccionado",
             "operator": "Operador de filtro",
             "close": "Cerrar",
             "remove_filter": "Eliminar filtro",
             "add_filter_for": "Añadir filtro para {label}",
             "is_between": "Está entre",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Predefinido",
                 "custom": "Rango Personalizado",
@@ -922,6 +963,7 @@ export default {
                 "IS_NOT_NULL": "La clave de label existe con cualquier valor",
                 "REGEX": "Coincidencia de patrones avanzada usando expresiones regulares",
                 "PREFIX": "Coincidencia de jerarquía de namespace (por ejemplo, 'com.example' coincide con 'com.example.app')",
+                "BETWEEN": "Comparación numérica: el valor debe estar entre min y max, ambos incluidos",
             },
             "hierarchy": {
                 "all": "Predeterminado",
@@ -929,6 +971,8 @@ export default {
                 "parent_description": "Mostrar solo ejecuciones de nivel superior/raíz",
             },
             "execution_kind": {
+                "standard": "Estándar",
+                "standard_description": "Ejecución estándar fuera de Playground, Loop o Test",
                 "normal": "Normal",
                 "playground": "Área de Pruebas",
                 "loop": "Bucle",
@@ -941,6 +985,14 @@ export default {
             "scope": {
                 "label": "Ámbito",
                 "description": "Filtrar por alcance de ejecución",
+            },
+            "origin": {
+                "label": "Origen",
+                "description": "Filtrar por cómo se inició la ejecución",
+                "manual": "Manual",
+                "manual_description": "Ejecuciones iniciadas manualmente desde la UI",
+                "triggered": "Activada",
+                "triggered_description": "Ejecuciones iniciadas por un trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -1103,6 +1155,10 @@ export default {
                 "label": "ID de operación",
                 "description": "Filtrar por identificador de operación asíncrona",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filtrar por los inputs y outputs de la ejecución que se pueden buscar",
+            },
             "taskRunId": {
                 "label": "ID de Ejecución de Task",
                 "description": "Filtrar por identificador de ejecución de task",
@@ -1205,6 +1261,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Buscar herramientas MCP",
                 "search_executions": "Buscar ejecuciones",
+                "search_tasks": "Buscar tasks",
                 "search_dashboards": "Buscar dashboards...",
                 "search_flows": "Buscar flows",
                 "search_logs": "Buscar logs",
@@ -1287,11 +1344,14 @@ export default {
             "deselect all": "Tout désélectionner",
             "no options found": "Aucune option trouvée",
             "show default": "Afficher par défaut",
+            "option_selected": "{label} sélectionné",
             "operator": "Opérateur de filtre",
             "close": "Fermer",
             "remove_filter": "Retirer le filtre",
             "add_filter_for": "Ajouter un filtre pour {label}",
             "is_between": "Est entre",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Prédéfini",
                 "custom": "Plage personnalisée",
@@ -1328,6 +1388,7 @@ export default {
                 "IS_NOT_NULL": "La clé de label existe avec n'importe quelle valeur",
                 "REGEX": "Correspondance avancée de motifs utilisant des expressions régulières",
                 "PREFIX": "Correspondance de la hiérarchie de namespace (par exemple, 'com.example' correspond à 'com.example.app')",
+                "BETWEEN": "Comparaison numérique - la valeur doit être comprise entre min et max, tous deux inclus",
             },
             "hierarchy": {
                 "all": "Par défaut",
@@ -1335,6 +1396,8 @@ export default {
                 "parent_description": "Afficher uniquement les exécutions de niveau supérieur/racine",
             },
             "execution_kind": {
+                "standard": "Standard",
+                "standard_description": "Exécution standard en dehors de Playground, Loop ou Test",
                 "normal": "Normal",
                 "playground": "Terrain de jeu",
                 "loop": "Boucle",
@@ -1347,6 +1410,14 @@ export default {
             "scope": {
                 "label": "Portée",
                 "description": "Filtrer par périmètre d'exécution",
+            },
+            "origin": {
+                "label": "Origine",
+                "description": "Filtrer selon le mode de démarrage de l'exécution",
+                "manual": "Manuelle",
+                "manual_description": "Exécutions démarrées manuellement depuis l'UI",
+                "triggered": "Déclenchée",
+                "triggered_description": "Exécutions démarrées par un trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -1509,6 +1580,10 @@ export default {
                 "label": "ID d'opération",
                 "description": "Filtrer par identifiant d'opération asynchrone",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filtrer par les inputs et outputs recherchables de l'exécution",
+            },
             "taskRunId": {
                 "label": "ID d'exécution de Task",
                 "description": "Filtrer par id d'exécution de task",
@@ -1611,6 +1686,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Rechercher des outils MCP",
                 "search_executions": "Rechercher des exécutions",
+                "search_tasks": "Rechercher des tasks",
                 "search_dashboards": "Rechercher des tableaux de bord...",
                 "search_flows": "Rechercher des flows",
                 "search_logs": "Rechercher des logs",
@@ -1693,11 +1769,14 @@ export default {
             "deselect all": "सभी को अचयनित करें",
             "no options found": "कोई विकल्प नहीं मिला",
             "show default": "डिफ़ॉल्ट दिखाएं",
+            "option_selected": "{label} चयनित",
             "operator": "फ़िल्टर ऑपरेटर",
             "close": "बंद करें",
             "remove_filter": "फ़िल्टर हटाएं",
             "add_filter_for": "{label} के लिए फ़िल्टर जोड़ें",
             "is_between": "के बीच है",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "पूर्वनिर्धारित",
                 "custom": "कस्टम रेंज",
@@ -1734,6 +1813,7 @@ export default {
                 "IS_NOT_NULL": "Label key किसी भी value के साथ मौजूद है",
                 "REGEX": "उन्नत पैटर्न मिलान नियमित अभिव्यक्तियों का उपयोग करके",
                 "PREFIX": "Namespace पदानुक्रम मिलान (उदाहरण के लिए, 'com.example' 'com.example.app' से मेल खाता है)",
+                "BETWEEN": "संख्यात्मक तुलना - मान min और max के बीच होना चाहिए, दोनों शामिल हैं",
             },
             "hierarchy": {
                 "all": "डिफ़ॉल्ट",
@@ -1741,6 +1821,8 @@ export default {
                 "parent_description": "केवल शीर्ष-स्तरीय/मूल executions दिखाएं",
             },
             "execution_kind": {
+                "standard": "मानक",
+                "standard_description": "Playground, Loop या Test के बाहर मानक execution",
                 "normal": "सामान्य",
                 "playground": "प्लेग्राउंड",
                 "loop": "लूप",
@@ -1753,6 +1835,14 @@ export default {
             "scope": {
                 "label": "क्षेत्र",
                 "description": "निष्पादन दायरे के अनुसार फ़िल्टर करें",
+            },
+            "origin": {
+                "label": "स्रोत",
+                "description": "निष्पादन कैसे शुरू हुआ, इसके अनुसार फ़िल्टर करें",
+                "manual": "मैनुअल",
+                "manual_description": "UI से मैन्युअल रूप से शुरू किए गए निष्पादन",
+                "triggered": "ट्रिगर किया गया",
+                "triggered_description": "ट्रिगर द्वारा शुरू किए गए निष्पादन",
             },
             "namespace": {
                 "label": "Namespace",
@@ -1915,6 +2005,10 @@ export default {
                 "label": "ऑपरेशन ID",
                 "description": "एसिंक ऑपरेशन ID द्वारा फ़िल्टर करें",
             },
+            "searchableData": {
+                "label": "इनपुट और आउटपुट",
+                "description": "execution के खोज योग्य input और output द्वारा फ़िल्टर करें",
+            },
             "taskRunId": {
                 "label": "Task रन ID",
                 "description": "task run पहचानकर्ता द्वारा फ़िल्टर करें",
@@ -2017,6 +2111,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "MCP टूल खोजें",
                 "search_executions": "निष्पादन खोजें",
+                "search_tasks": "tasks खोजें",
                 "search_dashboards": "डैशबोर्ड खोजें...",
                 "search_flows": "फ्लो खोजें",
                 "search_logs": "लॉग खोजें",
@@ -2099,11 +2194,14 @@ export default {
             "deselect all": "Deseleziona tutto",
             "no options found": "Nessuna opzione trovata",
             "show default": "Mostra Predefinito",
+            "option_selected": "{label} selezionato",
             "operator": "Operatore di filtro",
             "close": "Chiudi",
             "remove_filter": "Rimuovi filtro",
             "add_filter_for": "Aggiungi filtro per {label}",
             "is_between": "È compreso tra",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Predefinito",
                 "custom": "Intervallo personalizzato",
@@ -2140,6 +2238,7 @@ export default {
                 "IS_NOT_NULL": "La chiave label esiste con qualsiasi valore",
                 "REGEX": "Corrispondenza avanzata dei pattern utilizzando le espressioni regolari",
                 "PREFIX": "Gerarchia del namespace corrispondente (ad es., 'com.example' corrisponde a 'com.example.app')",
+                "BETWEEN": "Confronto numerico - il valore deve essere compreso tra min e max, entrambi inclusi",
             },
             "hierarchy": {
                 "all": "Predefinito",
@@ -2147,6 +2246,8 @@ export default {
                 "parent_description": "Mostra solo esecuzioni di livello superiore/radice",
             },
             "execution_kind": {
+                "standard": "Standard",
+                "standard_description": "Esecuzione standard al di fuori di Playground, Loop o Test",
                 "normal": "Normale",
                 "playground": "Playground",
                 "loop": "Ciclo",
@@ -2159,6 +2260,14 @@ export default {
             "scope": {
                 "label": "Ambito",
                 "description": "Filtra per ambito di esecuzione",
+            },
+            "origin": {
+                "label": "Origine",
+                "description": "Filtra in base a come è stata avviata l'esecuzione",
+                "manual": "Manuale",
+                "manual_description": "Esecuzioni avviate manualmente dalla UI",
+                "triggered": "Attivata",
+                "triggered_description": "Esecuzioni avviate da un trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -2321,6 +2430,10 @@ export default {
                 "label": "ID operazione",
                 "description": "Filtra per identificatore di operazione asincrona",
             },
+            "searchableData": {
+                "label": "Input e Output",
+                "description": "Filtra in base agli input e output ricercabili dell'Execution",
+            },
             "taskRunId": {
                 "label": "ID Esecuzione Task",
                 "description": "Filtra per identificatore di esecuzione del task",
@@ -2423,6 +2536,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Cerca strumenti MCP",
                 "search_executions": "Cerca esecuzioni",
+                "search_tasks": "Cerca task",
                 "search_dashboards": "Cerca dashboard...",
                 "search_flows": "Cerca flow",
                 "search_logs": "Cerca log",
@@ -2505,11 +2619,14 @@ export default {
             "deselect all": "すべて選択解除",
             "no options found": "オプションが見つかりません",
             "show default": "デフォルトを表示",
+            "option_selected": "{label} を選択中",
             "operator": "フィルター演算子",
             "close": "閉じる",
             "remove_filter": "フィルターを削除",
             "add_filter_for": "{label} のフィルターを追加",
             "is_between": "範囲内",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "定義済み",
                 "custom": "カスタム範囲",
@@ -2546,6 +2663,7 @@ export default {
                 "IS_NOT_NULL": "Label key が任意の value で存在します",
                 "REGEX": "正規表現を使用した高度なパターンマッチング",
                 "PREFIX": "ネームスペース階層の一致（例: 'com.example' は 'com.example.app' に一致します）",
+                "BETWEEN": "数値比較 - 値はminとmaxの間である必要があります（両方を含む）",
             },
             "hierarchy": {
                 "all": "デフォルト",
@@ -2553,6 +2671,8 @@ export default {
                 "parent_description": "トップレベル/ルートの実行のみを表示",
             },
             "execution_kind": {
+                "standard": "標準",
+                "standard_description": "Playground、Loop、Test 以外の標準実行",
                 "normal": "通常",
                 "playground": "プレイグラウンド",
                 "loop": "ループ",
@@ -2565,6 +2685,14 @@ export default {
             "scope": {
                 "label": "スコープ",
                 "description": "実行範囲でフィルター",
+            },
+            "origin": {
+                "label": "起動元",
+                "description": "実行の開始方法で絞り込む",
+                "manual": "手動",
+                "manual_description": "UI から手動で開始された実行",
+                "triggered": "トリガー",
+                "triggered_description": "トリガーによって開始された実行",
             },
             "namespace": {
                 "label": "Namespace",
@@ -2727,6 +2855,10 @@ export default {
                 "label": "オペレーション ID",
                 "description": "非同期操作IDでフィルタリング",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Executionの検索可能なinputとoutputでフィルタリング",
+            },
             "taskRunId": {
                 "label": "Task 実行 ID",
                 "description": "task実行IDで絞り込む",
@@ -2829,6 +2961,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "MCPツールを検索",
                 "search_executions": "実行を検索",
+                "search_tasks": "taskを検索",
                 "search_dashboards": "ダッシュボードを検索...",
                 "search_flows": "フローを検索",
                 "search_logs": "ログを検索",
@@ -2911,11 +3044,14 @@ export default {
             "deselect all": "모두 선택 해제",
             "no options found": "옵션을 찾을 수 없습니다.",
             "show default": "기본값 표시",
+            "option_selected": "{label} 선택됨",
             "operator": "필터 연산자",
             "close": "닫기",
             "remove_filter": "필터 제거",
             "add_filter_for": "{label} 필터 추가",
             "is_between": "사이",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "사전 정의됨",
                 "custom": "사용자 정의 범위",
@@ -2952,6 +3088,7 @@ export default {
                 "IS_NOT_NULL": "Label key가 임의의 value와 함께 존재함",
                 "REGEX": "정규 표현식을 사용한 고급 패턴 매칭",
                 "PREFIX": "네임스페이스 계층 구조 일치 (예: 'com.example'은 'com.example.app'과 일치)",
+                "BETWEEN": "숫자 비교 - value는 min과 max 사이에 있어야 하며, 둘 다 포함됩니다.",
             },
             "hierarchy": {
                 "all": "기본",
@@ -2959,6 +3096,8 @@ export default {
                 "parent_description": "최상위/루트 실행만 표시",
             },
             "execution_kind": {
+                "standard": "표준",
+                "standard_description": "Playground, Loop, Test 외의 표준 실행",
                 "normal": "일반",
                 "playground": "플레이그라운드",
                 "loop": "루프",
@@ -2971,6 +3110,14 @@ export default {
             "scope": {
                 "label": "범위",
                 "description": "실행 범위별 필터",
+            },
+            "origin": {
+                "label": "실행 출처",
+                "description": "실행이 시작된 방식으로 필터링",
+                "manual": "수동",
+                "manual_description": "UI에서 수동으로 시작된 실행",
+                "triggered": "트리거됨",
+                "triggered_description": "트리거로 시작된 실행",
             },
             "namespace": {
                 "label": "Namespace",
@@ -3133,6 +3280,10 @@ export default {
                 "label": "작업 ID",
                 "description": "비동기 작업 ID로 필터링",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "실행의 검색 가능한 input 및 output으로 필터링",
+            },
             "taskRunId": {
                 "label": "Task 실행 ID",
                 "description": "`task` 실행 `id`로 필터링",
@@ -3235,6 +3386,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "MCP 도구 검색",
                 "search_executions": "실행 검색",
+                "search_tasks": "task 검색",
                 "search_dashboards": "대시보드 검색...",
                 "search_flows": "flow 검색",
                 "search_logs": "로그 검색",
@@ -3317,11 +3469,14 @@ export default {
             "deselect all": "Odznacz wszystko",
             "no options found": "Nie znaleziono opcji",
             "show default": "Pokaż domyślne",
+            "option_selected": "Wybrano {label}",
             "operator": "Operator filtrowania",
             "close": "Zamknij",
             "remove_filter": "Usuń filtr",
             "add_filter_for": "Dodaj filtr dla {label}",
             "is_between": "Pomiędzy",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Zdefiniowane z góry",
                 "custom": "Zakres niestandardowy",
@@ -3358,6 +3513,7 @@ export default {
                 "IS_NOT_NULL": "Key etykiety istnieje z dowolną wartością",
                 "REGEX": "Zaawansowane dopasowywanie wzorców za pomocą wyrażeń regularnych",
                 "PREFIX": "Hierarchia namespace pasująca (np. 'com.example' pasuje do 'com.example.app')",
+                "BETWEEN": "Porównanie numeryczne - wartość musi mieścić się między min a max, włącznie z nimi",
             },
             "hierarchy": {
                 "all": "Domyślny",
@@ -3365,6 +3521,8 @@ export default {
                 "parent_description": "Pokaż tylko egzekucje najwyższego poziomu",
             },
             "execution_kind": {
+                "standard": "Standardowy",
+                "standard_description": "Standardowa egzekucja poza Playground, Loop lub Test",
                 "normal": "Normalny",
                 "playground": "Playground",
                 "loop": "Pętla",
@@ -3377,6 +3535,14 @@ export default {
             "scope": {
                 "label": "Zakres",
                 "description": "Filtruj według zakresu egzekucji",
+            },
+            "origin": {
+                "label": "Źródło",
+                "description": "Filtruj według sposobu uruchomienia wykonania",
+                "manual": "Ręczne",
+                "manual_description": "Wykonania uruchomione ręcznie z UI",
+                "triggered": "Wyzwolone",
+                "triggered_description": "Wykonania uruchomione przez trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -3539,6 +3705,10 @@ export default {
                 "label": "ID operacji",
                 "description": "Filtruj według ID operacji asynchronicznej",
             },
+            "searchableData": {
+                "label": "Inputy i Outputy",
+                "description": "Filtruj według przeszukiwalnych inputów i outputów egzekucji",
+            },
             "taskRunId": {
                 "label": "ID Task Runa",
                 "description": "Filtruj według ID Task Runa",
@@ -3641,6 +3811,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Wyszukaj narzędzia MCP",
                 "search_executions": "Szukaj egzekucji",
+                "search_tasks": "Wyszukaj taski",
                 "search_dashboards": "Szukaj Dashboardów…",
                 "search_flows": "Szukaj Flowów",
                 "search_logs": "Wyszukaj logi",
@@ -3723,11 +3894,14 @@ export default {
             "deselect all": "Desmarcar Tudo",
             "no options found": "Nenhuma opção encontrada",
             "show default": "Mostrar Padrão",
+            "option_selected": "{label} selecionado",
             "operator": "Operador de filtro",
             "close": "Fechar",
             "remove_filter": "Remover filtro",
             "add_filter_for": "Adicionar filtro para {label}",
             "is_between": "Está entre",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Predefinido",
                 "custom": "Intervalo Personalizado",
@@ -3764,6 +3938,7 @@ export default {
                 "IS_NOT_NULL": "A chave label existe com qualquer value",
                 "REGEX": "Correspondência de padrões avançada usando expressões regulares",
                 "PREFIX": "Correspondência de hierarquia de namespace (por exemplo, 'com.example' corresponde a 'com.example.app')",
+                "BETWEEN": "Comparação numérica - o valor deve estar entre min e max, ambos incluídos",
             },
             "hierarchy": {
                 "all": "Padrão",
@@ -3771,6 +3946,8 @@ export default {
                 "parent_description": "Mostrar apenas execuções de nível superior/raiz",
             },
             "execution_kind": {
+                "standard": "Padrão",
+                "standard_description": "Execução padrão fora de Playground, Loop ou Test",
                 "normal": "Normal",
                 "playground": "Playground",
                 "loop": "Loop",
@@ -3783,6 +3960,14 @@ export default {
             "scope": {
                 "label": "Escopo",
                 "description": "Filtrar por escopo de execução",
+            },
+            "origin": {
+                "label": "Origem",
+                "description": "Filtrar pela forma como a execução foi iniciada",
+                "manual": "Manual",
+                "manual_description": "Execuções iniciadas manualmente a partir da UI",
+                "triggered": "Acionada",
+                "triggered_description": "Execuções iniciadas por um trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -3945,6 +4130,10 @@ export default {
                 "label": "ID da Operação",
                 "description": "Filtrar por identificador de operação assíncrona",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filtrar pelas entradas e saídas pesquisáveis da Execution",
+            },
             "taskRunId": {
                 "label": "ID da Execução da Task",
                 "description": "Filtrar por identificador de execução de task",
@@ -4047,6 +4236,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Pesquisar ferramentas MCP",
                 "search_executions": "Pesquisar execuções",
+                "search_tasks": "Pesquisar tasks",
                 "search_dashboards": "Pesquisar dashboards...",
                 "search_flows": "Pesquisar flows",
                 "search_logs": "Pesquisar logs",
@@ -4129,11 +4319,14 @@ export default {
             "deselect all": "Desmarcar Tudo",
             "no options found": "Nenhuma opção encontrada",
             "show default": "Mostrar Padrão",
+            "option_selected": "{label} selecionado",
             "operator": "Operador de filtro",
             "close": "Fechar",
             "remove_filter": "Remover filtro",
             "add_filter_for": "Adicionar filtro para {label}",
             "is_between": "Está entre",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Predefinido",
                 "custom": "Intervalo Personalizado",
@@ -4170,6 +4363,7 @@ export default {
                 "IS_NOT_NULL": "A chave label existe com qualquer value",
                 "REGEX": "Correspondência de padrões avançada usando expressões regulares",
                 "PREFIX": "Correspondência de hierarquia de namespace (por exemplo, 'com.example' corresponde a 'com.example.app')",
+                "BETWEEN": "Comparação numérica - o valor deve estar entre min e max, ambos incluídos",
             },
             "hierarchy": {
                 "all": "Padrão",
@@ -4177,6 +4371,8 @@ export default {
                 "parent_description": "Mostrar apenas execuções de nível superior/raiz",
             },
             "execution_kind": {
+                "standard": "Padrão",
+                "standard_description": "Execução padrão fora de Playground, Loop ou Test",
                 "normal": "Normal",
                 "playground": "Playground",
                 "loop": "Loop",
@@ -4189,6 +4385,14 @@ export default {
             "scope": {
                 "label": "Escopo",
                 "description": "Filtrar por escopo de execução",
+            },
+            "origin": {
+                "label": "Origem",
+                "description": "Filtrar pela forma como a execução foi iniciada",
+                "manual": "Manual",
+                "manual_description": "Execuções iniciadas manualmente pela UI",
+                "triggered": "Acionada",
+                "triggered_description": "Execuções iniciadas por um trigger",
             },
             "namespace": {
                 "label": "Namespace",
@@ -4351,6 +4555,10 @@ export default {
                 "label": "ID da Operação",
                 "description": "Filtrar por identificador de operação assíncrona",
             },
+            "searchableData": {
+                "label": "Inputs & Outputs",
+                "description": "Filtrar pelos inputs e outputs pesquisáveis da Execution",
+            },
             "taskRunId": {
                 "label": "ID da Execução da Task",
                 "description": "Filtrar por identificador de execução de task",
@@ -4453,6 +4661,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Pesquisar ferramentas MCP",
                 "search_executions": "Pesquisar execuções",
+                "search_tasks": "Pesquisar tasks",
                 "search_dashboards": "Pesquisar dashboards...",
                 "search_flows": "Pesquisar flows",
                 "search_logs": "Pesquisar logs",
@@ -4535,11 +4744,14 @@ export default {
             "deselect all": "Снять выделение со всех",
             "no options found": "Опции не найдены",
             "show default": "Показать по умолчанию",
+            "option_selected": "Выбрано: {label}",
             "operator": "Оператор фильтра",
             "close": "Закрыть",
             "remove_filter": "Удалить фильтр",
             "add_filter_for": "Добавить фильтр для {label}",
             "is_between": "Между",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "Предопределено",
                 "custom": "Пользовательский диапазон",
@@ -4576,6 +4788,7 @@ export default {
                 "IS_NOT_NULL": "Ключ label существует с любым value",
                 "REGEX": "Расширенное сопоставление шаблонов с использованием регулярных выражений",
                 "PREFIX": "Иерархия namespace, соответствующая (например, 'com.example' соответствует 'com.example.app')",
+                "BETWEEN": "Числовое сравнение — значение должно быть между min и max включительно",
             },
             "hierarchy": {
                 "all": "По умолчанию",
@@ -4583,6 +4796,8 @@ export default {
                 "parent_description": "Показать только верхнеуровневые/корневые выполнения",
             },
             "execution_kind": {
+                "standard": "Стандартный",
+                "standard_description": "Стандартное выполнение вне Playground, Loop или Test",
                 "normal": "Обычный",
                 "playground": "Песочница",
                 "loop": "Цикл",
@@ -4595,6 +4810,14 @@ export default {
             "scope": {
                 "label": "Область",
                 "description": "Фильтр по области выполнения",
+            },
+            "origin": {
+                "label": "Источник",
+                "description": "Фильтр по способу запуска выполнения",
+                "manual": "Вручную",
+                "manual_description": "Выполнения, запущенные вручную из UI",
+                "triggered": "По триггеру",
+                "triggered_description": "Выполнения, запущенные триггером",
             },
             "namespace": {
                 "label": "Namespace",
@@ -4757,6 +4980,10 @@ export default {
                 "label": "ID операции",
                 "description": "Фильтровать по ID асинхронной операции",
             },
+            "searchableData": {
+                "label": "Входы и выходы",
+                "description": "Фильтрация по доступным для поиска input и output Execution",
+            },
             "taskRunId": {
                 "label": "ID запуска Task",
                 "description": "Фильтровать по идентификатору запуска task",
@@ -4859,6 +5086,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "Поиск инструментов MCP",
                 "search_executions": "Поиск выполнений",
+                "search_tasks": "Поиск task",
                 "search_dashboards": "Искать панели...",
                 "search_flows": "Поиск flow",
                 "search_logs": "Поиск logs",
@@ -4941,11 +5169,14 @@ export default {
             "deselect all": "取消全选",
             "no options found": "未找到选项",
             "show default": "显示默认",
+            "option_selected": "已选择 {label}",
             "operator": "过滤运算符",
             "close": "关闭",
             "remove_filter": "移除过滤器",
             "add_filter_for": "为 {label} 添加过滤器",
             "is_between": "介于",
+            "number_min": "Min",
+            "number_max": "Max",
             "timerange": {
                 "predefined": "预定义",
                 "custom": "自定义范围",
@@ -4982,6 +5213,7 @@ export default {
                 "IS_NOT_NULL": "Label key 存在且可为任意 value",
                 "REGEX": "使用正则表达式进行高级模式匹配",
                 "PREFIX": "命名空间层级匹配（例如，'com.example' 匹配 'com.example.app'）",
+                "BETWEEN": "数字比较 - value 必须在 min 和 max 之间（包括两者）",
             },
             "hierarchy": {
                 "all": "默认",
@@ -4989,6 +5221,8 @@ export default {
                 "parent_description": "仅显示顶级/根执行",
             },
             "execution_kind": {
+                "standard": "标准",
+                "standard_description": "Playground、Loop 或 Test 之外的标准执行",
                 "normal": "正常",
                 "playground": "游乐场",
                 "loop": "循环",
@@ -5001,6 +5235,14 @@ export default {
             "scope": {
                 "label": "范围",
                 "description": "按执行范围筛选",
+            },
+            "origin": {
+                "label": "来源",
+                "description": "按执行的启动方式筛选",
+                "manual": "手动",
+                "manual_description": "从 UI 手动启动的执行",
+                "triggered": "触发",
+                "triggered_description": "由触发器启动的执行",
             },
             "namespace": {
                 "label": "命名空间",
@@ -5163,6 +5405,10 @@ export default {
                 "label": "操作 ID",
                 "description": "按异步操作 ID 筛选",
             },
+            "searchableData": {
+                "label": "输入与输出",
+                "description": "按 execution 的可搜索 input 和 output 筛选",
+            },
             "taskRunId": {
                 "label": "Task 运行 ID",
                 "description": "按 task 运行标识符筛选",
@@ -5265,6 +5511,7 @@ export default {
             "search_placeholders": {
                 "search_mcp_tools": "搜索 MCP 工具",
                 "search_executions": "搜索执行",
+                "search_tasks": "搜索 task",
                 "search_dashboards": "搜索仪表板...",
                 "search_flows": "搜索 flows",
                 "search_logs": "搜索日志",
@@ -5274,6 +5521,431 @@ export default {
                 "search_kv": "搜索 KV 对",
                 "search_secrets": "搜索密钥",
                 "search_blueprints": "搜索blueprint",
+            },
+        },
+    },
+    "tr": {
+        "add": "Ekle",
+        "none": "Yok",
+        "filter": {
+            "update": "Güncelle",
+            "update conditions hint": "Şu an uygulanan filtreler, bu kayıtlı filtrenin koşullarının yerini alacak.",
+            "save": "Kaydet",
+            "cancel": "İptal",
+            "description": "Açıklama",
+            "apply": "Filtreleri uygula",
+            "customize": "Filtre ekle",
+            "customize tooltip": "Görüntülenecek filtreleri özelleştir",
+            "customize columns": "Tablo sütunlarını özelleştir",
+            "search columns": "Sütunları ara",
+            "no columns found": "Sütun bulunamadı",
+            "delete filter": "Filtreyi sil",
+            "delete filter confirm": "Bu filtreyi kaldırmak istediğine emin misin?",
+            "edit filter": "Filtreyi düzenle",
+            "options": "Veri seçenekleri",
+            "auto refresh": "Otomatik yenileme",
+            "auto_refresh_tooltip": "Her {seconds} saniyede bir otomatik yenile",
+            "refresh": "Verileri yenile",
+            "save filter": "Filtreyi kaydet",
+            "save filter tooltip": "Uygulanan filtreleri kaydet",
+            "saved": "Kayıtlı filtreler",
+            "saved filters": "Kayıtlı filtre setleri",
+            "saved tooltip": "Kayıtlı filtreleri yönet",
+            "show chart": "Grafiği göster",
+            "drag to reorder": "Yeniden sıralamak için sürükle",
+            "select filter": "Eklenecek bir filtre seç",
+            "enter description": "Filtre açıklaması gir",
+            "enter name": "Filtre adı gir",
+            "reset": "Tümünü temizle",
+            "reset_all": "Tüm filtreleri sıfırla",
+            "reset_tooltip": "Varsayılana sıfırla",
+            "or": "VEYA",
+            "and": "VE",
+            "in any": "herhangi birinde",
+            "add_condition_group": "Koşul grubu ekle",
+            "add_condition": "Koşul ekle",
+            "add_advanced_filter": "Gelişmiş filtre ekle",
+            "advanced_filter": "Gelişmiş filtre",
+            "mobile_filters": "Filtreler",
+            "filters_title": "Filtreler",
+            "all_filters": "Tüm filtreler",
+            "my_filters_saved": "Kayıtlı filtrelerim",
+            "rule_count": "{count} kural",
+            "rules_count": "{count} kural",
+            "where": "Koşul",
+            "raw_view": "Metin olarak düzenle",
+            "chip_view": "Görsel olarak düzenle",
+            "raw_apply": "Uygula",
+            "raw_revert": "Geri al",
+            "raw_placeholder": "filters[alan][işlem]=değer…",
+            "unrenderable_title": "Karmaşık sorgu",
+            "unrenderable_body": "Bu sorgu, görsel filtre editörünün gösteremediği iç içe koşullar içeriyor. Doğrudan burada düzenle ya da sadeleştirmek için uygula.",
+            "drag to reorder columns": "Sütunları yeniden sıralamak için sürükle",
+            "save current": "Mevcut filtreleri kaydet",
+            "empty title": "Henüz kayıtlı filtre yok",
+            "empty subtitle": "Aktif filtreni sonra yeniden kullanmak için kaydet",
+            "save duplicate": "Bu adda bir filtre zaten var.",
+            "active key value pairs": "Aktif KV çiftleri",
+            "kv_pair_selected": "{count} KV çifti seçildi",
+            "key": "Anahtar",
+            "value": "Değer",
+            "search options": "Ara...",
+            "select all": "Tümünü seç",
+            "deselect all": "Tüm seçimleri kaldır",
+            "no options found": "Seçenek bulunamadı",
+            "show default": "Varsayılanı göster",
+            "option_selected": "{label} seçildi",
+            "operator": "Filtre operatörü",
+            "close": "Kapat",
+            "remove_filter": "Filtreyi kaldır",
+            "add_filter_for": "{label} için filtre ekle",
+            "is_between": "Arasında",
+            "number_min": "Min",
+            "number_max": "Max",
+            "timerange": {
+                "predefined": "Ön tanımlı",
+                "custom": "Özel aralık",
+            },
+            "select_option": "Bir seçenek seç",
+            "start_date": "Başlangıç tarihi",
+            "end_date": "Bitiş tarihi",
+            "select_start_date": "Başlangıç tarihini seç",
+            "select_end_date": "Bitiş tarihini seç",
+            "filters_added": "{selected}/{total} filtre eklendi",
+            "label_comparators": {
+                "has_any_of": "herhangi birini içerir",
+                "has_none_of": "hiçbirini içermez",
+                "has_all_of": "tümünü içerir",
+                "contains": "içerir",
+                "does_not_contain": "içermez",
+                "is_set": "tanımlı",
+                "is_not_set": "tanımlı değil",
+            },
+            "comparator_descriptions": {
+                "EQUALS": "Tam eşleşme - değer aynı olmalı",
+                "NOT_EQUALS": "Tam eşleşmeleri hariç tutar - değer farklı olmalı",
+                "IN": "Seçenekler listesindeki herhangi bir değerle eşleşir",
+                "NOT_IN": "Seçenekler listesindeki tüm değerleri hariç tutar",
+                "GREATER_THAN": "Sayısal/tarih karşılaştırması - değer daha büyük olmalı",
+                "LESS_THAN": "Sayısal/tarih karşılaştırması - değer daha küçük olmalı",
+                "GREATER_THAN_OR_EQUAL_TO": "Sayısal/tarih karşılaştırması - değer büyük veya eşit olmalı",
+                "LESS_THAN_OR_EQUAL_TO": "Sayısal/tarih karşılaştırması - değer küçük veya eşit olmalı",
+                "STARTS_WITH": "Metin belirtilen karakterlerle başlar",
+                "ENDS_WITH": "Metin belirtilen karakterlerle biter",
+                "CONTAINS": "Metin, belirtilen karakterleri herhangi bir yerinde içerir",
+                "NOT_CONTAINS": "Metin, belirtilen karakterleri hiçbir yerinde içermez",
+                "IS_NULL": "Label anahtarı yok",
+                "IS_NOT_NULL": "Label anahtarı var, değeri ne olursa olsun",
+                "REGEX": "Düzenli ifadelerle gelişmiş desen eşleştirme",
+                "PREFIX": "Namespace hiyerarşisi eşleşmesi (örn. 'com.example', 'com.example.app' ile eşleşir)",
+                "BETWEEN": "Sayısal karşılaştırma - değer min ile max arasında olmalı (ikisi de dahil)",
+            },
+            "hierarchy": {
+                "all": "Varsayılan",
+                "child_description": "Yalnızca iç içe/tetiklenen çalıştırmaları göster",
+                "parent_description": "Yalnızca üst düzey/kök çalıştırmaları göster",
+            },
+            "execution_kind": {
+                "standard": "Standart",
+                "standard_description": "Playground, Loop veya Test dışındaki standart çalıştırma",
+                "normal": "Normal",
+                "playground": "Playground",
+                "loop": "Loop",
+                "test": "Test",
+                "normal_description": "Normal çalıştırmalar",
+                "playground_description": "Playground modunda tetiklenen çalıştırmalar",
+                "loop_description": "Loop Task'ının oluşturduğu çalıştırmalar",
+                "test_description": "Birim testlerinin tetiklediği çalıştırmalar",
+            },
+            "scope": {
+                "label": "Kapsam",
+                "description": "Çalıştırma kapsamına göre filtrele",
+            },
+            "origin": {
+                "label": "Kaynak",
+                "description": "Çalıştırmanın nasıl başlatıldığına göre filtrele",
+                "manual": "Manuel",
+                "manual_description": "Arayüzden manuel olarak başlatılan çalıştırmalar",
+                "triggered": "Tetiklendi",
+                "triggered_description": "Trigger tarafından başlatılan çalıştırmalar",
+            },
+            "namespace": {
+                "label": "Namespace",
+                "description": "Namespace'e göre filtrele",
+            },
+            "enabled": {
+                "description": "Etkinlik durumuna göre filtrele",
+            },
+            "type": {
+                "description": "Türe göre filtrele",
+            },
+            "username": {
+                "description": "Kullanıcı adına göre filtrele",
+            },
+            "name": {
+                "label": "Ad",
+                "description": "Ada göre filtrele",
+            },
+            "member": {
+                "description": "Üyeye göre filtrele",
+            },
+            "group": {
+                "description": "Gruba göre filtrele",
+            },
+            "parentId": {
+                "label": "Üst ID",
+                "description": "Üst ID'ye göre filtrele",
+            },
+            "flowId": {
+                "label": "Flow ID",
+                "description": "Flow ID'sine göre filtrele",
+            },
+            "email": {
+                "description": "E-postaya göre filtrele",
+            },
+            "kind": {
+                "label": "Tür",
+                "description": "Çalıştırma türüne göre filtrele",
+            },
+            "state": {
+                "label": "Durum",
+                "description": "Çalıştırma durumuna göre filtrele",
+            },
+            "state_group": {
+                "running": "Çalışıyor",
+                "paused": "Duraklatıldı",
+                "completed": "Tamamlandı",
+                "failed": "Başarısız",
+                "other": "Diğer",
+            },
+            "childFilter": {
+                "label": "Hiyerarşi",
+                "description": "Çalıştırma hiyerarşisine göre filtrele",
+            },
+            "timeRange": {
+                "label": "Aralık",
+                "description": "Çalıştırma zamanına göre filtrele",
+                "applyTo": "Uygulanacak alan",
+                "chip": {
+                    "start": "Başladı",
+                    "end": "Bitti",
+                    "startOrEnd": "Başladı veya bitti",
+                },
+                "dateFilter": {
+                    "startDate": "Başlangıç tarihi",
+                    "endDate": "Bitiş tarihi",
+                    "startOrEndDate": "Başlangıç veya bitiş tarihi",
+                },
+            },
+            "timeRange_dashboard": {
+                "label": "Aralık",
+                "description": "Dashboard zaman aralığına göre filtrele",
+            },
+            "timeRange_log": {
+                "label": "Aralık",
+                "description": "Log zaman damgasına göre filtrele",
+            },
+            "timeRange_trigger": {
+                "label": "Aralık",
+                "description": "Tetikleme zamanına göre filtrele",
+                "chip": {
+                    "nextExecution": "Sonraki çalıştırma",
+                    "lastTriggered": "Son tetiklenme",
+                },
+                "dateFilter": {
+                    "nextExecutionDate": "Sonraki çalıştırma tarihi",
+                    "lastTriggeredDate": "Son tetiklenme tarihi",
+                },
+            },
+            "timeRange_metric": {
+                "label": "Aralık",
+                "description": "Zaman aralığına göre filtrele",
+            },
+            "labels": {
+                "label": "Label'lar",
+                "description": "Label'lara göre filtrele",
+            },
+            "labels_execution": {
+                "label": "Label'lar",
+                "description": "Çalıştırma Label'larına göre filtrele",
+            },
+            "labels_flow": {
+                "label": "Label'lar",
+                "description": "Flow Label'larına göre filtrele",
+            },
+            "triggerExecutionId": {
+                "label": "Trigger çalıştırma ID'si",
+                "description": "Trigger çalıştırma ID'sine göre filtrele",
+            },
+            "triggerState": {
+                "label": "Trigger durumu",
+                "description": "Trigger durumuna göre filtrele",
+                "enabled": "Etkin",
+                "disabled": "Devre dışı",
+            },
+            "triggerLocked": {
+                "label": "Kilit durumu",
+                "description": "Trigger kilit durumuna göre filtrele",
+                "locked": "Kilitli",
+                "unlocked": "Kilitli değil",
+            },
+            "triggerKind": {
+                "label": "Tür",
+                "description": "Trigger türüne göre filtrele",
+                "schedule": "Zamanlama",
+                "polling": "Polling",
+                "realtime": "Gerçek zamanlı",
+            },
+            "scope_flow": {
+                "label": "Kapsam",
+                "description": "Flow kapsamına göre filtrele",
+            },
+            "scope_log": {
+                "label": "Kapsam",
+                "description": "Kullanıcı veya sistem Log'larına göre filtrele",
+            },
+            "scope_trigger": {
+                "label": "Kapsam",
+                "description": "Trigger kapsamına göre filtrele",
+            },
+            "level": {
+                "description": "Log'ları önem derecesine göre filtrele",
+            },
+            "level_log_executions": {
+                "label": "Log seviyesi",
+            },
+            "triggerId": {
+                "label": "Trigger ID",
+                "description": "Trigger ID'sine göre filtrele",
+            },
+            "triggerId_trigger": {
+                "label": "Trigger ID",
+                "description": "Trigger ID'sine göre filtrele",
+            },
+            "taskId": {
+                "label": "Task ID",
+                "description": "Task ID'sine göre filtrele",
+            },
+            "operationId": {
+                "label": "İşlem ID'si",
+                "description": "Asenkron işlem ID'sine göre filtrele",
+            },
+            "searchableData": {
+                "label": "Input'lar ve Output'lar",
+                "description": "Çalıştırmanın aranabilir Input'larına ve Output'larına göre filtrele",
+            },
+            "taskRunId": {
+                "label": "Task Run ID",
+                "description": "Task Run ID'sine göre filtrele",
+            },
+            "attemptNumber": {
+                "label": "Deneme numarası",
+                "description": "Task Run deneme numarasına göre filtrele",
+            },
+            "workerId": {
+                "label": "Worker ID",
+                "description": "Worker ID'sine göre filtrele",
+            },
+            "metric": {
+                "label": "Metrik",
+                "description": "Metrik türüne göre filtrele",
+            },
+            "task": {
+                "label": "Task",
+                "description": "Task adına göre filtrele",
+            },
+            "table_column": {
+                "mcpTools": {
+                    "title": "AI ajanlarına gösterilen başlık",
+                    "annotations": "Araçta tanımlı davranış ipuçları (salt okunur, yıkıcı vb.)",
+                    "flow": "Bu aracı tanımlayan Flow",
+                    "namespace": "Bu aracı tanımlayan Flow'un Namespace'i",
+                    "triggerId": "Flow içindeki Trigger ID'si; araç adından farklıdır",
+                    "description": "Aracın ne yaptığı ve bir ajanın onu ne zaman çağırması gerektiği",
+                },
+                "flows": {
+                    "labels": "Flow Label'ları (key:value biçiminde)",
+                    "namespace": "Flow'un Namespace'i",
+                    "last execution date": "Flow'un en son çalıştırıldığı zaman",
+                    "last execution status": "En son çalıştırmanın durumu",
+                    "execution statistics": "Son çalıştırma durumlarını gösteren grafik",
+                    "triggers": "Flow'u başlatabilecek Trigger'lar (örn. zamanlama, olay)",
+                    "last modified": "Flow tanımının en son güncellendiği zaman",
+                },
+                "executions": {
+                    "id": "Çalıştırma ID'si",
+                    "start-date": "Çalıştırmanın başladığı zaman",
+                    "end-date": "Çalıştırmanın bittiği zaman",
+                    "duration": "Çalıştırmanın toplam süresi",
+                    "namespace": "Çalıştırılan Flow'un ait olduğu Namespace",
+                    "flow": "Çalıştırılan Flow'un ID'si",
+                    "labels": "Çalıştırma Label'ları (key:value biçiminde)",
+                    "state": "Mevcut çalıştırma durumu",
+                    "revision": "Bu çalıştırmada kullanılan Flow revizyonu",
+                    "inputs": "Çalıştırmaya verilen Input değerleri",
+                    "task-id": "Çalıştırmadaki son Task'ın ID'si",
+                    "trigger": "Çalıştırmayı başlatan Trigger",
+                    "parent-execution": "Bu çalıştırmayı tetikleyen üst çalıştırma ID'si",
+                },
+                "kv": {
+                    "namespace": "KV çiftinin saklandığı mantıksal grup",
+                    "key": "Saklanan değeri benzersiz olarak tanımlayan anahtar",
+                    "description": "KV kaydını açıklayan isteğe bağlı notlar",
+                    "last modified": "En son güncellemenin zaman damgası",
+                    "expiration date": "KV çiftinin süresinin dolacağı zaman",
+                },
+                "secrets": {
+                    "namespace": "Secret'ın saklandığı mantıksal grup",
+                    "description": "Bağlam sağlayan isteğe bağlı notlar",
+                    "tags": "Ek sınıflandırma etiketleri",
+                },
+                "triggers": {
+                    "flow": "Trigger ile ilişkili Flow",
+                    "namespace": "Trigger'ın Namespace'i",
+                    "execution id": "Trigger tarafından başlatılan çalıştırmanın ID'si",
+                    "workerId": "Worker ID'si",
+                    "last trigger date": "Trigger'ın en son çalıştığı zaman",
+                    "context updated date": "Trigger bağlamının son güncellemesi",
+                    "next evaluation date": "Trigger'ın bir sonraki değerlendirileceği zaman",
+                    "last evaluation date": "Trigger'ın en son değerlendirildiği zaman",
+                },
+                "metrics": {
+                    "task": "Metriği oluşturan Task",
+                    "name": "Metriğin adı",
+                    "value": "Metriğin değeri",
+                    "tags": "Metrikle ilişkili etiketler",
+                },
+            },
+            "titles": {
+                "flow_execution_filters": "Flow çalıştırma filtreleri",
+                "dashboard_filters": "Dashboard filtreleri",
+                "namespace_dashboard_filters": "Namespace Dashboard filtreleri",
+                "flow_dashboard_filters": "Flow Dashboard filtreleri",
+                "execution_filters": "Çalıştırma filtreleri",
+                "flow_filters": "Flow filtreleri",
+                "log_filters": "Log filtreleri",
+                "metric_filters": "Metrik filtreleri",
+                "flow_metric_filters": "Flow metrik filtreleri",
+                "trigger_filters": "Trigger filtreleri",
+                "namespace_filters": "Namespace filtreleri",
+                "kv_filters": "KV filtreleri",
+                "secret_filters": "Secret filtreleri",
+                "blueprint_filters": "Blueprint filtreleri",
+                "mcp_tools_filters": "MCP araçları filtreleri",
+            },
+            "search_placeholders": {
+                "search_mcp_tools": "MCP araçlarında ara",
+                "search_executions": "Çalıştırmalarda ara",
+                "search_tasks": "Task'larda ara",
+                "search_dashboards": "Dashboard'larda ara...",
+                "search_flows": "Flow'larda ara",
+                "search_logs": "Log'larda ara",
+                "search_metrics": "Metriklerde ara",
+                "search_triggers": "Trigger'larda ara",
+                "search_namespaces": "Namespace'lerde ara",
+                "search_kv": "KV çiftlerinde ara",
+                "search_secrets": "Secret'larda ara",
+                "search_blueprints": "Blueprint'lerde ara",
             },
         },
     },

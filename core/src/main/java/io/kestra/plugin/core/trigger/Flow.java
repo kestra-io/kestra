@@ -72,13 +72,14 @@ import static io.kestra.core.topologies.FlowTopologyService.SIMULATED_EXECUTION;
 
                 tasks:
                   - id: final_date
-                    type: io.kestra.plugin.core.debug.Return
-                    format: "{{ execution.startDate | dateAdd(-2, 'DAYS') | date('yyyy-MM-dd') }}"
+                    type: io.kestra.plugin.core.output.OutputValues
+                    values:
+                      result: "{{ execution.startDate | dateAdd(-2, 'DAYS') | date('yyyy-MM-dd') }}"
 
                 outputs:
                   - id: date
                     type: STRING
-                    value: "{{ outputs.final_date.value }}"
+                    value: "{{ outputs.final_date.values.result }}"
                 ```
 
                 The `transform` flow is triggered after the `extract` flow finishes successfully.""",
@@ -97,10 +98,6 @@ import static io.kestra.core.topologies.FlowTopologyService.SIMULATED_EXECUTION;
                     Now transforming data up to {{ inputs.date }}
 
                 tasks:
-                  - id: run_transform
-                    type: io.kestra.plugin.core.debug.Return
-                    format: "{{ render(vars.result) }}"
-
                   - id: log
                     type: io.kestra.plugin.core.log.Log
                     message: "{{ render(vars.result) }}"
@@ -195,10 +192,10 @@ import static io.kestra.core.topologies.FlowTopologyService.SIMULATED_EXECUTION;
                 - id: failed_prod_workflows
                   type: io.kestra.plugin.core.trigger.Flow
                   dependsOn:
-                  - states
-                      - FAILED
-                      - WARNING
-                    namespace: company.payroll"""
+                    - namespace: company.payroll
+                      states:
+                        - FAILED
+                        - WARNING"""
         ),
         @Example(
             full = true,
@@ -325,6 +322,33 @@ public class Flow extends AbstractTrigger implements TriggerOutput<Flow.Output> 
             outputs = MapUtils.deepMerge(outputs, multipleConditionWindow.get().getOutputs());
         }
 
+        Execution execution = newExecution(runContext, flow, current, outputs);
+
+        try {
+            Map<String, Object> renderedInputs;
+            if (this.inputs != null) {
+                Map<String, Object> variables = inputVariables(outputs);
+                Map<String, Object> rendered = variables.isEmpty()
+                    ? runContext.render(this.inputs)
+                    : runContext.render(this.inputs, variables);
+                renderedInputs = runContext.inputAndOutput().readInputs(flow, execution, rendered);
+            } else {
+                renderedInputs = new HashMap<>();
+            }
+            return Optional.of(execution.withInputs(renderedInputs));
+        } catch (Exception e) {
+            logger.warn(
+                "Failed to trigger flow {}.{} for trigger {}, invalid inputs",
+                flow.getNamespace(),
+                flow.getId(),
+                this.getId(),
+                e
+            );
+            return Optional.of(execution.withState(State.Type.FAILED));
+        }
+    }
+
+    public Execution newExecution(RunContext runContext, io.kestra.core.models.flows.Flow flow, Execution current, @Nullable Map<String, Object> outputs) {
         var executionTrigger = ExecutionTrigger.of(
             this,
             Output.builder()
@@ -351,30 +375,11 @@ public class Flow extends AbstractTrigger implements TriggerOutput<Flow.Output> 
         // the execution snapshots the flow labels and variables, so it is built through the same factory as
         // every other creation path rather than field by field, which is how flow variables went missing here
         Execution execution = Execution.newExecution(flow, labels).withTrigger(executionTrigger);
-        execution = execution.withMetadata(execution.getMetadata().withExecutionDepth(current.getMetadata().executionDepthOrZero() + 1));
+        return execution.withMetadata(execution.getMetadata().withExecutionDepth(current.getMetadata().executionDepthOrZero() + 1));
+    }
 
-        try {
-            Map<String, Object> renderedInputs;
-            if (this.inputs != null) {
-                if (outputs != null && !outputs.isEmpty()) {
-                    renderedInputs = runContext.render(this.inputs, Map.of(TRIGGER_VAR, Map.of(OUTPUTS_VAR, outputs)));
-                } else {
-                    renderedInputs = runContext.render(this.inputs);
-                }
-            } else {
-                renderedInputs = new HashMap<>();
-            }
-            return Optional.of(execution.withInputs(renderedInputs));
-        } catch (Exception e) {
-            logger.warn(
-                "Failed to trigger flow {}.{} for trigger {}, invalid inputs",
-                flow.getNamespace(),
-                flow.getId(),
-                this.getId(),
-                e
-            );
-            return Optional.of(execution.withState(State.Type.FAILED));
-        }
+    public static Map<String, Object> inputVariables(@Nullable Map<String, Object> outputs) {
+        return MapUtils.isEmpty(outputs) ? Map.of() : Map.of(TRIGGER_VAR, Map.of(OUTPUTS_VAR, outputs));
     }
 
     // WARNING: when adding a new attribute to this class, update the hashing function inside the DependsOnMultipleCondition class.

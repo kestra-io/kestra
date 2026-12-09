@@ -1,5 +1,5 @@
 <template>
-    <div class="topology-shell">
+    <div ref="shell" class="topology-shell ks-topology">
         <FlowSummaryChip
             v-if="flowId && !isReadOnly && isAllowedEdit"
             class="topology-flow-bar"
@@ -12,6 +12,8 @@
 
         <VueFlow
             :id="id"
+            :class="{'topology-tracing-path': tracedPath.linkedUids.size > 0}"
+            :proOptions="{hideAttribution: true}"
             @mouseenter="canvasHovered = true"
             @mouseleave="canvasHovered = false"
             :defaultMarkerColor="cssVariable('--ks-topology-dash')"
@@ -27,6 +29,7 @@
             <template #node-cluster="clusterProps">
                 <ClusterNode
                     v-bind="clusterProps"
+                    :data="slotData(clusterProps.data)"
                     :icons="icons"
                     :loadIcon="loadIcon"
                     :replayEnabled="replayEnabled"
@@ -41,18 +44,29 @@
                     @show-outputs="emit(EVENTS.SHOW_OUTPUTS, $event)"
                     @replay-task="emit(EVENTS.REPLAY_TASK, $event)"
                     @add-error="emit('on-add-flowable-error', $event)"
-                />
+                    @loop-step="emit(EVENTS.LOOP_STEP, $event)"
+                    @loop-scope-failed="emit(EVENTS.LOOP_SCOPE_FAILED, $event)"
+                >
+                    <template #taskActions="taskActionProps">
+                        <slot name="taskActions" v-bind="{...clusterProps, ...taskActionProps}" />
+                    </template>
+                    <template #loopScope="loopScopeProps">
+                        <slot name="loopScope" v-bind="loopScopeProps" />
+                    </template>
+                </ClusterNode>
             </template>
 
             <template #node-dot="dotProps">
                 <DotNode
                     v-bind="dotProps"
+                    :data="slotData(dotProps.data)"
                 />
             </template>
 
             <template #node-task="taskProps">
                 <TaskNode
                     v-bind="taskProps"
+                    :data="slotData(taskProps.data)"
                     :icons="icons"
                     :loadIcon="loadIcon"
                     :playgroundEnabled="playgroundEnabled"
@@ -68,6 +82,7 @@
                     @open-link="emit(EVENTS.OPEN_LINK, $event)"
                     @show-logs="emit(EVENTS.SHOW_LOGS, $event)"
                     @show-outputs="emit(EVENTS.SHOW_OUTPUTS, $event)"
+                    @show-artifacts="emit(EVENTS.SHOW_ARTIFACTS, $event)"
                     @replay-task="emit(EVENTS.REPLAY_TASK, $event)"
                     @show-description="emit(EVENTS.SHOW_DESCRIPTION, $event)"
                     @show-condition="emit(EVENTS.SHOW_CONDITION, $event)"
@@ -75,15 +90,13 @@
                     @show-details="emit(EVENTS.SHOW_DETAILS, $event)"
                     @mouseover="onMouseOver($event)"
                     @mouseleave="onMouseLeave()"
+                    @cardClick="onTaskCardClick($event)"
                     @add-error="emit('on-add-flowable-error', $event)"
                     @taskDragStart="onTaskDragStart"
                     @taskDragEnd="onTaskDragEnd"
                     :dragging="draggingNodeId === taskProps.id"
                     :enableSubflowInteraction="enableSubflowInteraction"
                 >
-                    <template #details>
-                        <slot name="taskDetails" v-bind="taskProps" />
-                    </template>
                     <template #taskActions="taskActionProps">
                         <slot name="taskActions" v-bind="{...taskProps, ...taskActionProps}" />
                     </template>
@@ -93,6 +106,7 @@
             <template #node-custom="taskProps">
                 <BasicNode
                     v-bind="taskProps"
+                    :data="slotData(taskProps.data)"
                     :icons="icons"
                     :loadIcon="loadIcon"
                 />
@@ -101,10 +115,9 @@
             <template #node-trigger="triggerProps">
                 <TriggerNode
                     v-bind="triggerProps"
+                    :data="slotData(triggerProps.data)"
                     :icons="icons"
                     :loadIcon="loadIcon"
-                    :isReadOnly="isReadOnly"
-                    :isAllowedEdit="isAllowedEdit"
                     @delete="emit(EVENTS.DELETE, $event)"
                     @edit="emit(EVENTS.EDIT, $event)"
                     @show-description="emit(EVENTS.SHOW_DESCRIPTION, $event)"
@@ -114,6 +127,7 @@
             <template #node-collapsedcluster="CollapsedProps">
                 <CollapsedClusterNode
                     v-bind="CollapsedProps"
+                    :data="slotData(CollapsedProps.data)"
                     :icons="icons"
                     :loadIcon="loadIcon"
                     @expand="expand($event)"
@@ -126,20 +140,30 @@
                     @show-outputs="emit(EVENTS.SHOW_OUTPUTS, $event)"
                     @replay-task="emit(EVENTS.REPLAY_TASK, $event)"
                     @add-error="emit('on-add-flowable-error', $event)"
-                />
+                    @loop-step="emit(EVENTS.LOOP_STEP, $event)"
+                    @loop-scope-failed="emit(EVENTS.LOOP_SCOPE_FAILED, $event)"
+                >
+                    <template #taskActions="taskActionProps">
+                        <slot name="taskActions" v-bind="{...CollapsedProps, ...taskActionProps}" />
+                    </template>
+                    <template #loopScope="loopScopeProps">
+                        <slot name="loopScope" v-bind="loopScopeProps" />
+                    </template>
+                </CollapsedClusterNode>
             </template>
 
             <template #edge-edge="EdgeProps">
                 <EdgeNode
                     v-bind="EdgeProps"
-                    :yamlSource="source"
                     @add-task="emit(EVENTS.ADD_TASK, $event)"
                     @drag-over-edge="dropEdgeId = $event"
                     @drop-task="onDropTask"
-                    :isReadOnly="isReadOnly"
-                    :isAllowedEdit="isAllowedEdit"
                 />
             </template>
+
+            <Panel v-if="$slots.scopeBar" position="top-left">
+                <slot name="scopeBar" :setLanesCollapsed="setLanesCollapsed" :collapsedLanes="collapsed" />
+            </Panel>
 
             <Controls :showZoom="false" :showInteractive="false" :showFitView="false">
                 <KsTooltip :content="$t('topology-graph.zoom-in')" placement="right">
@@ -153,7 +177,7 @@
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('topology-graph.zoom-fit')" placement="right">
-                    <ControlButton @click.stop="fitView()">
+                    <ControlButton @click.stop="fitGraph()">
                         <Fullscreen />
                     </ControlButton>
                 </KsTooltip>
@@ -165,6 +189,11 @@
                 <KsTooltip :content="$t('download')" placement="right">
                     <ControlButton @click.stop="toggleDropdown">
                         <Download />
+                    </ControlButton>
+                </KsTooltip>
+                <KsTooltip v-if="collapsibleLaneUids.length > 0" :content="$t('collapse all')" placement="right">
+                    <ControlButton data-test="topology-collapse-all" @click.stop="collapseAll()">
+                        <ArrowCollapseAll />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip v-if="collapsed.size > 0" :content="$t('expand all')" placement="right">
@@ -181,12 +210,32 @@
                     </li>
                 </ul>
             </Controls>
+
+            <div class="node-details-layer">
+                <Transition name="node-details-peek">
+                    <NodeDetailsPeek
+                        v-if="peek"
+                        :key="peek.uid"
+                        :x="peek.x"
+                        :y="peek.y"
+                        :width="NODE_DETAILS_PEEK.WIDTH_PX"
+                        :title="peek.title"
+                        :type="peek.type"
+                        :ariaLabel="$t('topology-graph.task-details', {task: peek.title})"
+                        @peekEnter="cancelPeekClose()"
+                        @peekLeave="schedulePeekClose()"
+                        @measured="peekHeight = $event"
+                    >
+                        <slot name="taskDetails" v-bind="peek.node" />
+                    </NodeDetailsPeek>
+                </Transition>
+            </div>
         </VueFlow>
     </div>
 
     <div
         v-if="dragGhost"
-        class="drag-ghost"
+        class="drag-ghost ks-topology"
         :style="{transform: `translate(${dragGhost.x}px, ${dragGhost.y}px)`}"
         aria-hidden="true"
     >
@@ -204,16 +253,16 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, nextTick, onMounted, onUnmounted, provide, ref, watch} from "vue"
-    import {getRectOfNodes, useVueFlow, VueFlow, type GraphEdge, type GraphNode} from "@vue-flow/core"
-    import type {ViewportTransform} from "@vue-flow/core"
-    import {ControlButton, Controls} from "@vue-flow/controls"
-    import {Background} from "@vue-flow/background"
+    import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, watch} from "vue"
+    import {Background, ControlButton, Controls, getNodesBounds, isEdge, isNode, Panel, setupVueFlow, useVueFlowStore, VueFlow, type Node, type Viewport} from "@xyflow/vue"
     import ClusterNode from "./nodes/ClusterNode.vue"
     import DotNode from "./nodes/DotNode.vue"
     import FlowSummaryChip from "./nodes/FlowSummaryChip.vue"
     import EdgeNode from "./nodes/EdgeNode.vue"
-    import TaskNode from "./nodes/TaskNode.vue"
+    import TaskNode, {type TaskType} from "./nodes/TaskNode.vue"
+    import type {LaneTaskNode} from "./nodes/LaneHeader.vue"
+    import type {NodeAction} from "./nodes/NodeMenu.vue"
+    import type {GraphExecution, GraphTaskRun} from "./utils/vueFlowUtils"
     import TriggerNode from "./nodes/TriggerNode.vue"
     import CollapsedClusterNode from "./nodes/CollapsedClusterNode.vue"
     import Plus from "vue-material-design-icons/Plus.vue"
@@ -223,15 +272,22 @@
     import AlignVerticalCenter from "vue-material-design-icons/AlignVerticalCenter.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import ArrowExpandAll from "vue-material-design-icons/ArrowExpandAll.vue"
+    import ArrowCollapseAll from "vue-material-design-icons/ArrowCollapseAll.vue"
     import {cssVar as cssVariable, State, KsTooltip, useTaskIcon, type PluginIconData, type PluginIconMap} from "@kestra-io/design-system"
-    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, ZOOM_LOD} from "./utils/constants"
-    import {type CustomActionConfig, type ShowDetailsConfig, type LodLevel, EVENTS} from "./utils/constants"
+    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, NODE_DETAILS_PEEK, ZOOM_LOD} from "./utils/constants"
+    import {type CustomActionConfig, type ShowDetailsConfig, EVENTS} from "./utils/constants"
     import * as VueFlowUtils from "./utils/vueFlowUtils"
-    import {afterLastDot} from "./utils/utils"
+    import {afterLastDot, shortPluginType} from "./utils/utils"
+    import NodeDetailsPeek from "./nodes/NodeDetailsPeek.vue"
+    import {placePeek, type PeekRect} from "./utils/peekPlacement"
     import {untilNodesMeasured, useScreenshot} from "./composables/useScreenshot"
-    import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, LOD_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LONGEST_TASK_RUN_DURATION_INJECTION_KEY} from "./injectionKeys"
-    import {useLongestTaskRunDuration} from "./composables/useLongestTaskRunDuration"
+    import {useViewportRefit} from "./composables/useViewportRefit"
+    import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
+    import type {TaskDiffStatus} from "./utils/flowDiff"
+    import type {LoopLaneData} from "./utils/loopOutcome"
     import BasicNode from "./nodes/BasicNode.vue"
+    import {provideGlobalConfig} from "element-plus"
+    import {registerTopologyMessages} from "./i18n"
 
     const props = withDefaults(defineProps<{
         id: string;
@@ -265,8 +321,12 @@
         taskDetailsVersion?: number;
         validationIssuesByTask?: Map<string, string[]>;
         focusedTaskId?: string;
+        loopLanes?: Record<string, LoopLaneData>;
+        artifactCounts?: Record<string, number>;
+        diffStatuses?: Map<string, TaskDiffStatus>;
+        selectedNodeUid?: string;
         // For Storybook / tests only, to start the canvas pre-zoomed at a given level of detail.
-        defaultViewport?: Partial<ViewportTransform>;
+        defaultViewport?: Partial<Viewport>;
     }>(), {
         isHorizontal: false,
         isReadOnly: true,
@@ -291,43 +351,122 @@
         taskDetailsVersion: undefined,
         validationIssuesByTask: undefined,
         focusedTaskId: undefined,
+        loopLanes: undefined,
+        artifactCounts: undefined,
+        diffStatuses: undefined,
+        selectedNodeUid: undefined,
         defaultViewport: undefined,
     })
+
+    // The Ks* components render Element Plus markup in the `kel` namespace their styles target.
+    // The Kestra UI sets it app-wide; a page without the design-system plugin gets it here.
+    provideGlobalConfig({namespace: "kel"})
+    registerTopologyMessages()
 
     const isRunning = computed(() => {
         const current = props.execution?.state?.current
         return current !== undefined && State.isRunning(current) === true
     })
 
-    const vueFlowStore = useVueFlow(props.id)
-    const {getNodes, getEdges, getElements, onNodesInitialized, fitView, zoomIn, zoomOut, setElements, removeEdges, removeNodes, removeSelectedElements, vueFlowRef} = vueFlowStore
+    const vueFlowStore = setupVueFlow({id: props.id})
+    const vueFlowState = useVueFlowStore()
+    const {getNodes, getEdges, getInternalNode, onNodesInitialized, zoomIn, zoomOut, setNodes, setEdges} = vueFlowStore
+    // `<VueFlow>` infers its node type from a `nodes` prop, and these nodes reach the store
+    // through `setNodes`, so each slot gets `data` untyped and its component names the type.
+    const slotData = <Data>(data: Record<string, unknown>) => data as Data
+
     const edgeReplacer = ref<Record<string, string>>({})
     const hiddenNodes = ref<string[]>([])
     const collapsed = ref(new Set<string>())
     const clusterToNode = ref<VueFlowUtils.MinimalNode[]>([])
     const {capture} = useScreenshot()
 
-    // Driven by zoom, never by state: crossing PILL/EXPANDED only changes what a node draws
-    // inside its (constant) footprint — see NODE_SIZES.TASK_HEIGHT in constants.ts.
-    const lod = computed<LodLevel>(() => {
-        const zoom = vueFlowStore.viewport.value.zoom
-        if (zoom < ZOOM_LOD.PILL) return "pill"
-        if (zoom > ZOOM_LOD.EXPANDED) return "expanded"
-        return "default"
-    })
-
     const effectiveGetNodeDimensions = computed(() =>
         VueFlowUtils.buildEffectiveGetNodeDimensions(Boolean(props.execution), props.getNodeDimensions),
     )
 
+    const slots = defineSlots<{
+        taskActions?(props: {
+            variant?: string;
+            task?: TaskType | LaneTaskNode["task"];
+            actions: NodeAction[];
+            execution?: GraphExecution;
+            taskRuns: GraphTaskRun[];
+            taskRun?: GraphTaskRun;
+        }): unknown;
+        loopScope?(props: {uid: string; lane: LoopLaneData}): unknown;
+        scopeBar?(props: {setLanesCollapsed: (uids: string[], shouldCollapse: boolean) => void; collapsedLanes: Set<string>}): unknown;
+        taskDetails?(props: Node): unknown;
+    }>()
+    const isZoomedInEnoughForPeek = computed(() => vueFlowStore.viewport.value.zoom > ZOOM_LOD.EXPANDED)
+    const hoveredNodeUid = ref<string | undefined>(undefined)
+    const pinnedNodeUid = ref<string | undefined>(undefined)
+    const peekHeight = ref(0)
+    let peekOpenTimer: ReturnType<typeof setTimeout> | undefined
+    let peekCloseTimer: ReturnType<typeof setTimeout> | undefined
+
+    function cancelPeekOpen() {
+        if (peekOpenTimer) clearTimeout(peekOpenTimer)
+        peekOpenTimer = undefined
+    }
+
+    function cancelPeekClose() {
+        if (peekCloseTimer) clearTimeout(peekCloseTimer)
+        peekCloseTimer = undefined
+    }
+
+    function schedulePeekOpen(uid: string) {
+        cancelPeekOpen()
+        cancelPeekClose()
+        const isSwapFromAnAlreadyOpenPeek = Boolean(hoveredNodeUid.value)
+        if (isSwapFromAnAlreadyOpenPeek) {
+            hoveredNodeUid.value = uid
+            return
+        }
+        peekOpenTimer = setTimeout(() => (hoveredNodeUid.value = uid), NODE_DETAILS_PEEK.HOVER_INTENT_MS)
+    }
+
+    function schedulePeekClose() {
+        cancelPeekOpen()
+        cancelPeekClose()
+        peekCloseTimer = setTimeout(() => (hoveredNodeUid.value = undefined), NODE_DETAILS_PEEK.CLOSE_GRACE_MS)
+    }
+
+    function closeHoverPeek() {
+        cancelPeekOpen()
+        cancelPeekClose()
+        hoveredNodeUid.value = undefined
+    }
+
+    function onTaskCardClick({uid}: {uid: string}) {
+        if (!isZoomedInEnoughForPeek.value) return
+        cancelPeekOpen()
+        cancelPeekClose()
+        pinnedNodeUid.value = pinnedNodeUid.value === uid ? undefined : uid
+    }
+
+    function onPeekKeydown(event: KeyboardEvent) {
+        if (event.key !== "Escape") return
+        closeHoverPeek()
+        pinnedNodeUid.value = undefined
+    }
+
     provide(EXECUTION_INJECTION_KEY, computed(() => props.execution))
     provide(SUBFLOWS_EXECUTIONS_INJECTION_KEY, computed(() => props.subflowsExecutions))
-    provide(LOD_INJECTION_KEY, lod)
     provide(VALIDATION_ISSUES_INJECTION_KEY, computed(() => props.validationIssuesByTask ?? new Map()))
-    provide(FOCUSED_TASK_INJECTION_KEY, computed(() => props.focusedTaskId))
-    // Computed once for the whole graph rather than per node: `taskRunList` is execution-wide, so
-    // every TaskNode reducing over it independently would be N× the same work.
-    provide(LONGEST_TASK_RUN_DURATION_INJECTION_KEY, useLongestTaskRunDuration(computed(() => props.execution?.taskRunList ?? [])))
+    const taskIdWearingTheFocusRing = computed(() =>
+        props.focusedTaskId ?? (pinnedNodeUid.value ? afterLastDot(pinnedNodeUid.value) : undefined),
+    )
+    provide(FOCUSED_TASK_INJECTION_KEY, taskIdWearingTheFocusRing)
+    provide(LOOP_LANES_INJECTION_KEY, computed(() => props.loopLanes ?? {}))
+    provide(ARTIFACT_COUNTS_INJECTION_KEY, computed(() => props.artifactCounts ?? {}))
+    provide(DIFF_INJECTION_KEY, computed(() => props.diffStatuses
+        ? {
+            statusByUid: props.diffStatuses,
+            selectedUid: props.selectedNodeUid,
+            select: (uid: string) => emit("select-node", uid),
+        }
+        : undefined))
 
     const initialFitDone = ref(false)
 
@@ -346,6 +485,8 @@
     const dragGhost = ref<{label: string; cls?: string; x: number; y: number} | undefined>(undefined)
 
     function onTaskDragStart({nodeId, label, cls}: {nodeId: string; label: string; cls?: string}) {
+        closeHoverPeek()
+        tracedNodeUid.value = undefined
         draggingNodeId.value = nodeId
         dragGhost.value = {label, cls, x: -9999, y: -9999}
         window.addEventListener("dragover", onGhostMove)
@@ -377,13 +518,24 @@
     onMounted(() => {
         window.addEventListener("dragend", onTaskDragEnd)
         window.addEventListener("blur", onTaskDragEnd)
+        window.addEventListener("keydown", onPeekKeydown)
     })
 
     onUnmounted(() => {
         window.removeEventListener("dragend", onTaskDragEnd)
         window.removeEventListener("blur", onTaskDragEnd)
         window.removeEventListener("dragover", onGhostMove)
+        window.removeEventListener("keydown", onPeekKeydown)
+        cancelPeekOpen()
+        cancelPeekClose()
     })
+
+    vueFlowStore.onMoveStart(({event}) => {
+        const isDragToPan = (event as {sourceEvent?: Event} | undefined)?.sourceEvent?.type === "mousedown"
+        if (isDragToPan) closeHoverPeek()
+    })
+
+    vueFlowStore.onPaneClick(() => (pinnedNodeUid.value = undefined))
 
     const emit = defineEmits(
         [
@@ -394,6 +546,7 @@
             EVENTS.OPEN_LINK,
             EVENTS.SHOW_LOGS,
             EVENTS.SHOW_OUTPUTS,
+            EVENTS.SHOW_ARTIFACTS,
             EVENTS.REPLAY_TASK,
             EVENTS.SHOW_DESCRIPTION,
             "on-add-flowable-error",
@@ -407,6 +560,9 @@
             EVENTS.SHOW_CUSTOM_ACTION,
             EVENTS.SHOW_DETAILS,
             EVENTS.MOVE_TASK,
+            EVENTS.LOOP_STEP,
+            EVENTS.LOOP_SCOPE_FAILED,
+            "select-node",
         ],
     )
 
@@ -414,17 +570,33 @@
         generateGraph()
     })
 
+    let expandedSubflowsAtLastGraph = props.expandedSubflows
+
     watch(() => props.flowGraph, () => {
-        generateGraph()
+        const subflowExpanded = props.expandedSubflows !== expandedSubflowsAtLastGraph
+        expandedSubflowsAtLastGraph = props.expandedSubflows
+        generateGraph(subflowExpanded)
     })
 
     watch(() => props.isHorizontal, () => {
-        generateGraph()
+        generateGraph(true)
     })
 
     watch(isRunning, () => {
         generateGraph()
     })
+
+    const shell = ref<HTMLDivElement>()
+    const {fitGraph} = useViewportRefit(shell, vueFlowStore)
+
+    const FOCUS_MAX_ZOOM = 1
+
+    function focusTask(taskId: string) {
+        const node = getNodes.value.find((candidate) => afterLastDot(candidate.id) === taskId)
+        if (node) vueFlowStore.fitView({nodes: [{id: node.id}], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
+    }
+
+    defineExpose({focusTask})
 
     const refitOnNodesInitialized = ref(false)
     onNodesInitialized(() => {
@@ -432,12 +604,12 @@
             initialFitDone.value = true
             // A caller passing its own starting zoom (Storybook, tests) means fitView() would
             // immediately discard it.
-            if (!props.defaultViewport) fitView()
+            if (!props.defaultViewport) fitGraph()
             return
         }
         if (refitOnNodesInitialized.value) {
             refitOnNodesInitialized.value = false
-            fitView()
+            fitGraph()
         }
     })
 
@@ -445,10 +617,9 @@
         generateGraph()
     })
 
-    const generateGraph = () => {
-        removeEdges(getEdges.value)
-        removeNodes(getNodes.value)
-        removeSelectedElements(getElements.value)
+    const generateGraph = (shouldFit = false) => {
+        setEdges([])
+        setNodes([])
 
         nextTick(() => {
             emit("loading", true)
@@ -479,45 +650,93 @@
             )
 
             if (elements) {
-                setElements(elements)
-                refitOnNodesInitialized.value = true
+                setNodes(elements.filter(isNode))
+                setEdges(elements.filter(isEdge))
+                if (shouldFit) refitOnNodesInitialized.value = true
                 emit("loading", false)
             }
         })
     }
 
-    const HOVERED_NODE_CLASS = "topology-node-hovered"
-
-    function setNodeInteractionClass(node: GraphNode | GraphEdge, cls: string, add: boolean) {
-        const classes = (typeof node.class === "string" ? node.class : "").split(" ").filter(Boolean)
-        if (add) {
-            if (!classes.includes(cls)) classes.push(cls)
-        } else {
-            const idx = classes.indexOf(cls)
-            if (idx > -1) classes.splice(idx, 1)
-        }
-        node.class = classes.join(" ")
-    }
+    const tracedNodeUid = ref<string | undefined>(undefined)
+    const tracedPath = computed<TracedPath>(() => {
+        const uid = tracedNodeUid.value
+        if (!uid || !vueFlowStore.getNode(uid)) return {linkedUids: new Set()}
+        const linked = VueFlowUtils.linkedElements(getNodes.value, getEdges.value, uid)
+        return {hoveredUid: uid, linkedUids: new Set(linked.map((element) => element.id))}
+    })
+    provide(TRACED_PATH_INJECTION_KEY, tracedPath)
 
     const onMouseOver = (node: {uid: string}) => {
-        VueFlowUtils.linkedElements(props.id, node.uid).forEach((n) => {
-            if (n?.type === "task") {
-                setNodeInteractionClass(n, HOVERED_NODE_CLASS, true)
-            }
-        })
+        if (draggingNodeId.value) return
+        schedulePeekOpen(node.uid)
+        tracedNodeUid.value = node.uid
     }
 
     const onMouseLeave = () => {
-        resetNodesStyle()
+        schedulePeekClose()
+        tracedNodeUid.value = undefined
     }
 
-    const resetNodesStyle = () => {
-        getNodes.value.filter(n => n.type === "task" || n.type === "trigger")
-            .forEach(n => {
-                n.style = {...n.style, opacity: "1"}
-                setNodeInteractionClass(n, HOVERED_NODE_CLASS, false)
-            })
-    }
+    const NODE_TYPES_THE_PEEK_MUST_NOT_COVER = new Set(["task", "custom", "trigger", "collapsedcluster"])
+
+    const peekUid = computed(() => {
+        const picked = pinnedNodeUid.value ?? hoveredNodeUid.value
+        if (picked) return picked
+        const focused = props.focusedTaskId
+        if (!focused) return undefined
+        return getNodes.value.find((n) => n.type === "task" && afterLastDot(n.id) === focused)?.id
+    })
+
+    const anchoredNode = shallowRef<Node | undefined>(undefined)
+
+    watch([peekUid, getNodes], ([uid, nodes]) => {
+        if (!uid) {
+            anchoredNode.value = undefined
+            return
+        }
+        const isGraphBeingRegenerated = nodes.length === 0
+        if (isGraphBeingRegenerated) return
+        anchoredNode.value = nodes.find((n) => n.id === uid && n.type === "task")
+    }, {immediate: true})
+
+    watch(isZoomedInEnoughForPeek, (canPeek) => {
+        if (canPeek) return
+        closeHoverPeek()
+        pinnedNodeUid.value = undefined
+    })
+
+    const peek = computed(() => {
+        const node = isZoomedInEnoughForPeek.value ? anchoredNode.value : undefined
+        if (!node || !slots.taskDetails) return undefined
+
+        const {x: offsetX, y: offsetY, zoom} = vueFlowStore.viewport.value
+        const {width: canvasWidth, height: canvasHeight} = vueFlowState.dimensions
+
+        const screenRect = (n: Node): PeekRect => {
+            const internal = getInternalNode(n.id)
+            const position = internal?.internals.positionAbsolute ?? n.position
+            return {
+                x: offsetX + position.x * zoom,
+                y: offsetY + position.y * zoom,
+                width: (internal?.measured.width ?? 0) * zoom,
+                height: (internal?.measured.height ?? 0) * zoom,
+            }
+        }
+
+        const placement = placePeek({
+            anchor: screenRect(node),
+            panel: {width: NODE_DETAILS_PEEK.WIDTH_PX, height: peekHeight.value},
+            canvas: {x: 0, y: 0, width: canvasWidth, height: canvasHeight},
+            isHorizontal: props.isHorizontal,
+            otherRects: getNodes.value
+                .filter((n) => n.id !== node.id && !n.hidden && n.type !== undefined && NODE_TYPES_THE_PEEK_MUST_NOT_COVER.has(n.type))
+                .map(screenRect),
+        })
+
+        const task = (node.data as {node?: {task?: {type?: string}}} | undefined)?.node?.task
+        return {uid: node.id, node, title: afterLastDot(node.id) ?? node.id, type: shortPluginType(task?.type), ...placement}
+    })
 
     // The flow-level `errors:` lane is synthesized by the frontend, so it is absent from
     // `flowGraph.clusters` and collapsing it silently did nothing (kestra-io/kestra#19787).
@@ -559,7 +778,7 @@
         }
 
         if (regenerate) {
-            generateGraph()
+            generateGraph(true)
         }
     }
 
@@ -579,7 +798,7 @@
 
         collapsed.value.forEach(n => collapseCluster(CLUSTER_PREFIX + n, false))
 
-        generateGraph()
+        generateGraph(true)
     }
 
 
@@ -588,15 +807,36 @@
         hiddenNodes.value = []
         edgeReplacer.value = {}
         clusterToNode.value = []
+        generateGraph(true)
+    }
+
+    const outermostLaneUids = (uids: string[]) =>
+        uids.filter((uid) => !uids.some((other) => other !== uid && uid.startsWith(`${other}.`)))
+
+    const collapsibleLaneUids = computed(() =>
+        outermostLaneUids(
+            (props.flowGraph.clusters ?? [])
+                .filter((entry) => VueFlowUtils.isTrueFlowableCluster(entry.cluster))
+                .map((entry) => entry.cluster.uid.replace(CLUSTER_PREFIX, "")),
+        ),
+    )
+
+    const setLanesCollapsed = (uids: string[], shouldCollapse: boolean) => {
+        const next = new Set(collapsed.value)
+        uids.forEach((uid) => (shouldCollapse ? next.add(uid) : next.delete(uid)))
+        collapsed.value = new Set(outermostLaneUids([...next]))
         generateGraph()
     }
+
+    const collapseAll = () => setLanesCollapsed(collapsibleLaneUids.value, true)
 
     const isDropdownOpen = ref(false)
     const toggleDropdown = () => isDropdownOpen.value = !isDropdownOpen.value
     // Always the whole graph, whichever way it is laid out and wherever the viewport sits: the
     // capture covers the bounding box of every rendered node, so there is nothing to crop it to.
     async function exportAsImage(type: "jpeg" | "png") {
-        if (!vueFlowRef.value) {
+        const vueFlowEl = vueFlowState.vueFlowRef
+        if (!vueFlowEl) {
             console.warn("Flow not found")
             return
         }
@@ -605,14 +845,15 @@
 
         try {
             await untilNodesMeasured(renderedNodes)
-            await capture(vueFlowRef.value, {type, bounds: getRectOfNodes(renderedNodes()), shouldDownload: true})
+            const bounds = getNodesBounds(renderedNodes(), {nodeLookup: vueFlowState.nodeLookup})
+            await capture(vueFlowEl, {type, bounds, shouldDownload: true})
         } finally {
             isDropdownOpen.value = false
         }
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     /* The graph fills what is left: the flow bar takes its own row rather than floating over the
        canvas, where it clipped the first cluster's badge at every open. */
     .topology-shell {
@@ -673,6 +914,31 @@
 
         :deep(.vue-flow__node.dragging .node-wrapper) {
             transform: none;
+        }
+    }
+
+    /* Must stay a sibling of `.vue-flow__viewport`, whose transform traps node z-index (kestra-io/kestra#20642). */
+    .node-details-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+    }
+
+    .node-details-peek-enter-active,
+    .node-details-peek-leave-active {
+        transition: opacity var(--ks-duration-fast) var(--ks-ease-standard);
+    }
+
+    .node-details-peek-enter-from,
+    .node-details-peek-leave-to {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .node-details-peek-enter-active,
+        .node-details-peek-leave-active {
+            transition: none;
         }
     }
 

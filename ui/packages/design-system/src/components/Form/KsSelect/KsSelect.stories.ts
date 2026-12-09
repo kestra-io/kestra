@@ -1,12 +1,13 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {ref} from "vue"
+import {ref, type ConcreteComponent} from "vue"
 import {ElOption, ElTag} from "element-plus"
 import {within, userEvent, expect} from "storybook/test"
 import KsSelect from "./KsSelect.vue"
 
 const meta: Meta<typeof KsSelect> = {
     title: "Components/Form/KsSelect",
-    component: KsSelect,
+    // A generic <script setup> component types as a bare function, which Storybook's component field does not accept.
+    component: KsSelect as ConcreteComponent,
     tags: ["autodocs"],
     argTypes: {
         modelValue: {control: false},
@@ -80,7 +81,27 @@ export const Default: Story = {
             </div>
         `,
     }),
-    args: {placeholder: "Select a status"},
+    args: {
+        placeholder: "Select a status",
+        size: "default",
+        disabled: false,
+        filterable: false,
+        clearable: false,
+        allowCreate: false,
+        remote: false,
+        remoteShowSuffix: false,
+        multiple: false,
+        collapseTags: false,
+        required: false,
+        valueKey: "value",
+        placement: "bottom-start",
+        popperClass: "",
+        showArrow: false,
+        loading: false,
+        fit: false,
+        selectAll: false,
+        singleLineTags: false,
+    },
     async play({canvasElement}) {
         const canvas = within(canvasElement)
         const trigger = canvas.getByRole("combobox")
@@ -158,6 +179,7 @@ export const Multiple: Story = {
 
 /** Small size – as used in Pagination */
 export const Sizes: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSelect, ElOption},
         setup() {
@@ -481,4 +503,58 @@ export const WithLabelSlot: Story = {
         `,
     }),
     args: {size: "small", placeholder: "Version"},
+}
+
+/** Mobile – on touch screens (`pointer: coarse`) the select is 44px high with 16px text */
+export const Mobile: Story = {
+    parameters: {
+        controls: {disable: true},
+        viewport: {
+            options: {
+                mobile: {name: "Mobile", styles: {width: "390px", height: "844px"}},
+            },
+        },
+    },
+    globals: {
+        viewport: {value: "mobile", isRotated: false},
+    },
+    render: () => ({
+        components: {KsSelect, ElOption},
+        setup() { return {value: ref("failed")} },
+        template: `
+            <div style="padding:16px">
+                <ks-select v-model="value" placeholder="State">
+                    <el-option label="Failed" value="failed" />
+                    <el-option label="Success" value="success" />
+                </ks-select>
+            </div>
+        `,
+    }),
+}
+
+/** Knobs set on the select or an ancestor: `--ks-select-bg`, `--ks-select-hover-bg`, `--ks-select-border`, `--ks-select-gap`, and `--ks-select-padding`, which every size honours */
+export const StyleVariables: Story = {
+    render: () => ({
+        components: {KsSelect, ElOption},
+        setup() { return {value: ref("gallery")} },
+        template: `
+            <div style="padding:24px;display:flex;gap:16px;--ks-select-bg:transparent;--ks-select-hover-bg:var(--ks-bg-input);--ks-select-border:1px solid var(--ks-border-default);--ks-select-gap:var(--ks-spacing-2);--ks-select-padding:var(--ks-spacing-1) var(--ks-spacing-3)">
+                <ks-select v-for="size in ['small', 'default', 'large']" :key="size" v-model="value" :size="size" :data-test="size" style="width:160px">
+                    <el-option value="gallery" label="Gallery" />
+                    <el-option value="list" label="List" />
+                </ks-select>
+            </div>
+        `,
+    }),
+    parameters: {controls: {disable: true}},
+    async play({canvasElement}) {
+        for (const size of ["small", "default", "large"]) {
+            const wrapper = getComputedStyle(canvasElement.querySelector(`[data-test="${size}"] .kel-select__wrapper`)!)
+            await expect(wrapper.paddingTop).toBe("4px")
+            await expect(wrapper.paddingLeft).toBe("12px")
+            await expect(wrapper.columnGap).toBe("8px")
+            await expect(wrapper.borderTopWidth).toBe("1px")
+            await expect(wrapper.backgroundColor).toBe("rgba(0, 0, 0, 0)")
+        }
+    },
 }

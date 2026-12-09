@@ -1,15 +1,19 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="runAction" :disabled="actionDisabled">
+            <slot name="button" :execute="onClick" :disabled="isDisabled()">
                 <KsButton
-                    :id="actionId"
-                    :icon="PlayOutlineIcon"
+                    id="execute-button"
+                    :icon="PlayIcon"
                     :type="type"
-                    :disabled="actionDisabled"
-                    @click="runAction()"
+                    :disabled="isDisabled()"
+                    :square="iconOnly"
+                    :aria-label="iconOnly ? $t('execute') : undefined"
+                    @click="onClick()"
                 >
-                    {{ actionLabel }}
+                    <template v-if="!iconOnly" #default>
+                        {{ $t("execute") }}
+                    </template>
                 </KsButton>
             </slot>
         </span>
@@ -26,11 +30,11 @@
             large
         >
             <template #header>
-                <i18n-t keypath="execute the flow" tag="span">
+                <i18n-t keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" @execution-trigger="handleExecutionStart" :redirect="!playgroundStore.enabled" />
+            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" :validate @execution-trigger="handleExecutionStart" />
             <template #footer>
                 <FlowRunActions :flowRun="flowRunRef" />
             </template>
@@ -79,7 +83,7 @@
                 </KsFormItem>
                 <KsFormItem v-if="localFlow" :label="$t('inputs')">
                     <div class="flow-inputs">
-                        <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" :redirect="!playgroundStore.enabled" />
+                        <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" />
                     </div>
                 </KsFormItem>
             </KsForm>
@@ -96,13 +100,13 @@
     import {useI18n} from "vue-i18n"
     import {useToast} from "../../utils/toast"
     import {useApiStore} from "../../stores/api"
-    import {useExecutionsStore} from "../../stores/executions"
-    import {usePlaygroundStore} from "../../stores/playground"
+    import {useExecutionsStore, type ValidationResponse} from "../../stores/executions"
     import {useFlowStore} from "../../stores/flow"
     import FlowRun, {type ReplaySubmitOptions} from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
+    import {useIsMobile} from "../../composables/useIsMobile"
     import FlowWarningDialog from "./FlowWarningDialog.vue"
-    import PlayOutlineIcon from "vue-material-design-icons/PlayOutline.vue"
+    import PlayIcon from "vue-material-design-icons/Play.vue"
     import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 
     const props = withDefaults(defineProps<{
@@ -114,6 +118,8 @@
         submit?: ((options: ReplaySubmitOptions) => void | Promise<void>) | null
         lazy?: boolean
         renderLabels?: string[]
+        compact?: boolean
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
     }>(), {
         disabled: false,
         type: "primary",
@@ -121,13 +127,16 @@
         submit: null,
         lazy: false,
         renderLabels: undefined,
+        compact: false,
+        validate: undefined,
     })
 
     const {t} = useI18n({useScope: "global"})
+    const isMobile = useIsMobile()
+    const iconOnly = computed(() => props.compact && isMobile.value)
     const toast = useToast()
     const apiStore = useApiStore()
     const executionsStore = useExecutionsStore()
-    const playgroundStore = usePlaygroundStore()
     const flowStore = useFlowStore()
 
     const isOpen = ref(false)
@@ -194,7 +203,7 @@
     function onClick() {
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
-            toast.confirm(FlowWarningDialog as unknown as string, () => toggleModal(), true as unknown as "warning", null as unknown as boolean)
+            toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
         } else if (computedNamespace.value !== undefined && computedFlowId.value !== undefined) {
             toggleModal(true)
         } else {
@@ -202,31 +211,6 @@
             isSelectFlowOpen.value = !isSelectFlowOpen.value
         }
     }
-
-    function runAction() {
-        if (playgroundStore.enabled) {
-            playgroundStore.runUntilTask()
-        } else {
-            onClick()
-        }
-    }
-
-    const actionId = computed(() =>
-        playgroundStore.enabled ? "run-all-button" : "execute-button",
-    )
-
-    const actionDisabled = computed(() => {
-        if (playgroundStore.enabled) {
-            return isDisabled() || !playgroundStore.readyToStart
-        }
-        return isDisabled()
-    })
-
-    const actionLabel = computed(() =>
-        playgroundStore.enabled
-            ? t("playground.run_all_tasks")
-            : t("execute"),
-    )
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,
@@ -291,7 +275,7 @@
     )
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .trigger-flow-wrapper {
         display: inline;
     }

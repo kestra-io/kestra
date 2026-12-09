@@ -1,22 +1,24 @@
 <template>
     <div ref="wrapper" class="tabs-wrapper">
         <div v-if="!isMobile" class="tabs">
-            <KsTooltip
-                v-for="element of tabs"
-                :key="element.uid"
-                :content="element.button.disabled ? (element.button.disabledTooltip ?? element.button.label) : element.button.label"
-                placement="bottom"
-                :showAfter="500"
-            >
-                <button
-                    :class="{active: openTabs.includes(element.uid)}"
-                    :disabled="element.button.disabled"
-                    @click="setTabValue(element.uid)"
+            <template v-for="element of tabs" :key="element.uid">
+                <KsDivider v-if="element.button.divided" direction="vertical" data-test="editor-tabs-divider" />
+                <KsTooltip
+                    :content="element.button.disabled ? (element.button.disabledTooltip ?? element.button.label) : element.button.label"
+                    placement="bottom"
+                    :showAfter="500"
                 >
-                    <component class="tabs-icon" :is="element.button.icon" />
-                    <span class="tab-label">{{ element.button.label }}</span>
-                </button>
-            </KsTooltip>
+                    <button
+                        :data-panel-state="panelState(element.uid)"
+                        :aria-pressed="openTabs.includes(element.uid)"
+                        :disabled="element.button.disabled"
+                        @click="setTabValue(element.uid)"
+                    >
+                        <component class="tabs-icon" :is="element.button.icon" />
+                        <span class="tab-label">{{ element.button.label }}</span>
+                    </button>
+                </KsTooltip>
+            </template>
         </div>
         <KsDropdown
             v-else
@@ -33,13 +35,15 @@
                     <KsDropdownItem
                         v-for="element of tabs"
                         :key="element.uid"
-                        :class="{active: openTabs.includes(element.uid)}"
                         :disabled="element.button.disabled"
+                        :divided="element.button.divided"
                         @click="setTabValue(element.uid)"
                     >
-                        <component class="tabs-icon" :is="element.button.icon" />
-                        <span class="tab-label">{{ element.button.label }}</span>
-                        <Check v-if="openTabs.includes(element.uid)" class="check-icon" />
+                        <span class="mobile-tab" :data-panel-state="panelState(element.uid)">
+                            <component class="tabs-icon" :is="element.button.icon" />
+                            <span class="tab-label">{{ element.button.label }}</span>
+                            <Check v-if="shownTabs.includes(element.uid)" class="check-icon" />
+                        </span>
                     </KsDropdownItem>
                 </KsDropdownMenu>
             </template>
@@ -55,9 +59,10 @@
     import Check from "vue-material-design-icons/Check.vue"
     import {EDITOR_HEADER_BREAKPOINTS, provideEditorHeaderWidth} from "../composables/useEditorHeaderWidth"
 
-    defineProps<{
+    const props = defineProps<{
         tabs: Tab[],
         openTabs: string[];
+        shownTabs: string[];
     }>()
 
     const emit = defineEmits<{
@@ -68,12 +73,17 @@
     const headerWidth = provideEditorHeaderWidth(wrapper)
     const isMobile = computed(() => headerWidth.value <= EDITOR_HEADER_BREAKPOINTS.tabsAsDropdown)
 
+    function panelState(uid: string) {
+        if (props.shownTabs.includes(uid)) return "shown"
+        return props.openTabs.includes(uid) ? "hidden" : "closed"
+    }
+
     function setTabValue(tabValue: string) {
         emit("update:tabs", tabValue)
     }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .tabs-wrapper {
         container: editor-header / inline-size;
         display: flex;
@@ -92,7 +102,7 @@
         align-items: center;
         gap: var(--ks-spacing-1);
 
-        > button {
+        & > button {
             background: transparent;
             border: 1px solid transparent;
             border-radius: var(--ks-radius-base);
@@ -103,10 +113,10 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.2s ease-in-out;
+            transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard), opacity var(--ks-duration-fast) var(--ks-ease-standard);
             gap: var(--ks-spacing-2);
 
-            &:hover:not(:disabled) {
+            &:hover:not(:disabled, [data-panel-state=shown]) {
                 background-color: var(--ks-bg-base);
             }
 
@@ -115,10 +125,13 @@
                 cursor: not-allowed;
             }
 
-            &.active {
-                background-color: var(--ks-btn-secondary-bg-active);
+            &:not([data-panel-state=closed]) {
                 color: var(--ks-text-link);
                 opacity: 1;
+            }
+
+            &[data-panel-state=shown] {
+                background-color: var(--ks-bg-panel-btn-shown);
             }
         }
     }
@@ -127,6 +140,14 @@
         font-size: var(--ks-font-size-lg);
         vertical-align: middle;
         flex-shrink: 0;
+    }
+
+    .mobile-tab {
+        display: contents;
+
+        &:not([data-panel-state=closed]) {
+            color: var(--ks-text-link);
+        }
     }
 
     .mobile-tabs-dropdown {

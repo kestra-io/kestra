@@ -1,20 +1,25 @@
 package io.kestra.core.runners;
 
-import io.kestra.core.models.executions.TaskRunAttempt;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 
 import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.debug.Breakpoint;
+import io.kestra.core.events.CrudEvent;
+import io.kestra.core.events.ExecutionResumedEvent;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.junit.annotations.ExecuteFlow;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -23,28 +28,46 @@ import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionId;
 import io.kestra.core.models.executions.ExecutionTrigger;
+import io.kestra.core.models.executions.TaskOutput;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.flows.input.IntInput;
+import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
+import io.kestra.core.repositories.TaskOutputRepositoryInterface;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
+import io.kestra.core.services.KVStoreService;
 import io.kestra.core.services.TaskOutputService;
+import io.kestra.core.storages.kv.KVValueAndMetadata;
 import io.kestra.core.utils.Await;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.plugin.core.flow.PausableTask;
 import io.kestra.plugin.core.flow.Pause;
 
+import io.micronaut.context.event.ApplicationEventListener;
+import io.micronaut.core.io.buffer.ReadBufferFactory;
+import io.micronaut.http.MediaType;
+import io.micronaut.http.multipart.CompletedAttribute;
+import io.micronaut.http.multipart.CompletedFileUpload;
+import io.micronaut.http.multipart.CompletedPart;
+import io.micronaut.http.multipart.FormFieldMetadata;
 import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -57,6 +80,7 @@ class ExecutionServiceTest {
     public static final String TENANT_1 = "tenant1";
     public static final String TENANT_2 = "tenant2";
     public static final String TENANT_3 = "tenant3";
+
     @Inject
     ExecutionService executionService;
 
@@ -70,6 +94,12 @@ class ExecutionServiceTest {
     TaskOutputService taskOutputService;
 
     @Inject
+    TaskOutputRepositoryInterface taskOutputRepository;
+
+    @Inject
+    KVStoreService kvStoreService;
+
+    @Inject
     ExecutionRepositoryInterface executionRepository;
 
     @Inject
@@ -77,6 +107,11 @@ class ExecutionServiceTest {
 
     @Inject
     TestRunnerUtils runnerUtils;
+
+    @BeforeEach
+    void resetResumeEvents() {
+        ResumeEventListener.reset();
+    }
 
     @Test
     @LoadFlows({ "flows/valids/restart_last_failed.yaml" })
@@ -168,7 +203,7 @@ class ExecutionServiceTest {
     @LoadFlows({ "flows/valids/working-directory.yaml" })
     void restartDynamic() throws Exception {
         Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "working-directory", null, (f, e) -> ImmutableMap.of("failed", "true"));
-        assertThat(execution.getTaskRunList()).hasSize(3);
+        assertThat(execution.getTaskRunList()).hasSize(5);
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
 
         Flow flow = flowRepository.findByExecution(execution);
@@ -176,6 +211,8 @@ class ExecutionServiceTest {
         assertThat(restart.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
         assertThat(restart.getState().getHistories()).hasSize(4);
 
+        // the whole WorkingDirectory runs again, its internal open and close tasks included
+        assertThat(restart.getTaskRunList()).extracting(TaskRun::getTaskId).containsExactly("worker");
         assertThat(restart.getTaskRunList().getFirst().getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
         assertThat(restart.getTaskRunList().getFirst().getState().getHistories()).hasSize(4);
         assertThat(restart.getLabels()).contains(new Label(Label.RESTARTED, "true"));
@@ -456,15 +493,52 @@ class ExecutionServiceTest {
         assertThat(execution.getTaskRunList()).hasSize(1);
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
 
-        Execution resume = executionService.resume(execution, flow, State.Type.RUNNING, Pause.Resumed.now());
+        Execution resume = executionService.resume(execution, flow, State.Type.RUNNING, PausableTask.Resumed.now());
 
         assertThat(resume.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
         assertThat(resume.getState().getHistories()).hasSize(4);
 
         assertThrows(
             IllegalArgumentException.class,
-            () -> executionService.resume(resume, flow, State.Type.RUNNING, Pause.Resumed.now())
+            () -> executionService.resume(resume, flow, State.Type.RUNNING, PausableTask.Resumed.now())
         );
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/pause-dynamic-resume-inputs.yaml" })
+    void shouldRenderResumeDescriptionsAndDefaultsWhenExecutionIsPaused() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(
+            MAIN_TENANT, "io.kestra.tests", "pause-dynamic-resume-inputs", null, (unused, _unused) -> Map.of("request", "holiday"), null
+        );
+        Flow flow = flowRepository.findByExecution(execution);
+        Pause pause = (Pause) flow.findTaskByTaskId("pause");
+
+        var values = executionService.validateForResume(execution, flow).block();
+        assertThat(values).hasSize(3);
+        assertThat(values).allSatisfy(value -> assertThat(value.exceptions()).isNull());
+        assertThat(values.getFirst().value()).isEqualTo("approve");
+        assertThat(values.getFirst().input().getDescription()).isEqualTo("Review holiday");
+        assertThat(values.get(1).value()).isEqualTo(0);
+        assertThat(values.get(1).input().getDescription()).isEqualTo("Days remaining");
+        assertThat(((IntInput) values.get(1).input()).getMax()).isEqualTo(5);
+        assertThat(values.get(2).value()).isEqualTo("Approved by reviewer");
+        assertThat(values.get(2).input().getDescription()).isEqualTo("Explain your decision");
+        assertThat(pause.getInputs().getFirst().getDescription())
+            .isEqualTo("{{ outputs.prepare.values.description }} {{ inputs.request }}");
+
+        var submitted = Flux.<CompletedPart> just(
+            CompletedAttribute.create(
+                new FormFieldMetadata("decision", null, null),
+                ReadBufferFactory.getJdkFactory().adapt("reject".getBytes(StandardCharsets.UTF_8))
+            )
+        );
+        var overridden = executionService.validateForResume(execution, flow, submitted).block();
+        assertThat(overridden.getFirst().value()).isEqualTo("reject");
+        assertThat(overridden.getFirst().isDefault()).isFalse();
+        assertThat(overridden.getFirst().input().getDescription()).isEqualTo("Review holiday");
+
+        var defaults = executionService.readInputs(execution, flow, Flux.empty()).block();
+        assertThat(defaults).containsEntry("decision", "approve").containsEntry("count", 0);
     }
 
     @Test
@@ -665,8 +739,53 @@ class ExecutionServiceTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/loop-pause-concurrent.yaml" })
+    void shouldSucceedWhenEveryPausedLoopIterationIsResumed() throws Exception {
+        Execution parent = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "loop-pause-concurrent");
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(
+            executionRepository.findLoopSubExecutions(MAIN_TENANT, parent.getId(), "each")
+        ).hasSize(2).allMatch(sub -> sub.getState().isPaused()));
+        List<Execution> subs = executionRepository.findLoopSubExecutions(MAIN_TENANT, parent.getId(), "each");
+
+        resume(subs.get(0));
+
+        // the second iteration is still paused, so the parent must stay paused
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> assertThat(
+            executionRepository.findLoopSubExecutions(MAIN_TENANT, parent.getId(), "each").stream().filter(sub -> sub.getState().isPaused())
+        ).hasSize(1));
+        Execution stillPaused = executionRepository.findById(MAIN_TENANT, parent.getId()).orElseThrow();
+        assertThat(stillPaused.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+        assertThat(stillPaused.findTaskRunsByTaskId("each").getFirst().getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+
+        resume(subs.get(1));
+        Execution result = runnerUtils.awaitExecution(e -> e.getId().equals(parent.getId()) && e.getState().isTerminated(), parent, Duration.ofSeconds(30));
+
+        assertThat(result.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(result.findTaskRunsByTaskId("last")).hasSize(1);
+    }
+
+    private void resume(Execution sub) throws Exception {
+        Flow flow = flowRepository.findByExecution(sub);
+        Execution resumed = executionService.resume(sub, flow, State.Type.RUNNING, PausableTask.Resumed.now());
+        runnerUtils.emitAndAwaitExecution(e -> e.getId().equals(sub.getId()) && e.getState().isTerminated(), resumed);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-parallel-loop-pause.yaml" })
+    void parentExecutionIsPausedWhenLoopIterationPausesViaFailingSiblingApproval() throws Exception {
+        // approvalB's onWait fails after approvalA is already PAUSED, so the PAUSING -> PAUSED transition comes with no PAUSED result in that pass.
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-parallel-loop-pause");
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+
+        TaskRun loopTaskRun = execution.getTaskRunList().stream()
+            .filter(tr -> tr.getTaskId().equals("each_task")).toList().getFirst();
+        assertThat(loopTaskRun.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/minimal.yaml" })
-    void shouldResumeFromBreakpoint() {
+    void shouldResumeFromBreakpoint() throws QueueException {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "minimal").orElseThrow();
         Execution execution = Execution.newExecution(flow, Collections.emptyList())
             .withBreakpoints(List.of(Breakpoint.of("date")))
@@ -703,7 +822,7 @@ class ExecutionServiceTest {
             .withState(State.Type.CREATED);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> executionService.resumeFromBreakpoint(execution, Optional.empty()));
-        assertThat(error.getMessage()).isEqualTo("Execution is not suspended");
+        assertThat(error.getMessage()).isEqualTo("Execution is not suspended at a breakpoint");
     }
 
     @Test
@@ -722,7 +841,7 @@ class ExecutionServiceTest {
             .withState(State.Type.BREAKPOINT);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> executionService.resumeFromBreakpoint(execution, Optional.empty()));
-        assertThat(error.getMessage()).isEqualTo("Execution has no breakpoint");
+        assertThat(error.getMessage()).isEqualTo("Execution is not suspended at a breakpoint");
     }
 
     @Test
@@ -795,6 +914,260 @@ class ExecutionServiceTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/replay-kv-flow.yaml" })
+    void replayKvFlowRemovesStaleHandlers() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("fail_flag", new KVValueAndMetadata(null, "yes"));
+
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-kv-flow");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.getTaskRunList()).hasSize(5);
+
+        kvStore.put("fail_flag", new KVValueAndMetadata(null, "no"));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String boomTaskRunId = execution.findTaskRunByTaskIdAndValue("boom", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, boomTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.getTaskRunList()).hasSize(2);
+        assertThat(replay.findTaskRunByTaskIdAndValue("ok", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("boom", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("on_error"))).isTrue();
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("fin"))).isTrue();
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("afterExecution"))).isTrue();
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        assertThat(completed.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("after")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("fin")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("afterExecution")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().anyMatch(tr -> tr.getTaskId().equals("on_error"))).isFalse();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-handler-scope.yaml" })
+    void replayHandlerScopeRemovesStaleHandlers() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-handler-scope");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String boomTaskRunId = execution.findTaskRunByTaskIdAndValue("boom", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, boomTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.findTaskRunByTaskIdAndValue("before", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("upstream", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("upstream_inner", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("upstream_finally", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("guarded", List.of()).getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(replay.findTaskRunByTaskIdAndValue("boom", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("guarded_error"))).isTrue();
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("guarded_finally"))).isTrue();
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("on_error"))).isTrue();
+        assertThat(replay.getTaskRunList().stream().noneMatch(tr -> tr.getTaskId().equals("fin"))).isTrue();
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        assertThat(completed.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("guarded_error")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("guarded_finally")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("on_error")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("fin")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("upstream_finally")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-handler-sequence.yaml" })
+    void replaySecondHandlerTaskKeepsEarlierHandlerTasks() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-handler-sequence");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String secondErrorTaskRunId = execution.findTaskRunByTaskIdAndValue("second_error", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, secondErrorTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.findTaskRunByTaskIdAndValue("first_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("second_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        TaskRun secondError = completed.findTaskRunByTaskIdAndValue("second_error", List.of());
+        assertThat(secondError.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(taskOutputService.getOutputs(secondError)).containsEntry("value", "yes");
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("first_error")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-nested-handler-sequence.yaml" })
+    void replaySecondNestedHandlerTaskKeepsEarlierHandlerTasks() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-nested-handler-sequence");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String secondErrorTaskRunId = execution.findTaskRunByTaskIdAndValue("second_error", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, secondErrorTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.findTaskRunByTaskIdAndValue("first_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("second_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        TaskRun secondError = completed.findTaskRunByTaskIdAndValue("second_error", List.of());
+        assertThat(secondError.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(taskOutputService.getOutputs(secondError)).containsEntry("value", "yes");
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("first_error")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-outputs.yaml" })
+    void replayCopiesOutputsOfKeptTaskRunsOnly() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-outputs");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.getTaskRunList()).hasSize(4);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String boomTaskRunId = execution.findTaskRunByTaskIdAndValue("boom", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, boomTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.getTaskRunList()).hasSize(2);
+        TaskRun kept = replay.findTaskRunByTaskIdAndValue("kept", List.of());
+        assertThat(taskOutputService.getOutputs(kept)).containsEntry("values", Map.of("carried", "yes"));
+
+        List<TaskOutput> replayOutputs = taskOutputRepository.findByExecution(replay);
+        assertThat(replayOutputs).hasSize(1);
+        assertThat(replayOutputs.getFirst().taskRunId()).isEqualTo(kept.getId());
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-after-execution-sequence.yaml" })
+    void replaySecondAfterExecutionTaskKeepsEarlierAfterExecutionTasks() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-after-execution-sequence");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String secondAfterTaskRunId = execution.findTaskRunByTaskIdAndValue("second_after", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, secondAfterTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.findTaskRunByTaskIdAndValue("first_after", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("second_after", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId())
+                && e.getState().isTerminated()
+                && e.getTaskRunList().stream().anyMatch(tr -> tr.getTaskId().equals("second_after") && tr.getState().isTerminated()),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        TaskRun secondAfter = completed.findTaskRunByTaskIdAndValue("second_after", List.of());
+        assertThat(secondAfter.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(taskOutputService.getOutputs(secondAfter)).containsEntry("value", "yes");
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("first_after")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-kv-flow.yaml" })
+    void replayFromFinallyKeepsAlreadyRunErrorHandler() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("fail_flag", new KVValueAndMetadata(null, "yes"));
+
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-kv-flow");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String finTaskRunId = execution.findTaskRunByTaskIdAndValue("fin", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, finTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.findTaskRunByTaskIdAndValue("on_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("fin", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("on_error")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("fin")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-kv-flow.yaml" })
+    void replayFromAfterExecutionKeepsAlreadyRunHandlers() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("fail_flag", new KVValueAndMetadata(null, "yes"));
+
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-kv-flow");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String afterExecutionTaskRunId = execution.findTaskRunByTaskIdAndValue("afterExecution", List.of()).getId();
+
+        Execution replay = executionService.replay(execution, flow, afterExecutionTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+        assertThat(replay.getTaskRunList()).hasSize(5);
+        assertThat(replay.findTaskRunByTaskIdAndValue("on_error", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("fin", List.of()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(replay.findTaskRunByTaskIdAndValue("afterExecution", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+
+        Execution completed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("on_error")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("fin")).count()).isEqualTo(1);
+        assertThat(completed.getTaskRunList().stream().filter(tr -> tr.getTaskId().equals("afterExecution")).count()).isEqualTo(1);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/replay-kv-flow.yaml" })
+    void replayRestartsNonTerminatedCarriedTaskRuns() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("fail_flag", new KVValueAndMetadata(null, "yes"));
+
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "replay-kv-flow");
+        Flow flow = flowRepository.findByExecution(execution);
+        String boomTaskRunId = execution.findTaskRunByTaskIdAndValue("boom", List.of()).getId();
+
+        Execution stuck = execution.withTaskRunList(
+            execution.getTaskRunList().stream()
+                .map(taskRun -> taskRun.getTaskId().equals("ok") ? taskRun.withState(State.Type.RUNNING) : taskRun)
+                .toList()
+        );
+
+        Execution replay = executionService.replay(stuck, flow, boomTaskRunId, null, Optional.empty());
+
+        assertThat(replay.getTaskRunList()).hasSize(2);
+        assertThat(replay.findTaskRunByTaskIdAndValue("ok", List.of()).getState().getCurrent()).isEqualTo(State.Type.RESTARTED);
+    }
+
+    @Test
     @LoadFlows("flows/valids/minimal.yaml")
     void retryFlowableShouldWipeDescendantsAndStartNewAttempt() throws Exception {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "minimal").orElseThrow();
@@ -849,9 +1222,125 @@ class ExecutionServiceTest {
 
         Execution execution = Execution.newExecution(flow, Collections.emptyList())
             .withState(State.Type.RETRYING);
-    
+
         Execution result = executionService.retryFlowable(execution, "unknown");
 
         assertThat(result.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/pause_on_resume.yaml" })
+    void shouldPublishTheTaskRunAndMaskedInputsWhenResumingAPause() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "pause_on_resume");
+        Flow flow = flowRepository.findByExecution(execution);
+        TaskRun paused = execution.findTaskRunsByTaskId("pause").getFirst();
+        Map<String, Object> inputs = executionService.readInputs(
+            execution,
+            flow,
+            Flux.just(
+                CompletedAttribute.create(new FormFieldMetadata("asked", null, null), ReadBufferFactory.getJdkFactory().adapt("yes".getBytes(StandardCharsets.UTF_8))),
+                CompletedAttribute.create(new FormFieldMetadata("secret_pause", null, null), ReadBufferFactory.getJdkFactory().adapt("s3cr3t".getBytes(StandardCharsets.UTF_8))),
+                CompletedFileUpload.ofMemory(new FormFieldMetadata("files", "data", MediaType.TEXT_PLAIN_TYPE), ReadBufferFactory.getJdkFactory().adapt("content".getBytes(StandardCharsets.UTF_8)))
+            )
+        ).block();
+
+        executionService.resume(execution, flow, State.Type.RUNNING, inputs, PausableTask.Resumed.now("john"));
+
+        ExecutionResumedEvent event = ResumeEventListener.find(execution.getId());
+        assertThat(event.getResume().taskRunId()).isEqualTo(paused.getId());
+        assertThat(event.getResume().taskId()).isEqualTo("pause");
+        assertThat(event.getResume().decision()).isNull();
+        assertThat(event.getResume().state()).isEqualTo(State.Type.RUNNING);
+        assertThat(event.getResume().inputs())
+            .containsEntry("asked", "yes")
+            .containsEntry("secret_pause", ExecutionResumedEvent.MASK)
+            .containsEntry("data", inputs.get("data"));
+        assertThat(inputs.get("data")).isInstanceOf(URI.class).asString().startsWith("kestra://");
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-inputs.yaml" })
+    void shouldPublishTheDecisionAndInputsWhenDecidingAnApproval() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-inputs", null, null, Duration.ofSeconds(30));
+        Flow flow = flowRepository.findByExecution(execution);
+        String taskRunId = execution.findTaskRunsByTaskId("approval").getFirst().getId();
+
+        executionService.decide(execution, flow, taskRunId, new PausableTask.Decision(PausableTask.Decision.Type.DENIED, "no"), Map.of("reason", "too risky"));
+
+        ExecutionResumedEvent event = ResumeEventListener.find(execution.getId());
+        assertThat(event.getResume().taskRunId()).isEqualTo(taskRunId);
+        assertThat(event.getResume().taskId()).isEqualTo("approval");
+        assertThat(event.getResume().decision()).isEqualTo(PausableTask.Decision.Type.DENIED);
+        assertThat(event.getResume().state()).isEqualTo(State.Type.RUNNING);
+        assertThat(event.getResume().inputs()).containsExactlyEntriesOf(Map.of("reason", "too risky"));
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/pause_on_resume.yaml" })
+    void shouldMaskAPlainTextSecretInputWhenResumingAPause() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "pause_on_resume");
+        Flow flow = flowRepository.findByExecution(execution);
+
+        executionService.resume(execution, flow, State.Type.RUNNING, Map.of("asked", "yes", "secret_pause", "s3cr3t"), PausableTask.Resumed.now("john"));
+
+        assertThat(ResumeEventListener.find(execution.getId()).getResume().inputs())
+            .containsEntry("asked", "yes")
+            .containsEntry("secret_pause", ExecutionResumedEvent.MASK);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-inputs.yaml" })
+    void shouldPublishTheCancelledTaskRunWithoutDecisionWhenCancellingAnApproval() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-inputs", null, null, Duration.ofSeconds(30));
+        Flow flow = flowRepository.findByExecution(execution);
+        String taskRunId = execution.findTaskRunsByTaskId("approval").getFirst().getId();
+
+        executionService.cancelApproval(execution, flow, taskRunId, null, false);
+
+        ExecutionResumedEvent event = ResumeEventListener.find(execution.getId());
+        assertThat(event.getResume().taskRunId()).isEqualTo(taskRunId);
+        assertThat(event.getResume().taskId()).isEqualTo("approval");
+        assertThat(event.getResume().state()).isEqualTo(State.Type.CANCELLED);
+        assertThat(event.getResume().decision()).isNull();
+        assertThat(event.getResume().inputs()).isNull();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/pause_no_tasks.yaml" })
+    void shouldNotPublishAResumeEventWhenKillingAPausedExecution() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "pause_no_tasks");
+        Flow flow = flowRepository.findByExecution(execution);
+
+        executionService.kill(execution, flow);
+
+        assertThat(ResumeEventListener.events(execution.getId())).isEmpty();
+    }
+
+    @Singleton
+    public static class ResumeEventListener implements ApplicationEventListener<CrudEvent<Execution>> {
+        private static final List<ExecutionResumedEvent> EVENTS = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void onApplicationEvent(CrudEvent<Execution> event) {
+            if (event instanceof ExecutionResumedEvent resumed) {
+                EVENTS.add(resumed);
+            }
+        }
+
+        static void reset() {
+            EVENTS.clear();
+        }
+
+        static List<ExecutionResumedEvent> events(String executionId) {
+            return EVENTS.stream()
+                .filter(event -> executionId.equals(event.getModel().getId()))
+                .toList();
+        }
+
+        static ExecutionResumedEvent find(String executionId) {
+            return events(executionId).stream()
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No resume event was published for execution '%s'.".formatted(executionId)));
+        }
     }
 }

@@ -49,6 +49,7 @@ import io.kestra.plugin.core.debug.Return;
 import io.micronaut.context.event.ApplicationEventListener;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.validation.ConstraintViolationException;
@@ -304,6 +305,21 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(full.isPresent()).isTrue();
         } finally {
             deleteFlow(flow);
+        }
+    }
+
+    @Test
+    void shouldKeepFlowsDistinctWhenIdsDifferOnlyByCase() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        FlowWithSource upper = flowRepository.create(GenericFlow.of(builder(tenant, "Report", TEST_FLOW_ID).build()));
+        FlowWithSource lower = flowRepository.create(GenericFlow.of(builder(tenant, "report", TEST_FLOW_ID).build()));
+        try {
+            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, "Report").map(Flow::getId)).contains("Report");
+            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, "report").map(Flow::getId)).contains("report");
+            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, "REPORT")).isEmpty();
+        } finally {
+            deleteFlow(upper);
+            deleteFlow(lower);
         }
     }
 
@@ -2158,6 +2174,11 @@ public abstract class AbstractFlowRepositoryTest {
 
         public static void reset() {
             emits = new CopyOnWriteArrayList<>();
+        }
+
+        @PreDestroy
+        void clearOnShutdown() {
+            reset();
         }
 
         public static List<CrudEvent<AbstractFlow>> filterByTenant(String tenantId) {

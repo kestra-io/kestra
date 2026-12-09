@@ -1,5 +1,5 @@
 export interface JSONProperty {
-    type: string | string[];
+    type?: string | string[];
     name?: string;
     unit?: string;
     $dynamic?: boolean;
@@ -57,7 +57,6 @@ export interface JSONSchema {
 type ExtractedTypes = {types: string[]; subType?: string};
 
 const FENCED_LANG_BLOCK_REGEX = /(```)(?:bash|yaml|js|console|json)(\n) *([\s\S]*?```)/g
-const COLON_NORMALIZE_REGEX = /(?<!:):(?![: /])/g
 
 const distinctFilter = <T>(value: T, index: number, array: T[]): boolean =>
     array.indexOf(value) === index
@@ -85,6 +84,7 @@ export function extractEnumValues(property: JSONProperty): string[] | undefined 
     return property.enum
         ?? property.items?.enum
         ?? property.additionalProperties?.enum
+        ?? (isDynamic(property) ? property.anyOf?.find(schema => schema.enum !== undefined)?.enum : undefined)
 }
 
 export function aggregateAllOf(property: JSONProperty): JSONProperty {
@@ -138,7 +138,5 @@ export function isDynamic(property: JSONProperty): boolean {
 }
 
 export function sanitizeForMarkdown(str: string): string {
-    return str
-        .replace(FENCED_LANG_BLOCK_REGEX, "$1$2$3")
-        .replace(COLON_NORMALIZE_REGEX, ": ")
+    return str.replace(FENCED_LANG_BLOCK_REGEX, "$1$2$3")
 }

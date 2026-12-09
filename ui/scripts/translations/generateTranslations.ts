@@ -59,7 +59,7 @@ type FlatDict = {[key: string]: string};
 
 const LANGUAGE_BY_CODE: {[code: string]: string} = Object.fromEntries(LANGUAGES)
 
-const MODEL = "gemini-2.5-flash"
+const MODEL = "gemini-3.8-flash"
 
 
 // How many translation requests may be in flight at once, across every language and every file.
@@ -131,6 +131,88 @@ function pluralFormsInstruction(expected: number | undefined): string {
     return ""
 }
 
+const turkishWord = (alternatives: string, flags = "iu") => new RegExp(`(?<![\\p{L}'{])(?:${alternatives})(?![\\p{L}}])`, flags)
+
+const TURKISH_POLITE_IMPERATIVE = turkishWord("yazın|seçin|deneyin|girin|edin|tıklayın|ekleyin|oluşturun|silin|kullanın|düzenleyin|bakın|olun|doğrulayın|başlatın|durdurun|belirtin|yapın|verin|alın|kaydedin|bırakın|bekleyin|açın|kapatın|gönderin|değiştirin|güncelleyin|tartışın|inceleyin|paylaşın|ulaşın|\\p{L}+(?:iniz|ınız|unuz|ünüz)\\p{L}{0,3}|siz|sizin|sizi|size")
+const TURKISH_TRANSLATED_STATE_LABEL = turkishWord("UYARI|BAŞARISIZ|BAŞARILI|ÇALIŞIYOR|DURAKLATILDI|SONLANDIRILDI", "u")
+const TURKISH_PLACEHOLDER_SUFFIX = /\}'\p{L}/u
+const TURKISH_TRANSLATED_RESERVED_TERMS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
+    [/\p{L}*(?:iş akışı|tetikleyici|ad alanı|kiracı|girdi|çıktı|etiket|eklenti)\p{L}*/iu, /\b(?:flow|trigger|namespace|tenant|input|output|label|plugin)s?\b/i, "a reserved term was translated"],
+]
+
+/**
+ * Dictionary translations of engineering terms, and translationese, that read as machine output to
+ * a Turkish engineer. Each entry is the Turkish wording, the English source it is wrong for, and the
+ * instruction for the next attempt.
+ */
+const TURKISH_LITERAL_TERMS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
+    [/lütfen/iu, /./, "Drop \"Lütfen\"; Turkish UI text does not translate \"Please\"."],
+    [/olanak (?:tan|sağla)/iu, /./, "Rephrase without \"olanak tanır\" / \"olanak sağlar\": \"X lets you do Y\" is \"X ile Y yapabilirsin\"."],
+    [/işlem hat/iu, /pipeline/i, "Keep \"pipeline\" in English (\"pipeline'ları\"), never \"işlem hattı\"."],
+    [/sabit kod/iu, /hard-?cod/i, "\"Hardcoded\" is \"koda gömülü\", never \"sabit kodlanmış\"."],
+    [/düzenleyici/iu, /editor/i, "\"Editor\" is \"editör\", never \"düzenleyici\"."],
+    [/(?:hazırlık|üretim) ortam/iu, /staging|production/i, "Keep \"staging\" and \"production\" in English (\"production ortamı\")."],
+    [/(?<!\p{L})şifre(?!le)/iu, /password/i, "\"Password\" is \"parola\", never \"şifre\"."],
+    [/(?<!\p{L})(?:belgeler|dokümanlar)/iu, /\bdocs\b|documentation/i, "\"Docs\" and \"documentation\" are \"dokümantasyon\"."],
+    [/normal ifade/iu, /reg(?:ex|ular expression)/i, "\"Regular expression\" is \"düzenli ifade\"."],
+    [/öldür/iu, /kill/i, "Translate kill as \"sonlandır\", never \"öldür\"."],
+]
+
+const TURKISH_WORD_AFTER_A_WORD = /(?<=[\p{L}\p{N}}>,;'’"”)] )\p{Lu}\p{Ll}+(?![\p{L}'’])/gu
+const TURKISH_CAPITALISED_WORDS = new Set(["Flow", "Subflow", "Task", "Run", "Trigger", "Namespace", "Tenant", "Worker", "Group", "Queue", "Backfill", "Blueprint", "Input", "Output", "Label", "Log", "Artifact", "Asset", "Plugin", "Secret", "Manager", "Service", "Account", "Playground", "Payload", "Replay", "Dashboard", "App", "Kill", "Switch", "Cron", "Store", "Kestra", "Türkçe", "İngilizce"])
+const TURKISH_SENTENCE_PUNCTUATION = /[.!?:;,…]/u
+
+/**
+ * Words written in Title Case that Turkish sentence case would lowercase. Only a label is checked,
+ * because a sentence may quote the name of a tab or a button: a capitalised word in the middle of
+ * the label that is not a reserved term, that the English source does not contain (so it is not a
+ * product name carried over), and that takes no apostrophe ending.
+ */
+function turkishTitleCaseWords(translated: string, english: string): string[] {
+    if (TURKISH_SENTENCE_PUNCTUATION.test(translated)) {
+        return []
+    }
+    const englishWords = new Set(english.toLowerCase().match(/\p{L}+/gu) ?? [])
+    const prose = translated.replace(/<[^>]*>|\{[^}]*\}|`[^`]*`/g, " ¦ ")
+    return (prose.match(TURKISH_WORD_AFTER_A_WORD) ?? [])
+        .filter(word => !TURKISH_CAPITALISED_WORDS.has(word) && !englishWords.has(word.toLowerCase()))
+}
+
+/**
+ * Violations of the Turkish rules in the prompt that the model keeps committing despite them, each
+ * worded as the instruction for the next attempt. The prompt alone was not enough: a first run
+ * produced about two hundred polite "-in" / "-iniz" forms and translated reserved terms, and a
+ * second run with the same prompt reproduced them, because a low temperature gives the same answer
+ * again unless the attempt is told what was wrong with the last one.
+ */
+export function turkishRegisterProblems(translated: string, english: string): string[] {
+    const problems: string[] = []
+    if (TURKISH_POLITE_IMPERATIVE.test(translated)) {
+        problems.push("It addresses the reader formally. Use the informal \"sen\" form: the bare imperative (\"seç\", \"dene\", \"kullan\", never \"seçin\", \"deneyin\", \"kullanın\") and second person singular possessives (\"Flow'un\", \"kimlik bilgilerin\", never \"Flow'unuz\", \"kimlik bilgileriniz\").")
+    }
+    if (TURKISH_TRANSLATED_STATE_LABEL.test(translated)) {
+        problems.push("It translates an ALL-CAPS state label. Keep WARNING, FAILED, SUCCESS, PAUSED, RUNNING and KILLED in English.")
+    }
+    if (TURKISH_PLACEHOLDER_SUFFIX.test(translated)) {
+        problems.push("It attaches an ending directly to a placeholder. Put a noun after the placeholder instead (\"{name} öğesini kopyala\").")
+    }
+    for (const [turkish, englishTerm, message] of TURKISH_TRANSLATED_RESERVED_TERMS) {
+        if (turkish.test(translated) && englishTerm.test(english)) {
+            problems.push(`${message}. Flow, Trigger, Namespace, Tenant, Input, Output, Label and Plugin stay English with an apostrophe suffix ("Input'ları", "Output'lar", "Flow'u"), never "iş akışı", "tetikleyici", "ad alanı", "kiracı", "girdi", "çıktı", "etiket" or "eklenti".`)
+        }
+    }
+    for (const [turkish, englishTerm, instruction] of TURKISH_LITERAL_TERMS) {
+        if (turkish.test(translated) && englishTerm.test(english)) {
+            problems.push(instruction)
+        }
+    }
+    const titleCaseWords = turkishTitleCaseWords(translated, english)
+    if (titleCaseWords.length > 0) {
+        problems.push(`It uses Title Case. Turkish labels use sentence case: lowercase ${titleCaseWords.map(word => `"${word}"`).join(", ")}, and keep a capital only on the first word, reserved terms, acronyms and product names.`)
+    }
+    return problems
+}
+
 /**
  * Translates one string, or returns `undefined` if the call failed.
  *
@@ -142,7 +224,7 @@ async function requestTranslation(client: TranslationClient, text: string, targe
     const prompt = `Translate the text provided after "----------" into ${targetLanguage} for use in Kestra’s orchestration UI. Follow these guidelines:
         - Output Only the Translation: Provide only the translated text, with no additional commentary or explanation.
         - Maintain Technical Accuracy: Use correct translations for technical terms (avoid literal translations that change the meaning).
-        - Reserved English Terms (Do Not Translate): Keep the following terms in English (adjusting capitalization or plural forms as needed): kv store, namespace, tenant, flow, subflow, task, log, blueprint, id, trigger, label, key, value, input, output, port, worker, backfill, healthcheck, min, max. For example, in German, "log" must remain "Log" in phrases: translate "Log level" as "Log-Ebene" (not "Protokoll-Ebene"), and "Task logs" stays "Task Logs" (not "Aufgabenprotokolle"). Keep the English spelling of these terms, but follow the capitalization rules of the target language rather than copying the source casing. German capitalizes every noun, so it is "Die beiden Flows", "Tasks hinzufügen" and "neben dem Flow", never "die beiden flows", "tasks hinzufügen" or "neben dem flow". In German, "tenant" must stay "Tenant" (never "Mandant" or "Mieter").
+        - Reserved English Terms (Do Not Translate): Keep the following terms in English (adjusting capitalization or plural forms as needed): kv store, namespace, tenant, flow, subflow, task, log, blueprint, id, trigger, label, key, value, input, output, port, worker, backfill, healthcheck, artifact, min, max. For example, in German, "log" must remain "Log" in phrases: translate "Log level" as "Log-Ebene" (not "Protokoll-Ebene"), and "Task logs" stays "Task Logs" (not "Aufgabenprotokolle"). Keep the English spelling of these terms, but follow the capitalization rules of the target language rather than copying the source casing. German capitalizes every noun, so it is "Die beiden Flows", "Tasks hinzufügen" and "neben dem Flow", never "die beiden flows", "tasks hinzufügen" or "neben dem flow". In German, "tenant" must stay "Tenant" (never "Mandant" or "Mieter"). "Artifact" is a Kestra entity like "Task": keep it in English in titles and plural forms too ("Artifacts", "{count} Artifacts"), never "Артефакты", "Artefakty", "आर्टिफैक्ट्स" or "아티팩트".
         - A Capital at the Start of the String Is Not a Name: a common noun is capitalised only because the string starts with it, so "Credential <code>{name}</code> could not be deleted." and "Connection test failed" are ordinary prose. Translate the noun the way you would in the middle of a sentence ("la credencial", "die Anmeldedaten", "認証情報"). Only the reserved terms above and the acronyms and product names below stay in English, wherever they appear.
         - Acronyms, Formats and Product Names (Do Not Translate): Keep initialisms and format names exactly as written, in their original case, and never transliterate them into the target script: JSON, JSONL, YAML, YML, CSV, SQL, API, URL, URI, HTTP, HTTPS, UUID, UTC, ISO, RFC, CPU, TTL, JWT, OAuth, OIDC, SAML, SCIM, LDAP, SSO, IAM, RBAC, SLA, MCP, CLI, UI, AI. The same goes for product and vendor names such as Kestra, GitHub, GitLab, Slack, Docker, Kubernetes, Terraform, Python, Java, Claude, Codex and Gemini. Only the surrounding words are translated: "Raw JSON" becomes "Rohes JSON" in German and "Необработанный JSON" in Russian, never "Rohes JavaScript-Objektnotation" and never "Необработанный ДЖЕЙСОН".
         - UI Terminology Consistency: Ensure the translation sounds natural for a software interface. Avoid overly formal or word-for-word translations that feel unnatural in a UI. Use terminology that users expect in the target language, and pick the reading that fits a UI rather than the first dictionary sense: "Expand" is a UI control (German "Ausklappen", not "Erweitern"), "Creation" is "Erstellung" (not "Schöpfung"), "State" is not "Staat", "Execution" is not "Hinrichtung", "Duplicate" as a noun is not the verb "Duplizieren", and "Open" as a status is not the verb "Öffnen". Apply the same care in other languages to avoid false friends or misleading terms.
@@ -156,8 +238,8 @@ async function requestTranslation(client: TranslationClient, text: string, targe
         - German Prefers a Participle to a Short Relative Clause: when the English is a short noun phrase with a passive relative clause, put the participle in front of the noun. "Executions triggered from Playground mode" is "Im Playground-Modus ausgelöste Executions", not "Executions, die im Playground-Modus ausgelöst wurden". Keep the relative clause when the modifier is long enough that fronting it would be hard to read.
         - German Grammar and Typography: keep German word order. A translated sentence must not open with a participle where German puts the verb last, so "Removed {type} {id} from context." is "{type} {id} aus dem Kontext entfernt.", never "Entfernt {type} {id} aus dem Kontext.". Distinguish "wann" (at what time) from "wenn" (if): "When the execution finished" is "Wann die Execution abgeschlossen wurde". Write abbreviations with a space ("z. B.", not "z.B."), and match the ellipsis character of the source string.
         - Polish Form of Address: Polish UI text uses the informal second person singular ("czy chcesz…", "dostosuj", "twój"). Never use "Pan", "Pani" or "Państwo". Action labels stay in the imperative, which is standard Polish UI: "Zapisz", "Usuń", "Anuluj".
-        - Polish Declension of Reserved Terms: Polish inflects nouns by case, so a reserved English term has to be declined, not left in the nominative. Add the ending directly where the stem allows it ("Taska", "Taskiem", "Tasków", "Triggera", "Workerów", "Assetów", "Tenanta", "Inputy", "Blueprintów", "pluginu", "pluginów"), and use an apostrophe where the stem does not fit Polish inflection ("namespace'u", "namespace'ie", "namespace'ów"). "Flow" stays uninflected in the singular ("tego Flow", "w tym Flow") and takes a Polish plural ("Flowy", "Flowów"). "Worker Group" is feminine and uninflected in the singular ("tej Worker Group", "nowa Worker Group"), with the plural "Worker Groupy". Every other reserved term is masculine.
-        - Polish Glossary, Terms That Stay English: Flow, Subflow, Task, Trigger, Worker, Namespace, Backfill, Blueprint, Input, Output, Asset, Tenant, Dashboard, Replay, Playground, Payload, Plugin, App, Concurrency, Provisioning, Board, Fixtures, and the compounds Secret Manager, Worker Group, Worker Queue, Service Account, Task Run, Kill Switch. Never "przepływ" (Flow), "zadanie" (Task), "wyzwalacz" (Trigger), "przestrzeń nazw" (Namespace), "zasób" (Asset as the Kestra entity), "wtyczka" (Plugin), "współbieżność" (Concurrency), "plac zabaw" (Playground), "ładunek" (Payload), "pulpit nawigacyjny" (Dashboard), "bicie serca" (Heartbeat). Keep "Cron" as "Cron", never "Kron". "Impersonate" is "przejąć tożsamość", never "podszyć się". "Resolution" as an outcome is "rozwiązanie", never "rozdzielczość".
+        - Polish Declension of Reserved Terms: Polish inflects nouns by case, so a reserved English term has to be declined, not left in the nominative. Add the ending directly where the stem allows it ("Taska", "Taskiem", "Tasków", "Triggera", "Workerów", "Assetów", "Artifactów", "Tenanta", "Inputy", "Blueprintów", "pluginu", "pluginów"), and use an apostrophe where the stem does not fit Polish inflection ("namespace'u", "namespace'ie", "namespace'ów"). "Flow" stays uninflected in the singular ("tego Flow", "w tym Flow") and takes a Polish plural ("Flowy", "Flowów"). "Worker Group" is feminine and uninflected in the singular ("tej Worker Group", "nowa Worker Group"), with the plural "Worker Groupy". Every other reserved term is masculine.
+        - Polish Glossary, Terms That Stay English: Flow, Subflow, Task, Trigger, Worker, Namespace, Backfill, Blueprint, Input, Output, Asset, Artifact, Tenant, Dashboard, Replay, Playground, Payload, Plugin, App, Concurrency, Provisioning, Board, Fixtures, and the compounds Secret Manager, Worker Group, Worker Queue, Service Account, Task Run, Kill Switch. Never "przepływ" (Flow), "zadanie" (Task), "wyzwalacz" (Trigger), "przestrzeń nazw" (Namespace), "zasób" (Asset as the Kestra entity), "artefakt" (Artifact), "wtyczka" (Plugin), "współbieżność" (Concurrency), "plac zabaw" (Playground), "ładunek" (Payload), "pulpit nawigacyjny" (Dashboard), "bicie serca" (Heartbeat). Keep "Cron" as "Cron", never "Kron". "Impersonate" is "przejąć tożsamość", never "podszyć się". "Resolution" as an outcome is "rozwiązanie", never "rozdzielczość".
         - Polish Glossary, Terms That Are Translated: Polish declines its own nouns cleanly, so a term with a natural Polish equivalent is translated rather than left as a foreign stem to inflect, which is what produced "Executionów", "Case'ów" and "Credentiala". Execution is "egzekucja" (feminine: egzekucji, egzekucję, egzekucją, egzekucje, egzekucji), Secret is "sekret", Case is "sprawa", Credential is "poświadczenie", Policy is "polityka" (never "polisa", which is an insurance policy), Quota is "limit" (never "kwota", which is a sum of money), Revision is "wersja", Label is "etykieta", Storage is "pamięć masowa" (plain "pamięć" on its own reads as RAM), Timeline is "oś czasu", Button is "przycisk", Header is "nagłówek", Instance is "instancja", Metric is "metryka", Template is "szablon", Tab is "zakładka", Theme is "motyw", and a draft is a "szkic" (never "wersja robocza", which collides with Revision). The Switch task's "cases" property is a "przypadek", a different sense from the Cases feature.
         - Polish Animacy: Kestra's borrowed entity nouns are inanimate masculine, so the accusative is identical to the nominative. Write "Utwórz swój pierwszy Tenant", "Dodaj Task", "Wybierz Task", "podłącz nowy Worker" — never the colloquial animate accusative "Dodaj Taska", "Wybierz Tenanta", "podłącz nowego Workera". The genitive still ends in -a ("logi Taska", "role tego Tenanta", "slotów każdego Workera"), and negation still takes the genitive ("Nie można usunąć tego Taska").
         - Polish Policy Enforcement: what a Policy does on violation is an imperfective imperative, "Blokuj" and "Ostrzegaj". The counts of each are ordinary nouns: "{count} blokada | {count} blokady | {count} blokad", "{count} ostrzeżenie | {count} ostrzeżenia | {count} ostrzeżeń", and a finding is a "wykrycie". Never leave "Block" or "Warn" untranslated, never invent "Blocki", "Warnów" or "Findingi", and never use "blok" for the enforcement action, which collides with a no-code block.
@@ -169,6 +251,27 @@ async function requestTranslation(client: TranslationClient, text: string, targe
         - Polish Prefers a Participle to a Short Relative Clause: when the English is a short noun phrase with a passive relative clause, use the Polish participle. "Executions triggered from Playground mode" is "egzekucje uruchomione w trybie Playground", not "egzekucje, które zostały uruchomione w trybie Playground". Keep the relative clause when the modifier is long.
         - Polish Plural Forms: Polish has three plural forms (1 / 2-4 / 5+), and \`ui/src/translations/i18n.ts\` registers a pluralRules entry for "pl" so all three work. When the English source has two forms separated by \`|\`, write three Polish forms (e.g. "{count} plik | {count} pliki | {count} plików"). When the English source has three forms, its first form is the zero case ("no files | file | files"): write four Polish forms, zero | one | few | many (e.g. "brak plików | plik | pliki | plików"). When the English source has NO \`|\`, do not introduce one: the call site does not pass a plural index, so extra forms would never be selected.
         - Russian Plural Forms: Russian has three plural forms (1, 21, 31... / 2-4, 22-24... / the rest, including 11-14), and \`ui/src/translations/i18n.ts\` registers a pluralRules entry for "ru" so all three work. When the English source has two forms separated by \`|\`, write three Russian forms (e.g. "{count} файл | {count} файла | {count} файлов"). When the English source has three forms, its first form is the zero case ("no files | file | files"): write four Russian forms, zero | one | few | many (e.g. "нет файлов | файл | файла | файлов"). When the English source has NO \`|\`, do not introduce one: the call site does not pass a plural index, so extra forms would never be selected.
+        - Turkish Form of Address: Turkish UI text addresses the reader informally, with "sen" forms ("istiyor musun", "filtrelerin", "seçebilirsin"). Never use "siz", "sizin" or the polite plural endings ("-iniz", "-ınız", "-siniz", "-yorsunuz"). Bare action labels (a button, a menu entry, a select placeholder) use the bare imperative: "Save" becomes "Kaydet", "Delete" becomes "Sil", "Select a namespace" becomes "Namespace seç". Sentences addressed to the reader also use the sen-form: "Adjust your filters, or give it another go!" becomes "Filtrelerini düzenle ya da tekrar dene!", and "Are you sure you want to delete this flow?" becomes "Bu Flow'u silmek istediğine emin misin?". The imperative is always the bare stem, never the polite plural: "seç" not "seçin", "dene" not "deneyin", "yaz" not "yazın", "gir" not "girin", "kontrol et" not "kontrol edin", "kullan" not "kullanın", "bırak" not "bırakın", "devam et" not "devam edin". Possessives use the second person singular too: "Flow'un", "Namespace'in", "kimlik bilgilerin", "parolan", never "Flow'unuz", "kimlik bilgileriniz" or "parolanız". Drop "Lütfen" instead of translating "Please". Fixed phrases: "Learn more" is "Daha fazla bilgi al", "Contact us" is "Bize ulaş", "Read more" is "Devamını oku".
+        - Turkish Suffixes on Reserved Terms: Turkish attaches case, possessive and plural endings to nouns, and a reserved English term, an acronym or a product name takes them after an apostrophe: "Flow'u", "Flow'lar", "Task'ı", "Task'lar", "Namespace'e", "Trigger'ı", "Worker'lar", "Tenant'ın", "Kestra'da", "JSON'u", "API'ye". The vowel of the ending follows how the word is pronounced in English, not how it is spelled: Flow'u, Flow'a, Flow'lar; Subflow'u, Subflow'lar; Task'ı, Task'a, Task'lar; Namespace'i, Namespace'e, Namespace'ler; Trigger'ı, Trigger'a, Trigger'lar; Worker'ı, Worker'lar; Tenant'ı, Tenant'lar; Log'u, Log'lar; Input'u, Input'lar; Output'u, Output'lar; Label'ı, Label'lar; Blueprint'i, Blueprint'ler; Plugin'i, Plugin'ler; Artifact'ı, Artifact'lar; Secret'ı, Secret'lar; Backfill'i, Backfill'ler. Turkish words never take an apostrophe ("çalıştırmalar", "ayarları"). A term inside a compound needs no apostrophe unless the compound itself takes an ending ("Task Run'ları", "Worker Group'u").
+        - Turkish Endings on Placeholders: never attach an ending directly to a placeholder, because the right vowel depends on the value inserted at runtime ("{name}'i" is wrong for half of all names). Rephrase so the placeholder stands alone, or put a noun after it that carries the ending: "Delete {name}?" is "{name} silinsin mi?", "Copied {name} to the clipboard" is "{name} panoya kopyalandı", "Flow {id} was deleted" is "{id} Flow'u silindi", "Failed to load {name}" is "{name} yüklenemedi". A verb whose object is a placeholder takes a noun after it: "Copy {name}" is "{name} öğesini kopyala", "Collapse {name}" is "{name} öğesini daralt", "Run flow {id}" is "{id} Flow'unu çalıştır", "Add to {lane}" is "{lane} alanına ekle", never "{name}'i kopyala" or "{id}'i çalıştır".
+        - Turkish Glossary, Terms That Stay English: Flow, Subflow, Task, Task Run, Trigger, Namespace, Tenant, Worker, Worker Group, Worker Queue, Backfill, Blueprint, Input, Output, Label, Log, Artifact, Asset, Plugin, Secret, Secret Manager, Service Account, Playground, Payload, Replay, Dashboard, App, Kill Switch, Cron. Never "akış" or "iş akışı" (Flow), "görev" (Task), "tetikleyici" (Trigger), "ad alanı" (Namespace), "kiracı" (Tenant), "çalışan" (Worker), "girdi" (Input), "çıktı" (Output), "etiket" (Label), "günlük" (Log), "eklenti" (Plugin), "gizli" or "sır" (Secret), "oyun alanı" (Playground), "yük" (Payload). This holds inside long sentences as much as in labels: "Add label" is "Label ekle", "Review your inputs" is "Input'larını incele", "Task outputs" is "Task Output'ları", "Triggers and other flows" is "Trigger'lar ve diğer Flow'lar", "The workflow behind it" is "Arkasındaki Flow". The verb "trigger" is still translated ("tetiklemek", "tetiklendi"); only the noun stays English.
+        - Turkish Glossary, Terms That Are Translated: Execution is "çalıştırma" (plural "çalıştırmalar"), Status is "durum", Concurrency is "eşzamanlılık", Quota is "kota", Policy is "politika", Credential is "kimlik bilgisi", Storage is "depolama", Template is "şablon", Revision is "revizyon", Draft is "taslak", Timeline is "zaman çizelgesi", Button is "düğme", Tab is "sekme", Theme is "tema", Metric is "metrik", Settings is "ayarlar", and Header is "başlık". "Impersonate" is "kimliğine bürün", never "taklit et".
+          - Turkish never says "kimlik" or "tanımlayıcı" for an identifier in the UI: always "ID" (Flow ID, Task ID, Trigger ID, Worker ID).
+          - Turkish says "alt namespace'ler" for child namespaces and "üst namespace'ler" for parents.
+          - Turkish writes the KV Store's pairs as "KV çiftleri", never "anahtar-değer çiftleri". The literal label syntax stays "Key:Value".
+          - Turkish keeps "kill" and "stop" apart: the kill action is "sonlandır" / "sonlandırıldı" ("Çalıştırmayı sonlandır"), stop is "durdur" / "durduruldu", pause is "duraklat" / "duraklatıldı", resume is "sürdür", restart is "yeniden başlat". Never translate kill as "öldür".
+        - Turkish State Words: in ordinary casing, "Failed" is "Başarısız", "Success" is "Başarılı", "Paused" is "Duraklatıldı", "Running" is "Çalışıyor" and "Killed" is "Sonlandırıldı"; only the all-caps labels stay English, in captions and in prefixes alike: "WARNING: this cannot be undone" is "WARNING: bu işlem geri alınamaz", never "UYARI:", and "FAILED is the recommended default" is "FAILED, önerilen varsayılan değerdir", never "BAŞARISIZ".
+        - Turkish Numbers and Plural Forms: a noun after a number stays singular: "{count} Flow", "{count} Task", "{count} çalıştırma", "3 dosya", never "{count} Flow'lar" or "3 dosyalar". Turkish needs no extra plural form: keep the same number of \`|\` forms as the English source, with the singular after the number in each ("{count} dosya | {count} dosya"); when the English has three forms, the first is the zero case ("dosya yok | {count} dosya | {count} dosya"). When the English source has NO \`|\`, do not introduce one.
+        - Turkish Prefers a Participle to a Relative Clause: put the modifier in front of the noun, as Turkish word order requires. "Executions triggered from Playground mode" is "Playground modunda tetiklenen çalıştırmalar", and "Flows that failed in the last 24 hours" is "Son 24 saatte başarısız olan Flow'lar". Keep the verb at the end of the sentence.
+        - Turkish Capitalization and Letters: labels and headings use sentence case: only the first word, reserved terms, acronyms and product names start with a capital ("Yeni Flow oluştur", "Çalıştırma ayrıntıları", never "Çalıştırma Ayrıntıları"). Use the correct dotted and dotless letters, including in capitals: "İptal", "İçe aktar", "Işık", "ID". Never write "Iptal" or "ıptal".
+        - Turkish Reserved Terms Only as Entities: a reserved term stays English only when it names the Kestra entity. Its everyday sense is translated: "app font size" is "uygulama yazı tipi boyutu", "menus and labels" is "menüler ve etiketler", "log in" is "giriş yap", "trigger autocompletion" is "otomatik tamamlamayı tetikle", "local assets (images, CSS)" is "yerel dosyalar". Product names are never translated, even when they are also a common word: Cursor (the editor) is "Cursor", never "İmleç".
+        - Turkish Industry Terms: use the words Turkish engineers actually use, not the first dictionary sense. These stay English and take an apostrophe suffix: instance ("instance'ı", never "örnek"), pipeline ("CI/CD pipeline'ları", never "işlem hattı"), backend, frontend, token, staging and production ("staging ve production ortamı", never "hazırlık ortamı" or "üretim ortamı"), deploy ("deploy et"), polling, uptime, incident. These are translated: editor is "editör" (never "düzenleyici"), documentation and docs are "dokümantasyon" (never "belgeler"), version is "sürüm", type is "tür", format is "biçim", password is "parola" (never "şifre"), authentication is "kimlik doğrulama", authorization is "yetkilendirme", permission is "izin", environment is "ortam", queue is "kuyruk" and queued is "kuyrukta", limit is "limit" (never "sınır"), service is "servis", UI is "arayüz", metadata is "meta veri", iteration is "yineleme", index of a loop or array is "indeks", regular expression is "düzenli ifade" (never "normal ifade"), async is "asenkron", unit test is "birim testi", use case is "kullanım senaryosu", read-only is "salt okunur", deprecated is "kullanımdan kaldırıldı". "Hardcoded" is "koda gömülü" (never "sabit kodlanmış"), and "promote" across environments is "taşı".
+          - Turkish keeps "install" and "upload" apart: installing a Plugin is "kur" ("Plugin kur", "kurulu"), uploading a file is "yükle".
+          - Turkish keeps the two retries apart: an automatic retry policy or attempt is "yeniden dene" / "yeniden deneme", the button a user presses after an error is "Tekrar dene".
+          - Turkish keeps "terminated" apart from "killed": an Execution that reached a final state is "tamamlanmış" or "bitmiş", and a time range that "ended" is "bitti"; "sonlandırıldı" is only for kill.
+          - Turkish says "eskimiş" for stale data and "güncel" for fresh data, never "bayat" or "yeni".
+        - Turkish Short Labels Depend on Context: a one-word label has several dictionary senses, so pick the one a UI would mean. "From" and "To" on a time or value range are "Başlangıç" and "Bitiş", never "Kimden" and "Kime". "Line" as a chart type is "Çizgi" (bar is "Çubuk", pie is "Pasta"), never "Satır". "Filter for" is "Dahil et" and "Filter out" is "Hariç tut"; the two must never share a translation. "Where" in a filter builder is "Koşul". "Unlocked" as a state is "Kilitli değil". "No Code Editor" is "Kodsuz editör", never "Kod düzenleyici yok". "X of Y" is "X / Y". A negated action is the positive opposite when Turkish would otherwise be ambiguous: "Do not recover missed schedules" is "Kaçırılan zamanlamaları atla", and "{count} backfills unpaused" is "{count} Backfill sürdürüldü".
+        - Turkish Natural Phrasing: write the sentence the way a Turkish product team would, not in English word order. "X lets you do Y" is "X ile Y yapabilirsin", never "X, Y yapmanıza olanak tanır" or any other "olanak tanır" / "olanak sağlar". Prefer an active verb to a "tarafından" passive ("Loop Task'ının oluşturduğu çalıştırmalar", not "Loop Task tarafından oluşturulan çalıştırmalar"). A column or field description that starts with "When ..." is a noun phrase: "When the execution started" is "Çalıştırmanın başladığı zaman", never "Çalıştırma başladığında". Avoid "-mektedir" / "-maktadır", a needless "bir", and "mevcut değil" where "yok" will do. Keep empty states and marketing copy short.
         - Hindi Renders the Kill Action as "समाप्त": killing an Execution is a technical termination, not violence, so translate "kill" / "killed" / "killing" with "समाप्त करना" / "समाप्त" ("execution <code>{id}</code> को समाप्त करें", "<code>{executionCount}</code> execution(s) समाप्त"). Never use "मारना", "मार", "हत्या" or any other wording that reads as killing a person, and never leave the phrase in English: without this rule the model judges the whole string untranslatable and returns the English source unchanged, which the PR gate then rejects.
         - Never Explain, Never Apologise: the output is written straight into a UI file that users read, so it must be the translation and nothing else. If the text after "----------" looks empty, malformed or untranslatable, return it unchanged. Never return a sentence about the text, about this request, or about what you could not do. Two such replies have reached users as UI strings, both beginning "Es scheint, dass der Text, den Sie übersetzen möchten, nicht bereitgestellt wurde".
         - State Labels in English: Keep status labels that are in all caps (e.g. WARNING, FAILED, SUCCESS, PAUSED, RUNNING) in English and in their original uppercase format. This applies only to tokens that are already all caps in the source. A state word in ordinary casing ("Paused", "Running", "Failed", "{tool} failed", "Backfill paused") is prose: translate it, and never turn it into the uppercase label.
@@ -224,8 +327,10 @@ async function requestTranslation(client: TranslationClient, text: string, targe
  */
 async function translateText(client: TranslationClient, key: string, text: string, languageCode: string, targetLanguage: string): Promise<string | undefined> {
     const expectedForms = expectedPluralForms(languageCode, text)
+    let retryHint = ""
     for (let attempt = 0; attempt <= PLACEHOLDER_RETRIES; attempt++) {
-        const translated = await requestTranslation(client, text, targetLanguage, pluralFormsInstruction(expectedForms))
+        const translated = await requestTranslation(client, text, targetLanguage, `${pluralFormsInstruction(expectedForms)} ${retryHint}`.trim())
+        retryHint = ""
         if (translated === undefined) return undefined
 
         if (expectedForms !== undefined && pluralFormCount(translated) !== expectedForms) {
@@ -238,8 +343,16 @@ async function translateText(client: TranslationClient, key: string, text: strin
             console.log(`'${key}': ${problems[0]} - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
             continue
         }
-        if (untranslatedKeys(languageCode, {[key]: translated}, {[key]: text}).length > 0) {
+        const dottedKey = key.split(KEY_SEPARATOR).join(".")
+        if (untranslatedKeys(languageCode, {[dottedKey]: translated}, {[dottedKey]: text}).length > 0) {
             console.log(`[${languageCode}] '${key}': the model returned the English text unchanged - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            retryHint = `Your previous answer was rejected because it returned the English text unchanged: "${text}" is ordinary UI prose, not a reserved term or a name, so translate it into ${targetLanguage}.`
+            continue
+        }
+        const registerProblems = languageCode === "tr" ? turkishRegisterProblems(translated, text) : []
+        if (registerProblems.length > 0 && attempt < PLACEHOLDER_RETRIES) {
+            console.log(`[${languageCode}] '${key}': ${registerProblems[0]} - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            retryHint = `Your previous answer was rejected: ${registerProblems.join(" ")} Your previous answer was: ${translated}`
             continue
         }
         return translated
@@ -285,6 +398,7 @@ function unflattenDict(d: FlatDict, sep = KEY_SEPARATOR): NestedDict {
             if (typeof current[key] !== "object" || current[key] === null) {
                 current[key] = emptyDict()
             }
+            // nosemgrep: prototype-pollution-loop -- every level is an Object.create(null) dict, so there is no prototype to reach.
             current = current[key] as NestedDict
         }
         current[keys[keys.length - 1]] = v

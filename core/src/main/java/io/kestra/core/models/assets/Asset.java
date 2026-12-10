@@ -47,6 +47,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public static final String TTL_METADATA_KEY = SYSTEM_METADATA_PREFIX + "ttl";
 
     public static final String OWNER_METADATA_KEY = SYSTEM_METADATA_PREFIX + "owner";
+    private static final Set<String> DECLARABLE_SYSTEM_KEYS = Set.of(STATUS_METADATA_KEY, TTL_METADATA_KEY, OWNER_METADATA_KEY);
 
     /** The platform and the tools that wrote the asset. A write adds to the stored list. */
     public static final String TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "tools";
@@ -74,7 +75,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public static final String LEARNED_ADDRESSES_METADATA_KEY = SYSTEM_METADATA_PREFIX + "learnedAddresses";
 
     /** On a retired asset, the id of the managed asset that took its place. */
-    public static final String MANAGED_AS_METADATA_KEY = "managedAs";
+    public static final String MANAGED_AS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "managedAs";
 
     /** Metadata keys a write always replaces rather than merges, since each holds one writer's full list. */
     private static final Set<String> REPLACED_METADATA_KEYS = Set.of(ADDRESSES_METADATA_KEY, LEARNED_ADDRESSES_METADATA_KEY, MANUAL_TOOLS_METADATA_KEY);
@@ -271,6 +272,13 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     public void setOwner(String owner) {
         reserve(OWNER_METADATA_KEY, owner);
+    }
+
+    /** Removes the system metadata a flow cannot declare: every key under {@code system.} but those of {@code status}, {@code ttl} and {@code owner}. */
+    public void removeUndeclarableMetadata() {
+        if (metadata != null) {
+            metadata.keySet().removeIf(key -> key.startsWith(SYSTEM_METADATA_PREFIX) && !DECLARABLE_SYSTEM_KEYS.contains(key));
+        }
     }
 
     private String reserved(String key) {

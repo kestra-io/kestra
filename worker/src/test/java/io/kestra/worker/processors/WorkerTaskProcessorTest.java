@@ -239,6 +239,36 @@ class WorkerTaskProcessorTest {
     }
 
     @Test
+    void shouldKeepOnlyTheSystemMetadataOfTheRootPropertiesInDeclaredOutputs() throws Exception {
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        WorkerTaskProcessor processor = newProcessor(resultQueue);
+        ProducesValue task = ProducesValue.builder()
+            .type(ProducesValue.class.getName())
+            .id("asset_task")
+            .assets(new AssetsDeclaration(
+                Property.ofValue(false),
+                null,
+                declaredOutputs(List.of(Map.of(
+                    "id", "vm", "type", "custom", "status", "active", "owner", "team-infra",
+                    "metadata", Map.of("region", "eu", "system.plannedBy", "forged", "system.addresses", List.of("10.0.0.5"), "system.tools", List.of("Pulumi"))
+                ))),
+                Property.ofValue(AssetFailureBehavior.WARN)
+            ))
+            .build();
+
+        processor.process(workerTaskFor(task));
+
+        TaskRun taskRun = drain(resultQueue).getLast().getTaskRun();
+        assertThat(recorded().of(taskRun.getId())).hasSize(2).allSatisfy(emit ->
+            assertThat(emit.emit().outputs().getFirst().getMetadata())
+                .containsEntry("region", "eu")
+                .containsEntry(Asset.OWNER_METADATA_KEY, "team-infra")
+                .doesNotContainKeys("system.plannedBy", Asset.ADDRESSES_METADATA_KEY, Asset.TOOLS_METADATA_KEY)
+        );
+        assertThat(recorded().of(taskRun.getId()).getLast().emit().outputs().getFirst().getMetadata()).containsEntry(Asset.STATUS_METADATA_KEY, "active");
+    }
+
+    @Test
     void shouldDefaultInputNamespaceButLeaveOutputNamespaceNullWhenNotDeclared() throws Exception {
         // Given a task declaring an input and an output that carry no namespace
         InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);

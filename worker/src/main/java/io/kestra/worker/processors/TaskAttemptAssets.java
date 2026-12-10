@@ -122,6 +122,7 @@ final class TaskAttemptAssets {
             for (Asset asset : rendered) {
                 try {
                     runContext.validate(asset);
+                    asset.removeUndeclarableMetadata();
                     // the declared status describes the asset once the task succeeded
                     if (asset.getMetadata() != null) {
                         asset.getMetadata().remove(Asset.STATUS_METADATA_KEY);
@@ -194,6 +195,7 @@ final class TaskAttemptAssets {
                 List<Asset> declaredOutputs = List.of();
                 try {
                     declaredOutputs = runContext.render(assetsDeclaration.getOutputs()).asList(Asset.class, formattedOutputsMap);
+                    declaredOutputs.forEach(Asset::removeUndeclarableMetadata);
                 } catch (IllegalVariableEvaluationException e) {
                     logger.warn("Unable to render the declared asset outputs of task '{}'", taskRun.getTaskId(), e);
                     emission = TaskRunWithOutput.AssetEmission.FAILED;

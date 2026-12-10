@@ -46,7 +46,7 @@
                 @execution-trigger="handleExecutionStart"
             />
             <template #footer>
-                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" />
+                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
         <KsDialog
@@ -98,7 +98,7 @@
                 </KsFormItem>
             </KsForm>
             <template #footer>
-                <FlowRunActions :flowRun="selectFlowRunRef" />
+                <FlowRunActions :flowRun="selectFlowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
     </div>

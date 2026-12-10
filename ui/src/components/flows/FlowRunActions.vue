@@ -9,6 +9,9 @@
         >
             {{ $t("prefill inputs") }}
         </KsButton>
+        <KsButton v-if="onCancel" data-test="execute-dialog-cancel" @click="onCancel()">
+            {{ $t("cancel") }}
+        </KsButton>
         <KsTooltip
             v-if="flowRun?.showExecuteButton"
             :disabled="!flowRun.hasBlockingChecks"
@@ -49,7 +52,7 @@
         validationMessages?: string[]
     }
 
-    defineProps<{flowRun: FlowRunInstance | null}>()
+    defineProps<{flowRun: FlowRunInstance | null, onCancel?: () => void}>()
 
     const root = ref<HTMLElement>()
 

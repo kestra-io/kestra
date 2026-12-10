@@ -1,4 +1,4 @@
-import {describe, test, expect} from "vitest"
+import {describe, test, expect, vi} from "vitest"
 import FlowRunActions from "./FlowRunActions.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
@@ -91,5 +91,29 @@ describe("FlowRunActions validation message", () => {
         expect(tooltip.attributes("data-disabled")).toBe("false")
         expect(tooltip.text()).toContain("2 checks failing")
         expect(wrapper.find("[data-test='execute-dialog-button']").attributes("disabled")).toBeDefined()
+    })
+})
+
+describe("FlowRunActions cancel", () => {
+    const stubs = {KsButton: {template: "<button class=\"ks-button-stub\" @click=\"$emit('click')\"><slot/></button>", emits: ["click"]}}
+
+    test("renders Cancel and calls onCancel when a handler is given", async () => {
+        const onCancel = vi.fn()
+        const wrapper = i18nMount(FlowRunActions, {
+            messages: {...enMessages, cancel: "Cancel"},
+            props: {flowRun: makeFlowRun(), onCancel},
+            global: {stubs},
+        })
+        await wrapper.find("[data-test='execute-dialog-cancel']").trigger("click")
+        expect(onCancel).toHaveBeenCalledOnce()
+    })
+
+    test("hides Cancel without a handler", () => {
+        const wrapper = i18nMount(FlowRunActions, {
+            messages: enMessages,
+            props: {flowRun: makeFlowRun()},
+            global: {stubs},
+        })
+        expect(wrapper.find("[data-test='execute-dialog-cancel']").exists()).toBe(false)
     })
 })

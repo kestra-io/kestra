@@ -270,18 +270,15 @@ export function useFlowEditorActions() {
         }
     }
 
-    /** Opens the execute dialog in its publishing mode: it saves a draft first, and publishes only on submit. */
     function publishAndExecute() {
         flowStore.executeFlow = "publish"
     }
 
-    /** The Ctrl/Cmd+E shortcut: a draft cannot run, so its execute dialog publishes before it runs. */
     function executeShortcut() {
         if (isDraft.value) publishAndExecute()
         else flowStore.executeFlow = true
     }
 
-    /** Saves unsaved edits as a draft, so the execute dialog shows the inputs being edited. */
     async function saveDraftForExecution(): Promise<boolean> {
         if (hasErrors.value) return false
         if (haveChange.value) await saveAsDraft()

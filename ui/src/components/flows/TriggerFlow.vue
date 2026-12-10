@@ -131,7 +131,6 @@
         compact?: boolean
         label?: string
         validate?: (formData?: FormData) => Promise<ValidationResponse>
-        /** Opens the dialog in its publishing mode on a click, not only on a publish request. */
         publishFirst?: boolean
         saveDraft?: () => Promise<boolean>
         publish?: () => Promise<boolean>

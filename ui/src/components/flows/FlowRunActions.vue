@@ -23,6 +23,7 @@
                     type="primary"
                     :icon="flowRun.buttonIcon"
                     :disabled="!flowRun.flowCanBeExecuted || flowRun.hasBlockingChecks"
+                    :loading="flowRun.submitting"
                     :data-test="flowRun.buttonTestId"
                     @click="flowRun.submit()"
                 >
@@ -49,6 +50,7 @@
         buttonIcon: Component
         buttonTestId: string
         showExecuteButton: boolean
+        submitting?: boolean
         validationMessages?: string[]
     }
 

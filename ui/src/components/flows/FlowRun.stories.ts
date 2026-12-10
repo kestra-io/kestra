@@ -109,3 +109,36 @@ export const CommandTabs: Story = {
         expect(body.getByRole("button", {name: "Prefill"})).toBeVisible()
     },
 }
+
+export const SubmitsOnceWhileBeforeExecuteRuns: Story = {
+    render: () => ({
+        components: {FlowRun},
+        setup() {
+            const store = useExecutionsStore()
+            store.execution = undefined
+            store.flow = {id: "no_inputs", namespace: "company.team", disabled: false, draft: true, deleted: false, inputs: [], tasks: []}
+            mockStoryApiRoutes({"POST /executions/company.team/no_inputs/validate": {inputs: []}})
+            const calls = ref(0)
+            const beforeExecute = async () => {
+                calls.value++
+                await new Promise(resolve => setTimeout(resolve, 500))
+                return false
+            }
+            return {beforeExecute, calls}
+        },
+        template: "<div><FlowRun :beforeExecute=\"beforeExecute\" buttonTestId=\"execute-dialog-button\" /><output data-test=\"calls\">{{ calls }}</output></div>",
+    }),
+    async play({canvasElement}) {
+        const button = await waitFor(() => {
+            const found = canvasElement.querySelector<HTMLButtonElement>("[data-test='execute-dialog-button']")
+            expect(found).toBeEnabled()
+            return found!
+        }, {timeout: 10000})
+        button.click()
+        button.click()
+        const calls = canvasElement.querySelector("[data-test='calls']")
+        await waitFor(() => expect(calls).toHaveTextContent("1"))
+        await new Promise(resolve => setTimeout(resolve, 700))
+        expect(calls).toHaveTextContent("1")
+    },
+}

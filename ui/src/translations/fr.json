@@ -2739,6 +2739,8 @@
       "run_whole_flow": "Exécuter le Flow entier",
       "history": "Dernières 10 exécutions",
       "clear_history": "Effacer l'historique",
+      "context": "Contexte",
+      "context_error": "Le contexte de cette exécution n'a pas pu être chargé.",
       "flow_triggers": {
         "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
         "none_would_start": "Aucun flow ne démarrerait",

@@ -2739,6 +2739,8 @@
       "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
       "clear_history": "清除历史记录",
+      "context": "上下文",
+      "context_error": "无法加载此运行的上下文。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",

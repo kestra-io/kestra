@@ -102,7 +102,7 @@ class EventRouterWaiterTest {
         Event event = event(CREATED, "tenant");
         Event shareable = new Event(
             event.id(), event.type(), event.source(), event.subject(), event.time(), event.tenantId(), event.namespace(), event.data(),
-            event.attachments(), event.producer(), event.causality(), true, null
+            event.dataschema(), event.attachments(), event.producer(), event.causality(), true, null
         );
 
         sharingRouter.route(shareable);
@@ -274,6 +274,7 @@ class EventRouterWaiterTest {
             tenantId,
             "company.sales",
             data,
+            null,
             Map.of(),
             new EventProducer("producer", "execution-id", producerTaskRunId),
             new EventCausality("correlation-id", null, 0),

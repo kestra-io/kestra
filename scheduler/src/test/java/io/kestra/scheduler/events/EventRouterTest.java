@@ -230,7 +230,7 @@ class EventRouterTest {
         Event event = shareableEvent(1);
         Event shared = new Event(
             event.id(), event.type(), event.source(), event.subject(), event.time(), event.tenantId(), event.namespace(), event.data(),
-            event.attachments(), event.producer(), event.causality(), true, new EventOrigin("share-0", "elsewhere")
+            event.dataschema(), event.attachments(), event.producer(), event.causality(), true, new EventOrigin("share-0", "elsewhere")
         );
 
         router.route(shared);
@@ -305,6 +305,7 @@ class EventRouterTest {
             "tenant",
             "company.sales",
             Map.of("rows", 3),
+            null,
             Map.of(),
             new EventProducer("producer", "execution-id", "taskrun-id"),
             new EventCausality("correlation-id", null, depth),
@@ -323,6 +324,7 @@ class EventRouterTest {
             "tenant",
             "company.sales",
             Map.of("rows", 3),
+            null,
             Map.of(),
             new EventProducer("producer", "execution-id", "taskrun-id"),
             new EventCausality("correlation-id", null, 2),

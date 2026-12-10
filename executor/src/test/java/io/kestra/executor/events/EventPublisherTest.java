@@ -66,6 +66,7 @@ class EventPublisherTest {
         assertThat(event.producer()).isEqualTo(new EventProducer("create_order", execution.getId(), "taskrun-id"));
         assertThat(event.causality()).isEqualTo(new EventCausality(execution.getId(), null, 1));
         assertThat(event.shareable()).isFalse();
+        assertThat(event.dataschema()).isNull();
     }
 
     @Test
@@ -78,6 +79,18 @@ class EventPublisherTest {
 
         assertThat(event.shareable()).isTrue();
         assertThat(event.origin()).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldStampDataschemaFromEmitOutput() {
+        WorkerTaskResult result = result("emit", State.Type.SUCCESS);
+        ((Map<String, Object>) ((List<?>) result.getOutputs().get(Emit.Output.EVENTS)).getFirst()).put("dataschema", "kestra:event-schema:sales.order.created:2");
+
+        Event event = eventPublisher.toEmittedEvents(flow, execution, result).getFirst().event();
+
+        assertThat(event.dataschema()).isEqualTo(URI.create("kestra:event-schema:sales.order.created:2"));
+        assertThat(event.toVariables()).containsEntry("dataschema", "kestra:event-schema:sales.order.created:2");
     }
 
     @Test

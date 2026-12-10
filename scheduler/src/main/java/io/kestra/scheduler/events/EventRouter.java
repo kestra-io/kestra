@@ -177,6 +177,7 @@ public class EventRouter implements AutoCloseable {
             delivery.targetTenantId(),
             delivery.landingNamespace(),
             event.data(),
+            event.dataschema(),
             delivery.attachments(),
             new EventProducer(null, null, null),
             new EventCausality(event.causality().correlationId(), event.id(), event.causality().depth() + 1),

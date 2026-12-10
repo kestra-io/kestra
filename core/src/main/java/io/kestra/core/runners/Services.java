@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import io.kestra.core.docs.JsonSchemaGenerator;
 import io.kestra.core.events.EventAttachmentStorage;
+import io.kestra.core.events.EventSchemaValidator;
 import io.kestra.core.models.ServerType;
 import io.kestra.core.models.tasks.runners.TaskLogLineMatcher;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
@@ -82,6 +83,13 @@ public class Services {
      */
     public EventAttachmentStorage eventAttachmentStorage() {
         return applicationContext.getBean(EventAttachmentStorage.class);
+    }
+
+    /**
+     * Provides access to the {@link EventSchemaValidator} bean.
+     */
+    public EventSchemaValidator eventSchemaValidator() {
+        return applicationContext.getBean(EventSchemaValidator.class);
     }
 
     /**

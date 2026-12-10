@@ -34,7 +34,7 @@ class EmittedEventTest {
     private static Event eventWithSubject(String subject, String correlationId) {
         return new Event(
             "e1", "com.acme.order.loaded", "flow/main", subject, Instant.now(), "main", "ns",
-            Map.of(), Map.of(),
+            Map.of(), null, Map.of(),
             new EventProducer("flow", "exec", "tr"),
             new EventCausality(correlationId, null, 0),
             false,

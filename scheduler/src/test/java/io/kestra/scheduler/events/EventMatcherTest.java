@@ -96,6 +96,7 @@ class EventMatcherTest {
             "tenant",
             namespace,
             data,
+            null,
             Map.of(),
             new EventProducer("producer", "execution-id", "taskrun-id"),
             new EventCausality("correlation-id", null, 0),

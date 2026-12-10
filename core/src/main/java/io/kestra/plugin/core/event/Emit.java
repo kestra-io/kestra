@@ -7,6 +7,7 @@ import java.util.Map;
 
 import io.kestra.core.events.Event;
 import io.kestra.core.events.EventAttachmentStorage;
+import io.kestra.core.events.EventSchemaValidator;
 import io.kestra.core.events.EventTypes;
 import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
@@ -124,6 +125,9 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
             throw new IllegalArgumentException("Cannot emit event '%s': its data is %d bytes once serialized, more than the limit of %d bytes.".formatted(type, dataSize, MAX_DATA_BYTES));
         }
 
+        EventSchemaValidator schemaValidator = ((DefaultRunContext) runContext).services().eventSchemaValidator();
+        URI dataschema = schemaValidator.validate(runContext, type, event.getSchemaVersion(), data).orElse(null);
+
         boolean shareable = runContext.render(event.getShareable()).as(Boolean.class).orElse(false);
         EventAttachmentStorage attachmentStorage = ((DefaultRunContext) runContext).services().eventAttachmentStorage();
         if (shareable) {
@@ -141,6 +145,7 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
         emitted.put("type", type);
         emitted.put("subject", subject);
         emitted.put("data", data);
+        emitted.put("dataschema", dataschema == null ? null : dataschema.toString());
         emitted.put("attachments", attachments);
         emitted.put("correlationId", correlationId);
         emitted.put("causationId", causationId);
@@ -202,6 +207,12 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
 
         @Schema(title = "The inline data of the event, limited to 64 KiB once serialized.")
         private Property<Map<String, Object>> data;
+
+        @Schema(
+            title = "The version of the event type's schema the data follows.",
+            description = "The data is checked against that version, or against the latest enabled one when no version is given. Takes effect in Enterprise Edition only."
+        )
+        private String schemaVersion;
 
         @Schema(title = "Files attached to the event, by name, as internal storage URIs.")
         private Property<Map<String, String>> attachments;

@@ -20,6 +20,7 @@ public record Event(
     String tenantId,
     String namespace,
     Map<String, Object> data,
+    @Nullable URI dataschema,
     Map<String, URI> attachments,
     EventProducer producer,
     EventCausality causality,
@@ -38,6 +39,7 @@ public record Event(
         variables.put("source", source);
         variables.put("namespace", namespace);
         variables.put("data", data);
+        variables.put("dataschema", dataschema == null ? null : dataschema.toString());
         variables.put("attachments", attachments);
         variables.put("correlationId", causality.correlationId());
         return variables;

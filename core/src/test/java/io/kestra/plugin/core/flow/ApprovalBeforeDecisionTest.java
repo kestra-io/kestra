@@ -16,6 +16,7 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
+import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.TestRunnerUtils;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ExecutionService;
@@ -46,6 +47,8 @@ class ApprovalBeforeDecisionTest {
     FlowRepositoryInterface flowRepository;
     @Inject
     ApprovalRequestHandler approvalRequestHandler;
+    @Inject
+    RunContextFactory runContextFactory;
 
     @MockBean(ApprovalRequestHandler.class)
     ApprovalRequestHandler approvalRequestHandler() throws Exception {
@@ -61,7 +64,8 @@ class ApprovalBeforeDecisionTest {
             if (execution.findTaskRunsByTaskId("approval_prepare").stream().noneMatch(taskRun -> taskRun.getState().getCurrent() == State.Type.SUCCESS)) {
                 throw new IllegalStateException("The request was opened before approval_prepare succeeded.");
             }
-            return invocation.callRealMethod();
+            invocation.callRealMethod();
+            return new ApprovalRequestHandler.OpenedRequest(null, "case-" + execution.getId());
         }).when(handler).open(any(), any(), any(), any(), any());
         return handler;
     }
@@ -85,6 +89,20 @@ class ApprovalBeforeDecisionTest {
 
         assertThat(done.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(done.findTaskRunsByTaskId("approved")).hasSize(1);
+        verify(approvalRequestHandler, times(1)).open(any(), argThat(e -> e.getId().equals(paused.getId())), any(), any(), any());
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldNotOpenTheRequestAgainWhenItsCaseIsAlreadyRecorded() throws Exception {
+        Execution paused = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, null, Duration.ofSeconds(30));
+        Flow flow = flowRepository.findByExecution(paused);
+        TaskRun stillRunning = paused.findTaskRunsByTaskId("approval").getFirst().withState(State.Type.RUNNING);
+        Execution execution = paused.withTaskRun(stillRunning);
+        Approval approval = (Approval) flow.findTaskByTaskId("approval");
+
+        approval.resolveNexts(runContextFactory.of(flow, approval, execution, stillRunning), execution, stillRunning);
+
         verify(approvalRequestHandler, times(1)).open(any(), argThat(e -> e.getId().equals(paused.getId())), any(), any(), any());
     }
 

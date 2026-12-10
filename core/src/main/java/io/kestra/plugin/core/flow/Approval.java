@@ -55,7 +55,7 @@ import lombok.experimental.SuperBuilder;
 /**
  * A subclass extends the review through the protected hooks {@link #beforeDecision()}, {@link #approveTasks()},
  * {@link #denyTasks()}, {@link #denyBehavior()}, {@link #finallyTasks()} and {@link #autoApproved(RunContext)}.
- * The executor calls each of them several times per pass, to draw the graph, list the child tasks, and resolve the next
+ * The executor and the webserver call each of them several times per pass, to draw the graph, list the child tasks, and resolve the next
  * tasks and the state, so an override runs on the executor and must not block (no I/O, no lock, no wait), must have no
  * side effect, and must be a pure function of the task's properties and, for {@code autoApproved}, of its run context:
  * every call returns equal tasks with the same ids, since task runs are matched to tasks by id.
@@ -382,7 +382,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         boolean succeeded = beforeState.isPresent() && !beforeState.get().isTerminatedInError();
         if (succeeded) {
             // errors and finally only start once the open failed, so they mark a failed open that must not be retried.
-            if (parentTaskRun.getState().getCurrent() == State.Type.RUNNING && !this.hasErrorsOrFinallyStarted(execution, parentTaskRun)) {
+            if (parentTaskRun.getState().getCurrent() == State.Type.RUNNING && !this.hasErrorsOrFinallyStarted(execution, parentTaskRun) && !this.hasOpenedCase(runContext, parentTaskRun)) {
                 this.openRequest(execution, parentTaskRun, runContext);
             }
             if (!this.hasOpenFailed(runContext, parentTaskRun)) {
@@ -461,11 +461,20 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         }
     }
 
+    /** Whether a case is already recorded for this request, so another executor pass on a still RUNNING task run does not open a second one. */
+    private boolean hasOpenedCase(RunContext runContext, TaskRun taskRun) throws IllegalVariableEvaluationException {
+        return this.storedOutputs(runContext, taskRun).get("caseId") != null;
+    }
+
     /** Read from the stored outputs, since the run context's outputs predate what {@link #openRequest} saved in the same pass. */
     private boolean hasOpenFailed(RunContext runContext, TaskRun taskRun) throws IllegalVariableEvaluationException {
+        return Boolean.TRUE.equals(this.storedOutputs(runContext, taskRun).get(OPEN_FAILED_OUTPUT));
+    }
+
+    private Map<String, Object> storedOutputs(RunContext runContext, TaskRun taskRun) throws IllegalVariableEvaluationException {
         TaskOutputService taskOutputService = ((DefaultRunContext) runContext).services().additionalService(TaskOutputService.class);
         try {
-            return Boolean.TRUE.equals(taskOutputService.getOutputs(taskRun).get(OPEN_FAILED_OUTPUT));
+            return MapUtils.emptyOnNull(taskOutputService.getOutputs(taskRun));
         } catch (InternalException e) {
             throw new IllegalVariableEvaluationException(e);
         }

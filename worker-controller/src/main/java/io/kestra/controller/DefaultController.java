@@ -2,8 +2,11 @@ package io.kestra.controller;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,11 +20,14 @@ import org.slf4j.LoggerFactory;
 import com.google.common.annotations.VisibleForTesting;
 
 import io.kestra.controller.config.ControllerConfiguration;
+import io.kestra.controller.config.GrpcBasicAuthConfiguration;
 import io.kestra.controller.config.GrpcConfiguration;
 import io.kestra.controller.grpc.InternalCallServerInterceptor;
 import io.kestra.controller.grpc.WorkerControllerService;
 import io.kestra.controller.grpc.auth.BasicAuthServerInterceptor;
+import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.metrics.MetricRegistry;
+import io.kestra.core.models.ServerType;
 import io.kestra.core.server.AbstractService;
 import io.kestra.core.server.Metric;
 import io.kestra.core.server.ServiceStateChangeEvent;
@@ -29,13 +35,13 @@ import io.kestra.core.server.ServiceType;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.core.worker.Controller;
 
-import io.grpc.Grpc;
 import io.grpc.InsecureServerCredentials;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
 import io.grpc.ServerCredentials;
 import io.grpc.ServerServiceDefinition;
 import io.grpc.health.v1.HealthCheckResponse.ServingStatus;
+import io.grpc.netty.NettyServerBuilder;
 import io.grpc.protobuf.services.HealthStatusManager;
 import io.grpc.protobuf.services.ProtoReflectionServiceV1;
 import io.micronaut.context.event.ApplicationEventPublisher;
@@ -54,7 +60,7 @@ public class DefaultController extends AbstractService implements Controller {
     private static final Logger LOG = LoggerFactory.getLogger(DefaultController.class);
 
     /**
-     * 
+     *
      * Service name used for health checks.
      */
     protected static final String HEALTH_SERVICE_NAME = "kestra.controller";
@@ -165,9 +171,56 @@ public class DefaultController extends AbstractService implements Controller {
         return InsecureServerCredentials.create();
     }
 
+    /**
+     * Whether the server rejects calls that do not carry a worker credential.
+     * EE overrides this to account for worker authentication and mutual TLS.
+     */
+    protected boolean isClientAuthenticated() {
+        return basicAuthServerInterceptor != null;
+    }
+
+    /**
+     * The property that enables client authentication, named in the startup warning.
+     */
+    protected String clientAuthenticationProperty() {
+        return GrpcBasicAuthConfiguration.ENABLED_PROPERTY;
+    }
+
+    @VisibleForTesting
+    InetSocketAddress bindAddress(int port) {
+        String configured = controllerConfiguration.bindAddress();
+        if (configured != null && !configured.isBlank()) {
+            InetSocketAddress address = new InetSocketAddress(configured, port);
+            if (address.isUnresolved()) {
+                throw new IllegalArgumentException(
+                    "Cannot resolve the controller bind address '%s' set by 'kestra.controller.bind-address'.".formatted(configured)
+                );
+            }
+            return address;
+        }
+        if (ServerType.STANDALONE == KestraContext.getContext().getServerType()) {
+            return new InetSocketAddress("localhost", port);
+        }
+        return new InetSocketAddress(port);
+    }
+
+    @VisibleForTesting
+    static Optional<String> unauthenticatedBindWarning(InetSocketAddress address, boolean isAuthenticated, String authenticationProperty) {
+        if (isAuthenticated || address.getAddress().isLoopbackAddress()) {
+            return Optional.empty();
+        }
+        return Optional.of(
+            "The controller listens on %s:%d without client authentication, so any client able to reach it can act as a worker. Set '%s' to true, or bind a loopback address with 'kestra.controller.bind-address'."
+                .formatted(address.getHostString(), address.getPort(), authenticationProperty)
+        );
+    }
+
     protected ServerBuilder<?> buildServer(int port) {
         ServerCredentials credentials = createServerCredentials();
-        ServerBuilder<?> serverBuilder = Grpc.newServerBuilderForPort(port, credentials)
+        InetSocketAddress address = bindAddress(port);
+        LOG.info("Controller binding the gRPC server to {}:{}", address.getHostString(), address.getPort());
+        unauthenticatedBindWarning(address, isClientAuthenticated(), clientAuthenticationProperty()).ifPresent(LOG::warn);
+        ServerBuilder<?> serverBuilder = NettyServerBuilder.forAddress(address, credentials)
             .executor(serverExecutor)
             .intercept(new InternalCallServerInterceptor())
             .addService(healthStatusManager.getHealthService());

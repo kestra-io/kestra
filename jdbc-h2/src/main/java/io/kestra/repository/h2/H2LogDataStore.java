@@ -1,5 +1,9 @@
 package io.kestra.repository.h2;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 
@@ -37,6 +41,12 @@ public class H2LogDataStore extends AbstractJdbcLogDataStore implements Applicat
     @Override
     protected Condition findCondition(String query) {
         return this.jdbcRepository.fullTextCondition(List.of("fulltext"), query);
+    }
+
+    // The timestamp column is generated from the first 23 characters of the JSON timestamp, so to the millisecond.
+    @Override
+    protected OffsetDateTime seekTimestamp(Instant timestamp) {
+        return timestamp.truncatedTo(ChronoUnit.MILLIS).atOffset(ZoneOffset.UTC);
     }
 
     @Override

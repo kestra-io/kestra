@@ -2739,7 +2739,43 @@
       "run_task_and_downstream": "Task 및 다운스트림 실행",
       "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
-      "clear_history": "기록 지우기"
+      "clear_history": "기록 지우기",
+      "context": "컨텍스트",
+      "context_error": "이 실행의 컨텍스트를 불러올 수 없습니다.",
+      "flow_triggers": {
+        "would_start": "{count} Flow 시작 예정 | {count} Flow 시작 예정",
+        "none_would_start": "어떤 flow도 시작되지 않음",
+        "may_start_count": "{count}개 시작 가능",
+        "would_fail_count": "{count}개가 시작하지 못할 것입니다",
+        "listening": "{count} Flow가 이 Flow를 수신합니다 | {count} Flow가 이 Flow를 수신합니다",
+        "not_started": "시작되지 않음",
+        "may_start": "시작할 수 있음",
+        "would_fail": "시작 실패",
+        "ended_in": "이 실행은 {state} 상태로 종료되었습니다. Playground 실행은 다른 flow를 시작하지 않습니다.",
+        "paused": "이 실행은 일시 중지되었습니다. Playground 실행은 다른 Flow를 시작하지 않습니다.",
+        "stopped_before_end": "이 실행은 완료 전에 중지되었으므로 아직 어떤 Flow trigger도 적용되지 않습니다. 정상적인 실행 시 어떤 flow들이 시작되는지 확인하려면 전체 flow를 실행하세요.",
+        "other_listeners": "다른 결과에 대해 {count}개의 Flow가 더 수신 대기 중입니다.",
+        "only_readable": "볼 수 있는 Flow만 나열됩니다.",
+        "trigger_of": "{flow}의 Trigger {trigger}를 통해 수신 대기",
+        "waits_for": "또한 {flows}를 기다립니다.",
+        "time_window": "시간 범위 내에서만 시작됩니다.",
+        "condition": "시작 여부는 이 미리 보기에서 평가하지 않는 조건에 따라 달라집니다.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Input 없음",
+        "would_fail_reason": "일반적인 Execution은 Input이 유효하지 않으므로 {flow}를 FAILED로 시작합니다.",
+        "error": "일반 실행이 어떤 Flow를 시작할지 확인할 수 없습니다.",
+        "source": {
+          "expression": "{expression}에서",
+          "trigger": "trigger에 의해 설정됨",
+          "default": "{flow}의 기본값",
+          "none": "선택 사항, 기본값 없음"
+        },
+        "value": {
+          "hidden": "숨김",
+          "not_set": "설정되지 않음",
+          "pending": "트리거 시작 시 해결됨"
+        }
+      }
     },
     "submit": "제출",
     "accept": "수락",

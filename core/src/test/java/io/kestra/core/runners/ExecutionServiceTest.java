@@ -241,6 +241,18 @@ class ExecutionServiceTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/minimal.yaml" })
+    void shouldNotCopyReplayedLabelWhenReplayingAnAlreadyReplayedExecution() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "minimal");
+        Execution replayedOnce = execution.withLabels(List.of(new Label(Label.REPLAYED, "true")));
+
+        Execution replay = executionService.replay(replayedOnce, flowRepository.findByExecution(execution), null, null, Optional.empty());
+
+        assertThat(replay.getLabels()).contains(new Label(Label.REPLAY, "true"));
+        assertThat(replay.getLabels()).extracting(Label::key).doesNotContain(Label.REPLAYED);
+    }
+
+    @Test
     @LoadFlows(value = { "flows/valids/logs.yaml" }, tenantId = TENANT_1)
     void replaySimple() throws Exception {
         Execution execution = runnerUtils.runOne(TENANT_1, "io.kestra.tests", "logs");

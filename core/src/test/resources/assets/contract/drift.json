@@ -2,6 +2,7 @@
   "cases": [
     {
       "name": "a check found a configured resource changed",
+      "key": "system.drift.ansible",
       "write": {
         "kind": "checked",
         "changed": [
@@ -10,11 +11,13 @@
         ],
         "executionId": "4aZqPw8xTn2mYc7VbR1sKe",
         "at": "2026-12-09T10:15:30Z",
-        "tool": "Ansible"
+        "tool": "Ansible",
+        "flowId": "drift_check"
       },
       "written": {
         "status": "drifted",
         "checkedAt": "2026-12-09T10:15:30Z",
+        "flowId": "drift_check",
         "executionId": "4aZqPw8xTn2mYc7VbR1sKe",
         "attributes": [
           "file:/var/www/html/index.html",
@@ -25,6 +28,7 @@
       "read": {
         "status": "drifted",
         "checkedAt": "2026-12-09T10:15:30Z",
+        "flowId": "drift_check",
         "executionId": "4aZqPw8xTn2mYc7VbR1sKe",
         "attributes": [
           "file:/var/www/html/index.html",
@@ -35,16 +39,19 @@
     },
     {
       "name": "a check found a configured resource as configured",
+      "key": "system.drift.ansible",
       "write": {
         "kind": "checked",
         "changed": [],
         "executionId": "5bArQx9yUo3nZd8WcS2tLf",
         "at": "2026-12-09T11:00:00Z",
-        "tool": "Ansible"
+        "tool": "Ansible",
+        "flowId": "drift_check"
       },
       "written": {
         "status": "inSync",
         "checkedAt": "2026-12-09T11:00:00Z",
+        "flowId": "drift_check",
         "executionId": "5bArQx9yUo3nZd8WcS2tLf",
         "attributes": [],
         "tool": "Ansible"
@@ -52,6 +59,7 @@
       "read": {
         "status": "inSync",
         "checkedAt": "2026-12-09T11:00:00Z",
+        "flowId": "drift_check",
         "executionId": "5bArQx9yUo3nZd8WcS2tLf",
         "attributes": [],
         "tool": "Ansible"
@@ -59,6 +67,7 @@
     },
     {
       "name": "a reviewer kept the drift of a configured resource",
+      "key": "system.drift.ansible",
       "write": {
         "kind": "kept",
         "changed": [
@@ -68,12 +77,14 @@
         "by": "jane@acme.com",
         "executionId": "6cBsRy0zVp4oAe9XdT3uMg",
         "at": "2026-12-09T12:30:00Z",
-        "tool": "Ansible"
+        "tool": "Ansible",
+        "flowId": "drift_check"
       },
       "written": {
         "status": "kept",
         "decidedAt": "2026-12-09T12:30:00Z",
         "by": "jane@acme.com",
+        "flowId": "drift_check",
         "executionId": "6cBsRy0zVp4oAe9XdT3uMg",
         "attributes": [
           "tags.owner"
@@ -85,6 +96,7 @@
         "status": "kept",
         "decidedAt": "2026-12-09T12:30:00Z",
         "by": "jane@acme.com",
+        "flowId": "drift_check",
         "executionId": "6cBsRy0zVp4oAe9XdT3uMg",
         "attributes": [
           "tags.owner"
@@ -94,18 +106,21 @@
     },
     {
       "name": "a run put a drifted configured resource back",
+      "key": "system.drift.ansible",
       "write": {
         "kind": "reverted",
         "by": "jane@acme.com",
         "tool": "Ansible",
         "executionId": "7dCtSz1aWq5pBf0YeU4vNh",
-        "at": "2026-12-09T13:00:00Z"
+        "at": "2026-12-09T13:00:00Z",
+        "flowId": "configure"
       },
       "written": {
         "status": "reverted",
         "tool": "Ansible",
         "decidedAt": "2026-12-09T13:00:00Z",
         "by": "jane@acme.com",
+        "flowId": "configure",
         "executionId": "7dCtSz1aWq5pBf0YeU4vNh"
       },
       "read": {
@@ -113,7 +128,43 @@
         "tool": "Ansible",
         "decidedAt": "2026-12-09T13:00:00Z",
         "by": "jane@acme.com",
+        "flowId": "configure",
         "executionId": "7dCtSz1aWq5pBf0YeU4vNh"
+      }
+    },
+    {
+      "name": "a deploy tool's check found a resource of a deployment changed",
+      "key": "system.drift.terraform",
+      "write": {
+        "kind": "deploymentChecked",
+        "tool": "Terraform",
+        "source": "terraform",
+        "resources": [
+          "docker_container.app"
+        ],
+        "flowId": "drift_check",
+        "executionId": "8eDuTa2bXr6qCg1ZfV5wOi",
+        "at": "2026-12-09T14:00:00Z"
+      },
+      "written": {
+        "status": "drifted",
+        "tool": "Terraform",
+        "checkedAt": "2026-12-09T14:00:00Z",
+        "flowId": "drift_check",
+        "executionId": "8eDuTa2bXr6qCg1ZfV5wOi",
+        "resources": [
+          "docker_container.app"
+        ]
+      },
+      "read": {
+        "status": "drifted",
+        "tool": "Terraform",
+        "checkedAt": "2026-12-09T14:00:00Z",
+        "flowId": "drift_check",
+        "executionId": "8eDuTa2bXr6qCg1ZfV5wOi",
+        "resources": [
+          "docker_container.app"
+        ]
       }
     }
   ]

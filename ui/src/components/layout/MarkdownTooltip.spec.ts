@@ -17,8 +17,19 @@ const KsDrawer = defineComponent({
     template: "<div data-test=\"drawer\"><slot /></div>",
 })
 
-const mountTooltip = (props: Record<string, string> = {}) =>
-    mount(MarkdownTooltip, {props: {id: "flow", ...props}, global: {components: {KsDrawer}}})
+const ElTooltip = defineComponent({
+    name: "ElTooltip",
+    template: "<div data-test=\"tooltip\"><slot name=\"content\" /><slot /></div>",
+})
+
+const mountTooltip = (props: Record<string, unknown> = {}) =>
+    mount(MarkdownTooltip, {
+        props: {id: "flow", ...props},
+        global: {
+            components: {KsDrawer, ElTooltip},
+            mocks: {$t: (key: string) => key},
+        },
+    })
 
 describe("MarkdownTooltip", () => {
     it("renders nothing when the description is empty", () => {
@@ -63,5 +74,21 @@ describe("MarkdownTooltip", () => {
 
         expect(wrapper.findComponent({name: "KsDrawer"}).props("title")).toBe("Flow help")
         expect(wrapper.findComponent({name: "KsMarkdown"}).props("content")).toBe("Some **help**")
+    })
+
+    it("renders a markdown hover preview when hoverPreview is enabled", async () => {
+        const wrapper = mountTooltip({
+            title: "Flow help",
+            description: "Some **help**",
+            hoverPreview: true,
+        })
+
+        expect(wrapper.find("[data-test='tooltip']").exists()).toBe(true)
+        expect(wrapper.findComponent({name: "KsMarkdown"}).props("content")).toBe("Some **help**")
+        expect(wrapper.findComponent({name: "KsDrawer"}).exists()).toBe(false)
+
+        await wrapper.find(".markdown-tooltip-more").trigger("click")
+
+        expect(wrapper.findComponent({name: "KsDrawer"}).exists()).toBe(true)
     })
 })

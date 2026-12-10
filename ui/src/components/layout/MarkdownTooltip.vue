@@ -1,6 +1,36 @@
 <template>
     <span v-if="description">
-        <a :id="'tooltip-desc-' + id" @click="open()">
+        <el-tooltip
+            v-if="hoverPreview"
+            placement="top"
+            :show-after="200"
+        >
+            <template #content>
+                <div class="markdown-tooltip-preview">
+                    <KsMarkdown class="markdown-tooltip" :content="description" />
+                    <a
+                        class="markdown-tooltip-more"
+                        role="button"
+                        tabindex="0"
+                        @click.stop="open()"
+                        @keydown.enter.prevent="open()"
+                    >
+                        {{ $t("open") }}
+                    </a>
+                </div>
+            </template>
+            <a
+                :id="'tooltip-desc-' + id"
+                role="button"
+                tabindex="0"
+                @click="open()"
+                @keydown.enter.prevent="open()"
+            >
+                <HelpCircle title="" />
+            </a>
+        </el-tooltip>
+
+        <a v-else :id="'tooltip-desc-' + id" @click="open()">
             <HelpCircle title="" />
         </a>
 
@@ -32,6 +62,10 @@
             type: String,
             default: "",
         },
+        hoverPreview: {
+            type: Boolean,
+            default: false,
+        },
     })
 
     const isOpen = ref(false)
@@ -44,5 +78,18 @@
 <style scoped>
     a {
         cursor: pointer;
+    }
+
+    .markdown-tooltip-preview {
+        max-width: 360px;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .markdown-tooltip-more {
+        display: inline-block;
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        text-decoration: underline;
     }
 </style>

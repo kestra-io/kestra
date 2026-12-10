@@ -49,10 +49,9 @@
     import {useRouter, type RouteLocationRaw} from "vue-router"
     import InputsForm from "../inputs/InputsForm.vue"
     import {inputsToFormData} from "../../utils/submitTask"
-    import {decisionLabel, isCommentRequired, type ApprovalTask, type ApprovalTaskRun} from "../../utils/approval"
+    import {decisionLabel, type ApprovalTask, type ApprovalTaskRun} from "../../utils/approval"
     import {useExecutionsStore, type Execution, type ReviewDecision, type ValidationEventPayload} from "../../stores/executions"
-    import {loadTaskRunOutputs} from "../../composables/useTaskRunOutputs"
-    import {handledIf} from "../../utils/kestraHttp"
+    import {REVIEW_COMMENT_PART, useApprovalReview} from "../../composables/useApprovalReview"
     import {useToast} from "../../utils/toast"
     import type {FormInstance} from "@kestra-io/design-system"
 
@@ -67,7 +66,6 @@
 
     const visible = defineModel<boolean>({default: false})
 
-    const REVIEW_COMMENT_PART = "kestra_review_comment"
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
     const {t} = useI18n()
@@ -77,23 +75,13 @@
 
     const form = ref<FormInstance | null>(null)
     const inputs = ref<Record<string, unknown>>({})
-    const comment = ref("")
-    const submitting = ref(false)
     const submitAttempted = ref(false)
 
     const inputsList = computed(() => props.task.inputs ?? [])
 
-    const COMMENT_HINT_KEYS: Record<string, string> = {
-        ALWAYS: "approval.comment hint.always",
-        ON_APPROVE: "approval.comment hint.on approve",
-        ON_DENY: "approval.comment hint.on deny",
-    }
-
-    // The task properties can be expressions, so the rendered values are read from the paused task run's outputs.
-    const renderedCommentRequired = ref<string>()
-    const title = ref<string>()
-    const commentRequired = computed(() => renderedCommentRequired.value ?? props.task.commentRequired)
-    const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
+    const {comment, submitting, title, commentHintKey, loadOutputs, isCommentMissing, send} = useApprovalReview(
+        () => ({executionId: props.execution.id, taskRunId: props.taskRun.id, task: props.task}),
+    )
 
     const baseline = ref("")
     const snapshot = () => JSON.stringify(inputs.value)
@@ -108,21 +96,6 @@
         }
     }, {immediate: true})
 
-    async function loadOutputs() {
-        renderedCommentRequired.value = undefined
-        title.value = undefined
-        const outputs = await loadTaskRunOutputs(props.execution.id, props.taskRun.id).catch((e: unknown): Record<string, unknown> => {
-            if (!handledIf(e, [403])) throw e
-            return {}
-        })
-        if (typeof outputs.commentRequired === "string") {
-            renderedCommentRequired.value = outputs.commentRequired
-        }
-        if (typeof outputs.title === "string") {
-            title.value = outputs.title
-        }
-    }
-
     // This check only validates the inputs, the comment is checked on submit: a placeholder keeps commentRequired from refusing it.
     function validateInputs({formData = new FormData(), callback}: ValidationEventPayload) {
         formData.set(REVIEW_COMMENT_PART, REVIEW_COMMENT_PLACEHOLDER)
@@ -131,39 +104,18 @@
 
     function submit(decision: ReviewDecision) {
         submitAttempted.value = true
-        const trimmedComment = comment.value.trim()
-        if (isCommentRequired(commentRequired.value, decision) && trimmedComment === "") {
-            toast.error(t("approval.comment required"))
+        if (isCommentMissing(decision)) {
             return
         }
 
         form.value?.validate(async (valid: boolean) => {
-            if (!valid) {
+            if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
                 return
             }
-
-            const formData = inputsToFormData(inputsList.value, inputs.value) ?? new FormData()
-            if (trimmedComment !== "") {
-                formData.append(REVIEW_COMMENT_PART, trimmedComment)
-            }
-
-            submitting.value = true
-            try {
-                const options = {id: props.execution.id, taskRunId: props.taskRun.id, decision, formData}
-                const validation = await executionsStore.validateReview(options)
-                const errors = validation.inputs?.flatMap(input => input.errors?.map(error => error.message) ?? []) ?? []
-                if (errors.length > 0) {
-                    toast.error(t("approval.inputs invalid", {errors: errors.join(" ")}))
-                    return
-                }
-                await executionsStore.review(options)
-                visible.value = false
-                emit("reviewed", decision)
-                const afterReview = props.afterReview
-                toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
-            } finally {
-                submitting.value = false
-            }
+            visible.value = false
+            emit("reviewed", decision)
+            const afterReview = props.afterReview
+            toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
         })
     }
 </script>

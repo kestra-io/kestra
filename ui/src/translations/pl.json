@@ -433,7 +433,7 @@
     "restart": "Uruchom ponownie",
     "restart tooltip": "Uruchom ponownie egzekucję od Taska <code>{state}</code>",
     "restarted": "Egzekucja została uruchomiona ponownie",
-    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}?",
+    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}? Nieudane taski zostaną uruchomione ponownie w wersji {revision}, czyli tej, w której działała ta egzekucja.",
     "restart subflow warning": "Ta egzekucja została utworzona przez nadrzędną egzekucję i powinna zostać zrestartowana z jej poziomu. Ponowne uruchomienie jej samej pozostawi nadrzędną egzekucję w stanie FAILED, a jej kolejne Taski nie zostaną uruchomione. Przejdź do {parent}, aby ją zrestartować.",
     "restart subflow warning link": "egzekucja nadrzędna",
     "replay": "Replay",
@@ -2741,6 +2741,7 @@
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",
       "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
       "flow_triggers": {
         "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
         "none_would_start": "Żaden Flow by się nie uruchomił",

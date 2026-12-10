@@ -49,6 +49,11 @@ function printBlocks(template: string): string[] {
         if (end === -1) break
         if (close === "}}") blocks.push(template.slice(start + 2, end))
         index = end + 2
+        if (close === "%}" && /^-?\s*raw\s*-?$/.test(template.slice(start + 2, end))) {
+            const endraw = template.slice(index).search(/\{%-?\s*endraw\s*-?%\}/)
+            if (endraw === -1) break
+            index += endraw
+        }
     }
     return blocks
 }
@@ -98,11 +103,13 @@ export function parseOverride(original: unknown, text: string): ParsedOverride {
         return trimmed === "true" || trimmed === "false" ? {value: trimmed === "true"} : {error: "boolean"}
     }
     if (original !== null && typeof original === "object") {
+        let value: unknown
         try {
-            return {value: JSON.parse(trimmed)}
+            value = JSON.parse(trimmed)
         } catch {
             return {error: "json"}
         }
+        return Array.isArray(value) === Array.isArray(original) && isPlainObject(value) === isPlainObject(original) ? {value} : {error: "json"}
     }
     return {value: text}
 }

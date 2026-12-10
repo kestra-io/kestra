@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {findTask, ownTemplates, patchedOutputs, readPaths} from "./replayOverrides"
+import {findTask, ownTemplates, parseOverride, patchedOutputs, readPaths} from "./replayOverrides"
 
 describe("readPaths", () => {
     it("lists the outputs read with literal keys, dot or bracket", () => {
@@ -24,6 +24,11 @@ describe("readPaths", () => {
         ]).map(path => path.path)).toEqual(["outputs.fetch.values.code"])
     })
 
+    it("skips raw blocks, which Pebble prints without evaluating", () => {
+        expect(readPaths(["{% raw %}{{ outputs.fetch.values.literal }}{% endraw %}{{ outputs.fetch.values.code }}"]).map(path => path.path))
+            .toEqual(["outputs.fetch.values.code"])
+    })
+
     it("ignores outputs of other variables", () => {
         expect(readPaths(["{{ taskrun.outputs.code }} {{ trigger.outputs.code }}"])).toEqual([])
     })
@@ -43,5 +48,17 @@ describe("patchedOutputs", () => {
 
         expect(patchedOutputs(outputs, [{keys: ["values", "code"], value: "KR-0412"}])).toEqual({values: {code: "KR-0412", qty: -12}})
         expect(outputs.values.code).toBe("KR-0412 ")
+    })
+})
+
+describe("parseOverride", () => {
+    it("rejects JSON of another kind than the original, so the whole outputs object stays an object", () => {
+        const outputs = {values: {code: "KR-0412"}}
+
+        expect(parseOverride(outputs, "[]")).toEqual({error: "json"})
+        expect(parseOverride(outputs, "42")).toEqual({error: "json"})
+        expect(parseOverride(outputs, "null")).toEqual({error: "json"})
+        expect(parseOverride(["a"], "{}")).toEqual({error: "json"})
+        expect(parseOverride(outputs, "{\"values\": {}}")).toEqual({value: {values: {}}})
     })
 })

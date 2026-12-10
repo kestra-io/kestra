@@ -3,6 +3,8 @@ package io.kestra.core.http.client;
 import java.io.IOException;
 import java.net.Proxy;
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +98,30 @@ class HttpClientAllowedListTest {
             // (almost certainly unbound) port rather than on the allow-list check itself.
             assertThrows(HttpClientRequestException.class, () -> client.request(
                 HttpRequest.of(URI.create("http://localhost:1/")),
+                String.class
+            ));
+        }
+    }
+
+    @Test
+    void shouldRejectRequestWhenHostHeaderNamesAnotherHost() throws IllegalVariableEvaluationException, IOException {
+        try (HttpClient client = client()) {
+            var exception = assertThrows(IllegalArgumentException.class, () -> client.request(
+                HttpRequest.of(URI.create("http://localhost:1/"), Map.of("Host", List.of("internal.example"))),
+                String.class
+            ));
+            assertThat(exception.getMessage()).startsWith("The Host header 'internal.example' does not match the host of the URI");
+
+            assertThrows(IllegalArgumentException.class, () -> client.request(
+                HttpRequest.of(URI.create("http://localhost:1/"), Map.of("Host", List.of("localhost", "internal.example"))),
+                String.class
+            ));
+            assertThrows(IllegalArgumentException.class, () -> client.request(
+                HttpRequest.of(URI.create("http://localhost:1/"), Map.of("Host", List.of("localhost:2"))),
+                String.class
+            ));
+            assertThrows(HttpClientRequestException.class, () -> client.request(
+                HttpRequest.of(URI.create("http://localhost:1/"), Map.of("Host", List.of("LOCALHOST:1"))),
                 String.class
             ));
         }

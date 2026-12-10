@@ -519,6 +519,7 @@ Token families currently exposed:
 - `--ks-chart-categorical-1` … `-10`: palette for chart categories with no status meaning; dashboard charts hand them out with `chartCategoryColors()`
 - `--ks-status-*` — palette for charts and status (`success`, `error`, `warning`, `info`, `running`, `pending`, `neutral`); pair with `cssVar("--ks-status-success")` in JS
 - `--ks-editor-*`, `--ks-dependencies-*`, `--ks-topology-*` — domain-specific surfaces
+- `--ks-opacity-disabled` — opacity of a disabled control (`KsSideBarItem`, the product tour's Blueprints nudge), declared in [`ks-tokens.css`](packages/design-system/src/assets/styles/ks-tokens.css); use it instead of writing `0.5` again
 
 When a needed token is missing, **add it** to all three of `ks-theme-light.css`, `ks-theme-dark.css` and `ks-theme-dark-2.css` (and review with design) rather than picking a raw color.
 

@@ -556,6 +556,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS);
             }
         },
+        @JsonProperty("draft")
+        DRAFT("draft") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS);
+            }
+        },
         @JsonProperty("username")
         USERNAME("username") {
             @Override
@@ -940,12 +947,12 @@ public record QueryFilter(
         SYNC {
             @Override
             public List<Field> supportedField() {
-                return List.of(Field.NAMESPACE, Field.TYPE, Field.ENABLED);
+                return List.of(Field.DRAFT);
             }
 
             @Override
             public List<Op> supportedOp(Field field) {
-                // A sync covers a set of namespaces, so a partial match on a namespace names nothing. Nor does a type need a negation
+                // A flag has no partial match nor negation
                 return List.of(Op.EQUALS, Op.IN);
             }
         },

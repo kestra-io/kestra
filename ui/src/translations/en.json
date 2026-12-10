@@ -1779,6 +1779,11 @@
           "title": "Enforce Governance Rules Across This Namespace",
           "message": "In Kestra Enterprise Edition, Policies let you define rules that apply to every flow in this namespace and its children: inject shared defaults, restrict property values, block plugins, and require compliance labels, with every change fully visible to flow authors."
         },
+        "events": {
+          "label": "Events",
+          "title": "See How Events Connect Your Flows",
+          "message": "In Kestra Enterprise Edition, the Events tab lists every event type the flows of this namespace emit and listen to, with their producers, their consumers and the tenants they are shared with. Each event type opens its lineage, which you can follow from flow to flow across namespaces."
+        },
         "reusable-inputs": {
           "label": "Reusable Inputs",
           "title": "Define Inputs Once, Reuse Them Everywhere",

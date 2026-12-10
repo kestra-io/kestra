@@ -66,6 +66,11 @@ export function useTabs() {
                 fullContainer: true,
             },
             {
+                ...lockedProps("events"),
+                name: "events",
+                title: t("demos.namespace.events.label"),
+            },
+            {
                 ...lockedProps("reusable-inputs"),
                 name: "reusable-inputs",
                 title: t("demos.namespace.reusable-inputs.label"),

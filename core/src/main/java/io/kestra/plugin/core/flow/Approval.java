@@ -722,7 +722,7 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         return Optional.of(new Decision(Decision.Type.EXPIRED, null));
     }
 
-    @Builder
+    @SuperBuilder
     @Getter
     public static class Output implements io.kestra.core.models.tasks.Output {
         @Schema(title = "The decision: APPROVED, DENIED or EXPIRED.")

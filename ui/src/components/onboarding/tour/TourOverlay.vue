@@ -262,7 +262,7 @@
 
     const consumeStartQuery = async () => {
         const mode = route.query.tour
-        if (mode !== TourQueryMode.START && mode !== TourQueryMode.AUTO) {
+        if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
         }
         const query = {...route.query}
@@ -273,6 +273,14 @@
             if (!tourStore.canAutoStart) {
                 return false
             }
+        }
+        if (mode === TourQueryMode.RESUME) {
+            syncTourScope()
+            const resumed = tourStore.resumeGuided(variant)
+            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
+                await runScene()
+            }
+            return resumed
         }
         tourStore.startGuided(variant)
         return true

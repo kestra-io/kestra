@@ -2739,6 +2739,8 @@
       "run_whole_flow": "Запустить весь Flow",
       "history": "Последние 10 запусков",
       "clear_history": "Очистить историю",
+      "context": "Контекст",
+      "context_error": "Не удалось загрузить контекст этого запуска.",
       "flow_triggers": {
         "would_start": "Запустит {count} Flow | Запустит {count} Flow | Запустит {count} Flow",
         "none_would_start": "Ни один flow не запустится",

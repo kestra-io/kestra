@@ -9,8 +9,8 @@ name: Release hey-api-plugin
 # ruleset only allows vX.Y.Z release tags for actual product releases, and this repo's Releases page
 # is watched by clients and the website for "latest release per branch" — a hey-api-plugin-vX.Y.Z tag
 # here would either violate that ruleset or pollute that page. kestra-io/hey-api-plugin has no source
-# of its own; it exists solely to host these tarballs. Publishing there uses the same GH_BOT app
-# token pattern as the kestra-ee dispatch in pull-request.yml, scoped to just that one repo.
+# of its own; it exists solely to host these tarballs. Publishing there uses a release app token,
+# scoped to just that one repo.
 #
 # The released version is whatever is in ui/packages/hey-api-plugin/package.json — bump that in a
 # normal commit first, then dispatch this workflow. It fails if the tag already exists (bump first).
@@ -66,8 +66,8 @@ jobs:
         id: hey-api-plugin-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
-          private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: kestra-io
           repositories: hey-api-plugin
           permission-contents: write

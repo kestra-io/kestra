@@ -192,11 +192,15 @@ describe("useProductTourMenuEntry", () => {
         expect(entry.translationKey("menu_resume")).toBe("onboarding.tour.menu_resume")
     })
 
-    it("builds the tour route from the tenant of the current route", () => {
+    it("builds the tour route from the tenant of the current route, or resumes in place when skipped", () => {
         eligible.mockResolvedValue(false)
+        const store = useProductTourStore()
         const entry = setup(useProductTourMenuEntry)
 
         expect(entry.tourRoute.value).toEqual({name: "welcome", params: {tenant: "main"}})
+
+        store.state.status = "skipped"
+        expect(entry.tourRoute.value).toEqual({query: {tour: "resume"}})
     })
 })
 
@@ -271,34 +275,81 @@ describe("useProductTourNudge", () => {
         eligible.mockReset()
     })
 
-    it("is visible while the nudge is not dismissed and no guided tour runs", () => {
+    it("is hidden for an established instance whose tour was never skipped", async () => {
+        eligible.mockResolvedValue(false)
         const nudge = setup(useProductTourNudge)
+        await settle()
+
+        expect(eligible).toHaveBeenCalledTimes(1)
+        expect(nudge.visible.value).toBe(false)
+    })
+
+    it("is shown for a new instance while not dismissed and no guided tour runs", async () => {
+        eligible.mockResolvedValue(true)
+        const nudge = setup(useProductTourNudge)
+        await settle()
+
         expect(nudge.visible.value).toBe(true)
     })
 
-    it("is hidden once the nudge is dismissed", () => {
+    it("is hidden once the tour is completed, even on a new instance", async () => {
+        eligible.mockResolvedValue(true)
+        const store = useProductTourStore()
+        store.state.status = "completed"
         const nudge = setup(useProductTourNudge)
+        await settle()
+
+        expect(nudge.visible.value).toBe(false)
+    })
+
+    it("is shown once the tour was skipped, even when the instance is not new", async () => {
+        eligible.mockResolvedValue(false)
+        const store = useProductTourStore()
+        store.state.status = "skipped"
+        const nudge = setup(useProductTourNudge)
+        await settle()
+
+        expect(nudge.visible.value).toBe(true)
+        expect(nudge.tourRoute.value).toEqual({query: {tour: "resume"}})
+    })
+
+    it("is hidden once the nudge is dismissed", async () => {
+        eligible.mockResolvedValue(true)
+        const nudge = setup(useProductTourNudge)
+        await settle()
         expect(nudge.visible.value).toBe(true)
 
         nudge.dismiss()
         expect(nudge.visible.value).toBe(false)
     })
 
-    it("is hidden while the guided tour is active", () => {
+    it("is hidden while the guided tour is active", async () => {
+        eligible.mockResolvedValue(true)
         const store = useProductTourStore()
         store.state.mode = "guided"
         store.state.status = "in_progress"
         const nudge = setup(useProductTourNudge)
+        await settle()
+
+        expect(nudge.visible.value).toBe(false)
+    })
+
+    it("stays hidden when the eligibility check is rejected", async () => {
+        eligible.mockRejectedValue(new Error("network down"))
+        const nudge = setup(useProductTourNudge)
+        await settle()
 
         expect(nudge.visible.value).toBe(false)
     })
 
     it("prefixes translation keys with the variant's i18n prefix", () => {
+        eligible.mockResolvedValue(false)
         const nudge = setup(useProductTourNudge)
         expect(nudge.translationKey("nudge")).toBe("onboarding.tour.nudge")
     })
 
     it("builds the tour route from the tenant of the current route", () => {
+        eligible.mockResolvedValue(false)
         const nudge = setup(useProductTourNudge)
         expect(nudge.tourRoute.value).toEqual({name: "welcome", params: {tenant: "main"}})
     })
@@ -358,6 +409,16 @@ describe("useProductTourNudge with an entry gate", () => {
         await settle()
 
         nudge.dismiss()
+        expect(nudge.visible.value).toBe(false)
+    })
+
+    it("is hidden once the tour was skipped while the variant is not eligible", async () => {
+        eligible.mockResolvedValue(false)
+        const store = useProductTourStore()
+        store.state.status = "skipped"
+        const nudge = setup(useProductTourNudge)
+        await settle()
+
         expect(nudge.visible.value).toBe(false)
     })
 })

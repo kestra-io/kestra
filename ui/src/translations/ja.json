@@ -2739,6 +2739,8 @@
       "run_whole_flow": "Flow全体を実行",
       "history": "直近10回の実行",
       "clear_history": "履歴をクリア",
+      "context": "コンテキスト",
+      "context_error": "この実行のコンテキストを読み込めませんでした。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",

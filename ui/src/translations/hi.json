@@ -2739,6 +2739,8 @@
       "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
       "clear_history": "इतिहास साफ़ करें",
+      "context": "संदर्भ",
+      "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
       "flow_triggers": {
         "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
         "none_would_start": "कोई Flow शुरू नहीं होगा",

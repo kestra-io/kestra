@@ -1,6 +1,7 @@
 package io.kestra.executor;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -105,6 +106,7 @@ public class ExecutorCore {
     private final SubflowExecutionEndMessageHandler subflowExecutionEndMessageHandler;
     private final MultipleConditionEventMessageHandler multipleConditionEventMessageHandler;
     private final LoopExecutionEventMessageHandler loopExecutionEventMessageHandler;
+    private final MetricRegistry metricRegistry;
     private final Timer flowTriggerProcessingTimer;
     private final Clock clock;
 
@@ -171,6 +173,7 @@ public class ExecutorCore {
         this.multipleConditionEventMessageHandler = multipleConditionEventMessageHandler;
         this.loopExecutionEventMessageHandler = loopExecutionEventMessageHandler;
         this.clock = clock;
+        this.metricRegistry = metricRegistry;
         this.flowTriggerProcessingTimer = metricRegistry
             .timer(MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION, MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION_DESCRIPTION);
     }
@@ -196,7 +199,15 @@ public class ExecutorCore {
     }
 
     public void onExecutionCommand(ExecutionCommand command) {
-        executionCommandMessageHandler.handle(command).ifPresent(this::toExecution);
+        String[] tags = metricRegistry.tags(command);
+        if (command.timestamp() != null) {
+            metricRegistry
+                .timer(MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY, MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY_DESCRIPTION, tags)
+                .record(Duration.between(command.timestamp(), clock.instant()));
+        }
+        metricRegistry
+            .timer(MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION, MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION, tags)
+            .record(() -> executionCommandMessageHandler.handle(command).ifPresent(this::toExecution));
     }
 
     public void onExecutionEvent(ExecutionEvent event) {
@@ -274,6 +285,10 @@ public class ExecutorCore {
                         ListUtils.isEmpty(execution.getTaskRunList())
                 ) {
                     sendTriggerExecutionTerminated(execution);
+                    FlowWithSource flow = executor.getFlow() != null
+                        ? executor.getFlow()
+                        : flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    processFlowTriggers(flow, execution);
                     this.followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.TERMINATED));
                     emitExecutionStatistic(execution);
                     notifyExecutionTerminated(execution);

@@ -363,7 +363,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                     .where(NEXT_EVALUATION_EPOCH_FIELD.le(epochMilli).or(NEXT_EVALUATION_EPOCH_FIELD.isNull()))
                     .and(LOCKED_FIELD.isNull().or(LOCKED_FIELD.eq(locked)))
                     .and(VNODE_FIELD.in(vNodes))
-                    .and(TYPE_FIELD.isDistinctFrom(TriggerType.UNSCHEDULED.name()))
+                    .and(TYPE_FIELD.isNull().or(TYPE_FIELD.in(TriggerType.EVALUATED_BY_SCHEDULER.stream().map(Enum::name).toList())))
                     .orderBy(NEXT_EVALUATION_EPOCH_FIELD.asc())
                     .fetch()
             )

@@ -1,6 +1,7 @@
 package io.kestra.core.http.client;
 
 import java.io.IOException;
+import java.net.Proxy;
 import java.net.URI;
 
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.http.HttpRequest;
+import io.kestra.core.http.client.configurations.HttpConfiguration;
+import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.junit.annotations.KestraTest;
 
 import io.micronaut.context.annotation.Property;
@@ -35,6 +38,44 @@ class HttpClientAllowedListTest {
             ));
             assertThat(exception.getMessage()).isEqualTo("The URI http://localhost@169.254.169.254/ is not in the configured allowed list (kestra.tasks.http.allowed-list).");
         }
+    }
+
+    @Test
+    void shouldRejectTaskProxyWhenItIsNotInTheAllowedList() throws IllegalVariableEvaluationException {
+        HttpConfiguration configuration = HttpConfiguration.builder()
+            .proxy(
+                ProxyConfiguration.builder()
+                    .type(io.kestra.core.models.property.Property.ofValue(Proxy.Type.HTTP))
+                    .address(io.kestra.core.models.property.Property.ofValue("203.0.113.7"))
+                    .port(io.kestra.core.models.property.Property.ofValue(3128))
+                    .build()
+            )
+            .build();
+
+        var exception = assertThrows(IllegalArgumentException.class, () -> HttpClient.builder()
+            .runContext(runContextFactory.of())
+            .configuration(configuration)
+            .build());
+        assertThat(exception.getMessage()).isEqualTo("The URI http://203.0.113.7:3128 is not in the configured allowed list (kestra.tasks.http.allowed-list).");
+    }
+
+    @Test
+    void shouldRejectTaskProxyWhenItsAddressHidesAnotherHost() {
+        HttpConfiguration configuration = HttpConfiguration.builder()
+            .proxy(
+                ProxyConfiguration.builder()
+                    .type(io.kestra.core.models.property.Property.ofValue(Proxy.Type.HTTP))
+                    .address(io.kestra.core.models.property.Property.ofValue("169.254.169.254@localhost"))
+                    .port(io.kestra.core.models.property.Property.ofValue(3128))
+                    .build()
+            )
+            .build();
+
+        var exception = assertThrows(IllegalArgumentException.class, () -> HttpClient.builder()
+            .runContext(runContextFactory.of())
+            .configuration(configuration)
+            .build());
+        assertThat(exception.getMessage()).isEqualTo("The proxy address '169.254.169.254@localhost' is not valid (options.proxy.address).");
     }
 
     @Test

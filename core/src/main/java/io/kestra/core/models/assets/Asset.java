@@ -212,18 +212,24 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     @JsonProperty("status")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The status of this asset.")
     public String getStatus() {
         return reserved(STATUS_METADATA_KEY);
     }
 
     /** An empty value is meaningful: it is how "no expiry" is stored, and differs from an absent key. */
     @JsonProperty("ttl")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "When this asset expires, as a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.")
     @Pattern(regexp = TTL_FORMAT, message = "must be a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
     public String getTtl() {
         return reserved(TTL_METADATA_KEY);
     }
 
     @JsonProperty("owner")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The owner of this asset.")
     public String getOwner() {
         return reserved(OWNER_METADATA_KEY);
     }

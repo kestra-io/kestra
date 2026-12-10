@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -25,7 +26,9 @@ import com.github.benmanes.caffeine.cache.Ticker;
 /**
  * Resolves host names to their addresses with a bounded wait: the lookups of one call run in parallel and share one
  * deadline, so a slow resolver costs at most that deadline per call. Answers are cached per lower-cased name, an
- * address for {@link #POSITIVE_TTL} and no address for {@link #NEGATIVE_TTL}; a failed lookup is not cached. Thread-safe.
+ * address for {@link #POSITIVE_TTL} and no address for {@link #NEGATIVE_TTL}; a failed or timed-out lookup is reported as
+ * failed for {@link #FAILED_TTL} without looking the name up again. Concurrent calls share the lookup of a name, and a
+ * lookup that answers after the deadline is still cached. Thread-safe.
  */
 public final class HostResolver {
     public static final Duration DEADLINE = Duration.ofSeconds(2);
@@ -34,6 +37,8 @@ public final class HostResolver {
 
     public static final Duration NEGATIVE_TTL = Duration.ofMinutes(1);
 
+    public static final Duration FAILED_TTL = Duration.ofSeconds(30);
+
     private static final int MAX_ENTRIES = 10_000;
 
     private static final Executor VIRTUAL_THREADS = command -> Thread.ofVirtual().start(command);
@@ -41,6 +46,8 @@ public final class HostResolver {
     private final Function<String, Set<String>> lookup;
     private final Duration deadline;
     private final Cache<String, Set<String>> answers;
+    private final Cache<String, Boolean> failures;
+    private final Map<String, CompletableFuture<Set<String>>> inFlight = new ConcurrentHashMap<>();
 
     public HostResolver() {
         this(HostResolver::dns, DEADLINE);
@@ -61,6 +68,11 @@ public final class HostResolver {
             .ticker(ticker)
             .expireAfter(Expiry.<String, Set<String>> creating((name, addresses) -> addresses.isEmpty() ? NEGATIVE_TTL : POSITIVE_TTL))
             .build();
+        this.failures = Caffeine.newBuilder()
+            .maximumSize(MAX_ENTRIES)
+            .ticker(ticker)
+            .expireAfterWrite(FAILED_TTL)
+            .build();
     }
 
     /**
@@ -73,8 +85,10 @@ public final class HostResolver {
             Set<String> cached = answers.getIfPresent(name);
             if (cached != null) {
                 resolved.put(name, Lookup.answered(cached));
+            } else if (failures.getIfPresent(name) != null) {
+                resolved.put(name, Lookup.FAILED);
             } else {
-                pending.put(name, CompletableFuture.supplyAsync(() -> lookup.apply(name), VIRTUAL_THREADS));
+                pending.put(name, inFlight.computeIfAbsent(name, this::lookUp));
             }
         });
         if (pending.isEmpty()) {
@@ -90,16 +104,32 @@ public final class HostResolver {
         }
 
         pending.forEach((name, future) -> {
-            if (future.isDone() && !future.isCompletedExceptionally() && !future.isCancelled()) {
+            if (future.isDone()) {
+                inFlight.remove(name, future);
+            }
+            if (future.isDone() && !future.isCompletedExceptionally()) {
                 Set<String> addresses = Set.copyOf(future.join());
                 answers.put(name, addresses);
                 resolved.put(name, Lookup.answered(addresses));
             } else {
-                future.cancel(true);
+                failures.put(name, true);
                 resolved.put(name, Lookup.FAILED);
             }
         });
         return resolved;
+    }
+
+    // InetAddress lookups cannot be interrupted, so a timed-out one keeps running and its late answer replaces the failure.
+    private CompletableFuture<Set<String>> lookUp(String name) {
+        CompletableFuture<Set<String>> future = CompletableFuture.supplyAsync(() -> lookup.apply(name), VIRTUAL_THREADS);
+        future.whenComplete((addresses, error) -> {
+            inFlight.remove(name, future);
+            if (error == null && failures.getIfPresent(name) != null) {
+                answers.put(name, Set.copyOf(addresses));
+                failures.invalidate(name);
+            }
+        });
+        return future;
     }
 
     private static String key(String name) {

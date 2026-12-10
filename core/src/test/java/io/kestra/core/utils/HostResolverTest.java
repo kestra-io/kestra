@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 class HostResolverTest {
     private final Map<String, Integer> lookups = new ConcurrentHashMap<>();
@@ -49,23 +50,44 @@ class HostResolverTest {
     }
 
     @Test
-    void shouldReportATimedOutLookupAsFailedWithinOneDeadlineAndNotCacheIt() {
-        HostResolver resolver = new HostResolver(name -> {
+    void shouldReportATimedOutLookupAsFailedWithinOneDeadlineThenFailAtOnceWithoutLookingItUpAgain() {
+        HostResolver resolver = slowResolver();
+
+        long start = System.nanoTime();
+        Map<String, HostResolver.Lookup> resolved = resolver.resolve(List.of("slow-1.acme.com", "slow-2.acme.com", "slow-3.acme.com", "fast.acme.com"));
+        long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        long againStart = System.nanoTime();
+        Map<String, HostResolver.Lookup> again = resolver.resolve(List.of("slow-1.acme.com"));
+        long againElapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - againStart);
+
+        assertThat(resolved).containsEntry("slow-1.acme.com", HostResolver.Lookup.FAILED).containsEntry("fast.acme.com", HostResolver.Lookup.answered(Set.of("10.0.0.1")));
+        assertThat(elapsed).isLessThan(600);
+        assertThat(again).containsEntry("slow-1.acme.com", HostResolver.Lookup.FAILED);
+        assertThat(againElapsed).isLessThan(100);
+        assertThat(lookups).containsEntry("slow-1.acme.com", 1);
+    }
+
+    @Test
+    void shouldShareTheLookupInFlightAndCacheItsAnswerWhenItArrivesAfterTheDeadline() {
+        HostResolver resolver = slowResolver();
+
+        resolver.resolve(List.of("slow.acme.com"));
+        nanos.addAndGet(HostResolver.FAILED_TTL.plusSeconds(1).toNanos());
+        resolver.resolve(List.of("slow.acme.com"));
+        never.countDown();
+        await().until(() -> resolver.resolve(List.of("slow.acme.com")).get("slow.acme.com").equals(HostResolver.Lookup.answered(Set.of("10.0.0.1"))));
+
+        assertThat(lookups).containsEntry("slow.acme.com", 1);
+    }
+
+    private HostResolver slowResolver() {
+        return new HostResolver(name -> {
             lookups.merge(name, 1, Integer::sum);
             if (name.startsWith("slow")) {
                 awaitForever();
             }
             return Set.of("10.0.0.1");
         }, Duration.ofMillis(200), nanos::get);
-
-        long start = System.nanoTime();
-        Map<String, HostResolver.Lookup> resolved = resolver.resolve(List.of("slow-1.acme.com", "slow-2.acme.com", "slow-3.acme.com", "fast.acme.com"));
-        long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
-        resolver.resolve(List.of("slow-1.acme.com"));
-
-        assertThat(resolved).containsEntry("slow-1.acme.com", HostResolver.Lookup.FAILED).containsEntry("fast.acme.com", HostResolver.Lookup.answered(Set.of("10.0.0.1")));
-        assertThat(elapsed).isLessThan(600);
-        assertThat(lookups).containsEntry("slow-1.acme.com", 2);
     }
 
     private HostResolver resolver(Map<String, Set<String>> dns) {

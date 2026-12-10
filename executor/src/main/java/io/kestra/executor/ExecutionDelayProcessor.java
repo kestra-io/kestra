@@ -1,7 +1,5 @@
 package io.kestra.executor;
 
-import io.kestra.core.models.tasks.Task;
-import io.kestra.plugin.core.flow.Loop;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +10,7 @@ import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LoopExecutionEvent;
+import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
@@ -20,6 +19,7 @@ import io.kestra.core.runners.ExecutionDelay;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.ExecutionService.ExecutionWithTaskRun;
+import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.PausableTask;
 
 import jakarta.inject.Inject;
@@ -199,8 +199,9 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                 ) {
                     TaskRun flowableTaskRun = executor.getExecution().findTaskRunByTaskRunId(executionDelay.getTaskRunId());
-                    Task flowableTask = flowMetaStore.findByExecutionForRuntime(executor.getExecution())
-                        .orElseThrow()
+                    Execution current = executor.getExecution();
+                    Task flowableTask = flowMetaStore.findByExecutionForRuntime(current)
+                        .orElseThrow(() -> new FlowNotFoundException(current))
                         .findTaskByTaskId(flowableTaskRun.getTaskId());
 
                     Execution newAttempt = flowableTask instanceof Loop

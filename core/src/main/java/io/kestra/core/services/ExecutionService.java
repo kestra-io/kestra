@@ -754,6 +754,7 @@ public class ExecutionService {
         );
 
         List<Label> newLabels = new ArrayList<>(ListUtils.emptyOnNull(execution.getLabels()));
+        newLabels.removeIf(label -> Label.REPLAYED.equals(label.key()));
         if (!newLabels.contains(new Label(Label.REPLAY, "true"))) {
             newLabels.add(new Label(Label.REPLAY, "true"));
         }

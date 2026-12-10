@@ -20,7 +20,7 @@ jobs:
           id: app-token
           uses: actions/create-github-app-token@v3
           with:
-            client-id: ${{ secrets.GH_BOT_APP_ID }}
+            client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
             private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
             owner: kestra-io
             repositories: kestra

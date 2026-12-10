@@ -433,7 +433,7 @@
     "restart": "Neu starten",
     "restart tooltip": "Die Execution ab dem Task <code>{state}</code> neu starten",
     "restarted": "Execution wird neu gestartet",
-    "restart confirm": "Execution {id} wirklich neu starten?",
+    "restart confirm": "Execution {id} wirklich neu starten? Die fehlgeschlagenen Tasks werden auf Revision {revision} erneut ausgeführt, der Revision, auf der diese Execution lief.",
     "restart subflow warning": "Diese Execution wurde von einer übergeordneten Execution erstellt und sollte von dort neu gestartet werden. Ein alleiniger Neustart würde die übergeordnete Execution im FAILED-Status belassen und ihre nächsten Tasks würden nicht ausgeführt. Gehe zur {parent}, um sie neu zu starten.",
     "restart subflow warning link": "übergeordnete Execution",
     "replay": "Replay",
@@ -2742,6 +2742,7 @@
       "clear_history": "Verlauf löschen",
       "context": "Kontext",
       "context_error": "Der Kontext dieses Runs konnte nicht geladen werden.",
+      "context_intro": "Alles, was ein Pebble-Ausdruck an der Stelle lesen kann, an der dieser Run angehalten hat. Klicke auf einen Wert, um ihn im Ausdrucksfeld auszuwerten.",
       "flow_triggers": {
         "would_start": "Würde {count} Flow starten | Würde {count} Flows starten",
         "none_would_start": "Kein Flow würde starten",

@@ -433,7 +433,7 @@
     "restart": "再起動",
     "restart tooltip": "<code>{state}</code>タスクから実行を再起動",
     "restarted": "実行が再開されました",
-    "restart confirm": "実行 {id} を再起動してもよろしいですか？",
+    "restart confirm": "実行 {id} を再起動してもよろしいですか？失敗したtaskは、この実行が使用したリビジョン {revision} で再実行されます。",
     "restart subflow warning": "このExecutionは親Executionによって作成されたため、そこから再起動する必要があります。これ単独で再起動すると、親ExecutionはFAILEDのままになり、次のTaskは実行されません。再起動するには、{parent}に移動してください。",
     "restart subflow warning link": "親 Execution",
     "replay": "リプレイ",
@@ -2742,6 +2742,7 @@
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",
       "context_error": "この実行のコンテキストを読み込めませんでした。",
+      "context_intro": "この実行が停止した時点でPebble式が読み取れるすべての情報です。値をクリックすると、式ボックスで評価できます。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",

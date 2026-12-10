@@ -433,7 +433,7 @@
     "restart": "Riavvia",
     "restart tooltip": "Riavvia l'esecuzione dal task <code>{state}</code>",
     "restarted": "L'esecuzione è Riavviata",
-    "restart confirm": "Sei sicuro di voler riavviare l'esecuzione {id}?",
+    "restart confirm": "Sei sicuro di voler riavviare l'esecuzione {id}? I task falliti vengono rieseguiti sulla revisione {revision}, quella su cui è stata eseguita questa esecuzione.",
     "restart subflow warning": "Questa esecuzione è stata creata da un'esecuzione padre e dovrebbe essere riavviata da lì. Riavviarla da sola lascia l'esecuzione padre FAILED e i suoi Task successivi non verranno eseguiti. Vai a {parent} per riavviarla.",
     "restart subflow warning link": "esecuzione padre",
     "replay": "Ripeti",
@@ -2742,6 +2742,7 @@
       "clear_history": "Cancella cronologia",
       "context": "Contesto",
       "context_error": "Impossibile caricare il contesto di questa esecuzione.",
+      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è fermata. Fai clic su un valore per valutarlo nel campo dell'espressione.",
       "flow_triggers": {
         "would_start": "Avvierebbe {count} flow | Avvierebbe {count} flow",
         "none_would_start": "Nessun flow si avvierebbe",

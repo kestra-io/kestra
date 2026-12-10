@@ -92,7 +92,7 @@ Key points:
 - **Reserved English terms are never translated**: `flow`, `subflow`, `namespace`, `tenant`, `task`, `trigger`, `id`, `label`, `key`, `value`, `input`, `output`, `log`, `blueprint`, `kv store`, `port`, `worker`, `backfill`, `healthcheck`, `artifact`, `min`, `max`.
 - **ALL-CAPS status labels stay English**: `SUCCESS`, `FAILED`, `RUNNING`, `WARNING`, `PAUSED`, ...
 - **Placeholders**: vue-i18n uses a **single** brace pair - `{name}`. Each translation must carry exactly the same placeholders as its English source. `{{name}}` is a compile error ("Not allowed nest placeholder"), an invented placeholder renders an empty gap, a dropped one loses the value. Placeholder names are never translated.
-- Natural UI terminology over literal translation (German: Expand -> Ausklappen, Creation -> Erstellung). Some languages keep more nouns in English through their glossary in the generator prompt: German keeps Execution, Concurrency, Case, Credential, Policy and Theme.
+- Natural UI terminology over literal translation (German: Expand -> Ausklappen, Creation -> Erstellung). Some languages keep more nouns in English through their glossary in the generator prompt: German keeps Execution, Concurrency, Case, Credential, Policy and Theme. A glossary can also go the other way: French translates the reserved term Task as "tâche".
 
 ## How checking works
 

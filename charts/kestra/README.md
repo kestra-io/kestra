@@ -220,17 +220,30 @@ The **workerGroups** follow exactly the same pattern you see in deployments key 
 > Service by default. Existing deployments will see this port added on their next `helm upgrade`.
 > Update firewall rules or network policies accordingly before upgrading.
 
+> **Security:** The controller accepts any client that can reach port 50051 as a worker unless gRPC
+> authentication is enabled. Enable it as described below, and never expose port 50051 outside the
+> cluster (do not publish it through a `LoadBalancer` or `NodePort` Service).
+>
+> **Behavior change:** a standalone server now listens on the loopback address only, so detached
+> workers need `kestra.controller.bind-address` (see "Standalone + detached worker"). The dedicated
+> controller and the webserver's embedded controller keep listening on all interfaces. A standalone server
+> whose worker discovers controllers through `STORAGE` or `DNS` (`kestra.worker.controllers.type`) must also
+> set `kestra.controller.bind-address`, because its embedded worker then connects through the advertised
+> address instead of `localhost`.
+
 Kestra 2.0 introduces a gRPC control plane between the standalone (or controller) server and detached
 worker pods. The chart exposes port **50051** (`grpc`) on all pods and the standalone Service by default.
 
 ### Standalone mode (default)
 
-No change needed. The controller runs inside the standalone pod; the default `STATIC localhost:50051`
-config resolves automatically.
+No change needed. The controller runs inside the standalone pod and listens on the loopback address only;
+the default `STATIC localhost:50051` config resolves automatically.
 
 ### Standalone + detached worker (recommended 2.0 pattern)
 
-Enable the worker deployment and supply the controller endpoint in your application config:
+Enable the worker deployment, make the standalone controller listen on the pod network, enable gRPC
+authentication, and supply the controller endpoint in your application config. The same `grpc.basic-auth`
+credentials are used by the controller and by every worker:
 
 ```yaml
 deployments:
@@ -240,6 +253,13 @@ deployments:
 configurations:
   application:
     kestra:
+      controller:
+        bind-address: 0.0.0.0
+      grpc:
+        basic-auth:
+          enabled: true
+          username: <username>
+          password: <password>
       worker:
         controllers:
           type: STATIC
@@ -261,6 +281,13 @@ configurations:
 ```yaml
 # worker-controller.yaml secret content
 kestra:
+  controller:
+    bind-address: 0.0.0.0
+  grpc:
+    basic-auth:
+      enabled: true
+      username: <username>
+      password: <password>
   worker:
     controllers:
       type: STATIC
@@ -296,6 +323,11 @@ deployments:
 configurations:
   application:
     kestra:
+      grpc:
+        basic-auth:
+          enabled: true
+          username: <username>
+          password: <password>
       worker:
         controllers:
           type: STATIC
@@ -304,6 +336,9 @@ configurations:
               - host: <release-name>-controller   # dedicated controller Service
                 port: 50051
 ```
+
+Without `kestra.grpc.basic-auth`, the controller logs a warning at startup because any client able to
+reach it can act as a worker.
 
 > **Note:** The webserver pod also starts an embedded controller by default. In distributed mode
 > workers only connect to `<release-name>-controller`, so this embedded controller is unused.

@@ -31,7 +31,7 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
         uses: kestra-io/actions/composite/repository-dispatch@main
         with:
-          gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+          gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repository: kestra-io/kestra-ee
           event-type: "oss-updated"
@@ -76,11 +76,21 @@ jobs:
     name: Publish Docker
     needs: [backend-tests, frontend-tests]
     if: "!failure() && !cancelled() && github.ref == 'refs/heads/develop'"
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     uses: kestra-io/actions/.github/workflows/kestra-oss-publish-docker.yml@main
     with:
       plugin-version: 'LATEST-SNAPSHOT'
       java-version: 25
-    secrets: inherit
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_RELEASES_WEBHOOK_URL: ${{ secrets.SLACK_RELEASES_WEBHOOK_URL }}
+      OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
+      OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
 
 
   publish-develop-maven:

@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: kestra-io/actions/composite/repository-dispatch@main
         with:
-          gh-app-id: ${{ secrets.GH_BOT_APP_ID }}
+          gh-app-id: ${{ secrets.GH_BOT_CLIENT_ID }}
           gh-app-private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repository: kestra-io/kestra-ee
           event-type: "oss-translations-updated"

@@ -20,8 +20,8 @@ function makeUser({hasAny = () => true, isAllowed = () => true}: {
 
 const EXECUTION_TABS = ["executions", "logs", "metrics"]
 const FLOW_TABS = ["edit", "revisions", "triggers", "dependencies"]
-const NAMESPACE_GATED_TABS = [...EXECUTION_TABS, ...FLOW_TABS]
-const GATED_TABS = ["overview", ...NAMESPACE_GATED_TABS]
+const NAMESPACE_GATED_TABS = ["overview", ...EXECUTION_TABS, ...FLOW_TABS]
+const GATED_TABS = NAMESPACE_GATED_TABS
 
 describe("isFlowTabAllowed", () => {
     describe("overview", () => {
@@ -33,6 +33,11 @@ describe("isFlowTabAllowed", () => {
 
         it("is refused when the user has no EXECUTION action", () => {
             const user = makeUser({hasAny: () => false})
+            expect(isFlowTabAllowed("overview", {user, namespace: NAMESPACE})).toBe(false)
+        })
+
+        it("is refused without DASHBOARD VIEW on the flow's namespace", () => {
+            const user = makeUser({isAllowed: (r) => r !== resource.DASHBOARD})
             expect(isFlowTabAllowed("overview", {user, namespace: NAMESPACE})).toBe(false)
         })
     })

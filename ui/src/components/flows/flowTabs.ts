@@ -18,7 +18,7 @@ export function isFlowTabAllowed(tabName: string, ctx: {user: Pick<Me, "hasAny" 
     const {user, namespace} = ctx
     switch (tabName) {
     case "overview":
-        return !!user?.hasAny(resource.EXECUTION)
+        return !!(user && namespace && user.hasAny(resource.EXECUTION) && user.isAllowed(resource.DASHBOARD, action.VIEW, namespace))
     case "executions":
     case "logs":
     case "metrics":

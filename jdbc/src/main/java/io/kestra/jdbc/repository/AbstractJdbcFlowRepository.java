@@ -154,7 +154,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 ).orElseGet(
                     () -> context
                         .select(VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
-                        .from(fromLastRevision(true))
+                        .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                         .where(this.defaultFilter(tenantId, Boolean.TRUE.equals(allowDeleted)))
                         .and(NAMESPACE_FIELD.eq(namespace))
                         .and(field("id", String.class).eq(id))
@@ -184,7 +184,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     ).orElseGet(
                         () -> context
                             .select(VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
-                            .from(fromLastRevision(true))
+                            .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                             .where(this.defaultFilterWithNoACL(tenantId, true))
                             .and(NAMESPACE_FIELD.eq(namespace))
                             .and(field("id", String.class).eq(id))
@@ -198,8 +198,92 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return JdbcFlowRepositoryService.lastRevision(jdbcRepository, asterisk);
     }
 
+    protected Table<Record> fromLastRevision(boolean asterisk, Condition pushDown) {
+        return JdbcFlowRepositoryService.lastRevision(jdbcRepository, asterisk, pushDown);
+    }
+
     protected Table<Record> fromLastNonDraftRevision(boolean asterisk) {
         return JdbcFlowRepositoryService.lastNonDraftRevision(jdbcRepository, asterisk);
+    }
+
+    protected Table<Record> fromLastNonDraftRevision(boolean asterisk, Condition pushDown) {
+        return JdbcFlowRepositoryService.lastNonDraftRevision(jdbcRepository, asterisk, pushDown);
+    }
+
+    /**
+     * Restricts the rows the latest-revision lookup has to consider, so a lookup for one flow does not
+     * have to aggregate the whole table.
+     * <p>
+     * Only tenant / namespace / id may be used: they have the same value on every revision of a flow,
+     * so filtering on them before resolving the latest revision cannot change the outcome. Anything
+     * that varies between revisions — {@code deleted}, {@code draft}, {@code revision} — must stay
+     * outside the aggregation. In particular {@code deleted} looks like an easy win but silently
+     * brings deleted flows back, because the tombstone row is itself the latest revision.
+     */
+    protected Condition latestRevisionFilter(@Nullable String tenantId, @Nullable String namespace, @Nullable String id) {
+        Condition condition = this.buildTenantCondition(tenantId);
+        if (namespace != null) {
+            condition = condition.and(NAMESPACE_FIELD.eq(namespace));
+        }
+        if (id != null) {
+            condition = condition.and(field("id", String.class).eq(id));
+        }
+        return condition;
+    }
+
+    /**
+     * Same as {@link #latestRevisionFilter(String, String, String)} for a namespace prefix lookup: the
+     * namespace itself or any of its children.
+     */
+    protected Condition latestRevisionPrefixFilter(@Nullable String tenantId, String namespacePrefix) {
+        return namespacePrefixCondition(namespacePrefix).and(this.buildTenantCondition(tenantId));
+    }
+
+    /**
+     * Same as {@link #latestRevisionFilter(String, String, String)} for the search path, where the
+     * criteria arrive as {@link QueryFilter}s instead of plain arguments.
+     * <p>
+     * Only {@code EQUALS} and {@code PREFIX} are repeated here, because those are the operations the
+     * filter layer evaluates case-sensitively. {@code STARTS_WITH}, {@code CONTAINS} and the other text
+     * operations are matched case-insensitively ({@code AbstractJdbcRepository#getConditionOnField}),
+     * so restating them as a plain comparison would be narrower than the outer filter and would drop
+     * rows the caller expects. Nested groups are skipped for the same reason.
+     */
+    protected Condition latestRevisionFilter(@Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+        Condition condition = this.buildTenantCondition(tenantId);
+        if (filters == null) {
+            return condition;
+        }
+
+        for (QueryFilter filter : filters) {
+            if (!filter.isLeaf() || filter.value() == null) {
+                continue;
+            }
+            String value = filter.value().toString();
+            if (filter.field() == QueryFilter.Field.NAMESPACE) {
+                if (filter.operation() == QueryFilter.Op.EQUALS) {
+                    condition = condition.and(NAMESPACE_FIELD.eq(value));
+                } else if (filter.operation() == QueryFilter.Op.PREFIX) {
+                    condition = condition.and(namespacePrefixCondition(value));
+                }
+            } else if (filter.field() == QueryFilter.Field.FLOW_ID) {
+                if (filter.operation() == QueryFilter.Op.EQUALS) {
+                    condition = condition.and(field("id", String.class).eq(value));
+                } else if (filter.operation() == QueryFilter.Op.PREFIX) {
+                    condition = condition.and(idPrefixCondition(value));
+                }
+            }
+        }
+        return condition;
+    }
+
+    private static Condition namespacePrefixCondition(String namespacePrefix) {
+        return NAMESPACE_FIELD.eq(namespacePrefix).or(NAMESPACE_FIELD.startsWith(namespacePrefix + "."));
+    }
+
+    private static Condition idPrefixCondition(String idPrefix) {
+        Field<String> idField = field("id", String.class);
+        return idField.eq(idPrefix).or(idField.startsWith(idPrefix + "."));
     }
 
     protected Condition noAclDefaultFilter(String tenantId) {
@@ -247,7 +331,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                                 NAMESPACE_FIELD,
                                 TENANT_ID_FIELD
                             )
-                            .from(fromLastRevision(true))
+                            .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                             .where(this.defaultFilter(tenantId, Boolean.TRUE.equals(allowDeleted)))
                             .and(NAMESPACE_FIELD.eq(namespace))
                             .and(field("id", String.class).eq(id))
@@ -288,7 +372,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     .orElseGet(
                         () -> context
                             .select(SOURCE_FIELD, VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
-                            .from(fromLastRevision(true))
+                            .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                             .where(this.defaultFilterWithNoACL(tenantId, true))
                             .and(NAMESPACE_FIELD.eq(namespace))
                             .and(field("id", String.class).eq(id))
@@ -327,7 +411,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
                 var select = context
                     .select(VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
-                    .from(fromLastNonDraftRevision(true))
+                    .from(fromLastNonDraftRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                     .where(tenantCondition)
                     .and(NAMESPACE_FIELD.eq(namespace))
                     .and(field("id", String.class).eq(id));
@@ -355,7 +439,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
                 var select = context
                     .select(SOURCE_FIELD, VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
-                    .from(fromLastNonDraftRevision(true))
+                    .from(fromLastNonDraftRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                     .where(tenantCondition)
                     .and(NAMESPACE_FIELD.eq(namespace))
                     .and(field("id", String.class).eq(id));
@@ -452,7 +536,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 configuration -> DSL
                     .using(configuration)
                     .selectCount()
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.defaultFilter(tenantId))
                     .fetchOne(0, int.class)
             );
@@ -472,7 +556,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         field("namespace"),
                         TENANT_ID_FIELD
                     )
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.defaultFilter(tenantId));
 
                 return (List) this.jdbcRepository.fetch(select);
@@ -527,7 +611,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         field("namespace"),
                         TENANT_ID_FIELD
                     )
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.defaultFilter(tenantId));
 
                 return select.fetch().map(
@@ -553,7 +637,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         field("namespace"),
                         TENANT_ID_FIELD
                     )
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.noAclDefaultFilter(tenantId));
 
                 return select.fetch().map(
@@ -603,7 +687,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             .getDslContextWrapper()
             .transactionResult(configuration ->
             {
-                SelectConditionStep<Record3<Object, Object, String>> select = findByNamespaceSelect(namespace)
+                SelectConditionStep<Record3<Object, Object, String>> select = findByNamespaceSelect(tenantId, namespace)
                     .and(this.defaultFilter(tenantId));
 
                 return (List) this.jdbcRepository.fetch(select);
@@ -617,7 +701,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             .getDslContextWrapper()
             .transactionResult(configuration ->
             {
-                SelectConditionStep<Record3<Object, Object, Object>> select = findByNamespacePrefixSelect(namespacePrefix)
+                SelectConditionStep<Record3<Object, Object, Object>> select = findByNamespacePrefixSelect(tenantId, namespacePrefix)
                     .and(this.defaultFilter(tenantId));
 
                 return (List) this.jdbcRepository.fetch(select);
@@ -630,34 +714,34 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             .getDslContextWrapper()
             .transactionResult(configuration ->
             {
-                SelectConditionStep<Record3<Object, Object, String>> select = findByNamespaceSelect(namespace)
+                SelectConditionStep<Record3<Object, Object, String>> select = findByNamespaceSelect(tenantId, namespace)
                     .and(this.defaultExecutionFilter(tenantId));
 
                 return this.jdbcRepository.fetch(select);
             }).stream().map(it -> (Flow) it).map(FlowForExecution::of).toList();
     }
 
-    private SelectConditionStep<Record3<Object, Object, String>> findByNamespaceSelect(String namespace) {
+    private SelectConditionStep<Record3<Object, Object, String>> findByNamespaceSelect(@Nullable String tenantId, String namespace) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(
                 configuration -> DSL
                     .using(configuration)
                     .select(VALUE_FIELD, field("namespace"), TENANT_ID_FIELD)
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, null)))
                     .where(NAMESPACE_FIELD.eq(namespace))
             );
     }
 
-    private SelectConditionStep<Record3<Object, Object, Object>> findByNamespacePrefixSelect(String namespacePrefix) {
+    private SelectConditionStep<Record3<Object, Object, Object>> findByNamespacePrefixSelect(@Nullable String tenantId, String namespacePrefix) {
         return this.jdbcRepository
             .getDslContextWrapper()
             .transactionResult(
                 configuration -> DSL
                     .using(configuration)
                     .select(field("value"), field("namespace"), field("tenant_id"))
-                    .from(fromLastRevision(true))
-                    .where(NAMESPACE_FIELD.eq(namespacePrefix).or(NAMESPACE_FIELD.startsWith(namespacePrefix + ".")))
+                    .from(fromLastRevision(true, this.latestRevisionPrefixFilter(tenantId, namespacePrefix)))
+                    .where(namespacePrefixCondition(namespacePrefix))
             );
     }
 
@@ -675,7 +759,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         NAMESPACE_FIELD,
                         TENANT_ID_FIELD
                     )
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, null)))
                     .where(NAMESPACE_FIELD.eq(namespace))
                     .and(this.defaultFilter(tenantId));
 
@@ -702,8 +786,8 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         NAMESPACE_FIELD,
                         TENANT_ID_FIELD
                     )
-                    .from(fromLastRevision(true))
-                    .where(DSL.or(NAMESPACE_FIELD.eq(namespacePrefix), NAMESPACE_FIELD.startsWith(namespacePrefix + ".")))
+                    .from(fromLastRevision(true, this.latestRevisionPrefixFilter(tenantId, namespacePrefix)))
+                    .where(namespacePrefixCondition(namespacePrefix))
                     .and(this.defaultFilter(tenantId));
 
                 return select.fetch().map(
@@ -716,15 +800,17 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     }
 
     private <R extends Record, E> SelectConditionStep<R> fullTextSelect(String tenantId, DSLContext context, List<Field<Object>> field) {
-        return fullTextSelect(tenantId, context, field, false);
+        return fullTextSelect(tenantId, context, field, false, DSL.noCondition());
     }
 
     /**
      * @param excludeDraft when true, resolves each flow to its most recent non-draft revision
      *                     instead of its latest revision.
+     * @param pushDown     conditions the latest-revision lookup may apply before aggregating,
+     *                     see {@link #latestRevisionFilter(String, List)}
      */
     @SuppressWarnings("unchecked")
-    private <R extends Record, E> SelectConditionStep<R> fullTextSelect(String tenantId, DSLContext context, List<Field<Object>> field, boolean excludeDraft) {
+    private <R extends Record, E> SelectConditionStep<R> fullTextSelect(String tenantId, DSLContext context, List<Field<Object>> field, boolean excludeDraft, Condition pushDown) {
         ArrayList<Field<?>> fields = new ArrayList<>();
         // add mandatory fields
         fields.add(VALUE_FIELD);
@@ -737,7 +823,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
         return (SelectConditionStep<R>) context
             .select(fields)
-            .from(excludeDraft ? fromLastNonDraftRevision(false) : fromLastRevision(false))
+            .from(excludeDraft ? fromLastNonDraftRevision(false, pushDown) : fromLastRevision(false, pushDown))
             .join(jdbcRepository.getTable().as("ft"))
             .on(
                 DSL.field(DSL.quotedName("ft", "key")).eq(DSL.field(DSL.field(DSL.quotedName("rev", "key"))))
@@ -890,7 +976,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
     }
 
     private <R extends Record> SelectConditionStep<R> getFindFlowSelect(String tenantId, List<QueryFilter> filters, DSLContext context, List<Field<Object>> additionalFieldsToSelect, boolean excludeDraft) {
-        var select = this.fullTextSelect(tenantId, context, ListUtils.emptyOnNull(additionalFieldsToSelect), excludeDraft);
+        var select = this.fullTextSelect(tenantId, context, ListUtils.emptyOnNull(additionalFieldsToSelect), excludeDraft, this.latestRevisionFilter(tenantId, filters));
         select = select.and(this.filter(filters, null, Resource.FLOW));
         return (SelectConditionStep<R>) select;
     }
@@ -916,7 +1002,13 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             {
                 DSLContext context = DSL.using(configuration);
 
-                SelectConditionStep<Record> select = this.fullTextSelect(tenantId, context, Collections.singletonList(field("source_code")));
+                // the namespace filter below also matches child namespaces, so the pushdown has to use the
+                // same prefix semantics - an exact match here would drop every flow of a child namespace
+                Condition pushDown = namespace == null
+                    ? this.buildTenantCondition(tenantId)
+                    : this.latestRevisionPrefixFilter(tenantId, namespace);
+
+                SelectConditionStep<Record> select = this.fullTextSelect(tenantId, context, Collections.singletonList(field("source_code")), false, pushDown);
 
                 if (query != null && !regex) {
                     select = select.and(this.findSourceCodeCondition(query));
@@ -1170,7 +1262,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 configuration -> DSL
                     .using(configuration)
                     .select(NAMESPACE_FIELD)
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.defaultFilter(tenantId))
                     .groupBy(NAMESPACE_FIELD)
                     .fetch()
@@ -1186,7 +1278,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 configuration -> DSL
                     .using(configuration)
                     .select(NAMESPACE_FIELD)
-                    .from(fromLastRevision(true))
+                    .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                     .where(this.defaultExecutionFilter(tenantId))
                     .groupBy(NAMESPACE_FIELD)
                     .fetch()
@@ -1249,7 +1341,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     .using(configuration)
                     .fetchValue(
                         DSL.select(REVISION_FIELD)
-                            .from(fromLastRevision(true))
+                            .from(fromLastRevision(true, this.latestRevisionFilter(tenantId, namespace, id)))
                             .where(this.defaultFilter(tenantId))
                             .and(NAMESPACE_FIELD.eq(namespace))
                             .and(field("id", String.class).eq(id))
@@ -1348,7 +1440,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
             SelectConditionStep selectStep = context
                 .select(field)
-                .from(fromLastRevision(true))
+                .from(fromLastRevision(true, this.buildTenantCondition(tenantId)))
                 .where(this.defaultFilter(tenantId));
 
             var selectConditionStep = where(

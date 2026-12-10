@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.models.assets.AssetUser;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.runners.WorkerTask;
@@ -18,7 +19,7 @@ class AssetEmitContextTest {
         AssetEmitContext context = AssetEmitContext.of(workerTask(ExecutionKind.TEST), Map.of("flow", Map.of("revision", 3)));
 
         assertThat(context).isEqualTo(
-            new AssetEmitContext("tenant", "io.kestra.unit-test", "flow", 3, "execution", "log", "task-run", Log.class.getName(), ExecutionKind.TEST, context.attemptStartDate())
+            new AssetEmitContext("tenant", "io.kestra.unit-test", "flow", 3, "execution", "log", "task-run", Log.class.getName(), ExecutionKind.TEST, context.attemptStartDate(), null)
         );
     }
 
@@ -28,6 +29,16 @@ class AssetEmitContextTest {
 
         assertThat(context.flowRevision()).isNull();
         assertThat(context.executionKind()).isNull();
+    }
+
+    @Test
+    void shouldRecordWhatStartedTheExecutionSoEachUsageOfTheAttemptNamesIt() {
+        Map<String, Object> variables = Map.of("trigger", Map.of("operation", "DRIFT_CHECK", "_context", Map.of("type", "io.kestra.ee.assets.DeploymentOperation", "id", "deploymentOperation.DRIFT_CHECK")));
+
+        AssetEmitContext context = AssetEmitContext.of(workerTask(null), variables);
+
+        assertThat(context.assetUser(null, null).trigger()).isEqualTo(new AssetUser.Trigger("io.kestra.ee.assets.DeploymentOperation", "deploymentOperation.DRIFT_CHECK"));
+        assertThat(AssetEmitContext.of(workerTask(null), Map.of()).trigger()).isNull();
     }
 
     private static WorkerTask workerTask(ExecutionKind executionKind) {

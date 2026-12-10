@@ -844,6 +844,7 @@ public record QueryFilter(
                     Field.EXECUTION_ID,
                     Field.TASK_ID,
                     Field.TASK_RUN_ID,
+                    Field.TRIGGER_ID,
                     Field.CREATED
                 );
             }

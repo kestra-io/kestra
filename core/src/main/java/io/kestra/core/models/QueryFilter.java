@@ -940,7 +940,7 @@ public record QueryFilter(
         SYNC {
             @Override
             public List<Field> supportedField() {
-                return List.of(Field.NAMESPACE, Field.TYPE);
+                return List.of(Field.NAMESPACE, Field.TYPE, Field.ENABLED);
             }
 
             @Override

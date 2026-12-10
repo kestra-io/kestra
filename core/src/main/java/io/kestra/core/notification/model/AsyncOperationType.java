@@ -25,6 +25,7 @@ public interface AsyncOperationType {
     enum ResourceType {
         EXECUTION,
         TRIGGER,
-        PLUGIN
+        PLUGIN,
+        SYNC
     }
 }

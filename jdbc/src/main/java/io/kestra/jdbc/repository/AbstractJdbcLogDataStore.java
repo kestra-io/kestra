@@ -1,5 +1,6 @@
 package io.kestra.jdbc.repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -46,11 +47,14 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepository<LogEntry> implements LogDataStoreInterface {
 
     private static final Condition NORMAL_KIND_CONDITION = field("execution_kind").isNull().or(field("execution_kind").eq(ExecutionKind.NORMAL.name()));
     private static final String DATE_COLUMN = "timestamp";
+    // A subscriber that stops reading the stream holds a database connection, so it is cut after this long.
+    private static final Duration STALL_TIMEOUT = Duration.ofSeconds(30);
 
     @Schema(title = "JDBC URL of a dedicated logs database; leave unset to keep logs in the main backend.")
     @PluginProperty
@@ -209,7 +213,17 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         if (!QueryFilter.hasField(filters, QueryFilter.Field.KIND) && !QueryFilter.hasField(filters, QueryFilter.Field.EXECUTION_ID)) {
             condition = NORMAL_KIND_CONDITION.and(condition);
         }
-        return findAsync(tenantId, condition, field(DATE_COLUMN).asc());
+        // Built on the caller's thread: the access control reads the current request, which the stream's thread does not see.
+        Condition finalCondition = this.defaultFilter(tenantId).and(condition);
+        return this.jdbcRepository
+            .getDslContextWrapper()
+            .stream(context -> context
+                .select(VALUE_FIELD)
+                .from(this.jdbcRepository.getTable())
+                .where(finalCondition)
+                .orderBy(field(DATE_COLUMN).asc()))
+            .map(record -> this.jdbcRepository.map(record))
+            .timeout(Mono.never(), log -> Mono.delay(STALL_TIMEOUT));
     }
 
     @Override

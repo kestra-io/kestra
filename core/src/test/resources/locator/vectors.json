@@ -2,6 +2,7 @@
   "description": "Shared test vectors of io.kestra.core.models.assets.DatabaseLocator. Any copy of the locator rules, such as the one in plugin-dbt, reads this file in a test. fullId is the id before Asset.normalizeId shortens ids longer than 150 characters, id the id after it. hostSystems says which engines connect to a host, displayNames gives the name of a database from its owner and learned addresses.",
   "databases": [
     {"system": "postgres", "host": "DB.Internal.", "port": "5432", "database": "analytics", "fullId": "postgres:db.internal:analytics"},
+    {"system": "postgres", "host": "FE80::1", "port": "5433", "database": "app", "fullId": "postgres:fe80--1:5433:app"},
     {"system": "aurora-postgresql", "host": "shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com", "port": "5432", "database": "shop", "fullId": "postgres:shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com:shop"},
     {"system": "mysql", "host": "orders.internal", "port": "3307", "database": "orders", "fullId": "mysql:orders.internal:3307:orders"},
     {"system": "mariadb", "host": "orders.internal", "port": "3306", "database": "orders", "fullId": "mysql:orders.internal:orders"},

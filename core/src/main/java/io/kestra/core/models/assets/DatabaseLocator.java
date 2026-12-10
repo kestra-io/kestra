@@ -72,7 +72,8 @@ public final class DatabaseLocator {
             return Optional.empty();
         }
         String prefix = prefix(system);
-        String normalizedHost = AssetAddresses.normalizeHost(host);
+        // The colons of an IPv6 address would read as the separators of the id.
+        String normalizedHost = AssetAddresses.normalizeHost(host).replace(':', '-');
         if ("bigquery".equals(prefix)) {
             return Optional.of(normalize(prefix + ":" + normalizedHost));
         }

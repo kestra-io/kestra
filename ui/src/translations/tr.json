@@ -433,7 +433,7 @@
     "restart": "Yeniden başlat",
     "restart tooltip": "Çalıştırmayı <code>{state}</code> Task'ından yeniden başlat",
     "restarted": "Çalıştırma yeniden başlatıldı",
-    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin?",
+    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin? Başarısız task'lar, bu çalıştırmanın çalıştığı revizyon olan {revision} revizyonunda yeniden çalıştırılır.",
     "restart subflow warning": "Bu çalıştırmayı bir üst çalıştırma oluşturdu; oradan yeniden başlatılmalı. Tek başına yeniden başlatırsan üst çalıştırma FAILED durumunda kalır ve sonraki Task'ları çalışmaz. Yeniden başlatmak için {parent} sayfasına git.",
     "restart subflow warning link": "üst çalıştırma",
     "replay": "Yeniden oynat",
@@ -2752,6 +2752,7 @@
       "clear_history": "Geçmişi temizle",
       "context": "Bağlam",
       "context_error": "Bu çalıştırmanın bağlamı yüklenemedi.",
+      "context_intro": "Bu çalıştırmanın durduğu noktada bir Pebble ifadesinin okuyabildiği her şey. Bir değeri ifade kutusunda değerlendirmek için üzerine tıkla.",
       "flow_triggers": {
         "would_start": "{count} Flow başlatılacak | {count} Flow başlatılacak",
         "none_would_start": "Hiçbir Flow başlamazdı",

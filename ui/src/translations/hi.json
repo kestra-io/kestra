@@ -433,7 +433,7 @@
     "restart": "पुनः प्रारंभ करें",
     "restart tooltip": "<code>{state}</code> task से निष्पादन पुनः प्रारंभ करें",
     "restarted": "Execution पुनः आरंभ हो गया है",
-    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं?",
+    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं? यह विफल tasks को संशोधन {revision} पर फिर से चलाता है, जिस संशोधन पर यह execution चला था।",
     "restart subflow warning": "यह execution एक पैरेंट execution द्वारा बनाई गई थी और इसे वहीं से पुनरारंभ किया जाना चाहिए। इसे अकेले पुनरारंभ करने से पैरेंट execution FAILED हो जाती है और इसके अगले Task नहीं चलेंगे। इसे पुनरारंभ करने के लिए {parent} पर जाएं।",
     "restart subflow warning link": "पैरेंट execution",
     "replay": "पुनः चलाएँ",
@@ -2752,6 +2752,7 @@
       "clear_history": "इतिहास साफ़ करें",
       "context": "संदर्भ",
       "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
+      "context_intro": "वह सब कुछ जिसे Pebble एक्सप्रेशन उस जगह पढ़ सकता है जहाँ यह रन रुका था। किसी value को एक्सप्रेशन बॉक्स में इवैल्यूएट करने के लिए उस पर क्लिक करें।",
       "flow_triggers": {
         "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
         "none_would_start": "कोई Flow शुरू नहीं होगा",

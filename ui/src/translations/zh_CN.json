@@ -433,7 +433,7 @@
     "restart": "重新开始",
     "restart tooltip": "从 <code>{state}</code> 任务重新开始执行",
     "restarted": "执行已重启",
-    "restart confirm": "您确定要重启执行 {id} 吗？",
+    "restart confirm": "您确定要重启执行 {id} 吗？失败的 task 将在修订版 {revision}（即此执行运行时所用的修订版）上重新运行。",
     "restart subflow warning": "此执行由父执行创建，应从父执行处重新启动。单独重新启动此执行将使父执行处于 FAILED 状态，并且其后续任务将不会运行。请前往 {parent} 重新启动。",
     "restart subflow warning link": "父级 Execution",
     "replay": "重放",
@@ -2752,6 +2752,7 @@
       "clear_history": "清除历史记录",
       "context": "上下文",
       "context_error": "无法加载此运行的上下文。",
+      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",

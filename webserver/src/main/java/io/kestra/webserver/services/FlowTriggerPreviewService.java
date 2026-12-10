@@ -27,13 +27,7 @@ import io.kestra.core.models.flows.input.InputAndValue;
 import io.kestra.core.models.property.URIFetcher;
 import io.kestra.core.models.triggers.TimeWindow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
-import io.kestra.core.runners.FlowInputOutput;
-import io.kestra.core.runners.FlowMetaStoreInterface;
-import io.kestra.core.runners.FlowMetaStores;
-import io.kestra.core.runners.RestrictedVariableRendererFactory;
-import io.kestra.core.runners.RunContext;
-import io.kestra.core.runners.RunContextFactory;
-import io.kestra.core.runners.VariableRenderer;
+import io.kestra.core.runners.*;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ConditionService;
 import io.kestra.core.services.ExecutionOutputService;
@@ -62,7 +56,7 @@ public class FlowTriggerPreviewService {
     private final ExecutionOutputService executionOutputService;
     private final FlowInputOutput flowInputOutput;
     private final ExecutionDepthConfiguration executionDepthConfiguration;
-    private final RestrictedVariableRendererFactory restrictedVariableRendererFactory;
+    private final SecuredVariableRenderer securedVariableRenderer;
 
     @Inject
     public FlowTriggerPreviewService(
@@ -74,7 +68,7 @@ public class FlowTriggerPreviewService {
         ExecutionOutputService executionOutputService,
         FlowInputOutput flowInputOutput,
         ExecutionDepthConfiguration executionDepthConfiguration,
-        RestrictedVariableRendererFactory restrictedVariableRendererFactory) {
+        SecuredVariableRenderer securedVariableRenderer) {
         this.flowMetaStore = Objects.requireNonNull(flowMetaStore);
         this.flowRepository = Objects.requireNonNull(flowRepository);
         this.flowService = Objects.requireNonNull(flowService);
@@ -83,7 +77,7 @@ public class FlowTriggerPreviewService {
         this.executionOutputService = Objects.requireNonNull(executionOutputService);
         this.flowInputOutput = Objects.requireNonNull(flowInputOutput);
         this.executionDepthConfiguration = Objects.requireNonNull(executionDepthConfiguration);
-        this.restrictedVariableRendererFactory = Objects.requireNonNull(restrictedVariableRendererFactory);
+        this.securedVariableRenderer = Objects.requireNonNull(securedVariableRenderer);
     }
 
     public Preview preview(Execution execution) throws InternalException {
@@ -100,12 +94,11 @@ public class FlowTriggerPreviewService {
             return new Preview(evaluated, listenerCount, List.of());
         }
 
-        VariableRenderer renderer = restrictedVariableRendererFactory.createOrGet();
-        RunContext runContext = runContextFactory.of(null, execution, Function.identity(), false, renderer);
+        RunContext runContext = runContextFactory.of(null, execution, Function.identity(), false, securedVariableRenderer);
         Map<String, Object> outputs = executionOutputService.getOutputs(execution);
 
         List<PreviewFlow> flows = listeners.stream()
-            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs, renderer)).stream())
+            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs, securedVariableRenderer)).stream())
             .sorted(Comparator.comparing(PreviewFlow::outcome).thenComparing(PreviewFlow::namespace).thenComparing(PreviewFlow::flowId).thenComparing(PreviewFlow::triggerId))
             .toList();
         return new Preview(true, listenerCount, flows);

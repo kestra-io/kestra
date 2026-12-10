@@ -17,9 +17,8 @@ import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Singleton
-public class KvFunction implements KestraFunction {
+public class KvFunction implements KestraFunction, MaskedInSecuredRenderer {
     public static final String NAME = "kv";
 
     private static final String KEY_ARGS = "key";

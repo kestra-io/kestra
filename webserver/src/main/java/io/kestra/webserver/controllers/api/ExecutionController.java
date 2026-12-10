@@ -270,7 +270,7 @@ public class ExecutionController {
     private NamespaceFactory namespaceFactory;
 
     @Inject
-    private SecureVariableRendererFactory secureVariableRendererFactory;
+    private SecuredVariableRenderer secureVariableRenderer;
 
     @Inject
     private ObjectMapper objectMapper;
@@ -494,7 +494,7 @@ public class ExecutionController {
             execution,
             taskRun,
             false,
-            secureVariableRendererFactory.createOrGet()
+            secureVariableRenderer
         ).render(expression);
     }
 

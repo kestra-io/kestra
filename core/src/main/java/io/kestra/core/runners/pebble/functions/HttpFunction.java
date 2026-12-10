@@ -37,7 +37,7 @@ import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
 @Singleton
-public class HttpFunction<T> implements KestraFunction {
+public class HttpFunction<T> implements KestraFunction, DeniedInSecuredRenderer {
     public static final String NAME = "http";
 
     private final MessageBodyWriter<T> FALLBACK_CONTENT_WRITER = (type, mediaType, object, outgoingHeaders, outputStream) ->

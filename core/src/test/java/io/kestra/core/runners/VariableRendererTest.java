@@ -81,8 +81,7 @@ class VariableRendererTest {
         Mockito.when(mockEngine.getLiteralTemplate(Mockito.anyString()))
             .thenThrow(new RuntimeException("unexpected runtime exception"));
 
-        VariableRenderer renderer = new VariableRenderer(pebbleEngineFactory, variableConfiguration);
-        renderer.setPebbleEngine(mockEngine);
+        VariableRenderer renderer = new VariableRenderer(mockEngine, variableConfiguration);
 
         // When / Then
         assertThatThrownBy(() -> renderer.render("{{ test }}", Map.of()))

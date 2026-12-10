@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Singleton
-public class SecretFunction implements KestraFunction {
+public class SecretFunction implements KestraFunction, MaskedInSecuredRenderer {
     public static final String NAME = "secret";
 
     private static final ObjectMapper OBJECT_MAPPER = JacksonMapper.ofJson();

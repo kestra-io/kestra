@@ -49,9 +49,6 @@ public class RunContextFactory {
     protected VariableRenderer variableRenderer;
 
     @Inject
-    protected SecureVariableRendererFactory secureVariableRendererFactory;
-
-    @Inject
     protected StorageInterface storageInterface;
 
     @Inject
@@ -113,7 +110,7 @@ public class RunContextFactory {
     }
 
     public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables) {
-        return of(flow, execution, runVariableModifier, decryptVariables, decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet());
+        return of(flow, execution, runVariableModifier, decryptVariables, this.variableRenderer);
     }
 
     public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables, VariableRenderer variableRenderer) {
@@ -149,6 +146,7 @@ public class RunContextFactory {
     }
 
     public RunContext of(FlowInterface flow, Task task, Execution execution, TaskRun taskRun, boolean decryptVariables, VariableRenderer variableRenderer) {
+        VariableRenderer finalRenderer = Optional.of(variableRenderer).orElse(this.variableRenderer);
         RunContextLogger runContextLogger = runContextLoggerFactory.create(taskRun, task, execution.getKind());
 
         RunVariables.Builder runVariablesBuilder = newRunVariablesBuilder()
@@ -158,7 +156,7 @@ public class RunContextFactory {
             .withOutputs(taskOutputServiceProvider.get().computeOutputs(execution))
             .withExecutionOutputs(executionOutputs(flow, execution))
             .withTaskRun(taskRun);
-        Map<String, Object> variables = runVariablesBuilder.build(runContextLogger, PropertyContext.create(variableRenderer));
+        Map<String, Object> variables = runVariablesBuilder.build(runContextLogger, PropertyContext.create(finalRenderer));
 
         return newBuilder()
             // Logger
@@ -169,7 +167,7 @@ public class RunContextFactory {
             .withVariables(variables)
             .withDecryptVariables(decryptVariables)
             .withTask(task)
-            .withVariableRenderer(variableRenderer)
+            .withVariableRenderer(finalRenderer)
             .build();
     }
 

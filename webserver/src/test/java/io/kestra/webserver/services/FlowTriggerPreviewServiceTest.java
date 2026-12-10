@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import io.kestra.core.runners.SecuredVariableRenderer;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,6 @@ import io.kestra.core.models.triggers.Window;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
-import io.kestra.core.runners.RestrictedVariableRendererFactory;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ConditionService;
@@ -50,7 +51,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@KestraTest
+@MicronautTest
 class FlowTriggerPreviewServiceTest {
     private static final String NAMESPACE = "io.kestra.tests.preview";
 
@@ -65,7 +66,7 @@ class FlowTriggerPreviewServiceTest {
     @Inject
     private ExecutionDepthConfiguration executionDepthConfiguration;
     @Inject
-    private RestrictedVariableRendererFactory restrictedVariableRendererFactory;
+    private SecuredVariableRenderer securedVariableRenderer;
 
     private FlowMetaStoreInterface flowMetaStore;
     private FlowRepositoryInterface flowRepository;
@@ -80,7 +81,7 @@ class FlowTriggerPreviewServiceTest {
         when(executionOutputService.getOutputs(any())).thenReturn(Map.of());
         service = new FlowTriggerPreviewService(
             flowMetaStore, flowRepository, flowService, conditionService, runContextFactory, executionOutputService, flowInputOutput, executionDepthConfiguration,
-            restrictedVariableRendererFactory
+            securedVariableRenderer
         );
     }
 

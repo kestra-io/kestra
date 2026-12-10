@@ -17,4 +17,5 @@ dependencies {
     testImplementation project(':jdbc-h2')
     testImplementation project(':indexer')
     testImplementation("io.micronaut.sql:micronaut-jooq")
+    testImplementation 'io.pebbletemplates:pebble'
 }

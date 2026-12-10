@@ -9,7 +9,7 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.*;
 import io.kestra.core.serializers.JacksonMapper;
-
+import io.micronaut.context.annotation.Primary;
 import io.micronaut.core.annotation.Nullable;
 import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.error.AttributeNotFoundException;
@@ -19,12 +19,13 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@Primary
 public class VariableRenderer {
     private static final Pattern RAW_PATTERN = Pattern.compile("(\\{%-*\\s*raw\\s*-*%}(.*?)\\{%-*\\s*endraw\\s*-*%})", Pattern.DOTALL);
-    public static final int MAX_RENDERING_AMOUNT = 100;
+    private static final int MAX_RENDERING_AMOUNT = 100;
     public static final String RENDER_DEPTH_VAR = "__kestra_render_depth";
 
-    private volatile PebbleEngine pebbleEngine;
+    private final PebbleEngine pebbleEngine;
     private final VariableConfiguration variableConfiguration;
 
     @Inject
@@ -33,12 +34,9 @@ public class VariableRenderer {
         this.variableConfiguration = variableConfiguration != null ? variableConfiguration : new VariableConfiguration();
     }
 
-    public void setPebbleEngine(final PebbleEngine pebbleEngine) {
+    protected VariableRenderer(PebbleEngine pebbleEngine, @Nullable VariableConfiguration variableConfiguration) {
         this.pebbleEngine = pebbleEngine;
-    }
-
-    private PebbleEngine pebbleEngine() {
-        return this.pebbleEngine;
+        this.variableConfiguration = variableConfiguration != null ? variableConfiguration : new VariableConfiguration();
     }
 
     public static IllegalVariableEvaluationException properPebbleException(PebbleException initialExtension) {
@@ -101,7 +99,7 @@ public class VariableRenderer {
         }
 
         try {
-            PebbleTemplate compiledTemplate = this.pebbleEngine().getLiteralTemplate((String) result);
+            PebbleTemplate compiledTemplate = this.pebbleEngine.getLiteralTemplate((String) result);
 
             try {
                 long maxOutputSize = this.variableConfiguration.getMaxOutputSize();

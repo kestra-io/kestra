@@ -24,7 +24,7 @@ import io.pebbletemplates.pebble.template.PebbleTemplate;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 
-abstract class AbstractFileFunction implements KestraFunction {
+abstract class AbstractFileFunction implements KestraFunction, DeniedInSecuredRenderer {
     static final String SCHEME_NOT_SUPPORTED_ERROR = "Cannot process the URI %s: scheme not supported.";
     static final String KESTRA_SCHEME = "kestra:///";
     static final String TRIGGER = "trigger";

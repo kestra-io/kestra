@@ -9,7 +9,7 @@ import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
-public class RandomPortFunction implements KestraFunction {
+public class RandomPortFunction implements KestraFunction, DeniedInSecuredRenderer {
     public static final String NAME = "randomPort";
 
     @Override

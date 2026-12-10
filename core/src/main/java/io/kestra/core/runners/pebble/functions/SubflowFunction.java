@@ -57,7 +57,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Singleton
 @Requires(property = "kestra.server-type", pattern = "(WEBSERVER|STANDALONE)")
-public class SubflowFunction implements KestraFunction {
+public class SubflowFunction implements KestraFunction, DeniedInSecuredRenderer {
     public static final String NAME = "subflow";
 
     private static final String UNAVAILABLE_MESSAGE = "The 'subflow' function is only available when an execution is created from the UI or the API, "

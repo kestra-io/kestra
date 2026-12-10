@@ -3,10 +3,10 @@ package io.kestra.core.runners;
 import java.io.IOException;
 import java.util.Map;
 
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
-import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.secret.SecretNotFoundException;
 import io.kestra.core.secret.SecretService;
 import io.kestra.core.storages.StorageInterface;
@@ -23,27 +23,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Unit tests for SecureVariableRendererFactory.
- * 
+ *
  * This class tests the factory's ability to create debug renderers that:
  * - Properly mask secret functions
  * - Maintain security by preventing secret value leakage
  * - Delegate to the base renderer for non-secret operations
  * - Handle errors appropriately
  */
-@KestraTest
-class SecureVariableRendererFactoryTest {
+@MicronautTest
+class SecureVariableRendererTest {
 
     @Inject
-    private SecureVariableRendererFactory secureVariableRendererFactory;
-
-    @Inject
-    private VariableRenderer renderer;
+    private SecuredVariableRenderer renderer;
 
     @Inject
     private KVMetadataStateStore kvMetadataStateStore;
 
     @Inject
     private StorageInterface storageInterface;
+    @Inject
+    private SecuredVariableRenderer securedVariableRenderer;
 
     @MockBean(SecretService.class)
     SecretService testSecretService() {
@@ -65,33 +64,20 @@ class SecureVariableRendererFactoryTest {
     }
 
     @Test
-    void shouldCreateDebugRenderer() {
-        // When
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
-
-        // Then
-        assertThat(debugRenderer).isNotNull();
-    }
-
-    @Test
     void shouldCreateDebugRendererThatIsNotSameAsBaseRenderer() {
-        // When
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
-
         // Then
-        assertThat(debugRenderer).isNotSameAs(renderer);
+        assertThat(securedVariableRenderer).isNotSameAs(renderer);
     }
 
     @Test
     void shouldCreateDebugRendererThatMasksSecrets() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When
-        String result = debugRenderer.render("{{ secret('MY_SECRET') }}", context);
+        String result = securedVariableRenderer.render("{{ secret('MY_SECRET') }}", context);
 
         // Then
         assertThat(result).isEqualTo("******");
@@ -101,13 +87,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksMultipleSecrets() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "API: {{ secret('API_KEY') }}, DB: {{ secret('DB_PASSWORD') }}, Token: {{ secret('TOKEN') }}",
             context
         );
@@ -122,7 +107,6 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatDoesNotMaskNonSecretVariables() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "username", "testuser",
             "email", "test@example.com",
@@ -130,7 +114,7 @@ class SecureVariableRendererFactoryTest {
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "User: {{ username }}, Email: {{ email }}, Count: {{ count }}",
             context
         );
@@ -142,7 +126,6 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksOnlySecretFunctions() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest"),
             "username", "testuser",
@@ -150,7 +133,7 @@ class SecureVariableRendererFactoryTest {
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "User: {{ username }}, Env: {{ environment }}, Secret: {{ secret('MY_SECRET') }}",
             context
         );
@@ -174,13 +157,12 @@ class SecureVariableRendererFactoryTest {
         KVStore kv = new InternalKVStore(tenant, "io.kestra.unittest", storageInterface, kvMetadataStateStore);
         kv.put("SOME_KEY", new KVValueAndMetadata(null, "super-secret"));
 
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest", "tenantId", tenant)
         );
 
         // When
-        String result = debugRenderer.render("{{ kv('SOME_KEY') }}", context);
+        String result = securedVariableRenderer.render("{{ kv('SOME_KEY') }}", context);
 
         // Then
         assertThat(result).isEqualTo("******");
@@ -190,13 +172,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatHandlesMissingSecrets() {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When/Then
-        assertThatThrownBy(() -> debugRenderer.render("{{ secret('NON_EXISTENT_SECRET') }}", context))
+        assertThatThrownBy(() -> securedVariableRenderer.render("{{ secret('NON_EXISTENT_SECRET') }}", context))
             .isInstanceOf(IllegalVariableEvaluationException.class)
             .hasMessageContaining("Secret not found: NON_EXISTENT_SECRET");
     }
@@ -204,13 +185,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksSecretsInComplexExpressions() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "{{ 'API Key: ' ~ secret('API_KEY') }}",
             context
         );
@@ -223,13 +203,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksSecretsInConditionals() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "{{ secret('MY_SECRET') is defined ? 'Secret exists' : 'No secret' }}",
             context
         );
@@ -242,13 +221,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksSecretsWithSubkeys() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "{{ secret('JSON_SECRET', subkey='api_key') }}",
             context
         );
@@ -261,11 +239,10 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatHandlesEmptyContext() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> emptyContext = Map.of();
 
         // When
-        String result = debugRenderer.render("Hello World", emptyContext);
+        String result = securedVariableRenderer.render("Hello World", emptyContext);
 
         // Then
         assertThat(result).isEqualTo("Hello World");
@@ -274,13 +251,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatHandlesNullValues() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "value", "test"
         );
 
         // When
-        String result = debugRenderer.render("{{ value }}", context);
+        String result = securedVariableRenderer.render("{{ value }}", context);
 
         // Then
         assertThat(result).isEqualTo("test");
@@ -289,13 +265,12 @@ class SecureVariableRendererFactoryTest {
     @Test
     void shouldCreateDebugRendererThatMasksSecretsInNestedRender() throws IllegalVariableEvaluationException {
         // Given
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
         Map<String, Object> context = Map.of(
             "flow", Map.of("namespace", "io.kestra.unittest")
         );
 
         // When - Using concatenation to avoid immediate evaluation
-        String result = debugRenderer.render(
+        String result = securedVariableRenderer.render(
             "{{ render('{{s'~'ecret(\"MY_SECRET\")}}') }}",
             context
         );
@@ -307,27 +282,22 @@ class SecureVariableRendererFactoryTest {
 
     @Test
     void shouldNotEvaluateHttpWhenRenderedWithSecureRenderer() {
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
-
-        assertThatThrownBy(() -> debugRenderer.render("{{ http(uri='http://localhost:1') }}", flowContext()))
+        assertThatThrownBy(() -> securedVariableRenderer.render("{{ http(uri='http://localhost:1') }}", flowContext()))
             .isInstanceOf(IllegalVariableEvaluationException.class)
             .hasMessageContaining("Function or Macro [http] does not exist");
     }
 
     @Test
     void shouldNotEvaluateSubflowWhenRenderedWithSecureRenderer() {
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
-
-        assertThatThrownBy(() -> debugRenderer.render("{{ subflow(namespace='io.kestra.unittest', id='x') }}", flowContext()))
+        assertThatThrownBy(() -> securedVariableRenderer.render("{{ subflow(namespace='io.kestra.unittest', id='x') }}", flowContext()))
             .isInstanceOf(IllegalVariableEvaluationException.class)
             .hasMessageContaining("Function or Macro [subflow] does not exist");
     }
 
     @Test
     void shouldNotEvaluateHttpThroughRenderWhenRenderedWithSecureRenderer() {
-        VariableRenderer debugRenderer = secureVariableRendererFactory.createOrGet();
 
-        assertThatThrownBy(() -> debugRenderer.render("{{ render('{{ ht' ~ 'tp(uri=\"http://localhost:1\") }}') }}", flowContext()))
+        assertThatThrownBy(() -> securedVariableRenderer.render("{{ render('{{ ht' ~ 'tp(uri=\"http://localhost:1\") }}') }}", flowContext()))
             .isInstanceOf(IllegalVariableEvaluationException.class)
             .rootCause()
             .hasMessageContaining("Function or Macro [http] does not exist");

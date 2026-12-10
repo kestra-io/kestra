@@ -1,13 +1,14 @@
-package io.kestra.core.runners.pebble;
+package io.kestra.core.runners.pebble.filters;
 
 import java.util.List;
 import java.util.Map;
 
+import io.kestra.core.runners.pebble.RenderLimits;
 import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
-public abstract class AbstractIndent {
+abstract class AbstractIndentFilter {
     private static final int MAX_AMOUNT = 10_000;
 
     public List<String> getArgumentNames() {

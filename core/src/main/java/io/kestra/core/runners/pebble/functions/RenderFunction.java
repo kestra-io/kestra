@@ -20,7 +20,7 @@ import jakarta.inject.Singleton;
 
 @Singleton
 @Requires(property = "kestra.variables.recursive-rendering", value = StringUtils.FALSE, defaultValue = StringUtils.FALSE)
-public class RenderFunction implements KestraFunction, RenderingFunctionInterface {
+public class RenderFunction implements KestraFunction, RenderingFunctionInterface, DeniedInSecuredRenderer {
     public static final String NAME = "render";
 
     @Inject

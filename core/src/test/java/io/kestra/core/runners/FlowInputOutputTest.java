@@ -91,9 +91,6 @@ class FlowInputOutputTest {
     FlowInputOutput flowInputOutput;
 
     @Inject
-    RestrictedVariableRendererFactory restrictedVariableRendererFactory;
-
-    @Inject
     StorageInterface storageInterface;
 
     @Inject
@@ -101,6 +98,9 @@ class FlowInputOutputTest {
 
     @Inject
     KVMetadataStateStore kvMetadataStateStore;
+
+    @Inject
+    SecuredVariableRenderer securedVariableRenderer;
 
     @Value("${kestra.encryption.secret-key}")
     String secretKey;
@@ -532,7 +532,7 @@ class FlowInputOutputTest {
 
         // When
         List<InputAndValue> results = flowInputOutput.resolveInputsMasked(
-            List.of(secret, kv, file), null, DEFAULT_TEST_EXECUTION, Map.of("file", "/tmp/kestra-preview-not-read.csv"), restrictedVariableRendererFactory.createOrGet()
+            List.of(secret, kv, file), null, DEFAULT_TEST_EXECUTION, Map.of("file", "/tmp/kestra-preview-not-read.csv"), securedVariableRenderer
         );
 
         // Then

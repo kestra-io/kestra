@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble.expression;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -47,6 +48,29 @@ public class InExpressionTest {
         render = variableRenderer.render("{{ value isIn map }}", vars);
 
         assertThat(render).isEqualTo("true");
+    }
+
+    @Test
+    void inListWithNull() throws IllegalVariableEvaluationException {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("names", Arrays.asList("b", null));
+
+        assertThat(variableRenderer.render("{{ 'a' isIn names }}", vars)).isEqualTo("false");
+        assertThat(variableRenderer.render("{{ 'b' isIn names }}", vars)).isEqualTo("true");
+    }
+
+    @Test
+    void inMapWithNull() throws IllegalVariableEvaluationException {
+        Map<String, Object> mapWithNull = new HashMap<>();
+        mapWithNull.put("key", null);
+        mapWithNull.put(null, "value");
+
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("map", mapWithNull);
+
+        assertThat(variableRenderer.render("{{ 'key' isIn map }}", vars)).isEqualTo("true");
+        assertThat(variableRenderer.render("{{ 'value' isIn map }}", vars)).isEqualTo("true");
+        assertThat(variableRenderer.render("{{ 'missing' isIn map }}", vars)).isEqualTo("false");
     }
 
 }

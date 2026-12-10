@@ -1,6 +1,5 @@
 package io.kestra.core.runners.pebble.expression;
 
-import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 
@@ -26,13 +25,12 @@ public class InExpression extends BinaryExpression<Object> {
             return false;
         }
 
+        String leftStr = leftValue.toString();
+
         switch (rightValue) {
-            case Collection<?> objects -> {
-                return objects.stream().map(Object::toString).toList().contains(leftValue.toString());
-            }
             case Iterable<?> objects -> {
                 for (Object item : objects) {
-                    if (Objects.equals(item.toString(), leftValue.toString())) {
+                    if (Objects.equals(Objects.toString(item, null), leftStr)) {
                         return true;
                     }
                 }
@@ -41,8 +39,8 @@ public class InExpression extends BinaryExpression<Object> {
             case Map<?, ?> map -> {
                 for (Map.Entry<?, ?> entry : map.entrySet()) {
                     if (
-                        Objects.equals(entry.getKey().toString(), leftValue.toString()) ||
-                            Objects.equals(entry.getValue().toString(), leftValue.toString())
+                        Objects.equals(Objects.toString(entry.getKey(), null), leftStr) ||
+                            Objects.equals(Objects.toString(entry.getValue(), null), leftStr)
                     ) {
                         return true;
                     }

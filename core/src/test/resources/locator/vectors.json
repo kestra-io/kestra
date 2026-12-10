@@ -1,5 +1,5 @@
 {
-  "description": "Shared test vectors of io.kestra.core.models.assets.DatabaseLocator. Any copy of the locator rules, such as the TypeScript one of kestra-ee ui-ee, reads a byte-for-byte copy of this file in a test. fullId is the id before Asset.normalizeId shortens ids longer than 150 characters, id the id after it. hostSystems says which engines connect to a host, displayNames gives the name of a database from its owner and learned addresses.",
+  "description": "Shared test vectors of io.kestra.core.models.assets.DatabaseLocator. Any copy of the locator rules, such as the one in plugin-dbt, reads this file in a test. fullId is the id before Asset.normalizeId shortens ids longer than 150 characters, id the id after it. hostSystems says which engines connect to a host, displayNames gives the name of a database from its owner and learned addresses.",
   "databases": [
     {"system": "postgres", "host": "DB.Internal.", "port": "5432", "database": "analytics", "fullId": "postgres:db.internal:analytics"},
     {"system": "aurora-postgresql", "host": "shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com", "port": "5432", "database": "shop", "fullId": "postgres:shop.cluster-c9akciq32xyz.eu-west-1.rds.amazonaws.com:shop"},

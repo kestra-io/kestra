@@ -56,8 +56,9 @@
         </template>
 
         <div class="modal-body">
-            <i18n-t keypath="restart confirm" tag="p" scope="global">
+            <i18n-t keypath="restart confirm" tag="p" scope="global" data-test="restart-confirm">
                 <template #id><code>{{ execution.id }}</code></template>
+                <template #revision><code>{{ execution.flowRevision }}</code></template>
             </i18n-t>
             <KsAlert
                 v-if="parentLink"

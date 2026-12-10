@@ -83,14 +83,7 @@ jobs:
       - name: Generate SDK
         shell: bash
         working-directory: ui
-        # Disabled (SEC-2311): GOOGLE_SERVICE_ACCOUNT was deleted on 2026-12-09 (kestra-io/infra#290),
-        # and npm run generate:sdk does not use Google credentials.
-        # env:
-        #   GCP_CREDENTIALS: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-        run: |
-          # echo "$GCP_CREDENTIALS" | base64 -d > "$GITHUB_WORKSPACE/.gcp-service-account.json"
-          # export GOOGLE_APPLICATION_CREDENTIALS="$GITHUB_WORKSPACE/.gcp-service-account.json"
-          npm run generate:sdk
+        run: npm run generate:sdk
 
       - name: Check if the generated SDK changed
         id: compare

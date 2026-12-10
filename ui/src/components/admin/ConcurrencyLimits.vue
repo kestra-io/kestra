@@ -25,6 +25,18 @@
                     {{ scope.row[column.prop] }}
                     <IconEdit />
                 </button>
+                <KsEntityLink
+                    v-else-if="column.prop === 'namespace' && scope.row.namespace"
+                    entity="namespace"
+                    :value="scope.row.namespace"
+                    :to="{name: 'namespaces/update', params: {id: scope.row.namespace}}"
+                />
+                <KsEntityLink
+                    v-else-if="column.prop === 'flowId' && scope.row.namespace && scope.row.flowId"
+                    entity="flow"
+                    :value="scope.row.flowId"
+                    :to="{name: 'flows/update', params: {namespace: scope.row.namespace, id: scope.row.flowId}}"
+                />
                 <span v-else>
                     {{ scope.row[column.prop] }}
                 </span>

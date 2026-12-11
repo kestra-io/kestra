@@ -7,6 +7,8 @@ import io.kestra.core.runners.RunContext;
 
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.SpanContext;
+import jakarta.annotation.Nullable;
 
 public final class TraceUtils {
     public static final AttributeKey<String> ATTR_UID = AttributeKey.stringKey("kestra.uid");
@@ -60,6 +62,14 @@ public final class TraceUtils {
         }
 
         return builder.build();
+    }
+
+    @Nullable
+    public static String traceParent(SpanContext spanContext) {
+        if (!spanContext.isValid()) {
+            return null;
+        }
+        return "00-" + spanContext.getTraceId() + "-" + spanContext.getSpanId() + "-" + spanContext.getTraceFlags().asHex();
     }
 
     public static Attributes attributesFrom(Class<?> clazz) {

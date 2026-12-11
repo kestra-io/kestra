@@ -37,10 +37,11 @@
 
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
-    import {useRoute, useRouter, type LocationQueryRaw, type RouteLocationRaw} from "vue-router"
+    import {useRoute, useRouter, type LocationQueryRaw, type RouteLocationRaw, type RouteParamsRaw} from "vue-router"
     import {useI18n} from "vue-i18n"
     import {useMiscStore} from "override/stores/misc"
     import UsageCard from "./UsageCard.vue"
+    import {START_QUERY_KEY} from "../../../composables/useTimelineRange"
     import {dateUtils, dayjs, KsOption, KsSelect} from "@kestra-io/design-system"
     import type {MiscControllerApiUsage, DailyExecutionStatistics} from "@kestra-io/kestra-sdk"
 
@@ -48,6 +49,9 @@
 
     /** Usage statistics leave out the Getting Started flows, so the Flows list they link to does too. */
     const WITHOUT_TUTORIAL_FLOWS: LocationQueryRaw = {"filters[namespace][NOT_IN]": "tutorial"}
+    const YOUNG_INSTANCE_TOLERANCE_DAYS = 1
+
+    type UsageFlows = NonNullable<MiscControllerApiUsage["flows"]> & {namespacesTreeCount?: number}
 
     interface UsageItem {
         key: string;
@@ -55,7 +59,9 @@
         value: number;
         subtitle?: string;
         route: string;
+        params?: RouteParamsRaw;
         query?: LocationQueryRaw;
+        linked?: boolean;
     }
 
     const props = defineProps<{
@@ -83,7 +89,11 @@
 
     const isInstance = computed(() => route.params.type === "instance")
 
-    const namespaces = computed(() => usages.value?.flows?.namespacesCount ?? 0)
+    const flowUsage = computed(() => usages.value?.flows as UsageFlows | undefined)
+    const namespaces = computed(() => flowUsage.value?.namespacesTreeCount ?? flowUsage.value?.namespacesCount ?? 0)
+    const namespacesHint = computed(() =>
+        flowUsage.value?.namespacesTreeCount === undefined ? undefined : t("usage hint namespaces"),
+    )
     const flows = computed(() => usages.value?.flows?.count ?? 0)
     const tasks = computed(() => sumValues(usages.value?.flows?.taskTypeCount))
     const taskRunners = computed(() => sumValues(usages.value?.flows?.taskRunnerTypeCount))
@@ -102,21 +112,23 @@
         (usages.value?.executions?.dailyExecutionsCount ?? []).filter((entry) => entry.groupBy === "day"),
     )
 
-    // The window starts `period` days ago. When the first day with any execution comes noticeably later,
-    // the instance (or tenant) is younger than the window, so the figures only cover what exists since then.
-    const dataStart = computed(() => {
+    const windowStart = computed(() => dayjs.utc().subtract(period.value, "day"))
+
+    const youngInstanceStart = computed(() => {
         const firstDay = dailyExecutions.value
             .filter((day) => (day.duration.count ?? 0) > 0 && day.startDate)
-            .map((day) => dayjs(day.startDate).startOf("day"))
+            .map((day) => dayjs.utc(day.startDate).startOf("day"))
             .sort((a, b) => a.valueOf() - b.valueOf())[0]
 
-        const windowStart = dayjs().subtract(period.value, "day").startOf("day")
-
-        return firstDay && firstDay.diff(windowStart, "day") > 1 ? firstDay : undefined
+        return firstDay && firstDay.diff(windowStart.value, "day") > YOUNG_INSTANCE_TOLERANCE_DAYS ? firstDay : undefined
     })
 
-    const subtitle = computed(() => dataStart.value
-        ? t("since {date}", {date: dateUtils.dateFilter(dataStart.value.toDate(), "D MMM")})
+    const executionsQuery = computed<LocationQueryRaw>(() => ({
+        [START_QUERY_KEY]: (youngInstanceStart.value ?? windowStart.value).toISOString(),
+    }))
+
+    const subtitle = computed(() => youngInstanceStart.value
+        ? t("since {date}", {date: dateUtils.dateFilter(youngInstanceStart.value.toDate(), "D MMM")})
         : undefined,
     )
 
@@ -149,26 +161,30 @@
             key: "namespaces",
             labelKey: "namespaces",
             value: namespaces.value,
+            subtitle: namespacesHint.value,
             route: namespaceRoute.value,
         },
         {
             key: "flows",
             labelKey: "flows",
             value: flows.value,
+            subtitle: t("usage hint flows"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
         {
             key: "tasks",
-            labelKey: "tasks",
+            labelKey: "usage tasks",
             value: tasks.value,
+            subtitle: t("usage hint tasks"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
         {
             key: "taskRunners",
-            labelKey: "taskRunners",
+            labelKey: "usage task runners",
             value: taskRunners.value,
+            subtitle: t("usage hint task runners"),
             route: "flows/list",
             query: WITHOUT_TUTORIAL_FLOWS,
         },
@@ -176,7 +192,9 @@
             key: "triggers",
             labelKey: "triggers",
             value: triggers.value,
+            subtitle: t("usage hint triggers"),
             route: "admin/triggers",
+            params: {tab: "manage"},
         },
         {
             key: "executions",
@@ -184,6 +202,7 @@
             value: executionCount.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            query: executionsQuery.value,
         },
         {
             key: "executionsDuration",
@@ -191,6 +210,7 @@
             value: executionDurationMinutes.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            linked: false,
         },
         {
             key: "taskRuns",
@@ -198,6 +218,7 @@
             value: taskRunCount.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            query: executionsQuery.value,
         },
         {
             key: "taskRunsDuration",
@@ -205,6 +226,7 @@
             value: taskRunDurationMinutes.value,
             subtitle: subtitle.value,
             route: "executions/list",
+            linked: false,
         },
     ])
 
@@ -213,10 +235,10 @@
     }
 
     function linkFor(item: UsageItem): RouteLocationRaw | undefined {
-        if (isInstance.value) {
+        if (isInstance.value || item.linked === false) {
             return undefined
         }
-        return {name: item.route, query: item.query}
+        return {name: item.route, params: item.params, query: item.query}
     }
 
     watch(

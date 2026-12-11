@@ -1,12 +1,15 @@
 package io.kestra.webserver.services.ai.agent.tool;
 
 import io.kestra.core.exceptions.FlowProcessingException;
+import io.kestra.core.models.flows.AbstractFlow;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.FlowService;
+
+import org.apache.commons.lang3.StringUtils;
 
 import jakarta.validation.ConstraintViolationException;
 
@@ -15,6 +18,14 @@ import jakarta.validation.ConstraintViolationException;
  */
 final class FlowWrites {
     private FlowWrites() {
+    }
+
+    static GenericFlow withMessage(final GenericFlow flow, final String message) {
+        String trimmed = StringUtils.trimToNull(message);
+        if (trimmed != null && trimmed.length() > AbstractFlow.MESSAGE_MAX_LENGTH) {
+            throw new IllegalArgumentException("The message is %d characters long; it must be at most %d.".formatted(trimmed.length(), AbstractFlow.MESSAGE_MAX_LENGTH));
+        }
+        return flow.toBuilder().message(trimmed).build();
     }
 
     static FlowWithSource create(final FlowService flowService, final GenericFlow flow) {

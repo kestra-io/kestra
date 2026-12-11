@@ -59,6 +59,7 @@ import lombok.experimental.SuperBuilder;
 import static io.kestra.core.models.flows.FlowScope.SYSTEM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 
 @MicronautTest(transactional = false)
@@ -534,6 +535,54 @@ public abstract class AbstractFlowRepositoryTest {
         } finally {
             deleteFlow(saved);
         }
+    }
+
+    @Test
+    void shouldKeepEachMessageOnTheRevisionThatCarriedIt() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        final List<Flow> toDelete = new ArrayList<>();
+
+        try {
+            FlowWithSource first = flowRepository.create(createTestingLogFlow(tenant, flowId, "first").toBuilder().message("Create the report").build());
+            toDelete.add(first);
+            FlowWithSource second = flowRepository.update(createTestingLogFlow(tenant, flowId, "second"), first);
+            toDelete.add(second);
+            FlowWithSource third = flowRepository.update(createTestingLogFlow(tenant, flowId, "third").toBuilder().message("Log the third step").build(), second);
+            toDelete.add(third);
+            FlowWithSource unchanged = flowRepository.update(createTestingLogFlow(tenant, flowId, "third").toBuilder().message("Nothing changed").build(), third);
+
+            assertThat(first.getMessage()).isEqualTo("Create the report");
+            assertThat(unchanged.getRevision()).isEqualTo(third.getRevision());
+            assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, false))
+                .extracting(FlowWithSource::getRevision, FlowWithSource::getMessage)
+                .containsExactly(
+                    tuple(1, "Create the report"),
+                    tuple(2, null),
+                    tuple(3, "Log the third step")
+                );
+            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, flowId)).get()
+                .extracting(Flow::getMessage)
+                .isEqualTo("Log the third step");
+        } finally {
+            toDelete.forEach(this::deleteFlow);
+        }
+    }
+
+    @Test
+    void shouldNotCarryTheLastMessageOntoTheDeletionRevision() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        FlowWithSource created = flowRepository.create(createTestingLogFlow(tenant, flowId, "first").toBuilder().message("Create the report").build());
+
+        flowRepository.delete(created);
+
+        assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true))
+            .extracting(FlowWithSource::isDeleted, FlowWithSource::getMessage)
+            .containsExactly(
+                tuple(false, "Create the report"),
+                tuple(true, null)
+            );
     }
 
     @Test

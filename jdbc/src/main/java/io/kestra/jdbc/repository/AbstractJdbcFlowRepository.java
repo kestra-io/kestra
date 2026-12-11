@@ -1045,10 +1045,11 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
         eventPublisher.publishEvent(new CrudEvent<>(flow, nullOrExisting, crudEventType));
 
-        // draft is not part of the YAML source so parsing loses it; restore from the original flow.
+        // draft and message are not part of the YAML source so parsing loses them; restore from the original flow.
         return flowWithSource.toBuilder()
             .revision(revision)
             .draft(flow.isDraft())
+            .message(flow.getMessage())
             .build();
     }
 

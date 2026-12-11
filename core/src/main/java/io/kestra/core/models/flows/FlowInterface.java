@@ -45,6 +45,8 @@ public interface FlowInterface extends FlowId, SoftDeletable<FlowInterface>, Ten
 
     boolean isDraft();
 
+    String getMessage();
+
     List<Label> getLabels();
 
     /**

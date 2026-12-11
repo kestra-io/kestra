@@ -93,14 +93,14 @@
         return [...Array(flow.value.revision).keys()].map(idx => ({revision: idx + 1}))
     })
 
-    async function restoreRevision(revisionSource: string) {
+    async function restoreRevision(revisionSource: string, restoredRevision: number) {
         if (!flow.value) return
 
         const {namespace, id, revision: previousRevision} = flow.value
         const revisionsPath = route.path
 
         try {
-            const saved = await flowStore.saveFlow({flow: revisionSource})
+            const saved = await flowStore.saveFlow({flow: revisionSource, message: t("restored revision message", {revision: restoredRevision})})
             flowStore.initYamlSource().catch(onRestoreError)
             unsavedChangeStore.unsavedChange = false
             toast.saved(saved.id)

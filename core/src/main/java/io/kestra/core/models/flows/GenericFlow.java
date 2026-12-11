@@ -75,6 +75,7 @@ public class GenericFlow extends AbstractFlow implements HasUID {
         return parsed.toBuilder()
             .tenantId(tenantId)
             .source(source)
+            .message(null)
             .build();
     }
 

@@ -6,11 +6,15 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.UntypedOutput;
 import io.kestra.core.notification.NotificationItemRepositoryInterface.TenantOperationId;
 import io.kestra.core.notification.model.NotificationItem;
 import io.kestra.core.notification.model.NotificationItemOutcome;
+import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.utils.TestsUtils;
 
+import io.micronaut.data.model.Pageable;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
@@ -95,6 +99,42 @@ public abstract class AbstractNotificationItemRepositoryTest {
         notificationItemRepository.update(item(operationId, "unknown-resource", "tenantA", NotificationItemOutcome.FAILED));
 
         assertThat(notificationItemRepository.countUpToDateOperationOutcomesByOperationId("tenantA", operationId).get(NotificationItemOutcome.FAILED)).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldFindTheItemsOfAnOperationWithHowTheyEnded() {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        OperationResult<UntypedOutput> result = new OperationResult.Succeeded<>(new UntypedOutput(Map.of("answer", 42)));
+        notificationItemRepository.create(List.of(
+            item(operationId, "res-1", "tenantA").toBuilder().outcome(NotificationItemOutcome.SUCCEEDED).result(result).build(),
+            item(operationId, "res-2", "tenantA"),
+            item(operationId, "res-3", "tenantB"),
+            item(TestsUtils.randomString(this.getClass().getSimpleName()), "res-4", "tenantA")
+        ));
+
+        List<NotificationItem> found = notificationItemRepository.findByOperationId("tenantA", operationId);
+
+        assertThat(found).extracting(NotificationItem::getResourceId).containsExactlyInAnyOrder("res-1", "res-2");
+        assertThat(found).filteredOn(item -> "res-1".equals(item.getResourceId())).singleElement().extracting(NotificationItem::getResult).isEqualTo(result);
+    }
+
+    @Test
+    void shouldFindAPageOfTheItemsOfAnOperationWithOneOutcome() {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        notificationItemRepository.create(List.of(
+            item(operationId, "res-1", "tenantA", NotificationItemOutcome.FAILED),
+            item(operationId, "res-2", "tenantA", NotificationItemOutcome.SUCCEEDED),
+            item(operationId, "res-3", "tenantA", NotificationItemOutcome.FAILED),
+            item(operationId, "res-4", "tenantA", NotificationItemOutcome.FAILED),
+            item(operationId, "res-5", "tenantB", NotificationItemOutcome.FAILED)
+        ));
+
+        ArrayListTotal<NotificationItem> page = notificationItemRepository.findByOperationId(
+            Pageable.from(1, 2), "tenantA", operationId, NotificationItemOutcome.FAILED
+        );
+
+        assertThat(page.getTotal()).isEqualTo(3L);
+        assertThat(page).extracting(NotificationItem::getResourceId).containsExactly("res-1", "res-3");
     }
 
     @Test

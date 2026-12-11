@@ -17,6 +17,9 @@ service WorkerControllerService {
   // [Unary] Service for publishing WorkerTriggerResult
   rpc sendWorkerTriggerResults(OpaqueData) returns (OpaqueData);
 
+  // [Unary] Service for publishing WorkerOperationResult
+  rpc sendWorkerOperationResults(OpaqueData) returns (OpaqueData);
+
   // [Unary] Service for publishing metric entries from worker.
   rpc sendWorkerMetricEntries(OpaqueData) returns (OpaqueData);
 

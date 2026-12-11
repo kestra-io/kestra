@@ -9,6 +9,9 @@ import org.jooq.impl.DSL;
 import io.kestra.core.notification.NotificationItemRepositoryInterface;
 import io.kestra.core.notification.model.NotificationItem;
 import io.kestra.core.notification.model.NotificationItemOutcome;
+import io.kestra.core.repositories.ArrayListTotal;
+
+import io.micronaut.data.model.Pageable;
 
 /**
  * {@code notification_items} is not tenant-scoped the way most tables are: like {@code notifications}
@@ -58,11 +61,7 @@ public class AbstractJdbcNotificationItemRepository extends AbstractJdbcCrudRepo
 
     @Override
     public List<String> findResourceIds(String tenantId, String operationId, NotificationItemOutcome outcome) {
-        Condition condition = tenantAndOperationCondition(tenantId, operationId);
-        if (outcome != null) {
-            condition = condition.and(field("outcome").eq(outcome.name()));
-        }
-        Condition finalCondition = condition;
+        Condition condition = operationOutcomeCondition(tenantId, operationId, outcome);
 
         return this.jdbcRepository
             .getDslContextWrapper()
@@ -71,9 +70,29 @@ public class AbstractJdbcNotificationItemRepository extends AbstractJdbcCrudRepo
                     .using(configuration)
                     .select(field("resource_id", String.class))
                     .from(this.jdbcRepository.getTable())
-                    .where(finalCondition)
+                    .where(condition)
                     .fetch(r -> r.value1())
             );
+    }
+
+    @Override
+    public List<NotificationItem> findByOperationId(String tenantId, String operationId) {
+        return this.jdbcRepository
+            .getDslContextWrapper()
+            .transactionResult(
+                configuration -> this.jdbcRepository.fetch(
+                    DSL
+                        .using(configuration)
+                        .select(field("value"))
+                        .from(this.jdbcRepository.getTable())
+                        .where(tenantAndOperationCondition(tenantId, operationId))
+                )
+            );
+    }
+
+    @Override
+    public ArrayListTotal<NotificationItem> findByOperationId(Pageable pageable, String tenantId, String operationId, NotificationItemOutcome outcome) {
+        return findPage(pageable, DSL.noCondition(), operationOutcomeCondition(tenantId, operationId, outcome), field("resource_id").asc());
     }
 
     @Override
@@ -88,6 +107,11 @@ public class AbstractJdbcNotificationItemRepository extends AbstractJdbcCrudRepo
             .orElseThrow();
 
         return purge(DSL.noCondition(), condition);
+    }
+
+    private Condition operationOutcomeCondition(String tenantId, String operationId, NotificationItemOutcome outcome) {
+        Condition condition = tenantAndOperationCondition(tenantId, operationId);
+        return outcome == null ? condition : condition.and(field("outcome").eq(outcome.name()));
     }
 
     private Condition tenantAndOperationCondition(String tenantId, String operationId) {

@@ -13,6 +13,7 @@ import org.slf4j.event.Level;
 
 import com.google.common.annotations.VisibleForTesting;
 
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.executor.command.RestartWorkingDirectory;
@@ -78,6 +79,7 @@ public class DefaultServiceLivenessCoordinator extends AbstractServiceLivenessTa
     private final MetricRegistry metricRegistry;
     private final List<VNodeController> vNodeControllers;
     private final List<ServiceResourceReleaser> serviceResourceReleasers;
+    private final AsyncOperationService asyncOperationService;
 
     private Counter workerJobResubmitCounter;
     private Counter workerJobOrphanCounter;
@@ -109,7 +111,8 @@ public class DefaultServiceLivenessCoordinator extends AbstractServiceLivenessTa
         final ServerConfig serverConfig,
         final MetricRegistry metricRegistry,
         final List<VNodeController> vNodeControllers,
-        final List<ServiceResourceReleaser> serviceResourceReleasers) {
+        final List<ServiceResourceReleaser> serviceResourceReleasers,
+        final AsyncOperationService asyncOperationService) {
         super(TASK_NAME, serverConfig);
         this.serviceRegistry = serviceRegistry;
         this.serviceLivenessUpdater = serviceLivenessUpdater;
@@ -127,6 +130,7 @@ public class DefaultServiceLivenessCoordinator extends AbstractServiceLivenessTa
             : null;
         this.vNodeControllers = vNodeControllers;
         this.serviceResourceReleasers = serviceResourceReleasers;
+        this.asyncOperationService = asyncOperationService;
     }
 
     @PostConstruct
@@ -494,6 +498,16 @@ public class DefaultServiceLivenessCoordinator extends AbstractServiceLivenessTa
         if (workerJobRunning instanceof WorkerTriggerRunning workerTriggerRunning) {
             notifyTriggerWorkerLost(txContext, workerTriggerRunning);
         }
+
+        if (workerJobRunning instanceof WorkerOperationRunning workerOperationRunning) {
+            failOperationWorkerLost(txContext, workerOperationRunning);
+        }
+    }
+
+    private void failOperationWorkerLost(TransactionContext txContext, WorkerOperationRunning workerOperationRunning) {
+        String workerId = workerOperationRunning.getWorkerInstance().uid();
+        asyncOperationService.emit(workerOperationRunning.workerLost("Worker '%s' was lost while running the operation.".formatted(workerId)).toEvent());
+        workerJobRunningStateStore.deleteByKeyAndWorker(txContext, workerOperationRunning.uid(), workerId);
     }
 
     private void resubmitWorkerTask(TransactionContext txContext, WorkerTaskRunning workerTaskRunning) {

@@ -9,6 +9,7 @@
     ".": "./dist/index.js",
     "./ai": "./dist/ai.js",
     "./all": "./dist/all.js",
+    "./async-operations": "./dist/async-operations.js",
     "./blueprint-tags": "./dist/blueprint-tags.js",
     "./blueprints": "./dist/blueprints.js",
     "./client": "./dist/client.js",

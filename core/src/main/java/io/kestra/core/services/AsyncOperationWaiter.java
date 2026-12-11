@@ -46,7 +46,21 @@ public class AsyncOperationWaiter {
     public Mono<AsyncOperationProcessedEvent> submit(String itemId,
         Consumer<String> submit,
         Duration timeout) {
-        String operationId = IdUtils.create();
+        return submit(IdUtils.create(), itemId, submit, timeout);
+    }
+
+    /**
+     * Reactive variant for an operation that is its own item, such as a worker operation: the item id is the
+     * operation id.
+     */
+    public Mono<AsyncOperationProcessedEvent> submitOperation(String operationId, Runnable submit, Duration timeout) {
+        return submit(operationId, operationId, _ -> submit.run(), timeout);
+    }
+
+    private Mono<AsyncOperationProcessedEvent> submit(String operationId,
+        String itemId,
+        Consumer<String> submit,
+        Duration timeout) {
         return Flux.<AsyncOperationProcessedEvent> create(sink ->
         {
             streamingService.registerSubscriber(operationId, itemId, sink);

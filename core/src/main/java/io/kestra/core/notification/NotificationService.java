@@ -8,10 +8,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.UntypedOutput;
 import io.kestra.core.notification.NotificationRepositoryInterface.NotificationCursor;
 import io.kestra.core.notification.model.AsyncOperationType;
 import io.kestra.core.notification.model.CoreNotificationType;
@@ -79,7 +82,7 @@ public class NotificationService {
      * user (no real user model).
      */
     public Notification notify(@Nullable String userId, @Nullable String tenantId, NotificationType type, String title, @Nullable String referenceId) {
-        Notification created = createNotification(userId, tenantId, type, null, title, referenceId, null, false);
+        Notification created = createNotification(userId, tenantId, type, null, title, referenceId, null, null, false);
         emit(NotificationEventType.CREATED, created);
         return created;
     }
@@ -92,7 +95,7 @@ public class NotificationService {
     public List<Notification> notifyUsers(String tenantId, List<String> usernames, String title, @Nullable String url, boolean read) {
         return resolveUserIds(tenantId, usernames).stream()
             .map(userId -> {
-                Notification created = createNotification(userId, tenantId, CoreNotificationType.GENERIC, null, title, null, url, read);
+                Notification created = createNotification(userId, tenantId, CoreNotificationType.GENERIC, null, title, null, url, null, read);
                 emit(NotificationEventType.CREATED, created);
                 return created;
             })
@@ -114,14 +117,31 @@ public class NotificationService {
      * single implicit user (no real user model).
      */
     public void notifyAsyncOperation(@Nullable String userId, @Nullable String tenantId, String operationId, AsyncOperationType operationType, List<String> resourceIds) {
+        String title = "%s requested for %d item%s".formatted(humanize(operationType), resourceIds.size(), resourceIds.size() == 1 ? "" : "s");
+        notifyAsyncOperation(userId, tenantId, operationId, operationType, resourceIds, title, Map.of());
+    }
+
+    /**
+     * Same as {@link #notifyAsyncOperation(String, String, String, AsyncOperationType, List)}, with the title of the
+     * notification and the details of what the operation targets, such as the worker it runs on.
+     */
+    public void notifyAsyncOperation(
+        @Nullable String userId,
+        @Nullable String tenantId,
+        String operationId,
+        AsyncOperationType operationType,
+        List<String> resourceIds,
+        String title,
+        Map<String, String> details) {
         Notification created = createNotification(
             userId,
             tenantId,
             CoreNotificationType.ASYNC_OPERATION,
             operationType,
-            "%s requested for %d item%s".formatted(humanize(operationType), resourceIds.size(), resourceIds.size() == 1 ? "" : "s"),
+            title,
             operationId,
             null,
+            details.isEmpty() ? null : details,
             !resourceIds.isEmpty()
         );
 
@@ -157,6 +177,7 @@ public class NotificationService {
         String title,
         @Nullable String referenceId,
         @Nullable String url,
+        @Nullable Map<String, String> details,
         boolean read) {
         Instant now = Instant.now();
 
@@ -171,6 +192,7 @@ public class NotificationService {
                 .title(title)
                 .referenceId(referenceId)
                 .url(url)
+                .details(details)
                 .read(read)
                 .createdDate(now)
                 .updatedDate(now)
@@ -183,6 +205,19 @@ public class NotificationService {
      * and pushes an update to SSE followers.
      */
     public void updateNotificationItemOutcome(String operationId, @Nullable String tenantId, String resourceId, NotificationItemOutcome outcome) {
+        updateNotificationItemOutcome(operationId, tenantId, resourceId, outcome, null, null);
+    }
+
+    /**
+     * Same as {@link #updateNotificationItemOutcome(String, String, String, NotificationItemOutcome)}, also keeping why the
+     * item failed, and how it ended for an operation that answers with a value.
+     */
+    public void updateNotificationItemOutcome(String operationId,
+        @Nullable String tenantId,
+        String resourceId,
+        NotificationItemOutcome outcome,
+        @Nullable String error,
+        @Nullable OperationResult<UntypedOutput> result) {
         notificationItemRepository.update(
             NotificationItem.builder()
                 .operationId(operationId)
@@ -190,6 +225,8 @@ public class NotificationService {
                 .resourceId(resourceId)
                 .outcome(outcome)
                 .updated(Instant.now())
+                .error(error)
+                .result(result)
                 .build()
         );
 
@@ -275,6 +312,14 @@ public class NotificationService {
      */
     public List<Notification> findByUserSince(@Nullable String userId, Instant since) {
         return withProgress(notificationRepository.findByUserSince(userId, accessibleTenantIds(userId), since));
+    }
+
+    /**
+     * The async operation {@code operationId} submitted by {@code userId}, while the user still has access to its tenant.
+     */
+    public Optional<Notification> findOperation(@Nullable String userId, String operationId) {
+        return notificationRepository.findByUserTypeAndReferenceId(userId, CoreNotificationType.ASYNC_OPERATION.name(), operationId)
+            .filter(notification -> isAccessible(accessibleTenantIds(userId), notification.getTenantId()));
     }
 
     /**

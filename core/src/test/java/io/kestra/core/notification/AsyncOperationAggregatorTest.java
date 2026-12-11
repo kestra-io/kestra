@@ -15,6 +15,8 @@ import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationProcessedEvent.Progress;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.lock.LockService;
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.UntypedOutput;
 import io.kestra.core.notification.model.NotificationItemOutcome;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.QueueSubscriber;
@@ -92,6 +94,41 @@ class AsyncOperationAggregatorTest {
             () -> assertThat(notificationItemRepository.findResourceIds(null, operationId, NotificationItemOutcome.FAILED)).containsExactly("item-2")
         );
         assertThat(notificationItemRepository.findResourceIds(null, operationId, NotificationItemOutcome.PENDING)).containsExactly("item-1");
+    }
+
+    @Test
+    void shouldKeepHowAnItemEndedWhenTheOperationAnswersWithAValue() throws Exception {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        notificationService.notifyAsyncOperation("test-user", null, operationId, CoreAsyncOperationType.EXECUTION_KILL, List.of(operationId));
+        OperationResult<UntypedOutput> result = new OperationResult.Succeeded<>(new UntypedOutput(Map.of("answer", 42)));
+
+        asyncOperationQueue.emit(new AsyncOperationProcessedEvent(operationId, null, operationId, Outcome.SUCCEEDED, null, null, null, result, Instant.now()));
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(
+            () -> assertThat(notificationItemRepository.findByOperationId(null, operationId))
+                .singleElement()
+                .satisfies(item -> {
+                    assertThat(item.getOutcome()).isEqualTo(NotificationItemOutcome.SUCCEEDED);
+                    assertThat(item.getResult()).isEqualTo(result);
+                })
+        );
+    }
+
+    @Test
+    void shouldKeepWhyAnItemFailed() throws Exception {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        notificationService.notifyAsyncOperation("test-user", null, operationId, CoreAsyncOperationType.EXECUTION_KILL, List.of("execution-1"));
+
+        asyncOperationQueue.emit(new AsyncOperationProcessedEvent(operationId, null, "execution-1", Outcome.FAILED, "The execution has already ended.", Instant.now()));
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(
+            () -> assertThat(notificationItemRepository.findByOperationId(null, operationId))
+                .singleElement()
+                .satisfies(item -> {
+                    assertThat(item.getOutcome()).isEqualTo(NotificationItemOutcome.FAILED);
+                    assertThat(item.getError()).isEqualTo("The execution has already ended.");
+                })
+        );
     }
 
     @Test

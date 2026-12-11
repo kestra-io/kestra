@@ -14,10 +14,10 @@
         "lint": "oxlint --fix"
     },
     "devDependencies": {
-        "@playwright/test": "^1.65.1",
+        "@playwright/test": "^1.65.2",
         "@types/node": "^26.6.11",
         "dotenv": "^18.0.10",
-        "oxlint": "^1.95.0",
+        "oxlint": "^1.96.0",
         "typescript": "^6.0.3",
         "uuid": "^14.0.3"
     }

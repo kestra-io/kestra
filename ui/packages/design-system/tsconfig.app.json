@@ -25,10 +25,7 @@
     "contentMappers": [
         {
             "package": "@vue/content-mapper",
-            "extensions": [".vue"],
-            "options": {
-                "dataAttributes": ["data-*"]
-            }
+            "extensions": [".vue"]
         }
     ]
 }

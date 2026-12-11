@@ -6,7 +6,6 @@ export interface BlockEditorKeyBinding {
     alt?: string[]
     group: BlockEditorKeymapGroup
     i18nKey: string
-    /** Listed in the help but answered by a page-wide listener, so the block editor must not claim the chord. */
     displayOnly?: boolean
 }
 

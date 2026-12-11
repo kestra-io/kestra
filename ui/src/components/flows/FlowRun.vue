@@ -186,7 +186,6 @@
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
         validate?: (formData?: FormData) => Promise<ValidationResponse>
-        /** Runs once the form is valid, before the execution starts; resolving false cancels it. */
         beforeExecute?: () => Promise<boolean>
     }>(), {
         replay: undefined,

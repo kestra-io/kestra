@@ -275,7 +275,7 @@ export function useFlowEditorActions() {
     }
 
     function executeShortcut() {
-        if (isDraft.value) publishAndExecute()
+        if (flowStore.isDraftOnly) publishAndExecute()
         else flowStore.executeFlow = true
     }
 

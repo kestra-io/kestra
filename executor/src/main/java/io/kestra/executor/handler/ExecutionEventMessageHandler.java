@@ -356,7 +356,11 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                                     .map(WorkerQueues::toDispatchKey)
                                                     .orElse(null);
                                                 TaskRun taskRun = workerTask.getTaskRun().withState(State.Type.SUBMITTED);
-                                                emitWorkerTask(processedExecution, workerTask.withTaskRun(taskRun), workerQueueId);
+                                                emitWorkerTask(
+                                                    workerTask.withTaskRun(taskRun),
+                                                    workerQueueId,
+                                                    resolveStickyWorkerId(processedExecution, workerTask)
+                                                );
                                                 workerTaskResults.add(new WorkerTaskResult(taskRun));
                                             }
 
@@ -475,8 +479,17 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         );
     }
 
-    public Execution resubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
-        throws InternalException, QueueException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
+    public record PreparedWorkerTaskResubmit(
+        Execution execution,
+        TaskRun taskRun,
+        WorkerTask workerTask,
+        String workerQueueId,
+        Optional<String> stickyWorkerId,
+        RunContext runContext) {
+    }
+
+    public PreparedWorkerTaskResubmit prepareResubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
+        throws InternalException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
         TaskRun taskRun = executionService.validateResubmitTaskRun(execution, taskRunId, flow);
         TaskRun resubmittedTaskRun = taskRun.withResubmitted(true);
 
@@ -496,16 +509,29 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
             .map(WorkerQueues::toDispatchKey)
             .orElse(null);
 
-        emitWorkerTask(execution, workerTask, workerQueueId);
-        executorTask.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", taskRun.getId());
-        return executionService.markTaskRunResubmitted(execution, resubmittedTaskRun);
+        Optional<String> stickyWorkerId = resolveStickyWorkerId(execution, workerTask);
+        Execution updated = executionService.markTaskRunResubmitted(execution, resubmittedTaskRun);
+        return new PreparedWorkerTaskResubmit(updated, taskRun, workerTask, workerQueueId, stickyWorkerId, executorTask.runContext());
     }
 
-    private void emitWorkerTask(Execution execution, WorkerTask workerTask, String workerQueueId) throws QueueException {
+    public void emitResubmittedWorkerTask(PreparedWorkerTaskResubmit prepared) throws QueueException {
+        emitWorkerTask(prepared.workerTask(), prepared.workerQueueId(), prepared.stickyWorkerId());
+        prepared.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", prepared.taskRun().getId());
+    }
+
+    private Optional<String> resolveStickyWorkerId(Execution execution, WorkerTask workerTask) {
         if (workerTask.getWorkingDirectoryId() != null && !(workerTask.getTask() instanceof WorkingDirectory.Open)) {
-            String workerId = WorkingDirectory.boundWorkerId(execution, workerTask.getWorkingDirectoryId())
-                .orElseThrow(() -> new IllegalStateException("The WorkingDirectory task run '%s' has not been opened by any worker.".formatted(workerTask.getWorkingDirectoryId())));
-            WorkerJobEvent event = stickyWorkerRouting.get().route(workerTask, workerQueueId, workerId);
+            return Optional.of(
+                WorkingDirectory.boundWorkerId(execution, workerTask.getWorkingDirectoryId())
+                    .orElseThrow(() -> new IllegalStateException("The WorkingDirectory task run '%s' has not been opened by any worker.".formatted(workerTask.getWorkingDirectoryId())))
+            );
+        }
+        return Optional.empty();
+    }
+
+    private void emitWorkerTask(WorkerTask workerTask, String workerQueueId, Optional<String> stickyWorkerId) throws QueueException {
+        if (stickyWorkerId.isPresent()) {
+            WorkerJobEvent event = stickyWorkerRouting.get().route(workerTask, workerQueueId, stickyWorkerId.get());
             workerJobEventQueue.emit(event.key(), event);
         } else {
             workerJobEventQueue.emit(workerQueueId, WorkerJobEvent.of(workerTask, workerQueueId));

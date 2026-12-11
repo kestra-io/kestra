@@ -340,16 +340,19 @@ class ExecutionEventMessageHandlerTest {
             }
         });
         try {
-            Execution updated = executionEventMessageHandler.resubmitWorkerTask(flow, execution, taskRun.getId());
+            var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId());
+            assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
+            assertThat(latch.getCount()).isEqualTo(1);
+
+            executionEventMessageHandler.emitResubmittedWorkerTask(prepared);
 
             assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
             assertThat(emitted.get().getTaskRun().getId()).isEqualTo(taskRun.getId());
             assertThat(emitted.get().getTaskRun().getState().getCurrent()).isEqualTo(State.Type.SUBMITTED);
             assertThat(emitted.get().getTaskRun().getResubmitted()).isTrue();
             assertThat(emitted.get().getTask().getId()).isEqualTo("log");
-            assertThat(updated.findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
 
-            assertThatThrownBy(() -> executionEventMessageHandler.resubmitWorkerTask(flow, updated, taskRun.getId()))
+            assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId()))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("already been re-submitted");
         } finally {
@@ -380,7 +383,7 @@ class ExecutionEventMessageHandlerTest {
             .taskRunList(List.of(taskRun))
             .build();
 
-        assertThatThrownBy(() -> executionEventMessageHandler.resubmitWorkerTask(flow, execution, taskRun.getId()))
+        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId()))
             .isInstanceOf(ConflictException.class)
             .hasMessageContaining("not submitted");
     }

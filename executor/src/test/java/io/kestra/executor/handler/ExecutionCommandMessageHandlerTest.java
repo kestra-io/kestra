@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -60,6 +61,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -764,15 +766,34 @@ class ExecutionCommandMessageHandlerTest {
         var existing = lockedExecution("exec-1", State.Type.RUNNING);
         var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var flow = mock(FlowWithSource.class);
-        stubLock(existing, flow);
-        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
-        when(executionEventMessageHandler.resubmitWorkerTask(flow, existing, "tr-1")).thenReturn(updated);
+        when(killSwitchService.evaluate(any(ExecutionCommand.class))).thenReturn(EvaluationType.PASS);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        var lockCommitted = new AtomicBoolean(false);
+        when(executionStateStore.lock(any(), any())).thenAnswer(invocation ->
+        {
+            Function<Execution, ExecutorContext> function = invocation.getArgument(1);
+            ExecutorContext ctx = function.apply(existing);
+            if (ctx != null) {
+                lockCommitted.set(true);
+            }
+            return Optional.ofNullable(ctx);
+        });
+        var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
+        when(prepared.execution()).thenReturn(updated);
+        when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1")).thenReturn(prepared);
+        doAnswer(invocation ->
+        {
+            assertThat(lockCommitted.get()).isTrue();
+            return null;
+        }).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
 
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isPresent();
         assertThat(result.get().getExecution()).isEqualTo(updated);
-        verify(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
+        verify(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
+        verify(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
     }
 
@@ -783,11 +804,12 @@ class ExecutionCommandMessageHandlerTest {
         stubLock(existing, flow);
         var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         doThrow(new ConflictException("Cannot resubmit task run 'tr-1': the task run is not submitted, its current state is RUNNING."))
-            .when(executionEventMessageHandler).resubmitWorkerTask(flow, existing, "tr-1");
+            .when(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
 
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isEmpty();
+        verify(executionEventMessageHandler, never()).emitResubmittedWorkerTask(any());
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
     }
 

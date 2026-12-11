@@ -16,10 +16,8 @@
             <KsTag
                 v-else
                 size="small"
-                :closable="removableTools?.includes(tool)"
                 class="asset-tool"
                 data-test="asset-tool"
-                @close="emit('remove', tool)"
             >
                 <span class="asset-tool-label">
                     <TaskIcon
@@ -45,11 +43,6 @@
     defineProps<{
         tools: string[];
         compact?: boolean;
-        removableTools?: string[];
-    }>()
-
-    const emit = defineEmits<{
-        remove: [tool: string];
     }>()
 
     const pluginsStore = usePluginsStore()

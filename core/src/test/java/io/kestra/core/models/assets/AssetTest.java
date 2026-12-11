@@ -223,7 +223,7 @@ class AssetTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ Asset.ADDRESSES_METADATA_KEY, Asset.LEARNED_ADDRESSES_METADATA_KEY, Asset.MANUAL_TOOLS_METADATA_KEY })
+    @CsvSource({ Asset.ADDRESSES_METADATA_KEY, Asset.LEARNED_ADDRESSES_METADATA_KEY })
     void shouldReplaceAListOneWriterOwnsWhenAWriteGivesIt(String key) {
         Custom previous = Custom.builder().namespace("io.kestra").id("db").type("Database")
             .metadata(Map.of(key, List.of("34.140.197.114"))).build();

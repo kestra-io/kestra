@@ -52,9 +52,6 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     /** The platform and the tools that wrote the asset. A write adds to the stored list. */
     public static final String TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "tools";
 
-    /** The tools a user added to the asset by hand, which a tool's write never changes. Shown together with {@link #TOOLS_METADATA_KEY}. */
-    public static final String MANUAL_TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "manualTools";
-
     /** The execution of the governed provisioning task that last changed the asset, shown with it. */
     public static final String LAST_EXECUTION_METADATA_KEY = SYSTEM_METADATA_PREFIX + "lastExecution";
 
@@ -78,7 +75,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public static final String MANAGED_AS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "managedAs";
 
     /** Metadata keys a write always replaces rather than merges, since each holds one writer's full list. */
-    private static final Set<String> REPLACED_METADATA_KEYS = Set.of(ADDRESSES_METADATA_KEY, LEARNED_ADDRESSES_METADATA_KEY, MANUAL_TOOLS_METADATA_KEY);
+    private static final Set<String> REPLACED_METADATA_KEYS = Set.of(ADDRESSES_METADATA_KEY, LEARNED_ADDRESSES_METADATA_KEY);
 
     public static final Set<String> CONDITION_FIELDS = Set.of("namespace", "id", "type", "displayName", "description", "status", "ttl", "owner");
 

@@ -1,7 +1,5 @@
 // The platform and the tools that wrote the asset; a write only adds to it, so a tool leaves the list only when the API replaces it.
 export const TOOLS_METADATA_KEY = "system.tools"
-// The tools a user added by hand, the only ones the asset page lets them remove.
-export const MANUAL_TOOLS_METADATA_KEY = "system.manualTools"
 
 // The plugin groups whose icon stands for a tool or platform, as the plugins spell them in system.tools; the first installed one wins.
 const TOOL_ICON_GROUPS: Record<string, string[]> = {
@@ -33,15 +31,8 @@ export function metadataStrings(metadata: Record<string, unknown> | undefined, k
     return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.trim() !== "") : []
 }
 
-export const SUPPORTED_TOOLS = Object.keys(TOOL_ICON_GROUPS)
-
 export function assetTools(metadata: Record<string, unknown> | undefined): string[] {
-    return [...new Set([...metadataStrings(metadata, TOOLS_METADATA_KEY), ...metadataStrings(metadata, MANUAL_TOOLS_METADATA_KEY)])]
-}
-
-export function manualTools(metadata: Record<string, unknown> | undefined): string[] {
-    const written = metadataStrings(metadata, TOOLS_METADATA_KEY)
-    return metadataStrings(metadata, MANUAL_TOOLS_METADATA_KEY).filter(tool => !written.includes(tool))
+    return [...new Set(metadataStrings(metadata, TOOLS_METADATA_KEY))]
 }
 
 export function toolIconGroup(tool: string, installedGroups: Record<string, unknown>): string | undefined {

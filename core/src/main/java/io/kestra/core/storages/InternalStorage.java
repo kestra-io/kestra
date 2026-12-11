@@ -9,19 +9,16 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
-import io.kestra.core.utils.WindowsUtils;
 
 import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
@@ -155,7 +152,7 @@ public class InternalStorage implements Storage {
             throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(uri));
         }
 
-        String canonicalPath = canonicalPath(path);
+        String canonicalPath = StorageContext.canonicalPath(path);
         URI canonicalUri = toUri(canonicalPath);
         String directoryPath = canonicalPath.endsWith(PATH_SEPARATOR) ? canonicalPath : canonicalPath + PATH_SEPARATOR;
         if (isInOwnStorage(canonicalUri, directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
@@ -172,13 +169,6 @@ public class InternalStorage implements Storage {
             .filter(namespace -> !namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()))
             .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
             .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));
-    }
-
-    // the storage resolves '\', ':', empty and '.' segments away, so the checks must see the path it will reach
-    private static String canonicalPath(String path) {
-        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split(PATH_SEPARATOR))
-            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
-            .collect(Collectors.joining(PATH_SEPARATOR, PATH_SEPARATOR, ""));
     }
 
     private static URI toUri(String path) {

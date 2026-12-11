@@ -20,6 +20,10 @@ const mockMenu = ref<MenuItem[]>([])
 vi.mock("override/components/useLeftMenu", () => ({
     useLeftMenu: () => ({menu: mockMenu}),
 }))
+const mockSearchOnlyItems = ref<MenuItem[]>([])
+vi.mock("override/components/globalSearchExtension", () => ({
+    useSearchOnlyItems: () => mockSearchOnlyItems,
+}))
 
 import GlobalSearch from "./GlobalSearch.vue"
 
@@ -83,6 +87,7 @@ const openAndQuery = async (value: string) => {
 describe("GlobalSearch", () => {
     beforeEach(() => {
         mockMenu.value = []
+        mockSearchOnlyItems.value = []
         setActivePinia(createPinia())
         vi.useFakeTimers()
         searchFlowsMock.mockReset()
@@ -398,6 +403,22 @@ describe("GlobalSearch", () => {
             const leaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
             expect(leaves).not.toContain("Search \"nonexistent\" in flow source")
             expect(document.querySelector(".empty")?.textContent?.trim()).toBe("No results found")
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
+    test("finds a page the left menu does not list", async () => {
+        mockMenu.value = [{id: "workspace", title: "Workspace", child: [{id: "flows", title: "Flows", href: {name: "flows/list"}}]}]
+        mockSearchOnlyItems.value = [{title: "API Tokens", href: {name: "apitokens/list"}}]
+        const {wrapper} = mountSearch()
+        try {
+            await openAndQuery("token")
+            await vi.advanceTimersByTimeAsync(200)
+            await flushPromises()
+
+            const leaves = [...document.querySelectorAll(".result-leaf")].map(node => node.textContent)
+            expect(leaves).toContain("API Tokens")
         } finally {
             wrapper.unmount()
         }

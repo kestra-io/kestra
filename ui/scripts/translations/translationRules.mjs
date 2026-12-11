@@ -193,8 +193,8 @@ const NEVER_TRANSLATED_WORDS = new Set([
     "webhooks", "true", "false",
     // Brands, product and format names.
     "kestra", "console", "copilot", "github", "gitlab", "bitbucket", "slack", "docker", "kubernetes",
-    "markdown", "terraform", "python", "java", "javascript", "node", "npm", "linux", "macos", "windows",
-    "claude", "codex", "openai", "gemini", "anthropic", "cursor", "pebble", "elasticsearch",
+    "markdown", "terraform", "curl", "python", "java", "javascript", "node", "npm", "linux", "macos", "windows",
+    "claude", "codex", "openai", "gemini", "anthropic", "cursor", "opencode", "pebble", "elasticsearch",
     "kafka", "postgres", "mysql", "redis", "aws", "gcp", "azure",
     // Acronyms and units.
     "ai", "api", "bearer", "cli", "cpu", "csv", "gb", "http", "https", "iam", "iso", "jwt", "json",
@@ -233,6 +233,8 @@ const ALLOWED_ENGLISH_KEYS = new Set([
     "security.integration.uri",
     // A masked value plus its parenthetical, which the model keeps verbatim in every locale.
     "promote.modal.token_keep_placeholder",
+    // The format of the code a terminal shows for the EE terminal sign-in, not words.
+    "device-authorization.enter.placeholder",
     // Sample values for the notify recipe: a Slack channel name and an example email address,
     // which the model keeps verbatim on every reroll.
     "recipe.notify.slack_channel_placeholder",

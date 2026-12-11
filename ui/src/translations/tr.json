@@ -2958,6 +2958,8 @@
         "cursor_hint": "Aşağıdakileri ~/.cursor/mcp.json dosyasına ekle:",
         "codex": "Codex (OpenAI)",
         "codex_hint": "Aşağıdakileri ~/.codex/config.toml dosyasına ekle:",
+        "opencode": "OpenCode",
+        "opencode_hint": "Projenizdeki opencode.json dosyasına veya ~/.config/opencode/opencode.json dosyasına aşağıdakileri ekle:",
         "auth_basic_hint": "İstemciyi başlatmadan önce <code>KESTRA_BASIC_AUTH</code> ortam değişkenine base64 ile kodlanmış <code>username:password</code> değerini ata.",
         "auth_basic_codex_hint": "Codex'i başlatmadan önce {variable} ortam değişkenine {scheme} ve ardından base64 ile kodlanmış {credentials} değerini ata.",
         "auth_api_token_hint": "İstemciyi başlatmadan önce <code>KESTRA_TOKEN</code> ortam değişkenini ayarla.",

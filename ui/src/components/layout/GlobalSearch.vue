@@ -138,6 +138,7 @@
     import {useRoute, useRouter} from "vue-router"
     import {useLeftMenu} from "override/components/useLeftMenu"
     import type {MenuItem} from "override/components/useLeftMenu"
+    import {useSearchOnlyItems} from "override/components/globalSearchExtension"
     import {useAuthStore} from "override/stores/auth"
     import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
     import * as NamespaceAPI from "@kestra-io/kestra-sdk/namespaces"
@@ -164,6 +165,7 @@
     const authStore = useAuthStore()
     const {t} = useI18n()
     const {menu} = useLeftMenu()
+    const searchOnlyItems = useSearchOnlyItems()
 
     const ENTITY_ICON = {
         flow: FileDocumentOutline,
@@ -272,7 +274,7 @@
             return []
         }
 
-        const root = scopeStack.value.length > 0 ? scopeStack.value[scopeStack.value.length - 1].items : menu.value
+        const root = scopeStack.value.length > 0 ? scopeStack.value[scopeStack.value.length - 1].items : [...menu.value, ...searchOnlyItems.value]
         const order = {value: 0}
         // When scoped, we treat the scope root as depth 0 for ordering.
         return buildEntries(root, [], 0, order)

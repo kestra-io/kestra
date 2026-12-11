@@ -2958,6 +2958,8 @@
         "cursor_hint": "Agrega lo siguiente a ~/.cursor/mcp.json:",
         "codex": "Codex (OpenAI)",
         "codex_hint": "Agrega lo siguiente a tu configuración MCP en codex.json:",
+        "opencode": "OpenCode",
+        "opencode_hint": "Añade lo siguiente a opencode.json en tu proyecto, o a ~/.config/opencode/opencode.json:",
         "auth_basic_hint": "Configure <code>KESTRA_BASIC_AUTH</code> como variable de entorno que contenga una cadena <code>username:password</code> codificada en base64 antes de iniciar el cliente.",
         "auth_basic_codex_hint": "Configure {variable} como variable de entorno que contenga {scheme} seguido de una cadena {credentials} codificada en base64 antes de iniciar Codex.",
         "auth_api_token_hint": "Configure <code>KESTRA_TOKEN</code> como variable de entorno antes de iniciar el cliente.",

@@ -2958,6 +2958,8 @@
         "cursor_hint": "~/.cursor/mcp.json에 다음을 추가하십시오:",
         "codex": "Codex (OpenAI)",
         "codex_hint": "귀하의 codex.json MCP 구성에 다음을 추가하십시오:",
+        "opencode": "OpenCode",
+        "opencode_hint": "프로젝트의 opencode.json 또는 ~/.config/opencode/opencode.json에 다음을 추가하세요:",
         "auth_basic_hint": "클라이언트를 시작하기 전에 base64로 인코딩된 <code>username:password</code> 문자열을 포함하는 <code>KESTRA_BASIC_AUTH</code>를 환경 변수로 설정하세요.",
         "auth_basic_codex_hint": "Codex를 시작하기 전에 {scheme} 뒤에 base64로 인코딩된 {credentials} 문자열이 오는 값을 포함하는 {variable}를 환경 변수로 설정하세요.",
         "auth_api_token_hint": "클라이언트를 시작하기 전에 <code>KESTRA_TOKEN</code>을 환경 변수로 설정하세요.",

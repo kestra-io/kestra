@@ -190,6 +190,7 @@
     "publish_draft": "Publish draft",
     "draft": "Draft",
     "draft_flow_warning": "The latest revision of this flow is a draft. The execution will run against the latest published revision instead - publish the draft (or run it from the playground) to execute your latest changes.",
+    "draft_flow_publish_warning": "The latest revision of this flow is a draft. Publish & Execute publishes it as a new revision, then executes that revision.",
     "save_draft": "Save draft",
     "flow_publish": {
       "description": "Makes this revision live: triggers start it, other flows can call it, and its failures reach alert flows.",
@@ -1023,6 +1024,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Execute",
+    "execute_revision": "Execute revision {revision}",
     "execute flow behaviour": "Execute the flow",
     "open in same tab": "In the same tab",
     "open in new tab": "In a new tab",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Error deleting revision {revision} with error {error}",
     "no_history": "No history available",
     "export_as": "Export as .{format}",
-    "save_and_execute": "Save & Execute",
+    "publish_and_execute": "Publish & Execute",
     "welcome_copilot": {
       "button_cta": "Create flow from scratch",
       "need_help": "Need Help?",
@@ -3268,6 +3270,7 @@
         "paste": "Paste",
         "redo": "Redo",
         "reorder": "Reorder up / down",
+        "publish": "Publish",
         "save": "Save draft",
         "step_into": "Expand / step into a group",
         "step_out": "Collapse / step out to parent",

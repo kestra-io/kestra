@@ -190,6 +190,7 @@
     "publish_draft": "Pubblica bozza",
     "draft": "Bozza",
     "draft_flow_warning": "L'ultima revisione di questo flow è una bozza. L'esecuzione verrà eseguita sull'ultima revisione pubblicata; pubblica la bozza (o eseguila dal Playground) per eseguire le tue ultime modifiche.",
+    "draft_flow_publish_warning": "L'ultima revisione di questo flow è una bozza. Pubblica ed esegui la pubblica come nuova revisione, quindi esegue tale revisione.",
     "save_draft": "Salva bozza",
     "flow_publish": {
       "description": "Rende questa revisione attiva: i trigger la avviano, altri Flow possono chiamarla e i suoi fallimenti raggiungono i Flow di avviso.",
@@ -1023,6 +1024,7 @@
     "Total": "Totale",
     "sub flow": "Subflow",
     "execute": "Esegui",
+    "execute_revision": "Esegui revisione {revision}",
     "execute flow behaviour": "Esegui il flow",
     "open in same tab": "Nella stessa scheda",
     "open in new tab": "In una nuova scheda",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Errore durante l'eliminazione della revisione {revision} con errore {error}",
     "no_history": "Nessuna cronologia disponibile",
     "export_as": "Esporta come .{format}",
-    "save_and_execute": "Salva & Esegui",
+    "publish_and_execute": "Pubblica ed esegui",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",
@@ -3268,6 +3270,7 @@
         "paste": "Incolla",
         "redo": "Ripeti",
         "reorder": "Riordina su / giù",
+        "publish": "Pubblica",
         "save": "Salva bozza",
         "step_into": "Espandi / entra in un gruppo",
         "step_out": "Comprimi / esci al genitore",

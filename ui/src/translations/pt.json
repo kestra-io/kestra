@@ -190,6 +190,7 @@
     "publish_draft": "Publicar rascunho",
     "draft": "Rascunho",
     "draft_flow_warning": "A revisão mais recente deste flow é um rascunho. A execução será feita sobre a revisão publicada mais recente; publique o rascunho (ou execute-o no Playground) para executar as suas alterações mais recentes.",
+    "draft_flow_publish_warning": "A revisão mais recente deste flow é um rascunho. \"Publicar e Executar\" a publica como uma nova revisão e, em seguida, executa essa revisão.",
     "save_draft": "Salvar rascunho",
     "flow_publish": {
       "description": "Torna esta revisão ativa: os triggers a iniciam, outros flows podem chamá-la e suas falhas chegam aos flows de alerta.",
@@ -1023,6 +1024,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Executar",
+    "execute_revision": "Executar revisão {revision}",
     "execute flow behaviour": "Executar o flow",
     "open in same tab": "Na mesma aba",
     "open in new tab": "Em uma nova aba",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Erro ao excluir a revisão {revision} com erro {error}",
     "no_history": "Sem histórico disponível",
     "export_as": "Exportar como .{format}",
-    "save_and_execute": "Salvar e Executar",
+    "publish_and_execute": "Publicar e Executar",
     "welcome_copilot": {
       "button_cta": "Criar flow do zero",
       "need_help": "Precisa de Ajuda?",
@@ -3268,6 +3270,7 @@
         "paste": "Colar",
         "redo": "Refazer",
         "reorder": "Reordenar para cima / para baixo",
+        "publish": "Publicar",
         "save": "Salvar rascunho",
         "step_into": "Expandir / entrar em um grupo",
         "step_out": "Recolher / sair para o pai",

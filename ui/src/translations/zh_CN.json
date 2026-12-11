@@ -190,6 +190,7 @@
     "publish_draft": "发布草稿",
     "draft": "草稿",
     "draft_flow_warning": "此 flow 的最新修订版本为草稿。执行将改为基于最新已发布的修订版本运行——发布草稿（或在 Playground 中运行）以执行您的最新更改。",
+    "draft_flow_publish_warning": "此 flow 的最新版本为草稿。“发布并执行”会将其发布为新版本，然后执行该版本。",
     "save_draft": "保存草稿",
     "flow_publish": {
       "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
@@ -1023,6 +1024,7 @@
     "Total": "总计",
     "sub flow": "子流程",
     "execute": "执行",
+    "execute_revision": "执行版本 {revision}",
     "execute flow behaviour": "执行流程",
     "open in same tab": "在同一标签页打开",
     "open in new tab": "在新标签页打开",
@@ -2881,7 +2883,7 @@
     "delete revision error": "删除修订版 {revision} 时出错，错误信息 {error}",
     "no_history": "无可用历史记录",
     "export_as": "导出为.{format}",
-    "save_and_execute": "保存并执行",
+    "publish_and_execute": "发布并执行",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",
@@ -3268,6 +3270,7 @@
         "paste": "粘贴",
         "redo": "重做",
         "reorder": "上移 / 下移",
+        "publish": "发布",
         "save": "保存草稿",
         "step_into": "展开/进入组",
         "step_out": "收起 / 退出到父级",

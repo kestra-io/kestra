@@ -190,6 +190,7 @@
     "publish_draft": "Entwurf veröffentlichen",
     "draft": "Entwurf",
     "draft_flow_warning": "Die neueste Revision dieses Flows ist ein Entwurf. Die Execution verwendet stattdessen die neueste veröffentlichte Revision. Veröffentliche den Entwurf (oder führe ihn im Playground aus), um deine letzten Änderungen auszuführen.",
+    "draft_flow_publish_warning": "Die neueste Revision dieses Flows ist ein Entwurf. „Veröffentlichen & Ausführen“ veröffentlicht sie als neue Revision und führt diese anschließend aus.",
     "save_draft": "Entwurf speichern",
     "flow_publish": {
       "description": "Macht diese Revision live: Trigger starten sie, andere Flows können sie aufrufen und ihre Fehler erreichen Alert-Flows.",
@@ -1023,6 +1024,7 @@
     "Total": "Gesamt",
     "sub flow": "Subflow",
     "execute": "Ausführen",
+    "execute_revision": "Revision {revision} ausführen",
     "execute flow behaviour": "Den Flow ausführen",
     "open in same tab": "Im selben Tab",
     "open in new tab": "In einem neuen Tab",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Fehler beim Löschen der Revision {revision}: {error}",
     "no_history": "Keine Historie verfügbar",
     "export_as": "Als .{format} exportieren",
-    "save_and_execute": "Speichern & Ausführen",
+    "publish_and_execute": "Veröffentlichen & Ausführen",
     "welcome_copilot": {
       "button_cta": "Flow von Grund auf erstellen",
       "need_help": "Brauchst du Hilfe?",
@@ -3268,6 +3270,7 @@
         "paste": "Einfügen",
         "redo": "Wiederholen",
         "reorder": "Neu anordnen nach oben / unten",
+        "publish": "Veröffentlichen",
         "save": "Entwurf speichern",
         "step_into": "Gruppe ausklappen / betreten",
         "step_out": "Einklappen / zum übergeordneten Element zurückkehren",

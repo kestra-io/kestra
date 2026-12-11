@@ -190,6 +190,7 @@
     "publish_draft": "Taslağı yayınla",
     "draft": "Taslak",
     "draft_flow_warning": "Bu Flow'un son revizyonu taslak. Çalıştırma, onun yerine yayınlanmış son revizyonu kullanacak - son değişikliklerini çalıştırmak için taslağı yayınla (veya Playground'dan çalıştır).",
+    "draft_flow_publish_warning": "Bu Flow'un en son revizyonu bir taslaktır. Yayınla ve Çalıştır, bunu yeni bir revizyon olarak yayınlar ve ardından bu revizyonu çalıştırır.",
     "save_draft": "Taslağı kaydet",
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
@@ -1023,6 +1024,7 @@
     "Total": "Toplam",
     "sub flow": "Subflow",
     "execute": "Çalıştır",
+    "execute_revision": "{revision} revizyonunu çalıştır",
     "execute flow behaviour": "Flow'u çalıştır",
     "open in same tab": "Aynı sekmede",
     "open in new tab": "Yeni sekmede",
@@ -2881,7 +2883,7 @@
     "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
     "no_history": "Geçmiş yok",
     "export_as": ".{format} olarak dışa aktar",
-    "save_and_execute": "Kaydet ve çalıştır",
+    "publish_and_execute": "Yayınla ve çalıştır",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
       "need_help": "Yardıma mı ihtiyacın var?",
@@ -3268,6 +3270,7 @@
         "paste": "Yapıştır",
         "redo": "Yinele",
         "reorder": "Yukarı / aşağı taşı",
+        "publish": "Yayınla",
         "save": "Taslağı kaydet",
         "step_into": "Genişlet / grubun içine gir",
         "step_out": "Daralt / üst öğeye çık",

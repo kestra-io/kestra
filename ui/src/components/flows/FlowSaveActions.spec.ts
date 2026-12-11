@@ -1,11 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {computed, reactive} from "vue"
-import {type VueWrapper} from "@vue/test-utils"
+import {flushPromises, type VueWrapper} from "@vue/test-utils"
 import KestraDesignSystem, {KsDropdownItem} from "@kestra-io/design-system"
 
 const publish = vi.fn()
 const saveAsDraft = vi.fn()
-const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false})
+const publishAndExecute = vi.fn()
+const state = reactive({isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
 
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => state,
@@ -18,16 +19,17 @@ vi.mock("./useFlowEditorActions", () => ({
         hasErrors: computed(() => state.hasErrors),
         isReadOnly: computed(() => false),
         isDraft: computed(() => state.isDraft),
+        canExecute: computed(() => state.canExecute),
         publish,
         saveAsDraft,
-        saveAndExecute: vi.fn(),
+        publishAndExecute,
     }),
 }))
 
 import FlowSaveActions from "./FlowSaveActions.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
-const messages = {publish: "Publish", save_draft: "Save draft", save_and_execute: "Save & Execute"}
+const messages = {publish: "Publish", save_draft: "Save draft", publish_and_execute: "Publish & Execute"}
 
 let wrapper: VueWrapper | undefined
 
@@ -41,20 +43,22 @@ function mainButton() {
     return wrapper.findAll("button").find(button => ["Publish", "Save draft"].includes(button.text().trim()))!
 }
 
-async function publishMenuItem() {
+async function menuItem(label: string) {
     await wrapper!.findAll("button").at(-1)!.trigger("mouseenter")
     const item = await vi.waitFor(() => {
-        const found = wrapper!.findAllComponents(KsDropdownItem).find(candidate => candidate.text().startsWith("Publish"))
+        const found = wrapper!.findAllComponents(KsDropdownItem).find(candidate => candidate.text() === label)
         if (!found) throw new Error("The dropdown menu did not open.")
         return found
     })
     return item.get("[role='menuitem']")
 }
 
+const publishMenuItem = () => menuItem("Publish")
+
 describe("FlowSaveActions", () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        Object.assign(state, {isDraft: false, haveChange: false, isCreating: false, hasErrors: false})
+        Object.assign(state, {isDraft: false, haveChange: false, isCreating: false, hasErrors: false, canExecute: true})
     })
 
     it.each([
@@ -96,6 +100,24 @@ describe("FlowSaveActions", () => {
 
         expect(button.text()).toBe("Publish")
         expect(publish).toHaveBeenCalledOnce()
+    })
+
+    it("offers Publish & Execute on a saved draft with no unsaved changes", async () => {
+        state.isDraft = true
+        mainButton()
+        await flushPromises()
+
+        await (await menuItem("Publish & Execute")).trigger("click")
+
+        expect(publishAndExecute).toHaveBeenCalledOnce()
+    })
+
+    it("offers no Publish & Execute to a user who may not execute the flow", async () => {
+        Object.assign(state, {isDraft: true, haveChange: true, canExecute: false})
+        await mainButton().trigger("click")
+
+        await publishMenuItem()
+        expect(wrapper!.findAllComponents(KsDropdownItem).map(item => item.text())).not.toContain("Publish & Execute")
     })
 
     it("keeps an invalid draft savable, but not publishable", async () => {

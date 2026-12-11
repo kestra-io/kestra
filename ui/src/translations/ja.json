@@ -190,6 +190,7 @@
     "publish_draft": "下書きを公開",
     "draft": "下書き",
     "draft_flow_warning": "この flow の最新リビジョンは下書きです。実行は代わりに最新の公開済みリビジョンに対して行われます。最新の変更を実行するには、下書きを公開するか Playground から実行してください。",
+    "draft_flow_publish_warning": "このflowの最新リビジョンは下書きです。「公開して実行」を行うと、新しいリビジョンとして公開されてからそのリビジョンが実行されます。",
     "save_draft": "ドラフトを保存",
     "flow_publish": {
       "description": "このリビジョンを有効にします: Triggerが開始し、他のFlowが呼び出すことができ、その失敗はアラートFlowに到達します。",
@@ -1023,6 +1024,7 @@
     "Total": "合計",
     "sub flow": "Subflow",
     "execute": "実行",
+    "execute_revision": "リビジョン {revision} を実行",
     "execute flow behaviour": "Flowを実行",
     "open in same tab": "同じタブで",
     "open in new tab": "新しいタブで",
@@ -2881,7 +2883,7 @@
     "delete revision error": "エラー: リビジョン {revision} の削除中にエラー {error} が発生しました。",
     "no_history": "履歴はありません",
     "export_as": ".{format}としてエクスポート",
-    "save_and_execute": "保存して実行",
+    "publish_and_execute": "公開して実行",
     "welcome_copilot": {
       "button_cta": "フローをゼロから作成",
       "need_help": "お困りですか？",
@@ -3268,6 +3270,7 @@
         "paste": "貼り付け",
         "redo": "やり直し",
         "reorder": "並べ替え (上 / 下)",
+        "publish": "公開",
         "save": "ドラフトを保存",
         "step_into": "グループを展開 / ステップイン",
         "step_out": "折りたたむ / 親にステップアウト",

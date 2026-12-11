@@ -30,6 +30,7 @@ export function useFlowEditorActions() {
     const isReadOnly = computed(() => flowStore.isReadOnly)
     const isAllowedEdit = computed(() => flowStore.isAllowedEdit)
     const isDraft = computed(() => flowStore.flow?.draft ?? false)
+    const canExecute = computed(() => flowStore.isAllowedExecute)
     const tenant = computed(() => route.params.tenant)
 
     async function flushDirtyFiles() {
@@ -269,6 +270,26 @@ export function useFlowEditorActions() {
         }
     }
 
+    function publishAndExecute() {
+        flowStore.executeFlow = "publish"
+    }
+
+    function executeShortcut() {
+        if (flowStore.isDraftOnly) publishAndExecute()
+        else flowStore.executeFlow = true
+    }
+
+    async function saveDraftForExecution(): Promise<boolean> {
+        if (hasErrors.value) return false
+        if (haveChange.value) await saveAsDraft()
+        return !haveChange.value
+    }
+
+    async function publishForExecution(): Promise<boolean> {
+        await publish()
+        return !isDraft.value
+    }
+
     function exportYaml() {
         if (!flowStore.flow || !flowStore.flowYaml) return
         const {id, namespace} = flowStore.flow
@@ -307,6 +328,7 @@ export function useFlowEditorActions() {
         isReadOnly,
         isAllowedEdit,
         isDraft,
+        canExecute,
         // actions
         publish,
         /** @deprecated since 2.1, use `publish` instead. */
@@ -314,6 +336,10 @@ export function useFlowEditorActions() {
         saveAsDraft,
         publishDraft,
         saveAndExecute,
+        executeShortcut,
+        publishAndExecute,
+        saveDraftForExecution,
+        publishForExecution,
         exportYaml,
         copyFlow,
         deleteFlow,

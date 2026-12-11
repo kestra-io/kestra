@@ -190,6 +190,7 @@
     "publish_draft": "Publier le brouillon",
     "draft": "Brouillon",
     "draft_flow_warning": "La dernière révision de ce flow est un brouillon. L'exécution utilisera la dernière révision publiée ; publiez le brouillon (ou exécutez-le depuis le Playground) pour exécuter vos derniers changements.",
+    "draft_flow_publish_warning": "La dernière révision de ce flow est un brouillon. « Publier et exécuter » la publie en tant que nouvelle révision, puis exécute cette révision.",
     "save_draft": "Enregistrer le brouillon",
     "flow_publish": {
       "description": "Rend cette révision active : les triggers la démarrent, d'autres flows peuvent l'appeler, et ses échecs atteignent les flows d'alerte.",
@@ -1023,6 +1024,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Exécuter",
+    "execute_revision": "Exécuter la révision {revision}",
     "execute flow behaviour": "Exécuter le flow",
     "open in same tab": "Dans le même onglet",
     "open in new tab": "Dans un nouvel onglet",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Erreur lors de la suppression de la révision {revision} avec l'erreur {error}",
     "no_history": "Aucun historique disponible",
     "export_as": "Exporter en .{format}",
-    "save_and_execute": "Enregistrer & Exécuter",
+    "publish_and_execute": "Publier et exécuter",
     "welcome_copilot": {
       "button_cta": "Créer un flow à partir de zéro",
       "need_help": "Besoin d'aide ?",
@@ -3268,6 +3270,7 @@
         "paste": "Coller",
         "redo": "Rétablir",
         "reorder": "Réorganiser vers le haut / vers le bas",
+        "publish": "Publier",
         "save": "Enregistrer le brouillon",
         "step_into": "Développer / entrer dans un groupe",
         "step_out": "Réduire / sortir vers le parent",

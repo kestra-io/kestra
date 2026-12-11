@@ -190,6 +190,7 @@
     "publish_draft": "Publicar borrador",
     "draft": "Borrador",
     "draft_flow_warning": "La última revisión de este flow es un borrador. La ejecución se realizará sobre la última revisión publicada; publica el borrador (o ejecútalo desde el Playground) para ejecutar tus últimos cambios.",
+    "draft_flow_publish_warning": "La última revisión de este flow es un borrador. «Publicar y ejecutar» la publica como una nueva revisión y luego ejecuta dicha revisión.",
     "save_draft": "Guardar borrador",
     "flow_publish": {
       "description": "Hace que esta revisión esté activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta.",
@@ -1023,6 +1024,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Ejecutar",
+    "execute_revision": "Ejecutar la revisión {revision}",
     "execute flow behaviour": "Ejecutar el flujo",
     "open in same tab": "En la misma pestaña",
     "open in new tab": "En una nueva pestaña",
@@ -2881,7 +2883,7 @@
     "delete revision error": "Error al eliminar la revisión {revision} con el error {error}",
     "no_history": "No hay historial disponible",
     "export_as": "Exportar como .{format}",
-    "save_and_execute": "Guardar y Ejecutar",
+    "publish_and_execute": "Publicar y ejecutar",
     "welcome_copilot": {
       "button_cta": "Crear flow desde cero",
       "need_help": "¿Necesitas ayuda?",
@@ -3268,6 +3270,7 @@
         "paste": "Pegar",
         "redo": "Rehacer",
         "reorder": "Reordenar arriba / abajo",
+        "publish": "Publicar",
         "save": "Guardar borrador",
         "step_into": "Expandir / entrar en un grupo",
         "step_out": "Contraer / salir al padre",

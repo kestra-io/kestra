@@ -1,5 +1,5 @@
 <template>
-    <div class="flow-run-actions">
+    <div ref="root" class="flow-run-actions">
         <ValidationMessages :messages="flowRun?.validationMessages ?? []" />
         <KsButton
             v-if="flowRun?.canPrefill"
@@ -8,6 +8,9 @@
             @click="flowRun?.prefill()"
         >
             {{ $t("prefill inputs") }}
+        </KsButton>
+        <KsButton v-if="onCancel" data-test="execute-dialog-cancel" @click="onCancel()">
+            {{ $t("cancel") }}
         </KsButton>
         <KsTooltip
             v-if="flowRun?.showExecuteButton"
@@ -20,6 +23,7 @@
                     type="primary"
                     :icon="flowRun.buttonIcon"
                     :disabled="!flowRun.flowCanBeExecuted || flowRun.hasBlockingChecks"
+                    :loading="flowRun.submitting"
                     :data-test="flowRun.buttonTestId"
                     @click="flowRun.submit()"
                 >
@@ -31,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-    import type {Component} from "vue"
+    import {ref, type Component} from "vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import ValidationMessages from "./ValidationMessages.vue"
 
@@ -46,10 +50,17 @@
         buttonIcon: Component
         buttonTestId: string
         showExecuteButton: boolean
+        submitting?: boolean
         validationMessages?: string[]
     }
 
-    defineProps<{flowRun: FlowRunInstance | null}>()
+    defineProps<{flowRun: FlowRunInstance | null, onCancel?: () => void}>()
+
+    const root = ref<HTMLElement>()
+
+    defineExpose({
+        focusExecute: () => root.value?.querySelector<HTMLButtonElement>(".flow-run-trigger-button")?.focus(),
+    })
 </script>
 
 <style scoped>

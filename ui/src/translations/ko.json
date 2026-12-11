@@ -190,6 +190,7 @@
     "publish_draft": "초안 게시",
     "draft": "초안",
     "draft_flow_warning": "이 flow의 최신 리비전은 초안입니다. 실행은 대신 최신 게시된 리비전을 기준으로 수행됩니다. 최신 변경 사항을 실행하려면 초안을 게시하거나 Playground에서 실행하세요.",
+    "draft_flow_publish_warning": "이 flow의 최신 리비전은 초안 상태입니다. 게시 및 실행을 누르면 새 리비전으로 게시된 후 해당 리비전이 실행됩니다.",
     "save_draft": "초안 저장",
     "flow_publish": {
       "description": "이 버전을 활성화합니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다.",
@@ -1023,6 +1024,7 @@
     "Total": "총계",
     "sub flow": "Subflow",
     "execute": "실행",
+    "execute_revision": "리비전 {revision} 실행",
     "execute flow behaviour": "Flow 실행",
     "open in same tab": "동일한 탭에서",
     "open in new tab": "새 탭에서",
@@ -2881,7 +2883,7 @@
     "delete revision error": "{error} 오류로 인해 {revision} 수정본 삭제 오류 발생",
     "no_history": "기록 없음",
     "export_as": ".{format}로 내보내기",
-    "save_and_execute": "저장 및 실행",
+    "publish_and_execute": "게시 및 실행",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
       "need_help": "도움이 필요하신가요?",
@@ -3268,6 +3270,7 @@
         "paste": "붙여넣기",
         "redo": "다시 실행",
         "reorder": "위/아래로 재정렬",
+        "publish": "게시",
         "save": "초안 저장",
         "step_into": "그룹 확장 / 단계별 진입",
         "step_out": "접기 / 상위로 이동",

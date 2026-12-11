@@ -21,6 +21,8 @@ import org.awaitility.core.ConditionTimeoutException;
 
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.runners.WorkerJob;
+import io.kestra.core.runners.WorkerTask;
+import io.kestra.core.runners.WorkerTrigger;
 import io.kestra.core.server.AbstractService;
 import io.kestra.core.server.Metric;
 import io.kestra.core.server.ServerConfig;
@@ -368,7 +370,11 @@ public abstract class AbstractWorker extends AbstractService {
                     if (runningJobs == 0) {
                         log.info("All worker threads are terminated");
                     } else {
-                        log.warn("Waiting for all worker job to terminate (remaining: {}).", runningJobs);
+                        List<WorkerJob> jobs = this.workerJobExecutor.getRunningJobs();
+                        log.warn(
+                            "Waiting for all worker job to terminate (remaining: {}, taskrun ids: {}, trigger ids: {}).",
+                            runningJobs, uidsOf(jobs, WorkerTask.class), uidsOf(jobs, WorkerTrigger.class)
+                        );
                     }
                     return false;
                 });
@@ -384,6 +390,13 @@ public abstract class AbstractWorker extends AbstractService {
         }
 
         return shutdownState.get() == TERMINATED_GRACEFULLY;
+    }
+
+    private static List<String> uidsOf(final List<WorkerJob> jobs, final Class<? extends WorkerJob> type) {
+        return jobs.stream()
+            .filter(type::isInstance)
+            .map(WorkerJob::uid)
+            .toList();
     }
 
     /**

@@ -14,9 +14,11 @@ import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
+import io.kestra.core.models.flows.input.ArrayInput;
 import io.kestra.core.models.flows.input.FileInput;
 import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.models.flows.input.StringInput;
+import io.kestra.core.models.flows.input.TableInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.triggers.Window;
 import io.kestra.core.repositories.FlowRepositoryInterface;
@@ -297,6 +299,30 @@ class FlowTriggerPreviewServiceTest {
         assertThat(preview.flows()).singleElement().satisfies(flow -> {
             assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
             assertThat(flow.inputs()).containsExactly(new PreviewInput("report", Type.FILE, null, InputSource.TRIGGER, "/tmp/kestra-preview-does-not-exist.csv", null));
+        });
+    }
+
+    @Test
+    void shouldShowAsJsonTheLocalPathsLeftUnreadInAFileArrayOrTable() throws Exception {
+        Flow upstream = upstream();
+        List<Input<?>> inputs = List.of(
+            ArrayInput.builder().id("files").type(Type.ARRAY).itemType(Type.FILE).build(),
+            TableInput.builder().id("reports").type(Type.TABLE).columns(List.of(FileInput.builder().id("report").type(Type.FILE).build())).build()
+        );
+        Map<String, Object> triggerInputs = Map.of(
+            "files", List.of("/tmp/kestra-preview-does-not-exist.csv"),
+            "reports", List.of(Map.of("report", "/tmp/kestra-preview-does-not-exist.csv"))
+        );
+        givenFlows(listener("with-files", inputs, trigger(upstream, State.Type.SUCCESS).inputs(triggerInputs).build()));
+
+        Preview preview = service.preview(execution(upstream, State.Type.SUCCESS));
+
+        assertThat(preview.flows()).singleElement().satisfies(flow -> {
+            assertThat(flow.outcome()).isEqualTo(Outcome.WOULD_START);
+            assertThat(flow.inputs()).containsExactly(
+                new PreviewInput("files", Type.ARRAY, null, InputSource.TRIGGER, "[\"/tmp/kestra-preview-does-not-exist.csv\"]", null),
+                new PreviewInput("reports", Type.TABLE, null, InputSource.TRIGGER, "[{\"report\":\"/tmp/kestra-preview-does-not-exist.csv\"}]", null)
+            );
         });
     }
 

@@ -433,7 +433,7 @@
     "restart": "再起動",
     "restart tooltip": "<code>{state}</code>タスクから実行を再起動",
     "restarted": "実行が再開されました",
-    "restart confirm": "実行 {id} を再起動してもよろしいですか？",
+    "restart confirm": "実行 {id} を再起動してもよろしいですか？失敗したtaskは、この実行が使用したリビジョン {revision} で再実行されます。",
     "restart subflow warning": "このExecutionは親Executionによって作成されたため、そこから再起動する必要があります。これ単独で再起動すると、親ExecutionはFAILEDのままになり、次のTaskは実行されません。再起動するには、{parent}に移動してください。",
     "restart subflow warning link": "親 Execution",
     "replay": "リプレイ",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "最初から開始する同様の実行を作成",
     "replay latest revision": "最新のリビジョンを使用してリプレイ",
     "replayed": "実行がリプレイされました",
+    "replayOverrides": {
+      "action": "オーバーライドでReplay",
+      "dialog_title": "オーバーライドを使用して{taskId}からReplay",
+      "note": "リビジョン {revision} で実行されます。以前の Task は再度実行されません。変更した値は、この Task とその後のすべての Task の新しい Execution で、それらの output を置き換えます。",
+      "load_error": "このTaskが読み取るoutputをロードできませんでした。",
+      "empty_title": "上書きするものはありません",
+      "empty": "{taskId} は、固定パスを介して以前の Task の output を読み取りません。",
+      "invalid_number": "数値を入力してください。",
+      "invalid_boolean": "true または false を入力してください。",
+      "invalid_json": "有効なJSONを入力してください。"
+    },
     "reused_task_run": {
       "label": "再利用",
       "tooltip": "このExecutionでは再度実行されません。{date}に実行され、そのlogとoutputはその実行からのものです。"
@@ -801,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "このファイルのサイズは{size}です。読み込みに時間がかかり、ブラウザがブロックされる可能性があります。それでも読み込みますか？",
       "big_file_download_only": "このファイルのサイズは{size}です。エディタで開くには大きすぎるため、代わりにダウンロードしてください。",
+      "binary_file_warning": "この種類のファイルはエディタで表示できません。ダウンロードするか、テキストとしてそのまま開いてください。",
       "load_anyway": "読み込みを続行",
+      "open_anyway": "それでも開く",
       "load_error": "ファイルプレビューの読み込みに失敗しました。一時的な問題または権限の問題である可能性があります。",
       "image_alt": "画像 output のプレビュー",
       "retry": "再試行",
@@ -2741,6 +2754,7 @@
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",
       "context_error": "この実行のコンテキストを読み込めませんでした。",
+      "context_intro": "この実行が停止した時点でPebble式が読み取れるすべての情報です。値をクリックすると、式ボックスで評価できます。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",

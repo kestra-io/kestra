@@ -217,4 +217,54 @@ describe("product tour store", () => {
         expect(store.state.tour.taskRunner).toBe("docker")
         expect(store.state.tour.rejectedExecutionId).toBeNull()
     })
+
+    it("resumes a skipped tour at its stopped step without resetting progress", async () => {
+        const {useProductTourStore} = await import("./productTour")
+        const store = useProductTourStore()
+
+        store.startGuided(TOUR)
+        store.setTourState({introSeen: true, lastExecutionId: "exec-1", taskRunner: "process"})
+        store.setStep("flow_generated")
+        store.skip()
+
+        expect(store.resumeGuided(TOUR)).toBe(true)
+        expect(store.state.status).toBe("in_progress")
+        expect(store.state.mode).toBe("guided")
+        expect(store.state.currentStepId).toBe("flow_generated")
+        expect(store.state.completedAt).toBeNull()
+        expect(store.state.tour.introSeen).toBe(true)
+        expect(store.state.tour.lastExecutionId).toBe("exec-1")
+        expect(store.state.tour.taskRunner).toBe("process")
+    })
+
+    it("falls back to a fresh start when resuming without a valid saved step", async () => {
+        const {useProductTourStore} = await import("./productTour")
+        const store = useProductTourStore()
+
+        expect(store.resumeGuided(TOUR)).toBe(true)
+        expect(store.state.status).toBe("in_progress")
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(store.state.tour.introSeen).toBe(false)
+
+        store.setTourState({introSeen: true})
+        store.setStep("removed_scene")
+        store.skip()
+
+        expect(store.resumeGuided(TOUR)).toBe(true)
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(store.state.tour.introSeen).toBe(false)
+    })
+
+    it("does not reopen a completed tour on resume", async () => {
+        const {useProductTourStore} = await import("./productTour")
+        const store = useProductTourStore()
+
+        store.startGuided(TOUR)
+        store.setStep("flow_generated")
+        store.complete()
+
+        expect(store.resumeGuided(TOUR)).toBe(false)
+        expect(store.state.status).toBe("completed")
+        expect(store.isGuidedActive).toBe(false)
+    })
 })

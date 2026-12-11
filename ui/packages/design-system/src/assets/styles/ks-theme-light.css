@@ -54,7 +54,7 @@
     --ks-btn-primary-bg-active: var(--ks-primary-600);
     --ks-btn-primary-bg-default: var(--ks-primary-500);
     --ks-btn-primary-bg-hover: var(--ks-primary-400);
-    --ks-btn-primary-bg-inactive: var(--ks-gray-neutral-50);
+    --ks-btn-primary-bg-inactive: var(--ks-gray-neutral-100);
     --ks-btn-primary-text: var(--ks-gray-neutral-white);
     --ks-btn-secondary-bg-active: var(--ks-gray-neutral-50);
     --ks-btn-secondary-bg-default: var(--ks-gray-neutral-white);

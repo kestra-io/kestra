@@ -83,12 +83,7 @@ jobs:
       - name: Generate SDK
         shell: bash
         working-directory: ui
-        env:
-          GCP_CREDENTIALS: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-        run: |
-          echo "$GCP_CREDENTIALS" | base64 -d > "$GITHUB_WORKSPACE/.gcp-service-account.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$GITHUB_WORKSPACE/.gcp-service-account.json"
-          npm run generate:sdk
+        run: npm run generate:sdk
 
       - name: Check if the generated SDK changed
         id: compare

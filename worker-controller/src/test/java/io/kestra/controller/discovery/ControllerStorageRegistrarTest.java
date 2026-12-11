@@ -193,6 +193,7 @@ class ControllerStorageRegistrarTest {
         );
         ControllerConfiguration controllerConfig = new ControllerConfiguration(
             GRPC_PORT,
+            null,
             Duration.ZERO,
             Duration.ZERO
         );

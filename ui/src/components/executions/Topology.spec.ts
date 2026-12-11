@@ -256,3 +256,154 @@ describe("executions/Topology expanded subflow", () => {
         expect(store.subscribeToExecution).not.toHaveBeenCalled()
     })
 })
+
+describe("executions/Topology subflow inside ForEach or Parallel", () => {
+    const forEachGraph = {
+        nodes: [
+            {uid: "each", type: "io.kestra.core.models.hierarchies.GraphTask", task: {id: "each", type: "io.kestra.plugin.core.flow.ForEach"}},
+            {uid: "each.call", type: "io.kestra.core.models.hierarchies.GraphTask", task: {id: "call", type: "io.kestra.plugin.core.flow.Subflow"}},
+        ],
+        edges: [],
+        clusters: [],
+    }
+    const callRun = (index: number, state: string) => ({
+        id: `call-run-${index}`,
+        executionId: "root",
+        taskId: "call",
+        value: `value-${index}`,
+        state: {current: state, startDate: `2026-10-28T10:0${index}:00Z`, endDate: state === "RUNNING" ? undefined : `2026-10-28T10:0${index}:30Z`},
+    })
+    const allChildren = [child("child-2", "call-run-2"), child("child-1", "call-run-1"), child("child-0", "call-run-0")]
+
+    beforeEach(() => {
+        vi.useFakeTimers()
+        setActivePinia(createPinia())
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it("shouldFollowTheChildOfTheLastRunInsteadOfTheFirstOnceAllRunsAreFinished", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "SUCCESS"), callRun(1, "FAILED"), callRun(2, "SUCCESS")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        await flushPromises()
+
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:02:00Z",
+            "filters[endDate][LESS_THAN_OR_EQUAL_TO]": "2026-10-28T10:02:30Z",
+        }))
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-2"])
+    })
+
+    it("shouldFollowTheChildOfTheRunInProgress", async () => {
+        const {subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING"), callRun(2, "SUCCESS")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        await flushPromises()
+
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+    })
+
+    it("shouldNotBoundTheSearchByAnEndDateWhileTheRunIsInProgress", async () => {
+        const {store, expand} = setup({
+            taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        await flushPromises()
+
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(store.findExecutions).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-28T10:01:00Z",
+            "filters[endDate][LESS_THAN_OR_EQUAL_TO]": undefined,
+        }))
+    })
+
+    it("shouldSwitchToTheChildOfTheNextRunWhenItStarts", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0"])
+
+        store.execution = {...store.execution, taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING")]} as never
+        await flushPromises()
+
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0", "child-1"])
+        expect(subscriptions[0].close).toHaveBeenCalled()
+    })
+
+    it("shouldFollowTheCurrentRunWhenASubflowIsExpandedAgainAfterBeingCollapsed", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        const root = store.execution
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0"])
+
+        expand([])
+        await flushPromises()
+        store.execution = {...root, taskRunList: [callRun(0, "SUCCESS"), callRun(1, "RUNNING")]} as never
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-0", "child-1"])
+    })
+
+    it("shouldKeepFollowingARunStillInProgressWhenAnotherRunStarts", async () => {
+        const {store, subscriptions, expand} = setup({
+            taskRunList: [callRun(0, "RUNNING"), callRun(1, "RUNNING")],
+            graph: forEachGraph,
+            children: allChildren,
+        })
+        const root = store.execution
+        await flushPromises()
+        expand(["each.call"])
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+
+        store.execution = {...root, taskRunList: [callRun(0, "RUNNING"), callRun(1, "RUNNING"), callRun(2, "RUNNING")]} as never
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1"])
+
+        store.execution = {...root, taskRunList: [callRun(0, "RUNNING"), callRun(1, "SUCCESS"), callRun(2, "RUNNING")]} as never
+        await flushPromises()
+        expect(subscriptions.map((subscription) => subscription.executionId)).toEqual(["child-1", "child-2"])
+    })
+
+    it("shouldStopPagingAfterAFewPagesWhenTheChildOfAFinishedRunIsNotFound", async () => {
+        const unrelatedChildren = Array.from({length: 100}, (_, index) => child(`other-${index}`, `other-run-${index}`))
+        const {store, expand} = setup({taskRunList: [callRun(0, "SUCCESS")], graph: forEachGraph, children: unrelatedChildren})
+        await flushPromises()
+
+        expand(["each.call"])
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(5_000)
+
+        expect(store.findExecutions).toHaveBeenCalledTimes(5)
+        expect(store.subscribeToExecution).not.toHaveBeenCalled()
+    })
+})

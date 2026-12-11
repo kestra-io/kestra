@@ -2748,6 +2748,11 @@
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
       "run_whole_flow": "Run whole flow",
+      "confirm_draft_save": {
+        "title": "Save as a draft?",
+        "message": "The Playground runs the saved version of the flow, so your changes will be saved as a draft first. Drafts are not published. You can also save at any time with {shortcut}.",
+        "confirm": "Save draft and run"
+      },
       "history": "Last 10 runs",
       "clear_history": "Clear history",
       "context": "Context",

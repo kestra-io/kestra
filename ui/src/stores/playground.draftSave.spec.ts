@@ -12,6 +12,7 @@ const flowStore = {
 }
 const triggerExecution = vi.fn()
 const push = vi.fn()
+const messageBox = vi.fn()
 
 vi.mock("./flow", () => ({
     useFlowStore: () => flowStore,
@@ -29,6 +30,7 @@ vi.mock("./fileExplorer", () => ({
 vi.mock("@kestra-io/design-system", () => ({
     State: {KILLING: "KILLING", RUNNING: "RUNNING", RESTARTED: "RESTARTED", CREATED: "CREATED"},
     isDeepEqual: () => true,
+    KsMessageBox: messageBox,
 }))
 
 vi.mock("vue-router", () => ({
@@ -51,6 +53,8 @@ describe("playground run saves a draft", () => {
         flowStore.loadGraph.mockResolvedValue(undefined)
         triggerExecution.mockResolvedValue({id: "e1", state: {current: "CREATED"}})
         push.mockResolvedValue(undefined)
+        messageBox.mockResolvedValue("confirm")
+        flowStore.haveChange = true
     })
 
     it("saves unsaved edits as a draft rather than publishing them", async () => {
@@ -58,12 +62,13 @@ describe("playground run saves a draft", () => {
 
         await store.runUntilTask("a")
 
+        expect(messageBox).toHaveBeenCalledOnce()
         expect(flowStore.saveAsDraft).toHaveBeenCalledOnce()
         expect(flowStore.saveAll).not.toHaveBeenCalled()
         expect(triggerExecution).toHaveBeenCalledWith(expect.objectContaining({kind: "PLAYGROUND", revision: 3}))
     })
 
-    it("saves a new flow as a draft without a dialog and reopens the playground on its edit page", async () => {
+    it("saves a new flow as a draft once confirmed and reopens the playground on its edit page", async () => {
         flowStore.isCreating = true
         flowStore.saveAsDraft.mockResolvedValue("redirect_to_update")
         const store = await loadStore()
@@ -92,5 +97,26 @@ describe("playground run saves a draft", () => {
 
         expect(push).not.toHaveBeenCalled()
         expect(store.readyToStart).toBe(true)
+    })
+
+    it("neither saves nor runs when the user declines the draft save", async () => {
+        messageBox.mockRejectedValue("cancel")
+        const store = await loadStore()
+
+        await store.runUntilTask("a")
+
+        expect(flowStore.saveAsDraft).not.toHaveBeenCalled()
+        expect(triggerExecution).not.toHaveBeenCalled()
+        expect(store.readyToStart).toBe(true)
+    })
+
+    it("runs a saved flow without asking", async () => {
+        flowStore.haveChange = false
+        const store = await loadStore()
+
+        await store.runUntilTask("a")
+
+        expect(messageBox).not.toHaveBeenCalled()
+        expect(triggerExecution).toHaveBeenCalledOnce()
     })
 })

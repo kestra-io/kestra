@@ -2748,6 +2748,11 @@
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
       "run_whole_flow": "Tüm Flow'u çalıştır",
+      "confirm_draft_save": {
+        "title": "Taslak olarak kaydedilsin mi?",
+        "message": "Playground, Flow'un kaydedilmiş sürümünü çalıştırır; bu nedenle değişikliklerin önce taslak olarak kaydedilir. Taslaklar yayımlanmaz. İstediğin zaman {shortcut} ile de kaydedebilirsin.",
+        "confirm": "Taslağı kaydet ve çalıştır"
+      },
       "history": "Son 10 çalıştırma",
       "clear_history": "Geçmişi temizle",
       "context": "Bağlam",

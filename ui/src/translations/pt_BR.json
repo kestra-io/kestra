@@ -2748,6 +2748,11 @@
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
       "run_whole_flow": "Executar Flow completo",
+      "confirm_draft_save": {
+        "title": "Salvar como rascunho?",
+        "message": "O Playground executa a versão salva do flow, portanto suas alterações serão salvas como rascunho primeiro. Rascunhos não são publicados. Você também pode salvar a qualquer momento com {shortcut}.",
+        "confirm": "Salvar rascunho e executar"
+      },
       "history": "Últimas 10 execuções",
       "clear_history": "Limpar histórico",
       "context": "Contexto",

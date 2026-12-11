@@ -2748,6 +2748,11 @@
       "run_this_task": "Esegui questo task",
       "run_task_and_downstream": "Esegui task e downstream",
       "run_whole_flow": "Esegui l'intero Flow",
+      "confirm_draft_save": {
+        "title": "Salvare come bozza?",
+        "message": "Il Playground esegue la versione salvata del flow, quindi le tue modifiche verranno prima salvate come bozza. Le bozze non vengono pubblicate. Puoi anche salvare in qualsiasi momento con {shortcut}.",
+        "confirm": "Salva bozza ed esegui"
+      },
       "history": "Ultime 10 esecuzioni",
       "clear_history": "Cancella cronologia",
       "context": "Contesto",

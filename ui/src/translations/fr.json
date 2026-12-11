@@ -2748,6 +2748,11 @@
       "run_this_task": "Exécuter cette task",
       "run_task_and_downstream": "Exécuter la task et en aval",
       "run_whole_flow": "Exécuter le Flow entier",
+      "confirm_draft_save": {
+        "title": "Enregistrer comme brouillon ?",
+        "message": "Le Playground exécute la version enregistrée du flow, vos modifications seront donc d'abord enregistrées en tant que brouillon. Les brouillons ne sont pas publiés. Vous pouvez également enregistrer à tout moment avec {shortcut}.",
+        "confirm": "Enregistrer le brouillon et exécuter"
+      },
       "history": "Dernières 10 exécutions",
       "clear_history": "Effacer l'historique",
       "context": "Contexte",

@@ -62,14 +62,13 @@
                 />
 
                 <div v-if="!embed && searchQuery" class="source-row">
-                    <KsIcon :size="16"><TextBoxSearch /></KsIcon>
                     <KsText type="secondary">{{ $t("flows_matched_query", {count: flowStore.total, query: searchQuery}) }}</KsText>
                     <router-link
                         :to="{name: 'flows/search', query: sourceSearchQuery}"
                         custom
                         v-slot="{href, navigate}"
                     >
-                        <KsLink :href="href" @click="navigate" type="primary">
+                        <KsLink :href="href" @click="navigate" class="source-link">
                             {{ $t("search_in_flow_source", {query: searchQuery}) }}
                         </KsLink>
                     </router-link>
@@ -811,6 +810,10 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--ks-spacing-2);
-    padding-block: var(--ks-spacing-3);
+    padding: 16px var(--ks-spacing-4) 12px;
+}
+
+.source-link {
+    color: var(--ks-text-link);
 }
 </style>

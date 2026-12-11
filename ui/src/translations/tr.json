@@ -380,7 +380,26 @@
         },
         "processed": "{count} işlendi",
         "rejected": "{count} reddedildi",
-        "elapsed": "çalışma süresi: {duration}"
+        "elapsed": "çalışma süresi: {duration}",
+        "backToList": "Bildirimlere geri dön",
+        "inProgress": "İşlem çalışıyor. Bittiğinde bu görünüm güncellenir.",
+        "failed": "İşlem başarısız oldu.",
+        "timedOut": "İşlem zamanında tamamlanamadı.",
+        "expired": "İşlem çalışamadan zaman aşımına uğradı.",
+        "noOutput": "İşlem bir value döndürmeden yanıt verdi.",
+        "readError": "İşlem okunamadı.",
+        "failedItems": "Başarısız",
+        "moreItems": "ve {count} tane daha",
+        "showInList": "Listede göster",
+        "widen": "Paneli genişlet",
+        "narrow": "Paneli daralt",
+        "formatted": "Biçimlendirilmiş",
+        "raw": "Ham JSON",
+        "details": {
+          "operation": "İşlem",
+          "worker": "Worker",
+          "workerQueue": "Worker Queue"
+        }
       },
       "markAllRead": "Tümünü okundu olarak işaretle",
       "markUnread": "Okunmadı olarak işaretle",

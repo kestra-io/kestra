@@ -3853,8 +3853,31 @@ class ExecutionControllerRunnerTest {
                 .contentType(MediaType.TEXT_PLAIN),
             ExecutionController.EvalResult.class
         );
-        assertThat(evalResult.getError()).isNull();
-        assertThat(evalResult.getResult()).isEqualTo("******");
+        assertThat(evalResult.getError()).contains("Function or Macro [render] does not exist");
+        assertThat(evalResult.getResult()).isNull();
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/minimal.yaml")
+    void shouldNotReadFilesOfOtherExecutionsWhenEvalExpression(Execution execution) throws IOException {
+        URI otherExecutionFile = storageInterface.put(
+            MAIN_TENANT,
+            "io.kestra.other",
+            URI.create("/io/kestra/other/other-flow/executions/other-execution/tasks/task/taskrun/output.txt"),
+            new ByteArrayInputStream("other-execution-content".getBytes(StandardCharsets.UTF_8))
+        );
+
+        ExecutionController.EvalResult evalResult = client.toBlocking().retrieve(
+            HttpRequest
+                .POST("/api/v1/main/executions/" + execution.getId() + "/actions/eval", "{{ read('" + otherExecutionFile + "') }}")
+                .contentType(MediaType.TEXT_PLAIN),
+            ExecutionController.EvalResult.class
+        );
+
+        assertThat(evalResult.getResult()).isNull();
+        assertThat(evalResult.getError())
+            .contains("Function or Macro [read] does not exist")
+            .doesNotContain("other-execution-content");
     }
 
     @Test

@@ -47,6 +47,35 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public static final String TTL_METADATA_KEY = SYSTEM_METADATA_PREFIX + "ttl";
 
     public static final String OWNER_METADATA_KEY = SYSTEM_METADATA_PREFIX + "owner";
+    private static final Set<String> DECLARABLE_SYSTEM_KEYS = Set.of(STATUS_METADATA_KEY, TTL_METADATA_KEY, OWNER_METADATA_KEY);
+
+    /** The platform and the tools that wrote the asset. A write adds to the stored list. */
+    public static final String TOOLS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "tools";
+
+    /** The execution of the governed provisioning task that last changed the asset, shown with it. */
+    public static final String LAST_EXECUTION_METADATA_KEY = SYSTEM_METADATA_PREFIX + "lastExecution";
+
+    /**
+     * The operations that can be started on the asset, such as {@code destroy}: a task's write names the ones it carries
+     * out, and Enterprise Edition records them with the flow, task and execution that wrote them.
+     */
+    public static final String OPERATIONS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "operations";
+
+    public static final String LAST_OPERATION_METADATA_KEY = SYSTEM_METADATA_PREFIX + "lastOperation";
+
+    public static final String DRIFT_CHECK_METADATA_KEY = SYSTEM_METADATA_PREFIX + "driftCheck";
+
+    /** The network addresses of the asset, written by the tool that owns it as its full list. */
+    public static final String ADDRESSES_METADATA_KEY = SYSTEM_METADATA_PREFIX + "addresses";
+
+    /** The DNS names consumers reached the asset through, written by the server only. */
+    public static final String LEARNED_ADDRESSES_METADATA_KEY = SYSTEM_METADATA_PREFIX + "learnedAddresses";
+
+    /** On a retired asset, the id of the managed asset that took its place. */
+    public static final String MANAGED_AS_METADATA_KEY = SYSTEM_METADATA_PREFIX + "managedAs";
+
+    /** Metadata keys a write always replaces rather than merges, since each holds one writer's full list. */
+    private static final Set<String> REPLACED_METADATA_KEYS = Set.of(ADDRESSES_METADATA_KEY, LEARNED_ADDRESSES_METADATA_KEY);
 
     public static final Set<String> CONDITION_FIELDS = Set.of("namespace", "id", "type", "displayName", "description", "status", "ttl", "owner");
 
@@ -87,6 +116,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     protected Map<String, Object> metadata;
 
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(max = 100)
     @Schema(
@@ -108,6 +138,15 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     @Schema(title = "Assets related to this one.", description = "Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.")
     private List<@Valid AssetRelationRef> related;
+
+    @Nullable
+    @Size(max = 50)
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @Schema(
+        title = "Assets this one depends on without being part of them.",
+        description = "Declaration only: turned into DEPENDS_ON relations from this asset when it is written, and not persisted on the asset by the platform. For a link `partOf` cannot hold because the asset already has a parent, such as a database a team creates inside its own deployment on a server another team owns."
+    )
+    private List<@Valid AssetRelationRef> dependsOn;
 
     @Nullable
     @Hidden
@@ -183,6 +222,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         {
             if (value == null) {
                 mergedMetadata.remove(key);
+            } else if (REPLACED_METADATA_KEYS.contains(key)) {
+                mergedMetadata.put(key, value);
             }
         });
         this.metadata = mergedMetadata;
@@ -230,6 +271,13 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         reserve(OWNER_METADATA_KEY, owner);
     }
 
+    /** Removes the system metadata a flow cannot declare: every key under {@code system.} but those of {@code status}, {@code ttl} and {@code owner}. */
+    public void removeUndeclarableMetadata() {
+        if (metadata != null) {
+            metadata.keySet().removeIf(key -> key.startsWith(SYSTEM_METADATA_PREFIX) && !DECLARABLE_SYSTEM_KEYS.contains(key));
+        }
+    }
+
     private String reserved(String key) {
         return Optional.ofNullable(metadata).map(m -> m.get(key)).map(Object::toString).orElse(null);
     }
@@ -264,12 +312,17 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     @JsonProperty("partOf")
     public void setPartOf(AssetRelationRef partOf) {
-        this.partOf = partOf;
+        this.partOf = partOf != null && Boolean.TRUE.equals(partOf.hidden()) ? null : partOf;
     }
 
     @JsonProperty("related")
     public void setRelated(List<AssetRelationRef> related) {
         this.related = related;
+    }
+
+    @JsonProperty("dependsOn")
+    public void setDependsOn(List<AssetRelationRef> dependsOn) {
+        this.dependsOn = dependsOn;
     }
 
     @Override
@@ -337,6 +390,11 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         return this;
     }
 
+    public Asset withDisplayName(String displayName) {
+        this.displayName = displayName;
+        return this;
+    }
+
     public Asset withPartOf(AssetRelationRef partOf) {
         this.partOf = partOf;
         return this;
@@ -344,6 +402,11 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     public Asset withRelated(List<AssetRelationRef> related) {
         this.related = related;
+        return this;
+    }
+
+    public Asset withDependsOn(List<AssetRelationRef> dependsOn) {
+        this.dependsOn = dependsOn;
         return this;
     }
 }

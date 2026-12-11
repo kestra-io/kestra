@@ -18,11 +18,22 @@
             >
                 {{ shortName }}
             </KsText>
-            <span v-if="status" :class="['state', status]">
-                <KsIcon size="sm" :color="statusColor">
-                    <component :is="statusIcon" />
-                </KsIcon>
-                {{ $t(`dependency.dag.status.${status}`) }}
+            <span v-if="lifecycle || status" class="statuses">
+                <KsTag
+                    v-if="lifecycle"
+                    :type="lifecycle.type"
+                    size="small"
+                    round
+                    data-test="node-lifecycle"
+                >
+                    {{ lifecycle.label }}
+                </KsTag>
+                <span v-if="status" :class="['state', status]" data-test="node-freshness">
+                    <KsIcon size="sm" :color="statusColor">
+                        <component :is="statusIcon" />
+                    </KsIcon>
+                    {{ $t(`dependency.dag.status.${status}`) }}
+                </span>
             </span>
         </header>
 
@@ -59,6 +70,14 @@
                     </template>
                 </dd>
             </template>
+            <template v-if="tools.length">
+                <dt class="label">
+                    {{ $t("dependency.dag.tools") }}
+                </dt>
+                <dd class="value" data-test="node-tools">
+                    <AssetTools :tools="tools" />
+                </dd>
+            </template>
         </dl>
 
         <section v-if="runs.length" class="runs">
@@ -92,12 +111,15 @@
     import {computed} from "vue"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
-    import {stringUtils} from "@kestra-io/design-system"
+    import {cardName} from "../utils/cardName"
     import ArrowLeft from "vue-material-design-icons/ArrowLeft.vue"
     import Link from "./Link.vue"
+    import AssetTools from "../../assets/AssetTools.vue"
+    import {assetTools} from "../../assets/assetTools"
+    import {assetTypeLabel} from "../../assets/assetType"
     import {normalizeStatus, statusIconOf, statusColorOf} from "../utils/assetStatus"
     import {ASSET, FLOW} from "../utils/types"
-    import type {Types, Node, AssetRun} from "../utils/types"
+    import type {Types, Node, AssetRun, AssetLifecycle} from "../utils/types"
 
     const props = defineProps<{
         node: Node;
@@ -111,19 +133,24 @@
 
     const metadata = computed(() => props.node.metadata as {
         subtype: Types;
+        displayName?: string;
         assetType?: string;
         producer?: string;
         system?: string;
         updated?: string;
         status?: string;
         runs?: AssetRun[];
+        assetMetadata?: Record<string, unknown>;
         collapsed?: boolean;
         totalDegree?: number;
         expandable?: boolean;
         exhausted?: boolean;
+        lifecycle?: AssetLifecycle;
     })
 
-    const shortName = computed(() => stringUtils.afterLastDot(props.node.flow) || props.node.flow)
+    const tools = computed(() => (metadata.value.subtype === ASSET ? assetTools(metadata.value.assetMetadata) : []))
+
+    const shortName = computed(() => cardName(props.node.flow, metadata.value.displayName))
 
     const isCollapsed = computed(() => Boolean(metadata.value.collapsed))
     const hasUnloadedRelations = computed(() => isCollapsed.value && !metadata.value.exhausted)
@@ -131,9 +158,13 @@
     // `expandable`, not `node.id`: the id falls back to the graph uid once anonymized.
     const canExpand = computed(() => (metadata.value.subtype === ASSET || metadata.value.subtype === FLOW) && Boolean(metadata.value.expandable))
 
-    const status = computed(() =>
-        (metadata.value.subtype === ASSET ? normalizeStatus(metadata.value.status) : undefined),
-    )
+    const lifecycle = computed(() => (metadata.value.subtype === ASSET ? metadata.value.lifecycle : undefined))
+    // "Not tracked" next to the status the host gives would read as a second, contradicting status
+    const status = computed(() => {
+        if (metadata.value.subtype !== ASSET) return undefined
+        const freshness = normalizeStatus(metadata.value.status)
+        return lifecycle.value && freshness === "unknown" ? undefined : freshness
+    })
     const statusIcon = computed(() => statusIconOf(status.value))
     const statusColor = computed(() => statusColorOf(status.value))
 
@@ -148,7 +179,7 @@
         },
         {
             label: t("type"),
-            value: metadata.value.assetType ? stringUtils.afterLastDot(metadata.value.assetType) : undefined,
+            value: metadata.value.assetType ? assetTypeLabel(metadata.value.assetType) : undefined,
         },
         {
             label: t("plugins.names"),
@@ -204,6 +235,12 @@
             align-items: center;
             justify-content: space-between;
             gap: var(--ks-spacing-3);
+        }
+
+        .statuses {
+            display: flex;
+            align-items: center;
+            gap: var(--ks-spacing-2);
         }
 
         .title {

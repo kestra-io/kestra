@@ -388,6 +388,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("ancestorId")
+        ANCESTOR_ID("ancestorId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS);
+            }
+        },
         @JsonProperty("origin")
         ORIGIN("origin") {
             @Override
@@ -820,7 +827,8 @@ public record QueryFilter(
                     Field.ASSET_EXPIRY,
                     Field.UPDATED,
                     Field.LOCKED,
-                    Field.PARENT_ID
+                    Field.PARENT_ID,
+                    Field.ANCESTOR_ID
                 );
             }
         },
@@ -836,6 +844,7 @@ public record QueryFilter(
                     Field.EXECUTION_ID,
                     Field.TASK_ID,
                     Field.TASK_RUN_ID,
+                    Field.TRIGGER_ID,
                     Field.CREATED
                 );
             }

@@ -1,5 +1,5 @@
 <template>
-    <div :class="['card', status, cardState]">
+    <div :class="['card', status, cardState, {retired: data.lifecycle?.retired}]" :data-retired="data.lifecycle?.retired ? true : undefined">
         <Handle type="target" :position="Position.Left" />
 
         <div class="tile">
@@ -18,7 +18,15 @@
         </div>
 
         <div class="body">
-            <span class="name" :title="id">{{ data.name }}</span>
+            <div class="title">
+                <span class="name" :title="id">{{ data.name }}</span>
+                <AssetTools
+                    v-if="tools.length"
+                    :tools="tools"
+                    compact
+                    class="tools"
+                />
+            </div>
 
             <div v-if="!data.isFlow" class="meta">
                 <KsIcon
@@ -35,6 +43,16 @@
                     size="small"
                     class="age"
                 >{{ statusLabel }}</KsText>
+                <KsTag
+                    v-if="data.lifecycle"
+                    :type="data.lifecycle.type"
+                    size="small"
+                    truncate
+                    class="lifecycle"
+                    data-test="asset-node-lifecycle"
+                >
+                    {{ data.lifecycle.label }}
+                </KsTag>
                 <KsText
                     v-if="typeName"
                     size="small"
@@ -61,12 +79,16 @@
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
     import {Handle, Position} from "@xyflow/vue"
-    import {stringUtils, useTaskIcon} from "@kestra-io/design-system"
+    import {useTaskIcon} from "@kestra-io/design-system"
     import Sitemap from "vue-material-design-icons/Sitemap.vue"
     import PackageVariantClosed from "vue-material-design-icons/PackageVariantClosed.vue"
     import {usePluginsStore} from "../../../../stores/plugins"
+    import AssetTools from "../../../assets/AssetTools.vue"
+    import {assetTools} from "../../../assets/assetTools"
+    import {assetTypeLabel} from "../../../assets/assetType"
     import {statusIconOf, statusColorOf, normalizeStatus} from "../../utils/assetStatus"
     import {DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
+    import type {AssetLifecycle} from "../../utils/types"
 
     const props = defineProps<{
         id: string;
@@ -79,6 +101,7 @@
             metadata?: Record<string, unknown>;
             status: string;
             updated?: string;
+            lifecycle?: AssetLifecycle;
         };
     }>()
 
@@ -93,7 +116,8 @@
     const footer = inject(DAG_CARD_FOOTER, undefined)
 
     const status = computed(() => normalizeStatus(props.data.status))
-    const typeName = computed(() => (props.data.assetType ? stringUtils.afterLastDot(props.data.assetType) : undefined))
+    const tools = computed(() => assetTools(props.data.metadata))
+    const typeName = computed(() => (props.data.assetType ? assetTypeLabel(props.data.assetType) : undefined))
     const statusLabel = computed(() => t(`dependency.dag.status.${status.value}`))
 
     /** One class, not several booleans: the states are exclusive and stacking them clashed. */
@@ -166,6 +190,15 @@
             opacity: 0.6;
         }
 
+        &.retired {
+            background: var(--ks-bg-inactive);
+            filter: grayscale(1);
+        }
+
+        &.retired .name {
+            color: var(--ks-text-muted);
+        }
+
         .tile {
             display: flex;
             align-items: center;
@@ -187,13 +220,23 @@
 
         .body {
             display: flex;
+            flex: 1 1 auto;
             flex-direction: column;
             justify-content: center;
             gap: var(--ks-spacing-1);
             min-width: 0;
         }
 
+        .title {
+            display: flex;
+            align-items: center;
+            gap: var(--ks-spacing-2);
+            min-width: 0;
+        }
+
         .name {
+            flex: 1 1 auto;
+            min-width: 0;
             font-family: var(--ks-font-family-mono);
             font-size: var(--ks-font-size-sm);
             color: var(--ks-text-primary);
@@ -224,8 +267,18 @@
             white-space: nowrap;
         }
 
-        .kind {
+        .tools {
             flex: 0 0 auto;
+        }
+
+        .lifecycle {
+            flex: 0 1 auto;
+            min-width: 0;
+        }
+
+        .kind {
+            flex: 0 1 auto;
+            min-width: 0;
             max-width: 40%;
             margin-left: auto;
             padding-left: var(--ks-spacing-2);

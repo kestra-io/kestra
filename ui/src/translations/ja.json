@@ -2808,6 +2808,7 @@
         "force": "ツリー",
         "layered": "DAG",
         "system": "システム",
+        "tools": "ツール",
         "last_update": "最終更新",
         "status": {
           "fresh": "新規",
@@ -2815,12 +2816,14 @@
           "failed": "失敗",
           "unknown": "追跡されていません"
         },
+        "status_filter": "ステータスで絞り込み",
         "kind": {
           "produces": "生成",
           "consumed_by": "消費元",
           "upstream_of": "アップストリームの",
-          "part_of": "一部",
-          "related": "関連"
+          "contains": "含む",
+          "related": "関連",
+          "required_by": "必須とする対象"
         },
         "summary": {
           "fresh": "すべての {n} Asset は最新です",
@@ -2856,6 +2859,9 @@
         },
         "flow": {
           "display": "フローの依存関係を含める"
+        },
+        "tool": {
+          "select": "ツールでフィルター"
         },
         "no_results": "{term} に対する結果が見つかりませんでした"
       }

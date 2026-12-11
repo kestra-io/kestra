@@ -2808,6 +2808,7 @@
         "force": "Ağaç",
         "layered": "DAG",
         "system": "Sistem",
+        "tools": "Araçlar",
         "last_update": "Son güncelleme",
         "status": {
           "fresh": "Güncel",
@@ -2815,12 +2816,14 @@
           "failed": "Başarısız",
           "unknown": "Takip edilmiyor"
         },
+        "status_filter": "Duruma göre filtrele",
         "kind": {
           "produces": "Üretir",
           "consumed_by": "Tüketen",
           "upstream_of": "Şunun upstream'i",
-          "part_of": "Şunun parçası",
-          "related": "İlgili"
+          "contains": "İçerir",
+          "related": "İlgili",
+          "required_by": "Gereksinim duyanlar"
         },
         "summary": {
           "fresh": "{n} Asset'in tümü güncel",
@@ -2856,6 +2859,9 @@
         },
         "flow": {
           "display": "Flow bağımlılıklarını dahil et"
+        },
+        "tool": {
+          "select": "Araca göre filtrele"
         },
         "no_results": "{term} için sonuç bulunamadı"
       }

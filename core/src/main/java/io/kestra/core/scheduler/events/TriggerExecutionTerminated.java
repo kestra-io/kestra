@@ -8,6 +8,7 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.models.triggers.TriggerInterface;
 import io.kestra.plugin.core.flow.Subflow;
 import io.kestra.plugin.core.trigger.Flow;
 import io.kestra.plugin.core.trigger.Webhook;
@@ -57,6 +58,11 @@ public record TriggerExecutionTerminated(
         if (Webhook.class.getName().equals(type) || Flow.class.getName().equals(type) || Subflow.class.getName().equals(type)) {
             return Optional.empty();
         }
-        return Optional.of(TriggerId.of(tenantId, namespace, flowId, trigger.getId()));
+        // an execution started by Kestra itself rather than by a flow trigger carries an id no flow trigger can have
+        String id = trigger.getId();
+        if (id == null || !id.matches(TriggerInterface.ID_PATTERN)) {
+            return Optional.empty();
+        }
+        return Optional.of(TriggerId.of(tenantId, namespace, flowId, id));
     }
 }

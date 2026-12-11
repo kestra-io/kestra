@@ -2808,6 +2808,7 @@
         "force": "트리",
         "layered": "DAG",
         "system": "시스템",
+        "tools": "도구",
         "last_update": "마지막 업데이트",
         "status": {
           "fresh": "신규",
@@ -2815,12 +2816,14 @@
           "failed": "실패함",
           "unknown": "추적되지 않음"
         },
+        "status_filter": "상태별 필터링",
         "kind": {
           "produces": "생성",
           "consumed_by": "사용됨",
           "upstream_of": "상위의",
-          "part_of": "일부",
-          "related": "관련 항목"
+          "contains": "포함",
+          "related": "관련 항목",
+          "required_by": "다음에 필요함"
         },
         "summary": {
           "fresh": "모든 {n} Asset이 최신입니다.",
@@ -2856,6 +2859,9 @@
         },
         "flow": {
           "display": "flow 종속성 포함"
+        },
+        "tool": {
+          "select": "도구별로 필터링"
         },
         "no_results": "{term}에 대한 결과가 없습니다."
       }

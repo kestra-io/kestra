@@ -2808,6 +2808,7 @@
         "force": "树形图",
         "layered": "DAG",
         "system": "系统",
+        "tools": "工具",
         "last_update": "上次更新",
         "status": {
           "fresh": "新鲜",
@@ -2815,12 +2816,14 @@
           "failed": "失败",
           "unknown": "未跟踪"
         },
+        "status_filter": "按状态过滤",
         "kind": {
           "produces": "生成",
           "consumed_by": "被消耗",
           "upstream_of": "上游",
-          "part_of": "部分",
-          "related": "相关"
+          "contains": "包含",
+          "related": "相关",
+          "required_by": "被以下项依赖"
         },
         "summary": {
           "fresh": "所有 {n} 个 Asset 都是最新的",
@@ -2856,6 +2859,9 @@
         },
         "flow": {
           "display": "包含flow依赖项"
+        },
+        "tool": {
+          "select": "按工具筛选"
         },
         "no_results": "未找到与 {term} 相关的结果"
       }

@@ -1,0 +1,31 @@
+{
+  "triggerType": "io.kestra.ee.assets.DeploymentOperation",
+  "operations": [
+    { "name": "destroy", "triggerValue": "DESTROY", "destructive": true },
+    { "name": "drift-check", "triggerValue": "DRIFT_CHECK", "destructive": false }
+  ],
+  "triggers": [
+    {
+      "name": "a drift check started from the deployment page",
+      "operation": "drift-check",
+      "deployment": "tf:orders",
+      "requestedBy": "jane@acme.com",
+      "variables": { "operation": "DRIFT_CHECK", "deployment": "tf:orders", "requestedBy": "jane@acme.com" }
+    },
+    {
+      "name": "a drift check a schedule started",
+      "operation": "drift-check",
+      "deployment": "tf:orders",
+      "requestedBy": "schedule",
+      "scheduledBy": "jane@acme.com",
+      "variables": { "operation": "DRIFT_CHECK", "deployment": "tf:orders", "requestedBy": "schedule", "scheduledBy": "jane@acme.com" }
+    },
+    {
+      "name": "a destroy started from the deployment page",
+      "operation": "destroy",
+      "deployment": "tf:orders",
+      "requestedBy": "jane@acme.com",
+      "variables": { "operation": "DESTROY", "deployment": "tf:orders", "requestedBy": "jane@acme.com" }
+    }
+  ]
+}

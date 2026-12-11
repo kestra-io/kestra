@@ -1,0 +1,17 @@
+id: subflow-templated-label-key-parent
+namespace: io.kestra.tests
+
+inputs:
+  - id: prefix
+    type: STRING
+    defaults: team
+
+tasks:
+  - id: launch
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: io.kestra.tests
+    flowId: subflow-inherited-labels-child
+    wait: true
+    transmitFailed: true
+    labels:
+      "{{ inputs.prefix }}.deploymentOperation": DESTROY

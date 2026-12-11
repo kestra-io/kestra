@@ -746,7 +746,7 @@ public class DefaultRunContext extends RunContext {
                             Optional.ofNullable(task).map(Task::getAssets).map(AssetsDeclaration::getEnableAuto)
                                 .or(() -> Optional.ofNullable(trigger).map(AbstractTrigger::getAssets).map(TriggerAssetsDeclaration::getEnableAuto))
                                 .flatMap(throwFunction(enableAuto -> render(enableAuto).as(Boolean.class)))
-                                .orElse(false)
+                                .orElse(true)
                         ),
                         Optional.ofNullable(assetEmitContext).map(AssetEmitContext::taskRunId).orElse(null)
                     );

@@ -7,6 +7,8 @@
             v-if="showToolbar"
             v-model:layoutMode="layoutMode"
             v-model:groupField="groupField"
+            v-model:shownStatuses="shownStatuses"
+            :statusOptions="statusFilterOptions"
             :nodes="graphNodesList"
             :groupFields="groupFields"
             :groupChips="groupChips"
@@ -201,7 +203,9 @@
         }],
     }))
 
+    // An Enterprise tenant type can mount the asset graph under its own route name, such as the Infrastructure inventory.
     const SUBTYPE: Types = ((): Types => {
+        if (props.fetchAssetDependencies) return ASSET
         switch (routeFamily(route.name)) {
         case "flows/update": return FLOW
         case "namespaces/update": return NAMESPACE
@@ -237,6 +241,8 @@
         expandNode,
         expandingNodeID,
         graphTruncated,
+        statusFilterOptions,
+        shownStatuses,
     } = useDependencies(graphRef, SUBTYPE, initialNodeID, route.params, props.fetchAssetDependencies, groupOf, Boolean(props.dagView), props.expandAssetNode, membersOf)
 
     const dagCanvasRef = ref<{

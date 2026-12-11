@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "an execution holds the deployment",
+      "assetId": "tf:orders",
+      "holder": {
+        "executionId": "5f2KpQe9Wn1xZyJc3VbR7a",
+        "flowNamespace": "company.infra",
+        "flowId": "deploy_orders",
+        "phase": "waiting for approval",
+        "since": "2026-12-09T10:15:30Z"
+      },
+      "refusal": "Asset 'tf:orders' is locked by execution '5f2KpQe9Wn1xZyJc3VbR7a' of flow 'company.infra.deploy_orders' (waiting for approval since 2026-12-09T10:15:30Z)."
+    },
+    {
+      "name": "a flow id with an underscore and a nested namespace",
+      "assetId": "tf:billing-prod",
+      "holder": {
+        "executionId": "7aBcDeFgHiJkLmNoPqRsTu",
+        "flowNamespace": "company.infra.billing",
+        "flowId": "drift_check",
+        "phase": "running",
+        "since": "2026-12-09T23:59:59.123456Z"
+      },
+      "refusal": "Asset 'tf:billing-prod' is locked by execution '7aBcDeFgHiJkLmNoPqRsTu' of flow 'company.infra.billing.drift_check' (running since 2026-12-09T23:59:59.123456Z)."
+    }
+  ]
+}

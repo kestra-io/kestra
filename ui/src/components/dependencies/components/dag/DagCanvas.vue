@@ -32,6 +32,14 @@
                 :size="GRAPH_BACKGROUND.size"
             />
 
+            <template #edge-routed="edgeProps">
+                <RoutedEdge
+                    :data="edgeProps.data"
+                    :markerEnd="edgeProps.markerEnd"
+                    :style="edgeProps.style"
+                />
+            </template>
+
             <template #node-asset="nodeProps">
                 <AssetNode
                     :id="nodeProps.id"
@@ -47,17 +55,19 @@
     import {useResizeObserver} from "@vueuse/core"
     import {Background, Position, setupVueFlow, useVueFlowStore, VueFlow} from "@xyflow/vue"
     import {GRAPH_BACKGROUND, MIN_ZOOM, untilNodesMeasured, useScreenshot} from "@kestra-io/topology"
-    import {cssVar, stringUtils} from "@kestra-io/design-system"
+    import {cssVar} from "@kestra-io/design-system"
     import {useTheme} from "../../../../composables/useTheme"
     import AssetNode from "./AssetNode.vue"
     import {useFederatedModule} from "../../../../remoteComponents/useFederatedModule"
-    import {computeDagLayout} from "../../utils/dagLayout"
+    import {routeDag} from "../../utils/dagRouting"
+    import RoutedEdge from "./RoutedEdge.vue"
     import {computeTrace, extendTraceWithDirectEdges, traceEdgeKey} from "../../utils/dagTrace"
     import {DAG_CARD, DAG_SELECTED, DAG_HOVERED, DAG_TRACED, DAG_SHOWN, DAG_CARD_FOOTER} from "../../utils/dagConstants"
     import {ASSET, nodesOf, edgesOf} from "../../utils/types"
-    import type {Element} from "../../utils/types"
+    import type {AssetLifecycle, Element} from "../../utils/types"
     import {isLineageEdge} from "../../utils/relationKind"
     import {dagEdgeStyle} from "../../utils/dagEdge"
+    import {cardName} from "../../utils/cardName"
 
     const props = defineProps<{
         elements: Element[];
@@ -114,20 +124,24 @@
     // PART_OF and RELATED are not data-flow steps, so ranking the DAG through them misplaces assets.
     const lineageEdges = computed(() => edges.value.filter((edge) => isLineageEdge(edge.kind)))
 
-    const layout = computed(() => {
+    const routing = computed(() => {
         const produced = new Set(lineageEdges.value.map((edge) => edge.source))
 
-        return computeDagLayout(
+        return routeDag(
             nodes.value.map((node) => node.id),
-            lineageEdges.value.map(({source, target}) => ({source, target})),
+            edges.value.map(({id, source, target, kind}) => ({id, source, target, kind})),
             {
-                columnGap: DAG_CARD.width + 120,
+                width: DAG_CARD.width,
+                height: cardHeight.value,
+                columnGap: DAG_CARD.width + 48,
                 rowGap: cardHeight.value + 32,
                 priority: props.priorityOf,
                 ownColumn: (id) => flowNodeIDs.value.has(id) && produced.has(id),
             },
         )
     })
+
+    const layout = computed(() => routing.value.positions)
 
     const vfNodes = computed(() => nodes.value.flatMap((node) => {
         const position = layout.value.get(node.id)
@@ -141,6 +155,8 @@
             assetMetadata?: Record<string, unknown>;
             status?: string;
             updated?: string;
+            displayName?: string;
+            lifecycle?: AssetLifecycle;
         }
         const isAsset = node.metadata.subtype === ASSET
         const label = node.flow || node.id
@@ -155,7 +171,7 @@
             sourcePosition: Position.Right,
             targetPosition: Position.Left,
             data: {
-                name: stringUtils.afterLastDot(label) || label,
+                name: cardName(label, metadata.displayName),
                 iconCls: isAsset ? (metadata.producer ?? metadata.assetType) : undefined,
                 isFlow: !isAsset,
                 assetType: isAsset ? metadata.assetType : undefined,
@@ -163,6 +179,7 @@
                 metadata: isAsset ? (metadata.assetMetadata ?? {}) : {},
                 status: isAsset ? (metadata.status ?? "unknown") : "unknown",
                 updated: metadata.updated,
+                lifecycle: isAsset ? metadata.lifecycle : undefined,
             },
         }]
     }))
@@ -193,11 +210,15 @@
             const backwards = isLineageEdge(edge.kind) && !!source && !!target && source.x > target.x
             const styled = dagEdgeStyle(edge, {onPath, dimmed: outsideFilter || (!!lit && !onPath), backwards}, cssVar)
 
+            const points = routing.value.routes.get(edge.id)
+
             return {
                 id: edge.id,
                 source: edge.source,
                 target: edge.target,
-                type: "smoothstep",
+                ...(points ? {type: "routed", data: {points}} : {type: "smoothstep"}),
+                // Edges sharing a trunk overlap, so a traced edge is drawn over the dimmed ones it shares it with.
+                zIndex: onPath ? 1 : 0,
                 ...styled,
             }
         })

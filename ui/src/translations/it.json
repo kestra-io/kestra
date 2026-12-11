@@ -2808,6 +2808,7 @@
         "force": "Albero",
         "layered": "DAG",
         "system": "Sistema",
+        "tools": "Strumenti",
         "last_update": "Ultimo aggiornamento",
         "status": {
           "fresh": "Nuovo",
@@ -2815,12 +2816,14 @@
           "failed": "Fallito",
           "unknown": "Non tracciato"
         },
+        "status_filter": "Filtra per stato",
         "kind": {
           "produces": "Produce",
           "consumed_by": "Consumato da",
           "upstream_of": "A monte di",
-          "part_of": "Parte di",
-          "related": "Correlato"
+          "contains": "Contiene",
+          "related": "Correlato",
+          "required_by": "Richiesto da"
         },
         "summary": {
           "fresh": "Tutti i {n} Asset freschi",
@@ -2856,6 +2859,9 @@
         },
         "flow": {
           "display": "Includi dipendenze del flow"
+        },
+        "tool": {
+          "select": "Filtra per strumento"
         },
         "no_results": "Nessun risultato trovato per {term}"
       }

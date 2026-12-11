@@ -37,6 +37,17 @@ describe("smallFields", () => {
             const switchComponent = wrapper.findComponent(KsSwitch)
             expect(switchComponent.props("modelValue")).toBe(true)
         })
+
+        test("reads a schema default written as text and writes nothing on its own", () => {
+            const wrapper = i18nMount(TaskBoolean, {
+                props: {
+                    schema: {default: "true"},
+                },
+            })
+
+            expect(wrapper.findComponent(KsSwitch).props("modelValue")).toBe(true)
+            expect(wrapper.emitted("update:modelValue")).toBeUndefined()
+        })
     })
 
     describe("TaskConstant", () => {

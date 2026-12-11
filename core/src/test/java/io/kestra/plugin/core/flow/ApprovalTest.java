@@ -3,6 +3,8 @@ package io.kestra.plugin.core.flow;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -16,11 +18,13 @@ import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.hierarchies.GraphCluster;
+import io.kestra.core.models.tasks.TaskForExecution;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.TestRunnerUtils;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
+import io.kestra.core.tasks.test.ApprovalAfterTask;
 import io.kestra.core.utils.ListUtils;
 
 import jakarta.inject.Inject;
@@ -528,6 +532,71 @@ public class ApprovalTest {
         Execution second = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-auto-approve-conditional", null,
             (flow, execution) -> Map.of("autoApprove", false), Duration.ofSeconds(30));
         assertThat(second.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+    }
+
+    @Test
+    void shouldMarkATaskExtendingApprovalAsAnApprovalForTheExecutionPage() {
+        ApprovalAfterTask task = ApprovalAfterTask.builder().id("approval").type(ApprovalAfterTask.class.getName()).build();
+
+        assertThat(TaskForExecution.of(task).getApproval()).isTrue();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldApproveAutomaticallyFromTheOutputsOfTheTasksBeforeTheDecision() throws Exception {
+        Execution execution = runnerUtils.runOne(
+            MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null,
+            (flow, e) -> Map.of("auto", true)
+        );
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getState().getHistories().stream().map(State.History::getState)).doesNotContain(State.Type.PAUSED);
+        assertThat(execution.findTaskRunsByTaskId("approved")).hasSize(1);
+        assertThat(taskOutputService.getOutputs(execution.findTaskRunsByTaskId("approval").getFirst()))
+            .containsEntry("decision", "APPROVED")
+            .containsEntry("auto", true);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldFailWithoutAskingForADecisionWhenATaskBeforeTheDecisionFails() throws Exception {
+        Execution execution = runnerUtils.runOne(
+            MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null,
+            (flow, e) -> Map.of("fail", true, "auto", true)
+        );
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.getState().getHistories().stream().map(State.History::getState)).doesNotContain(State.Type.PAUSED);
+        assertThat(execution.findTaskRunsByTaskId("approval_prepare")).isEmpty();
+        assertThat(execution.findTaskRunsByTaskId("approved")).isEmpty();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-after-loop.yaml" })
+    void shouldWaitBetweenTheAttemptsOfALoopUntilBeforeTheDecision() throws Exception {
+        Execution execution = runnerUtils.runOneUntil(
+            MAIN_TENANT, "io.kestra.tests", "approval-after-loop", null, null, Duration.ofSeconds(30),
+            e -> e.getState().isPaused() && e.findTaskRunsByTaskId("approval_loop").stream().anyMatch(taskRun -> taskRun.getState().isSuccess())
+        );
+
+        TaskRun loop = execution.findTaskRunsByTaskId("approval_loop").getFirst();
+        assertThat(taskOutputService.getOutputs(loop)).containsEntry("iterationCount", 3);
+        List<State.History> histories = loop.getState().getHistories();
+        List<Duration> pauses = new ArrayList<>();
+        for (int i = 0; i < histories.size() - 1; i++) {
+            if (histories.get(i).getState() == State.Type.PAUSED) {
+                pauses.add(Duration.between(histories.get(i).getDate(), histories.get(i + 1).getDate()));
+            }
+        }
+        assertThat(pauses).hasSize(2).allSatisfy(pause -> assertThat(pause).isGreaterThanOrEqualTo(Duration.ofMillis(900)));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        Execution decided = executionService.decide(
+            execution, flow, execution.findTaskRunsByTaskId("approval").getFirst().getId(), new PausableTask.Decision(PausableTask.Decision.Type.APPROVED, "ok"), Map.of()
+        );
+        Execution ended = runnerUtils.emitAndAwaitExecution(e -> e.getState().isTerminated(), decided, Duration.ofSeconds(30));
+        assertThat(ended.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(ended.findTaskRunsByTaskId("approved")).hasSize(1);
     }
 
     @Test

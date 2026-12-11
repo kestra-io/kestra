@@ -13,6 +13,7 @@ import io.kestra.core.models.Label;
 import io.kestra.core.models.flows.sla.SLA;
 import io.kestra.core.models.flows.sla.types.MaxDurationSLA;
 import io.kestra.core.models.validations.ModelValidator;
+import io.kestra.core.test.flow.Fixtures;
 
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolationException;
@@ -39,6 +40,16 @@ class NoSystemLabelValidationTest {
 
         assertThat(valid.isPresent()).isTrue();
         assertThat(valid.get().getMessage()).isEqualTo("labels[0].<list element>: System labels can only be set by Kestra itself, offending label: " + key + "=violated.\n");
+    }
+
+    @Test
+    void shouldReportAViolationOnATestFixtureLabel() {
+        Fixtures fixtures = Fixtures.builder().labels(List.of(new Label("system.deploymentOperation", "DESTROY"))).build();
+
+        Optional<ConstraintViolationException> valid = modelValidator.isValid(fixtures);
+
+        assertThat(valid).isPresent();
+        assertThat(valid.get().getMessage()).contains("System labels can only be set by Kestra itself, offending label: system.deploymentOperation=DESTROY.");
     }
 
     @Test

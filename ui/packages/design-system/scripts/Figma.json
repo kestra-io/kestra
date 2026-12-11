@@ -441,6 +441,12 @@
             "rootAlias": "gray-neutral/white"
           },
           {
+            "name": "ks/bg-surface-invert",
+            "value": "#23252e",
+            "var": "gray-neutral/800",
+            "rootAlias": "gray-neutral/800"
+          },
+          {
             "name": "ks/bg-tabs-default",
             "value": "#f7f7f8",
             "var": "gray-neutral/50",
@@ -523,6 +529,18 @@
             "value": "#ff8b61",
             "var": "orange/300",
             "rootAlias": "orange/300"
+          },
+          {
+            "name": "ks/btn-bg-primary",
+            "value": "#eee7fe",
+            "var": "primary/100",
+            "rootAlias": "primary/100"
+          },
+          {
+            "name": "ks/btn-bg-primary-hover",
+            "value": "#cdb6fb",
+            "var": "primary/200",
+            "rootAlias": "primary/200"
           },
           {
             "name": "ks/btn-bg-run",
@@ -639,6 +657,66 @@
             "rootAlias": ""
           },
           {
+            "name": "ks/chart-categorical-1",
+            "value": "#6929c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#a56eff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#1192e8",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#005d5d",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#9f1853",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#002d9c",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#ee538b",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#b28600",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#009d9a",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#8a3800",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
             "name": "ks/chart-created",
             "value": "#1761fd",
             "var": "",
@@ -718,9 +796,9 @@
           },
           {
             "name": "ks/chart-running",
-            "value": "#631bff",
-            "var": "",
-            "rootAlias": ""
+            "value": "#631bf3",
+            "var": "primary/500",
+            "rootAlias": "primary/500"
           },
           {
             "name": "ks/chart-skipped",
@@ -753,64 +831,10 @@
             "rootAlias": ""
           },
           {
-            "name": "ks/chart-categorical-1",
-            "value": "#6929c4",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-2",
-            "value": "#1192e8",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-3",
-            "value": "#005d5d",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-4",
-            "value": "#9f1853",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-5",
-            "value": "#002d9c",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-6",
-            "value": "#ee538b",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-7",
-            "value": "#b28600",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-8",
-            "value": "#009d9a",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-9",
-            "value": "#8a3800",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-10",
-            "value": "#a56eff",
-            "var": "",
-            "rootAlias": ""
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#15b983",
+            "var": "green/500",
+            "rootAlias": "green/500"
           },
           {
             "name": "ks/dependencies-edge-default",
@@ -831,10 +855,10 @@
             "rootAlias": "gray-neutral/400"
           },
           {
-            "name": "ks/dependencies-edge-selected",
-            "value": "#7738f5",
-            "var": "primary/400",
-            "rootAlias": "primary/400"
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#f0b429",
+            "var": "yellow/500",
+            "rootAlias": "yellow/500"
           },
           {
             "name": "ks/dependencies-edge-produces",
@@ -843,28 +867,22 @@
             "rootAlias": "blue/500"
           },
           {
-            "name": "ks/dependencies-edge-consumed-by",
-            "value": "#15b983",
-            "var": "green/500",
-            "rootAlias": "green/500"
+            "name": "ks/dependencies-edge-related",
+            "value": "#424256",
+            "var": "gray-neutral/600",
+            "rootAlias": "gray-neutral/600"
+          },
+          {
+            "name": "ks/dependencies-edge-selected",
+            "value": "#7738f5",
+            "var": "primary/400",
+            "rootAlias": "primary/400"
           },
           {
             "name": "ks/dependencies-edge-upstream-of",
             "value": "#f95800",
             "var": "orange/500",
             "rootAlias": "orange/500"
-          },
-          {
-            "name": "ks/dependencies-edge-part-of",
-            "value": "#f0b429",
-            "var": "yellow/500",
-            "rootAlias": "yellow/500"
-          },
-          {
-            "name": "ks/dependencies-edge-related",
-            "value": "#424256",
-            "var": "gray-neutral/600",
-            "rootAlias": "gray-neutral/600"
           },
           {
             "name": "ks/dependencies-node-background-assets",
@@ -1129,6 +1147,12 @@
             "value": "#4f6df7",
             "var": "blue/400",
             "rootAlias": "blue/400"
+          },
+          {
+            "name": "ks/text-invert",
+            "value": "#ffffff",
+            "var": "gray-cool/white",
+            "rootAlias": "gray-cool/white"
           },
           {
             "name": "ks/text-link",
@@ -2107,6 +2131,12 @@
             "rootAlias": "gray-cool/800"
           },
           {
+            "name": "ks/bg-surface-invert",
+            "value": "#ffffff",
+            "var": "gray-cool/white",
+            "rootAlias": "gray-cool/white"
+          },
+          {
             "name": "ks/bg-tabs-default",
             "value": "#2c303f",
             "var": "gray-cool/600",
@@ -2189,6 +2219,18 @@
             "value": "#a44500",
             "var": "orange/700",
             "rootAlias": "orange/700"
+          },
+          {
+            "name": "ks/btn-bg-primary",
+            "value": "#22055c",
+            "var": "primary/900",
+            "rootAlias": "primary/900"
+          },
+          {
+            "name": "ks/btn-bg-primary-hover",
+            "value": "#440ab8",
+            "var": "primary/700",
+            "rootAlias": "primary/700"
           },
           {
             "name": "ks/btn-bg-run",
@@ -2301,6 +2343,66 @@
           {
             "name": "ks/chart-cancelled",
             "value": "#b4b4c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-1",
+            "value": "#8a3ffc",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#d4bbff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#33b1ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#007d79",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#ff7eb6",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#4589ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#d12771",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#d2a106",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#08bdba",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#ba4e00",
             "var": "",
             "rootAlias": ""
           },
@@ -2419,64 +2521,10 @@
             "rootAlias": ""
           },
           {
-            "name": "ks/chart-categorical-1",
-            "value": "#8a3ffc",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-2",
-            "value": "#33b1ff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-3",
-            "value": "#007d79",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-4",
-            "value": "#ff7eb6",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-5",
-            "value": "#4589ff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-6",
-            "value": "#d12771",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-7",
-            "value": "#d2a106",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-8",
-            "value": "#08bdba",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-9",
-            "value": "#ba4e00",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-10",
-            "value": "#d4bbff",
-            "var": "",
-            "rootAlias": ""
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#43f6b6",
+            "var": "green/300",
+            "rootAlias": "green/300"
           },
           {
             "name": "ks/dependencies-edge-default",
@@ -2497,10 +2545,10 @@
             "rootAlias": "gray-cool/white"
           },
           {
-            "name": "ks/dependencies-edge-selected",
-            "value": "#cdb6fb",
-            "var": "primary/200",
-            "rootAlias": "primary/200"
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#fce070",
+            "var": "yellow/300",
+            "rootAlias": "yellow/300"
           },
           {
             "name": "ks/dependencies-edge-produces",
@@ -2509,28 +2557,22 @@
             "rootAlias": "blue/300"
           },
           {
-            "name": "ks/dependencies-edge-consumed-by",
-            "value": "#43f6b6",
-            "var": "green/300",
-            "rootAlias": "green/300"
+            "name": "ks/dependencies-edge-related",
+            "value": "#ecebef",
+            "var": "gray-cool/100",
+            "rootAlias": "gray-cool/100"
+          },
+          {
+            "name": "ks/dependencies-edge-selected",
+            "value": "#cdb6fb",
+            "var": "primary/200",
+            "rootAlias": "primary/200"
           },
           {
             "name": "ks/dependencies-edge-upstream-of",
             "value": "#ff8b61",
             "var": "orange/300",
             "rootAlias": "orange/300"
-          },
-          {
-            "name": "ks/dependencies-edge-part-of",
-            "value": "#fce070",
-            "var": "yellow/300",
-            "rootAlias": "yellow/300"
-          },
-          {
-            "name": "ks/dependencies-edge-related",
-            "value": "#ecebef",
-            "var": "gray-cool/100",
-            "rootAlias": "gray-cool/100"
           },
           {
             "name": "ks/dependencies-node-background-assets",
@@ -2795,6 +2837,12 @@
             "value": "#718bfe",
             "var": "blue/300",
             "rootAlias": "blue/300"
+          },
+          {
+            "name": "ks/text-invert",
+            "value": "#14181f",
+            "var": "gray-cool/Black",
+            "rootAlias": "gray-cool/Black"
           },
           {
             "name": "ks/text-link",
@@ -3773,6 +3821,12 @@
             "rootAlias": "gray-neutral/900"
           },
           {
+            "name": "ks/bg-surface-invert",
+            "value": "#ffffff",
+            "var": "gray-cool/white",
+            "rootAlias": "gray-cool/white"
+          },
+          {
             "name": "ks/bg-tabs-default",
             "value": "#2e2e3c",
             "var": "gray-neutral/700",
@@ -3855,6 +3909,18 @@
             "value": "#a44500",
             "var": "orange/700",
             "rootAlias": "orange/700"
+          },
+          {
+            "name": "ks/btn-bg-primary",
+            "value": "#22055c",
+            "var": "primary/900",
+            "rootAlias": "primary/900"
+          },
+          {
+            "name": "ks/btn-bg-primary-hover",
+            "value": "#440ab8",
+            "var": "primary/700",
+            "rootAlias": "primary/700"
           },
           {
             "name": "ks/btn-bg-run",
@@ -3967,6 +4033,66 @@
           {
             "name": "ks/chart-cancelled",
             "value": "#b4b4c4",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-1",
+            "value": "#8a3ffc",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-10",
+            "value": "#d4bbff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-2",
+            "value": "#33b1ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-3",
+            "value": "#007d79",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-4",
+            "value": "#ff7eb6",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-5",
+            "value": "#4589ff",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-6",
+            "value": "#d12771",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-7",
+            "value": "#d2a106",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-8",
+            "value": "#08bdba",
+            "var": "",
+            "rootAlias": ""
+          },
+          {
+            "name": "ks/chart-categorical-9",
+            "value": "#ba4e00",
             "var": "",
             "rootAlias": ""
           },
@@ -4085,64 +4211,10 @@
             "rootAlias": ""
           },
           {
-            "name": "ks/chart-categorical-1",
-            "value": "#8a3ffc",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-2",
-            "value": "#33b1ff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-3",
-            "value": "#007d79",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-4",
-            "value": "#ff7eb6",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-5",
-            "value": "#4589ff",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-6",
-            "value": "#d12771",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-7",
-            "value": "#d2a106",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-8",
-            "value": "#08bdba",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-9",
-            "value": "#ba4e00",
-            "var": "",
-            "rootAlias": ""
-          },
-          {
-            "name": "ks/chart-categorical-10",
-            "value": "#d4bbff",
-            "var": "",
-            "rootAlias": ""
+            "name": "ks/dependencies-edge-consumed-by",
+            "value": "#43f6b6",
+            "var": "green/300",
+            "rootAlias": "green/300"
           },
           {
             "name": "ks/dependencies-edge-default",
@@ -4163,10 +4235,10 @@
             "rootAlias": "gray-neutral/white"
           },
           {
-            "name": "ks/dependencies-edge-selected",
-            "value": "#9869f7",
-            "var": "primary/300",
-            "rootAlias": "primary/300"
+            "name": "ks/dependencies-edge-part-of",
+            "value": "#fce070",
+            "var": "yellow/300",
+            "rootAlias": "yellow/300"
           },
           {
             "name": "ks/dependencies-edge-produces",
@@ -4175,28 +4247,22 @@
             "rootAlias": "blue/300"
           },
           {
-            "name": "ks/dependencies-edge-consumed-by",
-            "value": "#43f6b6",
-            "var": "green/300",
-            "rootAlias": "green/300"
+            "name": "ks/dependencies-edge-related",
+            "value": "#d0d0da",
+            "var": "gray-neutral/200",
+            "rootAlias": "gray-neutral/200"
+          },
+          {
+            "name": "ks/dependencies-edge-selected",
+            "value": "#9869f7",
+            "var": "primary/300",
+            "rootAlias": "primary/300"
           },
           {
             "name": "ks/dependencies-edge-upstream-of",
             "value": "#ff8b61",
             "var": "orange/300",
             "rootAlias": "orange/300"
-          },
-          {
-            "name": "ks/dependencies-edge-part-of",
-            "value": "#fce070",
-            "var": "yellow/300",
-            "rootAlias": "yellow/300"
-          },
-          {
-            "name": "ks/dependencies-edge-related",
-            "value": "#d0d0da",
-            "var": "gray-neutral/200",
-            "rootAlias": "gray-neutral/200"
           },
           {
             "name": "ks/dependencies-node-background-assets",
@@ -4461,6 +4527,12 @@
             "value": "#718bfe",
             "var": "blue/300",
             "rootAlias": "blue/300"
+          },
+          {
+            "name": "ks/text-invert",
+            "value": "#14181f",
+            "var": "gray-cool/Black",
+            "rootAlias": "gray-cool/Black"
           },
           {
             "name": "ks/text-link",

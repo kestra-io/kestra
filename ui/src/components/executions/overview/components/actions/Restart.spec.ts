@@ -3,6 +3,7 @@ import {mount, type VueWrapper} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {createI18n} from "vue-i18n"
 import KestraDesignSystem from "@kestra-io/design-system"
+import {i18nMount} from "../../../../../../tests/unit/i18nMount"
 import {defineComponent, nextTick} from "vue"
 import en from "../../../../../translations/en.json"
 import {useExecutionsStore} from "../../../../../stores/executions"
@@ -28,7 +29,7 @@ function mountRestart(state: string) {
     const wrapper = mount(Restart, {
         props: {
             isReplay: true,
-            execution: {id: "exec1", namespace: "tests", flowId: "flow1", state: {current: state}},
+            execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 1, state: {current: state}},
         },
         global: {
             plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: {en: {}}}), KestraDesignSystem],
@@ -62,7 +63,7 @@ describe("Restart (subflow child)", () => {
         setActivePinia(createPinia())
         const wrapper = mount(Restart, {
             props: {
-                execution: {id: "child1", namespace: "tests", flowId: "child-flow", state: {current: "FAILED"}, trigger},
+                execution: {id: "child1", namespace: "tests", flowId: "child-flow", flowRevision: 1, state: {current: "FAILED"}, trigger},
             },
             global: {
                 plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages}), KestraDesignSystem],
@@ -231,5 +232,27 @@ describe("Restart (replay with modified inputs)", () => {
         const replayWithInputs = await openModifyInputs(0)
 
         expect(replayWithInputs.props("revision")).toBe(1)
+    })
+})
+
+describe("Restart (confirmation)", () => {
+    it("shouldShowTheExecutionRevisionInTheConfirmationDialog", async () => {
+        setActivePinia(createPinia())
+        const wrapper = i18nMount(Restart, {
+            locales: en,
+            props: {
+                execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 3, state: {current: "FAILED"}},
+            },
+            global: {
+                stubs: {KsDialog: {template: "<div><slot /></div>"}},
+            },
+        })
+        mounted.push(wrapper)
+
+        await wrapper.find("button").trigger("click")
+
+        const confirm = wrapper.find("[data-test=restart-confirm]")
+        expect(confirm.text()).toBe("Are you sure you want to restart execution exec1? It reruns the failed tasks on revision 3, the revision this execution ran on.")
+        expect(confirm.findAll("code").map((node) => node.text())).toEqual(["exec1", "3"])
     })
 })

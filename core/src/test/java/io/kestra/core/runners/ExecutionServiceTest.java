@@ -241,6 +241,30 @@ class ExecutionServiceTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/minimal.yaml" })
+    void shouldThrowWhenOverridingOutputsOnAReplayFromTheBeginning() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "minimal");
+        Flow flow = flowRepository.findByExecution(execution);
+        Map<String, Map<String, Object>> overrides = Map.of(execution.getTaskRunList().getFirst().getId(), Map.of("value", "overridden"));
+
+        assertThatThrownBy(() -> executionService.replay(execution, flow, null, null, Optional.empty(), false, IdUtils.create(), overrides))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("outputs can only be overridden on a replay from a task run");
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/minimal.yaml" })
+    void shouldNotCopyReplayedLabelWhenReplayingAnAlreadyReplayedExecution() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "minimal");
+        Execution replayedOnce = execution.withLabels(List.of(new Label(Label.REPLAYED, "true")));
+
+        Execution replay = executionService.replay(replayedOnce, flowRepository.findByExecution(execution), null, null, Optional.empty());
+
+        assertThat(replay.getLabels()).contains(new Label(Label.REPLAY, "true"));
+        assertThat(replay.getLabels()).extracting(Label::key).doesNotContain(Label.REPLAYED);
+    }
+
+    @Test
     @LoadFlows(value = { "flows/valids/logs.yaml" }, tenantId = TENANT_1)
     void replaySimple() throws Exception {
         Execution execution = runnerUtils.runOne(TENANT_1, "io.kestra.tests", "logs");

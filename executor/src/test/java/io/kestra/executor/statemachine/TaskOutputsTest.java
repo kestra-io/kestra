@@ -12,10 +12,8 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskOutput;
 import io.kestra.core.models.executions.TaskRun;
-import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
-import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.executor.testkit.Executions;
 import io.kestra.executor.testkit.ExecutorTestHarness;
 import io.kestra.executor.testkit.Flows;
@@ -255,11 +253,11 @@ class TaskOutputsTest {
         ScriptedWorker worker = task ->
         {
             if (!"child".equals(task.getTaskRun().getTaskId()) || childFailed.getAndSet(true)) {
-                return onWorker(Results.success(task, T0));
+                return Results.onWorker(Results.success(task, T0));
             }
             TaskRun child = task.getTaskRun();
             harness.taskOutputRepository().save(new TaskOutput(child.getParentTaskRunId(), child.getTenantId(), child.getExecutionId(), "{}".getBytes(), null));
-            return onWorker(Results.failed(task, T0));
+            return Results.onWorker(Results.failed(task, T0));
         };
 
         harness.run(created, worker);
@@ -270,13 +268,6 @@ class TaskOutputsTest {
 
         assertThat(harness).hasExecutionInState(created, State.Type.SUCCESS);
         return created;
-    }
-
-    private static WorkerTaskResult onWorker(WorkerTaskResult result) {
-        List<TaskRunAttempt> attempts = result.getTaskRun().getAttempts().stream()
-            .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId("worker").build())
-            .toList();
-        return new WorkerTaskResult(result.getTaskRun().withAttempts(attempts));
     }
 
     private TaskRun taskRun(Execution execution, String taskId) {

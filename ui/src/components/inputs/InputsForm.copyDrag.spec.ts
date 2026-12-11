@@ -41,7 +41,8 @@ vi.mock("../../stores/executions", async (importOriginal) => {
 
 const copyMock = vi.fn().mockResolvedValue(undefined)
 
-vi.mock("../../utils/utils", () => ({
+vi.mock("../../utils/utils", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../utils/utils")>(),
     copy: (...args: unknown[]) => copyMock(...args),
 }))
 
@@ -58,6 +59,14 @@ function mountForm() {
         global: globalConfig,
         shallow: true,
         props: {flow, initialInputs},
+    })
+}
+
+function mountLabels(references?: boolean) {
+    return i18nMount(InputsForm, {
+        messages: {copied: "Copied", copy_to_clipboard: "Copy to clipboard"},
+        global: {...globalConfig, stubs: {KsEditor: true, KsMarkdown: true}},
+        props: {flow, initialInputs, references},
     })
 }
 
@@ -115,5 +124,22 @@ describe("InputsForm copy/drag affordances", () => {
 
         // Then: no error is thrown
         expect(() => wrapper.vm.onInputDragStart(event, "region")).not.toThrow()
+    })
+
+    test("offers the copy button and the drag handle on a label by default", async () => {
+        const wrapper = mountLabels()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='input-reference-copy']").exists()).toBe(true)
+        expect(wrapper.find(".input-label-row").attributes("draggable")).toBe("true")
+    })
+
+    test("leaves both off a form someone only fills in", async () => {
+        const wrapper = mountLabels(false)
+        await flushPromises()
+
+        expect(wrapper.find(".input-label-row").exists()).toBe(true)
+        expect(wrapper.find("[data-test='input-reference-copy']").exists()).toBe(false)
+        expect(wrapper.find(".input-label-row").attributes("draggable")).toBeUndefined()
     })
 })

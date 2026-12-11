@@ -8,6 +8,8 @@ import InputsForm from "./InputsForm.vue"
 import {useExecutionsStore, type InputMetaData} from "../../stores/executions"
 import type {Flow} from "../../stores/flow"
 
+const messages = {"is required": "{field} is required"}
+
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}, name: "flow"}),
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
@@ -82,6 +84,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -122,17 +125,18 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         store.validateExecution = vi.fn().mockResolvedValue({
             checks: [],
             inputs: [
-                {enabled: true, isDefault: false, input: {id: "approval.approver", type: "STRING", required: true}, errors: []},
+                {enabled: true, isDefault: false, input: {id: "approval.approver", type: "STRING", required: true, displayName: "Approver"}, errors: []},
                 {enabled: true, isDefault: false, input: {id: "reason", type: "STRING", required: true}, errors: []},
             ],
         })
 
         const harness = createTestHarness([
-            {id: "approval.approver", type: "STRING", required: true},
+            {id: "approval.approver", type: "STRING", required: true, displayName: "Approver"},
             {id: "reason", type: "STRING", required: true},
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -145,7 +149,8 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
 
         await vi.waitFor(() => {
             expect(wrapper.text().match(/is required/g)).toHaveLength(2)
-            expect(wrapper.text()).toContain("approval.approver is required")
+            expect(wrapper.text()).toContain("Approver is required")
+            expect(wrapper.text()).not.toContain("approval.approver is required")
             expect(wrapper.text()).toContain("reason is required")
         })
 
@@ -183,6 +188,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
         ])
 
         const wrapper = i18nMount(harness, {
+            messages,
             global: {
                 plugins: [KestraDesignSystem],
             },
@@ -226,6 +232,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
                 inputs: [{enabled: true, isDefault: false, input: {id, type, required: true}, errors: []}],
             })
             const wrapper = i18nMount(createTestHarness([{id, type, required: true}]), {
+                messages,
                 global: {plugins: [KestraDesignSystem]},
             })
             await flushPromises()
@@ -287,6 +294,7 @@ describe("InputsForm real form validation lifecycle (#22065)", () => {
             .mockResolvedValue(withError)
 
         const wrapper = i18nMount(createTestHarness([{id: "code", type: "STRING", required: true}]), {
+            messages,
             global: {plugins: [KestraDesignSystem]},
         })
         await flushPromises()

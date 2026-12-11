@@ -13,7 +13,7 @@ interface UseInputsWizardDeps {
     props: {
         initialInputs?: InputMetaData[];
         flow?: Flow;
-        mode?: "flat" | "wizard";
+        mode?: "flat" | "wizard" | "sections";
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
     };
     inputsMetaData: Ref<InputMetaData[]>;
@@ -44,6 +44,15 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
     const formValuesStorageKey = computed(() => isWizard.value ? executeFormValuesStorageKey(props.flow) : undefined)
 
     const steps = computed<WizardStep[]>(() => isWizard.value ? buildWizardSteps(props.initialInputs) : [])
+
+    // Inputs outside any FORM that follow one start a section too, or they would read as the last fields of that FORM.
+    const sectionStarts = computed(() => {
+        const steps = props.mode === "sections" ? buildWizardSteps(props.initialInputs) : []
+        const firstShown = (step: WizardStep) => step.leafIds?.find(id => inputsMetaData.value.some(meta => meta.id === id))
+        const shown = steps.filter(step => firstShown(step) !== undefined)
+        const sections = shown.filter((step, index) => step.kind === "form" || shown[index - 1]?.kind === "form")
+        return new Map(sections.map((section): [string, WizardStep[]] => [firstShown(section)!, [section]]))
+    })
 
     const currentStep = ref(0)
     // Steps the user has passed via Next (sticky — never cleared, so editing from recap and
@@ -214,6 +223,7 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
         visited,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         formIds,
         inputLabel,
         recapSections,

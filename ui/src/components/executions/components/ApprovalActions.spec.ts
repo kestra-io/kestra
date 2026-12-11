@@ -29,8 +29,8 @@ const execution = {
     taskRunList: [{id: "tr-a", taskId: "a", state: {current: "PAUSED"}}],
 } as unknown as Execution
 
-const mountActions = () => i18nMount(ApprovalActions, {
-    props: {execution, taskRun: {id: "tr-a"}},
+const mountActions = (props: {execution: Execution; taskRun: {id: string}; flow?: unknown} = {execution, taskRun: {id: "tr-a"}}) => i18nMount(ApprovalActions, {
+    props,
     global: {
         stubs: {
             KsDropdown: {template: "<div v-bind=\"$attrs\" data-split><slot /><slot name=\"dropdown\" /></div>"},
@@ -60,6 +60,20 @@ describe("ApprovalActions", () => {
 
         await wrapper.find("[data-test='approval-review']").trigger("click")
         expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-a")
+    })
+
+    it("reviews the Approval of a flow the host hands over, which the store does not hold", async () => {
+        const hosted = {...execution, taskRunList: [{id: "tr-b", taskId: "b", state: {current: "PAUSED"}}]} as unknown as Execution
+        const flow = {tasks: [{id: "b", type: "io.kestra.plugin.core.flow.Approval"}]}
+
+        const withoutFlow = mountActions({execution: hosted, taskRun: {id: "tr-b"}})
+        await flushPromises()
+        expect(withoutFlow.find("[data-test='approval-review']").exists()).toBe(false)
+
+        const wrapper = mountActions({execution: hosted, taskRun: {id: "tr-b"}, flow})
+        await flushPromises()
+        await wrapper.find("[data-test='approval-review']").trigger("click")
+        expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-b")
     })
 
     it("shows a plain Review button when no approval backs the request", async () => {

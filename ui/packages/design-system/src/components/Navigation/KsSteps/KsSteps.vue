@@ -50,7 +50,7 @@
 
 <style>
     /* variant="bar": a label-less, equal-width segmented progress meter. State comes from each */
-    /* KsStep's `status` (see barSegments): filled = a passed step, active = current, upcoming = rest. */
+    /* KsStep's `status` (see barSegments): filled = a passed step, active = current, error = where it stopped, upcoming = rest. */
 
     .ks-stepbar {
         display: flex;
@@ -76,6 +76,10 @@
 
         &.is-upcoming {
             background: var(--ks-border-default);
+        }
+
+        &.is-error {
+            background: var(--ks-status-error);
         }
     }
 </style>

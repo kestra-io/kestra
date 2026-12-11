@@ -1468,6 +1468,10 @@
     padding: 4px 0 4px 0;
     position: relative;
     max-width: 100%;
+
+    &:focus-within {
+      box-shadow: 0 0 0 1px var(--ks-border-focus) inset;
+    }
   }
 
   .custom-file-input {

@@ -7,6 +7,7 @@
                     :icon="PlayIcon"
                     :type="type"
                     :disabled="isDisabled()"
+                    :loading="savingDraft"
                     :square="iconOnly"
                     :aria-label="iconOnly ? (label ?? $t('execute')) : undefined"
                     @click="onClick()"
@@ -145,9 +146,6 @@
         validate: undefined,
     })
 
-    // A request left by a save whose button never mounted must not open the dialog on a later page
-    const EXECUTE_REQUEST_TTL_MS = 2000
-
     const {t} = useI18n({useScope: "global"})
     const isMobile = useIsMobile()
     const iconOnly = computed(() => props.compact && isMobile.value)
@@ -161,6 +159,7 @@
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
     const publishOnSubmit = ref(false)
+    const savingDraft = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
     const localNamespace = ref<string | undefined>(undefined)
@@ -219,7 +218,6 @@
         isOpen.value = newValue
     }
 
-    // Without a revision the backend validates against the published one, which lacks the draft's inputs.
     function validateDraft(formData?: FormData) {
         const {namespace, id, revision} = executionsStore.flow!
         return executionsStore.validateExecution({namespace, id, revision, formData, labels: props.renderLabels})
@@ -230,8 +228,13 @@
     }
 
     async function onClick(publish = props.publishFirst) {
+        if (savingDraft.value) return
         publishOnSubmit.value = publish && props.publish !== undefined
-        if (publishOnSubmit.value && props.saveDraft && !(await props.saveDraft())) return
+        if (publishOnSubmit.value && props.saveDraft) {
+            savingDraft.value = true
+            const saved = await props.saveDraft().finally(() => savingDraft.value = false)
+            if (!saved) return
+        }
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
             toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
@@ -261,12 +264,8 @@
 
     watch(
         () => flowStore.executeFlow,
-        (value, previous) => {
-            if (!value) return
-            const isStaleOnMount = previous === undefined && Date.now() - flowStore.executeFlowRequestedAt > EXECUTE_REQUEST_TTL_MS
-            if (isStaleOnMount) {
-                flowStore.executeFlow = false
-            } else if (!isDisabled()) {
+        (value) => {
+            if (value && !isDisabled()) {
                 flowStore.executeFlow = false
                 onClick(value === "publish" || props.publishFirst)
             }

@@ -13,7 +13,7 @@ vi.mock("../../stores/executions", () => ({
 }))
 
 
-const flowStore: {executeFlow: boolean | "publish", executeFlowRequestedAt: number} = {executeFlow: false, executeFlowRequestedAt: 0}
+const flowStore: {executeFlow: boolean | "publish"} = {executeFlow: false}
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => flowStore,
 }))
@@ -33,7 +33,7 @@ import {routedPinia} from "../../../tests/unit/memoryRouter"
 
 afterEach(() => {
     executionsStore.flow = undefined
-    Object.assign(flowStore, {executeFlow: false, executeFlowRequestedAt: 0})
+    Object.assign(flowStore, {executeFlow: false})
 })
 
 function mountTriggerFlow(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
@@ -152,12 +152,11 @@ describe("TriggerFlow — execution-started feedback", () => {
 
 describe("TriggerFlow — execution requested before it mounted", () => {
     it.each([
-        {when: "a fresh request", requestedAt: () => Date.now(), disabled: false, opens: true, pending: false},
-        {when: "a fresh request on a disabled button", requestedAt: () => Date.now(), disabled: true, opens: false, pending: true},
-        {when: "a stale request", requestedAt: () => Date.now() - 60_000, disabled: false, opens: false, pending: false},
-    ])("handles $when", async ({requestedAt, disabled, opens, pending}) => {
+        {when: "a request", disabled: false, opens: true, pending: false},
+        {when: "a request on a disabled button", disabled: true, opens: false, pending: true},
+    ])("handles $when", async ({disabled, opens, pending}) => {
         posthogEvents.mockClear()
-        Object.assign(flowStore, {executeFlow: true, executeFlowRequestedAt: requestedAt()})
+        flowStore.executeFlow = true
 
         mountTriggerFlow({disabled})
         await flushPromises()
@@ -189,7 +188,7 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
         posthogEvents.mockClear()
         validateExecution.mockClear()
         const saveDraft = vi.fn().mockResolvedValue(saved)
-        Object.assign(flowStore, {executeFlow: request, executeFlowRequestedAt: Date.now()})
+        Object.assign(flowStore, {executeFlow: request})
 
         const wrapper = mountTriggerFlow({saveDraft, publish})
         await flushPromises()
@@ -206,12 +205,28 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
     it("validates the inputs against the saved draft revision, not the published one", async () => {
         validateExecution.mockClear()
         executionsStore.flow = {id: "my_flow", namespace: "company.team", revision: 2, draft: true}
-        Object.assign(flowStore, {executeFlow: "publish", executeFlowRequestedAt: Date.now()})
+        Object.assign(flowStore, {executeFlow: "publish"})
 
         const wrapper = mountTriggerFlow({saveDraft: vi.fn().mockResolvedValue(true), publish})
         await flushPromises()
         await wrapper.findComponent(FlowRun).props("validate")!()
 
         expect(validateExecution).toHaveBeenCalledWith(expect.objectContaining({revision: 2}))
+    })
+
+    it("saves the draft once when the button is clicked again while it saves", async () => {
+        let finishSave: (saved: boolean) => void = () => {}
+        const saveDraft = vi.fn(() => new Promise<boolean>(resolve => finishSave = resolve))
+
+        const wrapper = mountTriggerFlow({saveDraft, publish, publishFirst: true})
+        const flowRun = wrapper.findComponent(FlowRun)
+        const button = wrapper.findComponent({name: "KsButton"})
+        button.vm.$emit("click")
+        button.vm.$emit("click")
+        finishSave(true)
+        await flushPromises()
+
+        expect(saveDraft).toHaveBeenCalledTimes(1)
+        expect(flowRun.exists()).toBe(true)
     })
 })

@@ -160,10 +160,6 @@ export const useFlowStore = defineStore("flow", () => {
     const metrics = ref<string[]>()
     const tasksWithMetrics = ref<string[]>()
     const executeFlow = ref<boolean | "publish">(false)
-    const executeFlowRequestedAt = ref(0)
-    watch(executeFlow, (value) => {
-        if (value) executeFlowRequestedAt.value = Date.now()
-    }, {flush: "sync"})
     const isCreating = ref<boolean>(false)
     const readonlyToastShown = ref(false)
     const flowYaml = ref<string>("")
@@ -249,6 +245,7 @@ export const useFlowStore = defineStore("flow", () => {
     }
 
     const route = useRoute()
+    watch(() => route?.path, () => executeFlow.value = false)
 
     const getNamespace = () => {
         return route?.query?.namespace || defaultNamespace()
@@ -1187,7 +1184,6 @@ function deleteFlowAndDependencies(router: Router) {
         metrics,
         tasksWithMetrics,
         executeFlow,
-        executeFlowRequestedAt,
         isCreating,
         flowYaml,
         flowYamlOrigin,

@@ -110,23 +110,30 @@ export const CommandTabs: Story = {
     },
 }
 
-export const SubmitsOnceWhileBeforeExecuteRuns: Story = {
+export const SubmitsOnceAndSkipsTheExecutionWhenBeforeExecuteFails: Story = {
     render: () => ({
         components: {FlowRun},
         setup() {
             const store = useExecutionsStore()
             store.execution = undefined
             store.flow = {id: "no_inputs", namespace: "company.team", disabled: false, draft: true, deleted: false, inputs: [], tasks: []}
-            mockStoryApiRoutes({"POST /executions/company.team/no_inputs/validate": {inputs: []}})
             const calls = ref(0)
+            const executions = ref(0)
+            mockStoryApiRoutes({
+                "POST /executions/company.team/no_inputs/validate": {inputs: []},
+                "POST /executions/company.team/no_inputs": () => {
+                    executions.value++
+                    return {id: "exec", namespace: "company.team", flowId: "no_inputs"}
+                },
+            })
             const beforeExecute = async () => {
                 calls.value++
                 await new Promise(resolve => setTimeout(resolve, 500))
                 return false
             }
-            return {beforeExecute, calls}
+            return {beforeExecute, calls, executions}
         },
-        template: "<div><FlowRun :beforeExecute=\"beforeExecute\" buttonTestId=\"execute-dialog-button\" /><output data-test=\"calls\">{{ calls }}</output></div>",
+        template: "<div><FlowRun :beforeExecute=\"beforeExecute\" buttonTestId=\"execute-dialog-button\" /><output data-test=\"calls\">{{ calls }}</output><output data-test=\"executions\">{{ executions }}</output></div>",
     }),
     async play({canvasElement}) {
         const button = await waitFor(() => {
@@ -140,5 +147,6 @@ export const SubmitsOnceWhileBeforeExecuteRuns: Story = {
         await waitFor(() => expect(calls).toHaveTextContent("1"))
         await new Promise(resolve => setTimeout(resolve, 700))
         expect(calls).toHaveTextContent("1")
+        expect(canvasElement.querySelector("[data-test='executions']")).toHaveTextContent("0")
     },
 }

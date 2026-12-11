@@ -6,12 +6,13 @@ import type {Flow} from "@kestra-io/kestra-sdk"
 const saveAll = vi.fn()
 const flowStore: {
     flow: Partial<Flow>,
+    isDraftOnly: boolean,
     isCreating: boolean,
     haveChange: boolean,
     flowErrors: string[],
     executeFlow: boolean | "publish",
     saveAll: typeof saveAll,
-} = reactive({flow: {}, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
+} = reactive({flow: {}, isDraftOnly: false, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
@@ -35,14 +36,15 @@ describe("useFlowEditorActions: executing a draft", () => {
             flowStore.haveChange = false
             return "saved"
         })
-        Object.assign(flowStore, {flow: {}, haveChange: false, flowErrors: [], executeFlow: false})
+        Object.assign(flowStore, {flow: {}, isDraftOnly: false, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
     it.each([
-        {state: "published", draft: false, request: true},
-        {state: "draft", draft: true, request: "publish"},
-    ])("opens the execute dialog of a $state flow with Ctrl/Cmd+E as $request", async ({draft, request}) => {
-        flowStore.flow = {draft}
+        {state: "published", draft: false, draftOnly: false, request: true},
+        {state: "draft over a published revision", draft: true, draftOnly: false, request: true},
+        {state: "never published", draft: true, draftOnly: true, request: "publish"},
+    ])("opens the execute dialog of a $state flow with Ctrl/Cmd+E as $request", async ({draft, draftOnly, request}) => {
+        Object.assign(flowStore, {flow: {draft}, isDraftOnly: draftOnly})
         const {useFlowEditorActions} = await import("./useFlowEditorActions")
 
         useFlowEditorActions().executeShortcut()
@@ -59,5 +61,20 @@ describe("useFlowEditorActions: executing a draft", () => {
 
         expect(await useFlowEditorActions().saveDraftForExecution()).toBe(ready)
         expect(saveAll.mock.calls).toEqual(saved)
+    })
+
+    it.each([
+        {published: true, executes: true},
+        {published: false, executes: false},
+    ])("lets the execution start only once the publish succeeded ($published)", async ({published, executes}) => {
+        saveAll.mockImplementation(async (draft: boolean) => {
+            if (published) flowStore.flow = {draft}
+            return published ? "saved" : "no_op"
+        })
+        flowStore.flow = {draft: true}
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+
+        expect(await useFlowEditorActions().publishForExecution()).toBe(executes)
+        expect(saveAll).toHaveBeenCalledWith(false)
     })
 })

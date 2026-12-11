@@ -1143,11 +1143,10 @@ public class FlowService {
     }
 
     public static String injectDisabled(String source, Boolean disabled) {
-        String regex = disabled ? "^disabled\\s*:\\s*false\\s*" : "^disabled\\s*:\\s*true\\s*";
-
-        Pattern p = Pattern.compile(regex, Pattern.MULTILINE);
+        // YAML accepts true/True/yes and their false counterparts, and an unmatched value appends a duplicate key.
+        Pattern p = Pattern.compile("^disabled\\s*:.*$", Pattern.MULTILINE);
         if (p.matcher(source).find()) {
-            return p.matcher(source).replaceAll(String.format("disabled: %s\n", disabled));
+            return p.matcher(source).replaceAll(String.format("disabled: %s", disabled));
         }
 
         return source + String.format("\ndisabled: %s", disabled);

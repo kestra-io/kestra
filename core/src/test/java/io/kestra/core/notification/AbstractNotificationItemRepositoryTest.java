@@ -119,6 +119,17 @@ public abstract class AbstractNotificationItemRepositoryTest {
     }
 
     @Test
+    void shouldKeepTheResultWhenItIsLargerThan64Kb() {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        OperationResult<UntypedOutput> result = new OperationResult.Succeeded<>(new UntypedOutput(Map.of("answer", "x".repeat(100_000))));
+
+        notificationItemRepository.update(item(operationId, "res-1", "tenantA", NotificationItemOutcome.SUCCEEDED).toBuilder().result(result).build());
+
+        assertThat(notificationItemRepository.findByOperationId("tenantA", operationId))
+            .singleElement().extracting(NotificationItem::getResult).isEqualTo(result);
+    }
+
+    @Test
     void shouldFindAPageOfTheItemsOfAnOperationWithOneOutcome() {
         String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
         notificationItemRepository.create(List.of(

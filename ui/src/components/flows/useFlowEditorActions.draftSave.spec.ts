@@ -5,6 +5,11 @@ import type {Flow} from "@kestra-io/kestra-sdk"
 const saveAll = vi.fn()
 const triggerExecution = vi.fn()
 const flowStore: {flow: Partial<Flow>, isCreating: boolean, saveAll: typeof saveAll} = {flow: {draft: true}, isCreating: false, saveAll}
+const toastError = vi.fn()
+vi.mock("../../utils/toast", async importOriginal => ({
+    ...await importOriginal<typeof import("../../utils/toast")>(),
+    useToast: () => ({error: toastError, requestError: toastError}),
+}))
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
@@ -29,6 +34,7 @@ describe("useFlowEditorActions — saving a draft flow", () => {
         setActivePinia(createPinia())
         saveAll.mockReset()
         triggerExecution.mockReset()
+        toastError.mockClear()
         flowStore.flow = {draft: true}
     })
 
@@ -52,5 +58,15 @@ describe("useFlowEditorActions — saving a draft flow", () => {
 
         expect(saveAll).toHaveBeenCalledExactlyOnceWith(false)
         expect(triggerExecution).toHaveBeenCalledWith(expect.objectContaining({revision: 3}))
+    })
+
+    it("reports a shared save failure once across editor actions", async () => {
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+        saveAll.mockRejectedValue(new Error("Connection lost"))
+        const actions = useFlowEditorActions()
+
+        await Promise.all([actions.publish(), actions.saveAsDraft()])
+
+        expect(toastError).toHaveBeenCalledTimes(1)
     })
 })

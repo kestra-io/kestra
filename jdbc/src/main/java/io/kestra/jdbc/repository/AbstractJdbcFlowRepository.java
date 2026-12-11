@@ -1229,12 +1229,11 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         : select.fetchSize(FETCH_SIZE);
 
                     try (var stream = fetchQuery.stream()) {
-                        stream
+                        stream.takeWhile(record -> !emitter.isCancelled())
                             .map(record -> (Flow) jdbcRepository.map(record))
                             .forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );

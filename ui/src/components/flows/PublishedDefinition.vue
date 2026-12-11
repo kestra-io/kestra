@@ -150,10 +150,8 @@
     }
 
     .published-definition.side {
-        position: sticky;
-        top: var(--ks-spacing-4);
-        height: calc(100dvh - 12rem);
-        margin-left: 0;
+        height: calc(100% - var(--ks-spacing-4));
+        margin: 0 0 0 var(--ks-spacing-6);
 
         .body {
             flex: 1;

@@ -1,15 +1,17 @@
-import {computed, ref, watch, type Ref} from "vue"
+import {computed, h, ref, watch, type Ref} from "vue"
 import {defineStore} from "pinia"
 import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
 import {normalize} from "../utils/inputs"
 import {useRoute, useRouter} from "vue-router"
-import {State, isDeepEqual} from "@kestra-io/design-system"
+import {KsMessageBox, State, isDeepEqual} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
 import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 import {useFileExplorerStore} from "./fileExplorer"
 import {useProductTourStore} from "./productTour"
 import type {KestraHttpError} from "../utils/kestraHttp"
+import {globalI18n} from "../translations/i18n"
+import {displayForKey} from "../components/no-code/blocks/shortcutHints"
 
 import {storageKeys} from "../utils/constants"
 import {routeQueryToQueryFilters} from "../utils/queryFilters"
@@ -53,6 +55,19 @@ function reusedTaskRunIds(previous: Execution, replay: Execution): Map<string, s
         }
     }
     return pairs
+}
+
+function confirmDraftSave(): Promise<boolean> {
+    const t = (key: string, values: Record<string, unknown> = {}) => globalI18n.value?.t(key, values) ?? key
+    return KsMessageBox({
+        title: t("playground.confirm_draft_save.title"),
+        message: () => h("p", null, t("playground.confirm_draft_save.message", {shortcut: displayForKey("Meta+s")})),
+        showCancelButton: true,
+        confirmButtonText: t("playground.confirm_draft_save.confirm"),
+        cancelButtonText: t("cancel"),
+        center: false,
+        showClose: false,
+    }).then(() => true, () => false)
 }
 
 export const usePlaygroundStore = defineStore("playground", () => {
@@ -290,6 +305,9 @@ export const usePlaygroundStore = defineStore("playground", () => {
             return
         }
         if (flowStore.haveChange && flowStore.flowErrors) {
+            return
+        }
+        if ((flowStore.isCreating || flowStore.haveChange) && !(await confirmDraftSave())) {
             return
         }
         if (flowStore.isCreating) {

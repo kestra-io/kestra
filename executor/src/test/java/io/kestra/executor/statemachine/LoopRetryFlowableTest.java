@@ -1,5 +1,6 @@
 package io.kestra.executor.statemachine;
 
+import io.kestra.core.models.executions.ExecutionKilledExecution;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -200,5 +201,37 @@ class LoopRetryFlowableTest {
         assertThat(harness.executionDelayStateStore().pending().getFirst().getDate())
             .as("retry fires at least interval (PT1S) after the failed attempt")
             .isAfterOrEqualTo(attemptEnd.plusSeconds(1));
+    }
+
+    @Test
+    void shouldNotRestartLoopWhenParentExecutionIsKilledBeforeRetryDelayExpires() {
+        FlowWithSource flow = registerFlow("loop-retry-flowable-killed", 1, "[\"bad\"]");
+        Execution created = Executions.created(flow);
+        Map<String, Integer> runs = new HashMap<>();
+
+        ScriptedWorker worker = trackingWorker(runs, Set.of("bad"), true);
+
+        harness.run(created, worker);
+
+        assertThat(harness).hasPendingDelays(1);
+
+        Map<String, Integer> runsBeforeRetry = new HashMap<>(runs);
+
+        harness.executionKilledExecutionMessageHandler().handle(
+            ExecutionKilledExecution.builder()
+                .executionId(created.getId())
+                .executionState(State.Type.KILLED)
+                .isOnKillCascade(false)
+                .build()
+        ).orElseThrow();
+
+        assertThat(harness).hasExecutionInState(created, State.Type.KILLED);
+
+        harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+        harness.run(List.of(), worker);
+
+        assertThat(harness).hasPendingDelays(0);
+        assertThat(harness).hasExecutionInState(created, State.Type.KILLED);
+        assertThat(runs).isEqualTo(runsBeforeRetry);
     }
 }

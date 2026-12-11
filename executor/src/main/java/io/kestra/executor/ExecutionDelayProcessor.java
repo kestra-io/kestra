@@ -197,6 +197,7 @@ public class ExecutionDelayProcessor {
                 else if (
                     executionDelay.getDelayType().equals(ExecutionDelay.DelayType.RESTART_FLOWABLE)
                         && execution.getState().getCurrent() != State.Type.KILLING
+                        && !execution.getState().isTerminated()
                 ) {
                     TaskRun flowableTaskRun = executor.getExecution().findTaskRunByTaskRunId(executionDelay.getTaskRunId());
                     Execution current = executor.getExecution();

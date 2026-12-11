@@ -11,6 +11,7 @@ import {runningIterationsOf} from "../../../utils/loopIterations"
 import type {ExecutionTaskRun} from "../executionTaskRun"
 
 export const LOOP_TYPE = "io.kestra.plugin.core.flow.Loop"
+export const SUBFLOW_TYPE = "io.kestra.plugin.core.flow.Subflow"
 
 export {firstFailedLeaf, isFailed, isHiddenTaskType}
 

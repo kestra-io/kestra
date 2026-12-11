@@ -156,9 +156,9 @@
         <KsSplitter v-else layout="horizontal" class="variable-explorer__splitter">
             <!-- Left + Center: searchable list and tree/raw viewer as a single unified block -->
             <KsSplitterPanel class="variable-explorer__panel variable-explorer__panel--main">
-                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter">
+                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter" @resize-end="sidebarResized = true">
                     <!-- Left: searchable list of context variables grouped by source -->
-                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="'60%'" class="variable-explorer__panel variable-explorer__panel--sidebar" data-test="explorer-sidebar">
+                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="`${SIDEBAR_MAX_RATIO * 100}%`" class="variable-explorer__panel variable-explorer__panel--sidebar" data-test="explorer-sidebar">
                         <SidebarList
                             :sections="sections"
                             :selectedExpression="selectedBase"
@@ -238,8 +238,8 @@
             outputs: Record<string, unknown>;
         };
         hideDebugger?: boolean;
-        sidebarWidth?: string;
-        debugWidth?: string;
+        sidebarWidth?: `${number}%`;
+        debugWidth?: `${number}%`;
     }>(), {
         scope: undefined,
         sidebarWidth: "25%",
@@ -672,19 +672,23 @@
     /* --------------------------------- Layout -------------------------------- */
 
     const SIDEBAR_MIN_WIDTH_PX = 240
+    const SIDEBAR_MAX_RATIO = 0.6
 
     const root = ref<HTMLElement>()
-    const leftWidth = ref(props.sidebarWidth)
+    const leftWidth = ref<string | number>(props.sidebarWidth)
     const rightWidth = ref(props.debugWidth)
     const isMobile = useIsMobile()
 
-    // Element Plus only enforces `min` while dragging, so a narrow pane (the playground tab) needs a floor on the first layout.
-    const {stop: stopSidebarFloor} = useResizeObserver(root, ([entry]) => {
+    const sidebarResized = ref(false)
+    // Element Plus only enforces `min` while dragging, so a narrow pane (the playground tab) needs a floor until the user drags the bar.
+    useResizeObserver(root, ([entry]) => {
         const width = entry.contentRect.width
-        if (!width) return
-        stopSidebarFloor()
-        const sidebarWidth = width * (1 - parseFloat(props.debugWidth) / 100) * parseFloat(props.sidebarWidth) / 100
-        if (sidebarWidth < SIDEBAR_MIN_WIDTH_PX) leftWidth.value = `${SIDEBAR_MIN_WIDTH_PX}px`
+        if (!width || sidebarResized.value) return
+        const mainWidth = width * (1 - (props.hideDebugger ? 0 : parseFloat(props.debugWidth)) / 100)
+        const floor = Math.min(SIDEBAR_MIN_WIDTH_PX, mainWidth * SIDEBAR_MAX_RATIO)
+        const size = mainWidth * parseFloat(props.sidebarWidth) / 100 < floor ? `${floor}px` : props.sidebarWidth
+        // The splitter clamps a new size to its own container width, which it only measures later in the same frame.
+        requestAnimationFrame(() => leftWidth.value = size)
     })
 
     const [DefineViewer, ReuseViewer] = createReusableTemplate()

@@ -256,3 +256,20 @@ export const InsideEditorPanel: Story = {
         expect(sidebar.getBoundingClientRect().width).toBeGreaterThanOrEqual(240);
     },
 };
+
+/** Too narrow for the 240px floor: the sidebar stops at its 60% maximum and leaves room for the viewer. */
+export const NarrowColumn: Story = {
+    render: () => ({
+        setup() {
+            return () => <div style="width: 350px; height: 500px"><ExecutionVariableExplorer hideDebugger /></div>
+        },
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        await waitFor(() => {
+            const sidebar = canvasElement.querySelector<HTMLElement>("[data-test=explorer-sidebar]")!;
+            const width = sidebar.getBoundingClientRect().width;
+            expect(width).toBeGreaterThan(200);
+            expect(width).toBeLessThanOrEqual(350 * 0.6 + 1);
+        });
+    },
+};

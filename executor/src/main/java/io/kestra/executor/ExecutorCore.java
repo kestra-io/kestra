@@ -23,6 +23,7 @@ import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LoopExecutionEvent;
 import io.kestra.core.models.executions.statistics.ExecutionStatistic;
+import io.kestra.core.models.executions.statistics.TaskRunStateCounts;
 import io.kestra.core.models.executions.statistics.TaskRunStatistic;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
@@ -386,7 +387,16 @@ public class ExecutorCore {
                     }
                     TaskRunStatistic taskRunStatistic = TaskRunStatistic.of(execution.getTaskRunList())
                         .plus(execution.getMetadata().getTaskRunStatistic());
-                    loopExecutionEventQueue.emit(new LoopExecutionEvent(execution.getLoopRun(), execution.getId(), execution.getState().getCurrent(), outputs, taskRunStatistic));
+                    loopExecutionEventQueue.emit(
+                        new LoopExecutionEvent(
+                            execution.getLoopRun(),
+                            execution.getId(),
+                            execution.getState().getCurrent(),
+                            outputs,
+                            taskRunStatistic,
+                            TaskRunStateCounts.of(execution.getTaskRunList())
+                        )
+                    );
                 }
 
                 // purge SLA monitors

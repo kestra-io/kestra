@@ -1,4 +1,5 @@
 <template>
+    <PublishedDefinition v-if="flow && !flowStore.isDraftOnly" />
     <Dashboard
         v-if="loaded && total && flow"
         :header="false"
@@ -15,6 +16,7 @@
 
     import Dashboard from "../dashboard/Dashboard.vue"
     import NoExecutions from "../flows/NoExecutions.vue"
+    import PublishedDefinition from "./PublishedDefinition.vue"
     import {useFlowStore} from "../../stores/flow"
 
     const flowStore = useFlowStore()

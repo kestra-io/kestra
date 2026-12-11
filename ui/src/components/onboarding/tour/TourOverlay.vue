@@ -285,8 +285,8 @@
         if (mode === TourQueryMode.RESUME) {
             syncTourScope()
             const resumed = tourStore.resumeGuided(variant)
-            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
-                await runScene()
+            if (resumed) {
+                tourStore.setTourState({introSeen: false})
             }
             return resumed
         }

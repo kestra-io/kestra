@@ -261,9 +261,28 @@ describe("TourOverlay", () => {
         expect(router.currentRoute.value.query.tour).toBeUndefined()
         expect(store.isGuidedActive).toBe(true)
         expect(store.state.currentStepId).toBe("add_task")
+        expect(mocks.actions.openEditorWith).not.toHaveBeenCalled()
+
+        await click(".guide-actions button")
+
         expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
         expect(mocks.actions.showDocsPanel).toHaveBeenCalledTimes(1)
         expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
+    })
+
+    it("waits for a click before running the saved step of a tour resumed from a link", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.skip()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=resume")
+
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
     })
 
     it("starts fresh from the intro when ?tour=start is navigated to after skipping", async () => {

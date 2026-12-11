@@ -15,6 +15,7 @@ export interface JSONProperty {
     title?: string;
     description?: string;
     default?: string;
+    const?: string;
     pattern?: string;
     minLength?: number;
     maxLength?: number;

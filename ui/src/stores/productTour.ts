@@ -25,6 +25,7 @@ export interface TourProgress {
     eventExecutionId: string | null;
     rejectedExecutionId: string | null;
     taskRunner: TourTaskRunner;
+    generatedFlowYaml: string | null;
 }
 
 interface ProductTourState {
@@ -61,6 +62,7 @@ const defaultTourState = (): TourProgress => ({
     eventExecutionId: null,
     rejectedExecutionId: null,
     taskRunner: "docker",
+    generatedFlowYaml: null,
 })
 
 const defaultState = (): ProductTourState => ({

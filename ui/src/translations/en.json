@@ -16,7 +16,9 @@
       "title": "Manage your scripts as Namespace Files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
       "open_files": "Open Files",
-      "dont_show_again": "Don't show again"
+      "dont_show_again": "Don't show again",
+      "show_example": "Show example",
+      "hide_example": "Hide example"
     },
     "more actions": "More actions",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Save to override and create a new revision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow deleted",
+      "description": "This flow was deleted after you opened it. Do you want to recreate it with your changes?",
+      "recreate": "Recreate"
+    },
     "override": {
       "title": "You are going to override the current flow",
       "details": "Previous flow can be restored from the Revisions tab."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Makes this revision live: triggers start it, other flows can call it, and its failures reach alert flows.",
       "done_title": "Published",
-      "failed": "Could not publish this draft.",
       "done": "Revision {revision} of {name} is live: triggers start it, other flows can call it, and its failures reach alert flows."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "This flow is a draft",
-        "description": "It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live."
-      },
-      "over_published": {
-        "title": "The latest revision is a draft",
-        "description": "Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
+      "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
     },
     "save task": "Save Task",
     "saved": "Successfully saved",
@@ -433,7 +433,7 @@
     "restart": "Restart",
     "restart tooltip": "Restart the execution from the <code>{state}</code> task",
     "restarted": "Execution is Restarted",
-    "restart confirm": "Are you sure you want to restart execution {id}?",
+    "restart confirm": "Are you sure you want to restart execution {id}? It reruns the failed tasks on revision {revision}, the revision this execution ran on.",
     "restart subflow warning": "This execution was created by a parent execution and should be restarted from there. Restarting it alone leaves the parent execution FAILED and its next tasks will not run. Go to the {parent} to restart it.",
     "restart subflow warning link": "parent execution",
     "replay": "Replay",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
     "replayed": "Execution is Replayed",
+    "replayOverrides": {
+      "action": "Replay with overrides",
+      "dialog_title": "Replay from {taskId} with overrides",
+      "note": "Runs on revision {revision}. Previous tasks are not run again. The values you change replace their outputs in the new execution, for this task and every task after it.",
+      "load_error": "The outputs this task reads could not be loaded.",
+      "empty_title": "Nothing to override",
+      "empty": "{taskId} reads no output of a previous task through a fixed path.",
+      "invalid_number": "Enter a number.",
+      "invalid_boolean": "Enter true or false.",
+      "invalid_json": "Enter valid JSON."
+    },
     "reused_task_run": {
       "label": "Reused",
       "tooltip": "Not run again in this execution. It ran on {date}, and its logs and outputs come from that run."
@@ -749,9 +760,6 @@
     "executions duration (in minutes)": "Total executions duration (in minutes)",
     "task runs": "Task runs",
     "task runs duration (in minutes)": "Total task runs duration (in minutes)",
-    "last 24 hours": "last 24 hours",
-    "last 7 days": "last 7 days",
-    "last 30 days": "last 30 days",
     "since {date}": "since {date}",
     "usage period": "Usage period",
     "email": "Email",
@@ -807,7 +815,9 @@
     "file_preview": {
       "big_file_warning": "This file is {size}. It may take a while to load blocking your browser. Do you want to load it anyway?",
       "big_file_download_only": "This file is {size}. It is too large to open in the editor, download it instead.",
+      "binary_file_warning": "This file type cannot be shown in the editor. Download it, or open it anyway as text.",
       "load_anyway": "Load anyway",
+      "open_anyway": "Open anyway",
       "load_error": "Failed to load the file preview. This may be a temporary issue or a permissions problem.",
       "image_alt": "Image output preview",
       "retry": "Retry",
@@ -1165,7 +1175,7 @@
         }
       }
     },
-    "back_to_dashboard": "Back to dashboard",
+    "back_to_home": "Back to home",
     "copy logs": "Copy logs",
     "fix_with_ai": "Fix with AI",
     "download logs": "Download logs",
@@ -1274,6 +1284,7 @@
     "collapse all": "Collapse all",
     "expand": "Expand",
     "collapse": "Collapse",
+    "checks_failing": "{count} check failing | {count} checks failing",
     "filter_for": "Filter for",
     "filter_out": "Filter out",
     "copy_value": "Copy value",
@@ -2017,6 +2028,7 @@
       "valuePlaceholder": "Enter the secret value",
       "description": "Description",
       "descriptionPlaceholder": "Describe this secret",
+      "duplicate": "A secret with this name already exists",
       "tags": "Tags",
       "addTag": "Add tag"
     },
@@ -2734,16 +2746,52 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Hover over any task in the Flow Code editor and click the \"Run task\" button to test your task.",
+      "run_task_info": "Click the green triangle next to a task in the Flow Code editor to test it.",
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
-      "toggle": "Playground",
       "run_task": "Run task",
+      "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
-      "run_all_tasks": "Run All Tasks",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history",
-      "tooltip_persistence": "If you turn Playground off and back on, the information remains as long as you stay on the page."
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "flow_triggers": {
+        "would_start": "Would start {count} flow | Would start {count} flows",
+        "none_would_start": "No flow would start",
+        "may_start_count": "{count} may start",
+        "would_fail_count": "{count} would fail to start",
+        "listening": "{count} flow listens to this flow | {count} flows listen to this flow",
+        "not_started": "Not started",
+        "may_start": "May start",
+        "would_fail": "Would fail to start",
+        "ended_in": "This run ended in {state}. A Playground run never starts other flows.",
+        "paused": "This run is paused. A Playground run never starts other flows.",
+        "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run the whole flow to see which flows a normal execution would start.",
+        "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
+        "only_readable": "Only flows you can view are listed.",
+        "trigger_of": "Listens through the trigger {trigger} of {flow}",
+        "waits_for": "It also waits for {flows}.",
+        "time_window": "It only starts inside its time window.",
+        "condition": "Whether it starts depends on a condition this preview does not evaluate.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "No inputs",
+        "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",
+        "error": "Could not check which flows a normal execution would start.",
+        "source": {
+          "expression": "from {expression}",
+          "trigger": "set by the trigger",
+          "default": "default of {flow}",
+          "none": "optional, no default"
+        },
+        "value": {
+          "hidden": "Hidden",
+          "not_set": "Not set",
+          "pending": "Resolved when the trigger starts"
+        }
+      }
     },
     "submit": "Submit",
     "accept": "Accept",
@@ -2891,6 +2939,7 @@
       "delete_confirm": "Are you sure you want to delete this MCP server?",
       "no_servers": "No MCP servers found. Create your first server to expose MCP Tool triggers to external AI agents.",
       "server_id": "Server ID",
+      "server_load_failed": "The MCP server could not be loaded, so it cannot be edited. Refresh the page to try again.",
       "id_placeholder": "e.g. my-mcp-server",
       "id_invalid": "ID must start with a lowercase letter or digit, and contain only lowercase letters, digits, hyphens, or underscores",
       "main_tenant": "main",
@@ -2926,6 +2975,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Add the following to ~/.codex/config.toml:",
         "auth_basic_hint": "Set <code>KESTRA_BASIC_AUTH</code> as an environment variable containing a base64-encoded <code>username:password</code> string before starting the client.",
+        "auth_basic_codex_hint": "Set {variable} as an environment variable containing {scheme} followed by a base64-encoded {credentials} string before starting Codex.",
         "auth_api_token_hint": "Set <code>KESTRA_TOKEN</code> as an environment variable before starting the client.",
         "auth_oauth_client_id_hint": "Replace <code>&lt;client-id&gt;</code> with the OAuth client ID, and register <code>http://localhost:7777</code> as a valid redirect URI on that client.",
         "auth_oauth_browser_hint": "Your browser will open the identity provider's login page on first connection."
@@ -3242,8 +3292,6 @@
       "open_mode_hint": "This editor opens in a modal by default. You can make tabs the default in {settings}."
     },
     "blocks": "Blocks",
-    "move_panel_to_bottom": "Move panel to bottom",
-    "move_panel_to_side": "Move panel to side",
     "pwa": {
       "install_title": "Install Kestra",
       "install_description": "Install Kestra as an app for quicker access and a full-screen experience.",

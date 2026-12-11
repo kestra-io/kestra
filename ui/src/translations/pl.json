@@ -16,7 +16,9 @@
       "title": "Zarządzaj skryptami jako plikami namespace'u",
       "description": "Zamiast pisać skrypt inline, otwórz panel Pliki, dodaj go jako plik (np. main.py) i uruchom go ze swojego flow:",
       "open_files": "Otwórz pliki",
-      "dont_show_again": "Nie pokazuj ponownie"
+      "dont_show_again": "Nie pokazuj ponownie",
+      "show_example": "Pokaż przykład",
+      "hide_example": "Ukryj przykład"
     },
     "more actions": "Więcej akcji",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Zapisz, aby nadpisać i utworzyć nową wersję."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow usunięty",
+      "description": "Ten flow został usunięty po jego otwarciu. Czy chcesz utworzyć go ponownie z wprowadzonymi zmianami?",
+      "recreate": "Utwórz ponownie"
+    },
     "override": {
       "title": "Zamierzasz nadpisać bieżący Flow",
       "details": "Poprzedni Flow można przywrócić z zakładki Wersje."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Ustawia tę wersję jako aktywną: Trigger uruchamia ją, inne Flowy mogą ją wywoływać, a jej błędy docierają do Flowów alertów.",
       "done_title": "Opublikowano",
-      "failed": "Nie można opublikować tego szkicu.",
       "done": "Wersja {revision} Flow {name} jest aktywna: Triggery go uruchamiają, inne Flowy mogą go wywoływać, a jego błędy docierają do Flowów alertów."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Ten Flow to szkic",
-        "description": "Nie ma opublikowanej wersji, więc triggery i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny."
-      },
-      "over_published": {
-        "title": "Najnowsza wersja to szkic",
-        "description": "Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Ten Flow to szkic. Nie ma opublikowanej wersji, więc Trigger'y i inne Flowy go nie uruchamiają. Uruchom go z Playground lub opublikuj, aby był aktywny.",
+      "over_published": "Najnowsza wersja to szkic. Harmonogramy, webhooki i inne Flowy nadal uruchamiają opublikowaną wersję, dopóki nie opublikujesz tego szkicu. Trigery Flow nie uruchamiają Flow w międzyczasie."
     },
     "save task": "Zapisz Task",
     "saved": "Pomyślnie zapisano",
@@ -433,7 +433,7 @@
     "restart": "Uruchom ponownie",
     "restart tooltip": "Uruchom ponownie egzekucję od Taska <code>{state}</code>",
     "restarted": "Egzekucja została uruchomiona ponownie",
-    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}?",
+    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}? Nieudane taski zostaną uruchomione ponownie w wersji {revision}, czyli tej, w której działała ta egzekucja.",
     "restart subflow warning": "Ta egzekucja została utworzona przez nadrzędną egzekucję i powinna zostać zrestartowana z jej poziomu. Ponowne uruchomienie jej samej pozostawi nadrzędną egzekucję w stanie FAILED, a jej kolejne Taski nie zostaną uruchomione. Przejdź do {parent}, aby ją zrestartować.",
     "restart subflow warning link": "egzekucja nadrzędna",
     "replay": "Replay",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Utwórz podobną egzekucję, zaczynając od początku",
     "replay latest revision": "Replay z najnowszą wersją",
     "replayed": "Uruchomiono Replay egzekucji",
+    "replayOverrides": {
+      "action": "Replay z nadpisaniami",
+      "dialog_title": "Replay z {taskId} z nadpisaniami",
+      "note": "Działa na wersji {revision}. Poprzednie Taski nie są uruchamiane ponownie. Zmienione wartości zastępują ich Outputy w nowej egzekucji, dla tego Taska i każdego kolejnego Taska.",
+      "load_error": "Nie można załadować outputów odczytywanych przez ten Task.",
+      "empty_title": "Brak elementów do nadpisania",
+      "empty": "{taskId} nie odczytuje żadnych danych wyjściowych poprzedniego Taska poprzez stałą ścieżkę.",
+      "invalid_number": "Wprowadź liczbę.",
+      "invalid_boolean": "Wpisz „true” lub „false”.",
+      "invalid_json": "Wprowadź prawidłowy JSON."
+    },
     "reused_task_run": {
       "label": "Ponownie użyte",
       "tooltip": "Nie uruchomiono ponownie w tej egzekucji. Uruchomiono {date}, a jego logi i outputy pochodzą z tego uruchomienia."
@@ -746,9 +757,6 @@
     "executions duration (in minutes)": "Całkowity czas trwania egzekucji (w minutach)",
     "task runs": "Uruchomienia Tasków",
     "task runs duration (in minutes)": "Całkowity czas trwania Task Runów (w minutach)",
-    "last 24 hours": "ostatnie 24 godziny",
-    "last 7 days": "ostatnie 7 dni",
-    "last 30 days": "ostatnie 30 dni",
     "since {date}": "od {date}",
     "usage period": "Okres użytkowania",
     "email": "E-mail",
@@ -804,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Ten plik ma rozmiar {size}. Może to chwilę potrwać, blokując przeglądarkę. Czy chcesz go mimo to załadować?",
       "big_file_download_only": "Ten plik ma rozmiar {size}. Jest zbyt duży, aby otworzyć go w edytorze — pobierz go zamiast tego.",
+      "binary_file_warning": "Tego typu pliku nie można wyświetlić w edytorze. Pobierz go lub mimo to otwórz jako tekst.",
       "load_anyway": "Załaduj mimo to",
+      "open_anyway": "Otwórz mimo to",
       "load_error": "Nie udało się załadować podglądu pliku. Może to być problem tymczasowy lub problem z uprawnieniami.",
       "image_alt": "Podgląd output obrazu",
       "retry": "Ponów próbę",
@@ -1162,7 +1172,7 @@
         }
       }
     },
-    "back_to_dashboard": "Powrót do Dashboardu",
+    "back_to_home": "Wróć do strony głównej",
     "copy logs": "Kopiuj logi",
     "fix_with_ai": "Napraw za pomocą AI",
     "download logs": "Pobierz logi",
@@ -1271,6 +1281,7 @@
     "collapse all": "Zwiń wszystko",
     "expand": "Rozwiń",
     "collapse": "Zwiń",
+    "checks_failing": "{count} nieudany check | {count} nieudane checki | {count} nieudanych checków",
     "filter_for": "Filtruj według",
     "filter_out": "Filtruj",
     "copy_value": "Kopiuj wartość",
@@ -2014,6 +2025,7 @@
       "valuePlaceholder": "Wprowadź wartość sekretu",
       "description": "Opis",
       "descriptionPlaceholder": "Opisz ten sekret",
+      "duplicate": "Sekret o tej nazwie już istnieje",
       "tags": "Tagi",
       "addTag": "Dodaj tag"
     },
@@ -2731,16 +2743,52 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Najedź kursorem na dowolny Task w edytorze Flow Code i kliknij „Run task”, aby przetestować swój Task.",
+      "run_task_info": "Kliknij zielony trójkąt obok Taska w edytorze kodu Flow, aby go przetestować.",
       "play_icon_info": "Możesz też kliknąć ikonę Play w widoku No Code lub Topology.",
-      "toggle": "Playground",
       "run_task": "Uruchom Task",
+      "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
-      "run_all_tasks": "Uruchom wszystkie Taski",
+      "run_whole_flow": "Uruchom cały Flow",
       "history": "Ostatnie 10 uruchomień",
       "clear_history": "Wyczyść historię",
-      "tooltip_persistence": "Jeśli wyłączysz i ponownie włączysz Playground, informacje pozostaną, dopóki pozostaniesz na stronie."
+      "context": "Kontekst",
+      "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "flow_triggers": {
+        "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
+        "none_would_start": "Żaden Flow by się nie uruchomił",
+        "may_start_count": "{count} może się rozpocząć | {count} mogą się rozpocząć | {count} może się rozpocząć",
+        "would_fail_count": "{count} nie uruchomi się | {count} nie uruchomią się | {count} nie uruchomi się",
+        "listening": "{count} Flow nasłuchuje tego Flow | {count} Flowy nasłuchują tego Flow | {count} Flowów nasłuchuje tego Flow",
+        "not_started": "Nie rozpoczęto",
+        "may_start": "Może się rozpocząć",
+        "would_fail": "Nie uruchomi się",
+        "ended_in": "Ta egzekucja zakończyła się w stanie {state}. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
+        "paused": "Ta egzekucja jest wstrzymana. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
+        "stopped_before_end": "Ten przebieg zatrzymał się przed końcem, więc żaden Flow Trigger nie ma jeszcze zastosowania. Uruchom cały Flow, aby zobaczyć, które Flowy uruchomiłaby normalna egzekucja.",
+        "other_listeners": "{count} kolejny Flow nasłuchuje na inny rezultat | {count} kolejne Flowy nasłuchują na inny rezultat | {count} kolejnych Flowów nasłuchuje na inny rezultat",
+        "only_readable": "Wyświetlane są tylko Flowy, które możesz przeglądać.",
+        "trigger_of": "Nasłuchuje poprzez Trigger {trigger} Flow {flow}",
+        "waits_for": "Czeka również na {flows}.",
+        "time_window": "Uruchamia się tylko w swoim przedziale czasowym.",
+        "condition": "To, czy się uruchomi, zależy od warunku, którego ten podgląd nie ocenia.",
+        "input_count": "{count} input | {count} inputy | {count} inputów",
+        "no_inputs": "Brak Inputów",
+        "would_fail_reason": "Normalna egzekucja uruchomiłaby {flow} jako FAILED, ponieważ jego Inputy są nieprawidłowe.",
+        "error": "Nie można sprawdzić, które Flowy uruchomiłaby normalna egzekucja.",
+        "source": {
+          "expression": "z {expression}",
+          "trigger": "ustawione przez Trigger",
+          "default": "domyślny dla {flow}",
+          "none": "opcjonalne, bez wartości domyślnej"
+        },
+        "value": {
+          "hidden": "Ukryte",
+          "not_set": "Nie ustawiono",
+          "pending": "Rozwiązano, gdy Trigger się uruchamia"
+        }
+      }
     },
     "submit": "Wyślij",
     "accept": "Zaakceptuj",
@@ -2888,6 +2936,7 @@
       "delete_confirm": "Czy na pewno chcesz usunąć ten serwer MCP?",
       "no_servers": "Nie znaleziono serwerów MCP. Utwórz swój pierwszy serwer, aby udostępnić Triggery MCP Tool zewnętrznym agentom AI.",
       "server_id": "ID serwera",
+      "server_load_failed": "Nie można załadować serwera MCP, więc nie można go edytować. Odśwież stronę, aby spróbować ponownie.",
       "id_placeholder": "np. my-mcp-server",
       "id_invalid": "ID musi zaczynać się od małej litery lub cyfry i zawierać tylko małe litery, cyfry, myślniki lub podkreślenia",
       "main_tenant": "main",
@@ -2923,6 +2972,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Dodaj następujące elementy do ~/.codex/config.toml:",
         "auth_basic_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_BASIC_AUTH</code> jako zmienną środowiskową zawierającą zakodowany w base64 ciąg <code>username:password</code>.",
+        "auth_basic_codex_hint": "Przed uruchomieniem Codex ustaw {variable} jako zmienną środowiskową zawierającą {scheme}, a po nim zakodowany w base64 ciąg {credentials}.",
         "auth_api_token_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_TOKEN</code> jako zmienną środowiskową.",
         "auth_oauth_client_id_hint": "Zastąp <code>&lt;client-id&gt;</code> ID klienta OAuth i zarejestruj <code>http://localhost:7777</code> jako prawidłowy URI przekierowania dla tego klienta.",
         "auth_oauth_browser_hint": "Przy pierwszym połączeniu przeglądarka otworzy stronę logowania dostawcy tożsamości."
@@ -3239,8 +3289,6 @@
       "open_mode_hint": "Ten edytor domyślnie otwiera się w oknie modalnym. Możesz ustawić zakładki jako domyślne w {settings}."
     },
     "blocks": "Bloki",
-    "move_panel_to_bottom": "Przenieś panel na dół",
-    "move_panel_to_side": "Przenieś panel na bok",
     "pwa": {
       "install_title": "Zainstaluj Kestrę",
       "install_description": "Zainstaluj Kestrę jako aplikację, aby mieć szybszy dostęp i pełnoekranowy widok.",

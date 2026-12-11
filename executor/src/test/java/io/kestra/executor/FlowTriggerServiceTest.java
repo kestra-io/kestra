@@ -784,6 +784,7 @@ class FlowTriggerServiceTest {
     private FlowTriggerService flowTriggerServiceBlockedBy(String blockingNamespace) {
         var blockingFlowService = mock(FlowService.class);
         when(blockingFlowService.removeUnwanted(any(), any())).thenReturn(true);
+        when(blockingFlowService.flowTriggersReachableBy(any(), any())).thenCallRealMethod();
         when(blockingFlowService.findNamespaceBlockingFlowTrigger(any(), any())).thenReturn(Optional.of(blockingNamespace));
         return new FlowTriggerService(conditionService, runContextFactory, blockingFlowService, flowMetaStore, executionOutputService, executionDepthConfiguration);
     }

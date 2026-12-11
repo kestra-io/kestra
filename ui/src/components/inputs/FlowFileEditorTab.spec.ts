@@ -60,17 +60,14 @@ vi.mock("../../stores/playground", () => ({
 vi.mock("../../composables/useEditorBindings", () => ({
     useEditorBindings: () => ({}),
 }))
-vi.mock("../../composables/playground/useFlowEditorRunTaskButton", () => ({
-    default: () => ({playgroundStore: {enabled: false}, highlightHoveredTask: vi.fn(), highlightedLines: ref(undefined)}),
+vi.mock("../../composables/playground/useRunTaskGlyphs", () => ({
+    default: () => ({runGlyphs: undefined, onRunGlyph: vi.fn()}),
 }))
 vi.mock("@kestra-io/topology", () => ({
     flowYamlUtils: {getTypeAtPosition: vi.fn(), getVersionAtPosition: vi.fn()},
 }))
 vi.mock("@kestra-io/design-system", () => ({
     KsEditor: defineComponent({name: "KsEditor", methods: {getEditor: () => ({})}, template: "<div data-test=\"ks-editor\" />"}),
-}))
-vi.mock("./PlaygroundRunTaskButton.vue", () => ({
-    default: defineComponent({name: "PlaygroundRunTaskButton", template: "<div />"}),
 }))
 vi.mock("./FileExplorer.vue", () => ({
     FILES_CLOSE_TAB_INJECTION_KEY: Symbol("files-close-tab-injection-key"),
@@ -85,6 +82,8 @@ const i18n = createI18n({
             download: "Download",
             file_preview: {
                 big_file_download_only: "This file is {size}. It is too large to open in the editor, download it instead.",
+                binary_file_warning: "This file type cannot be shown in the editor.",
+                open_anyway: "Open anyway",
             },
         },
     },
@@ -138,23 +137,40 @@ describe("FlowFileEditorTab", () => {
         await flushPromises()
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(false)
         expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(true)
     })
 
-    it("should show a download-only warning instead of loading the content when the file exceeds the size threshold", async () => {
-        fileMetadata.mockResolvedValue({size: 11 * 1024 * 1024})
+    it("should offer only a download when the file reaches the size threshold", async () => {
+        fileMetadata.mockResolvedValue({size: 1024 * 1024})
 
         const wrapper = mountTab()
         await flushPromises()
 
         expect(readFile).not.toHaveBeenCalled()
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(true)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(true)
         expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"binary-file-open-anyway\"]").exists()).toBe(false)
 
         const downloadLink = wrapper.findAll("button").find((button) => button.attributes("href") !== undefined)
         expect(downloadLink?.attributes("href")).toBe("/api/v1/main/namespaces/io.kestra.test/files?path=/data.txt")
         expect(downloadLink?.attributes("download")).toBe("data.txt")
+    })
+
+    it("should not read a binary file until the user opens it anyway", async () => {
+        fileMetadata.mockResolvedValue({size: 1024})
+
+        const wrapper = mountWithTabContext(FlowFileEditorTab, {...namespaceFileProps, name: "report.PDF", extension: "PDF", path: "report.PDF"})
+        await flushPromises()
+
+        expect(readFile).not.toHaveBeenCalled()
+        expect(wrapper.text()).toContain("This file type cannot be shown in the editor.")
+
+        await wrapper.find("[data-test=\"binary-file-open-anyway\"]").trigger("click")
+        await flushPromises()
+
+        expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "report.PDF"})
+        expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(true)
     })
 
     it("should address a file whose name holds characters reserved in a query string by its full path", async () => {
@@ -177,7 +193,7 @@ describe("FlowFileEditorTab", () => {
         await flushPromises()
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(false)
     })
 
     it("should send a single save when saving again while the previous save is still pending", async () => {

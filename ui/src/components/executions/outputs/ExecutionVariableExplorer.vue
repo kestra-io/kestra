@@ -1,5 +1,5 @@
 <template>
-    <div class="variable-explorer">
+    <div ref="root" class="variable-explorer">
         <DefineViewer>
             <div class="viewer" :class="{'viewer--fill': isRawEditor}">
                 <div v-if="isMobile" class="viewer__header viewer__header--mobile">
@@ -141,7 +141,7 @@
                 />
                 <ReuseViewer v-if="detailOpen" />
             </div>
-            <KsCollapse v-model="debugOpen" class="variable-explorer__mobile-debug">
+            <KsCollapse v-if="!hideDebugger" v-model="debugOpen" class="variable-explorer__mobile-debug">
                 <KsCollapseItem name="expression" :title="$t('variable_explorer.expression')">
                     <ExpressionDebugger
                         hideTitle
@@ -156,9 +156,9 @@
         <KsSplitter v-else layout="horizontal" class="variable-explorer__splitter">
             <!-- Left + Center: searchable list and tree/raw viewer as a single unified block -->
             <KsSplitterPanel class="variable-explorer__panel variable-explorer__panel--main">
-                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter">
+                <KsSplitter layout="horizontal" class="variable-explorer__inner-splitter" @resize-end="sidebarResized = true">
                     <!-- Left: searchable list of context variables grouped by source -->
-                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="'60%'" class="variable-explorer__panel variable-explorer__panel--sidebar">
+                    <KsSplitterPanel v-model:size="leftWidth" :min="'25%'" :max="`${SIDEBAR_MAX_RATIO * 100}%`" class="variable-explorer__panel variable-explorer__panel--sidebar" data-test="explorer-sidebar">
                         <SidebarList
                             :sections="sections"
                             :selectedExpression="selectedBase"
@@ -175,7 +175,7 @@
             </KsSplitterPanel>
 
             <!-- Right: evaluate a Pebble expression against the live execution -->
-            <KsSplitterPanel v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
+            <KsSplitterPanel v-if="!hideDebugger" v-model:size="rightWidth" :min="'20%'" :max="'40%'" class="variable-explorer__panel variable-explorer__panel--debug">
                 <div class="debug">
                     <ExpressionDebugger
                         :execution="execution"
@@ -190,7 +190,7 @@
 
 <script setup lang="ts">
     import {ref, computed, watch} from "vue"
-    import {createReusableTemplate, useDebounceFn} from "@vueuse/core"
+    import {createReusableTemplate, useDebounceFn, useResizeObserver} from "@vueuse/core"
     import {useI18n} from "vue-i18n"
     import {useRoute} from "vue-router"
 
@@ -237,8 +237,9 @@
             taskId: string;
             outputs: Record<string, unknown>;
         };
-        sidebarWidth?: string;
-        debugWidth?: string;
+        hideDebugger?: boolean;
+        sidebarWidth?: `${number}%`;
+        debugWidth?: `${number}%`;
     }>(), {
         scope: undefined,
         sidebarWidth: "25%",
@@ -670,9 +671,25 @@
 
     /* --------------------------------- Layout -------------------------------- */
 
-    const leftWidth = ref(props.sidebarWidth)
+    const SIDEBAR_MIN_WIDTH_PX = 240
+    const SIDEBAR_MAX_RATIO = 0.6
+
+    const root = ref<HTMLElement>()
+    const leftWidth = ref<string | number>(props.sidebarWidth)
     const rightWidth = ref(props.debugWidth)
     const isMobile = useIsMobile()
+
+    const sidebarResized = ref(false)
+    // Element Plus only enforces `min` while dragging, so a narrow pane (the playground tab) needs a floor until the user drags the bar.
+    useResizeObserver(root, ([entry]) => {
+        const width = entry.contentRect.width
+        if (!width || sidebarResized.value) return
+        const mainWidth = width * (1 - (props.hideDebugger ? 0 : parseFloat(props.debugWidth)) / 100)
+        const floor = Math.min(SIDEBAR_MIN_WIDTH_PX, mainWidth * SIDEBAR_MAX_RATIO)
+        const size = mainWidth * parseFloat(props.sidebarWidth) / 100 < floor ? `${floor}px` : props.sidebarWidth
+        // The splitter clamps a new size to its own container width, which it only measures later in the same frame.
+        requestAnimationFrame(() => leftWidth.value = size)
+    })
 
     const [DefineViewer, ReuseViewer] = createReusableTemplate()
     const detailOpen = ref(false)

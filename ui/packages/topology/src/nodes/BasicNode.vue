@@ -1,7 +1,7 @@
 <template>
     <div
         class="node-wrapper"
-        :class="{'node-wrapper--dragging': dragging, 'node-wrapper--pill': lod === 'pill', 'node-wrapper--with-footer': $slots.footer, 'node-wrapper--with-status-row': hasStatusRow}"
+        :class="[{'node-wrapper--dragging': dragging, 'node-wrapper--with-footer': $slots.footer, 'node-wrapper--with-status-row': hasStatusRow}, tracedPathClasses]"
         :draggable="movable"
         @mouseover="mouseover"
         @mouseleave="mouseleave"
@@ -10,76 +10,51 @@
         @dragend="emit(EVENTS.TASK_DRAG_END)"
     >
         <div
-            v-if="lod === 'pill'"
-            class="node-pill"
-            :class="diffStatus ? `node-pill--diff-${diffStatus}` : ''"
-            :style="pillStyle"
-            data-test="topology-task-pill"
+            class="node-core"
+            :style="cardStyle"
+            :class="[
+                classes,
+                diffClasses,
+                {'node-core--focused': focused, 'node-core--with-footer': $slots.footer},
+            ]"
         >
-            <span class="node-pill-icon" :class="{'icon--dimmed': statusStyle?.dimIcon}">
-                <KsTooltip :content="displayTitle" placement="bottom" :showAfter="600">
-                    <component :is="taskIconComponent" :cls="cls" :class="taskIconBg" variable="--ks-topology-icon-color" :icons="icons" :loadIcon="loadIcon" onlyIcon />
-                </KsTooltip>
-            </span>
-            <span
-                v-if="statusStyle"
-                class="node-pill-status"
-                :style="pillStatusStyle"
-                data-test="topology-task-pill-status"
-                role="img"
-                :aria-label="state"
-            >
-                <component :is="statusStyle.icon" :size="14" />
-            </span>
+            <div class="main-content">
+                <DragVertical v-if="movable" class="node-grip" />
+                <div class="icon" :class="{'icon--dimmed': statusStyle?.dimIcon}">
+                    <slot name="icon-badge" />
+                    <KsTooltip v-if="shortType" :content="shortType" placement="bottom" :showAfter="600">
+                        <component :is="taskIconComponent" :cls="cls" :class="taskIconBg" variable="--ks-topology-icon-color" :icons="icons" :loadIcon="loadIcon" onlyIcon />
+                    </KsTooltip>
+                    <component v-else :is="taskIconComponent" :cls="cls" :class="taskIconBg" variable="--ks-topology-icon-color" :icons="icons" :loadIcon="loadIcon" onlyIcon />
+                </div>
+                <div class="node-content">
+                    <div v-if="$slots.runner" class="node-runner">
+                        <slot name="runner" />
+                    </div>
+                    <div class="node-title">
+                        <div class="task-title">
+                            <KsTooltip v-if="extraTooltip" :content="extraTooltip">
+                                {{ displayTitle }}
+                            </KsTooltip>
+                            <template v-else>{{ displayTitle }}</template>
+                        </div>
+                    </div>
+                    <div v-if="$slots.subtitle" class="node-subtitle">
+                        <slot name="subtitle" />
+                    </div>
+                    <slot name="content" />
+                </div>
+                <slot name="title-status" />
+                <slot name="title-actions" />
+            </div>
+            <div v-if="$slots.footer" class="node-footer">
+                <slot name="footer" />
+            </div>
         </div>
-        <template v-else>
-            <div
-                class="node-core"
-                :style="cardStyle"
-                :class="[
-                    classes,
-                    diffClasses,
-                    {'node-core--focused': focused, 'node-core--with-footer': $slots.footer},
-                ]"
-            >
-                <div class="main-content">
-                    <DragVertical v-if="movable" class="node-grip" />
-                    <div class="icon" :class="{'icon--dimmed': statusStyle?.dimIcon}">
-                        <slot name="icon-badge" />
-                        <KsTooltip v-if="shortType" :content="shortType" placement="bottom" :showAfter="600">
-                            <component :is="taskIconComponent" :cls="cls" :class="taskIconBg" variable="--ks-topology-icon-color" :icons="icons" :loadIcon="loadIcon" onlyIcon />
-                        </KsTooltip>
-                        <component v-else :is="taskIconComponent" :cls="cls" :class="taskIconBg" variable="--ks-topology-icon-color" :icons="icons" :loadIcon="loadIcon" onlyIcon />
-                    </div>
-                    <div class="node-content">
-                        <div v-if="$slots.runner" class="node-runner">
-                            <slot name="runner" />
-                        </div>
-                        <div class="node-title">
-                            <div class="task-title">
-                                <KsTooltip v-if="extraTooltip" :content="extraTooltip">
-                                    {{ displayTitle }}
-                                </KsTooltip>
-                                <template v-else>{{ displayTitle }}</template>
-                            </div>
-                        </div>
-                        <div v-if="$slots.subtitle" class="node-subtitle">
-                            <slot name="subtitle" />
-                        </div>
-                        <slot name="content" />
-                    </div>
-                    <slot name="title-status" />
-                    <slot name="title-actions" />
-                </div>
-                <div v-if="$slots.footer" class="node-footer">
-                    <slot name="footer" />
-                </div>
-            </div>
-            <DiffBadge v-if="diffStatus" class="node-diff-badge" :status="diffStatus" />
-            <div v-if="hasStatusRow" class="node-status-row" :style="{height: `${NODE_SIZES.TASK_STATUS_ROW_HEIGHT}px`}" data-test="node-status-row">
-                <slot name="status-row" />
-            </div>
-        </template>
+        <DiffBadge v-if="diffStatus" class="node-diff-badge" :status="diffStatus" />
+        <div v-if="hasStatusRow" class="node-status-row" :style="{height: `${NODE_SIZES.TASK_STATUS_ROW_HEIGHT}px`}" data-test="node-status-row">
+            <slot name="status-row" />
+        </div>
     </div>
 </template>
 
@@ -93,15 +68,14 @@
     } from "@kestra-io/design-system"
     import DragVertical from "vue-material-design-icons/DragVertical.vue"
     import DiffBadge from "./DiffBadge.vue"
-    import {EVENTS, NODE_SIZES, PILL_COMPENSATION} from "../utils/constants"
-    import type {LodLevel} from "../utils/constants"
+    import {EVENTS, NODE_SIZES} from "../utils/constants"
     import {getStatusStyle} from "../utils/status"
     import {
         DIFF_INJECTION_KEY,
         EXECUTION_INJECTION_KEY,
-        PILL_ZOOM_COMPENSATION_INJECTION_KEY,
     } from "../injectionKeys"
     import * as Utils from "../utils/utils"
+    import {useTracedPathClasses} from "../composables/useTracedPathClasses"
 
     interface NodeEntity {
         id?: string;
@@ -144,7 +118,7 @@
     ])
 
     const slots = useSlots()
-    const hasStatusRow = computed(() => Boolean(slots["status-row"]) && props.lod !== "pill")
+    const hasStatusRow = computed(() => Boolean(slots["status-row"]))
 
     const movable = computed(() => Boolean(props.data?.isMovable))
 
@@ -178,7 +152,7 @@
         inheritAttrs: false,
     })
 
-    const props = withDefaults(defineProps<{
+    const props = defineProps<{
         id?: string;
         title?: string;
         type?: string;
@@ -192,14 +166,10 @@
         class?: string | string[] | Record<string, boolean>;
         focused?: boolean;
         dragging?: boolean;
-        // Only a card that opts in (TaskNode) reacts to zoom; a card that doesn't pass it (e.g.
-        // TriggerNode) always renders at its one fixed size.
-        lod?: LodLevel;
-    }>(), {
-        lod: "default",
-    })
+    }>()
 
     const taskIconComponent = useTaskIcon()
+    const tracedPathClasses = useTracedPathClasses(() => props.id)
 
     function mouseover() {
         emit(EVENTS.MOUSE_OVER, props.data.node)
@@ -230,19 +200,6 @@
             borderColor: style.border,
         }
     })
-
-    const pillCompensation = inject(PILL_ZOOM_COMPENSATION_INJECTION_KEY, computed(() => 1))
-
-    const pillStyle = computed(() => {
-        const style = nodeStyle.value
-        if (!style) return undefined
-        return {...style, borderWidth: `${pillCompensation.value}px`}
-    })
-
-    const pillStatusStyle = computed(() => ({
-        color: `var(${statusStyle.value?.textVar})`,
-        transform: `scale(${Math.min(pillCompensation.value, PILL_COMPENSATION.GLYPH_MAX)})`,
-    }))
 
     const cardStyle = computed(() => (isExecution.value
         ? {borderColor: statusStyle.value?.border, width: `${NODE_SIZES.TASK_WIDTH_EXECUTION}px`}
@@ -306,51 +263,9 @@
         margin: 0;
         z-index: 150000;
 
-        &.node-wrapper--pill {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            height: 100%;
-        }
-
         &.node-wrapper--with-footer {
             height: 100%;
         }
-    }
-
-    .node-pill {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 2.5rem;
-        height: 2.5rem;
-        border-radius: 50%;
-        background-color: var(--ks-bg-surface);
-        border: 1px solid var(--ks-border-strong);
-        box-shadow: 0 2px 4px var(--ks-shadow-surface);
-    }
-
-    .node-pill-icon {
-        display: flex;
-    }
-
-    .node-pill-status {
-        position: absolute;
-        right: calc(var(--ks-spacing-1) * -1);
-        bottom: calc(var(--ks-spacing-1) * -1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        background-color: var(--ks-bg-surface);
-        line-height: 1;
-        transform-origin: top left;
-    }
-
-    .node-pill .icon--dimmed {
-        opacity: 0.2;
     }
 
     .node-grip {
@@ -394,32 +309,23 @@
         z-index: 1;
     }
 
-    .node-pill.node-pill--diff-unchanged,
     .node-core.node-core--diff-unchanged {
         opacity: 0.6;
     }
 
-    .node-pill.node-pill--diff-added,
     .node-core.node-core--diff-added {
         border-color: var(--ks-border-success);
         background-color: var(--ks-bg-success);
     }
 
-    .node-pill.node-pill--diff-changed,
     .node-core.node-core--diff-changed {
         border-color: var(--ks-border-warning);
         background-color: var(--ks-bg-warning);
     }
 
-    .node-pill.node-pill--diff-renamed,
-    .node-pill.node-pill--diff-moved,
     .node-core.node-core--diff-renamed {
         border-color: var(--ks-border-info);
         background-color: var(--ks-bg-info);
-    }
-
-    .node-pill.node-pill--diff-removed {
-        border: 1px dashed var(--ks-border-error);
     }
 
     .node-core.node-core--diff-removed {

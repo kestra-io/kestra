@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,6 @@ class InternalStorageTest {
             storage.getFile(URI.create("kestra:///company/team/my-flow/executions/oldexec/tasks/task/run/out.ion"));
             storage.deleteFile(URI.create("kestra:///company/team/my-flow/company/cache/cache.zip"));
             storage.putFile(new ByteArrayInputStream(new byte[0]), URI.create("kestra:///company/team/_files/a.txt"));
-            storage.getFile(URI.create("kestra:///company/team/states/key"));
         }).doesNotThrowAnyException();
 
         verify(namespaceService, never()).isAllowedNamespace(any(), any(), any(), any());
@@ -105,12 +105,47 @@ class InternalStorageTest {
     }
 
     @Test
-    void shouldNotCheckParentNamespacesOfTheCaller() {
+    void shouldNotCheckParentNamespacesForASiblingFlowStorage() {
         assertThatCode(() -> storage(null).getFile(URI.create("kestra:///company/team/other-flow/executions/exec/tasks/task/run/out.ion")))
             .doesNotThrowAnyException();
 
         verify(namespaceService, never()).isAllowedNamespace(any(), eq("company"), any(), any());
         verify(namespaceService, never()).isAllowedNamespace(any(), eq("company.team"), any(), any());
+    }
+
+    @Test
+    void shouldDenyAccessToStorageOwnedDirectlyByAParentNamespace() throws IOException {
+        URI parentOwned = URI.create("kestra:///company/prod-flow/wd/cache/cache.zip");
+        denyNamespace("company");
+        InternalStorage storage = storage(null);
+
+        assertThatThrownBy(() -> storage.getFile(parentOwned)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatThrownBy(() -> storage.putFile(new ByteArrayInputStream(new byte[0]), parentOwned)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team-x/flow/executions/exec/out.ion"))).isInstanceOf(ResourceAccessDeniedException.class);
+        verify(storageInterface, never()).put(any(), any(), any(), any(InputStream.class));
+    }
+
+    @Test
+    void shouldDenyAccessToTheStorageOfAParentFlowNamedLikeTheCallerNamespace() throws IOException {
+        denyNamespace("company");
+        InternalStorage storage = storage(null);
+
+        for (String uri : List.of(
+            "kestra:///company/team/",
+            "kestra:///company/team/executions",
+            "kestra:///company/team/executions/exec/tasks/task/run/out.ion",
+            "kestra:///company/team/states/key",
+            "kestra:///company/team/wd",
+            "kestra:///company/team/wd/cache/cache.zip",
+            "kestra:///company/team//executions/",
+            "kestra:///company/team/./.",
+            "kestra:///company/team/%5Cexecutions%5Cexec/out.ion",
+            "kestra:///company/team/state:s/key"
+        )) {
+            assertThatThrownBy(() -> storage.getFile(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+            assertThatThrownBy(() -> storage.deleteFile(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+        }
+        verify(storageInterface, never()).delete(any(), any(), any());
     }
 
     @Test

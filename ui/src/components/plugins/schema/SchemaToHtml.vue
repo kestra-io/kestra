@@ -6,7 +6,7 @@
             </KsAlert>
 
             <div v-if="schema.properties?.description" class="markdown plugin-description">
-                <slot name="markdown" :content="normalizeColons(schema.properties.description)" />
+                <slot name="markdown" :content="schema.properties.description" />
             </div>
 
             <SchemaToCode
@@ -25,7 +25,7 @@
                 data-section="overview"
                 class="compact-overview markdown"
             >
-                <slot name="markdown" :content="normalizeColons(schema.properties.description)" />
+                <slot name="markdown" :content="schema.properties.description" />
             </div>
 
             <div
@@ -50,7 +50,7 @@
                                         <slot
                                             v-if="example.title"
                                             name="markdown"
-                                            :content="normalizeColons(example.title)"
+                                            :content="example.title"
                                         />
                                     </div>
                                     <SchemaToCode
@@ -213,7 +213,6 @@
     import SchemaToCode from "./SchemaToCode.vue"
     import {isDeprecated, type JSONProperty, type JSONSchema, type SchemaExample} from "./utils/schemaUtils"
 
-    const COLON_NORMALIZE_REGEX = /(?<!:):(?![: /])/g
     const MAX_SCROLL_ATTEMPTS = 30
 
     const props = withDefaults(defineProps<{
@@ -255,8 +254,6 @@
     const nonDeprecatedDefinitions = computed(() =>
         Object.entries(props.schema.definitions ?? {}).filter(([, value]) => !isDeprecated(value)),
     )
-
-    const normalizeColons = (text: string) => text.replace(COLON_NORMALIZE_REGEX, ": ")
 
     const generateExampleCode = (example: SchemaExample) => {
         if (example?.full) return example.code

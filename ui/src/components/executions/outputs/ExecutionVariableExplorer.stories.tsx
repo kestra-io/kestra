@@ -1,11 +1,15 @@
+import {markRaw, type Component} from "vue";
 import {vueRouter} from "storybook-vue3-router";
 import type {Meta, StoryObj} from "@storybook/vue3-vite";
 import type {ExecutionTrigger} from "@kestra-io/kestra-sdk";
+import CodeTags from "vue-material-design-icons/CodeTags.vue";
+import FlaskOutline from "vue-material-design-icons/FlaskOutline.vue";
 import {waitFor, within, userEvent, expect} from "storybook/test";
 
 import {mockStoryApiRoutes} from "../../../../.storybook/apiMock";
 import {useExecutionsStore, type Execution} from "../../../stores/executions";
 import ExecutionVariableExplorer from "./ExecutionVariableExplorer.vue";
+import MultiPanelTabs from "../../MultiPanelTabs.vue";
 
 // Task-output payloads served through the fetch-layer API double (see meta.beforeEach below):
 // `vi.mock("@kestra-io/kestra-sdk/outputs")` would be a silent no-op here, because the SDK is a
@@ -216,5 +220,56 @@ export const FileTaskOutputDetails: Story = {
             expect(canvas.getByText(/44090/)).toBeTruthy();
             expect(canvas.getByText(/"headers"/)).toBeTruthy();
         }, {timeout: 5000});
+    },
+};
+
+/**
+ * Docked in a half-width editor panel, as the Playground's Outputs tab is: the layout fills
+ * the panel height and the sidebar keeps its 240px floor.
+ */
+export const InsideEditorPanel: Story = {
+    render: () => ({
+        setup() {
+            const tab = (uid: string, label: string, icon: Component, component: Component) => ({uid, button: {label, icon: markRaw(icon)}, component: markRaw(component)})
+            const code = tab("code", "Flow Code", CodeTags, () => <div />)
+            const outputs = tab("outputs", "Playground", FlaskOutline, () => <ExecutionVariableExplorer />)
+            const panels = [
+                {tabs: [code], activeTab: code, size: 50},
+                {tabs: [outputs], activeTab: outputs, size: 50},
+            ]
+            return () => <MultiPanelTabs modelValue={panels} style="height: 600px" />
+        },
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(await waitFor(() => canvas.getByText("environment"), {timeout: 5000}));
+
+        const viewer = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".viewer");
+            expect(element).not.toBeNull();
+            return element!;
+        });
+        const explorer = viewer.closest<HTMLElement>(".variable-explorer")!;
+        expect(viewer.getBoundingClientRect().height).toBeGreaterThan(explorer.getBoundingClientRect().height * 0.9);
+
+        const sidebar = canvasElement.querySelector<HTMLElement>("[data-test=explorer-sidebar]")!;
+        expect(sidebar.getBoundingClientRect().width).toBeGreaterThanOrEqual(240);
+    },
+};
+
+/** Too narrow for the 240px floor: the sidebar stops at its 60% maximum and leaves room for the viewer. */
+export const NarrowColumn: Story = {
+    render: () => ({
+        setup() {
+            return () => <div style="width: 350px; height: 500px"><ExecutionVariableExplorer hideDebugger /></div>
+        },
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        await waitFor(() => {
+            const sidebar = canvasElement.querySelector<HTMLElement>("[data-test=explorer-sidebar]")!;
+            const width = sidebar.getBoundingClientRect().width;
+            expect(width).toBeGreaterThan(200);
+            expect(width).toBeLessThanOrEqual(350 * 0.6 + 1);
+        });
     },
 };

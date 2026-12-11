@@ -42,6 +42,7 @@ import io.kestra.core.runners.ExecutionTerminatedNotifier;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FollowExecutionEvent;
 import io.kestra.core.runners.LocalPathFactory;
+import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.MultipleConditionEvent;
 import io.kestra.core.runners.PausedTaskNotifier;
 import io.kestra.core.runners.RunContextInitializer;
@@ -180,6 +181,7 @@ public final class ExecutorTestHarness {
     private final KitRunContextFactory runContextFactory;
     private final Storage storage;
     private final MutableClock clock;
+    private final MetricRegistry metricRegistry;
 
     public static ExecutorTestHarness create() {
         return new ExecutorTestHarness();
@@ -215,7 +217,7 @@ public final class ExecutorTestHarness {
         );
         this.logEmitter = new RecordingLogEntryEmitter();
 
-        MetricRegistry metricRegistry = new MetricRegistry(new SimpleMeterRegistry(), new MetricConfig(null, null, null, Map.of()));
+        this.metricRegistry = new MetricRegistry(new SimpleMeterRegistry(), new MetricConfig(null, null, null, Map.of()));
         RunContextLoggerFactory runContextLoggerFactory = new RunContextLoggerFactory(logEmitter, new LoggingConfiguration(null));
         TaskOutputService taskOutputService = new TaskOutputService(
             taskOutputRepository,
@@ -309,6 +311,7 @@ public final class ExecutorTestHarness {
                 Mockito.mock(AsyncOperationWaiter.class),
                 Mockito.mock(AsyncOperationsConfiguration.class),
                 Mockito.mock(TriggerEventQueue.class),
+                Mockito.mock(LogEntryEmitter.class),
                 Optional.empty()
             )
         );
@@ -328,6 +331,7 @@ public final class ExecutorTestHarness {
         // FlowService, and the trigger paths only use removeUnwanted() (recursion guard) — stub it to allow processing
         FlowService flowService = Mockito.mock(FlowService.class);
         Mockito.when(flowService.removeUnwanted(Mockito.any(), Mockito.any())).thenReturn(true);
+        Mockito.when(flowService.flowTriggersReachableBy(Mockito.any(), Mockito.any())).thenCallRealMethod();
         this.flowTriggerService = new FlowTriggerService(
             new ConditionService(),
             runContextFactory,
@@ -389,7 +393,8 @@ public final class ExecutorTestHarness {
             asyncOperationService,
             executionEventMessageHandler,
             killSwitchService,
-            killSwitchActionService
+            killSwitchActionService,
+            triggerEventQueue
         );
         this.workerTaskResultMessageHandler = new WorkerTaskResultMessageHandler(
             executionStateStore,
@@ -911,6 +916,10 @@ public final class ExecutorTestHarness {
      */
     public MutableClock clock() {
         return clock;
+    }
+
+    public MetricRegistry metricRegistry() {
+        return metricRegistry;
     }
 
     public KitRunContextFactory runContextFactory() {

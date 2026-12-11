@@ -1,5 +1,5 @@
-import {MarkerType, Position, useVueFlow} from "@vue-flow/core"
-import type {GraphNode, GraphEdge, Elements} from "@vue-flow/core"
+import {MarkerType, Position} from "@xyflow/vue"
+import type {Node, Edge} from "@xyflow/vue"
 import * as dagre from "dagre"
 import * as Utils from "./utils"
 import {
@@ -114,14 +114,14 @@ export type NodeDimensionsFn = (
 ) => {width: number; height: number}
 
 // A loop's return edge closes a cycle, so these walks follow the flow's own direction only.
-function forwardEdges(vueFlowId: string): GraphEdge[] {
-    return useVueFlow(vueFlowId).getEdges.value.filter((edge) => !edge.data?.loopReturn)
+function forwardEdges(edges: readonly Edge[]): Edge[] {
+    return edges.filter((edge) => !edge.data?.loopReturn)
 }
 
 type EdgeEnd = "source" | "target"
 
-function reachableFrom(edges: GraphEdge[], startUid: string, from: EdgeEnd, to: EdgeEnd) {
-    const edgesByUid = new Map<string, GraphEdge[]>()
+function reachableFrom(edges: Edge[], startUid: string, from: EdgeEnd, to: EdgeEnd) {
+    const edgesByUid = new Map<string, Edge[]>()
     for (const edge of edges) {
         const list = edgesByUid.get(edge[from]) ?? []
         list.push(edge)
@@ -129,7 +129,7 @@ function reachableFrom(edges: GraphEdge[], startUid: string, from: EdgeEnd, to: 
     }
 
     const uids = new Set([startUid])
-    const reachedEdges = new Set<GraphEdge>()
+    const reachedEdges = new Set<Edge>()
     for (const uid of uids) {
         for (const edge of edgesByUid.get(uid) ?? []) {
             reachedEdges.add(edge)
@@ -139,16 +139,16 @@ function reachableFrom(edges: GraphEdge[], startUid: string, from: EdgeEnd, to: 
     return {uids, edges: reachedEdges}
 }
 
-export function linkedElements(vueFlowId: string, nodeUid: string): (GraphEdge | GraphNode)[] {
-    const edges = forwardEdges(vueFlowId)
-    const ancestors = reachableFrom(edges, nodeUid, "target", "source")
-    const descendants = reachableFrom(edges, nodeUid, "source", "target")
+export function linkedElements(nodes: readonly Node[], edges: readonly Edge[], nodeUid: string): (Edge | Node)[] {
+    const forward = forwardEdges(edges)
+    const ancestors = reachableFrom(forward, nodeUid, "target", "source")
+    const descendants = reachableFrom(forward, nodeUid, "source", "target")
 
-    const {findNode} = useVueFlow(vueFlowId)
-    const nodes = [...new Set([...ancestors.uids, ...descendants.uids])]
-        .map((uid) => findNode(uid))
-        .filter((node): node is GraphNode => Boolean(node))
-    return [...ancestors.edges, ...descendants.edges, ...nodes]
+    const nodeByUid = new Map(nodes.map((node) => [node.id, node]))
+    const linkedNodes = [...new Set([...ancestors.uids, ...descendants.uids])]
+        .map((uid) => nodeByUid.get(uid))
+        .filter((node): node is Node => Boolean(node))
+    return [...ancestors.edges, ...descendants.edges, ...linkedNodes]
 }
 
 export function generateDagreGraph(
@@ -382,14 +382,6 @@ export function replaceIfCollapsed(
         return null
     }
     return {target: newTarget, source: newSource}
-}
-
-export function cleanGraph(vueflowId: string) {
-    const {getEdges, getNodes, getElements, removeEdges, removeNodes, removeSelectedElements} =
-        useVueFlow(vueflowId)
-    removeEdges(getEdges.value)
-    removeNodes(getNodes.value)
-    removeSelectedElements(getElements.value)
 }
 
 export function flowHaveTasks(source: string): boolean {
@@ -784,8 +776,8 @@ export function generateGraph(
         height: heightFn(node),
     }),
     animated: boolean = true,
-): Elements | undefined {
-    const elements: Elements = []
+): (Node | Edge)[] | undefined {
+    const elements: (Node | Edge)[] = []
 
     if (!flowGraph || (flowSource && !flowHaveTasks(flowSource))) {
         console.warn("No flow graph or tasks found")
@@ -796,8 +788,9 @@ export function generateGraph(
             style: {width: "5px", height: "5px"},
             sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             targetPosition: isHorizontal ? Position.Left : Position.Top,
-            parentNode: undefined,
+            parentId: undefined,
             draggable: false,
+            data: {},
         })
         elements.push({
             id: "end",
@@ -806,8 +799,9 @@ export function generateGraph(
             style: {width: "5px", height: "5px"},
             sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             targetPosition: isHorizontal ? Position.Left : Position.Top,
-            parentNode: undefined,
+            parentId: undefined,
             draggable: false,
+            data: {},
         })
         elements.push({
             id: "start|end",
@@ -909,7 +903,7 @@ export function generateGraph(
             elements.push({
                 id: clusterUid,
                 type: "cluster",
-                parentNode: parentNode,
+                parentId: parentNode,
                 // Without this the cluster falls back to vue-flow's global `nodesDraggable`, and
                 // dropping one on an edge emits a move for whatever its uid ends with.
                 draggable: false,
@@ -1016,7 +1010,7 @@ export function generateGraph(
                 },
                 sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
                 targetPosition: isHorizontal ? Position.Left : Position.Top,
-                parentNode: cluster ? cluster.uid : undefined,
+                parentId: cluster ? cluster.uid : undefined,
                 // The drag is the browser's own (HTML5), like the No-code block cards, so vue-flow
                 // must not also reposition the node under the pointer.
                 draggable: false,
@@ -1088,11 +1082,6 @@ export function generateGraph(
                 markerEnd: isClusterRootOrEnd(nodeByUid[newEdge.target])
                     ? ""
                     : {
-                          id:
-                              "marker-" +
-                              (nodeByUid[newEdge.target].branchType
-                                  ? nodeByUid[newEdge.target].branchType?.toLocaleLowerCase()
-                                  : "custom"),
                           type: MarkerType.ArrowClosed,
                           color: getEdgeColorToken(edgeColor),
                       },
@@ -1145,7 +1134,6 @@ export function generateGraph(
             target: cluster.start,
             type: "edge",
             markerEnd: {
-                id: "marker-custom",
                 type: MarkerType.ArrowClosed,
                 color: getEdgeColorToken(null),
             },

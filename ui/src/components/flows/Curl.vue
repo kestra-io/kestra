@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
     import {computed, ref} from "vue"
-    import {baseUrl, basePath, apiUrl} from "override/utils/route"
+    import {apiUrl} from "override/utils/route"
     import CopyToClipboard from "../layout/CopyToClipboard.vue"
     import {dayjs, KsEditor} from "@kestra-io/design-system"
     import {useEditorBindings} from "../../composables/useEditorBindings"
@@ -117,7 +117,8 @@
     }
 
     const url = computed(() => {
-        const origin = baseUrl ? apiUrl() : `${location.origin}${basePath()}`
+        const api = apiUrl()
+        const origin = /^https?:\/\//.test(api) ? api : `${location.origin}${api}`
 
         if (props.replay) {
             const replayParams = [

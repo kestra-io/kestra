@@ -34,6 +34,19 @@
                     </div>
                 </KsAlert>
             </div>
+            <!-- A flow labelled system.readOnly is managed outside Kestra: say so and where to change it (kestra-io/kestra#19811). -->
+            <div v-else-if="flow && flowStore.readOnlySystemLabel" class="preview-banner" data-test="flow-read-only-banner">
+                <KsAlert type="info" :closable="false">
+                    <p class="read-only-banner-line">
+                        {{ $t("flow_read_only_banner.managed_outside") }}
+                    </p>
+                    <i18n-t keypath="flow_read_only_banner.how_to_edit" tag="p" class="read-only-banner-line" scope="global">
+                        <template #label>
+                            <code>system.readOnly</code>
+                        </template>
+                    </i18n-t>
+                </KsAlert>
+            </div>
             <NamespaceFilesTip v-if="flow && previewSource === undefined && !flowStore.isReadOnly" />
             <KsEditor
                 v-bind="editorBindings"
@@ -516,6 +529,10 @@
 
     .preview-banner-body > span {
         flex: 1;
+    }
+
+    .read-only-banner-line {
+        margin: 0;
     }
 
     .big-file-warning {

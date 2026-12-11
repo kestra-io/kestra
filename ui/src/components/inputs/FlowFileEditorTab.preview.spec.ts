@@ -13,6 +13,7 @@ vi.mock("../../stores/flow", async () => {
         previewBanner: undefined as FlowPreviewBanner | undefined,
         flow: {namespace: "company.team", id: "flow_1"},
         isReadOnly: false,
+        readOnlySystemLabel: false,
         isCreating: false,
         executeFlow: false,
         onEdit: vi.fn(),
@@ -116,6 +117,7 @@ describe("FlowFileEditorTab policy mutation preview", () => {
         declinePreview: (() => void) | null
         previewBanner: FlowPreviewBanner | undefined
         isReadOnly: boolean
+        readOnlySystemLabel: boolean
     }
 
     beforeEach(() => {
@@ -126,6 +128,7 @@ describe("FlowFileEditorTab policy mutation preview", () => {
         flowStore.declinePreview = null
         flowStore.previewBanner = undefined
         flowStore.isReadOnly = false
+        flowStore.readOnlySystemLabel = false
     })
 
     test("shouldEditTheBufferDirectlyWhenNoPreviewSource", () => {
@@ -241,5 +244,31 @@ describe("FlowFileEditorTab policy mutation preview", () => {
 
         expect(onAction).toHaveBeenCalled()
         expect(decline).not.toHaveBeenCalled()
+    })
+
+    // kestra-io/kestra#19811: a flow labelled system.readOnly is locked, so the editor says where to change it.
+    test("shouldExplainTheLockWhenTheFlowIsLabelledReadOnly", () => {
+        flowStore.isReadOnly = true
+        flowStore.readOnlySystemLabel = true
+        const wrapper = mountTab()
+
+        const banner = wrapper.find("[data-test=\"flow-read-only-banner\"]")
+        expect(banner.text()).toContain("flow_read_only_banner.managed_outside")
+        expect(banner.text()).toContain("flow_read_only_banner.how_to_edit")
+        expect(editor(wrapper).props("readOnly")).toBe(true)
+    })
+
+    test("shouldShowNoReadOnlyBannerForAFlowLockedForAnotherReason", () => {
+        flowStore.isReadOnly = true
+        const wrapper = mountTab()
+
+        expect(wrapper.find("[data-test=\"flow-read-only-banner\"]").exists()).toBe(false)
+    })
+
+    test("shouldShowNoReadOnlyBannerForANamespaceFile", () => {
+        flowStore.readOnlySystemLabel = true
+        const wrapper = mountTab(false)
+
+        expect(wrapper.find("[data-test=\"flow-read-only-banner\"]").exists()).toBe(false)
     })
 })

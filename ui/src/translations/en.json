@@ -1251,6 +1251,10 @@
     "readonly property": "Read-only property",
     "namespace and id readonly": "The properties `namespace` and `id` cannot be changed: they are now set to their initial values. If you want to rename a flow or change its namespace, you can create a new flow and remove the old one.",
     "flow metadata locked": "`id` and `namespace` cannot be changed after a flow is created.",
+    "flow_read_only_banner": {
+      "managed_outside": "This flow is read-only. It is managed outside Kestra, for example in Git or Terraform.",
+      "how_to_edit": "Fix it there and deploy it again. To edit it here, remove the {label} label through your deployment."
+    },
     "avg": "Average",
     "sum": "Sum",
     "min": "Min",

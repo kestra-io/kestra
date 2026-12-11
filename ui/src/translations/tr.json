@@ -812,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Bu dosya {size} boyutunda. Yüklenmesi biraz sürebilir ve bu sırada tarayıcın donabilir. Yine de yüklemek istiyor musun?",
       "big_file_download_only": "Bu dosya {size} boyutunda. Editörde açılamayacak kadar büyük, onun yerine indir.",
+      "binary_file_warning": "Bu dosya türü editörde gösterilemez. İndir veya yine de metin olarak aç.",
       "load_anyway": "Yine de yükle",
+      "open_anyway": "Yine de aç",
       "load_error": "Dosya önizlemesi yüklenemedi. Geçici bir sorun veya izin sorunu olabilir.",
       "image_alt": "Görsel Output önizlemesi",
       "retry": "Tekrar dene",

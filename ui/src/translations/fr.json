@@ -812,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Ce fichier fait {size}. Le chargement peut prendre un certain temps et bloquer votre navigateur. Voulez-vous quand même le charger ?",
       "big_file_download_only": "Ce fichier fait {size}. Il est trop volumineux pour être ouvert dans l'éditeur, téléchargez-le à la place.",
+      "binary_file_warning": "Ce type de fichier ne peut pas être affiché dans l'éditeur. Téléchargez-le ou ouvrez-le quand même en tant que texte.",
       "load_anyway": "Charger quand même",
+      "open_anyway": "Ouvrir quand même",
       "load_error": "Échec du chargement de l'aperçu du fichier. Il peut s'agir d'un problème temporaire ou d'un problème d'autorisations.",
       "image_alt": "Aperçu de l'output image",
       "retry": "Réessayer",

@@ -1,6 +1,7 @@
 package io.kestra.core.runners.pebble.functions;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -56,9 +57,27 @@ public final class BoundedRangeFunction implements Function {
                     MAX_RANGE_SIZE,
                     "The range function cannot produce more than %d elements, but this call would produce %d."
                 );
+                if (increment == null || increment instanceof Number) {
+                    return numberRange(startNumber.longValue(), endNumber.longValue(), incrementValue, requestedSize.longValue());
+                }
             }
         }
 
         return delegate.execute(args, self, context, lineNumber);
+    }
+
+    // Pebble's loop overflows and never ends when the range stops within one increment of Long.MAX_VALUE or Long.MIN_VALUE.
+    private static List<Long> numberRange(long start, long end, long increment, long size) {
+        List<Long> results = new ArrayList<>();
+        if (increment > 0 ? start > end : start < end) {
+            return results;
+        }
+
+        long value = start;
+        for (long i = 0; i < size; i++) {
+            results.add(value);
+            value += increment;
+        }
+        return results;
     }
 }

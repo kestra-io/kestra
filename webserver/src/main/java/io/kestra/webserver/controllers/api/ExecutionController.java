@@ -2170,12 +2170,12 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/labels")
-    @Operation(tags = { "Executions" }, summary = "Add or update labels of a terminated execution")
+    @Operation(tags = { "Executions" }, summary = "Replace the labels of a terminated execution", description = "Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`")
     @ApiResponse(responseCode = "404", description = "If the execution cannot be found")
     @ApiResponse(responseCode = "400", description = "If the execution is not terminated")
     public HttpResponse<?> setLabelsOnTerminatedExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
-        @RequestBody(description = "The labels to add to the execution") @Body @NotNull @Valid List<Label> labels) {
+        @RequestBody(description = "The complete list of labels of the execution: existing non-system labels that are not listed are removed") @Body @NotNull @Valid List<Label> labels) {
         Optional<Execution> maybeExecution = executionRepository.findById(tenantService.resolveTenant(), executionId);
         if (maybeExecution.isEmpty()) {
             return HttpResponse.notFound();
@@ -2221,7 +2221,7 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/labels/by-ids")
-    @Operation(tags = { "Executions" }, summary = "Set labels on a list of executions")
+    @Operation(tags = { "Executions" }, summary = "Add or update labels on a list of executions", description = "The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = BulkResponse.class)) })
     @ApiResponse(responseCode = "422", description = "Killed with errors", content = { @Content(schema = @Schema(implementation = BulkErrorResponse.class)) })
     public MutableHttpResponse<?> setLabelsOnTerminatedExecutionsByIds(
@@ -2280,7 +2280,7 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/labels/by-query")
-    @Operation(tags = { "Executions" }, summary = "Set label on executions filter by query parameters")
+    @Operation(tags = { "Executions" }, summary = "Add or update labels on executions filtered by query parameters", description = "The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set")
     public HttpResponse<?> setLabelsOnTerminatedExecutionsByQuery(
         @Parameter(description = "Filters", in = ParameterIn.QUERY) @QueryFilterFormat List<QueryFilter> filters,
 
@@ -2301,7 +2301,7 @@ public class ExecutionController {
         @Deprecated @Parameter(description = "The trigger execution id", deprecated = true) @Nullable @QueryValue String triggerExecutionId,
         @Deprecated @Parameter(description = "A execution child filter", deprecated = true) @Nullable @QueryValue ExecutionRepositoryInterface.ChildFilter childFilter,
 
-        @RequestBody(description = "The labels to add to the execution") @Body @NotNull @Valid List<Label> setLabels) {
+        @RequestBody(description = "The labels to add or update on each execution") @Body @NotNull @Valid List<Label> setLabels) {
         filters = RequestUtils.getFiltersOrDefaultToLegacyMapping(
             filters,
             query,

@@ -5,7 +5,7 @@
         class="ks-stepbar__seg"
         :class="`is-${segState}`"
         role="listitem"
-        :aria-label="title || undefined"
+        :aria-label="segState === 'error' && title ? $t('ks_steps.stopped', {title}) : title || undefined"
         :aria-current="segState === 'active' || segState === 'error' ? 'step' : undefined"
     />
     <ElStep

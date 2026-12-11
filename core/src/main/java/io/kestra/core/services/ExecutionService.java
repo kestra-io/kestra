@@ -1146,6 +1146,10 @@ public class ExecutionService {
         boolean deleteMetrics,
         boolean deleteStorage) throws IOException {
         this.executionRepository.purge(execution);
+        this.taskOutputService.purge(List.of(execution));
+        this.executionOutputService.purge(List.of(execution));
+        this.checkpointRepository.purge(List.of(execution));
+        this.searchableDataRepository.purge(List.of(execution));
 
         // A deleted execution never terminates, so release the trigger lock it may still hold.
         if (!execution.getState().isTerminated()) {

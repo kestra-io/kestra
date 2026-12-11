@@ -17,6 +17,7 @@ import org.slf4j.event.Level;
 
 import com.google.common.collect.ImmutableMap;
 
+import io.kestra.core.checkpoint.Checkpoint;
 import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.events.ExecutionResumedEvent;
@@ -27,6 +28,7 @@ import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionId;
+import io.kestra.core.models.executions.ExecutionOutput;
 import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.executions.TaskOutput;
 import io.kestra.core.models.executions.TaskRun;
@@ -37,10 +39,14 @@ import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.input.IntInput;
 import io.kestra.core.queues.QueueException;
+import io.kestra.core.repositories.CheckpointRepositoryInterface;
+import io.kestra.core.repositories.ExecutionOutputRepositoryInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.repositories.TaskOutputRepositoryInterface;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
@@ -54,6 +60,7 @@ import io.kestra.plugin.core.flow.Pause;
 
 import io.micronaut.context.event.ApplicationEventListener;
 import io.micronaut.core.io.buffer.ReadBufferFactory;
+import io.micronaut.data.model.Pageable;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.multipart.CompletedAttribute;
 import io.micronaut.http.multipart.CompletedFileUpload;
@@ -95,6 +102,15 @@ class ExecutionServiceTest {
 
     @Inject
     TaskOutputRepositoryInterface taskOutputRepository;
+
+    @Inject
+    ExecutionOutputRepositoryInterface executionOutputRepository;
+
+    @Inject
+    CheckpointRepositoryInterface checkpointRepository;
+
+    @Inject
+    SearchableDataRepositoryInterface searchableDataRepository;
 
     @Inject
     KVStoreService kvStoreService;
@@ -562,10 +578,20 @@ class ExecutionServiceTest {
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         Await.until(() -> logRepository.findByExecutionId(execution.getTenantId(), execution.getId(), Level.TRACE).size() == 5, Duration.ofMillis(10), Duration.ofSeconds(5));
 
+        TaskRun taskRun = execution.getTaskRunList().getFirst();
+        taskOutputRepository.save(new TaskOutput(taskRun.getId(), execution.getTenantId(), execution.getId(), "test".getBytes(StandardCharsets.UTF_8), null));
+        executionOutputRepository.save(new ExecutionOutput(execution.getId(), execution.getTenantId(), "test".getBytes(StandardCharsets.UTF_8), null));
+        checkpointRepository.save(new Checkpoint(execution.getTenantId(), execution.getId(), taskRun.getId(), "offset", "42"));
+        searchableDataRepository.save(new SearchableData(execution.getTenantId(), execution.getId(), "output", "value"));
+
         executionService.delete(execution, true, true, true);
 
         assertThat(executionRepository.findById(execution.getTenantId(), execution.getId())).isEqualTo(Optional.empty());
         assertThat(logRepository.findByExecutionId(execution.getTenantId(), execution.getId(), Level.INFO)).isEmpty();
+        assertThat(taskOutputRepository.findByExecution(execution)).isEmpty();
+        assertThat(executionOutputRepository.findById(execution.getTenantId(), execution.getId())).isEmpty();
+        assertThat(checkpointRepository.findByTaskRun(execution.getTenantId(), execution.getId(), taskRun.getId())).isEmpty();
+        assertThat(searchableDataRepository.findByExecutionId(execution.getTenantId(), execution.getId(), Pageable.UNPAGED)).isEmpty();
     }
 
     @Test

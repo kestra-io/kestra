@@ -14,6 +14,8 @@
             popperClass="validation-error-tooltip-popper"
             :placement="tooltipPlacement"
             :showArrow="false"
+            :trigger="activatable ? ['hover', 'focus'] : undefined"
+            :triggerKeys="activatable ? [] : undefined"
             rawContent
         >
             <template #content>

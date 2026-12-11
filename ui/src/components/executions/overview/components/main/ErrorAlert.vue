@@ -7,7 +7,7 @@
 
             <div v-if="logs.length" class="body">
                 <p v-if="!expanded" class="error-preview">
-                    {{ $t('last error was') }}: {{ stripBackticks(linkTagsAsText(logs.at(-1)?.message ?? '')) }}
+                    {{ $t('last error was') }}: {{ cleanErrorMessage(logs.at(-1)?.message ?? '') }}
                 </p>
 
                 <div v-else class="logs">
@@ -95,6 +95,12 @@
         size: MAX_PREVIEW_LOGS,
         sort: ["timestamp:desc"],
     })
+
+    /** Removes Java class names (e.g., io.kestra.core...TaskException:) from the beginning of the error message. */
+    const cleanErrorMessage = (message: string) => {
+        const cleaned = stripBackticks(linkTagsAsText(message))
+        return cleaned.replace(/^(?:[a-zA-Z0-9_]+\.)+[a-zA-Z0-9_]+:\s*/, '')
+    }
 
     watch(() => props.execution.id, async (executionId) => {
         expanded.value = false

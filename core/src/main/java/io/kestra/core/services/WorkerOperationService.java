@@ -3,23 +3,28 @@ package io.kestra.core.services;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.exceptions.KestraRuntimeException;
+import io.kestra.core.exceptions.NoMatchingWorkerQueueException;
 import io.kestra.core.models.operations.OperationError;
 import io.kestra.core.models.operations.OperationResult;
 import io.kestra.core.models.operations.OperationScope;
 import io.kestra.core.models.operations.UntypedOperation;
 import io.kestra.core.models.operations.UntypedOutput;
+import io.kestra.core.models.tasks.WorkerSelector;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.runners.WorkerJobEvent;
 import io.kestra.core.runners.WorkerOperation;
+import io.kestra.core.runners.WorkerQueueRouting;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.worker.StickyWorkerRouting;
+import io.kestra.core.worker.WorkerQueues;
 import io.kestra.core.worker.models.WorkerOperationResult;
 
 import jakarta.annotation.Nullable;
@@ -40,16 +45,19 @@ public class WorkerOperationService {
     private final AsyncOperationWaiter asyncOperationWaiter;
     private final StickyWorkerRouting stickyWorkerRouting;
     private final AsyncOperationService asyncOperationService;
+    private final WorkerQueueService workerQueueService;
 
     @Inject
     public WorkerOperationService(KeyedDispatchQueueInterface<WorkerJobEvent> workerJobEventQueue,
         AsyncOperationWaiter asyncOperationWaiter,
         StickyWorkerRouting stickyWorkerRouting,
-        AsyncOperationService asyncOperationService) {
+        AsyncOperationService asyncOperationService,
+        WorkerQueueService workerQueueService) {
         this.workerJobEventQueue = Objects.requireNonNull(workerJobEventQueue);
         this.asyncOperationWaiter = Objects.requireNonNull(asyncOperationWaiter);
         this.stickyWorkerRouting = Objects.requireNonNull(stickyWorkerRouting);
         this.asyncOperationService = Objects.requireNonNull(asyncOperationService);
+        this.workerQueueService = Objects.requireNonNull(workerQueueService);
     }
 
     /**
@@ -104,16 +112,37 @@ public class WorkerOperationService {
             .timeout(request.timeout())
             .expiresAt(expiresAt)
             .build();
+        Optional<WorkerQueueRouting> routing;
+        try {
+            routing = workerQueueService.resolveWorkerQueueForOperation(request.scope(), request.workerSelector());
+        } catch (NoMatchingWorkerQueueException e) {
+            failWithoutWorker(job, e.getMessage());
+            return;
+        }
+        if (routing.filter(WorkerOperationService::hasNoWorker).isPresent()) {
+            failWithoutWorker(job, "No workers are available for %s.".formatted(WorkerQueues.forLog(routing.get().tags(), routing.get().workerQueueId())));
+            return;
+        }
+        String workerQueueId = routing.map(WorkerQueueRouting::workerQueueId).map(WorkerQueues::toDispatchKey).orElse(null);
         try {
             if (request.workerId() != null) {
-                WorkerJobEvent event = stickyWorkerRouting.route(job, request.workerQueueId(), request.workerId());
+                WorkerJobEvent event = stickyWorkerRouting.route(job, workerQueueId, request.workerId());
                 workerJobEventQueue.emit(event.key(), event);
             } else {
-                workerJobEventQueue.emit(request.workerQueueId(), WorkerJobEvent.of(job, request.workerQueueId()));
+                workerJobEventQueue.emit(workerQueueId, WorkerJobEvent.of(job, workerQueueId));
             }
         } catch (QueueException e) {
             throw new KestraRuntimeException("Unable to submit the operation '%s' of type '%s'.".formatted(operationId, request.operation().type()), e);
         }
+    }
+
+    private static boolean hasNoWorker(WorkerQueueRouting routing) {
+        return routing.disposition() == WorkerQueueRouting.Disposition.FAIL || routing.disposition() == WorkerQueueRouting.Disposition.CANCEL;
+    }
+
+    private void failWithoutWorker(WorkerOperation job, String message) {
+        OperationResult<UntypedOutput> failed = new OperationResult.Failed<>(new OperationError(OperationError.Code.NO_WORKER_AVAILABLE, message));
+        asyncOperationService.emit(WorkerOperationResult.ended(job.getOperationId(), job.getScope(), failed).toEvent());
     }
 
     private static OperationResult<UntypedOutput> resultOf(AsyncOperationProcessedEvent event) {
@@ -124,14 +153,15 @@ public class WorkerOperationService {
     }
 
     /**
-     * @param workerQueueId the Worker Queue to run on, or {@code null} for the default one.
+     * @param workerSelector the tags routing the operation to a Worker Queue, as for a task, or {@code null} for the
+     *        defaults of its scope.
      * @param workerId the one worker that must run the operation, or {@code null} for any worker of the queue.
      */
     public record Request(
         OperationScope scope,
         UntypedOperation operation,
         Duration timeout,
-        @Nullable String workerQueueId,
+        @Nullable WorkerSelector workerSelector,
         @Nullable String workerId) {
 
         public Request {

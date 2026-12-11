@@ -89,9 +89,15 @@ public class StorageContext {
     /**
      * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
      * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     *
+     * @throws IllegalArgumentException if the path has a parent directory segment once resolved, such as {@code ..:}
      */
     public static String canonicalPath(String path) {
-        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split("/"))
+        String unixPath = WindowsUtils.windowsToUnixPath(path);
+        if (FileUtils.isParentTraversal(unixPath)) {
+            throw new IllegalArgumentException("The storage path '%s' must not contain parent directory traversal.".formatted(path));
+        }
+        return Arrays.stream(unixPath.split("/"))
             .filter(segment -> !segment.isEmpty() && !".".equals(segment))
             .collect(Collectors.joining("/", "/", ""));
     }

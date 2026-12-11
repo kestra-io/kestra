@@ -34,6 +34,7 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ConditionService;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.FlowService;
@@ -263,7 +264,7 @@ public class FlowTriggerPreviewService {
             } else if (hasRenderError(resolvedInput)) {
                 inputs.add(renderFailure(flow, input, source, triggerExpression, resolvedInput));
             } else if (FlowInputOutput.hasUnreadLocalFile(input, resolvedInput.value())) {
-                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? Objects.toString(resolvedInput.value()) : triggerExpression, null));
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? asText(resolvedInput.value()) : triggerExpression, null));
             } else {
                 Object value = Type.SECRET == input.getType() ? null : resolvedInput.value();
                 inputs.add(new PreviewInput(input.getId(), input.getType(), value, source, triggerExpression, errorOf(resolvedInput)));
@@ -301,6 +302,10 @@ public class FlowTriggerPreviewService {
             return null;
         }
         return input.exceptions().stream().map(InputOutputValidationException::getMessage).collect(Collectors.joining(" "));
+    }
+
+    private static String asText(Object value) {
+        return value instanceof String text ? text : JacksonMapper.ofJson().valueToTree(value).toString();
     }
 
     private static String expression(Object value) {

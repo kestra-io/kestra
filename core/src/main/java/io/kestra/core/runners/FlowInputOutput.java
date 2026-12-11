@@ -23,6 +23,7 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.reactivestreams.Publisher;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.kestra.core.encryption.EncryptionConfig;
@@ -538,7 +539,8 @@ public class FlowInputOutput {
     }
 
     /** Whether a preview leaves this value unread: a local path for a FILE input, an ARRAY of FILE items or a TABLE FILE column. */
-    public static boolean hasUnreadLocalFile(final Input<?> input, @Nullable final Object value) {
+    public static boolean hasUnreadLocalFile(final Input<?> input, @Nullable final Object raw) {
+        Object value = raw instanceof String json && (input instanceof TableInput || input instanceof ItemTypeInterface) ? jsonListOrSelf(json) : raw;
         if (input instanceof TableInput table && value instanceof List<?> rows) {
             return rows.stream().anyMatch(row -> row instanceof Map<?, ?> cells
                 && ListUtils.emptyOnNull(table.getColumns()).stream().anyMatch(column -> hasUnreadLocalFile(column, cells.get(column.getId()))));
@@ -552,6 +554,14 @@ public class FlowInputOutput {
 
     private static boolean isLocalPath(@Nullable final Object value) {
         return value instanceof String path && !URIFetcher.supports(path);
+    }
+
+    private static Object jsonListOrSelf(final String json) {
+        try {
+            return JacksonMapper.toList(json);
+        } catch (JsonProcessingException e) {
+            return json;
+        }
     }
 
     /**

@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
@@ -46,6 +48,8 @@ import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.scheduler.SchedulerClock;
 import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.core.scheduler.events.SetDisableTrigger;
+import io.kestra.core.scheduler.events.TriggerFlowRevisionUpdated;
+import io.kestra.core.scheduler.events.TriggerUpdated;
 import io.kestra.core.scheduler.model.Blocker;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.scheduler.model.TriggerType;
@@ -851,6 +855,165 @@ class TriggerSchedulerTest {
             .get()
             .extracting(TriggerState::getEvaluatedAt)
             .isEqualTo(lastMissedDate.toInstant());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenTriggerIsReEnabledInFlowSource(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(recoverMissedSchedules);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN `disabled: true` is removed from the flow source
+        flowMetaStore.add(scheduleFlow(recoverMissedSchedules, false, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    @Test
+    void shouldRecoverOnlyLastMissedScheduleWhenTriggerIsReEnabledInFlowSourceBeforeItsEventIsHandled() {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules.LAST);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN `disabled: true` is removed from the flow source and the scheduling loop runs before the trigger event
+        flowMetaStore.add(scheduleFlow(RecoverMissedSchedules.LAST, false, 2));
+        List<PublishedExecution> executions = new ArrayList<>(runSchedulingLoop(scheduler, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+        executions.addAll(runSchedulingLoop(scheduler, 10));
+
+        // THEN
+        assertThat(executions).hasSize(1);
+    }
+
+    @Test
+    void shouldRecoverOnlyLastMissedScheduleWhenTriggerIsReEnabledInFlowSourceWithAnotherCron() {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules.LAST);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN the same save removes `disabled: true` and changes the cron
+        flowMetaStore.add(
+            Fixtures.flowWithSchedulePT15M(
+                TEST_TZ, builder -> builder.recoverMissedSchedules(RecoverMissedSchedules.LAST).cron("*/10 * * * *").build()
+            ).toBuilder().revision(2).build()
+        );
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenFlowIsReEnabled(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while its flow was disabled
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .flowRevision(SchedulerClock.getClock(), 1)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+        );
+        InMemoryFlowMetaStore flowMetaStore = new InMemoryFlowMetaStore(
+            1, List.of(scheduleFlow(recoverMissedSchedules, false, 1).toBuilder().disabled(true).build())
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(20));
+        assertThat(runSchedulingLoop(scheduler, 1)).isEmpty();
+        SchedulerClock.offset(Duration.ofMinutes(105));
+
+        // WHEN the flow is enabled again
+        flowMetaStore.add(scheduleFlow(recoverMissedSchedules, false, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerFlowRevisionUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenGovernanceNoLongerDisablesTheTrigger(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while a governance policy kept it disabled
+        AtomicBoolean disabledByGovernance = new AtomicBoolean(false);
+        FlowParsingService governance = Fixtures.governedAs(
+            () -> builder -> builder.recoverMissedSchedules(recoverMissedSchedules).disabled(disabledByGovernance.get()).build()
+        );
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(
+            List.of(Fixtures.defaultFlow(builder -> builder.recoverMissedSchedules(recoverMissedSchedules).build())), governance
+        );
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        disabledByGovernance.set(true);
+        scheduler.onGovernanceChanged(SchedulerClock.getClock(), NODES_ASSIGNMENTS, flow -> true);
+        SchedulerClock.offset(Duration.ofMinutes(20));
+        assertThat(runSchedulingLoop(scheduler, 1)).isEmpty();
+        SchedulerClock.offset(Duration.ofMinutes(105));
+
+        // WHEN the policy no longer disables the trigger
+        disabledByGovernance.set(false);
+        scheduler.onGovernanceChanged(SchedulerClock.getClock(), NODES_ASSIGNMENTS, flow -> true);
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    private TriggerEventHandler newTriggerEventHandler(InMemoryFlowMetaStore flowMetaStore) {
+        return new TriggerEventHandler(
+            triggerStateStore,
+            flowMetaStore,
+            triggerExecutionPublisher,
+            runContextFactory,
+            conditionService,
+            new TriggerKillPublisher(executionKilledQueue),
+            new AsyncOperationService(Mockito.mock(BroadcastQueueInterface.class)),
+            flowParsingService
+        );
+    }
+
+    private InMemoryFlowMetaStore flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules recoverMissedSchedules) {
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .flowRevision(SchedulerClock.getClock(), 1)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+                .sourceDisabled(SchedulerClock.getClock(), true)
+        );
+        return new InMemoryFlowMetaStore(1, List.of(scheduleFlow(recoverMissedSchedules, true, 1)));
+    }
+
+    private static FlowWithSource scheduleFlow(RecoverMissedSchedules recoverMissedSchedules, boolean disabled, int revision) {
+        return Fixtures.flowWithSchedulePT15M(
+            TEST_TZ, builder -> builder.recoverMissedSchedules(recoverMissedSchedules).disabled(disabled).build()
+        ).toBuilder().revision(revision).build();
+    }
+
+    private List<PublishedExecution> runSchedulingLoop(TriggerScheduler scheduler, int iterations) {
+        List<PublishedExecution> executions = new ArrayList<>();
+        IntStream.range(0, iterations).forEach(i ->
+        {
+            scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+            executions.addAll(triggerExecutionPublisher.executions());
+            triggerExecutionPublisher.executions().clear();
+            completeExecution();
+            SchedulerClock.offset(Duration.ofSeconds(1));
+        });
+        return executions;
     }
 
     @Test

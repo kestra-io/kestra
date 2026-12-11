@@ -3337,6 +3337,20 @@
       "timeline": "Zaman çizelgesi"
     },
     "search_in_flow_source": "Flow kaynağında \"{query}\" ara",
-    "flows_matched_query": "ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow. | ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow."
+    "flows_matched_query": "ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow. | ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow.",
+    "subflowPanel": {
+      "emptyTitle": "Açık Subflow yok",
+      "emptyDescription": "Tanımını burada okumak için kodda bir subflow ID'sine Cmd/Ctrl+tıkla veya topolojide bir subflow düğümünde Aç'ı kullan.",
+      "pinned": "Sabitlenmiş · rev {revision}",
+      "latest": "En son",
+      "latestRevision": "En son · rev {revision}",
+      "copyFlowId": "Flow ID'sini kopyala",
+      "openInNewTab": "Yeni sekmede aç",
+      "forbiddenTitle": "Bu Flow'u okuma iznin yok.",
+      "notFoundTitle": "Bu Flow mevcut değil.",
+      "revisionNotFoundTitle": "Bu Flow'un {revision} revizyonu mevcut değil.",
+      "closeTab": "Sekmeyi kapat",
+      "errorTitle": "Flow yüklenemedi."
+    }
   }
 }

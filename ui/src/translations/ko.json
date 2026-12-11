@@ -3337,6 +3337,20 @@
       "timeline": "타임라인"
     },
     "search_in_flow_source": "플로우 소스에서 \"{query}\" 검색",
-    "flows_matched_query": "ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우. | ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우."
+    "flows_matched_query": "ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우. | ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우.",
+    "subflowPanel": {
+      "emptyTitle": "열린 subflow 없음",
+      "emptyDescription": "코드에서 subflow ID를 Cmd/Ctrl+클릭하거나 토폴로지에서 subflow 노드의 열기를 사용하여 여기에서 정의를 읽으세요.",
+      "pinned": "고정됨 · rev {revision}",
+      "latest": "최신",
+      "latestRevision": "최신 · rev {revision}",
+      "copyFlowId": "Flow ID 복사",
+      "openInNewTab": "새 탭에서 열기",
+      "forbiddenTitle": "이 Flow를 읽을 권한이 없습니다.",
+      "notFoundTitle": "이 Flow는 존재하지 않습니다.",
+      "revisionNotFoundTitle": "이 Flow의 Revision {revision}이 존재하지 않습니다.",
+      "closeTab": "탭 닫기",
+      "errorTitle": "Flow를 로드할 수 없습니다."
+    }
   }
 }

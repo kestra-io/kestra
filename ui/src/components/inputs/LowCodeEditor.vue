@@ -251,7 +251,6 @@
 
     import {useI18n} from "vue-i18n"
     import {useStorage} from "@vueuse/core"
-    import {useRouter} from "vue-router"
     import {storageKeys, topologyOrientations} from "../../utils/constants"
 
     import TaskRunLogs from "../executions/TaskRunLogs.vue"
@@ -335,7 +334,7 @@
     import {usePlaygroundStore} from "../../stores/playground"
     import {useFlowStore, type ParsedFlow} from "../../stores/flow"
     import {useToast} from "../../utils/toast"
-    import {openFlowInNewTab} from "../../utils/openFlow"
+    import {useOpenFlowLink, type FlowLink} from "../flows/useOpenFlowLink"
 
     interface FlowTask {
         id?: string;
@@ -374,7 +373,6 @@
     const EXCLUDED_NODE_ACTIONS = ["outputs", "replay", "edit"]
     const POPUP_EXCLUDED_NODE_ACTIONS = [...EXCLUDED_NODE_ACTIONS, "logs", "description"]
 
-    const router = useRouter()
 
     const vueflowId = ref(Math.random().toString())
     const topology = ref<InstanceType<typeof Topology>>()
@@ -1116,17 +1114,8 @@
         isHorizontalLS.value = isHorizontal.value
     }
 
-    const openFlow = (data: { link: { namespace: string; id: string; executionId?: string } }) => {
-        openFlowInNewTab(
-            {
-                namespace: data.link.namespace,
-                flowId: data.link.id,
-                executionId: data.link.executionId,
-                tab: "overview",
-            },
-            router,
-        )
-    }
+    const openFlowLink = useOpenFlowLink()
+    const openFlow = (data: { link: FlowLink }) => openFlowLink(data.link)
 
     const openInspect = (event: DrawerTaskInspection, tab: "logs" | "outputs" | "metrics") => {
         resetDrawerSections()

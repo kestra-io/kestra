@@ -1,12 +1,22 @@
 import type {Router} from "vue-router"
-import {resolveSubflowLinks} from "../../../services/subflowReferences"
+import {resolveSubflowLinks, toSubflowReference, type SubflowReference} from "../../../services/subflowReferences"
 import {openFlowInNewTab} from "../../../utils/openFlow"
 
 export const SUBFLOW_LINK_SCHEME = "kestra-subflow"
 
-export interface SubflowTarget {
-    namespace: string
-    flowId: string
+export type SubflowTarget = SubflowReference
+
+export type SubflowOpenHandler = (target: SubflowTarget) => void
+
+let subflowOpenHandler: SubflowOpenHandler | undefined
+
+export function registerSubflowOpenHandler(handler: SubflowOpenHandler): () => void {
+    subflowOpenHandler = handler
+    return () => {
+        if (subflowOpenHandler === handler) {
+            subflowOpenHandler = undefined
+        }
+    }
 }
 
 export function encodeSubflowTarget(target: SubflowTarget): string {
@@ -15,14 +25,15 @@ export function encodeSubflowTarget(target: SubflowTarget): string {
 
 export function decodeSubflowTarget(query: string): SubflowTarget | undefined {
     try {
-        const parsed = JSON.parse(decodeURIComponent(query))
-        if (typeof parsed?.namespace === "string" && typeof parsed?.flowId === "string") {
-            return {namespace: parsed.namespace, flowId: parsed.flowId}
+        const parsed: unknown = JSON.parse(decodeURIComponent(query))
+        if (parsed === null || typeof parsed !== "object") {
+            return undefined
         }
+        const {namespace, flowId, revision} = parsed as Record<string, unknown>
+        return toSubflowReference({namespace, flowId, revision: typeof revision === "number" ? revision : undefined})
     } catch {
         return undefined
     }
-    return undefined
 }
 
 export interface SubflowLinkModel {
@@ -37,7 +48,7 @@ export interface SubflowMonacoLink {
         endLineNumber: number
         endColumn: number
     }
-    target: {namespace: string; flowId: string}
+    target: SubflowTarget
 }
 
 interface LinkResource {
@@ -55,7 +66,11 @@ export function createSubflowLinkOpener(router: Router) {
             if (!target) {
                 return false
             }
-            openFlowInNewTab({...target, tab: "edit"}, router)
+            if (subflowOpenHandler) {
+                subflowOpenHandler(target)
+            } else {
+                openFlowInNewTab({namespace: target.namespace, flowId: target.flowId, tab: "edit"}, router)
+            }
             return true
         },
     }

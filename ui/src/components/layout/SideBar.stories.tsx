@@ -161,3 +161,29 @@ ContextMenuOnSectionTitle.play = async ({canvasElement}) => {
     within(document.body).getByRole("menuitem", {name: /Customize sidebar/});
   });
 };
+
+const countedMenu = [
+  {
+    id: "self-service",
+    title: "Self-service",
+    defaultCollapsed: false,
+    child: [
+      {id: "requests", title: "Requests", href: "/dashboard/requests", icon: {element: markRaw(ContentCopy), class: "menu-icon"}},
+      {id: "approvals", title: "Approvals", href: "/dashboard/approvals", count: 3, icon: {element: markRaw(ShieldCheckOutline), class: "menu-icon"}},
+      {id: "cases", title: "Cases", href: "/dashboard/cases", count: 120, icon: {element: markRaw(ChartBoxOutline), class: "menu-icon"}},
+    ],
+  },
+];
+
+export const ItemCount: StoryFn<typeof SideBar> = (args) => ({
+  setup() {
+    return () => <SideBar {...args} menu={countedMenu} />;
+  },
+});
+ItemCount.play = async ({canvasElement}) => {
+  const canvas = within(canvasElement);
+
+  await expect(within(canvas.getByRole("link", {name: /Approvals/})).getByText("3")).toBeVisible();
+  await expect(within(canvas.getByRole("link", {name: /Cases/})).getByText("99+")).toBeVisible();
+  await expect(canvas.getByRole("link", {name: /Requests/})).toHaveTextContent(/^Requests$/);
+};

@@ -115,6 +115,27 @@ describe("Regex", () => {
         expect(nestedFieldMatcher?.[2]).eq("foo")
     })
 
+    it("does not catastrophically backtrack on operator and statement keyword chains", () => {
+        const comparisons = Array.from({length: 30}, (_, i) => `x${i} == ${i}`)
+        const expressions = [
+            `{{ ${"=".repeat(40)} }} x`,
+            `{{ ${"!=".repeat(20)} <> }} x`,
+            `{% if ${comparisons.join(" or ")} %}y{% endif %} x`,
+            `{% if ${comparisons.join(" and not ")} %}y{% endif %} x`,
+        ]
+        const patterns = [RegexProvider.capturePebbleVarRoot, RegexProvider.capturePebbleVarParent, RegexProvider.capturePebbleFunction]
+        const start = performance.now()
+        for (const pattern of patterns) {
+            for (const expression of expressions) {
+                new RegExp(pattern + "$").exec(expression)
+            }
+        }
+        expect(performance.now() - start).toBeLessThan(500)
+
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(`{% if ${comparisons.join(" or ")} or na`)?.[1]).eq("na")
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec("{% if android == organization and na")?.[1]).eq("na")
+    })
+
     it("capture string value", () => {
         let stringMatcher: RegExpExecArray | [] | null = new RegExp(RegexProvider.captureStringValue).exec("'a'") ?? []
         expect([...stringMatcher]).toEqual(["'a'", "a"])

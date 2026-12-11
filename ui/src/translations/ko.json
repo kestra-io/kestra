@@ -2786,6 +2786,38 @@
           "not_set": "설정되지 않음",
           "pending": "트리거 시작 시 해결됨"
         }
+      },
+      "reuse": {
+        "label": "다음에서 데이터 재사용",
+        "none": "없음, 모든 task 실행",
+        "last_run": "이전 playground 실행",
+        "no_last_run": "Playground 실행 이력이 없습니다: 모든 task가 실행됩니다.",
+        "execution": "이전 실행",
+        "choose_execution": "실행 선택",
+        "execution_summary": "실행 {id}, {state}, 시작일: {date}",
+        "execution_summary_failed": "Execution {id}, {task}에서 {state}, 시작 시간: {date}",
+        "picker_title": "실행의 데이터 재사용",
+        "picker_hint": "마지막으로 실행한 task인 {task} 기준으로 확인됨: 그 이전의 task는 선택한 execution에서 가져옵니다.",
+        "picker_hint_no_task": "실행할 task 이전의 task들은 선택한 execution에서 가져옵니다.",
+        "use": "사용",
+        "reusable": "재사용 가능",
+        "blocker": {
+          "noSource": "데이터를 재사용할 실행을 선택하세요.",
+          "stillRunning": "Execution {id}의 실행이 아직 끝나지 않아 결과를 재사용할 수 없습니다.",
+          "definitionsChanged": "실행 {id} 이후 flow의 input, label 또는 변수가 변경되었으므로 해당 결과를 재사용할 수 없습니다.",
+          "tasksChanged": "{task} 이전의 task들이 execution {id} 이후 변경되었으므로 해당 결과를 재사용할 수 없습니다.",
+          "taskDidNotRun": "{task}이(가) execution {id}에서 실행되지 않았으며, 해당 execution에서 실패한 task 뒤에 위치하지도 않습니다."
+        },
+        "blocked_title": "{task} 실행되지 않음",
+        "run_every_task": "대신 모든 task 실행",
+        "inputs": "Inputs",
+        "inputs_edited": "이 input은 execution {id}와 다릅니다. 결과를 재사용할 수 없으므로 모든 task가 실행됩니다.",
+        "inputs_reset": "실행의 input 사용",
+        "summary_stopped": "{task} 이후 중지됨, {ran}개 실행됨, {reused}개 재사용됨",
+        "summary_failed": "{task}에서 실패함, {ran}개 실행됨, {reused}개 재사용됨",
+        "summary_other": "{state}, {ran}개 실행됨, {reused}개 재사용됨",
+        "outputs_reused_from": "실행 {id}({state})에서 재사용된 output",
+        "mark_ran": "마지막 Playground 실행에서 실행됨"
       }
     },
     "submit": "제출",

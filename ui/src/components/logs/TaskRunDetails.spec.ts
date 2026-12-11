@@ -13,6 +13,7 @@ const store = vi.hoisted(() => ({
         loadLogs: ReturnType<typeof vi.fn>
         reusedLogsOf: ReturnType<typeof vi.fn>
         isReusedTaskRun: ReturnType<typeof vi.fn>
+        reusedTaskRunSourceOf: ReturnType<typeof vi.fn>
         followLogs: ReturnType<typeof vi.fn>
         loadFlowForExecution: ReturnType<typeof vi.fn>
         subscribeToExecution: ReturnType<typeof vi.fn>
@@ -138,6 +139,7 @@ describe("TaskRunDetails log loading across executions", () => {
             loadLogs: vi.fn(({executionId}: {executionId: string}) => Promise.resolve(logsFor(executionId))),
             reusedLogsOf: vi.fn(() => []),
             isReusedTaskRun: vi.fn(() => false),
+            reusedTaskRunSourceOf: vi.fn(() => undefined),
             followLogs: vi.fn(({id}: {id: string}) => {
                 openedStreams.push(id)
                 return Promise.resolve({close: vi.fn(), onmessage: null, onerror: null})

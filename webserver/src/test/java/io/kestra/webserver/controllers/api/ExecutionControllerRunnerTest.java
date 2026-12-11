@@ -4657,6 +4657,79 @@ class ExecutionControllerRunnerTest {
         assertThat(e.getMessage()).contains("Cannot replay execution: current state is 'BREAKPOINT', expected terminated.");
     }
 
+    @Test
+    void shouldReplayANormalExecutionInThePlaygroundOnANewerDraftRevision() {
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowRepositoryInterface.create(GenericFlow.fromYaml(MAIN_TENANT, threeStepsFlow(flowId, false, "v1")));
+        Execution source = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        Execution finished = awaitExecution(source.getId(), State.Type.SUCCESS);
+        FlowWithSource draft = flowRepositoryInterface.update(GenericFlow.fromYaml(MAIN_TENANT, threeStepsFlow(flowId, true, "v2")), published);
+
+        Execution replay = client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/executions/%s/actions/replay?taskRunId=%s&revision=%d&breakpoints=third&kind=PLAYGROUND"
+                    .formatted(finished.getId(), finished.findTaskRunsByTaskId("second").getFirst().getId(), draft.getRevision()),
+                null
+            ),
+            Execution.class
+        );
+        Execution suspended = awaitExecution(replay.getId(), State.Type.BREAKPOINT);
+
+        assertThat(suspended.getKind()).isEqualTo(ExecutionKind.PLAYGROUND);
+        assertThat(suspended.getFlowRevision()).isEqualTo(draft.getRevision());
+        assertThat(suspended.findTaskRunsByTaskId("first").getFirst().getState().getStartDate())
+            .as("the task before the replayed one is reused, not run again")
+            .isEqualTo(finished.findTaskRunsByTaskId("first").getFirst().getState().getStartDate());
+        assertThat(suspended.findTaskRunsByTaskId("second").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(suspended.findTaskRunsByTaskId("third").getFirst().getState().getCurrent()).isEqualTo(State.Type.BREAKPOINT);
+        assertThat(client.toBlocking().retrieve(GET("/api/v1/main/executions/" + finished.getId()), Execution.class).getLabels())
+            .as("reusing a production execution in the playground does not mark it as replayed")
+            .doesNotContain(new Label(Label.REPLAYED, "true"));
+    }
+
+    @Test
+    void shouldRejectAReplayOfANormalExecutionOnADraftUnlessItIsAPlaygroundOne() {
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowRepositoryInterface.create(GenericFlow.fromYaml(MAIN_TENANT, threeStepsFlow(flowId, false, "v1")));
+        Execution source = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        Execution finished = awaitExecution(source.getId(), State.Type.SUCCESS);
+        FlowWithSource draft = flowRepositoryInterface.update(GenericFlow.fromYaml(MAIN_TENANT, threeStepsFlow(flowId, true, "v2")), published);
+        String replayUri = "/api/v1/main/executions/%s/actions/replay?taskRunId=%s&revision=%d"
+            .formatted(finished.getId(), finished.findTaskRunsByTaskId("second").getFirst().getId(), draft.getRevision());
+
+        HttpClientResponseException asNormal = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(POST(replayUri, null), Execution.class)
+        );
+        HttpClientResponseException asTest = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(POST(replayUri + "&kind=TEST", null), Execution.class)
+        );
+
+        assertThat(asNormal.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+        assertThat(asNormal.getResponse().getBody(String.class).orElse("")).contains("Draft revisions can only be executed as playground executions.");
+        assertThat(asTest.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+        assertThat(asTest.getResponse().getBody(String.class).orElse("")).contains("only a PLAYGROUND replay may change the kind");
+    }
+
+    private static String threeStepsFlow(String flowId, boolean draft, String secondFormat) {
+        return """
+            id: %s
+            namespace: %s
+            draft: %s
+            tasks:
+              - id: first
+                type: io.kestra.plugin.core.debug.Return
+                format: "{{ execution.id }}"
+              - id: second
+                type: io.kestra.plugin.core.debug.Return
+                format: %s
+              - id: third
+                type: io.kestra.plugin.core.debug.Return
+                format: done
+            """.formatted(flowId, TESTS_FLOW_NS, draft, secondFormat);
+    }
+
     private Execution triggerSuspendedExecution(String tenantId, String extraQuery) {
         Execution execution = client.toBlocking().retrieve(
             HttpRequest

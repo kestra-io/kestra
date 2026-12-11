@@ -2786,6 +2786,38 @@
           "not_set": "Non défini",
           "pending": "Résolu au démarrage du Trigger"
         }
+      },
+      "reuse": {
+        "label": "Réutiliser les données de",
+        "none": "Rien, exécuter chaque tâche",
+        "last_run": "L'exécution précédente du Playground",
+        "no_last_run": "Aucune exécution dans le Playground pour le moment : chaque tâche s'exécute.",
+        "execution": "Une exécution précédente",
+        "choose_execution": "Choisir une exécution",
+        "execution_summary": "Exécution {id}, {state}, démarrée le {date}",
+        "execution_summary_failed": "Execution {id}, {state} à la tâche {task}, démarrée le {date}",
+        "picker_title": "Réutiliser les données d'une exécution",
+        "picker_hint": "Vérifié par rapport à {task}, la dernière tâche que vous avez exécutée : les tâches qui la précèdent proviennent de l'exécution que vous choisissez.",
+        "picker_hint_no_task": "Les tâches précédant celle que vous exécutez proviennent de l'exécution que vous choisissez.",
+        "use": "Utiliser",
+        "reusable": "Réutilisable",
+        "blocker": {
+          "noSource": "Choisissez une exécution pour réutiliser ses données.",
+          "stillRunning": "L'exécution {id} n'est pas terminée, ses résultats ne peuvent donc pas encore être réutilisés.",
+          "definitionsChanged": "Les inputs, labels ou variables du flow ont changé depuis l'exécution {id}, ses résultats ne peuvent donc pas être réutilisés.",
+          "tasksChanged": "Les tâches précédant {task} ont changé depuis l'exécution {id}, ses résultats ne peuvent donc pas être réutilisés.",
+          "taskDidNotRun": "{task} ne s'est pas exécutée dans l'exécution {id}, et ne se trouve pas après la tâche qui a échoué ici."
+        },
+        "blocked_title": "{task} n'a pas été exécutée",
+        "run_every_task": "Exécuter chaque tâche à la place",
+        "inputs": "Inputs",
+        "inputs_edited": "Ces inputs diffèrent de l'exécution {id} : aucun résultat ne peut être réutilisé, chaque tâche sera donc exécutée.",
+        "inputs_reset": "Utiliser les inputs de l'exécution",
+        "summary_stopped": "Arrêté après {task}, {ran} exécutée(s), {reused} réutilisée(s)",
+        "summary_failed": "Échec à la tâche {task}, {ran} exécutée(s), {reused} réutilisée(s)",
+        "summary_other": "{state}, {ran} exécuté(s), {reused} réutilisé(s)",
+        "outputs_reused_from": "Outputs réutilisés depuis l'exécution {id} ({state})",
+        "mark_ran": "Exécuté lors du dernier run du Playground"
       }
     },
     "submit": "Soumettre",

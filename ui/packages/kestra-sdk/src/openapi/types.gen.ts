@@ -7593,6 +7593,10 @@ export type ReplayExecutionData = {
          * Set a list of breakpoints at specific tasks 'id.value', separated by a coma.
          */
         breakpoints?: string | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay';
 };
@@ -7652,6 +7656,10 @@ export type ReplayExecutionWithinputsData = {
          * Set a list of breakpoints at specific tasks 'id.value', separated by a coma.
          */
         breakpoints?: string | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs';
 };
@@ -7704,6 +7712,10 @@ export type ValidateReplayExecutionData = {
          * The flow revision to use for new execution
          */
         revision?: number | null;
+        /**
+         * The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind
+         */
+        kind?: ExecutionKind | null;
     };
     url: '/api/v1/{tenant}/executions/{executionId}/actions/replay/validate';
 };

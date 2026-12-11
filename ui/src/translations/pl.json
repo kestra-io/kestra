@@ -2786,6 +2786,38 @@
           "not_set": "Nie ustawiono",
           "pending": "Rozwiązano, gdy Trigger się uruchamia"
         }
+      },
+      "reuse": {
+        "label": "Użyj ponownie danych z",
+        "none": "Nic, uruchom każdy Task",
+        "last_run": "Poprzednie uruchomienie Playground",
+        "no_last_run": "Brak uruchomienia w trybie Playground: każdy Task zostanie uruchomiony.",
+        "execution": "Poprzednia egzekucja",
+        "choose_execution": "Wybierz egzekucję",
+        "execution_summary": "Egzekucja {id}, {state}, rozpoczęta {date}",
+        "execution_summary_failed": "Egzekucja {id}, {state} w {task}, rozpoczęta {date}",
+        "picker_title": "Użyj ponownie danych z egzekucji",
+        "picker_hint": "Sprawdzono względem {task}, ostatniego uruchomionego przez Ciebie Taska: poprzedzające go Taski pochodzą z wybranej egzekucji.",
+        "picker_hint_no_task": "Taski poprzedzające uruchamiany Task pochodzą z wybranej egzekucji.",
+        "use": "Użyj",
+        "reusable": "Wielokrotnego użytku",
+        "blocker": {
+          "noSource": "Wybierz egzekucję, z której dane chcesz wykorzystać ponownie.",
+          "stillRunning": "Egzekucja {id} jeszcze się nie zakończyła, więc jej wyników nie można jeszcze ponownie wykorzystać.",
+          "definitionsChanged": "Inputy, etykiety lub zmienne tego Flow zmieniły się od egzekucji {id}, więc jej wyniki nie mogą zostać ponownie użyte.",
+          "tasksChanged": "Taski poprzedzające {task} zmieniły się od egzekucji {id}, więc ich wyniki nie mogą zostać ponownie użyte.",
+          "taskDidNotRun": "Task {task} nie został uruchomiony w egzekucji {id} i nie występuje po Tasku, który w niej zakończył się niepowodzeniem."
+        },
+        "blocked_title": "Task {task} nie został uruchomiony",
+        "run_every_task": "Uruchom zamiast tego każdy Task",
+        "inputs": "Inputy",
+        "inputs_edited": "Te Inputy różnią się od egzekucji {id}: żaden wynik nie może zostać ponownie użyty, więc każdy Task zostanie uruchomiony.",
+        "inputs_reset": "Użyj Inputów egzekucji",
+        "summary_stopped": "Zatrzymano po {task}, uruchomiono: {ran}, ponownie użyto: {reused}",
+        "summary_failed": "Błąd na Tasku {task}, uruchomiono: {ran}, użyto ponownie: {reused}",
+        "summary_other": "{state}, {ran} wykonanych, {reused} użytych ponownie",
+        "outputs_reused_from": "Outputy użyte ponownie z egzekucji {id} ({state})",
+        "mark_ran": "Uruchomiono w ostatnim uruchomieniu w Playground"
       }
     },
     "submit": "Wyślij",

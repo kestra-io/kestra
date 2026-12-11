@@ -2786,6 +2786,38 @@
           "not_set": "Não definido",
           "pending": "Resolvido quando o trigger inicia"
         }
+      },
+      "reuse": {
+        "label": "Reutilizar dados de",
+        "none": "Nada, executar toda task",
+        "last_run": "A execução anterior do playground",
+        "no_last_run": "Nenhuma execução no playground ainda: toda task é executada.",
+        "execution": "Uma execução anterior",
+        "choose_execution": "Escolha uma execução",
+        "execution_summary": "Execução {id}, {state}, iniciada {date}",
+        "execution_summary_failed": "Execução {id}, {state} na task {task}, iniciada em {date}",
+        "picker_title": "Reutilizar dados de uma execução",
+        "picker_hint": "Verificado em relação a {task}, a última task executada: as tasks anteriores vêm da execução selecionada.",
+        "picker_hint_no_task": "As tasks anteriores à que você executa vêm da execução selecionada.",
+        "use": "Usar",
+        "reusable": "Reutilizável",
+        "blocker": {
+          "noSource": "Escolha uma execução para reutilizar os dados.",
+          "stillRunning": "A execução {id} ainda não terminou, portanto seus resultados ainda não podem ser reutilizados.",
+          "definitionsChanged": "Os inputs, labels ou variáveis do flow foram alterados desde a execução {id}, portanto seus resultados não podem ser reutilizados.",
+          "tasksChanged": "As tasks anteriores a {task} foram alteradas desde a execution {id}, portanto seus resultados não podem ser reutilizados.",
+          "taskDidNotRun": "A {task} não foi executada na execution {id} e não vem depois da task que falhou lá."
+        },
+        "blocked_title": "{task} não foi executada",
+        "run_every_task": "Executar cada task em vez disso",
+        "inputs": "Inputs",
+        "inputs_edited": "Estes inputs diferem da execução {id}: nenhum resultado pode ser reutilizado, portanto todas as tasks serão executadas.",
+        "inputs_reset": "Usar os inputs da execução",
+        "summary_stopped": "Parado após {task}, {ran} executada(s), {reused} reutilizada(s)",
+        "summary_failed": "Falhou em {task}, {ran} executadas, {reused} reutilizadas",
+        "summary_other": "{state}, {ran} executados, {reused} reutilizados",
+        "outputs_reused_from": "Outputs reutilizados da execução {id} ({state})",
+        "mark_ran": "Executado na última execução do playground"
       }
     },
     "submit": "Enviar",

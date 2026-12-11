@@ -2786,6 +2786,38 @@
           "not_set": "Не установлено",
           "pending": "Разрешено при запуске триггера"
         }
+      },
+      "reuse": {
+        "label": "Использовать данные из",
+        "none": "Ничего, запускать каждый task",
+        "last_run": "Предыдущий запуск Playground",
+        "no_last_run": "Запусков в Playground пока не было: выполняются все task.",
+        "execution": "Предыдущее исполнение",
+        "choose_execution": "Выберите execution",
+        "execution_summary": "Execution {id}, {state}, запущено {date}",
+        "execution_summary_failed": "Execution {id}, {state} на task {task}, запущено {date}",
+        "picker_title": "Повторное использование данных выполнения",
+        "picker_hint": "Сверяется с {task}, последним запущенным task: предшествующие ему task берутся из выбранного execution.",
+        "picker_hint_no_task": "Task перед запускаемым берутся из выбранного execution.",
+        "use": "Использовать",
+        "reusable": "Многоразовый",
+        "blocker": {
+          "noSource": "Выберите execution для повторного использования данных.",
+          "stillRunning": "Execution {id} еще не завершилось, поэтому его результаты пока нельзя переиспользовать.",
+          "definitionsChanged": "Input, label или переменные flow изменились с момента execution {id}, поэтому его результаты не могут быть переиспользованы.",
+          "tasksChanged": "Tasks перед {task} изменились со времени execution {id}, поэтому их результаты нельзя использовать повторно.",
+          "taskDidNotRun": "{task} не выполнялся в execution {id} и не следует за task, завершившимся там с ошибкой."
+        },
+        "blocked_title": "{task} не выполнялся",
+        "run_every_task": "Запустить вместо этого каждый task",
+        "inputs": "Inputs",
+        "inputs_edited": "Эти input отличаются от execution {id}: ни один результат не может быть повторно использован, поэтому каждый task будет выполнен.",
+        "inputs_reset": "Использовать input выполнения",
+        "summary_stopped": "Остановлено после {task}, запущено: {ran}, повторно использовано: {reused}",
+        "summary_failed": "Сбой на {task}, выполнено: {ran}, переиспользовано: {reused}",
+        "summary_other": "{state}, выполнено: {ran}, повторно использовано: {reused}",
+        "outputs_reused_from": "Output повторно использованы из выполнения {id} ({state})",
+        "mark_ran": "Выполнено в последнем запуске Playground"
       }
     },
     "submit": "Отправить",

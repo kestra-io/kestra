@@ -53,12 +53,42 @@ public class ExecutionReplayService {
      * @throws IllegalArgumentException if the revision is a draft and the execution is not a playground one
      */
     public Flow validateReplay(final Execution execution, @Nullable final String taskRunId, @Nullable final Integer revision) throws InternalException {
+        return validateReplay(execution, taskRunId, revision, null);
+    }
+
+    /**
+     * Same as {@link #validateReplay(Execution, String, Integer)}, for a replay created as {@code kind} rather than as the
+     * source execution's kind.
+     *
+     * @throws IllegalArgumentException if {@code kind} differs from the source execution's kind and is not {@link ExecutionKind#PLAYGROUND}
+     */
+    public Flow validateReplay(final Execution execution, @Nullable final String taskRunId, @Nullable final Integer revision, @Nullable final ExecutionKind kind)
+        throws InternalException {
+        ExecutionKind override = kindOverride(execution, kind);
         controlRevision(execution, revision);
         controlReplayable(execution, taskRunId, revision);
 
         Flow flow = flowService.getFlowIfExecutableOrThrow(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision));
-        ExecutionCreationService.controlDraftExecutableAs(flow, execution.getKind());
+        ExecutionCreationService.controlDraftExecutableAs(flow, override != null ? override : execution.getKind());
         return flow;
+    }
+
+    /**
+     * @return {@code kind} when it differs from the source execution's kind, {@code null} when the replay keeps the source's kind
+     * @throws IllegalArgumentException if {@code kind} differs from the source execution's kind and is not {@link ExecutionKind#PLAYGROUND}
+     */
+    @Nullable
+    public static ExecutionKind kindOverride(final Execution execution, @Nullable final ExecutionKind kind) {
+        if (kind == null || kind == Objects.requireNonNullElse(execution.getKind(), ExecutionKind.NORMAL)) {
+            return null;
+        }
+        // Only the playground may reuse another kind's results: anything else would turn a test run into a production one.
+        if (ExecutionKind.PLAYGROUND != kind) {
+            throw new IllegalArgumentException(
+                "Cannot replay execution '%s' as a %s execution: only a PLAYGROUND replay may change the kind of the replayed execution.".formatted(execution.getId(), kind)
+            );
+        }
+        return kind;
     }
 
     /**

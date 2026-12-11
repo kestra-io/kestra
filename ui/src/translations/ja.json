@@ -2786,6 +2786,38 @@
           "not_set": "未設定",
           "pending": "トリガー開始時に解決済み"
         }
+      },
+      "reuse": {
+        "label": "次からデータを再利用:",
+        "none": "何もしない、すべての task を実行",
+        "last_run": "前回のPlayground実行",
+        "no_last_run": "Playgroundの実行履歴はまだありません。すべてのtaskが実行されます。",
+        "execution": "前回の実行",
+        "choose_execution": "実行を選択",
+        "execution_summary": "Execution {id}、{state}、開始日時: {date}",
+        "execution_summary_failed": "Execution {id}、{task} で {state}、開始日時: {date}",
+        "picker_title": "実行のデータを再利用する",
+        "picker_hint": "最後に実行されたtask {task} と照合されました。それより前のtaskは選択したexecutionのものが使用されます。",
+        "picker_hint_no_task": "実行するtaskより前のtaskは、選択したexecutionのものになります。",
+        "use": "使用",
+        "reusable": "再利用可能",
+        "blocker": {
+          "noSource": "データを再利用する実行を選択してください。",
+          "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",
+          "definitionsChanged": "実行 {id} 以降に flow の input、label、または変数が変更されたため、その結果は再利用できません。",
+          "tasksChanged": "{task} より前の task が execution {id} 以降に変更されたため、その結果を再利用できません。",
+          "taskDidNotRun": "{task} は execution {id} で実行されておらず、そこで失敗した task の後続でもありません。"
+        },
+        "blocked_title": "{task} は実行されませんでした",
+        "run_every_task": "代わりにすべての task を実行",
+        "inputs": "Inputs",
+        "inputs_edited": "これらのinputはexecution {id}と異なります。結果を再利用できないため、すべてのtaskが実行されます。",
+        "inputs_reset": "実行のinputを使用する",
+        "summary_stopped": "{task} の後に停止しました（実行済み: {ran}、再利用: {reused}）",
+        "summary_failed": "{task} で失敗、{ran} 件実行済み、{reused} 件再利用済み",
+        "summary_other": "{state}、実行済み: {ran}、再利用: {reused}",
+        "outputs_reused_from": "実行 {id} ({state}) から再利用された output",
+        "mark_ran": "前回のPlayground実行で実行されました"
       }
     },
     "submit": "送信",

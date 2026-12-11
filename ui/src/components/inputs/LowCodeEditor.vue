@@ -871,7 +871,7 @@
     const flowPropertiesOpen = ref(false)
 
     const parsedFlowSummary = computed(() =>
-        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? ""),
+        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? "", false),
     )
     const flowDescription = computed(() => flowDescriptionOf(parsedFlowSummary.value))
     const flowLabels = computed(() => flowLabelEntriesOf(parsedFlowSummary.value))

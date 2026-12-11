@@ -385,13 +385,13 @@ If your `<style>` block needs to exist:
 | `KsScrollbar` | Custom-styled scrollbar wrapper |
 | `KsContainer` / `KsHeader` / `KsMain` | Page layout shell |
 | `KsRow` / `KsCol` | Responsive grid |
-| `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
+| `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A splitter nested in a panel starts from the defaults rather than inheriting these, so set them on the nested splitter itself. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
 
 ### Feedback
 
 | Component | Purpose |
 |-----------|---------|
-| `KsAlert` | Alert banner for messages and status feedback. Pass `banner` for a full-width system bar (licence, impersonation): square, bottom rule only, body text in `--ks-text-primary` so it reads at AA on the tint. An `#action` slot puts a button on the right of the title (the approval banner's Review); `fill` stretches the content across the row with no gap under the title and clips a description that would widen it |
+| `KsAlert` | Alert banner for messages and status feedback. Pass `banner` for a full-width system bar (licence, impersonation): square, bottom rule only, body text in `--ks-text-primary` so it reads at AA on the tint. An `#action` slot puts a button on the right of the title (the approval banner's Review); `fill` stretches the content across the row with no gap under the title and clips a description that would widen it; an `#icon` slot replaces the icon drawn from `type` |
 | `KsDialog` | Modal dialog (handles focus trap + Escape); `dirty` asks before an accidental close; content that cannot fit the default width widens it to 1024px with a `data-dialog-wide` attribute on an element inside it, so a step that renders it is wide and the others are not; its form labels read `--ks-form-item-label-font-size` / `--ks-form-item-label-font-weight` (md semibold by default) |
 | `KsDrawer` | Side drawer / panel; `dirty` asks before an accidental close; `resizable` adds a drag handle, `size` sets the initial width (default 65%) and leaving full screen restores the width held before |
 | `KsTooltip` | Hover tooltip |
@@ -519,6 +519,7 @@ Token families currently exposed:
 - `--ks-chart-categorical-1` … `-10`: palette for chart categories with no status meaning; dashboard charts hand them out with `chartCategoryColors()`
 - `--ks-status-*` — palette for charts and status (`success`, `error`, `warning`, `info`, `running`, `pending`, `neutral`); pair with `cssVar("--ks-status-success")` in JS
 - `--ks-editor-*`, `--ks-dependencies-*`, `--ks-topology-*` — domain-specific surfaces
+- `--ks-opacity-disabled` — opacity of a disabled control (`KsSideBarItem`, the product tour's Blueprints nudge), declared in [`ks-tokens.css`](packages/design-system/src/assets/styles/ks-tokens.css); use it instead of writing `0.5` again
 
 When a needed token is missing, **add it** to all three of `ks-theme-light.css`, `ks-theme-dark.css` and `ks-theme-dark-2.css` (and review with design) rather than picking a raw color.
 

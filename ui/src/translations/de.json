@@ -433,7 +433,7 @@
     "restart": "Neu starten",
     "restart tooltip": "Die Execution ab dem Task <code>{state}</code> neu starten",
     "restarted": "Execution wird neu gestartet",
-    "restart confirm": "Execution {id} wirklich neu starten?",
+    "restart confirm": "Execution {id} wirklich neu starten? Die fehlgeschlagenen Tasks werden auf Revision {revision} erneut ausgeführt, der Revision, auf der diese Execution lief.",
     "restart subflow warning": "Diese Execution wurde von einer übergeordneten Execution erstellt und sollte von dort neu gestartet werden. Ein alleiniger Neustart würde die übergeordnete Execution im FAILED-Status belassen und ihre nächsten Tasks würden nicht ausgeführt. Gehe zur {parent}, um sie neu zu starten.",
     "restart subflow warning link": "übergeordnete Execution",
     "replay": "Replay",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Eine ähnliche Execution von Anfang an erstellen",
     "replay latest revision": "Replay mit neuester Revision",
     "replayed": "Replay der Execution wurde gestartet",
+    "replayOverrides": {
+      "action": "Replay mit Overrides",
+      "dialog_title": "Replay von {taskId} mit Overrides",
+      "note": "Läuft auf Revision {revision}. Vorherige Tasks werden nicht erneut ausgeführt. Die von dir geänderten Werte ersetzen ihre Outputs in der neuen Execution, für diesen Task und jeden Task danach.",
+      "load_error": "Die Outputs, die dieser Task liest, konnten nicht geladen werden.",
+      "empty_title": "Nichts zum Überschreiben",
+      "empty": "{taskId} liest keine Output einer vorherigen Task über einen festen Pfad.",
+      "invalid_number": "Gib eine Zahl ein.",
+      "invalid_boolean": "Gib „true“ oder „false“ ein.",
+      "invalid_json": "Gib gültiges JSON ein."
+    },
     "reused_task_run": {
       "label": "Wiederverwendet",
       "tooltip": "In dieser Execution nicht erneut ausgeführt. Sie wurde am {date} ausgeführt, und ihre Logs und Outputs stammen von diesem Run."
@@ -801,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Diese Datei ist {size} groß. Das Laden kann eine Weile dauern und deinen Browser blockieren. Möchtest du sie trotzdem laden?",
       "big_file_download_only": "Diese Datei ist {size} groß. Sie ist zu groß, um sie im Editor zu öffnen. Lade sie stattdessen herunter.",
+      "binary_file_warning": "Dieser Dateityp kann nicht im Editor angezeigt werden. Lade die Datei herunter oder öffne sie trotzdem als Text.",
       "load_anyway": "Trotzdem laden",
+      "open_anyway": "Trotzdem öffnen",
       "load_error": "Die Dateivorschau konnte nicht geladen werden. Möglicherweise handelt es sich um ein vorübergehendes Problem oder ein Berechtigungsproblem.",
       "image_alt": "Vorschau des Bild-Outputs",
       "retry": "Erneut versuchen",
@@ -2738,7 +2751,44 @@
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_whole_flow": "Ganzen Flow ausführen",
       "history": "Letzte 10 Runs",
-      "clear_history": "Verlauf löschen"
+      "clear_history": "Verlauf löschen",
+      "context": "Kontext",
+      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden.",
+      "context_intro": "Alles, was ein Pebble-Ausdruck an der Stelle lesen kann, an der dieser Run angehalten hat. Klicke auf einen Wert, um ihn im Ausdrucksfeld auszuwerten.",
+      "flow_triggers": {
+        "would_start": "Würde {count} Flow starten | Würde {count} Flows starten",
+        "none_would_start": "Kein Flow würde starten",
+        "may_start_count": "{count} können starten",
+        "would_fail_count": "{count} würde nicht starten",
+        "listening": "{count} Flow hört auf diesen Flow | {count} Flows hören auf diesen Flow",
+        "not_started": "Nicht gestartet",
+        "may_start": "Kann starten",
+        "would_fail": "Würde nicht starten",
+        "ended_in": "Dieser Run endete in {state}. Ein Playground-Run startet niemals andere Flows.",
+        "paused": "Dieser Run ist pausiert. Ein Playground-Run startet niemals andere Flows.",
+        "stopped_before_end": "Dieser Run wurde vor dem Ende gestoppt, daher greift noch kein Flow-Trigger. Führe den gesamten Flow aus, um zu sehen, welche Flows eine normale Execution starten würde.",
+        "other_listeners": "{count} weiterer Flow wartet auf ein anderes Ergebnis. | {count} weitere Flows warten auf ein anderes Ergebnis.",
+        "only_readable": "Es werden nur Flows aufgelistet, die du anzeigen kannst.",
+        "trigger_of": "Listet über den Trigger {trigger} von {flow}",
+        "waits_for": "Es wartet auch auf {flows}.",
+        "time_window": "Es startet nur innerhalb seines Zeitfensters.",
+        "condition": "Ob es startet, hängt von einer Bedingung ab, die diese Vorschau nicht evaluiert.",
+        "input_count": "{count} Input | {count} Inputs",
+        "no_inputs": "Keine Inputs",
+        "would_fail_reason": "Eine normale Execution würde {flow} als FAILED starten, da seine Inputs ungültig sind.",
+        "error": "Es konnte nicht überprüft werden, welche Flows eine normale Execution starten würde.",
+        "source": {
+          "expression": "von {expression}",
+          "trigger": "vom Trigger gesetzt",
+          "default": "Standard von {flow}",
+          "none": "optional, kein Standardwert"
+        },
+        "value": {
+          "hidden": "Versteckt",
+          "not_set": "Nicht gesetzt",
+          "pending": "Aufgelöst, wenn der Trigger startet"
+        }
+      }
     },
     "submit": "Absenden",
     "accept": "Akzeptieren",

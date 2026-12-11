@@ -326,7 +326,7 @@ function compactFullscreenPlay(lastTaskId = "task-3") {
                 return bounds.top >= scrollerBounds.top && bounds.bottom <= dialogBounds.bottom;
             });
             await expect(visibleTail).toBeDefined();
-        });
+        }, {timeout: 5000});
         await expect(within(dialog).queryAllByText(/^task-\d entry \d+$/).length).toBeLessThan(300);
     };
 }

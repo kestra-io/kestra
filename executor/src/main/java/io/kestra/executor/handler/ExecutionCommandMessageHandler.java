@@ -26,6 +26,8 @@ import io.kestra.core.runners.ExecutionEvent;
 import io.kestra.core.runners.ExecutionEventType;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.ProcessedFlow;
+import io.kestra.core.scheduler.events.TriggerExecutionDeleted;
+import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowService;
@@ -58,6 +60,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
     private final ExecutionEventMessageHandler executionEventMessageHandler;
     private final KillSwitchService killSwitchService;
     private final KillSwitchActionService killSwitchActionService;
+    private final TriggerEventQueue triggerEventQueue;
 
     @Inject
     public ExecutionCommandMessageHandler(
@@ -71,7 +74,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         AsyncOperationService asyncOperationService,
         ExecutionEventMessageHandler executionEventMessageHandler,
         KillSwitchService killSwitchService,
-        KillSwitchActionService killSwitchActionService) {
+        KillSwitchActionService killSwitchActionService,
+        TriggerEventQueue triggerEventQueue) {
         this.executionService = executionService;
         this.executionStateStore = executionStateStore;
         this.executionDelayStateStore = executionDelayStateStore;
@@ -83,6 +87,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         this.executionEventMessageHandler = executionEventMessageHandler;
         this.killSwitchService = killSwitchService;
         this.killSwitchActionService = killSwitchActionService;
+        this.triggerEventQueue = triggerEventQueue;
     }
 
     @Override
@@ -222,12 +227,29 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 "Unable to process Create command for execution {}: ignoring command with eventId {}",
                 command.executionId(), command.eventId(), e
             );
+            releaseTriggerLockIfNeverCreated(command);
             outcome = AsyncOperationProcessedEvent.Outcome.FAILED;
             error = e.getMessage();
             return Optional.empty();
         } finally {
             asyncOperationService.emitProcessedIfAsync(command, command.tenantId(), command.executionId(), outcome, error);
         }
+    }
+
+    /**
+     * A redelivered command may fail after an earlier delivery created the execution, whose termination then releases the lock.
+     */
+    private void releaseTriggerLockIfNeverCreated(Create command) {
+        TriggerExecutionDeleted.of(command).ifPresent(event ->
+        {
+            try {
+                if (executionStateStore.findByIdWithoutAcl(command.executionId()) == null) {
+                    triggerEventQueue.send(event);
+                }
+            } catch (RuntimeException e) {
+                Logs.logTrigger(event.id(), Level.ERROR, "Unable to release the lock held by execution '{}', which was never created", command.executionId(), e);
+            }
+        });
     }
 
     private Optional<ExecutorContext> handleReplay(Replay command) {
@@ -269,7 +291,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     command.revision(),
                     Optional.ofNullable(command.breakpoints()),
                     true,
-                    command.executionId()
+                    command.executionId(),
+                    MapUtils.emptyOnNull(command.outputOverrides())
                 );
             }
 

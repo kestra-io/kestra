@@ -22,19 +22,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Unit tests for SecureVariableRendererFactory.
+ * Unit tests for SecuredVariableRenderer.
  *
- * This class tests the factory's ability to create debug renderers that:
+ * Checks that the secured renderer:
  * - Properly mask secret functions
  * - Maintain security by preventing secret value leakage
- * - Delegate to the base renderer for non-secret operations
+ * - Render non-secret expressions as usual
  * - Handle errors appropriately
  */
 @MicronautTest
 class SecureVariableRendererTest {
 
     @Inject
-    private SecuredVariableRenderer renderer;
+    private VariableRenderer renderer;
 
     @Inject
     private KVMetadataStateStore kvMetadataStateStore;
@@ -263,24 +263,6 @@ class SecureVariableRendererTest {
     }
 
     @Test
-    void shouldCreateDebugRendererThatMasksSecretsInNestedRender() throws IllegalVariableEvaluationException {
-        // Given
-        Map<String, Object> context = Map.of(
-            "flow", Map.of("namespace", "io.kestra.unittest")
-        );
-
-        // When - Using concatenation to avoid immediate evaluation
-        String result = securedVariableRenderer.render(
-            "{{ render('{{s'~'ecret(\"MY_SECRET\")}}') }}",
-            context
-        );
-
-        // Then
-        assertThat(result).isEqualTo("******");
-        assertThat(result).doesNotContain("my-secret-value-12345");
-    }
-
-    @Test
     void shouldNotEvaluateHttpWhenRenderedWithSecureRenderer() {
         assertThatThrownBy(() -> securedVariableRenderer.render("{{ http(uri='http://localhost:1') }}", flowContext()))
             .isInstanceOf(IllegalVariableEvaluationException.class)
@@ -295,12 +277,10 @@ class SecureVariableRendererTest {
     }
 
     @Test
-    void shouldNotEvaluateHttpThroughRenderWhenRenderedWithSecureRenderer() {
-
-        assertThatThrownBy(() -> securedVariableRenderer.render("{{ render('{{ ht' ~ 'tp(uri=\"http://localhost:1\") }}') }}", flowContext()))
+    void shouldNotEvaluateRenderWhenRenderedWithSecureRenderer() {
+        assertThatThrownBy(() -> securedVariableRenderer.render("{{ render('{{ s' ~ 'ecret(\"MY_SECRET\") }}') }}", flowContext()))
             .isInstanceOf(IllegalVariableEvaluationException.class)
-            .rootCause()
-            .hasMessageContaining("Function or Macro [http] does not exist");
+            .hasMessageContaining("Function or Macro [render] does not exist");
     }
 
     @Test

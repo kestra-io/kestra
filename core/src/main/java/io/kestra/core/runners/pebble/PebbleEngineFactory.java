@@ -44,34 +44,26 @@ public class PebbleEngineFactory {
     }
 
     /**
-     * Returns a PebbleEngine suitable for safe display-time expression resolution that should be used when
-     * rendering variables from the UI/API.
+     * Returns the PebbleEngine for every expression rendered on behalf of the UI or the API (eval endpoint,
+     * display of expressions, previews), as opposed to expressions run by a flow.
      *
      * <ul>
      * <li>Functions implementing {@link DeniedInSecuredRenderer} are removed.</li>
-     * <li>Functions implementing {@link MaskedInSecuredRenderer} are called but their result masked.</li>
-     * <li>Other functions behaves as usual.</li>
+     * <li>Functions implementing {@link MaskedInSecuredRenderer} are called but their result is masked when
+     * {@code maskSensitiveFunctions} is true, and removed otherwise.</li>
+     * <li>Other functions behave as usual.</li>
      * </ul>
      */
-    public PebbleEngine createRestricted() {
+    public PebbleEngine createSecured(boolean maskSensitiveFunctions) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
 
-        // Decorate each extension with a DisplayExtensionCustomizer so only safe functions survive.
         // registerExtensionCustomizer only wraps Pebble's built-in extensions, not those added here,
-        // so the display filtering has to be applied explicitly to each bean extension.
+        // so the filtering has to be applied explicitly to each bean extension.
         this.applicationContext.getBeansOfType(Extension.class).stream()
-            .map(extension -> new SecuredExtensionCustomizer(extension))
+            .map(extension -> new SecuredExtensionCustomizer(extension, maskSensitiveFunctions))
             .forEach(builder::extension);
 
         return builder.build();
-    }
-
-    protected List<String> maskedFunctions() {
-        return Collections.emptyList();
-    }
-
-    protected List<String> blockedFunctions() {
-        return Collections.emptyList();
     }
 
     private PebbleEngine.Builder newPebbleEngineBuilder() {
@@ -92,10 +84,8 @@ public class PebbleEngineFactory {
     }
 
     /**
-     * A {@link Function} that still invokes the {@code delegate} — so its validation and errors are
-     * preserved (e.g. {@code secret()} for a missing key still throws) — but replaces a
-     * <em>successful</em> result with {@code mask}. Used by the secure renderer to mask secret values
-     * without hiding evaluation failures.
+     * Still invokes the {@code delegate}, so its errors are preserved (a missing secret still throws),
+     * but replaces a successful result with a mask.
      */
     private record MaskingFunction(Function delegate) implements Function {
         private static final String MASK = "******";
@@ -113,13 +103,15 @@ public class PebbleEngineFactory {
     }
 
     /**
-     * A Pebble {@link io.pebbletemplates.pebble.extension.ExtensionCustomizer} secured to be used in the UI/API:
-     * it denied using some functions and masked others.
+     * A Pebble {@link io.pebbletemplates.pebble.extension.ExtensionCustomizer} for the secured engine,
+     * see {@link #createSecured(boolean)}.
      */
     static final class SecuredExtensionCustomizer extends io.pebbletemplates.pebble.extension.ExtensionCustomizer {
+        private final boolean maskSensitiveFunctions;
 
-        SecuredExtensionCustomizer(Extension ext) {
+        SecuredExtensionCustomizer(Extension ext, boolean maskSensitiveFunctions) {
             super(ext);
+            this.maskSensitiveFunctions = maskSensitiveFunctions;
         }
 
         @Override
@@ -132,12 +124,17 @@ public class PebbleEngineFactory {
             Map<String, Function> result = new HashMap<>();
             functions.forEach((name, function) ->
             {
-                if (!(function instanceof DeniedInSecuredRenderer)) {
-                    result.put(name, function);
-                } else if (function instanceof MaskedInSecuredRenderer) {
-                    result.put(name, new MaskingFunction(function));
+                if (function instanceof DeniedInSecuredRenderer) {
+                    return;
                 }
-                // Everything implemented DeniedInSecuredRenderer is dropped.
+
+                if (function instanceof MaskedInSecuredRenderer) {
+                    if (maskSensitiveFunctions) {
+                        result.put(name, new MaskingFunction(function));
+                    }
+                } else {
+                    result.put(name, function);
+                }
             });
             return result;
         }

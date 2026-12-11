@@ -62,9 +62,9 @@ public class ExpressionController {
     @Operation(
         tags = { "Expressions" },
         summary = "Render Pebble expressions for display",
-        description = "Renders a list of Pebble expressions for display purposes only, using a restricted engine: " +
-            "secret() is masked as [secret: KEY], env() is kept raw, only a safe allowlist of pure functions is " +
-            "invoked, and anything else is kept raw. Resolution is all-or-nothing per expression: an expression that " +
+        description = "Renders a list of Pebble expressions for display purposes only, using a secured engine: " +
+            "an expression calling a function that reads secrets, KV entries or files, or that has a " +
+            "side effect, is kept raw. Resolution is all-or-nothing per expression: an expression that " +
             "references anything unresolvable is returned unchanged. Provide an executionId to resolve against an " +
             "execution context, or a flow source to resolve against a flow context; otherwise only globals are available."
     )

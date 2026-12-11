@@ -10,7 +10,7 @@ import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
-public class EncryptFunction implements KestraFunction {
+public class EncryptFunction implements KestraFunction, DeniedInSecuredRenderer {
     public static final String NAME = "encrypt";
 
     @Override

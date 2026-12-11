@@ -56,7 +56,7 @@ public class FlowTriggerPreviewService {
     private final ExecutionOutputService executionOutputService;
     private final FlowInputOutput flowInputOutput;
     private final ExecutionDepthConfiguration executionDepthConfiguration;
-    private final SecuredVariableRenderer securedVariableRenderer;
+    private final PreviewVariableRenderer previewVariableRenderer;
 
     @Inject
     public FlowTriggerPreviewService(
@@ -68,7 +68,7 @@ public class FlowTriggerPreviewService {
         ExecutionOutputService executionOutputService,
         FlowInputOutput flowInputOutput,
         ExecutionDepthConfiguration executionDepthConfiguration,
-        SecuredVariableRenderer securedVariableRenderer) {
+        PreviewVariableRenderer previewVariableRenderer) {
         this.flowMetaStore = Objects.requireNonNull(flowMetaStore);
         this.flowRepository = Objects.requireNonNull(flowRepository);
         this.flowService = Objects.requireNonNull(flowService);
@@ -77,7 +77,7 @@ public class FlowTriggerPreviewService {
         this.executionOutputService = Objects.requireNonNull(executionOutputService);
         this.flowInputOutput = Objects.requireNonNull(flowInputOutput);
         this.executionDepthConfiguration = Objects.requireNonNull(executionDepthConfiguration);
-        this.securedVariableRenderer = Objects.requireNonNull(securedVariableRenderer);
+        this.previewVariableRenderer = Objects.requireNonNull(previewVariableRenderer);
     }
 
     public Preview preview(Execution execution) throws InternalException {
@@ -94,11 +94,11 @@ public class FlowTriggerPreviewService {
             return new Preview(evaluated, listenerCount, List.of());
         }
 
-        RunContext runContext = runContextFactory.of(null, execution, Function.identity(), false, securedVariableRenderer);
+        RunContext runContext = runContextFactory.of(null, execution, Function.identity(), false, previewVariableRenderer);
         Map<String, Object> outputs = executionOutputService.getOutputs(execution);
 
         List<PreviewFlow> flows = listeners.stream()
-            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs, securedVariableRenderer)).stream())
+            .flatMap(listener -> match(listener, execution, runContext).map(match -> previewFlow(listener, match, execution, outputs, previewVariableRenderer)).stream())
             .sorted(Comparator.comparing(PreviewFlow::outcome).thenComparing(PreviewFlow::namespace).thenComparing(PreviewFlow::flowId).thenComparing(PreviewFlow::triggerId))
             .toList();
         return new Preview(true, listenerCount, flows);

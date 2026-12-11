@@ -37,10 +37,10 @@ class DisplayExpressionRendererTest {
         var vars = Map.of("region", "us-east-1");
         var variables = Map.of("vars", (Object) vars);
 
-        var result = renderer.render(List.of("{{ vars.region }}", "{{ now() }}", "literal"), variables);
+        var result = renderer.render(List.of("{{ vars.region }}", "{{ read('file.txt') }}", "literal"), variables);
 
         assertThat(result).containsEntry("{{ vars.region }}", "us-east-1");
-        assertThat(result).containsEntry("{{ now() }}", "{{ now() }}");
+        assertThat(result).containsEntry("{{ read('file.txt') }}", "{{ read('file.txt') }}");
         assertThat(result).containsEntry("literal", "literal");
     }
 
@@ -61,6 +61,11 @@ class DisplayExpressionRendererTest {
     @Test
     void shouldReturnNullForNullTemplate() {
         assertThat(renderer.render((String) null, Map.of())).isNull();
+    }
+
+    @Test
+    void shouldReturnEmptyStringWhenExpressionRendersNothing() {
+        assertThat(renderer.render("{{ '' }}", Map.of())).isEmpty();
     }
 
     @Test
@@ -99,57 +104,25 @@ class DisplayExpressionRendererTest {
         assertThat(result).isEqualTo("hello");
     }
 
-    // ---- secret() → masked, real service never touched ----
-
     @Test
-    void shouldMaskSecretFunction() throws Exception {
+    void shouldKeepSecretFunctionRaw() throws Exception {
         var flow = Map.of("namespace", "io.kestra.tests", "id", "test", "tenantId", "");
         var result = renderer.render("{{ secret('MY_API_KEY') }}", Map.of("flow", flow));
-        assertThat(result).isEqualTo("[secret: MY_API_KEY]");
+        assertThat(result).isEqualTo("{{ secret('MY_API_KEY') }}");
 
         Mockito.verify(secretService, Mockito.never()).findSecret(any(), any(), any());
     }
 
-    // ---- env() → kept raw (issue #16874: env vars are not resolved for display) ----
-
     @Test
-    void shouldKeepEnvFunctionRaw() {
-        var flow = Map.of("namespace", "io.kestra.tests", "id", "test");
-        var envs = Map.of("HOME", "/home/user");
-        var result = renderer.render("{{ env('HOME') }}", Map.of("flow", flow, "envs", envs));
-        assertThat(result).isEqualTo("{{ env('HOME') }}");
-    }
-
-    // ---- non-deterministic functions stay raw ----
-
-    @Test
-    void shouldKeepNowRaw() {
-        assertThat(renderer.render("{{ now() }}", Map.of())).isEqualTo("{{ now() }}");
-    }
-
-    @Test
-    void shouldKeepUuidRaw() {
-        assertThat(renderer.render("{{ uuid() }}", Map.of())).isEqualTo("{{ uuid() }}");
-    }
-
-    // ---- allowlist: only pure, side-effect-free functions resolve ----
-
-    @Test
-    void shouldResolveSafeAllowlistedFunction() {
+    void shouldResolveFunctionNotDenied() {
         var result = renderer.render("{{ fromJson('{\"region\":\"eu\"}').region }}", Map.of());
         assertThat(result).isEqualTo("eu");
     }
 
     @Test
-    void shouldKeepKvRawAsNotAllowlisted() {
+    void shouldKeepKvRaw() {
         var result = renderer.render("{{ kv('my_key') }}", Map.of());
         assertThat(result).isEqualTo("{{ kv('my_key') }}");
-    }
-
-    @Test
-    void shouldKeepFetchContextRawAsNotAllowlisted() {
-        var result = renderer.render("{{ fetchContext() }}", Map.of());
-        assertThat(result).isEqualTo("{{ fetchContext() }}");
     }
 
     // ---- mixed strings: all-or-nothing ----
@@ -169,10 +142,10 @@ class DisplayExpressionRendererTest {
         var vars = Map.of("region", "us-east-1");
         var variables = Map.of("vars", (Object) vars);
 
-        // now() is removed from the display engine, so the whole render aborts.
-        var result = renderer.render("{{ vars.region }}-{{ now() }}", variables);
+        // read() is denied, so the whole render aborts.
+        var result = renderer.render("{{ vars.region }}-{{ read('file.txt') }}", variables);
 
-        assertThat(result).isEqualTo("{{ vars.region }}-{{ now() }}");
+        assertThat(result).isEqualTo("{{ vars.region }}-{{ read('file.txt') }}");
     }
 
     @Test

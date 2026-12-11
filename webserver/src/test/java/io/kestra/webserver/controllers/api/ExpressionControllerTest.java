@@ -82,8 +82,8 @@ class ExpressionControllerTest {
                     "{{ vars.region }}",
                     "{{ flow.id }}",
                     "{{ secret('MY_KEY') }}",
-                    "{{ now() }}",
-                    "prefix-{{ vars.region }}-{{ now() }}"
+                    "{{ read('file.txt') }}",
+                    "prefix-{{ vars.region }}-{{ read('file.txt') }}"
                 )
             )
         );
@@ -92,12 +92,12 @@ class ExpressionControllerTest {
         // flow-level variables and flow metadata resolve
         assertThat(rendered).containsEntry("{{ vars.region }}", "us-east-1");
         assertThat(rendered).containsEntry("{{ flow.id }}", "render-test");
-        // secret is masked, never invoked
-        assertThat(rendered).containsEntry("{{ secret('MY_KEY') }}", "[secret: MY_KEY]");
-        // non-deterministic stays raw
-        assertThat(rendered).containsEntry("{{ now() }}", "{{ now() }}");
+        // secret is never invoked
+        assertThat(rendered).containsEntry("{{ secret('MY_KEY') }}", "{{ secret('MY_KEY') }}");
+        // a denied function stays raw
+        assertThat(rendered).containsEntry("{{ read('file.txt') }}", "{{ read('file.txt') }}");
         // mixed value is all-or-nothing: one unresolvable expression keeps the whole string raw
-        assertThat(rendered).containsEntry("prefix-{{ vars.region }}-{{ now() }}", "prefix-{{ vars.region }}-{{ now() }}");
+        assertThat(rendered).containsEntry("prefix-{{ vars.region }}-{{ read('file.txt') }}", "prefix-{{ vars.region }}-{{ read('file.txt') }}");
     }
 
     @Test
@@ -127,14 +127,14 @@ class ExpressionControllerTest {
             Map.of(
                 "namespace", TESTS_FLOW_NS,
                 "flowId", "variables",
-                "expressions", List.of("{{ vars.first }}", "{{ flow.id }}", "{{ now() }}")
+                "expressions", List.of("{{ vars.first }}", "{{ flow.id }}", "{{ read('file.txt') }}")
             )
         );
 
         Map<String, String> rendered = result.rendered();
         assertThat(rendered).containsEntry("{{ vars.first }}", "1");
         assertThat(rendered).containsEntry("{{ flow.id }}", "variables");
-        assertThat(rendered).containsEntry("{{ now() }}", "{{ now() }}");
+        assertThat(rendered).containsEntry("{{ read('file.txt') }}", "{{ read('file.txt') }}");
     }
 
     @Test
@@ -143,7 +143,7 @@ class ExpressionControllerTest {
 
         var result = render(
             Map.of(
-                "expressions", List.of("literal", "{{ vars.region }}", "{{ now() }}")
+                "expressions", List.of("literal", "{{ vars.region }}", "{{ read('file.txt') }}")
             )
         );
 
@@ -151,6 +151,6 @@ class ExpressionControllerTest {
         // no context → literals pass through, everything resolvable-only stays raw
         assertThat(rendered).containsEntry("literal", "literal");
         assertThat(rendered).containsEntry("{{ vars.region }}", "{{ vars.region }}");
-        assertThat(rendered).containsEntry("{{ now() }}", "{{ now() }}");
+        assertThat(rendered).containsEntry("{{ read('file.txt') }}", "{{ read('file.txt') }}");
     }
 }

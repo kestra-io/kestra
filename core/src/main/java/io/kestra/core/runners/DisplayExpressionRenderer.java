@@ -1,46 +1,34 @@
 package io.kestra.core.runners;
 
-import java.io.IOException;
-import java.io.StringWriter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 
-import io.pebbletemplates.pebble.PebbleEngine;
-import io.pebbletemplates.pebble.error.PebbleException;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
 
 /**
- * Renders Pebble expression strings for display purposes only — not for task execution.
+ * Renders Pebble expression strings for display purposes only, not for task execution.
  *
  * <p>
- * Resolution rules (see architecture decision in issue #16874):
- * <ul>
- * <li>{@code secret()} → {@code [secret: KEY]} (never invoked)</li>
- * <li>{@code env()} / {@code envs.*} → kept raw</li>
- * <li>Non-deterministic / IO / external functions ({@code now()}, {@code uuid()}, {@code kv()}, {@code read()}, …) → kept raw</li>
- * <li>{@code vars.*}, {@code flow.*}, {@code globals.*} → resolved</li>
- * <li>{@code inputs.*}, {@code outputs.*}, {@code execution.*} → resolved when an execution is present; raw otherwise</li>
- * </ul>
+ * Expressions go through the {@link PreviewVariableRenderer}, so an expression calling a function it removes, like
+ * {@code secret()}, {@code kv()} or {@code read()}, is kept raw.
  *
  * <p>
  * Resolution is all-or-nothing: Pebble renders the whole template in a single pass, so a template
- * that contains any unresolvable expression (a function removed from the display engine, or a missing
+ * that contains any unresolvable expression (a denied function, or a missing
  * variable under {@code strictVariables}) is kept entirely raw.
  */
 @Singleton
-@Slf4j
 public class DisplayExpressionRenderer {
 
-    private final PebbleEngine displayEngine;
+    private final PreviewVariableRenderer previewVariableRenderer;
 
     @Inject
-    public DisplayExpressionRenderer(PebbleEngineFactory pebbleEngineFactory) {
-        this.displayEngine = pebbleEngineFactory.createRestricted();
+    public DisplayExpressionRenderer(PreviewVariableRenderer previewVariableRenderer) {
+        this.previewVariableRenderer = previewVariableRenderer;
     }
 
     /**
@@ -81,13 +69,10 @@ public class DisplayExpressionRenderer {
         }
 
         try {
-            var compiled = displayEngine.getLiteralTemplate(template);
-            var writer = new StringWriter();
-            compiled.evaluate(writer, variables);
-            return writer.toString();
-        } catch (PebbleException | IOException e) {
-            // Missing variable, bad syntax, or a non-allowlisted function (removed from the display
-            // engine, so Pebble reports it as unknown) — keep the template raw.
+            Object rendered = previewVariableRenderer.renderOnce(template, variables, true);
+            return rendered == null ? "" : (String) rendered;
+        } catch (IllegalVariableEvaluationException e) {
+            // Missing variable, bad syntax or a removed function: keep the template raw.
             return template;
         }
     }

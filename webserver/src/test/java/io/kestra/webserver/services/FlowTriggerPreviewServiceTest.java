@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import io.kestra.core.runners.SecuredVariableRenderer;
+import io.kestra.core.runners.PreviewVariableRenderer;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,7 +66,7 @@ class FlowTriggerPreviewServiceTest {
     @Inject
     private ExecutionDepthConfiguration executionDepthConfiguration;
     @Inject
-    private SecuredVariableRenderer securedVariableRenderer;
+    private PreviewVariableRenderer previewVariableRenderer;
 
     private FlowMetaStoreInterface flowMetaStore;
     private FlowRepositoryInterface flowRepository;
@@ -81,7 +81,7 @@ class FlowTriggerPreviewServiceTest {
         when(executionOutputService.getOutputs(any())).thenReturn(Map.of());
         service = new FlowTriggerPreviewService(
             flowMetaStore, flowRepository, flowService, conditionService, runContextFactory, executionOutputService, flowInputOutput, executionDepthConfiguration,
-            securedVariableRenderer
+            previewVariableRenderer
         );
     }
 

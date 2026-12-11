@@ -350,6 +350,53 @@ const AppsWizardSut = defineComponent((props: {inputs: InputMetaData[]; formGrou
     props: {inputs: {type: Array, required: true}, formGroups: {type: Object, required: true}},
 });
 
+// As BlockForm does in EE: the parent owns the form's model and answers the validate round-trip itself.
+// The answer is held until the play function releases it, once the editors are on the page.
+const ComputedValueSut = defineComponent(() => {
+    const cost = {id: "cost", type: "STRING", displayName: "Estimated cost", dependsOn: {inputs: ["size"]}, defaults: "{{ subflow(id='pricing').outputs.summary }}"} as InputMetaData
+    const size = {id: "size", type: "STRING", required: false, displayName: "Size", defaults: "small"} as InputMetaData
+
+    const queue: (() => void)[] = []
+    function onValidation(event: ValidationEventPayload) {
+        queue.push(() => event.callback({inputs: [
+            {input: size, enabled: true, isDefault: true, value: "small", errors: []},
+            {input: cost, enabled: true, isDefault: true, value: "14 USD", errors: []},
+        ]}))
+    }
+    window.__appsWizardPending = () => queue.length
+    window.__appsWizardFlush = () => queue.splice(0).forEach(fn => fn())
+
+    const values = ref<Record<string, unknown>>({})
+    return () => (<>
+        <KsForm model={values.value} labelPosition="top">
+            <InputsForm initialInputs={[size, cost]} modelValue={values.value} mode="sections"
+                        onValidation={onValidation}
+                        onUpdate:modelValue={(value) => values.value = value}
+            />
+        </KsForm>
+        <pre data-testid="computed-values">{JSON.stringify(values.value)}</pre>
+    </>);
+});
+
+/** A value the server computes for a required input reaches the form's model before the field is validated: no "required" error under a filled field. */
+export const ComputedValueInModel: Story = {
+    async play({canvasElement}) {
+        const can = within(canvasElement);
+
+        await waitFor(() => expect(canvasElement.querySelectorAll(".monaco-editor").length).toBeGreaterThan(1), {timeout: 15000});
+        await waitFor(() => expect(window.__appsWizardPending()).toBeGreaterThan(0));
+        window.__appsWizardFlush();
+
+        await waitFor(() => expect(can.getByTestId("computed-values")).toHaveTextContent("14 USD"));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(canvasElement.querySelector(".kel-form-item__error")).toBeNull();
+    },
+    render() {
+        return <ComputedValueSut />;
+    }
+};
+
 export const AppsWizard: Story = {
     async play({canvasElement}) {
         const can = within(canvasElement);

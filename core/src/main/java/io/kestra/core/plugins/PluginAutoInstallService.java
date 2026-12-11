@@ -349,13 +349,18 @@ public class PluginAutoInstallService {
         }
     }
 
+    private static boolean isPluginType(String type) {
+        int lastDot = type.lastIndexOf('.');
+        return lastDot >= 0 && lastDot < type.length() - 1 && Character.isUpperCase(type.charAt(lastDot + 1));
+    }
+
     @SuppressWarnings("unchecked")
     private void collectTypes(final Object node, final Set<String> types) {
         if (node instanceof Map<?, ?> map) {
             Object typeValue = ((Map<String, Object>) map).get("type");
-            // Only package-shaped FQCNs are plugin types: `type:` keys are also used by flow
-            // inputs (`type: STRING`), retry blocks (`type: constant`), etc.
-            if (typeValue instanceof String type && type.indexOf('.') >= 0) {
+            // Only package-shaped FQCNs ending with a capitalized class name are plugin types: `type:` keys are also
+            // used by flow inputs (`type: STRING`), retry blocks (`type: constant`), Emit events (`type: sales.order.created`), etc.
+            if (typeValue instanceof String type && isPluginType(type)) {
                 types.add(type);
             }
             for (Object value : ((Map<String, Object>) map).values()) {

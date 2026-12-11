@@ -1,0 +1,14 @@
+id: event-consumer-filtered
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: log
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ trigger.event.subject }}"
+
+triggers:
+  - id: on-large-orders
+    type: io.kestra.plugin.core.trigger.Event
+    on:
+      types: test.order.created
+    when: "{{ trigger.event.data.rows > 100 }}"

@@ -9,6 +9,7 @@ import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.plugin.core.flow.Subflow;
+import io.kestra.plugin.core.trigger.Event;
 import io.kestra.plugin.core.trigger.Flow;
 import io.kestra.plugin.core.trigger.Webhook;
 
@@ -54,7 +55,7 @@ public record TriggerExecutionTerminated(
         }
         // The scheduler didn't manage states for the WebHook and the Flow trigger
         String type = trigger.getType();
-        if (Webhook.class.getName().equals(type) || Flow.class.getName().equals(type) || Subflow.class.getName().equals(type)) {
+        if (Webhook.class.getName().equals(type) || Flow.class.getName().equals(type) || Subflow.class.getName().equals(type) || Event.class.getName().equals(type)) {
             return Optional.empty();
         }
         return Optional.of(TriggerId.of(tenantId, namespace, flowId, trigger.getId()));

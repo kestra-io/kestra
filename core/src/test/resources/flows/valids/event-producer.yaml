@@ -1,0 +1,11 @@
+id: event-producer
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: emit
+    type: io.kestra.plugin.core.event.Emit
+    event:
+      type: test.order.created
+      subject: order-1
+      data:
+        rows: 42

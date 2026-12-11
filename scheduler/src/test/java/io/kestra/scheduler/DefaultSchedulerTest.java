@@ -18,9 +18,12 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 import io.kestra.core.async.AsyncOperationService;
+import io.kestra.core.events.EventWaiter;
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.lock.LockService;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.queues.BroadcastQueueInterface;
@@ -39,8 +42,13 @@ import io.kestra.core.services.FlowParsingService;
 import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.vnodes.VNodeController;
+import io.kestra.core.vnodes.VNodes;
+import io.kestra.core.vnodes.VNodesAssignmentEvent;
 import io.kestra.core.vnodes.internals.DefaultVNodesAssigner;
+import io.kestra.scheduler.events.CachedWaiterStateStore;
+import io.kestra.scheduler.events.EventRouter;
 import io.kestra.scheduler.internals.DefaultSchedulableTriggerFetcher;
 import io.kestra.scheduler.internals.SchedulableEvaluator;
 import io.kestra.scheduler.pubsub.TriggerKillPublisher;
@@ -50,9 +58,9 @@ import io.kestra.scheduler.stores.CachedTriggerStateStore;
 import io.kestra.scheduler.stores.FlowMetaStore;
 import io.kestra.scheduler.utils.CollectorTriggerExecutionPublisher;
 import io.kestra.scheduler.utils.InMemoryFlowMetaStore;
-import io.kestra.scheduler.utils.InMemoryVNodesAssignmentChannel;
 import io.kestra.scheduler.utils.InMemoryTriggerEventQueue;
 import io.kestra.scheduler.utils.InMemoryTriggerStateStore;
+import io.kestra.scheduler.utils.InMemoryVNodesAssignmentChannel;
 
 import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -113,6 +121,8 @@ class DefaultSchedulerTest {
     private CollectorTriggerExecutionPublisher triggerExecutionPublisher;
     private TestingMaintenanceService maintenanceService;
     private FlowGovernanceNotifier flowGovernanceNotifier;
+    private EventRouter eventRouter;
+    private WaiterStateStore waiterStateStore;
 
     @BeforeEach
     void beforeEach() {
@@ -134,6 +144,8 @@ class DefaultSchedulerTest {
         this.triggerSchedulingLoopFactory = new TriggerSchedulingLoopFactory(newTriggerScheduler(), newTriggerEventHandler(), metricRegistry);
         this.maintenanceService = new TestingMaintenanceService();
         this.flowGovernanceNotifier = new FlowGovernanceNotifier();
+        this.eventRouter = Mockito.mock(EventRouter.class);
+        this.waiterStateStore = Mockito.mock(WaiterStateStore.class);
     }
 
     @AfterEach
@@ -189,6 +201,88 @@ class DefaultSchedulerTest {
 
         assertThat(scheduler1.isActive()).isFalse();
         assertThat(scheduler2.isActive()).isFalse();
+    }
+
+    @Test
+    void shouldSubscribeEventRouterToEveryOwnedVNodeWhenVNodesAreRebalanced() {
+        try (DefaultScheduler scheduler1 = createDefaultScheduler(); DefaultScheduler scheduler2 = createDefaultScheduler(Mockito.mock(EventRouter.class))) {
+            scheduler1.start(2);
+            serviceLivenessStore.put(scheduler1);
+            vNodeController.checkServicesAndRebalanceVNodes();
+            Set<Integer> allVNodes = scheduler1.currentVNodesAssignment();
+
+            scheduler2.start(2);
+            serviceLivenessStore.put(scheduler2);
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            InOrder inOrder = Mockito.inOrder(eventRouter);
+            inOrder.verify(eventRouter).onVNodesAssigned(allVNodes);
+            inOrder.verify(eventRouter).onVNodesRevoked();
+            inOrder.verify(eventRouter).onVNodesAssigned(scheduler1.currentVNodesAssignment());
+            assertThat(scheduler1.currentVNodesAssignment()).isNotEmpty().isNotEqualTo(allVNodes);
+        }
+    }
+
+    @Test
+    void shouldInitWaiterStoreBeforeRoutingEventsWhenVNodesAreAssigned() {
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            InOrder inOrder = Mockito.inOrder(waiterStateStore, eventRouter);
+            inOrder.verify(waiterStateStore).init(scheduler.currentVNodesAssignment());
+            inOrder.verify(eventRouter).onVNodesAssigned(scheduler.currentVNodesAssignment());
+        }
+    }
+
+    @Test
+    void shouldReloadWaitersSavedMeanwhileWhenVNodesComeBackAfterARevocation() {
+        WaiterStateStore delegate = Mockito.mock(WaiterStateStore.class);
+        CachedWaiterStateStore cachedWaiterStateStore = new CachedWaiterStateStore(delegate, SCHEDULER_CONFIGURATION);
+        this.waiterStateStore = cachedWaiterStateStore;
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            EventWaiter waiter = new EventWaiter(
+                "main", "io.kestra.tests", "flow", IdUtils.create(), IdUtils.create(), "order-1",
+                List.of("order.paid"), List.of(), VNodes.computeVNode(SCHEDULER_CONFIGURATION.vnodes(), "order-1")
+            );
+            Mockito.when(delegate.findAllForVNodes(Mockito.anySet())).thenReturn(List.of(waiter));
+
+            Set<Integer> allVNodes = scheduler.currentVNodesAssignment();
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRequest(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", Instant.now(), Set.of()
+            ));
+            Instant epoch = Instant.now().plusSeconds(1);
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRequest(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", epoch, Set.of(scheduler.getId())
+            ));
+            vNodesAssignmentChannel.send(new VNodesAssignmentEvent.VNodesAssignmentRelease(
+                Instant.now(), vNodesAssignmentChannel.serviceType(), "another-controller", epoch, Map.of(scheduler.getId(), allVNodes)
+            ));
+
+            assertThat(cachedWaiterStateStore.find("order-1")).containsExactly(waiter);
+        }
+    }
+
+    @Test
+    void shouldStartSchedulingLoopsWhenEventRouterFailsToStart() {
+        Mockito.doThrow(new IllegalStateException("repository unavailable")).when(eventRouter).onVNodesAssigned(Mockito.anySet());
+        try (DefaultScheduler scheduler = createDefaultScheduler()) {
+            scheduler.start(2);
+            serviceLivenessStore.put(scheduler);
+
+            vNodeController.checkServicesAndRebalanceVNodes();
+
+            assertThat(scheduler.currentVNodesAssignment()).isNotEmpty();
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(
+                () -> assertThat(scheduler.schedulingLoops()).isNotEmpty().allMatch(TriggerSchedulingLoop::isRunning)
+            );
+        }
     }
 
     @Test
@@ -287,9 +381,11 @@ class DefaultSchedulerTest {
     @Test
     void shouldAssignAllVNodesToSchedulingLoopsWhenMaxThreadsIsGreaterThanAssignedVNodes() {
         // GIVEN
-        try (DefaultScheduler scheduler1 = createDefaultScheduler();
+        try (
+            DefaultScheduler scheduler1 = createDefaultScheduler();
             DefaultScheduler scheduler2 = createDefaultScheduler();
-            DefaultScheduler scheduler3 = createDefaultScheduler();) {
+            DefaultScheduler scheduler3 = createDefaultScheduler();
+        ) {
             scheduler1.start(8);
             scheduler2.start(8);
             scheduler3.start(8);
@@ -350,6 +446,10 @@ class DefaultSchedulerTest {
     }
 
     DefaultScheduler createDefaultScheduler() {
+        return createDefaultScheduler(eventRouter);
+    }
+
+    DefaultScheduler createDefaultScheduler(EventRouter eventRouter) {
         return new DefaultScheduler(
             triggerSchedulingLoopFactory,
             vNodesAssigner,
@@ -357,9 +457,11 @@ class DefaultSchedulerTest {
             NOOP_EVENT_PUBLISHER,
             triggerEventQueue,
             triggerStateStore,
+            waiterStateStore,
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,
+            eventRouter,
             SchedulerClock.getClock()
         );
     }

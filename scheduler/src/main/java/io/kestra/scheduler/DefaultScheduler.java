@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import com.google.common.annotations.VisibleForTesting;
 
+import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.runners.Scheduler;
 import io.kestra.core.scheduler.SchedulerClock;
@@ -28,6 +29,7 @@ import io.kestra.core.services.MaintenanceService;
 import io.kestra.core.utils.Disposable;
 import io.kestra.core.utils.ExecutorsUtils;
 import io.kestra.core.vnodes.VNodesAssigner;
+import io.kestra.scheduler.events.EventRouter;
 
 import io.micronaut.context.annotation.Primary;
 import io.micronaut.context.event.ApplicationEventPublisher;
@@ -61,12 +63,14 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
     // Stores
     private final TriggerStateStore triggerStateStore;
+    private final WaiterStateStore waiterStateStore;
 
     // Services
     private final MetricRegistry metricRegistry;
 
     private final MaintenanceService maintenanceService;
     private final FlowGovernanceNotifier flowGovernanceNotifier;
+    private final EventRouter eventRouter;
 
     // Consumers
     // Thread-safe: mutated by the vNodes rebalance listener thread and iterated from doStop().
@@ -88,9 +92,11 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         final ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher,
         final TriggerEventQueue triggerEventQueue,
         @Named("cached") final TriggerStateStore triggerStateStore,
+        @Named("cached") final WaiterStateStore waiterStateStore,
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
-        final FlowGovernanceNotifier flowGovernanceNotifier) {
+        final FlowGovernanceNotifier flowGovernanceNotifier,
+        final EventRouter eventRouter) {
         this(
             schedulerEventLoopFactory,
             vNodesAssigner,
@@ -98,9 +104,11 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
             eventPublisher,
             triggerEventQueue,
             triggerStateStore,
+            waiterStateStore,
             metricRegistry,
             maintenanceService,
             flowGovernanceNotifier,
+            eventRouter,
             SchedulerClock.getClock()
         );
     }
@@ -112,9 +120,11 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         final ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher,
         final TriggerEventQueue triggerEventQueue,
         final TriggerStateStore triggerStateStore,
+        final WaiterStateStore waiterStateStore,
         final MetricRegistry metricRegistry,
         final MaintenanceService maintenanceService,
         final FlowGovernanceNotifier flowGovernanceNotifier,
+        final EventRouter eventRouter,
         final Clock clock) {
         super(ServiceType.SCHEDULER, eventPublisher);
         this.schedulerEventLoopFactory = schedulerEventLoopFactory;
@@ -122,9 +132,11 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
         this.vNodesAssigner = vNodesAssigner;
         this.triggerEventQueue = triggerEventQueue;
         this.triggerStateStore = triggerStateStore;
+        this.waiterStateStore = waiterStateStore;
         this.metricRegistry = metricRegistry;
         this.maintenanceService = maintenanceService;
         this.flowGovernanceNotifier = flowGovernanceNotifier;
+        this.eventRouter = eventRouter;
         this.clock = clock;
         this.setState(ServiceState.CREATED);
     }
@@ -171,6 +183,12 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
             MetricRegistry.METRIC_SCHEDULER_ASSIGNED_VNODES_COUNT_DESCRIPTION, new AtomicInteger(0)
         );
 
+        try {
+            eventRouter.startEventTriggerMetaStore();
+        } catch (RuntimeException e) {
+            log.error("Unable to load the event triggers of the flows, the load is retried at the next vNode assignment.", e);
+        }
+
         // Subscribe to trigger vNodes assignment/revocation
         this.rebalanceDisposable = vNodesAssigner.subscribe(this.getId(), new VNodesAssigner.VNodeAssignmentListener() {
             @Override
@@ -180,6 +198,13 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
                 }
 
                 metricAssignedVNodesCount.set(0);
+
+                try {
+                    eventRouter.onVNodesRevoked();
+                    waiterStateStore.init(Set.of());
+                } catch (RuntimeException e) {
+                    log.error("Unable to stop routing events for the revoked vNodes.", e);
+                }
 
                 // Stop the WorkerTriggerResult/TriggerEvent Queues consumption
                 stopAllConsumers();
@@ -209,6 +234,13 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
                 // Restart scheduling only if not in maintenance mode
                 if (!maintenanceService.isInMaintenanceMode()) {
                     startScheduling(false);
+                }
+
+                try {
+                    waiterStateStore.init(currentVNodesAssignment);
+                    eventRouter.onVNodesAssigned(currentVNodesAssignment);
+                } catch (RuntimeException e) {
+                    log.error("Unable to start routing events for vNodes {}, events will not start flows nor resume waiting tasks until the next assignment.", currentVNodesAssignment, e);
                 }
             }
         });
@@ -390,6 +422,7 @@ public class DefaultScheduler extends AbstractService implements Scheduler {
 
         // Stop all queues consumption
         stopAllConsumers();
+        eventRouter.close();
 
         // Stop all scheduling loops
         stopAllSchedulingLoop(true);

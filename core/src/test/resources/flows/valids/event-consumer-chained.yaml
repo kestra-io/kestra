@@ -1,0 +1,13 @@
+id: event-consumer-chained
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: log
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ trigger.event.subject }}"
+
+triggers:
+  - id: on-shipments
+    type: io.kestra.plugin.core.trigger.Event
+    on:
+      types: test.shipment.created

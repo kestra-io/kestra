@@ -38,6 +38,8 @@ import io.kestra.core.test.flow.TaskFixture;
 import io.kestra.core.trace.propagation.RunContextTextMapSetter;
 import io.kestra.core.utils.*;
 import io.kestra.core.worker.WorkerQueues;
+import io.kestra.executor.events.EventPublisher;
+import io.kestra.plugin.core.event.WaitForEvent;
 import io.kestra.plugin.core.flow.*;
 
 import io.micronaut.core.annotation.Nullable;
@@ -69,6 +71,7 @@ public class ExecutorService {
     private final TaskOutputService taskOutputService;
     private final ExecutionOutputService executionOutputService;
     private final PausedTaskNotifier pausedTaskNotifier;
+    private final EventPublisher eventPublisher;
 
     @Inject
     public ExecutorService(
@@ -85,7 +88,8 @@ public class ExecutorService {
         RunContextInitializer runContextInitializer,
         TaskOutputService taskOutputService,
         ExecutionOutputService executionOutputService,
-        PausedTaskNotifier pausedTaskNotifier) {
+        PausedTaskNotifier pausedTaskNotifier,
+        EventPublisher eventPublisher) {
         this.runContextFactory = runContextFactory;
         this.metricRegistry = metricRegistry;
         this.flowExecutorInterface = flowExecutorInterface;
@@ -100,6 +104,7 @@ public class ExecutorService {
         this.taskOutputService = taskOutputService;
         this.executionOutputService = executionOutputService;
         this.pausedTaskNotifier = pausedTaskNotifier;
+        this.eventPublisher = eventPublisher;
     }
 
     public ExecutionRunning processExecutionRunning(List<ScopedConcurrencyLimit> limits, List<Integer> runningCounts, int queuedCount, ExecutionRunning executionRunning) {
@@ -192,6 +197,7 @@ public class ExecutorService {
         }
 
         long nanos = System.nanoTime();
+        Execution atEntry = executor.getExecution();
         try {
             executor = this.handleRestart(executor);
             executor = this.handleEnd(executor);
@@ -224,6 +230,8 @@ public class ExecutorService {
 
             // search for flow task
             executor = this.handleExecutableTasks(executor);
+
+            this.publishReleasedWaiters(executor.getFlow(), atEntry, executor.getExecution());
         } catch (Exception e) {
             return executor.withException(e, "process");
         } finally {
@@ -917,6 +925,39 @@ public class ExecutorService {
         Map<String, Object> outputs = pausableTask.created(flow, execution, taskRun, runContext);
         if (!outputs.isEmpty()) {
             taskOutputService.saveOutputs(taskRun, MapUtils.merge(taskOutputService.getOutputs(taskRun), outputs));
+        }
+        if (pausableTask instanceof WaitForEvent waitForEvent) {
+            eventPublisher.publishWaiterRegistered(execution, taskRun, waitForEvent, (String) outputs.get(WaitForEvent.OUTPUT_SUBJECT));
+        }
+    }
+
+    /**
+     * Publishes a waiter release for every WaitForEvent task run that terminated between {@code before} and {@code after},
+     * whether it received an event or not, so the scheduler deletes a waiter only once the executor has committed its end.
+     * A failure is only logged: the scheduler drops the waiters of terminated executions on its own.
+     */
+    public void publishReleasedWaiters(FlowWithSource flow, Execution before, Execution after) {
+        Set<String> unterminatedBefore = ListUtils.emptyOnNull(before.getTaskRunList()).stream()
+            .filter(taskRun -> !taskRun.getState().isTerminated())
+            .map(TaskRun::getId)
+            .collect(Collectors.toSet());
+        for (TaskRun taskRun : ListUtils.emptyOnNull(after.getTaskRunList())) {
+            if (
+                !taskRun.getState().isTerminated()
+                    || !unterminatedBefore.contains(taskRun.getId())
+                    || !(flow.findTaskByTaskIdOrNull(taskRun.getTaskId()) instanceof WaitForEvent)
+            ) {
+                continue;
+            }
+
+            try {
+                Map<String, Object> outputs = taskOutputService.getOutputs(taskRun);
+                if (outputs.get(WaitForEvent.OUTPUT_SUBJECT) instanceof String subject) {
+                    eventPublisher.publishWaiterReleased(after, taskRun, subject);
+                }
+            } catch (Exception e) {
+                log.error("Unable to release the event waiter of task run '{}' of execution '{}'", taskRun.getId(), after.getId(), e);
+            }
         }
     }
 

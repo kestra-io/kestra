@@ -1,5 +1,6 @@
 package io.kestra.executor.testkit;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.encryption.EncryptionConfig;
+import io.kestra.core.events.EmittedEvent;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
@@ -57,6 +59,7 @@ import io.kestra.core.runners.configuration.LocalFilesConfiguration;
 import io.kestra.core.runners.configuration.LoggingConfiguration;
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.server.ServiceStateChangeEvent;
@@ -93,6 +96,7 @@ import io.kestra.executor.KillSwitchActionService;
 import io.kestra.executor.SLAMonitorProcessor;
 import io.kestra.executor.SLAService;
 import io.kestra.executor.configuration.ExecutorConfiguration;
+import io.kestra.executor.events.EventPublisher;
 import io.kestra.executor.handler.ExecutionCommandMessageHandler;
 import io.kestra.executor.handler.ExecutionEventMessageHandler;
 import io.kestra.executor.handler.ExecutionKilledExecutionMessageHandler;
@@ -162,6 +166,7 @@ public final class ExecutorTestHarness {
     private final RecordingDispatchQueue<SubflowExecutionEnd> subflowExecutionEndQueue;
     private final RecordingDispatchQueue<MultipleConditionEvent> multipleConditionEventQueue;
     private final RecordingDispatchQueue<ExecutionStatistic> executionStatisticQueue;
+    private final RecordingVNodeDispatchQueue<EmittedEvent> emittedEventQueue;
     private final List<RecordingQueue<?>> queues;
     private final RecordingLogEntryEmitter logEmitter;
 
@@ -208,6 +213,8 @@ public final class ExecutorTestHarness {
         this.subflowExecutionEndQueue = new RecordingDispatchQueue<>("subflowExecutionEnd", journal);
         this.multipleConditionEventQueue = new RecordingDispatchQueue<>("multipleConditionEvent", journal);
         this.executionStatisticQueue = new RecordingDispatchQueue<>("executionStatistic", journal);
+        this.emittedEventQueue = new RecordingVNodeDispatchQueue<>("emittedEvent", journal);
+        EventPublisher eventPublisher = new EventPublisher(emittedEventQueue, new SchedulerConfiguration(16, Duration.ofSeconds(5), 100, Duration.ofMinutes(5)));
         TriggerEventQueue triggerEventQueue = Mockito.mock(TriggerEventQueue.class);
         Mockito.doAnswer(invocation -> journal.add(new Trace.Emission(journal.size(), "triggerEvent", invocation.getArgument(0)))).when(triggerEventQueue).send(Mockito.any());
         this.queues = List.of(
@@ -354,7 +361,8 @@ public final class ExecutorTestHarness {
             Mockito.mock(RunContextInitializer.class),
             taskOutputService,
             executionOutputService,
-            new PausedTaskNotifier.NoopPausedTaskNotifier()
+            new PausedTaskNotifier.NoopPausedTaskNotifier(),
+            eventPublisher
         );
 
         this.executionEventMessageHandler = new ExecutionEventMessageHandler(
@@ -391,7 +399,8 @@ public final class ExecutorTestHarness {
             executionEventMessageHandler,
             killSwitchService,
             killSwitchActionService,
-            triggerEventQueue
+            triggerEventQueue,
+            executorService
         );
         this.workerTaskResultMessageHandler = new WorkerTaskResultMessageHandler(
             executionStateStore,
@@ -399,7 +408,8 @@ public final class ExecutorTestHarness {
             flowMetaStore,
             killSwitchService,
             killSwitchActionService,
-            List.of(workerTaskResultListener)
+            List.of(workerTaskResultListener),
+            eventPublisher
         );
         this.executionKilledExecutionMessageHandler = new ExecutionKilledExecutionMessageHandler(
             executorService,
@@ -519,9 +529,9 @@ public final class ExecutorTestHarness {
         KestraContext kestraContext = Mockito.mock(KestraContext.class);
         Mockito.when(kestraContext.getAllocatedCpuCores()).thenReturn(1);
         @SuppressWarnings("unchecked")
-        ApplicationEventPublisher<ServiceStateChangeEvent> eventPublisher = Mockito.mock(ApplicationEventPublisher.class);
+        ApplicationEventPublisher<ServiceStateChangeEvent> serviceStateChangePublisher = Mockito.mock(ApplicationEventPublisher.class);
         DefaultExecutor executor = new DefaultExecutor(
-            eventPublisher,
+            serviceStateChangePublisher,
             executorsUtils,
             clock,
             new ExecutorConfiguration(1, 1000, 1000, 60000),
@@ -855,6 +865,10 @@ public final class ExecutorTestHarness {
 
     public RecordingBroadcastQueue<FollowExecutionEvent> followExecutionEventQueue() {
         return followExecutionEventQueue;
+    }
+
+    public RecordingVNodeDispatchQueue<EmittedEvent> emittedEventQueue() {
+        return emittedEventQueue;
     }
 
     public RecordingDispatchQueue<ExecutionCommand> executionCommandQueue() {

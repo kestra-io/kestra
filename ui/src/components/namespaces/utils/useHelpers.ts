@@ -43,6 +43,7 @@ export const ORDER = [
     "variables",
     "policies",
     "kv",
+    "events",
     "reusable-inputs",
     "files",
     "history",

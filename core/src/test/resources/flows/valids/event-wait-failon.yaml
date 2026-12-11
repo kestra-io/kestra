@@ -1,0 +1,17 @@
+id: event-wait-failon
+namespace: io.kestra.tests.events
+
+tasks:
+  - id: wait
+    type: io.kestra.plugin.core.event.WaitForEvent
+    timeout: PT1M
+    on:
+      types: test.reply.sent
+      failOn: test.reply.rejected
+      subject: "{{ execution.id }}"
+    tasks:
+      - id: reject
+        type: io.kestra.plugin.core.event.Emit
+        event:
+          type: test.reply.rejected
+          subject: "{{ execution.id }}"

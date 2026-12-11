@@ -319,6 +319,25 @@ class RunVariablesTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void shouldExposeDepthOfTheExecutionInContext() {
+        Execution execution = Execution.builder()
+            .id("exec-id")
+            .namespace("ns")
+            .flowId("flow")
+            .state(new State())
+            .build()
+            .withMetadata(ExecutionMetadata.builder().executionDepth(3).build());
+
+        Map<String, Object> variables = new RunVariables.DefaultBuilder()
+            .withExecution(execution)
+            .build(new RunContextLogger(), PropertyContext.create(renderer));
+
+        assertThat((Map<String, Object>) variables.get("execution"))
+            .containsEntry("_context", Map.of("depth", 3));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void shouldBuildTriggerContextGivenExecutionWithTrigger() {
         // Given
         ExecutionTrigger executionTrigger = ExecutionTrigger.builder()
@@ -584,6 +603,10 @@ class RunVariablesTest {
             String key = entry.getKey();
             // Skip the secret consumer lambda
             if (RunVariables.SECRET_CONSUMER_VARIABLE_NAME.equals(key) && prefix.isEmpty()) {
+                continue;
+            }
+            // execution._context is internal and deliberately left out of the public registry
+            if ("execution".equals(prefix) && "_context".equals(key)) {
                 continue;
             }
             String fullPath = prefix.isEmpty() ? key : prefix + "." + key;

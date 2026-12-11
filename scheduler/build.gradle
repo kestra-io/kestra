@@ -6,6 +6,7 @@ dependencies {
     annotationProcessor project(':processor')
     implementation project(":core")
     implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation 'io.pebbletemplates:pebble'
 
     // test
     testAnnotationProcessor project(':processor')

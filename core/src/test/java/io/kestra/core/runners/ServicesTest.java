@@ -39,6 +39,9 @@ class ServicesTest {
         assertThat(services.tracerFactory()).isNotNull();
         assertThat(services.uriProvider()).isNotNull();
         assertThat(services.jsonSchemaGenerator()).isNotNull();
+        assertThat(services.executionDepthConfiguration()).isNotNull();
+        assertThat(services.eventAttachmentStorage()).isNotNull();
+        assertThat(services.eventSchemaValidator()).isNotNull();
         var exception = assertThrows(RuntimeException.class, () -> services.additionalService(FlowRepositoryInterface.class));
         assertThat(exception.getMessage()).isEqualTo("Services.additionalService() cannot be used inside the Worker");
     }

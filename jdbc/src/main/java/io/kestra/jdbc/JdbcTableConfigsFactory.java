@@ -4,6 +4,7 @@ import io.kestra.core.ai.agent.models.AgentMessage;
 import io.kestra.core.ai.agent.models.AgentThread;
 import io.kestra.core.checkpoint.Checkpoint;
 import io.kestra.core.ai.usage.models.AiUsage;
+import io.kestra.core.events.EventWaiter;
 import io.kestra.core.lock.Lock;
 import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.models.McpSession;
@@ -185,6 +186,12 @@ public class JdbcTableConfigsFactory {
     @Named("aiusage")
     public InstantiableJdbcTableConfig aiUsage() {
         return new InstantiableJdbcTableConfig("aiusage", AiUsage.class, "ai_usage");
+    }
+
+    @Bean
+    @Named("eventwaiters")
+    public InstantiableJdbcTableConfig eventWaiters() {
+        return new InstantiableJdbcTableConfig("eventwaiters", EventWaiter.class, "event_waiters");
     }
 
     @Bean

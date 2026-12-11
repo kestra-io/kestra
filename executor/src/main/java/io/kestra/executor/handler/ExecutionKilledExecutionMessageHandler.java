@@ -167,6 +167,7 @@ public class ExecutionKilledExecutionMessageHandler implements ExecutorMessageHa
             if (killing == execution) {
                 return null;
             }
+            flowMetaStore.findByExecutionForRuntime(killing).ifPresent(runtimeFlow -> executorService.publishReleasedWaiters(runtimeFlow, execution, killing));
             return new ExecutorContext(execution)
                 .withExecution(killing, "joinKillingExecution");
         });

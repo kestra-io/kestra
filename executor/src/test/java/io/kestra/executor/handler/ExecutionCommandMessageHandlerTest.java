@@ -55,6 +55,7 @@ import io.kestra.core.services.TaskOutputService;
 import io.kestra.executor.ExecutionDelayStateStore;
 import io.kestra.executor.ExecutionStateStore;
 import io.kestra.executor.ExecutorContext;
+import io.kestra.executor.ExecutorService;
 import io.kestra.executor.KillSwitchActionService;
 import io.kestra.plugin.core.trigger.Schedule;
 
@@ -100,6 +101,8 @@ class ExecutionCommandMessageHandlerTest {
     KillSwitchActionService killSwitchActionService;
     @Mock
     TriggerEventQueue triggerEventQueue;
+    @Mock
+    ExecutorService executorService;
 
     ExecutionCommandMessageHandler handler;
     Create createCommand;
@@ -120,7 +123,8 @@ class ExecutionCommandMessageHandlerTest {
             executionEventMessageHandler,
             killSwitchService,
             killSwitchActionService,
-            triggerEventQueue
+            triggerEventQueue,
+            executorService
         );
         createCommand = Create.of(new ExecutionId("tenant", "ns", "flow-id", "exec-1", null))
             .withOperationId("op-1");

@@ -220,6 +220,7 @@
 
         .body {
             display: flex;
+            flex: 1 1 auto;
             flex-direction: column;
             justify-content: center;
             gap: var(--ks-spacing-1);
@@ -276,7 +277,8 @@
         }
 
         .kind {
-            flex: 0 0 auto;
+            flex: 0 1 auto;
+            min-width: 0;
             max-width: 40%;
             margin-left: auto;
             padding-left: var(--ks-spacing-2);

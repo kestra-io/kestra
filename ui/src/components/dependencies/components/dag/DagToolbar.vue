@@ -16,6 +16,25 @@
         </KsTabs>
 
         <KsSelect
+            v-if="statusOptions?.length && shownStatuses"
+            v-model="shownStatuses"
+            class="status-select"
+            size="small"
+            multiple
+            collapseTags
+            :placeholder="$t('dependency.dag.status_filter')"
+            :aria-label="$t('dependency.dag.status_filter')"
+            data-test="status-filter"
+        >
+            <KsOption
+                v-for="option in statusOptions"
+                :key="option.status"
+                :label="`${option.label} (${option.count})`"
+                :value="option.status"
+            />
+        </KsSelect>
+
+        <KsSelect
             v-model="groupField"
             class="group-select"
             size="small"
@@ -83,6 +102,7 @@
     import {edgeKindToken, RELATION_KINDS} from "../../utils/relationKind"
     import {ASSET} from "../../utils/types"
     import type {Node} from "../../utils/types"
+    import type {StatusOption} from "../../utils/lifecycleFilter"
 
     const props = defineProps<{
         nodes: Node[];
@@ -91,6 +111,8 @@
         activeGroup?: string;
         /** Relation kinds present in the current graph's edges; drives which legend swatches show. */
         relationKinds?: Set<string>;
+        /** The statuses of the graph's assets; the filter shows only when the graph has some. */
+        statusOptions?: StatusOption[];
     }>()
 
     const emit = defineEmits<{
@@ -100,6 +122,7 @@
 
     const layoutMode = defineModel<LayoutMode>("layoutMode", {required: true})
     const groupField = defineModel<string | undefined>("groupField", {required: true})
+    const shownStatuses = defineModel<string[] | null>("shownStatuses", {default: null})
 
     const {t} = useI18n({useScope: "global"})
 
@@ -176,6 +199,11 @@
 
         .group-select {
             flex: 0 1 11rem;
+            min-width: 0;
+        }
+
+        .status-select {
+            flex: 0 1 13rem;
             min-width: 0;
         }
 

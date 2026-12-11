@@ -15,6 +15,7 @@ import {useMiscStore} from "override/stores/misc"
 import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET, nodesOf, edgesOf} from "../utils/types"
 import {transformResponse} from "../utils/transform"
 import {drawnElements, edgeKindToken} from "../utils/relationKind"
+import {defaultShownStatuses, statusOptions, withShownStatuses} from "../utils/lifecycleFilter"
 import type {AssetLifecycle, Types, Node, Element, ElementsResult} from "../utils/types"
 
 const NODE_BG = {
@@ -148,7 +149,7 @@ export function useDependencies(
     const isolateGroup = (key?: string): void => {
         // Only undefined means "no group": the ungrouped bucket is a real group keyed by the empty string.
         if (key === undefined) { isolatedIDs.value = null; return }
-        const match = nodesOf(elements.value.data)
+        const match = nodesOf(visibleData.value)
             .filter((node) => (membersOf.value?.(node) ?? [laneOf.value?.(node.id) ?? ""]).includes(key))
             .map((node) => node.id)
         isolatedIDs.value = match.length ? new Set(match) : null
@@ -174,6 +175,10 @@ export function useDependencies(
     })
 
     const elements = ref<ElementsResult>({data: [], count: 0})
+    /** The statuses whose assets the graph shows; null until the graph has loaded, and for a graph without statuses. */
+    const shownStatuses = ref<string[] | null>(null)
+    const statusFilterOptions = computed(() => statusOptions(elements.value.data))
+    const visibleData = computed(() => withShownStatuses(elements.value.data, shownStatuses.value, initialNodeID))
     const graphTruncated = computed(() => elements.value.truncated ?? false)
     const expandingNodeID = ref<string | undefined>(undefined)
 
@@ -182,14 +187,14 @@ export function useDependencies(
         const accessor = groupOf.value
         if (!accessor) return undefined
 
-        const byID = new Map(nodesOf(elements.value.data).map((node) => [node.id, accessor(node)]))
+        const byID = new Map(nodesOf(visibleData.value).map((node) => [node.id, accessor(node)]))
         return (id: string) => byID.get(id)
     })
 
     function neighborIDs(anchorID: string | undefined): Set<string> {
         if (!anchorID) return new Set()
         const neighbors = new Set<string>([anchorID])
-        edgesOf(elements.value.data).forEach((edge) => {
+        edgesOf(visibleData.value).forEach((edge) => {
             if (edge.source === anchorID || edge.target === anchorID) {
                 neighbors.add(edge.source)
                 neighbors.add(edge.target)
@@ -201,7 +206,7 @@ export function useDependencies(
     function connectedEdgeIDs(anchorID: string | undefined): Set<string> {
         if (!anchorID) return new Set()
         const ids = new Set<string>()
-        edgesOf(elements.value.data).forEach((edge) => {
+        edgesOf(visibleData.value).forEach((edge) => {
             if (edge.source === anchorID || edge.target === anchorID) ids.add(edge.id)
         })
         return ids
@@ -217,12 +222,12 @@ export function useDependencies(
     // base style so selection colours survive while another node is hovered.
     const graphNodes: ComputedRef<KsGraphNode[]> = computed(() => {
         void miscStore.theme // recompute cssVar calls when theme switches
-        const edgeCounts   = buildEdgeCounts(elements.value.data)
+        const edgeCounts   = buildEdgeCounts(visibleData.value)
         const hasSelection = selectedNodeID.value !== undefined
         const hasFilter    = shownNodeIDs.value !== null
         const iconColor = cssVar("--ks-text-primary")
 
-        return nodesOf(elements.value.data)
+        return nodesOf(visibleData.value)
             .map((node) => {
                 const isSelected = node.id === selectedNodeID.value
                 const isNeighbor = hasSelection && selectedNeighborIDs.value.has(node.id) && !isSelected
@@ -309,11 +314,11 @@ export function useDependencies(
 
         // For EXECUTION subtype, selected edges take the selected node's state color.
         const selectedState = subtype === EXECUTION
-            ? (nodesOf(elements.value.data).find((node) => node.id === selectedNodeID.value)?.metadata as {state?: string} | undefined)?.state
+            ? (nodesOf(visibleData.value).find((node) => node.id === selectedNodeID.value)?.metadata as {state?: string} | undefined)?.state
             : undefined
         const selectedColor = selectedState ? State.getStateColor(selectedState) : undefined
 
-        return edgesOf(elements.value.data)
+        return edgesOf(visibleData.value)
             .map((edge) => {
                 const isSelected   = selectedEdgeIDs.value.has(edge.id)
                 const isFaded      = hasSelection && !isSelected
@@ -378,7 +383,7 @@ export function useDependencies(
     }
 
     const selectNode = (id: Node["id"]): void => {
-        if (!nodesOf(elements.value.data).some((node) => node.id === id)) return
+        if (!nodesOf(visibleData.value).some((node) => node.id === id)) return
         selectedNodeID.value = id
     }
 
@@ -540,6 +545,10 @@ export function useDependencies(
             elements.value = {data: [], count: 0}
         }
 
+        if (statusFilterOptions.value.length) {
+            shownStatuses.value = defaultShownStatuses(statusFilterOptions.value)
+        }
+
         isLoading.value   = false
         isRendering.value = false
 
@@ -633,6 +642,20 @@ export function useDependencies(
         applyView(chart)
     }
 
+    // The force view freezes its snapshot after the first render, so showing other statuses must re-freeze it.
+    watch(shownStatuses, async (_current, previous) => {
+        if (previous === null) return
+        if (selectedNodeID.value && !nodesOf(visibleData.value).some((node) => node.id === selectedNodeID.value)) {
+            selectedNodeID.value = undefined
+        }
+        if (chartNodes.value === null) return
+        await nextTick()
+        chartNodes.value = withCapturedPositions(graphNodes.value)
+        chartEdges.value = graphEdges.value
+        capturedPositions.value = new Map()
+        captureAndFocusWhenReady()
+    })
+
     const expandNode = async (nodeID: string): Promise<void> => {
         if (!expandAssetNode || expandingNodeID.value) return
         expandingNodeID.value = nodeID
@@ -669,8 +692,11 @@ export function useDependencies(
     }
 
     return {
-        /** Returns the raw Element[] used by the Table component. */
-        getElements: () => elements.value.data,
+        /** The statuses of the graph's assets, and the ones it shows. */
+        statusFilterOptions,
+        shownStatuses,
+        /** Returns the Element[] the graph and the Table show, without the assets of a hidden status. */
+        getElements: () => visibleData.value,
         /** Live computed nodes and edges, reflecting selection, filter and theme changes. */
         graphNodes,
         graphEdges,

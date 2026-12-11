@@ -55,9 +55,11 @@ type Asset = {
 } & HubInfo;
 
 export type AssetLifecycle = {
+    /** The raw status the graph's status filter keys on, such as `active`; the label is what it shows. */
+    status?: string;
     label: string;
     type?: "success" | "warning" | "danger" | "info";
-    /** The resource no longer exists, so its node is greyed out. */
+    /** The resource no longer exists, so its node is greyed out and the status filter hides it by default. */
     retired?: boolean;
 };
 

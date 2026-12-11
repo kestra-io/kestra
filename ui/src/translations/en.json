@@ -2803,6 +2803,7 @@
           "failed": "Failed",
           "unknown": "Not tracked"
         },
+        "status_filter": "Filter by status",
         "kind": {
           "produces": "Produces",
           "consumed_by": "Consumed by",

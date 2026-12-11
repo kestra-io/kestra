@@ -7,6 +7,8 @@
             v-if="showToolbar"
             v-model:layoutMode="layoutMode"
             v-model:groupField="groupField"
+            v-model:shownStatuses="shownStatuses"
+            :statusOptions="statusFilterOptions"
             :nodes="graphNodesList"
             :groupFields="groupFields"
             :groupChips="groupChips"
@@ -239,6 +241,8 @@
         expandNode,
         expandingNodeID,
         graphTruncated,
+        statusFilterOptions,
+        shownStatuses,
     } = useDependencies(graphRef, SUBTYPE, initialNodeID, route.params, props.fetchAssetDependencies, groupOf, Boolean(props.dagView), props.expandAssetNode, membersOf)
 
     const dagCanvasRef = ref<{

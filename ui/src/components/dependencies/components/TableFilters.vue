@@ -28,6 +28,7 @@
             :placeholder="$t('dependency.search.tool.select')"
             clearable
             filterable
+            class="control"
             data-test="tool-filter"
         >
             <KsOption

@@ -30,8 +30,7 @@ vi.mock("nprogress", () => ({
     default: {start: nprogressStart, set: nprogressSet, done: nprogressDone},
 }))
 
-import type {Router} from "vue-router"
-import {isReportedCentrally, setupKestraHttp, type KestraHttpError} from "../../../src/utils/kestraHttp"
+import {isReportedCentrally, setupKestraHttp} from "../../../src/utils/kestraHttp"
 import {markServerReachable, markServerUnreachable, UNREACHABLE_DELAY, useServerReachability} from "../../../src/composables/useServerReachability"
 import {isReauthOpen, requestReauth, resolveReauth} from "../../../src/composables/useReauthDialog"
 

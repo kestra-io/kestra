@@ -283,6 +283,14 @@ public class WorkingDirectory extends Sequential implements NamespaceFilesInterf
             .map(TaskRunAttempt::getWorkerId);
     }
 
+    /**
+     * The {@link Close} of the given WorkingDirectory task run, for a caller that has to run it outside of the
+     * WorkingDirectory's own resolution.
+     */
+    public ResolvedTask resolveCloseTask(TaskRun parentTaskRun) {
+        return resolveInternalTask(closeTask(), parentTaskRun);
+    }
+
     // carries the value of the WorkingDirectory task run, which keys its cache and its outputs, for instance inside a ForEach
     private static ResolvedTask resolveInternalTask(Task task, TaskRun parentTaskRun) {
         return ResolvedTask.builder()

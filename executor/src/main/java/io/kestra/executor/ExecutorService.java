@@ -690,6 +690,9 @@ public class ExecutorService {
                         .state(State.Type.RUNNING)
                         .delayType(createNewExecution ? ExecutionDelay.DelayType.RESTART_FAILED_FLOW : ExecutionDelay.DelayType.RESTART_FAILED_TASK);
                     executionDelays.add(executionDelayBuilder.build());
+                    if (createNewExecution) {
+                        nextTaskRuns.addAll(unclosedWorkingDirectoryCloses(taskRun, executor, nextTaskRuns));
+                    }
                     executor.withExecution(
                         createNewExecution ? executionService.markWithTaskRunAs(executor.getExecution(), taskRun.getId(), State.Type.RETRIED, true)
                             : executionService.markWithTaskRunAs(executor.getExecution(), taskRun.getId(), State.Type.RETRYING, false),
@@ -1179,6 +1182,27 @@ public class ExecutorService {
             .map(workerTask::withTask)
             .orElse(workerTask);
         return workerQueueService.resolveWorkerQueueForJob(flow, routed, runContext);
+    }
+
+    /**
+     * The Close task runs of the WorkingDirectories holding a task whose retry ends this execution: the execution is
+     * RETRIED at once, so a Close not dispatched in this pass would never run and the folder would stay on the worker.
+     */
+    private List<TaskRun> unclosedWorkingDirectoryCloses(TaskRun taskRun, ExecutorContext executor, List<TaskRun> nextTaskRuns) {
+        List<TaskRun> closes = new ArrayList<>();
+        Optional<TaskRun> workingDirectory = enclosingWorkingDirectory(taskRun, executor);
+        while (workingDirectory.isPresent()) {
+            WorkingDirectory task = (WorkingDirectory) executor.getFlow().findTaskByTaskIdOrNull(workingDirectory.get().getTaskId());
+            ResolvedTask close = task.resolveCloseTask(workingDirectory.get());
+            String workingDirectoryId = workingDirectory.get().getId();
+            boolean alreadyCreated = Stream.concat(executor.getExecution().getTaskRunList().stream(), nextTaskRuns.stream())
+                .anyMatch(t -> workingDirectoryId.equals(t.getParentTaskRunId()) && close.getTask().getId().equals(t.getTaskId()));
+            if (!alreadyCreated) {
+                closes.add(TaskRun.of(executor.getExecution(), close));
+            }
+            workingDirectory = enclosingWorkingDirectory(workingDirectory.get(), executor);
+        }
+        return closes;
     }
 
     private Optional<TaskRun> enclosingWorkingDirectory(TaskRun taskRun, ExecutorContext executor) {

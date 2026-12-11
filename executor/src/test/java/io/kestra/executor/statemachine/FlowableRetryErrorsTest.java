@@ -259,6 +259,68 @@ class FlowableRetryErrorsTest {
     }
 
     @Test
+    void shouldCloseTheWorkingDirectoryWhenItsTaskIsRetriedInANewExecution() {
+        FlowWithSource flow = Flows.yaml("""
+            id: working-directory-task-retry-new-execution
+            namespace: io.kestra.tests
+            tasks:
+              - id: working-directory
+                type: io.kestra.plugin.core.flow.WorkingDirectory
+                tasks:
+                  - id: child
+                    type: io.kestra.plugin.core.log.Log
+                    message: child
+                    retry:
+                      type: constant
+                      interval: PT1S
+                      maxAttempts: 2
+                      behavior: CREATE_NEW_EXECUTION
+            """);
+
+        Execution created = runUntilQuiet(flow, task ->
+        {
+            dispatched.add(task);
+            return ranOnOneWorker(task);
+        });
+
+        assertThat(dispatchedTaskIds(created)).containsExactly("working-directory_open", "child", "working-directory_close");
+        assertThat(harness).hasExecutionInState(created, State.Type.RETRIED);
+    }
+
+    @Test
+    void shouldCloseTheWorkingDirectoryAfterItsFinallyWhenTheFlowRetriesInANewExecution() {
+        FlowWithSource flow = Flows.yaml("""
+            id: working-directory-finally-flow-retry-new-execution
+            namespace: io.kestra.tests
+            retry:
+              type: constant
+              interval: PT1S
+              maxAttempts: 2
+              behavior: CREATE_NEW_EXECUTION
+            tasks:
+              - id: working-directory
+                type: io.kestra.plugin.core.flow.WorkingDirectory
+                tasks:
+                  - id: child
+                    type: io.kestra.plugin.core.log.Log
+                    message: child
+                finally:
+                  - id: working-directory-finally
+                    type: io.kestra.plugin.core.log.Log
+                    message: finally
+            """);
+
+        Execution created = runUntilQuiet(flow, task ->
+        {
+            dispatched.add(task);
+            return ranOnOneWorker(task);
+        });
+
+        assertThat(dispatchedTaskIds(created)).containsExactly("working-directory_open", "child", "working-directory-finally", "working-directory_close");
+        assertThat(harness).hasExecutionInState(created, State.Type.RETRIED);
+    }
+
+    @Test
     void shouldRunTheWholeWorkingDirectoryAgainWhenItsCloseFailsUnderAFlowRetry() {
         FlowWithSource flow = Flows.yaml("""
             id: working-directory-close-flow-retry
@@ -304,6 +366,13 @@ class FlowableRetryErrorsTest {
             .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId("worker").build())
             .toList();
         return new WorkerTaskResult(result.getTaskRun().withAttempts(attempts));
+    }
+
+    private List<String> dispatchedTaskIds(Execution execution) {
+        return dispatched.stream()
+            .filter(task -> task.getTaskRun().getExecutionId().equals(execution.getId()))
+            .map(task -> task.getTaskRun().getTaskId())
+            .toList();
     }
 
     private Execution runUntilQuiet(FlowWithSource flow, ScriptedWorker worker) {

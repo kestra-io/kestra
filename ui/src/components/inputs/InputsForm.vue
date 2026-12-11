@@ -14,7 +14,19 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
+            <KsFormItem v-if="isLocked(input)" :class="{centered}" data-testid="locked-input">
+                <template #label>
+                    <KsMarkdown :content="inputLabel(input)" class="md-label" />
+                </template>
+                <KsMarkdown v-if="input.description" class="text-description" :content="input.description" />
+                <KsInput
+                    :data-testid="`input-form-${input.id}`"
+                    :modelValue="lockedValue(input)"
+                    disabled
+                />
+            </KsFormItem>
             <KsFormItem
+                v-else
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -430,6 +442,8 @@
         centered?: boolean;
         /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
         validate?: (formData?: FormData) => Promise<ValidationResponse>;
+        /** Ids of the inputs a caller fixed: shown read-only, and never required of the user. */
+        lockedInputs?: string[];
     }>(), {
         submitAttempted: false,
         initialInputs: () => [],
@@ -442,6 +456,7 @@
         renderLabels: undefined,
         centered: false,
         validate: undefined,
+        lockedInputs: undefined,
     })
 
     const emit = defineEmits<{
@@ -934,6 +949,16 @@
     function currentSignature(): string {
         const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
         return formData ? formDataSignature(formData) : ""
+    }
+
+    function isLocked(input: InputMetaData): boolean {
+        return props.lockedInputs?.includes(input.id) ?? false
+    }
+
+    function lockedValue(input: InputMetaData): string {
+        const value = inputsValues[input.id] ?? input.value
+        if (value === undefined || value === null) return ""
+        return typeof value === "object" ? JSON.stringify(value) : String(value)
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {

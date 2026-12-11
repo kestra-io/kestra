@@ -79,10 +79,34 @@ describe("playground run saves a draft", () => {
         expect(flowStore.saveAll).not.toHaveBeenCalled()
         expect(push).toHaveBeenCalledWith(expect.objectContaining({
             name: "flows/update/edit",
-            query: expect.objectContaining({playground: "on", runUntilTaskId: "a"}),
+            query: {playground: "on"},
         }))
         expect(store.enabled).toBe(true)
         expect(readyWhenNavigating).toBe(true)
+    })
+
+    it("starts the run on the edit page only from the in-app hand-off", async () => {
+        flowStore.isCreating = true
+        flowStore.saveAsDraft.mockResolvedValue("redirect_to_update")
+        const store = await loadStore()
+
+        await store.runUntilTask("a")
+        flowStore.isCreating = false
+        flowStore.haveChange = false
+        store.runPendingRun()
+        store.runPendingRun()
+
+        await vi.waitFor(() => expect(triggerExecution).toHaveBeenCalledOnce())
+        flowStore.haveChange = true
+    })
+
+    it("runs nothing when the edit page opens without a hand-off", async () => {
+        const store = await loadStore()
+
+        store.runPendingRun()
+
+        expect(flowStore.saveAsDraft).not.toHaveBeenCalled()
+        expect(triggerExecution).not.toHaveBeenCalled()
     })
 
     it("lets the user retry when saving a new flow fails", async () => {

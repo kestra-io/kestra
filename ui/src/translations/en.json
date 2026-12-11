@@ -194,6 +194,13 @@
       "done_title": "Published",
       "done": "Revision {revision} of {name} is live: triggers start it, other flows can call it, and its failures reach alert flows."
     },
+    "published_definition": {
+      "title": "What runs",
+      "revision": "Revision {revision}",
+      "draft_pending": "A draft is waiting to be published. Execute, schedules and webhooks keep running revision {revision}.",
+      "open_draft": "Open draft",
+      "graph_error": "The graph could not be drawn. Switch to Source to read the flow."
+    },
     "flow_draft_tooltip": {
       "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
       "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."

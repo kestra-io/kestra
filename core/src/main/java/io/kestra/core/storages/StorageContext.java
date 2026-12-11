@@ -3,11 +3,13 @@ package io.kestra.core.storages;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -17,6 +19,7 @@ import io.kestra.core.models.flows.FlowId;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
@@ -70,6 +73,16 @@ public class StorageContext {
     public static URI executionsRootUri(@NotNull String namespace, @NotNull String flowId) {
         Objects.requireNonNull(flowId, "flowId");
         return URI.create(KESTRA_PROTOCOL + "/" + namespaceAsPath(namespace) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/");
+    }
+
+    /**
+     * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
+     * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     */
+    public static String canonicalPath(String path) {
+        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split("/"))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining("/", "/", ""));
     }
 
     /**

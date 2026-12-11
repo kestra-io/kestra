@@ -1,5 +1,5 @@
 <template>
-    <section v-if="published" class="published-definition" data-test="published-definition">
+    <section v-if="published" class="published-definition" :class="{side}" data-test="published-definition">
         <header>
             <div class="heading">
                 <h2 class="title">{{ $t("published_definition.title") }}</h2>
@@ -8,8 +8,9 @@
                 </KsTag>
             </div>
             <div class="actions">
-                <KsSegmented v-if="!collapsed" v-model="view" size="small" :options="viewOptions" />
+                <KsSegmented v-if="!isCollapsed" v-model="view" size="small" :options="viewOptions" />
                 <KsIconButton
+                    v-if="!side"
                     :aria-label="$t(collapsed ? 'expand' : 'collapse')"
                     :tooltip="$t(collapsed ? 'expand' : 'collapse')"
                     data-test="published-definition-toggle"
@@ -36,7 +37,7 @@
             </template>
         </KsAlert>
 
-        <div v-if="!collapsed" v-ks-loading="view === 'topology' && !graph && !graphError" class="body">
+        <div v-if="!isCollapsed" v-ks-loading="view === 'topology' && !graph && !graphError" class="body">
             <KsEditor
                 v-if="view === 'source'"
                 v-bind="editorBindings"
@@ -55,7 +56,7 @@
             <Topology
                 v-else-if="graph"
                 :id="topologyId"
-                isHorizontal
+                :isHorizontal="!side"
                 :source="published.source ?? ''"
                 :flowGraph="graph"
                 :flowId="published.id"
@@ -92,7 +93,10 @@
     const editorBindings = useEditorBindings()
     const topologyId = `published-definition-${useId()}`
 
+    const props = defineProps<{side?: boolean}>()
+
     const collapsed = useLocalStorage("flowOverviewDefinitionCollapsed", false)
+    const isCollapsed = computed(() => !props.side && collapsed.value)
     const view = useLocalStorage<"topology" | "source">("flowOverviewDefinitionView", "topology")
     const viewOptions = computed(() => [
         {label: t("topology"), value: "topology"},
@@ -117,7 +121,7 @@
         if (key === headKey.value) published.value = revision
     }, {immediate: true})
 
-    watch(() => (collapsed.value || view.value !== "topology" ? undefined : published.value), async (target) => {
+    watch(() => (isCollapsed.value || view.value !== "topology" ? undefined : published.value), async (target) => {
         if (!target?.source) return
         graph.value = undefined
         graphError.value = false
@@ -143,6 +147,18 @@
         border: 1px solid var(--ks-border-default);
         border-radius: var(--ks-radius-base);
         box-shadow: 0 2px 4px 0 var(--ks-shadow-element);
+    }
+
+    .published-definition.side {
+        position: sticky;
+        top: var(--ks-spacing-4);
+        height: calc(100dvh - 12rem);
+        margin-left: 0;
+
+        .body {
+            flex: 1;
+            height: auto;
+        }
     }
 
     header,

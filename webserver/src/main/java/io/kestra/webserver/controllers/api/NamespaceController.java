@@ -19,6 +19,7 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.webserver.converters.QueryFilterFormat;
 import io.kestra.webserver.models.api.ApiAutocomplete;
 import io.kestra.webserver.responses.PagedResults;
+import io.kestra.webserver.services.NamespaceTreeService;
 import io.kestra.webserver.utils.AutocompleteUtils;
 import io.kestra.webserver.utils.PageableUtils;
 import io.kestra.webserver.utils.Searchable;
@@ -55,6 +56,9 @@ public class NamespaceController<N extends Namespace> {
 
     @Inject
     private Searchable<Namespace> namespaceSearchable;
+
+    @Inject
+    private NamespaceTreeService namespaceTreeService;
 
     protected Comparator<String> sorter(Pageable pageable) {
         return Optional.of(pageable.getSort().getOrderBy())
@@ -140,12 +144,7 @@ public class NamespaceController<N extends Namespace> {
         @Valid @RequestBean Pagination paging,
         @Parameter(description = "Return only existing namespace") @QueryValue(value = "existing", defaultValue = "false") Boolean existingOnly,
         @Parameter(description = "A list of query filters") @Nullable @QueryFilterFormat(QueryFilter.Resource.NAMESPACE) List<QueryFilter> filters) throws HttpStatusException {
-        List<Namespace> allNamespaces = Stream.concat(
-            flowRepository.findDistinctNamespace(tenantService.resolveTenant()).stream(),
-            Stream.of(systemFlowsConfiguration.namespace())
-        )
-            .flatMap(n -> NamespaceInterface.asTree(n).stream())
-            .distinct()
+        List<Namespace> allNamespaces = namespaceTreeService.findNamespaceIds(tenantService.resolveTenant()).stream()
             .map(id -> (Namespace) Namespace.builder().id(id).build())
             .toList();
         return PagedResults.of((ArrayListTotal<N>) namespaceSearchable.filter(allNamespaces, paging.page(), paging.size(), paging.sort(), filters));

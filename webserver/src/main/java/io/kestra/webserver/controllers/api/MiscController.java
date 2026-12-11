@@ -1,7 +1,8 @@
 package io.kestra.webserver.controllers.api;
 
-import java.time.Duration;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,12 +22,14 @@ import io.kestra.core.runners.pebble.PebbleExpressionService;
 import io.kestra.core.runners.pebble.PebbleFunction;
 import io.kestra.core.services.InstanceService;
 import io.kestra.core.services.VersionService;
+import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.EditionProvider;
 import io.kestra.core.utils.VersionProvider;
 import io.kestra.mcp.PlatformMcpServerProvider;
 import io.kestra.webserver.configuration.CookiesConfiguration;
 import io.kestra.webserver.services.BasicAuthCredentials;
 import io.kestra.webserver.services.BasicAuthService;
+import io.kestra.webserver.services.NamespaceTreeService;
 import io.kestra.webserver.services.ai.AiServiceManager;
 
 import io.micronaut.context.ApplicationContext;
@@ -77,6 +80,12 @@ public class MiscController {
 
     @Inject
     FeatureUsageReport featureUsageReport;
+
+    @Inject
+    TenantService tenantService;
+
+    @Inject
+    NamespaceTreeService namespaceTreeService;
 
     @Inject
     Optional<BasicAuthService> basicAuthService = Optional.empty();
@@ -216,11 +225,14 @@ public class MiscController {
     @Operation(tags = { "Misc" }, summary = "Retrieve instance usage information")
     public ApiUsage getUsages(
         @Parameter(description = "The rolling window, in days, the execution figures cover") @QueryValue(defaultValue = "1") @Min(1) @Max(MAX_USAGE_DAYS) int days) {
-        ZonedDateTime now = ZonedDateTime.now();
-        FeatureUsageReport.UsageEvent event = featureUsageReport.report(now.toInstant(), Reportable.TimeInterval.of(now.minus(Duration.ofDays(days)), now));
+        String tenantId = tenantService.resolveTenant();
+        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+        ZonedDateTime firstDay = now.truncatedTo(ChronoUnit.DAYS).minusDays(days - 1L);
+        FeatureUsageReport.UsageEvent event = featureUsageReport.report(now.toInstant(), Reportable.TimeInterval.of(firstDay, now), tenantId);
         return ApiUsage.builder()
             .flows(event.getFlows())
             .executions(event.getExecutions())
+            .namespacesTreeCount(namespaceTreeService.countUserNamespaces(tenantId))
             .build();
     }
 
@@ -421,6 +433,7 @@ public class MiscController {
     public static class ApiUsage {
         private FlowUsage flows;
         private ExecutionUsage executions;
+        private Long namespacesTreeCount;
     }
 
     /**

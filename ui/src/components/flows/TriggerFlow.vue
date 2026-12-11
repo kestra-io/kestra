@@ -5,11 +5,15 @@
                 <KsButton
                     id="execute-button"
                     :icon="PlayIcon"
-                    :type="type"
+                    :type="isBlocked ? 'default' : type"
                     :disabled="isDisabled()"
+                    :softDisabled="isBlocked"
+                    :tooltip="isBlocked ? blockedReason : undefined"
                     :square="iconOnly"
                     :aria-label="iconOnly ? $t('execute') : undefined"
-                    @click="onClick()"
+                    @click="runAction()"
+                    @mouseenter="isBlocked && emit('blocked')"
+                    @focus="isBlocked && emit('blocked')"
                 >
                     <template v-if="!iconOnly" #default>
                         {{ $t("execute") }}
@@ -119,6 +123,8 @@
         lazy?: boolean
         renderLabels?: string[]
         compact?: boolean
+        /** Greys the button out and explains why: it would run something other than what is on screen. */
+        blockedReason?: string
         validate?: (formData?: FormData) => Promise<ValidationResponse>
     }>(), {
         disabled: false,
@@ -128,8 +134,11 @@
         lazy: false,
         renderLabels: undefined,
         compact: false,
+        blockedReason: undefined,
         validate: undefined,
     })
+
+    const emit = defineEmits<{blocked: []}>()
 
     const {t} = useI18n({useScope: "global"})
     const isMobile = useIsMobile()
@@ -211,6 +220,16 @@
             isSelectFlowOpen.value = !isSelectFlowOpen.value
         }
     }
+
+    function runAction() {
+        if (isBlocked.value) {
+            emit("blocked")
+            return
+        }
+        onClick()
+    }
+
+    const isBlocked = computed(() => Boolean(props.blockedReason))
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,

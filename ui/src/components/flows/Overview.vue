@@ -1,20 +1,23 @@
 <template>
-    <div class="overview" :class="{split}">
-        <PublishedDefinition v-if="hasDefinition" class="definition" :side="split" />
-        <div class="activity">
-            <Dashboard
-                v-if="loaded && total && flow"
-                :header="false"
-                isFlow
-            />
-            <NoExecutions v-else-if="loaded && flow && !total" />
-        </div>
-    </div>
+    <KsSplitter v-if="split" class="split" data-test="overview-split" @resizeEnd="onResizeEnd">
+        <KsSplitterPanel :size="definitionSize" min="20%" max="60%">
+            <PublishedDefinition side />
+        </KsSplitterPanel>
+        <KsSplitterPanel>
+            <Dashboard v-if="hasExecutions" :header="false" isFlow />
+            <NoExecutions v-else-if="hasNoExecutions" />
+        </KsSplitterPanel>
+    </KsSplitter>
+    <template v-else>
+        <PublishedDefinition v-if="hasDefinition" />
+        <Dashboard v-if="hasExecutions" :header="false" isFlow />
+        <NoExecutions v-else-if="hasNoExecutions" />
+    </template>
 </template>
 
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
-    import {useMediaQuery} from "@vueuse/core"
+    import {useLocalStorage, useMediaQuery} from "@vueuse/core"
     import {useExecutionsStore} from "../../stores/executions"
 
     defineOptions({inheritAttrs: false})
@@ -32,10 +35,18 @@
     const isWide = useMediaQuery("(min-width: 1600px)")
     const split = computed(() => isWide.value && hasDefinition.value)
 
+    const definitionSize = useLocalStorage("flowOverviewDefinitionSize", "30%")
+    const onResizeEnd = (_index: number, sizes: number[]) => {
+        definitionSize.value = `${Math.round(sizes[0] / (sizes[0] + sizes[1]) * 100)}%`
+    }
+
     const total = ref(0)
     const loaded = ref(false)
 
     defineEmits(["expand-subflow"])
+
+    const hasExecutions = computed(() => loaded.value && Boolean(flow.value) && total.value > 0)
+    const hasNoExecutions = computed(() => loaded.value && Boolean(flow.value) && !total.value)
 
     const flowKey = computed(() => flow.value?.id ? `${flow.value.namespace}/${flow.value.id}` : undefined)
 
@@ -53,17 +64,7 @@
 </script>
 
 <style scoped>
-    .activity {
-        min-width: 0;
-    }
-
-    .overview.split {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(24rem, 30%);
-        align-items: start;
-
-        .definition {
-            order: 1;
-        }
+    .split {
+        height: calc(100dvh - 9.5rem);
     }
 </style>

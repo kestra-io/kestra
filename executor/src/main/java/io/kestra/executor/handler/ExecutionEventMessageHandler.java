@@ -218,7 +218,12 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
 
                                 return executor.withExecution(newExecution, "processQuotas");
                             }
+                        }
 
+                        if (
+                            (execution.getState().getCurrent() == State.Type.CREATED || execution.getState().restartedAfterTermination())
+                                && (execution.getMetadata() == null || execution.getMetadata().getConcurrencyScopes() == null)
+                        ) {
                             // handle concurrency limits — flow, namespace and tenant scoped; an execution that
                             // runs claims one slot in every scope, the first limit reached defines the behavior
                             // LOOP executions are virtual iterations of the parent flow; they must not consume
@@ -277,22 +282,21 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                         }
                                     );
 
-                                    // if the execution is queued or terminated due to concurrency limit, we stop here
+                                    // if the execution is queued or terminated due to concurrency limit, we stop here;
+                                    // it claimed no slot (a popped execution is stamped by the release that pops it)
                                     if (processed.getExecution().getState().isTerminated() || processed.getConcurrencyState() == ExecutionRunning.ConcurrencyState.QUEUED) {
                                         if (processed.getExecution().getState().getCurrent().isTerminatedInError()) {
                                             Span.current().setStatus(StatusCode.ERROR, "Execution ended in state " + processed.getExecution().getState().getCurrent().name());
                                         }
-                                        return executor.withExecution(processed.getExecution(), "handleConcurrencyLimit");
+                                        return executor.withExecution(withConcurrencyScopes(processed.getExecution(), List.of()), "handleConcurrencyLimit");
                                     }
 
                                     // the execution claimed one slot in every scope: remember them so the release
                                     // decrements exactly these, even if the definitions change while it runs
-                                    if (executor.getExecution().getMetadata() != null) {
-                                        executor.withExecution(
-                                            execution.withMetadata(execution.getMetadata().withConcurrencyScopes(concurrencyLimits.stream().map(ScopedConcurrencyLimit::uid).toList())),
-                                            "handleConcurrencyLimit"
-                                        );
-                                    }
+                                    executor.withExecution(
+                                        withConcurrencyScopes(execution, concurrencyLimits.stream().map(ScopedConcurrencyLimit::uid).toList()),
+                                        "handleConcurrencyLimit"
+                                    );
                                 }
                             }
                         }
@@ -493,4 +497,10 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         return failedExecution.execution().getState().isFailed() ? failedExecution.execution() : failedExecution.execution().withState(State.Type.FAILED);
     }
 
+    /**
+     * Stamps the slots the current attempt of the execution claimed, see {@link io.kestra.core.models.executions.ExecutionMetadata#getConcurrencyScopes()}.
+     */
+    private static Execution withConcurrencyScopes(Execution execution, List<String> scopes) {
+        return execution.getMetadata() == null ? execution : execution.withMetadata(execution.getMetadata().withConcurrencyScopes(scopes));
+    }
 }

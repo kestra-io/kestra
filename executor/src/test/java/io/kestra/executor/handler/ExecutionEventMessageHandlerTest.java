@@ -136,6 +136,29 @@ class ExecutionEventMessageHandlerTest {
     }
 
     @Test
+    void shouldNotCountAnAttemptTwiceWhenItsCreatedEventIsDeliveredAgain() {
+        // Given: an execution admitted under a limit of one
+        var flow = flowRepository.create(
+            GenericFlow.of(
+                Fixtures.flowWithConcurrency(
+                    Concurrency.builder().behavior(Concurrency.Behavior.CANCEL).limit(1).build()
+                )
+            )
+        );
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        executionRepository.save(execution);
+        var admitted = executionEventMessageHandler.handle(new ExecutionEvent(execution, ExecutionEventType.CREATED)).orElseThrow().getExecution();
+        executionRepository.save(execution.withMetadata(admitted.getMetadata()));
+
+        // When: its CREATED event is delivered again
+        var maybeExecutor = executionEventMessageHandler.handle(new ExecutionEvent(execution, ExecutionEventType.CREATED));
+
+        // Then: it is not gated against its own slot
+        assertThat(maybeExecutor).isPresent();
+        assertThat(maybeExecutor.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+    }
+
+    @Test
     void shouldNotStampConcurrencyScopesWhenNoLimitApplies() {
         // Given: a flow without any concurrency limit
         var flow = flowRepository.create(GenericFlow.of(Fixtures.flow()));

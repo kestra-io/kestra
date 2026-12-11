@@ -380,7 +380,26 @@
         },
         "processed": "{count} verarbeitet",
         "rejected": "{count} abgelehnt",
-        "elapsed": "läuft seit {duration}"
+        "elapsed": "läuft seit {duration}",
+        "backToList": "Zurück zu Benachrichtigungen",
+        "inProgress": "Der Vorgang läuft. Diese Ansicht wird aktualisiert, sobald er beendet ist.",
+        "failed": "Der Vorgang ist fehlgeschlagen.",
+        "timedOut": "Der Vorgang wurde nicht rechtzeitig beendet.",
+        "expired": "Der Vorgang ist abgelaufen, bevor er ausgeführt werden konnte.",
+        "noOutput": "Die Operation hat ohne einen Wert geantwortet.",
+        "readError": "Die Operation konnte nicht gelesen werden.",
+        "failedItems": "Fehlgeschlagen",
+        "moreItems": "und {count} weitere",
+        "showInList": "In Liste anzeigen",
+        "widen": "Panel verbreitern",
+        "narrow": "Panel verkleinern",
+        "formatted": "Formatiert",
+        "raw": "Rohes JSON",
+        "details": {
+          "operation": "Operation",
+          "worker": "Worker",
+          "workerQueue": "Worker Queue"
+        }
       },
       "markAllRead": "Alle als gelesen markieren",
       "markUnread": "Als ungelesen markieren",

@@ -380,7 +380,26 @@
         },
         "processed": "{count}개 처리됨",
         "rejected": "{count}개 거부됨",
-        "elapsed": "{duration} 동안 진행 중"
+        "elapsed": "{duration} 동안 진행 중",
+        "backToList": "알림으로 돌아가기",
+        "inProgress": "작업이 실행 중입니다. 작업이 종료되면 이 보기가 업데이트됩니다.",
+        "failed": "작업에 실패했습니다.",
+        "timedOut": "작업이 제시간에 완료되지 않았습니다.",
+        "expired": "작업이 실행되기 전에 만료되었습니다.",
+        "noOutput": "작업에서 value를 반환하지 않았습니다.",
+        "readError": "작업을 읽을 수 없습니다.",
+        "failedItems": "실패함",
+        "moreItems": "외 {count}개 더보기",
+        "showInList": "목록에서 보기",
+        "widen": "패널 넓히기",
+        "narrow": "패널 축소",
+        "formatted": "포맷됨",
+        "raw": "원본 JSON",
+        "details": {
+          "operation": "작업",
+          "worker": "Worker",
+          "workerQueue": "Worker 큐"
+        }
       },
       "markAllRead": "모두 읽음으로 표시",
       "markUnread": "읽지 않음으로 표시",

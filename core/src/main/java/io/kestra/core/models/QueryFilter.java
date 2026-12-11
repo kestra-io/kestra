@@ -972,6 +972,12 @@ public record QueryFilter(
             public List<Field> supportedField() {
                 return List.of(Field.QUERY, Field.STATUS);
             }
+        },
+        EVENT_TYPE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.NAMESPACE);
+            }
         };
 
         public abstract List<Field> supportedField();

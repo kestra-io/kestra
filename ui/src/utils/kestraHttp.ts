@@ -4,9 +4,14 @@ import {configureClient, useClient, asProblem, type ProblemDetail} from "@kestra
 import {markServerReachable, markServerUnreachable} from "../composables/useServerReachability"
 import {isReauthOpen, recheckReauth} from "../composables/useReauthDialog"
 
+export const PROGRESS_DELAY_MS = 300
+
+type ProgressBar = {state: "hidden"} | {state: "delayed", timer: ReturnType<typeof setTimeout>} | {state: "shown"}
+
 let pendingRoute = false
 let requestsTotal = 0
 let requestsCompleted = 0
+let progressBar: ProgressBar = {state: "hidden"}
 
 const SKIP_PROGRESS = "__kestraSkipProgress"
 
@@ -24,30 +29,44 @@ function skipProgress(opts: unknown): boolean {
     return Boolean((opts as Record<string, unknown> | undefined)?.[SKIP_PROGRESS])
 }
 
+function setProgress(value: number) {
+    if (progressBar.state === "shown") NProgress.set(value)
+}
+
 function progressComplete() {
     pendingRoute = false
     requestsTotal = 0
     requestsCompleted = 0
-    NProgress.done()
+    if (progressBar.state === "delayed") clearTimeout(progressBar.timer)
+    if (progressBar.state === "shown") NProgress.done()
+    progressBar = {state: "hidden"}
+}
+
+function showProgress() {
+    progressBar = {state: "shown"}
+    NProgress.start()
+    NProgress.set(requestsCompleted / requestsTotal)
 }
 
 function initProgress() {
     requestsTotal++
-    if (requestsTotal === 1) {
-        setTimeout(() => {
-            NProgress.start()
-            NProgress.set(requestsCompleted / requestsTotal)
-        }, 0)
-    } else {
-        NProgress.set(requestsCompleted / requestsTotal)
+    if (progressBar.state === "hidden") progressBar = {state: "delayed", timer: setTimeout(showProgress, PROGRESS_DELAY_MS)}
+    setProgress(requestsCompleted / requestsTotal)
+}
+
+function cancelPendingProgressIfLast() {
+    if (progressBar.state === "delayed" && requestsCompleted + 1 >= requestsTotal) {
+        clearTimeout(progressBar.timer)
+        progressBar = {state: "hidden"}
     }
 }
 
 function increaseProgress() {
+    cancelPendingProgressIfLast()
     setTimeout(() => {
         requestsCompleted++
         if (requestsCompleted >= requestsTotal) progressComplete()
-        else NProgress.set(requestsCompleted / requestsTotal - 0.1)
+        else setProgress(requestsCompleted / requestsTotal - 0.1)
     }, 50)
 }
 

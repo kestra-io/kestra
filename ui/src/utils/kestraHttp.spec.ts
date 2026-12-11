@@ -31,7 +31,7 @@ vi.mock("nprogress", () => ({
 }))
 
 import type {Router} from "vue-router"
-import {handled, handledIf, isReportedCentrally, setupKestraHttp, type KestraHttpError} from "./kestraHttp"
+import {handled, handledIf, isReportedCentrally, PROGRESS_DELAY_MS, setupKestraHttp, type KestraHttpError} from "./kestraHttp"
 import {markServerReachable, markServerUnreachable, UNREACHABLE_DELAY, useServerReachability} from "../composables/useServerReachability"
 import {isReauthOpen, requestReauth, resolveReauth} from "../composables/useReauthDialog"
 
@@ -61,13 +61,23 @@ describe("setupKestraHttp router NProgress hooks", () => {
         vi.useRealTimers()
     })
 
-    it("settles the progress counter via afterEach on a normal navigation", async () => {
+    function startRequest() {
+        const onRequest = fakeClient.interceptors.request.use.mock.calls.at(-1)![0]
+        const onResponse = fakeClient.interceptors.response.use.mock.calls.at(-1)![0]
+        const request = new Request("http://example.test/x")
+        onRequest(request, {})
+        return () => onResponse(new Response(), request, {})
+    }
+
+    it("settles the progress counter via afterEach on a slow navigation", async () => {
         setupFreshKestraHttp({}, {router: router as unknown as Router})
 
         beforeEachCb()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS)
         afterEachCb()
         vi.advanceTimersByTime(60)
 
+        expect(nprogressStart).toHaveBeenCalledTimes(1)
         expect(nprogressDone).toHaveBeenCalledTimes(1)
     })
 
@@ -78,10 +88,65 @@ describe("setupKestraHttp router NProgress hooks", () => {
         // navigation and never calls afterEach - onError is the only place left to
         // settle the counter and unstick the loading bar.
         beforeEachCb()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS)
         onErrorCb()
         vi.advanceTimersByTime(60)
 
         expect(nprogressDone).toHaveBeenCalledTimes(1)
+    })
+
+    it("never shows the progress bar when every request settles before the delay", async () => {
+        setupFreshKestraHttp({})
+
+        const settleFirst = startRequest()
+        const settleSecond = startRequest()
+        vi.advanceTimersByTime(100)
+        settleFirst()
+        settleSecond()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS * 2)
+
+        expect(nprogressStart).not.toHaveBeenCalled()
+        expect(nprogressSet).not.toHaveBeenCalled()
+        expect(nprogressDone).not.toHaveBeenCalled()
+    })
+
+    it("shows the progress bar once a request is still pending after the delay, and finishes it when the request settles", async () => {
+        setupFreshKestraHttp({})
+
+        const settle = startRequest()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS - 1)
+        expect(nprogressStart).not.toHaveBeenCalled()
+
+        vi.advanceTimersByTime(1)
+        expect(nprogressStart).toHaveBeenCalledTimes(1)
+        expect(nprogressDone).not.toHaveBeenCalled()
+
+        settle()
+        vi.advanceTimersByTime(60)
+        expect(nprogressDone).toHaveBeenCalledTimes(1)
+    })
+
+    it("never shows the progress bar when the last request settles just before the delay", async () => {
+        setupFreshKestraHttp({})
+
+        const settle = startRequest()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS - 20)
+        settle()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS)
+
+        expect(nprogressStart).not.toHaveBeenCalled()
+        expect(nprogressDone).not.toHaveBeenCalled()
+    })
+
+    it("never shows the progress bar for a redirected navigation that settles before the delay", async () => {
+        setupFreshKestraHttp({}, {router: router as unknown as Router})
+
+        beforeEachCb()
+        beforeEachCb()
+        afterEachCb()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS * 2)
+
+        expect(nprogressStart).not.toHaveBeenCalled()
     })
 
     it("opts stream() out of NProgress, matching generated sse methods", async () => {

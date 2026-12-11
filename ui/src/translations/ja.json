@@ -380,7 +380,26 @@
         },
         "processed": "{count} 件処理済み",
         "rejected": "{count} 件拒否",
-        "elapsed": "経過時間 {duration}"
+        "elapsed": "経過時間 {duration}",
+        "backToList": "通知に戻る",
+        "inProgress": "処理を実行中です。完了するとこのビューが更新されます。",
+        "failed": "操作が失敗しました。",
+        "timedOut": "操作が制限時間内に終了しませんでした。",
+        "expired": "実行される前に操作の有効期限が切れました。",
+        "noOutput": "操作はvalueなしで応答しました。",
+        "readError": "操作を読み取ることができませんでした。",
+        "failedItems": "失敗",
+        "moreItems": "他 {count} 件",
+        "showInList": "一覧で表示",
+        "widen": "パネルの幅を広げる",
+        "narrow": "パネルの幅を狭める",
+        "formatted": "フォーマット済み",
+        "raw": "未加工のJSON",
+        "details": {
+          "operation": "操作",
+          "worker": "Worker",
+          "workerSelector": "Workerセレクター"
+        }
       },
       "markAllRead": "すべて既読にする",
       "markUnread": "未読にする",

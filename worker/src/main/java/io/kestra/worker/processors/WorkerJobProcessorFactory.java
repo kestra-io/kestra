@@ -3,10 +3,13 @@ package io.kestra.worker.processors;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
+import io.kestra.core.models.validations.ModelValidator;
+import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.runners.RunContextInitializer;
 import io.kestra.core.runners.RunContextLoggerFactory;
 import io.kestra.core.runners.Worker;
 import io.kestra.core.runners.WorkerJob;
+import io.kestra.core.runners.WorkerOperation;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.runners.WorkerTrigger;
@@ -15,6 +18,7 @@ import io.kestra.core.server.ServerConfig;
 import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.worker.models.WorkerContext;
+import io.kestra.core.worker.models.WorkerOperationResult;
 import io.kestra.core.worker.models.WorkerTriggerResult;
 import io.kestra.worker.WorkerConfig;
 import io.kestra.worker.WorkerSecurityService;
@@ -53,6 +57,12 @@ public class WorkerJobProcessorFactory {
 
     @Inject
     private TracerFactory tracerFactory;
+
+    @Inject
+    private PluginRegistry pluginRegistry;
+
+    @Inject
+    private ModelValidator modelValidator;
     private Tracer tracer;
 
     @PostConstruct
@@ -88,6 +98,14 @@ public class WorkerJobProcessorFactory {
                 workerQueueRegistry.getOrCreate(context, WorkerTriggerResult.class),
                 executionKilledManager,
                 workerConfig.pollingTriggerTimeout()
+            );
+        } else if (job instanceof WorkerOperation) {
+            return (WorkerJobProcessor<T>) new WorkerOperationProcessor(
+                context,
+                workerConfig.name(),
+                pluginRegistry,
+                modelValidator,
+                workerQueueRegistry.getOrCreate(context, WorkerOperationResult.class)
             );
         }
 

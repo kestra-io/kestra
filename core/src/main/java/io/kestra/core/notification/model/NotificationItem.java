@@ -3,6 +3,8 @@ package io.kestra.core.notification.model;
 import java.time.Instant;
 
 import io.kestra.core.models.HasUID;
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.UntypedOutput;
 import io.kestra.core.utils.IdUtils;
 
 import jakarta.annotation.Nullable;
@@ -40,6 +42,18 @@ public class NotificationItem implements HasUID {
 
     @NotNull
     private Instant updated;
+
+    /**
+     * Why the item failed, when it did.
+     */
+    @Nullable
+    private String error;
+
+    /**
+     * How the item ended, for an operation that answers with a value, such as a worker operation.
+     */
+    @Nullable
+    private OperationResult<UntypedOutput> result;
 
     @Override
     public String uid() {

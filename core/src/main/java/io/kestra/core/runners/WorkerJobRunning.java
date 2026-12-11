@@ -16,7 +16,8 @@ import lombok.experimental.SuperBuilder;
 @JsonSubTypes(
     {
         @JsonSubTypes.Type(value = WorkerTaskRunning.class, name = "task"),
-        @JsonSubTypes.Type(value = WorkerTriggerRunning.class, name = "trigger")
+        @JsonSubTypes.Type(value = WorkerTriggerRunning.class, name = "trigger"),
+        @JsonSubTypes.Type(value = WorkerOperationRunning.class, name = "operation")
     }
 )
 @Data

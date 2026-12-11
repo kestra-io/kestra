@@ -1,9 +1,11 @@
 package io.kestra.worker.systemworker;
 
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.runners.WorkerTaskResult;
+import io.kestra.core.worker.models.WorkerOperationResult;
 import io.kestra.worker.queues.WorkerQueueRegistry;
 
 import io.micronaut.context.annotation.Factory;
@@ -18,7 +20,8 @@ import jakarta.inject.Singleton;
  * {@link io.kestra.worker.senders.WorkerIOSender} interface.
  * <p>
  * Trigger results are intentionally not handled: SystemTasks are tasks,
- * not triggers.
+ * not triggers. Operation results are published as the async operation events
+ * a regular worker's controller would publish.
  */
 @Factory
 @Requires(property = "kestra.server-type", pattern = "(EXECUTOR|STANDALONE)")
@@ -30,7 +33,7 @@ public class DirectQueueWorkerIOSenderFactory {
         final DispatchQueueInterface<WorkerTaskResult> workerTaskResultQueue) {
         return new DirectQueueWorkerIOSender<>(
             workerQueueRegistry,
-            workerTaskResultQueue,
+            workerTaskResultQueue::emit,
             "TaskResultSystemWorkerIOSender",
             WorkerTaskResult.class
         );
@@ -42,7 +45,7 @@ public class DirectQueueWorkerIOSenderFactory {
         final DispatchQueueInterface<LogEntry> logQueue) {
         return new DirectQueueWorkerIOSender<>(
             workerQueueRegistry,
-            logQueue,
+            logQueue::emit,
             "LogEntrySystemWorkerIOSender",
             LogEntry.class
         );
@@ -54,9 +57,21 @@ public class DirectQueueWorkerIOSenderFactory {
         final DispatchQueueInterface<MetricEntry> metricQueue) {
         return new DirectQueueWorkerIOSender<>(
             workerQueueRegistry,
-            metricQueue,
+            metricQueue::emit,
             "MetricsSystemWorkerIOSender",
             MetricEntry.class
+        );
+    }
+
+    @Singleton
+    public DirectQueueWorkerIOSender<WorkerOperationResult> operationResultSender(
+        final WorkerQueueRegistry workerQueueRegistry,
+        final AsyncOperationService asyncOperationService) {
+        return new DirectQueueWorkerIOSender<>(
+            workerQueueRegistry,
+            asyncOperationService::emitOperationResult,
+            "OperationResultSystemWorkerIOSender",
+            WorkerOperationResult.class
         );
     }
 }

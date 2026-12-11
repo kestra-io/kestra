@@ -1,5 +1,6 @@
 package io.kestra.controller.grpc.services;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.slf4j.event.Level;
 
 import io.kestra.controller.grpc.WorkerJobResponse;
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
@@ -32,6 +34,8 @@ import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.operations.OperationScope;
+import io.kestra.core.models.operations.UntypedOperation;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
@@ -41,6 +45,9 @@ import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.RunContextLoggerFactory;
 import io.kestra.core.runners.WorkerJob;
 import io.kestra.core.runners.WorkerJobEvent;
+import io.kestra.core.runners.WorkerJobRunning;
+import io.kestra.core.runners.WorkerOperation;
+import io.kestra.core.runners.WorkerOperationRunning;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskData;
 import io.kestra.core.runners.WorkerTaskResult;
@@ -173,7 +180,8 @@ class WorkerJobDispatcherTest {
         return new WorkerJobDispatcher(
             mockQueue, mockStateStore, mockKillQueue, mockClusterEventQueue, mockResultQueue, mockTriggerEventQueue, mockMetricRegistry, mock(MetadataChangeListener.class),
             new WorkerQueueResolver.Default(), listeners,
-            new RunContextLoggerFactory(mockLogEntryEmitter, new LoggingConfiguration(null))
+            new RunContextLoggerFactory(mockLogEntryEmitter, new LoggingConfiguration(null)),
+            mock(AsyncOperationService.class)
         );
     }
 
@@ -580,6 +588,34 @@ class WorkerJobDispatcherTest {
             verify(context.getResponseObserver()).onNext(any(WorkerJobResponse.class));
             assertThat(context.getInFlightCount()).isEqualTo(1);
             assertThat(context.getAvailablePermits()).isEqualTo(4);
+        }
+
+        @Test
+        void shouldRecordAnOperationForItsWorkerWhenDispatchingIt() throws QueueException {
+            // Given
+            WorkerStreamContext<WorkerJobResponse> context = createWorkerContext("worker-1", WORKER_GROUP_A, 10);
+            context.addPermits(5);
+            dispatcher.registerWorker(context);
+
+            MockQueueSubscriber subscriber = getSubscriberForGroup(WORKER_GROUP_A);
+            WorkerOperation operation = WorkerOperation.builder()
+                .operationId("op-1")
+                .scope(new OperationScope.Instance())
+                .operation(new UntypedOperation("io.kestra.core.utils.EchoWorkerOperation", null, Map.of()))
+                .timeout(Duration.ofSeconds(10))
+                .build();
+
+            // When
+            subscriber.deliverJob(new WorkerJobEvent(WORKER_GROUP_A, operation));
+
+            // Then
+            ArgumentCaptor<WorkerJobRunning> running = ArgumentCaptor.forClass(WorkerJobRunning.class);
+            verify(mockStateStore).save(any(), running.capture());
+            assertThat(running.getValue()).isInstanceOfSatisfying(WorkerOperationRunning.class, recorded ->
+            {
+                assertThat(recorded.uid()).isEqualTo("op-1");
+                assertThat(recorded.getWorkerInstance().uid()).isEqualTo("worker-1");
+            });
         }
 
         @Test

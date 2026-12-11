@@ -24,11 +24,14 @@ import jakarta.validation.constraints.Min;
  *        the thread count, which is also its maximum. Lowering it leaves more of the backlog on the controller,
  *        where newly started workers can pick it up instead of it waiting on a saturated worker, at the cost of
  *        dispatch throughput for short tasks. {@code 0} only requests a job when a thread is idle.
+ * @param name A human-readable name for the worker, reported alongside its generated id.
  */
 @ConfigurationProperties("kestra.worker")
 public record WorkerConfig(
     @Bindable(defaultValue = "10m")
     @Nullable Duration pollingTriggerTimeout,
 
-    @Nullable @Min(0) Integer jobBufferSize) {
+    @Nullable @Min(0) Integer jobBufferSize,
+
+    @Nullable String name) {
 }

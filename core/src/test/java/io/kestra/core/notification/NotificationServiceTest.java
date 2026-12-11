@@ -84,6 +84,18 @@ public abstract class NotificationServiceTest {
     }
 
     @Test
+    void shouldFindAnOperationOnlyForItsSubmitterWhileTheyCanAccessItsTenant() {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        String revokedOperationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        notificationService.notifyAsyncOperation(USER_ID, TenantService.MAIN_TENANT, operationId, CoreAsyncOperationType.EXECUTION_KILL, List.of("res-1"));
+        notificationService.notifyAsyncOperation(USER_ID, "revoked-tenant", revokedOperationId, CoreAsyncOperationType.EXECUTION_KILL, List.of("res-1"));
+
+        assertThat(notificationService.findOperation(USER_ID, operationId)).isPresent();
+        assertThat(notificationService.findOperation("another-user", operationId)).isEmpty();
+        assertThat(notificationService.findOperation(USER_ID, revokedOperationId)).isEmpty();
+    }
+
+    @Test
     void shouldCreateNotificationWithNullUserIdGivenNotifyAsyncOperationWithoutAnAuthenticatedUser() {
         notificationService.notifyAsyncOperation(null, TenantService.MAIN_TENANT, "op-no-user", CoreAsyncOperationType.EXECUTION_KILL, List.of("res-1"));
 

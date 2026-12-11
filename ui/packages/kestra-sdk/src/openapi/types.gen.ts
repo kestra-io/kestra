@@ -218,6 +218,47 @@ export type AiUsageStatusAxis = {
     exceeded?: boolean;
 };
 
+export type ApiAsyncOperation = {
+    operationId?: string;
+    /**
+     * the io.kestra.core.notification.model.AsyncOperationType of the operation.
+     */
+    type?: string;
+    title?: string;
+    resourceType?: AsyncOperationTypeResourceType | null;
+    created?: string;
+    /**
+     * what the operation targets, by name, such as the worker it runs on.
+     */
+    details?: {
+        [key: string]: string;
+    };
+    /**
+     * the items of the operation, or one page of them.
+     */
+    items?: Array<ApiAsyncOperationItem>;
+    /**
+     * how many items match, of which `items` may be one page.
+     */
+    total?: number;
+};
+
+export type ApiAsyncOperationItem = {
+    resourceId?: string;
+    outcome?: NotificationItemOutcome;
+    /**
+     * when the item ended, once it did.
+     */
+    ended?: string | null;
+    /**
+     * why the item failed, when it did.
+     */
+    error?: string | null;
+    progress?: AsyncOperationProcessedEventProgress | null;
+    partial?: UntypedOutput | null;
+    result?: OperationResultUntypedOutput | null;
+};
+
 /**
  * Response body returned by batch mutating endpoints that accept the request and schedule processing asynchronously. The caller uses `operationId` to correlate logs and progress indicators; `totalItems` is the count of domain events submitted.
  */
@@ -571,7 +612,12 @@ export type AssetsDeclaration = {
     assetFailureBehavior?: PropertyAssetFailureBehavior;
 };
 
-export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER' | 'PLUGIN';
+export type AsyncOperationProcessedEventProgress = {
+    completed?: number;
+    total?: number;
+};
+
+export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER' | 'PLUGIN' | 'OPERATION';
 
 /**
  * A backfill configuration.
@@ -868,6 +914,14 @@ export type DocumentationWithSchema = {
 
 export type EditionProviderEdition = 'OSS' | 'EE';
 
+export type EventApiAsyncOperation = {
+    data: ApiAsyncOperation;
+    id?: string | null;
+    name?: string | null;
+    comment?: string | null;
+    retry?: string | null;
+};
+
 export type EventExecutionStatusEvent = {
     data: ExecutionStatusEvent;
     id?: string | null;
@@ -935,6 +989,77 @@ export type Execution = {
     kind?: ExecutionKind | null;
     breakpoints?: Array<Breakpoint> | null;
     loopRun?: LoopRun | null;
+};
+
+export type ExecutionControllerApiFlowTriggerPreview = {
+    /**
+     * False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty
+     */
+    evaluated?: boolean;
+    /**
+     * The number of flows whose Flow trigger listens to the flow of the execution
+     */
+    listeners?: number;
+    /**
+     * The flows a normal execution with the same result would have started
+     */
+    flows: Array<ExecutionControllerApiFlowTriggerPreviewApiFlow>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiFlow = {
+    namespace: string;
+    flowId: string;
+    /**
+     * The id of the Flow trigger
+     */
+    triggerId: string;
+    /**
+     * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+     */
+    outcome: FlowTriggerPreviewServiceOutcome;
+    /**
+     * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+     */
+    uncertainty?: FlowTriggerPreviewServiceUncertainty;
+    /**
+     * The other flows a MAY_START trigger waits for
+     */
+    waitsFor: Array<ExecutionControllerApiFlowTriggerPreviewApiWaitsFor>;
+    /**
+     * The inputs the execution would have received
+     */
+    inputs: Array<ExecutionControllerApiFlowTriggerPreviewApiInput>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiInput = {
+    id: string;
+    /**
+     * Null for an input the trigger sets and the flow does not declare
+     */
+    type?: Type;
+    /**
+     * The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`
+     */
+    value?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Where the value comes from: the trigger, the default of the flow, or nowhere
+     */
+    source: FlowTriggerPreviewServiceInputSource;
+    /**
+     * The expression the value is rendered from
+     */
+    expression?: string;
+    /**
+     * Why the value cannot be resolved
+     */
+    error?: string;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiWaitsFor = {
+    namespace?: string;
+    flowId?: string;
 };
 
 export type ExecutionControllerApiResumeAllowed = {
@@ -1384,6 +1509,21 @@ export type FlowTopologyGraphEdge = {
     target?: string;
     relation?: FlowRelation;
 };
+
+/**
+ * Where the value comes from: the trigger, the default of the flow, or nowhere
+ */
+export type FlowTriggerPreviewServiceInputSource = 'TRIGGER' | 'DEFAULT' | 'NONE';
+
+/**
+ * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+ */
+export type FlowTriggerPreviewServiceOutcome = 'WOULD_START' | 'MAY_START' | 'WOULD_FAIL';
+
+/**
+ * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+ */
+export type FlowTriggerPreviewServiceUncertainty = 'OTHER_FLOWS' | 'CONDITION' | 'TIME_WINDOW';
 
 export type FlowUsage = {
     count?: number;
@@ -1845,6 +1985,9 @@ export type Notification = {
     title: string;
     referenceId?: string | null;
     url?: string | null;
+    details?: {
+        [key: string]: string;
+    } | null;
     succeededItems?: number | null;
     failedItems?: number | null;
     totalItems?: number | null;
@@ -1868,7 +2011,13 @@ export type NotificationControllerApiNotificationsSince = {
     serverTime?: string;
 };
 
+export type NotificationItemOutcome = 'PENDING' | 'SUCCEEDED' | 'FAILED';
+
 export type NotificationOutcome = 'SUCCEEDED' | 'PARTIAL' | 'FAILED';
+
+export type OperationResultUntypedOutput = {
+    [key: string]: unknown;
+};
 
 export type Output = {
     id: string;
@@ -2758,9 +2907,17 @@ export type TriggerControllerSetDisabledRequest = {
  */
 export type TriggerPluginCategory = 'core' | 'realtime' | 'app';
 
-export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME' | 'UNSCHEDULED';
+export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME' | 'UNSCHEDULED' | 'UNKNOWN';
 
 export type Type = 'STRING' | 'SELECT' | 'INT' | 'FLOAT' | 'BOOL' | 'DATETIME' | 'DATE' | 'TIME' | 'DURATION' | 'FILE' | 'JSON' | 'ION' | 'URI' | 'SECRET' | 'ARRAY' | 'MULTISELECT' | 'YAML' | 'EMAIL' | 'FORM' | 'REUSABLE_INPUTS' | 'TABLE' | 'ASSET';
+
+export type UntypedOutput = {
+    value?: {
+        [key: string]: {
+            [key: string]: unknown;
+        };
+    };
+};
 
 export type ValidateConstraintViolation = {
     errors?: Array<ValidationError>;
@@ -3618,6 +3775,95 @@ export type MarkUnreadResponses = {
      */
     200: unknown;
 };
+
+export type GetOperationData = {
+    body?: never;
+    path: {
+        /**
+         * The async operation id
+         */
+        operationId: string;
+    };
+    query?: {
+        /**
+         * The current page
+         */
+        page?: number;
+        /**
+         * The current page size
+         */
+        size?: number;
+        /**
+         * Only the items that ended this way
+         */
+        outcome?: NotificationItemOutcome | null;
+    };
+    url: '/api/v1/operations/{operationId}';
+};
+
+export type GetOperationErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type GetOperationError = GetOperationErrors[keyof GetOperationErrors];
+
+export type GetOperationResponses = {
+    /**
+     * getOperation 200 response
+     */
+    200: ApiAsyncOperation;
+};
+
+export type GetOperationResponse = GetOperationResponses[keyof GetOperationResponses];
+
+export type FollowOperationData = {
+    body?: never;
+    path: {
+        /**
+         * The async operation id
+         */
+        operationId: string;
+    };
+    query?: never;
+    url: '/api/v1/operations/{operationId}/follow';
+};
+
+export type FollowOperationErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type FollowOperationError = FollowOperationErrors[keyof FollowOperationErrors];
+
+export type FollowOperationResponses = {
+    /**
+     * followOperation 200 response
+     */
+    200: EventApiAsyncOperation;
+};
+
+export type FollowOperationResponse = FollowOperationResponses[keyof FollowOperationResponses];
 
 export type GetExpressionFiltersData = {
     body?: never;
@@ -8473,6 +8719,45 @@ export type GetFlowFromExecutionByIdResponses = {
 };
 
 export type GetFlowFromExecutionByIdResponse = GetFlowFromExecutionByIdResponses[keyof GetFlowFromExecutionByIdResponses];
+
+export type PreviewFlowTriggersData = {
+    body?: never;
+    path: {
+        /**
+         * The Playground execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/executions/{executionId}/flow-triggers';
+};
+
+export type PreviewFlowTriggersErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type PreviewFlowTriggersError = PreviewFlowTriggersErrors[keyof PreviewFlowTriggersErrors];
+
+export type PreviewFlowTriggersResponses = {
+    /**
+     * previewFlowTriggers 200 response
+     */
+    200: ExecutionControllerApiFlowTriggerPreview;
+};
+
+export type PreviewFlowTriggersResponse = PreviewFlowTriggersResponses[keyof PreviewFlowTriggersResponses];
 
 export type FollowExecutionData = {
     body?: never;

@@ -380,7 +380,26 @@
         },
         "processed": "{count} संसाधित",
         "rejected": "{count} अस्वीकृत",
-        "elapsed": "{duration} से चल रहा है"
+        "elapsed": "{duration} से चल रहा है",
+        "backToList": "सूचनाओं पर वापस जाएं",
+        "inProgress": "ऑपरेशन चल रहा है। इसके समाप्त होने पर यह दृश्य अपडेट हो जाएगा।",
+        "failed": "कार्रवाई विफल रही।",
+        "timedOut": "ऑपरेशन समय पर समाप्त नहीं हुआ।",
+        "expired": "कार्रवाई चलने से पहले ही समाप्त हो गई।",
+        "noOutput": "ऑपरेशन ने बिना किसी value के उत्तर दिया।",
+        "readError": "ऑपरेशन को पढ़ा नहीं जा सका।",
+        "failedItems": "विफल",
+        "moreItems": "और {count} अधिक",
+        "showInList": "सूची में दिखाएं",
+        "widen": "पैनल को चौड़ा करें",
+        "narrow": "पैनल को छोटा करें",
+        "formatted": "फ़ॉर्मेट किया गया",
+        "raw": "रॉ JSON",
+        "details": {
+          "operation": "ऑपरेशन",
+          "worker": "Worker",
+          "workerSelector": "Worker चयनकर्ता"
+        }
       },
       "markAllRead": "सभी को पढ़ा हुआ चिह्नित करें",
       "markUnread": "अपठित के रूप में चिह्नित करें",

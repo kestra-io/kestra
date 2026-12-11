@@ -1,6 +1,7 @@
 package io.kestra.core.notification.model;
 
 import java.time.Instant;
+import java.util.Map;
 
 import io.kestra.core.models.HasUID;
 
@@ -71,6 +72,13 @@ public class Notification implements HasUID {
      */
     @Nullable
     private String url;
+
+    /**
+     * What an {@link CoreNotificationType#ASYNC_OPERATION} targets, by name, such as the operation and the worker it
+     * runs on. {@code null} when there is nothing to show beyond the title.
+     */
+    @Nullable
+    private Map<String, String> details;
 
     /**
      * Progress indicators for {@link CoreNotificationType#ASYNC_OPERATION}, {@code null} for every

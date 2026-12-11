@@ -15,6 +15,7 @@ import io.kestra.controller.grpc.WorkerJobResponse;
 import io.kestra.controller.messages.BatchMessage;
 import io.kestra.controller.messages.MessageFormat;
 import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.models.executions.LogEntry;
@@ -31,6 +32,7 @@ import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.scheduler.service.TriggerExecutionPublisher;
 import io.kestra.core.scheduler.service.UnpublishableTriggerResultReporter;
 import io.kestra.core.worker.QueueSubscription;
+import io.kestra.core.worker.models.WorkerOperationResult;
 import io.kestra.core.worker.models.WorkerTriggerResult;
 
 import io.grpc.StatusRuntimeException;
@@ -55,6 +57,9 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
 
     @Inject
     private TriggerEventQueue triggerEventQueue;
+
+    @Inject
+    private AsyncOperationService asyncOperationService;
 
     @Inject
     private TriggerExecutionPublisher triggerExecutionPublisher;
@@ -278,6 +283,21 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
         responseObserver.onCompleted();
     }
 
+    @Override
+    public void sendWorkerOperationResults(OpaqueData request, StreamObserver<OpaqueData> responseObserver) {
+        final MessageFormat messageFormat = MessageFormat.resolve(request.getHeader().getMessageFormat());
+        BatchMessage<WorkerOperationResult> message = messageFormat.fromByteString(request.getMessage(), TypeReferences.WORKER_OPERATION_RESULT);
+        workerTenantAccessGuard.allowedJobResults(
+            request.getHeader(), message.records(), result -> result.scope().tenantId(), WorkerOperationResult::operationId
+        ).forEach(result -> {
+            if (asyncOperationService.emitOperationResult(result) && result.isTerminal()) {
+                workerJobRunningStateStore.deleteByKey(NoTransactionContext.INSTANCE, result.operationId());
+            }
+        });
+        responseObserver.onNext(OpaqueData.newBuilder().setHeader(request.getHeader()).build());
+        responseObserver.onCompleted();
+    }
+
     /**
      * Resubmits the jobs the worker left behind on earlier streams, then acknowledges the sync: the worker treats
      * a stream whose syncs go unacknowledged as dead and reconnects, since its transport keepalive is answered
@@ -369,6 +389,9 @@ public class GrpcWorkerControllerService extends WorkerControllerServiceGrpc.Wor
         };
 
         TypeReference<BatchMessage<WorkerTriggerResult>> WORKER_TRIGGER_RESULT = new TypeReference<>() {
+        };
+
+        TypeReference<BatchMessage<WorkerOperationResult>> WORKER_OPERATION_RESULT = new TypeReference<>() {
         };
 
         TypeReference<BatchMessage<MetricEntry>> METRIC_ENTRY = new TypeReference<>() {

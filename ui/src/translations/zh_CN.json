@@ -380,7 +380,26 @@
         },
         "processed": "已处理 {count} 个",
         "rejected": "已拒绝 {count} 个",
-        "elapsed": "已运行 {duration}"
+        "elapsed": "已运行 {duration}",
+        "backToList": "返回通知",
+        "inProgress": "操作正在运行中。结束后此视图将自动更新。",
+        "failed": "操作失败。",
+        "timedOut": "操作未按时完成。",
+        "expired": "操作在运行前已过期。",
+        "noOutput": "该操作返回时未包含任何 value。",
+        "readError": "无法读取该操作。",
+        "failedItems": "失败",
+        "moreItems": "还有另外 {count} 项",
+        "showInList": "在列表中显示",
+        "widen": "加宽面板",
+        "narrow": "收窄面板",
+        "formatted": "已格式化",
+        "raw": "原始 JSON",
+        "details": {
+          "operation": "操作",
+          "worker": "Worker",
+          "workerSelector": "Worker 选择器"
+        }
       },
       "markAllRead": "全部标记为已读",
       "markUnread": "标记为未读",

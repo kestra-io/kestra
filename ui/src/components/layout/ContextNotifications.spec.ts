@@ -61,6 +61,11 @@ const stubs = {
         props: ["name"],
         template: "<button :data-value=\"name\" @click=\"$parent.$emit('update:modelValue', name)\" />",
     },
+    OperationDetail: {
+        props: ["notification"],
+        emits: ["back", "navigate"],
+        template: "<div data-test=\"operation-detail\" :data-id=\"notification.id\"><button data-test=\"back\" @click=\"$emit('back')\" /><button data-test=\"navigate\" @click=\"$emit('navigate')\" /></div>",
+    },
 }
 
 function notification(overrides: Partial<Notification> = {}): Notification {
@@ -163,16 +168,45 @@ describe("ContextNotifications", () => {
         expect(mount().find(".ongoing").exists()).toBe(false)
     })
 
-    it("marks an ongoing operation read and opens its target when its card is clicked", async () => {
-        const query = {"filters[operationId][EQUALS]": "op-1"}
+    it("marks an operation read and shows it in place of the list, without leaving the page", async () => {
         store.notifications = [notification({id: "op", type: "ASYNC_OPERATION", ongoing: true, referenceId: "op-1"})]
-        routes.resolve.mockReturnValue({name: "executions/list", params: {}, query})
+        const wrapper = mount()
 
-        await mount().find("[data-test='operation-card']").trigger("click")
+        await wrapper.find("[data-test='operation-card']").trigger("click")
         await flushPromises()
 
         expect(store.markRead).toHaveBeenCalledWith("op")
+        expect(wrapper.find("[data-test='operation-detail']").attributes("data-id")).toBe("op")
+        expect(wrapper.find("[data-test='operation-card']").exists()).toBe(false)
+        expect(push).not.toHaveBeenCalled()
+        expect(miscStore.contextInfoBarOpenTab).toBe("notifications")
+    })
+
+    it("goes back to the list from an operation", async () => {
+        store.notifications = [notification({id: "op", type: "ASYNC_OPERATION", referenceId: "op-1"})]
+        const wrapper = mount()
+        await wrapper.find(".row").trigger("click")
+        await flushPromises()
+
+        await wrapper.find("[data-test='back']").trigger("click")
+
+        expect(wrapper.find("[data-test='operation-detail']").exists()).toBe(false)
+        expect(wrapper.find(".row").exists()).toBe(true)
+    })
+
+    it("opens the list an operation acted on from its details", async () => {
+        const query = {"filters[operationId][EQUALS]": "op-1"}
+        store.notifications = [notification({id: "op", type: "ASYNC_OPERATION", referenceId: "op-1", read: true})]
+        routes.resolve.mockReturnValue({name: "executions/list", params: {}, query})
+        const wrapper = mount()
+        await wrapper.find(".row").trigger("click")
+        await flushPromises()
+
+        await wrapper.find("[data-test='navigate']").trigger("click")
+        await flushPromises()
+
         expect(push).toHaveBeenCalledWith({name: "executions/list", params: {tenant: undefined}, query})
+        expect(miscStore.contextInfoBarOpenTab).toBe("")
     })
 
     it("falls back to the generic icon for a type with no registered icon", () => {

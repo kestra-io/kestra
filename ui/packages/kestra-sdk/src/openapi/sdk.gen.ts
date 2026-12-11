@@ -1071,7 +1071,9 @@ export const _070Ae25E8 = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Set labels on a list of executions asynchronously
+ * Add or update labels on a list of executions asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const _028Aeb63d = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
@@ -1091,7 +1093,9 @@ export const _028Aeb63d = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Set label on executions filter by query parameters asynchronously
+ * Add or update labels on executions filtered by query parameters asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const _489E3513 = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
@@ -1730,7 +1734,9 @@ export const _0117D26A6 = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Add or update labels of a terminated execution
+ * Replace the labels of a terminated execution
+ *
+ * Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`
  */
 export const _03Cf4A0Ab = <ThrowOnError extends boolean = true>(parameters: {
     executionId: string;

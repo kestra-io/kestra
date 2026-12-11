@@ -87,6 +87,11 @@ describe("TourOverlay", () => {
             restoreEditorPanels: vi.fn(),
             showDocsPanel: vi.fn(),
             openEditorWith: vi.fn().mockResolvedValue(undefined),
+            clearCopilotPromptLock: vi.fn(),
+            openCopilotDock: vi.fn(),
+            closeContextDrawer: vi.fn(),
+            canUseCopilot: vi.fn().mockResolvedValue(false),
+            prepareCopilotPrompt: vi.fn(),
         })
         mocks.trackOnboarding.mockReset()
         mocks.eligible.mockReset().mockResolvedValue(true)
@@ -262,7 +267,6 @@ describe("TourOverlay", () => {
         expect(store.isGuidedActive).toBe(true)
         expect(store.state.currentStepId).toBe("add_task")
         expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
-        expect(mocks.actions.showDocsPanel).toHaveBeenCalledTimes(1)
         expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
     })
 

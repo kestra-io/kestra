@@ -196,7 +196,7 @@ class InternalStorageTest {
         File file = File.createTempFile("internal-storage", ".txt");
         file.deleteOnExit();
 
-        for (String name : List.of("../../../../../../victim/flow/executions/e/out.ion", "..\\..\\victim\\out.ion", "..")) {
+        for (String name : List.of("../../../../../../victim/flow/executions/e/out.ion", "..\\..\\victim\\out.ion", "..", "..:/..:/victim/out.ion")) {
             assertThatThrownBy(() -> storage.putFile(new ByteArrayInputStream(new byte[0]), name)).as(name).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> storage.putFile(file, name)).as(name).isInstanceOf(IllegalArgumentException.class);
         }
@@ -207,6 +207,9 @@ class InternalStorageTest {
     void shouldRejectParentTraversalOutOfTheOwnFlowStorage() {
         URI traversal = URI.create("kestra:///company/team/my-flow/executions/../../../victim/flow/executions/e/out.ion");
         InternalStorage storage = storage(null);
+
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team/my-flow/executions/..:/..:/..:/victim/flow/executions/e/out.ion")))
+            .isInstanceOf(IllegalArgumentException.class);
 
         assertThatThrownBy(() -> storage.getFile(traversal)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> storage.list(traversal)).isInstanceOf(IllegalArgumentException.class);

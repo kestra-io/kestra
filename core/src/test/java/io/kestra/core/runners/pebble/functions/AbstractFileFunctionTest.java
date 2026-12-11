@@ -15,6 +15,7 @@ import io.kestra.core.storages.StorageInterface;
 import io.kestra.plugin.core.trigger.Flow;
 import io.kestra.plugin.core.trigger.Webhook;
 
+import io.pebbletemplates.pebble.error.PebbleException;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 import jakarta.inject.Inject;
@@ -74,6 +75,18 @@ public class AbstractFileFunctionTest {
                 .as(uri)
                 .isInstanceOf(ResourceAccessDeniedException.class);
         }
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void shouldRejectAParentTraversalThatTheStorageWouldResolve() {
+        StorageInterface storage = mock(StorageInterface.class);
+        ReadFileFunction function = function(mock(NamespaceService.class), storage);
+        Map<String, Object> args = Map.of("path", "kestra:///attacker/flow/executions/attacker-exec/..:/..:/..:/..:/victim/flow/executions/e/tasks/t/r/out.ion");
+
+        assertThatThrownBy(() -> function.execute(args, mock(PebbleTemplate.class), context(Map.of()), 1))
+            .isInstanceOf(PebbleException.class)
+            .hasCauseInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(storage);
     }
 

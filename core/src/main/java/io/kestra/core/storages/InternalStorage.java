@@ -20,6 +20,7 @@ import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 
 import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
@@ -380,7 +381,8 @@ public class InternalStorage implements Storage {
      * as URI syntax. This prevents fragment truncation and escape mis-decoding.
      */
     private static URI buildStorageUri(URI base, String rawName) throws IOException {
-        if (FileUtils.isParentTraversal(rawName)) {
+        // the storage strips colons and turns backslashes into separators, so '..:' reaches it as '..'
+        if (FileUtils.isParentTraversal(WindowsUtils.windowsToUnixPath(rawName))) {
             throw new IllegalArgumentException("The file name '%s' must not contain parent directory traversal.".formatted(rawName));
         }
         try {

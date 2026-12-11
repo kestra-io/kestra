@@ -11,7 +11,6 @@ import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.Flow;
-import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.multipleflows.Condition;
@@ -243,17 +242,14 @@ public class FlowTriggerService {
     }
 
     private List<FlowWithFlowTrigger> computeFlowTriggers(Execution execution, Flow flow, Predicate<io.kestra.plugin.core.trigger.Flow> triggerFilter) {
-        if (
-            // prevent recursive flow triggers
-            !flowService.removeUnwanted(flow, execution) ||
-            // filter out Test Executions
-                !ExecutionKind.isNormal(execution) ||
-                // ensure flow & triggers are enabled
-                flow.isDisabled() || flow instanceof FlowWithException ||
-                // a draft revision is never picked up implicitly (see withFlowTriggersOnly)
-                flow.isDraft() ||
-                flow.getTriggers() == null || flow.getTriggers().isEmpty()
-        ) {
+        // filter out Test Executions
+        if (!ExecutionKind.isNormal(execution)) {
+            return Collections.emptyList();
+        }
+
+        // prevent recursive flow triggers, and ensure flow & triggers are enabled
+        List<io.kestra.plugin.core.trigger.Flow> reachable = flowService.flowTriggersReachableBy(flow, execution);
+        if (reachable.isEmpty()) {
             return Collections.emptyList();
         }
 
@@ -265,7 +261,7 @@ public class FlowTriggerService {
         }
 
         // checked before the run context is built: building it reads the execution's outputs, and this runs on every state transition
-        List<io.kestra.plugin.core.trigger.Flow> candidates = flowTriggers(flow)
+        List<io.kestra.plugin.core.trigger.Flow> candidates = reachable.stream()
             .filter(triggerFilter)
             .filter(trigger -> trigger.getStates().contains(execution.getState().getCurrent()))
             .toList();
@@ -275,8 +271,7 @@ public class FlowTriggerService {
 
         RunContext runContext = runContextFactory.of(null, execution);
 
-        int nextDepth = execution.getMetadata().executionDepthOrZero() + 1;
-        if (nextDepth > executionDepthConfiguration.maxDepth()) {
+        if (executionDepthConfiguration.isExceededByTriggering(execution)) {
             // Backstop against a cross-flow execution cycle that save-time validation cannot see (e.g. a
             // conditional Flow trigger loop): drop the trigger instead of creating another execution,
             // and surface it where the user is already looking rather than failing silently.

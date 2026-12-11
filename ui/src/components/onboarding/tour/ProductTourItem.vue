@@ -1,14 +1,18 @@
 <template>
     <div v-if="visible" class="tour">
-        <RouterLink :to="tourRoute" custom v-slot="{href, navigate}">
-            <KsSideBarItem
-                class="link"
-                :title="$t(translationKey(menuKey))"
-                :icon="Play"
-                :href="href"
-                @click="navigate"
-            />
-        </RouterLink>
+        <KsTooltip :disabled="!blocked" :content="blocked ? $t(translationKey('entry_blocked')) : ''" placement="right" :popperStyle="{maxWidth: '20rem'}">
+            <RouterLink :to="tourRoute" custom v-slot="{href, navigate}">
+                <KsSideBarItem
+                    class="link"
+                    data-test="product-tour-entry"
+                    :title="$t(translationKey(menuKey))"
+                    :icon="Play"
+                    :href="href"
+                    :disabled="blocked"
+                    @click="navigate"
+                />
+            </RouterLink>
+        </KsTooltip>
         <span class="dismiss">
             <KsIconButton :tooltip="$t(translationKey('actions.dismiss'))" placement="top" @click="dismiss">
                 <Close />
@@ -23,7 +27,7 @@
     import Close from "vue-material-design-icons/Close.vue"
     import {useProductTourMenuEntry} from "./useProductTourEntry"
 
-    const {visible, menuKey, tourRoute, translationKey, dismiss} = useProductTourMenuEntry()
+    const {visible, blocked, menuKey, tourRoute, translationKey, dismiss} = useProductTourMenuEntry()
 </script>
 
 <style scoped>

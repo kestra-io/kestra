@@ -433,7 +433,7 @@
     "restart": "Restart",
     "restart tooltip": "Restart the execution from the <code>{state}</code> task",
     "restarted": "Execution is Restarted",
-    "restart confirm": "Are you sure you want to restart execution {id}?",
+    "restart confirm": "Are you sure you want to restart execution {id}? It reruns the failed tasks on revision {revision}, the revision this execution ran on.",
     "restart subflow warning": "This execution was created by a parent execution and should be restarted from there. Restarting it alone leaves the parent execution FAILED and its next tasks will not run. Go to the {parent} to restart it.",
     "restart subflow warning link": "parent execution",
     "replay": "Replay",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
     "replayed": "Execution is Replayed",
+    "replayOverrides": {
+      "action": "Replay with overrides",
+      "dialog_title": "Replay from {taskId} with overrides",
+      "note": "Runs on revision {revision}. Previous tasks are not run again. The values you change replace their outputs in the new execution, for this task and every task after it.",
+      "load_error": "The outputs this task reads could not be loaded.",
+      "empty_title": "Nothing to override",
+      "empty": "{taskId} reads no output of a previous task through a fixed path.",
+      "invalid_number": "Enter a number.",
+      "invalid_boolean": "Enter true or false.",
+      "invalid_json": "Enter valid JSON."
+    },
     "reused_task_run": {
       "label": "Reused",
       "tooltip": "Not run again in this execution. It ran on {date}, and its logs and outputs come from that run."
@@ -801,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "This file is {size}. It may take a while to load blocking your browser. Do you want to load it anyway?",
       "big_file_download_only": "This file is {size}. It is too large to open in the editor, download it instead.",
+      "binary_file_warning": "This file type cannot be shown in the editor. Download it, or open it anyway as text.",
       "load_anyway": "Load anyway",
+      "open_anyway": "Open anyway",
       "load_error": "Failed to load the file preview. This may be a temporary issue or a permissions problem.",
       "image_alt": "Image output preview",
       "retry": "Retry",
@@ -2738,7 +2751,44 @@
       "run_task_and_downstream": "Run task & downstream",
       "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
-      "clear_history": "Clear history"
+      "clear_history": "Clear history",
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "flow_triggers": {
+        "would_start": "Would start {count} flow | Would start {count} flows",
+        "none_would_start": "No flow would start",
+        "may_start_count": "{count} may start",
+        "would_fail_count": "{count} would fail to start",
+        "listening": "{count} flow listens to this flow | {count} flows listen to this flow",
+        "not_started": "Not started",
+        "may_start": "May start",
+        "would_fail": "Would fail to start",
+        "ended_in": "This run ended in {state}. A Playground run never starts other flows.",
+        "paused": "This run is paused. A Playground run never starts other flows.",
+        "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run the whole flow to see which flows a normal execution would start.",
+        "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
+        "only_readable": "Only flows you can view are listed.",
+        "trigger_of": "Listens through the trigger {trigger} of {flow}",
+        "waits_for": "It also waits for {flows}.",
+        "time_window": "It only starts inside its time window.",
+        "condition": "Whether it starts depends on a condition this preview does not evaluate.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "No inputs",
+        "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",
+        "error": "Could not check which flows a normal execution would start.",
+        "source": {
+          "expression": "from {expression}",
+          "trigger": "set by the trigger",
+          "default": "default of {flow}",
+          "none": "optional, no default"
+        },
+        "value": {
+          "hidden": "Hidden",
+          "not_set": "Not set",
+          "pending": "Resolved when the trigger starts"
+        }
+      }
     },
     "submit": "Submit",
     "accept": "Accept",

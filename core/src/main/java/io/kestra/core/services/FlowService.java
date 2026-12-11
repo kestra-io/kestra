@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -1069,6 +1070,17 @@ public class FlowService {
     public boolean removeUnwanted(Flow f, Execution execution) {
         // we don't allow recursive
         return !f.uidWithoutRevision().equals(FlowId.uidWithoutRevision(execution));
+    }
+
+    public List<io.kestra.plugin.core.trigger.Flow> flowTriggersReachableBy(Flow flow, Execution execution) {
+        if (!removeUnwanted(flow, execution) || flow.isDisabled() || flow instanceof FlowWithException || flow.isDraft()) {
+            return List.of();
+        }
+        return ListUtils.emptyOnNull(flow.getTriggers()).stream()
+            .filter(Predicate.not(AbstractTrigger::isDisabled))
+            .filter(io.kestra.plugin.core.trigger.Flow.class::isInstance)
+            .map(io.kestra.plugin.core.trigger.Flow.class::cast)
+            .toList();
     }
 
     /**

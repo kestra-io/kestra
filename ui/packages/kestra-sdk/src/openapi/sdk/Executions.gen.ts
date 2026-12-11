@@ -89,14 +89,18 @@ export const killExecutionsByQuery = (parameters?: Omit<Parameters<typeof _070Ae
 }, options?: Omit<Parameters<typeof _070Ae25E8>[1], 'throwOnError'>) => getDataOrThrow(_070Ae25E8(addTenantToParameters(parameters), options));
 
 /**
- * Set labels on a list of executions asynchronously
+ * Add or update labels on a list of executions asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const setLabelsOnTerminatedExecutionsByIds = (parameters: ExecutionControllerSetLabelsByIdsRequest & {
     tenant?: string;
 }, options?: Omit<Parameters<typeof _028Aeb63d>[1], 'throwOnError'>) => getDataOrThrow(_028Aeb63d({ tenant: resolveTenant(parameters?.tenant), executionControllerSetLabelsByIdsRequest: parameters }, options));
 
 /**
- * Set label on executions filter by query parameters asynchronously
+ * Add or update labels on executions filtered by query parameters asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const setLabelsOnTerminatedExecutionsByQuery = (parameters: Omit<Parameters<typeof _489E3513>[0], 'tenant'> & {
     tenant?: string;
@@ -317,7 +321,9 @@ export const killExecution = (parameters: Omit<Parameters<typeof _0117D26A6>[0],
 }, options?: Omit<Parameters<typeof _0117D26A6>[1], 'throwOnError'>) => getDataOrThrow(_0117D26A6(addTenantToParameters(parameters), options));
 
 /**
- * Add or update labels of a terminated execution
+ * Replace the labels of a terminated execution
+ *
+ * Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`
  */
 export const setLabelsOnTerminatedExecution = (parameters: Omit<Parameters<typeof _03Cf4A0Ab>[0], 'tenant'> & {
     tenant?: string;

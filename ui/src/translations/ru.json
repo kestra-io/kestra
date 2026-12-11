@@ -398,7 +398,7 @@
         "details": {
           "operation": "Операция",
           "worker": "Worker",
-          "workerQueue": "Очередь worker'ов"
+          "workerSelector": "Селектор Worker"
         }
       },
       "markAllRead": "Отметить все как прочитанное",

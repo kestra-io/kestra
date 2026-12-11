@@ -398,7 +398,7 @@
         "details": {
           "operation": "작업",
           "worker": "Worker",
-          "workerQueue": "Worker 큐"
+          "workerSelector": "Worker 선택기"
         }
       },
       "markAllRead": "모두 읽음으로 표시",

@@ -398,7 +398,7 @@
         "details": {
           "operation": "ऑपरेशन",
           "worker": "Worker",
-          "workerQueue": "Worker कतार"
+          "workerSelector": "Worker चयनकर्ता"
         }
       },
       "markAllRead": "सभी को पढ़ा हुआ चिह्नित करें",

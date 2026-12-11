@@ -398,7 +398,7 @@
         "details": {
           "operation": "Operation",
           "worker": "Worker",
-          "workerQueue": "Worker Queue"
+          "workerSelector": "Worker-Selektor"
         }
       },
       "markAllRead": "Alle als gelesen markieren",

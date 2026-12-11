@@ -398,7 +398,7 @@
         "details": {
           "operation": "Operazione",
           "worker": "Worker",
-          "workerQueue": "Coda del worker"
+          "workerSelector": "Selettore worker"
         }
       },
       "markAllRead": "Segna tutti come letti",

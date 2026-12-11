@@ -1478,7 +1478,7 @@
   "notifications|operation|backToList": "6849c498c585",
   "notifications|operation|details|operation": "0f044feb6ca7",
   "notifications|operation|details|worker": "a67b04cd5c49",
-  "notifications|operation|details|workerQueue": "ecd4c421d000",
+  "notifications|operation|details|workerSelector": "17520f99df9b",
   "notifications|operation|elapsed": "88651b791a7f",
   "notifications|operation|expired": "8d4cbf08d88a",
   "notifications|operation|failed": "142aae58ee55",

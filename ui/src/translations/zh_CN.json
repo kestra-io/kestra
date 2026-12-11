@@ -398,7 +398,7 @@
         "details": {
           "operation": "操作",
           "worker": "Worker",
-          "workerQueue": "Worker 队列"
+          "workerSelector": "Worker 选择器"
         }
       },
       "markAllRead": "全部标记为已读",

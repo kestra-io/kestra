@@ -37,9 +37,9 @@ import com.google.common.collect.ImmutableMap;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.events.CrudEventType;
+import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.executor.command.Resume;
-import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.junit.annotations.ExecuteFlow;
 import io.kestra.core.junit.annotations.FlakyTest;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -52,13 +52,12 @@ import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowForExecution;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
-import io.kestra.core.searchable.SearchableData;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.State.Type;
 import io.kestra.core.models.storage.FileMetas;
@@ -70,6 +69,9 @@ import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.*;
+import io.kestra.core.runners.ApprovalRequestHandler;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
@@ -95,6 +97,7 @@ import io.kestra.webserver.services.DefaultActorResolver;
 import io.kestra.webserver.tenants.TenantValidationFilter;
 
 import io.micronaut.context.annotation.Property;
+import io.micronaut.context.annotation.Replaces;
 import io.micronaut.context.event.ApplicationEventListener;
 import io.micronaut.core.type.Argument;
 import io.micronaut.data.model.Pageable;
@@ -106,7 +109,6 @@ import io.micronaut.http.client.multipart.MultipartBody;
 import io.micronaut.http.sse.Event;
 import io.micronaut.reactor.http.client.ReactorHttpClient;
 import io.micronaut.reactor.http.client.ReactorSseClient;
-import io.micronaut.context.annotation.Replaces;
 import io.micronaut.test.annotation.MockBean;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -127,7 +129,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -276,7 +277,11 @@ class ExecutionControllerRunnerTest {
 
         ZonedDateTime soon = ZonedDateTime.now().truncatedTo(ChronoUnit.SECONDS).plusSeconds(2);
         Execution rescheduled = client.toBlocking().retrieve(
-            HttpRequest.POST("/api/v1/main/executions/" + scheduled.getId() + "/actions/reschedule?scheduleDate=" + URLEncoder.encode(DateTimeFormatter.ISO_ZONED_DATE_TIME.format(soon), StandardCharsets.UTF_8), null),
+            HttpRequest.POST(
+                "/api/v1/main/executions/" + scheduled.getId() + "/actions/reschedule?scheduleDate="
+                    + URLEncoder.encode(DateTimeFormatter.ISO_ZONED_DATE_TIME.format(soon), StandardCharsets.UTF_8),
+                null
+            ),
             Execution.class
         );
 
@@ -312,7 +317,11 @@ class ExecutionControllerRunnerTest {
         var conflict = assertThrows(
             HttpClientResponseException.class,
             () -> client.toBlocking().exchange(
-                HttpRequest.POST("/api/v1/main/executions/" + notScheduled.getId() + "/actions/reschedule?scheduleDate=" + URLEncoder.encode(DateTimeFormatter.ISO_ZONED_DATE_TIME.format(ZonedDateTime.now().plusHours(1)), StandardCharsets.UTF_8), null)
+                HttpRequest.POST(
+                    "/api/v1/main/executions/" + notScheduled.getId() + "/actions/reschedule?scheduleDate="
+                        + URLEncoder.encode(DateTimeFormatter.ISO_ZONED_DATE_TIME.format(ZonedDateTime.now().plusHours(1)), StandardCharsets.UTF_8),
+                    null
+                )
             )
         );
         assertThat(conflict.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
@@ -851,15 +860,17 @@ class ExecutionControllerRunnerTest {
             AtomicReference<Long> startedAfter = new AtomicReference<>();
             long begin = System.currentTimeMillis();
 
-            assertThatThrownBy(() -> sseClient
-                .eventStream("/api/v1/%s/executions/does-not-exist%s".formatted(tenantId, endpoint), ExecutionStatusEvent.class)
-                .doOnNext(event ->
-                {
-                    received.add(event);
-                    startedAfter.compareAndSet(null, System.currentTimeMillis() - begin);
-                })
-                .collectList()
-                .block(Duration.ofSeconds(30)))
+            assertThatThrownBy(
+                () -> sseClient
+                    .eventStream("/api/v1/%s/executions/does-not-exist%s".formatted(tenantId, endpoint), ExecutionStatusEvent.class)
+                    .doOnNext(event ->
+                    {
+                        received.add(event);
+                        startedAfter.compareAndSet(null, System.currentTimeMillis() - begin);
+                    })
+                    .collectList()
+                    .block(Duration.ofSeconds(30))
+            )
                 .isInstanceOf(ResponseClosedException.class);
 
             assertThat(received).extracting(Event::getId).containsExactly("start");
@@ -3742,6 +3753,90 @@ class ExecutionControllerRunnerTest {
         Optional<Execution> forcedRun = executionRepositoryInterface.findById(tenantId, result.getId());
         assertThat(forcedRun.isPresent()).isTrue();
         assertThat(forcedRun.get().getState().getCurrent()).isNotEqualTo(State.Type.CREATED);
+    }
+
+    @Test
+    @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
+    void shouldResubmitSubmittedTaskRunAndCompleteExecution(String tenantId) throws QueueException, InternalException {
+        ExecutionCrudEventListener.reset();
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+        Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "minimal");
+        String executionId = execution.getId();
+        TaskRun submittedTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(executionId)
+            .namespace(execution.getNamespace())
+            .flowId(execution.getFlowId())
+            .taskId("date")
+            .attempts(List.of(TaskRunAttempt.builder().state(new State().withState(Type.FAILED)).build()))
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        execution = execution.withState(State.Type.RUNNING).withTaskRunList(List.of(submittedTaskRun));
+        this.executionRepositoryInterface.save(execution);
+
+        HttpResponse<Execution> response = client.toBlocking().exchange(
+            HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + executionId + "/actions/resubmit?taskRunId=" + submittedTaskRun.getId(), null),
+            Execution.class
+        );
+
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
+        CrudEvent<Execution> resubmitUpdate = awaitEvent(
+            CrudEventType.UPDATE,
+            executionId,
+            it -> it.getTaskRunList().stream().anyMatch(tr -> submittedTaskRun.getId().equals(tr.getId()) && Boolean.TRUE.equals(tr.getResubmitted()))
+        );
+        assertThat(resubmitUpdate.getActor()).isEqualTo(ACTOR);
+
+        Execution completed = awaitExecution(executionId, exec -> exec.getState().getCurrent() == Type.SUCCESS);
+        assertThat(completed.getTaskRunList()).hasSize(1);
+        TaskRun completedTaskRun = completed.getTaskRunList().getFirst();
+        assertThat(completedTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        assertThat(completedTaskRun.getResubmitted()).isTrue();
+        assertThat(completedTaskRun.getAttempts()).hasSize(2);
+        assertThat(completedTaskRun.getAttempts().getLast().getState().getCurrent()).isEqualTo(Type.SUCCESS);
+        Map<String, Object> outputs = taskOutputService.getOutputs(completedTaskRun.toBuilder().tenantId(tenantId).build());
+        assertThat(outputs).containsKey("value");
+    }
+
+    @Test
+    @LoadFlowsWithTenant({ "flows/valids/working-directory-taskrun.yml" })
+    void shouldSurfaceExecutorFailureAsConflictWhenResubmitFailsInExecutor(String tenantId) {
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+        Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "working-directory-taskrun");
+        TaskRun workingDirTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution.getId())
+            .namespace(execution.getNamespace())
+            .flowId(execution.getFlowId())
+            .taskId("workingDir")
+            .state(new State().withState(State.Type.RUNNING))
+            .build();
+        TaskRun submittedChild = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution.getId())
+            .namespace(execution.getNamespace())
+            .flowId(execution.getFlowId())
+            .taskId("log-taskrun")
+            .parentTaskRunId(workingDirTaskRun.getId())
+            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .build();
+        Execution savedExecution = this.executionRepositoryInterface.save(
+            execution.withState(State.Type.RUNNING).withTaskRunList(List.of(workingDirTaskRun, submittedChild))
+        );
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + savedExecution.getId() + "/actions/resubmit?taskRunId=" + submittedChild.getId(), null),
+                Execution.class
+            )
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+        assertThat(e.getMessage()).contains("has not been opened by any worker");
     }
 
     @Test

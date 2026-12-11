@@ -101,6 +101,8 @@ import io.kestra.webserver.exceptions.BulkValidationException;
 import io.kestra.webserver.models.api.ApiAsyncOperationResponse;
 import io.kestra.webserver.models.api.ApiExecution;
 import io.kestra.webserver.models.api.ApiLightExecution;
+import io.kestra.webserver.models.api.Pagination;
+import io.kestra.webserver.models.api.UnsortedPagination;
 import io.kestra.webserver.responses.BulkResponse;
 import io.kestra.webserver.responses.PagedResults;
 import io.kestra.webserver.services.ActorResolver;
@@ -112,14 +114,13 @@ import io.kestra.webserver.services.FlowTriggerPreviewService;
 import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.FileRendererService;
 import io.kestra.webserver.services.MicronautHttpService;
+import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.SseConnectionMetrics;
 import io.kestra.webserver.services.WebhookBodyService;
 import io.kestra.webserver.utils.CSVUtils;
 import io.kestra.webserver.utils.PageableUtils;
 import io.kestra.webserver.utils.QueryFilterUtils;
 import io.kestra.webserver.utils.RequestUtils;
-import io.kestra.webserver.models.api.Pagination;
-import io.kestra.webserver.models.api.UnsortedPagination;
 
 import io.micrometer.core.instrument.Counter;
 import io.micronaut.context.annotation.Value;
@@ -155,6 +156,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -581,7 +583,8 @@ public class ExecutionController {
         executionService.delete(execution, deleteLogs, deleteMetrics, deleteStorage);
     }
 
-    private HttpResponse<?> deleteExecutions(BulkExecutionSource source, Boolean includeNonTerminated, Boolean deleteLogs, Boolean deleteMetrics, Boolean deleteStorage, Boolean async) throws IOException {
+    private HttpResponse<?> deleteExecutions(BulkExecutionSource source, Boolean includeNonTerminated, Boolean deleteLogs, Boolean deleteMetrics, Boolean deleteStorage, Boolean async)
+        throws IOException {
         List<String> executionIds = prepareBulkItems(
             source,
             BulkOperation.DELETE,
@@ -1021,7 +1024,8 @@ public class ExecutionController {
         @RequestBody(description = "The inputs") @Nullable @Body MultipartBody inputs,
         @Parameter(description = "The labels as a list of 'key:value'") @Nullable @QueryValue @Format("MULTI") List<String> labels,
         @Parameter(description = "The flow revision or latest if null") @QueryValue Optional<Integer> revision) {
-        return MultipartUtils.guard(inputs, () -> {
+        return MultipartUtils.guard(inputs, () ->
+        {
             Flow flow = flowService.getFlowIfExecutableOrThrow(tenantService.resolveTenant(), namespace, id, revision);
             List<Label> parsedLabels = parseLabels(labels);
             // inputs render against the flow, and the labels, the executor will build the execution from,
@@ -1070,7 +1074,8 @@ public class ExecutionController {
         return MultipartUtils.guard(inputs, () -> doCreateExecution(namespace, id, inputs, labels, wait, revision, scheduleDate, breakpoints, kind));
     }
 
-    private Mono<ExecutionResponse> doCreateExecution(String namespace, String id, MultipartBody inputs, List<String> labels, Boolean wait, Optional<Integer> revision, Optional<ZonedDateTime> scheduleDate, Optional<String> breakpoints, Optional<ExecutionKind> kind) {
+    private Mono<ExecutionResponse> doCreateExecution(String namespace, String id, MultipartBody inputs, List<String> labels, Boolean wait, Optional<Integer> revision,
+        Optional<ZonedDateTime> scheduleDate, Optional<String> breakpoints, Optional<ExecutionKind> kind) {
         final String tenantId = tenantService.resolveTenant();
         ExecutionCreationService.ExecutableFlow executable = executionCreationService.findExecutableFlow(tenantId, namespace, id, revision, kind.orElse(null));
         final Flow flow = executable.flow();
@@ -1132,7 +1137,8 @@ public class ExecutionController {
                     })
                         .last()
                         .map(Event::getData)
-                        .map(execution -> {
+                        .map(execution ->
+                        {
                             try {
                                 return ExecutionResponse.fromExecution(
                                     execution,
@@ -1155,7 +1161,8 @@ public class ExecutionController {
 
         // This is not nice, but we cannot use @AllArgsConstructor as it would open a bunch of necessary changes on the Execution class.
         ExecutionResponse(String tenantId, String id, String namespace, String flowId, Integer flowRevision, List<TaskRun> taskRunList, Map<String, Object> inputs,
-            Map<String, Object> outputs, List<Label> labels, Map<String, Object> variables, State state, String parentId, String originalId, ExecutionTrigger trigger, boolean deleted, ExecutionMetadata metadata,
+            Map<String, Object> outputs, List<Label> labels, Map<String, Object> variables, State state, String parentId, String originalId, ExecutionTrigger trigger, boolean deleted,
+            ExecutionMetadata metadata,
             Instant scheduleDate, String traceParent, List<TaskFixture> fixtures, ExecutionKind kind, List<Breakpoint> breakpoints, LoopRun loopRun, URI url) {
             super(
                 tenantId, id, namespace, flowId, flowRevision, taskRunList, inputs, outputs, labels, variables, state, parentId, originalId, trigger, deleted, metadata, scheduleDate,
@@ -1551,7 +1558,8 @@ public class ExecutionController {
                 )
             )
         ) @Body MultipartBody inputs) throws InternalException {
-        return MultipartUtils.guard(inputs, () -> {
+        return MultipartUtils.guard(inputs, () ->
+        {
             Execution current = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
             Flow flow = executionReplayService.validateReplay(current, taskRunId, revision);
@@ -1792,9 +1800,11 @@ public class ExecutionController {
         }
 
         TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(stateRequest.taskRunId())
-            .orElseThrow(() -> new NoSuchElementException(
-                "Cannot interrupt task run: no task run '%s' on execution '%s'.".formatted(stateRequest.taskRunId(), executionId)
-            ));
+            .orElseThrow(
+                () -> new NoSuchElementException(
+                    "Cannot interrupt task run: no task run '%s' on execution '%s'.".formatted(stateRequest.taskRunId(), executionId)
+                )
+            );
 
         if (State.Type.RUNNING != taskRun.getState().getCurrent()) {
             throw new ConflictException(
@@ -1820,15 +1830,35 @@ public class ExecutionController {
         return HttpResponse.ok();
     }
 
+    @ExecuteOn(TaskExecutors.IO)
+    @Post(uri = "/{executionId}/actions/resubmit")
+    @Operation(tags = { "Executions" }, summary = "Re-submit a submitted task run to the Worker")
+    @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "409", description = "if the task run cannot be re-submitted")
+    @ApiResponse(responseCode = "404", description = "if the execution or the task run is not found")
+    @ApiResponse(responseCode = "500", description = "if the task definition is not found in the flow")
+    public Mono<HttpResponse<Execution>> resubmitTaskRun(
+        @Parameter(description = "The execution id") @PathVariable String executionId,
+        @Parameter(description = "The task run id") @NotBlank @QueryValue String taskRunId) throws InternalException {
+        Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
+
+        executionService.validateResubmitTaskRun(execution, taskRunId, flowRepository.findByExecutionWithoutAcl(execution));
+
+        return awaitBlockingAction(
+            execution.getTenantId(), executionId, "Resubmit task run", actorResolver.resolve(),
+            (operationId, actor) -> executionCommandQueue.emit(ResubmitTaskRun.from(execution, taskRunId).withOperationId(operationId).withActor(actor))
+        );
+    }
+
     /**
      * The task run to interrupt, plus every one of its descendants that has not terminated yet.
      * Interrupting a flowable task run alone would leave the tasks it spawned running on the Workers.
      */
     private static List<String> interruptedTaskRunIds(Execution execution, TaskRun taskRun) {
         return Stream.concat(
-                Stream.of(taskRun),
-                execution.findAllChildren(taskRun).stream().filter(child -> !child.getState().isTerminated())
-            )
+            Stream.of(taskRun),
+            execution.findAllChildren(taskRun).stream().filter(child -> !child.getState().isTerminated())
+        )
             .map(TaskRun::getId)
             .toList();
     }
@@ -1893,7 +1923,8 @@ public class ExecutionController {
     public Publisher<ApiValidateExecutionInputsResponse> validateResumeExecutionInputs(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "The inputs") @Nullable @Body MultipartBody inputs) {
-        return MultipartUtils.guard(inputs, () -> {
+        return MultipartUtils.guard(inputs, () ->
+        {
             Execution execution = executionService.getExecutionIfPause(tenantService.resolveTenant(), executionId, true);
             Flow flow = flowRepository.findByExecutionWithoutAcl(execution);
 
@@ -1919,7 +1950,8 @@ public class ExecutionController {
     public Publisher<HttpResponse<?>> resumeExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "The inputs") @Nullable @Body MultipartBody inputs) throws InternalException {
-        return MultipartUtils.guard(inputs, () -> {
+        return MultipartUtils.guard(inputs, () ->
+        {
             Execution execution = executionService.getExecutionIfPause(tenantService.resolveTenant(), executionId, true);
             Flow flow = flowRepository.findByExecutionWithoutAcl(execution);
             return resumeFoundExecution(inputs, execution, flow);
@@ -2027,7 +2059,10 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/actions/review/validate", consumes = MediaType.MULTIPART_FORM_DATA)
-    @Operation(tags = { "Executions" }, summary = "Validate a review of an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task.")
+    @Operation(
+        tags = { "Executions" },
+        summary = "Validate a review of an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task."
+    )
     @ApiResponse(responseCode = "200", description = "On success")
     @ApiResponse(responseCode = "404", description = "if the task run does not exist in the execution")
     @ApiResponse(responseCode = "409", description = "if the task run is not paused, it was already decided or cancelled")
@@ -2051,7 +2086,8 @@ public class ExecutionController {
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/actions/review", consumes = MediaType.MULTIPART_FORM_DATA)
     @Operation(
-        tags = { "Executions" }, summary = "Approve or deny an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task.",
+        tags = { "Executions" },
+        summary = "Approve or deny an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task.",
         extensions = @Extension(
             name = "x-sdk-customization",
             properties = {
@@ -2088,7 +2124,8 @@ public class ExecutionController {
                 .flatMap(
                     reviewInputs -> awaitBlockingAction(
                         execution.getTenantId(), execution.getId(), "Review", actor,
-                        (operationId, reviewActor) -> executionCommandQueue.emit(Resume.decide(execution, taskRunId, decision, resumed, reviewInputs).withOperationId(operationId).withActor(reviewActor))
+                        (operationId, reviewActor) -> executionCommandQueue
+                            .emit(Resume.decide(execution, taskRunId, decision, resumed, reviewInputs).withOperationId(operationId).withActor(reviewActor))
                     )
                 )
                 .<HttpResponse<?>> map(r -> r);
@@ -2169,7 +2206,10 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/resume/by-ids")
-    @Operation(tags = { "Executions" }, summary = "Resume a list of paused or breakpoint-suspended executions asynchronously", description = "Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end")
+    @Operation(
+        tags = { "Executions" }, summary = "Resume a list of paused or breakpoint-suspended executions asynchronously",
+        description = "Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end"
+    )
     @ApiResponse(responseCode = "202", description = "Accepted", content = { @Content(schema = @Schema(implementation = ApiAsyncOperationResponse.class)) })
     @ApiResponse(responseCode = "400", description = "Validation errors", content = { @Content(schema = @Schema(implementation = ProblemDetail.class)) })
     public MutableHttpResponse<ApiAsyncOperationResponse> resumeExecutionsByIds(
@@ -2180,7 +2220,10 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/resume/by-query")
-    @Operation(tags = { "Executions" }, summary = "Resume paused or breakpoint-suspended executions filtered by query parameters asynchronously", description = "Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end")
+    @Operation(
+        tags = { "Executions" }, summary = "Resume paused or breakpoint-suspended executions filtered by query parameters asynchronously",
+        description = "Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end"
+    )
     @ApiResponse(responseCode = "202", description = "Accepted", content = { @Content(schema = @Schema(implementation = ApiAsyncOperationResponse.class)) })
     @ApiResponse(responseCode = "400", description = "Validation errors", content = { @Content(schema = @Schema(implementation = ProblemDetail.class)) })
     public MutableHttpResponse<ApiAsyncOperationResponse> resumeExecutionsByQuery(

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -20,6 +21,7 @@ import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.executor.command.ChangeTaskRunState;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -28,6 +30,7 @@ import io.kestra.core.executor.command.Pause;
 import io.kestra.core.executor.command.Replay;
 import io.kestra.core.executor.command.Reschedule;
 import io.kestra.core.executor.command.Restart;
+import io.kestra.core.executor.command.ResubmitTaskRun;
 import io.kestra.core.executor.command.Resume;
 import io.kestra.core.executor.command.ResumeFromBreakpoint;
 import io.kestra.core.executor.command.Unqueue;
@@ -65,6 +68,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -818,6 +822,58 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isEmpty();
         verify(executionService, never()).reschedule(any(), any());
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), any());
+    }
+
+    @Test
+    void shouldResubmitTaskRunAndReturnUpdatedExecutionWithSucceededOutcome() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var updated = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        when(killSwitchService.evaluate(any(ExecutionCommand.class))).thenReturn(EvaluationType.PASS);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        var lockCommitted = new AtomicBoolean(false);
+        when(executionStateStore.lock(any(), any())).thenAnswer(invocation ->
+        {
+            Function<Execution, ExecutorContext> function = invocation.getArgument(1);
+            ExecutorContext ctx = function.apply(existing);
+            if (ctx != null) {
+                lockCommitted.set(true);
+            }
+            return Optional.ofNullable(ctx);
+        });
+        var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
+        when(prepared.execution()).thenReturn(updated);
+        when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1")).thenReturn(prepared);
+        doAnswer(invocation ->
+        {
+            assertThat(lockCommitted.get()).isTrue();
+            return null;
+        }).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
+
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution()).isEqualTo(updated);
+        verify(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
+        verify(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenResubmitTaskRunIsNoLongerSubmittedUnderLock() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        doThrow(new ConflictException("Cannot resubmit task run 'tr-1': the task run is not submitted, its current state is RUNNING."))
+            .when(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionEventMessageHandler, never()).emitResubmittedWorkerTask(any());
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
     }
 
     // ---- helpers ----

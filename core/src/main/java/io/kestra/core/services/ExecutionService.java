@@ -42,6 +42,7 @@ import io.kestra.core.models.hierarchies.GraphCluster;
 import io.kestra.core.models.tasks.ExecutableTask;
 import io.kestra.core.models.tasks.FlowableTask;
 import io.kestra.core.models.tasks.ResolvedTask;
+import io.kestra.core.models.tasks.RunnableTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.retrys.AbstractRetry;
 import io.kestra.core.queues.BroadcastQueueInterface;
@@ -59,6 +60,8 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.scheduler.events.TriggerExecutionDeleted;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
+import io.kestra.core.searchable.SearchableData;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.Await;
@@ -71,7 +74,6 @@ import io.kestra.plugin.core.flow.Approval;
 import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.LoopUntil;
-import io.kestra.plugin.core.flow.Pause;
 import io.kestra.plugin.core.flow.PausableTask;
 import io.kestra.plugin.core.flow.WorkingDirectory;
 
@@ -249,13 +251,15 @@ public class ExecutionService {
      * running for the removed task runs.
      *
      * @return the updated execution, or empty when the execution, the WorkingDirectory or the lost task run already
-     *     ended, or when the lost task run is no longer part of the execution, as the WorkingDirectory already ran again
+     *         ended, or when the lost task run is no longer part of the execution, as the WorkingDirectory already ran again
      */
     public Optional<Execution> restartWorkingDirectory(Execution execution, Flow flow, String workingDirectoryTaskRunId, String lostTaskRunId) throws QueueException {
         Optional<TaskRun> workingDirectory = execution.findTaskRunByTaskRunIdIfPresent(workingDirectoryTaskRunId);
         Optional<TaskRun> lostTaskRun = execution.findTaskRunByTaskRunIdIfPresent(lostTaskRunId);
-        if (execution.getState().isTerminated() || workingDirectory.isEmpty() || workingDirectory.get().getState().isTerminated()
-            || lostTaskRun.isEmpty() || lostTaskRun.get().getState().isTerminated()) {
+        if (
+            execution.getState().isTerminated() || workingDirectory.isEmpty() || workingDirectory.get().getState().isTerminated()
+                || lostTaskRun.isEmpty() || lostTaskRun.get().getState().isTerminated()
+        ) {
             return Optional.empty();
         }
 
@@ -345,7 +349,8 @@ public class ExecutionService {
             .collect(Collectors.toMap(TaskRun::getId, t -> t));
 
         List<TaskRun> newTaskRuns = execution.getTaskRunList().stream()
-            .map(taskRun -> {
+            .map(taskRun ->
+            {
                 if (taskRun.getId().equals(flowableTaskRunId)) {
                     return taskRun.run();
                 }
@@ -950,7 +955,8 @@ public class ExecutionService {
      * {@code resumed} supplies the reviewer identity; its target state is ignored since a decided Approval always resumes RUNNING.
      * {@code notifyLoopParent} is false for a caller that notifies the Loop parent itself, as the expired-delay path does for a Pause.
      */
-    public Execution decide(final Execution execution, FlowInterface flow, String taskRunId, PausableTask.Decision decision, @Nullable Map<String, Object> inputs, @Nullable PausableTask.Resumed resumed, boolean notifyLoopParent) throws Exception {
+    public Execution decide(final Execution execution, FlowInterface flow, String taskRunId, PausableTask.Decision decision, @Nullable Map<String, Object> inputs,
+        @Nullable PausableTask.Resumed resumed, boolean notifyLoopParent) throws Exception {
         Approval approval = this.findPausedApproval(execution, flow, taskRunId);
         this.validateDecision(execution, flow, taskRunId, decision);
 
@@ -1300,9 +1306,11 @@ public class ExecutionService {
      */
     public Mono<Map<String, Object>> readResumeInputs(final Execution execution, final FlowInterface flow, final Map<String, ?> inputs) {
         return getFirstPausedTaskOr(execution, flow)
-            .map(task -> task.isPresent() && task.get() instanceof PausableTask pausableTask
-                ? flowInputOutput.readExecutionInputs(pausableTask.resumeInputs(), flow, execution, inputs)
-                : Collections.<String, Object> emptyMap());
+            .map(
+                task -> task.isPresent() && task.get() instanceof PausableTask pausableTask
+                    ? flowInputOutput.readExecutionInputs(pausableTask.resumeInputs(), flow, execution, inputs)
+                    : Collections.<String, Object> emptyMap()
+            );
     }
 
     /** Validates the reviewer inputs of the Approval task run {@code taskRunId}. */
@@ -1404,9 +1412,11 @@ public class ExecutionService {
             unpausedExecution = execution.withState(newState);
         }
 
-        this.eventPublisher.publishEvent(newState == State.Type.KILLING
-            ? CrudEvent.of(execution, unpausedExecution)
-            : new ExecutionResumedEvent(execution, unpausedExecution, pausedTaskRun.orElse(null), null, newState, inputs, inputDefinitions));
+        this.eventPublisher.publishEvent(
+            newState == State.Type.KILLING
+                ? CrudEvent.of(execution, unpausedExecution)
+                : new ExecutionResumedEvent(execution, unpausedExecution, pausedTaskRun.orElse(null), null, newState, inputs, inputDefinitions)
+        );
         this.notifyLoopParent(unpausedExecution, unpausedExecution.getState().getCurrent());
         return unpausedExecution;
     }
@@ -2005,6 +2015,46 @@ public class ExecutionService {
         Execution changed = execution.withState(newState);
         eventPublisher.publishEvent(CrudEvent.of(execution, changed));
         return changed;
+    }
+
+    public TaskRun validateResubmitTaskRun(Execution execution, String taskRunId, Flow flow) throws InternalException {
+        if (execution.getState().isTerminated()) {
+            throw new ConflictException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
+        }
+
+        TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
+            .orElseThrow(
+                () -> new NoSuchElementException(
+                    "Cannot resubmit task run: no task run '%s' on execution '%s'.".formatted(taskRunId, execution.getId())
+                )
+            );
+
+        if (State.Type.SUBMITTED != taskRun.getState().getCurrent()) {
+            throw new ConflictException(
+                "Cannot resubmit task run '%s': the task run is not submitted, its current state is %s.".formatted(taskRun.getId(), taskRun.getState().getCurrent())
+            );
+        }
+
+        if (Boolean.TRUE.equals(taskRun.getResubmitted())) {
+            throw new ConflictException(
+                "Cannot resubmit task run '%s': the task run has already been re-submitted.".formatted(taskRun.getId())
+            );
+        }
+
+        Task task = flow.findTaskByTaskId(taskRun.getTaskId());
+        if (!task.isSendToWorkerTask() || !(task instanceof RunnableTask<?>)) {
+            throw new ConflictException(
+                "Cannot resubmit task run '%s': task '%s' is not a worker task.".formatted(taskRun.getId(), task.getId())
+            );
+        }
+
+        return taskRun;
+    }
+
+    public Execution markTaskRunResubmitted(Execution execution, TaskRun taskRun) throws InternalException {
+        Execution updated = execution.withTaskRun(taskRun.withResubmitted(true));
+        eventPublisher.publishEvent(CrudEvent.of(execution, updated));
+        return updated;
     }
 
     /**

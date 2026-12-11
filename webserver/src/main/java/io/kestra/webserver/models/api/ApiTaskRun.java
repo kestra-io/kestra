@@ -16,11 +16,12 @@ public record ApiTaskRun(@NotNull String id,
     @NotNull State state,
     Integer iteration,
     Boolean dynamic,
-    Boolean forceExecution) {
+    Boolean forceExecution,
+    Boolean resubmitted) {
     public static ApiTaskRun of(TaskRun taskRun) {
         return new ApiTaskRun(
             taskRun.getId(), taskRun.getTaskId(), taskRun.getParentTaskRunId(), taskRun.getValue(), taskRun.getAttempts(), taskRun.getState(), taskRun.getIteration(),
-            taskRun.getDynamic(), taskRun.getForceExecution()
+            taskRun.getDynamic(), taskRun.getForceExecution(), taskRun.getResubmitted()
         );
     }
 }

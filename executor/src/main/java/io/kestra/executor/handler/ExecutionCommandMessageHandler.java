@@ -2,6 +2,7 @@ package io.kestra.executor.handler;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import org.slf4j.event.Level;
@@ -110,6 +111,10 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
         }
 
+        if (message instanceof ResubmitTaskRun resubmitCommand) {
+            return handleResubmitTaskRun(resubmitCommand);
+        }
+
         return executionStateStore.lock(message.executionId(), execution ->
         {
             AsyncOperationProcessedEvent.Outcome outcome = AsyncOperationProcessedEvent.Outcome.SUCCEEDED;
@@ -178,6 +183,45 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             "Flow execution blocked: one or more condition checks evaluated to false. Failed checks: %s."
                 .formatted(failed.stream().map(Check::getMessage).collect(Collectors.joining(", ")))
         );
+    }
+
+    private Optional<ExecutorContext> handleResubmitTaskRun(ResubmitTaskRun command) {
+        AsyncOperationProcessedEvent.Outcome outcome = AsyncOperationProcessedEvent.Outcome.SUCCEEDED;
+        String error = null;
+        try (PropagatedContext.Scope _ = Actor.propagate(command.actor())) {
+            AtomicReference<ExecutionEventMessageHandler.PreparedWorkerTaskResubmit> preparedRef = new AtomicReference<>();
+            AtomicReference<Exception> lockExceptionRef = new AtomicReference<>();
+            Optional<ExecutorContext> locked = executionStateStore.lock(command.executionId(), execution ->
+            {
+                try {
+                    var flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, command.taskRunId());
+                    preparedRef.set(prepared);
+                    return new ExecutorContext(execution, flow)
+                        .withExecution(migrateOutputs(flow, prepared.execution()), "ExecutionCommandMessageHandler");
+                } catch (Exception e) {
+                    lockExceptionRef.set(e);
+                    return null;
+                }
+            });
+
+            if (lockExceptionRef.get() != null) {
+                throw lockExceptionRef.get();
+            }
+
+            if (locked.isPresent() && preparedRef.get() != null) {
+                executionEventMessageHandler.emitResubmittedWorkerTask(preparedRef.get());
+            }
+
+            return locked;
+        } catch (Exception e) {
+            log.error("Unable to process event for execution {}: ignoring {} command with eventId {}", command.executionId(), command.getClass().getSimpleName(), command.eventId(), e);
+            outcome = AsyncOperationProcessedEvent.Outcome.FAILED;
+            error = e.getMessage();
+            return Optional.empty();
+        } finally {
+            asyncOperationService.emitProcessedIfAsync(command, command.tenantId(), command.executionId(), outcome, error);
+        }
     }
 
     private Execution reschedule(Execution execution, Reschedule command) {

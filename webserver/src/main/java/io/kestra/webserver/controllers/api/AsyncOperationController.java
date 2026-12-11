@@ -30,11 +30,14 @@ import reactor.core.publisher.Flux;
 @Controller("/api/v1/operations")
 public class AsyncOperationController {
 
-    @Inject
-    private AsyncOperationStateService asyncOperationStateService;
+    private final AsyncOperationStateService asyncOperationStateService;
+    private final SseConnectionMetrics sseConnectionMetrics;
 
     @Inject
-    private SseConnectionMetrics sseConnectionMetrics;
+    public AsyncOperationController(AsyncOperationStateService asyncOperationStateService, SseConnectionMetrics sseConnectionMetrics) {
+        this.asyncOperationStateService = asyncOperationStateService;
+        this.sseConnectionMetrics = sseConnectionMetrics;
+    }
 
     @Get(uri = "/{operationId}")
     @ExecuteOn(TaskExecutors.IO)

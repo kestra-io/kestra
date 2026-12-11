@@ -59,6 +59,10 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The push and the PR go through the App token, so GITHUB_TOKEN only reads; id-token is for WIF (SEC-2311).
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       # One branch at a time: the generator calls Gemini (through Vertex AI) per key, and a run is short anyway.
@@ -85,7 +89,9 @@ jobs:
         - name: Authenticate to Google Cloud
           uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
           with:
-            credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+            # SEC-2311: Gemini on Vertex AI as translator through WIF (no key).
+            workload_identity_provider: projects/956000344026/locations/global/workloadIdentityPools/github/providers/github
+            service_account: translator@kestra-dev.iam.gserviceaccount.com
 
         - name: Generate translations
           run: node --experimental-strip-types ui/scripts/translations/generate.ts ${{ inputs.retranslate_modified_keys }}
@@ -102,9 +108,9 @@ jobs:
         # only now and limited to what the step needs, so the npm dependencies never run beside it.
         - name: Generate GitHub App token
           id: app-token
-          uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+          uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
           with:
-            client-id: ${{ secrets.GH_BOT_APP_ID }}
+            client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
             private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
             owner: kestra-io
             repositories: kestra
@@ -145,6 +151,8 @@ jobs:
             git log --format='- %s ([%h](https://github.com/${{ github.repository }}/commit/%H))' "${SINCE:-HEAD}..HEAD" -- ui/src/translations/en.json ':(glob)ui/packages/design-system/**/*.locale.ts' > "$RUNNER_TEMP/sources"
             {
               echo "This PR was created automatically by a GitHub Action for the \`${{ matrix.branch }}\` branch."
+              echo
+              echo "Someone from the @kestra-io/frontend team needs to review and merge."
               echo
               echo "### Translated keys"
               head -100 "$RUNNER_TEMP/keys"

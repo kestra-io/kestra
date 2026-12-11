@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
@@ -43,6 +44,7 @@ import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.*;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.Label;
+import io.kestra.core.models.AccessScope;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Resource;
 import io.kestra.core.models.executions.*;
@@ -69,6 +71,7 @@ import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface.DateFilter;
 import io.kestra.core.repositories.ExecutionStatisticsRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
+import io.kestra.core.repositories.NamespaceAccessControl;
 import io.kestra.core.runners.*;
 import io.kestra.core.runners.configuration.LocalFilesConfiguration;
 import io.kestra.core.serializers.FileSerde;
@@ -107,6 +110,8 @@ import io.kestra.webserver.services.ExecutionCreationService;
 import io.kestra.webserver.services.ExecutionDeletionService;
 import io.kestra.webserver.services.ExecutionDependenciesStreamingService;
 import io.kestra.webserver.services.ExecutionReplayService;
+import io.kestra.webserver.services.FlowTriggerPreviewService;
+import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.FileRendererService;
 import io.kestra.webserver.services.MicronautHttpService;
 import io.kestra.webserver.services.SearchableDataFilterService;
@@ -195,7 +200,13 @@ public class ExecutionController {
     private FlowService flowService;
 
     @Inject
+    private NamespaceAccessControl namespaceAccessControl;
+
+    @Inject
     private ExecutionReplayService executionReplayService;
+
+    @Inject
+    private FlowTriggerPreviewService flowTriggerPreviewService;
 
     @Inject
     private NamespaceService namespaceService;
@@ -676,9 +687,8 @@ public class ExecutionController {
         @Parameter(description = "The flow id") @PathVariable String id,
         @Parameter(description = "The webhook trigger uid") @PathVariable String key,
         @Parameter(description = "Optional additional path segments") @Nullable @PathVariable String path,
-        @Nullable @Body MultipartBody parts,
         HttpRequest<?> request) {
-        return this.webhookMultipart(namespace, id, key, path, parts, request);
+        return this.webhookMultipart(namespace, id, key, path, webhookBodyService.parts(request), request);
     }
 
     // Hidden from the API spec: this is the same endpoint as the route that takes any other content type, which
@@ -693,9 +703,8 @@ public class ExecutionController {
         @Parameter(description = "The flow id") @PathVariable String id,
         @Parameter(description = "The webhook trigger uid") @PathVariable String key,
         @Parameter(description = "Optional additional path segments") @Nullable @PathVariable String path,
-        @Nullable @Body MultipartBody parts,
         HttpRequest<?> request) {
-        return this.webhookMultipart(namespace, id, key, path, parts, request);
+        return this.webhookMultipart(namespace, id, key, path, webhookBodyService.parts(request), request);
     }
 
     @AnonymousAccess
@@ -1501,17 +1510,22 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/replay")
     @Operation(tags = { "Executions" }, summary = "Create a new execution from an old one and start it from a specified task run id")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
-    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed")
+    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed, or if an overridden task run is not reused by the replay")
     public HttpResponse<Execution> replayExecution(
         @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
-        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints) throws Exception {
+        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
+        @RequestBody(description = "The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.") @Nullable @Body ReplayWithOverridesRequest overrides)
+        throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
         executionReplayService.validateReplay(execution, taskRunId, revision);
 
-        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints);
+        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints, overrides == null ? null : overrides.outputs());
+    }
+
+    public record ReplayWithOverridesRequest(@Nullable Map<String, Map<String, Object>> outputs) {
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1577,6 +1591,11 @@ public class ExecutionController {
     }
 
     private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints) {
+        return blockingReplay(execution, newExecutionId, taskRunId, revision, breakpoints, null);
+    }
+
+    private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints,
+        @Nullable Map<String, Map<String, Object>> outputOverrides) {
         if (taskRunId != null) {
             if (execution.getTaskRunList().stream().noneMatch(tr -> tr.getId().equals(taskRunId))) {
                 throw new IllegalArgumentException("Task run id '" + taskRunId + "' not found in execution '" + execution.getId() + "'");
@@ -1597,6 +1616,7 @@ public class ExecutionController {
                         // emit Replay command; signals completion via operationId when new execution is created
                         executionCommandQueue.emit(
                             Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null))
+                                .withOutputOverrides(outputOverrides)
                                 .withOperationId(operationId)
                                 .withActor(actor)
                         );
@@ -2989,6 +3009,24 @@ public class ExecutionController {
     }
 
     @ExecuteOn(TaskExecutors.IO)
+    @Get(uri = "/{executionId}/flow-triggers")
+    @Operation(
+        tags = { "Executions" },
+        summary = "List the flows a Playground execution would have started",
+        description = "A Playground execution starts no Flow trigger. This lists the flows a normal execution with the same result would have started, with the inputs they would have received, and starts none of them. Only the flows the caller can read are listed."
+    )
+    public ApiFlowTriggerPreview previewFlowTriggers(
+        @Parameter(description = "The Playground execution id") String executionId) throws InternalException {
+        Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId)
+            .orElseThrow(() -> new io.kestra.core.exceptions.NotFoundException("Execution %s not found when previewing its flow triggers".formatted(executionId)));
+        if (ExecutionKind.PLAYGROUND != execution.getKind()) {
+            throw new IllegalArgumentException("Flow triggers can only be previewed for a Playground execution, and execution '%s' is not one.".formatted(executionId));
+        }
+
+        return ApiFlowTriggerPreview.of(flowTriggerPreviewService.preview(execution));
+    }
+
+    @ExecuteOn(TaskExecutors.IO)
     @Get(uri = "/flows/{namespace}/{flowId}")
     @Operation(tags = { "Executions" }, summary = "Get flow information's for an execution")
     public FlowForExecution getFlowFromExecution(
@@ -3084,6 +3122,7 @@ public class ExecutionController {
         @Parameter(description = "If true, list only destination dependencies, otherwise list also source dependencies") @QueryValue(defaultValue = "false") boolean destinationOnly,
         @Parameter(description = "If true, expand all dependencies recursively") @QueryValue(defaultValue = "false") boolean expandAll) {
         String subscriberId = UUID.randomUUID().toString();
+        AccessScope visibleNamespaces = namespaceAccessControl.namespaceScope(Resource.EXECUTION);
 
         AtomicReference<String> followedCorrelationId = new AtomicReference<>();
 
@@ -3102,7 +3141,10 @@ public class ExecutionController {
                     flowTopologyStream,
                     (flowNode -> flowNode)
                 );
-                List<FlowNode> dependencies = new ArrayList<>(graph.getNodes()); // we need a modifiable collection
+                // we need a modifiable collection
+                List<FlowNode> dependencies = graph.getNodes().stream()
+                    .filter(node -> visibleNamespaces.allows(node.getNamespace()))
+                    .collect(Collectors.toCollection(ArrayList::new));
 
                 // precompute flows for all nodes
                 Map<String, Flow> flows = new HashMap<>();
@@ -3250,6 +3292,54 @@ public class ExecutionController {
                 execution.getNamespace(),
                 execution.getState().getStartDate(),
                 execution.getState().getCurrent()
+            );
+        }
+    }
+
+    public record ApiFlowTriggerPreview(
+        @Schema(description = "False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty") boolean evaluated,
+        @Schema(description = "The number of flows whose Flow trigger listens to the flow of the execution") int listeners,
+        @NotNull @Schema(description = "The flows a normal execution with the same result would have started") List<ApiFlow> flows) {
+
+        public record ApiFlow(
+            @NotNull String namespace,
+            @NotNull String flowId,
+            @NotNull @Schema(description = "The id of the Flow trigger") String triggerId,
+            @NotNull @Schema(description = "WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell") FlowTriggerPreviewService.Outcome outcome,
+            @Schema(description = "Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window") FlowTriggerPreviewService.Uncertainty uncertainty,
+            @NotNull @Schema(description = "The other flows a MAY_START trigger waits for") List<ApiWaitsFor> waitsFor,
+            @NotNull @Schema(description = "The inputs the execution would have received") List<ApiInput> inputs) {
+        }
+
+        public record ApiWaitsFor(String namespace, String flowId) {
+        }
+
+        public record ApiInput(
+            @NotNull String id,
+            @Schema(description = "Null for an input the trigger sets and the flow does not declare") Type type,
+            @Schema(description = "The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`") Object value,
+            @NotNull @Schema(description = "Where the value comes from: the trigger, the default of the flow, or nowhere") FlowTriggerPreviewService.InputSource source,
+            @Schema(description = "The expression the value is rendered from") String expression,
+            @Schema(description = "Why the value cannot be resolved") String error) {
+        }
+
+        public static ApiFlowTriggerPreview of(FlowTriggerPreviewService.Preview preview) {
+            return new ApiFlowTriggerPreview(
+                preview.evaluated(),
+                preview.listeners(),
+                preview.flows().stream()
+                    .map(
+                        flow -> new ApiFlow(
+                            flow.namespace(),
+                            flow.flowId(),
+                            flow.triggerId(),
+                            flow.outcome(),
+                            flow.uncertainty(),
+                            flow.waitsFor().stream().map(waitsFor -> new ApiWaitsFor(waitsFor.namespace(), waitsFor.flowId())).toList(),
+                            flow.inputs().stream().map(input -> new ApiInput(input.id(), input.type(), input.value(), input.source(), input.expression(), input.error())).toList()
+                        )
+                    )
+                    .toList()
             );
         }
     }

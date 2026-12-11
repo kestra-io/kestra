@@ -13,16 +13,21 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.reactivestreams.Publisher;
+import org.slf4j.LoggerFactory;
 
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.exceptions.FlowBlockedException;
@@ -57,6 +62,10 @@ import io.kestra.scheduler.utils.InMemoryFlowMetaStore;
 import io.kestra.scheduler.utils.InMemoryTriggerStateStore;
 
 import io.micrometer.core.instrument.Timer;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import lombok.AllArgsConstructor;
@@ -67,6 +76,7 @@ import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 @MicronautTest
 class TriggerSchedulerTest {
@@ -921,23 +931,60 @@ class TriggerSchedulerTest {
         assertThat(triggerExecutionPublisher.executions().getFirst().triggerId().getFlowId()).isEqualTo(Fixtures.TEST_FLOW_ID);
     }
 
-    @Test
-    void shouldSendFailedExecutionGivenWhenInvalidExpression() {
-        // region [GIVEN]
-        // A malformed Pebble expression throws during render, which causes the scheduler
-        // to catch the exception and send a FAILED execution (same path as any trigger evaluation error)
-        FlowWithSource flow = Fixtures.defaultFlow(builder -> builder.when("{{ invalid-pebble-expression() }}").build());
-        TriggerScheduler scheduler = newTriggerScheduler(List.of(flow));
+    @ParameterizedTest
+    @MethodSource("flowsWithFailingWhenExpression")
+    void shouldSendOneFailedExecutionPerScheduledDateWhenWhenExpressionFailsToRender(Function<ZonedDateTime, FlowWithSource> flowStartingAt) {
+        ZonedDateTime start = SchedulerClock.now();
+        TriggerScheduler scheduler = newTriggerScheduler(List.of(flowStartingAt.apply(start)));
         scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
-        // endregion [GIVEN]
 
-        // WHEN
-        SchedulerClock.offset(Duration.ofMinutes(15));
+        SchedulerClock.offset(Duration.ofMinutes(15).plusSeconds(20));
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(1));
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(14));
         scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
 
-        // THEN - a FAILED execution is sent due to the render exception
-        assertThat(triggerExecutionPublisher.executions().size()).isEqualTo(1);
-        assertThat(triggerExecutionPublisher.executions().getFirst().evaluation().stateType()).isEqualTo(State.Type.FAILED);
+        assertThat(triggerExecutionPublisher.executions())
+            .extracting(execution -> execution.evaluation().stateType(), execution -> execution.evaluation().scheduleDate())
+            .containsExactly(
+                tuple(State.Type.FAILED, start.plusMinutes(15).toInstant()),
+                tuple(State.Type.FAILED, start.plusMinutes(30).toInstant())
+            );
+        assertThat(triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId()).orElseThrow().isDisabled()).isFalse();
+    }
+
+    static Stream<Named<Function<ZonedDateTime, FlowWithSource>>> flowsWithFailingWhenExpression() {
+        String failingWhen = "{{ invalid-pebble-expression() }}";
+        return Stream.of(
+            Named.of("Schedule", start -> Fixtures.defaultFlow(builder -> builder.when(failingWhen).build())),
+            Named.of("ScheduleOnDates", start -> Fixtures.flowWithScheduleOnDate(
+                TEST_TZ,
+                List.of(start.plusMinutes(15), start.plusMinutes(30), start.plusMinutes(45)),
+                builder -> builder.when(failingWhen).build()
+            ))
+        );
+    }
+
+    @Test
+    void shouldSendFailedExecutionAndKeepPollingTriggerEnabledWhenWhenExpressionFailsToRender() {
+        FlowWithSource flow = Fixtures.flowWithTrigger(
+            TestPollingTrigger.builder()
+                .id("polling")
+                .type(TestPollingTrigger.class.getName())
+                .interval(Duration.ofMinutes(30))
+                .when("{{ invalid-pebble-expression() }}")
+                .build()
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(List.of(flow));
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+
+        assertThat(triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId("polling")).orElseThrow().isDisabled()).isFalse();
+        assertThat(triggerExecutionPublisher.executions())
+            .extracting(execution -> execution.evaluation().stateType())
+            .containsExactly(State.Type.FAILED);
     }
 
     @Test
@@ -1202,13 +1249,25 @@ class TriggerSchedulerTest {
         TriggerState existing = TriggerState.of(flow, flow.getTriggers().getFirst(), 0)
             .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now());
         triggerStateStore.save(existing);
+        Logger rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        rootLogger.addAppender(appender);
 
-        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        try {
+            scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        } finally {
+            rootLogger.detachAppender(appender);
+        }
 
         TriggerState state = triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId()).orElse(null);
         assertThat(state).isNotNull();
         assertThat(state.isDisabled()).isTrue();
         assertThat(triggerExecutionPublisher.executions().size()).isEqualTo(0);
+        assertThat(appender.list)
+            .filteredOn(event -> Level.WARN.equals(event.getLevel()))
+            .extracting(ILoggingEvent::getFormattedMessage)
+            .anyMatch(message -> message.contains("Disabled: the trigger configuration is invalid"));
 
         scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
 
@@ -1315,7 +1374,7 @@ class TriggerSchedulerTest {
             workerJobPublisher,
             new TriggerKillPublisher(executionKilledQueue),
             triggerExecutionPublisher,
-            new SchedulerConfiguration(1, Duration.ZERO, 100)
+            new SchedulerConfiguration(1, Duration.ZERO, 100, Duration.ofMinutes(5))
         );
     }
 

@@ -40,7 +40,7 @@ vi.mock("../../stores/flow", () => ({
 vi.mock("../../composables/playground/usePlaygroundRun", () => ({
     usePlaygroundRun: () => ({
         runTask: vi.fn(),
-        playgroundStore: {enabled: false},
+        playgroundStore: {available: false},
     }),
 }))
 

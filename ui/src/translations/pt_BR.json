@@ -16,7 +16,9 @@
       "title": "Gerencie seus scripts como arquivos do namespace",
       "description": "Em vez de escrever o script inline, abra o painel Arquivos, adicione-o como arquivo (por exemplo, main.py) e execute-o a partir do seu flow:",
       "open_files": "Abrir arquivos",
-      "dont_show_again": "Não mostrar novamente"
+      "dont_show_again": "Não mostrar novamente",
+      "show_example": "Mostrar exemplo",
+      "hide_example": "Ocultar exemplo"
     },
     "more actions": "Mais ações",
     "recipe": {
@@ -171,6 +173,11 @@
         "details": "Salvar para substituir e criar uma nova revisão."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow excluído",
+      "description": "Este flow foi excluído depois que você o abriu. Deseja recriá-lo com suas alterações?",
+      "recreate": "Recriar"
+    },
     "override": {
       "title": "Você está prestes a sobrescrever o flow atual",
       "details": "O flow anterior pode ser restaurado na aba Revisions."
@@ -187,18 +194,11 @@
     "flow_publish": {
       "description": "Torna esta revisão ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas alcançam flows de alerta.",
       "done_title": "Publicado",
-      "failed": "Não foi possível publicar este rascunho.",
       "done": "A Revision {revision} de {name} está ativa: triggers a iniciam, outros Flows podem chamá-la e suas falhas chegam aos Flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este flow é um rascunho",
-        "description": "Não possui nenhuma revisão publicada, então triggers e outros flows não o iniciam. Execute-o no Playground ou publique-o para ativá-lo."
-      },
-      "over_published": {
-        "title": "A última revisão é um rascunho",
-        "description": "Agendamentos, webhooks e outros Flows ainda executam a revisão publicada até que você publique este rascunho. Os Triggers do Flow não iniciam o Flow nesse meio tempo."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow é um rascunho. Ele não tem nenhuma revisão publicada, então Triggers e outros Flows não o iniciam. Execute-o a partir do Playground ou publique-o para ativá-lo.",
+      "over_published": "A última revisão é um draft. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este draft. Triggers de Flow não iniciam o Flow enquanto isso."
     },
     "save task": "Salvar Task",
     "saved": "Salvo com sucesso",
@@ -433,7 +433,7 @@
     "restart": "Reiniciar",
     "restart tooltip": "Reiniciar a execução a partir da task <code>{state}</code>",
     "restarted": "A execução foi reiniciada",
-    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}?",
+    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}? As tasks com falha são executadas novamente na revisão {revision}, a revisão em que esta execução rodou.",
     "restart subflow warning": "Esta execução foi criada por uma execução pai e deve ser reiniciada a partir dela. Reiniciá-la sozinha deixará a execução pai FAILED e suas próximas tasks não serão executadas. Vá para {parent} para reiniciá-la.",
     "restart subflow warning link": "execução pai",
     "replay": "Repetir",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Criar uma execução similar começando do início",
     "replay latest revision": "Repetir usando a última revisão",
     "replayed": "Execução Reexecutada",
+    "replayOverrides": {
+      "action": "Replay com substituições",
+      "dialog_title": "Replay de {taskId} com substituições",
+      "note": "Executa na revisão {revision}. Tasks anteriores não são executadas novamente. Os valores que você altera substituem suas saídas na nova execução, para esta task e para cada task após ela.",
+      "load_error": "Os outputs que esta Task lê não puderam ser carregados.",
+      "empty_title": "Nada para sobrescrever",
+      "empty": "{taskId} não lê nenhuma saída de uma Task anterior através de um caminho fixo.",
+      "invalid_number": "Digite um número.",
+      "invalid_boolean": "Insira verdadeiro ou falso.",
+      "invalid_json": "Insira um JSON válido."
+    },
     "reused_task_run": {
       "label": "Reutilizado",
       "tooltip": "Não executar novamente nesta Execution. Foi executado em {date}, e seus logs e outputs vêm dessa execução."
@@ -746,9 +757,6 @@
     "executions duration (in minutes)": "Duração total das execuções (em minutos)",
     "task runs": "Execuções de Task",
     "task runs duration (in minutes)": "Duração total das Task Runs (em minutos)",
-    "last 24 hours": "últimas 24 horas",
-    "last 7 days": "últimos 7 dias",
-    "last 30 days": "últimos 30 dias",
     "since {date}": "desde {date}",
     "usage period": "Período de uso",
     "email": "Email",
@@ -804,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Este arquivo tem {size}. Pode demorar um pouco para carregar, bloqueando seu navegador. Deseja carregá-lo mesmo assim?",
       "big_file_download_only": "Este arquivo tem {size}. É muito grande para abrir no editor, baixe-o em vez disso.",
+      "binary_file_warning": "Este tipo de arquivo não pode ser exibido no editor. Baixe-o ou abra-o mesmo assim como texto.",
       "load_anyway": "Carregar mesmo assim",
+      "open_anyway": "Abrir mesmo assim",
       "load_error": "Falha ao carregar a pré-visualização do arquivo. Pode ser um problema temporário ou de permissões.",
       "image_alt": "Pré-visualização do output de imagem",
       "retry": "Tentar novamente",
@@ -1162,7 +1172,7 @@
         }
       }
     },
-    "back_to_dashboard": "Voltar ao dashboard",
+    "back_to_home": "Voltar para a página inicial",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Corrigir com AI",
     "download logs": "Baixar logs",
@@ -1271,6 +1281,7 @@
     "collapse all": "Recolher tudo",
     "expand": "Expandir",
     "collapse": "Recolher",
+    "checks_failing": "{count} verificação falhando | {count} verificações falhando",
     "filter_for": "Filtrar por",
     "filter_out": "Filtrar",
     "copy_value": "Copiar valor",
@@ -2014,6 +2025,7 @@
       "valuePlaceholder": "Insira o valor do segredo",
       "description": "Descrição",
       "descriptionPlaceholder": "Descreva este segredo",
+      "duplicate": "Já existe um segredo com este nome",
       "tags": "Etiquetas",
       "addTag": "Adicionar tag"
     },
@@ -2731,16 +2743,52 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Passe o cursor sobre qualquer task no editor de Flow Code e clique no botão \"Run task\" para testar sua task.",
+      "run_task_info": "Clique no triângulo verde ao lado de uma Task no editor de Flow Code para testá-la.",
       "play_icon_info": "Você também pode clicar no ícone de Play nas visualizações No Code ou Topology.",
-      "toggle": "Playground",
       "run_task": "Executar task",
+      "run_task_glyph": "Executar task (Shift+clique para também executar tasks downstream)",
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
-      "run_all_tasks": "Executar Todas as Tasks",
+      "run_whole_flow": "Executar Flow completo",
       "history": "Últimas 10 execuções",
       "clear_history": "Limpar histórico",
-      "tooltip_persistence": "Se você desligar e ligar o Playground novamente, as informações permanecem enquanto você estiver na página."
+      "context": "Contexto",
+      "context_error": "Não foi possível carregar o contexto desta execução.",
+      "context_intro": "Tudo o que uma expressão Pebble pode ler no ponto em que esta execução parou. Clique em um valor para avaliá-lo na caixa de expressão.",
+      "flow_triggers": {
+        "would_start": "Iniciaria {count} flow | Iniciaria {count} flows",
+        "none_would_start": "Nenhum flow iniciaria",
+        "may_start_count": "{count} pode iniciar",
+        "would_fail_count": "{count} falhariam ao iniciar",
+        "listening": "{count} flow escuta este flow | {count} flows escutam este flow",
+        "not_started": "Não iniciado",
+        "may_start": "Pode iniciar",
+        "would_fail": "Falharia ao iniciar",
+        "ended_in": "Esta execução terminou em {state}. Uma execução do Playground nunca inicia outros Flows.",
+        "paused": "Esta execução está pausada. Uma execução do Playground nunca inicia outros flows.",
+        "stopped_before_end": "Esta execução parou antes do fim, portanto nenhum Flow trigger se aplica ainda. Execute todo o flow para ver quais flows uma execução normal iniciaria.",
+        "other_listeners": "{count} Flow adicional escuta por outro resultado. | {count} Flows adicionais escutam por outro resultado.",
+        "only_readable": "Apenas os flows que você pode visualizar são listados.",
+        "trigger_of": "Escuta através do trigger {trigger} de {flow}",
+        "waits_for": "Também aguarda por {flows}.",
+        "time_window": "Ele só inicia dentro de sua janela de tempo.",
+        "condition": "Se ele inicia, depende de uma condição que esta prévia não avalia.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sem inputs",
+        "would_fail_reason": "Uma Execution normal iniciaria o {flow} como FAILED, porque seus inputs são inválidos.",
+        "error": "Não foi possível verificar quais flows uma execução normal iniciaria.",
+        "source": {
+          "expression": "de {expression}",
+          "trigger": "definido pelo Trigger",
+          "default": "padrão de {flow}",
+          "none": "opcional, sem padrão"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "Não definido",
+          "pending": "Resolvido quando o Trigger inicia"
+        }
+      }
     },
     "submit": "Enviar",
     "accept": "Aceitar",
@@ -2888,6 +2936,7 @@
       "delete_confirm": "Tem certeza de que deseja excluir este servidor MCP?",
       "no_servers": "Nenhum servidor MCP encontrado. Crie seu primeiro servidor para expor triggers da ferramenta MCP a agentes de IA externos.",
       "server_id": "ID do servidor",
+      "server_load_failed": "O servidor MCP não pôde ser carregado, portanto não pode ser editado. Atualize a página para tentar novamente.",
       "id_placeholder": "por exemplo, meu-servidor-mcp",
       "id_invalid": "O ID deve começar com uma letra minúscula ou dígito, e conter apenas letras minúsculas, dígitos, hífens ou underscores",
       "main_tenant": "principal",
@@ -2923,6 +2972,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Adicione o seguinte ao seu arquivo de configuração codex.json MCP:",
         "auth_basic_hint": "Defina <code>KESTRA_BASIC_AUTH</code> como variável de ambiente contendo uma string <code>username:password</code> codificada em base64 antes de iniciar o cliente.",
+        "auth_basic_codex_hint": "Defina {variable} como variável de ambiente contendo {scheme} seguido de uma string {credentials} codificada em base64 antes de iniciar o Codex.",
         "auth_api_token_hint": "Defina <code>KESTRA_TOKEN</code> como variável de ambiente antes de iniciar o cliente.",
         "auth_oauth_client_id_hint": "Substitua <code>&lt;client-id&gt;</code> pelo ID do cliente OAuth e registre <code>http://localhost:7777</code> como URI de redirecionamento válido nesse cliente.",
         "auth_oauth_browser_hint": "Seu navegador abrirá a página de login do provedor de identidade na primeira conexão."
@@ -3239,8 +3289,6 @@
       "open_mode_hint": "Este editor abre em um modal por padrão. Você pode definir as abas como padrão em {settings}."
     },
     "blocks": "Blocos",
-    "move_panel_to_bottom": "Mover painel para baixo",
-    "move_panel_to_side": "Mover painel para o lado",
     "pwa": {
       "install_title": "Instalar o Kestra",
       "install_description": "Instale o Kestra como um aplicativo para acesso mais rápido e uma experiência em tela cheia.",

@@ -91,6 +91,9 @@ class FlowInputOutputTest {
     FlowInputOutput flowInputOutput;
 
     @Inject
+    RestrictedVariableRendererFactory restrictedVariableRendererFactory;
+
+    @Inject
     StorageInterface storageInterface;
 
     @Inject
@@ -508,6 +511,46 @@ class FlowInputOutputTest {
         // Then
         assertThat(inputs).containsEntry("secret", TEST_SECRET_VALUE);
         assertThat(inputs).containsEntry("length", String.valueOf(TEST_SECRET_VALUE.length()));
+    }
+
+    @Test
+    void shouldReadNoSecretKvOrLocalFileWhenResolvingInputsForAPreview() {
+        // Given
+        StringInput secret = StringInput.builder()
+            .id("secret")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("prefix-{{ secret('???') }}"))
+            .required(false)
+            .build();
+        StringInput kv = StringInput.builder()
+            .id("kv")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ kv('???') }}"))
+            .required(false)
+            .build();
+        FileInput file = FileInput.builder().id("file").type(Type.FILE).build();
+        ArrayInput files = ArrayInput.builder().id("files").type(Type.ARRAY).itemType(Type.FILE).build();
+        TableInput reports = TableInput.builder().id("reports").type(Type.TABLE).columns(List.of(FileInput.builder().id("report").type(Type.FILE).build())).build();
+        TableInput reportsAsJson = TableInput.builder().id("reportsAsJson").type(Type.TABLE).columns(reports.getColumns()).build();
+        Map<String, Object> data = Map.of(
+            "file", "/tmp/kestra-preview-not-read.csv",
+            "files", List.of("/tmp/kestra-preview-not-read.csv"),
+            "reports", List.of(Map.of("report", "/tmp/kestra-preview-not-read.csv")),
+            "reportsAsJson", "[{\"report\": \"/tmp/kestra-preview-not-read.csv\"}]"
+        );
+
+        // When
+        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(
+            List.of(secret, kv, file, files, reports, reportsAsJson), null, DEFAULT_TEST_EXECUTION, data, restrictedVariableRendererFactory.createOrGet()
+        );
+
+        // Then
+        assertThat(results.subList(0, 2)).allSatisfy(result -> {
+            assertThat(result.value()).isNull();
+            assertThat(result.exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
+        });
+        assertThat(results.subList(2, 6)).extracting(InputAndValue::value).containsExactly(data.get("file"), data.get("files"), data.get("reports"), data.get("reportsAsJson"));
+        assertThat(results.subList(2, 6)).allSatisfy(result -> assertThat(result.exceptions()).isNullOrEmpty());
     }
 
     @Test

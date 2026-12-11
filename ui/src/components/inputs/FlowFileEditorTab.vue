@@ -5,20 +5,25 @@
             :src="fileUrl"
             class="image-preview"
         >
-        <div v-else-if="bigFile" class="big-file-warning" data-test="big-file-warning">
+        <div v-else-if="bigFile || binaryFile" class="file-download-warning" data-test="file-download-warning">
             <KsAlert type="warning" :closable="false">
-                {{ $t("file_preview.big_file_download_only", {size: humanSize}) }}
+                {{ bigFile ? $t("file_preview.big_file_download_only", {size: humanSize}) : $t("file_preview.binary_file_warning") }}
             </KsAlert>
-            <KsButton
-                type="primary"
-                tag="a"
-                :href="fileUrl"
-                :download="name"
-                :icon="Download"
-                rel="noopener noreferrer"
-            >
-                {{ $t("download") }}
-            </KsButton>
+            <KsButtonGroup>
+                <KsButton v-if="!bigFile" data-test="binary-file-open-anyway" @click="openAnyway()">
+                    {{ $t("file_preview.open_anyway") }}
+                </KsButton>
+                <KsButton
+                    type="primary"
+                    tag="a"
+                    :href="fileUrl"
+                    :download="name"
+                    :icon="Download"
+                    rel="noopener noreferrer"
+                >
+                    {{ $t("download") }}
+                </KsButton>
+            </KsButtonGroup>
         </div>
         <template v-else>
             <!-- The editor is forced read-only while a preview is mirrored in (below) — explain
@@ -58,15 +63,12 @@
                 @editorMounted="onEditorMounted"
                 @save="flow ? saveFlowYaml(): saveFileContent()"
                 @execute="execute"
-                @mouse-move="(e) => highlightHoveredTask(e.target?.position?.lineNumber)"
-                @mouse-leave="() => highlightHoveredTask(-1)"
                 @editor-warnings="onKsEditorWarnings"
+                :runGlyphs="runGlyphs"
+                @run-glyph="onRunGlyph"
             >
                 <template #absolute>
                     <ContentSave v-if="!flow" data-test="file-save" :class="{'save-disabled': !isDirty || source === sendingContent}" @click="isDirty && saveFileContent()" />
-                </template>
-                <template v-if="playgroundStore.enabled" #widget-content>
-                    <PlaygroundRunTaskButton :taskId="highlightedLines?.taskId" />
                 </template>
             </KsEditor>
         </template>
@@ -108,7 +110,7 @@
     import {useMiscStore} from "override/stores/misc"
     import {useAiEnabled} from "../../composables/useAiEnabled"
     import {useProductTourStore} from "../../stores/productTour"
-    import useFlowEditorRunTaskButton from "../../composables/playground/useFlowEditorRunTaskButton"
+    import useRunTaskGlyphs from "../../composables/playground/useRunTaskGlyphs"
     import {useReadOnlyYamlKeys} from "../../composables/useReadOnlyYamlKeys"
     import {useViolationMarkers} from "../../composables/useViolationMarkers"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -120,7 +122,6 @@
     import ContentSave from "vue-material-design-icons/ContentSave.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import {humanFileSize} from "../../utils/utils"
-    import PlaygroundRunTaskButton from "./PlaygroundRunTaskButton.vue"
     import NamespaceFilesTip from "../flows/NamespaceFilesTip.vue"
     import {FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue"
     import {authoringSurfaceAnswersKeyFor} from "../no-code/blocks/useAuthoringSurface"
@@ -170,11 +171,19 @@
         onAction: () => flowStore.declinePreview?.(),
     })
 
-    /** 10MB */
-    const BIG_FILE_THRESHOLD = 10 * 1024 * 1024
+    /** 1MB */
+    const BIG_FILE_THRESHOLD = 1024 * 1024
+    const BINARY_EXTENSIONS = ["pdf", "zip", "gz", "tgz", "tar", "7z", "rar", "jar", "bin", "exe", "dll", "so", "class", "xls", "xlsx", "doc", "docx", "ppt", "pptx", "odt", "ods", "parquet", "avro", "orc", "ico", "bmp", "tif", "tiff", "mp3", "mp4", "mov", "wav", "woff", "woff2", "ttf"]
 
-    const bigFile = ref(false)
     const fileSize = ref<number>()
+    const forceOpen = ref(false)
+    const bigFile = computed(() => (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD)
+    const binaryFile = computed(() => !forceOpen.value && BINARY_EXTENSIONS.includes(props.extension?.toLowerCase()))
+
+    function openAnyway() {
+        forceOpen.value = true
+        loadFile()
+    }
 
     async function loadFile() {
         if (props.dirty || isDirty.value || props.flow) return
@@ -191,8 +200,7 @@
             /** the size guard must not block the file when stats are unavailable */
             fileSize.value = undefined
         }
-        bigFile.value = (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD
-        if (bigFile.value) return
+        if (bigFile.value || binaryFile.value) return
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -490,11 +498,10 @@
         flowStore.executeFlow = true
     }
 
-    const {
-        playgroundStore,
-        highlightHoveredTask,
-        highlightedLines,
-    } = useFlowEditorRunTaskButton(computed(() => props.flow), editorRefElement, source)
+    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+        computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
+        source,
+    )
 </script>
 
 <style scoped>
@@ -523,7 +530,7 @@
         flex: 1;
     }
 
-    .big-file-warning {
+    .file-download-warning {
         display: flex;
         flex-direction: column;
         align-items: end;

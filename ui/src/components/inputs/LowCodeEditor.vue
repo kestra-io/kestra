@@ -2,6 +2,7 @@
     <div ref="vueFlow" class="vueflow">
         <slot name="top-bar" />
         <Topology
+            ref="topology"
             :key="`topology-${!!executionsStore.execution?.id}`"
             :id="vueflowId"
             :isHorizontal="isHorizontal"
@@ -17,7 +18,7 @@
             :loadIcon="pluginsStore.loadIcon"
             :execution="executionsStore.execution"
             :subflowsExecutions="executionsStore.graphExecutions"
-            :playgroundEnabled="playgroundStore.enabled"
+            :playgroundEnabled="playgroundStore.available"
             :playgroundReadyToStart="playgroundStore.readyToStart"
             :replayEnabled="replayEnabled"
             :validationIssuesByTask="validationIssuesByTask"
@@ -143,6 +144,7 @@
                 <KsTabPane :label="$t('logs')" name="logs">
                     <div class="tab-body">
                         <TaskRunLogs
+                            v-model:level="inspectLogLevel"
                             :executionId="selectedTask.execution?.id"
                             :taskRunIds="(selectedTask.taskRuns ?? []).map(taskRun => taskRun.id)"
                             @follow="emit('follow', $event)"
@@ -251,9 +253,10 @@
     import {useStorage} from "@vueuse/core"
     import {useRouter} from "vue-router"
     import {storageKeys, topologyOrientations} from "../../utils/constants"
-    import {useVueFlow} from "@vue-flow/core"
 
     import TaskRunLogs from "../executions/TaskRunLogs.vue"
+    import {defaultTaskRunLogLevel} from "../executions/taskRunLogLevel"
+    import type {LevelKey} from "../../utils/logs"
     import Vars from "../executions/Vars.vue"
     import MetricsTable from "../executions/MetricsTable.vue"
     import Restart from "../executions/overview/components/actions/Restart.vue"
@@ -374,7 +377,7 @@
     const router = useRouter()
 
     const vueflowId = ref(Math.random().toString())
-    const {fitView, getNodes} = useVueFlow(vueflowId.value)
+    const topology = ref<InstanceType<typeof Topology>>()
 
     const topologyClick = inject(TOPOLOGY_CLICK_INJECTION_KEY, ref())
 
@@ -435,7 +438,7 @@
     const flowSource = computed(() => flowStore.flowYaml || props.source)
 
     const effectiveFlowGraph = computed(() =>
-        playgroundStore.enabled ? (executionsStore.scopedFlowGraph ?? props.flowGraph) : props.flowGraph,
+        playgroundStore.latestExecution ? (executionsStore.scopedFlowGraph ?? props.flowGraph) : props.flowGraph,
     )
 
     const isTask = (value: unknown): value is FlowTask & Task =>
@@ -613,6 +616,7 @@
     const inspectTab = ref<"logs" | "outputs" | "metrics">("logs")
     const isReplayPickerOpen = ref(false)
     const selectedTask = ref<DrawerTaskInspection | null>(null)
+    const inspectLogLevel = ref<LevelKey>(defaultTaskRunLogLevel())
     const taskRunOutputsById = ref<Record<string, Record<string, unknown>>>({})
     const loadingOutputsTaskRunIds = ref<Set<string>>(new Set())
     const replayExecution = ref<Execution>()
@@ -1105,14 +1109,7 @@
         saveFlow: () => saveFlow(),
     })
 
-    const FOCUS_MAX_ZOOM = 1
-
-    function focusTask(taskId: string) {
-        const node = getNodes.value.find((candidate) => candidate.id.split(".").at(-1) === taskId)
-        if (node) fitView({nodes: [node.id], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
-    }
-
-    defineExpose({focusTask})
+    defineExpose({focusTask: (taskId: string) => topology.value?.focusTask(taskId)})
 
     const toggleOrientation = () => {
         isHorizontal.value = !isHorizontal.value

@@ -91,7 +91,7 @@
     }
 
     &.is-disabled {
-        opacity: 0.5;
+        opacity: var(--ks-opacity-disabled);
         cursor: not-allowed;
 
         &:hover {

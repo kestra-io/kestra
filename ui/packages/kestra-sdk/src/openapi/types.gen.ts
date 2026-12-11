@@ -695,8 +695,17 @@ export type ChartMetadata = {
 };
 
 export type ChartChartOption = {
+    /**
+     * Identifier of the chart, unique within the dashboard.
+     */
     id: string;
+    /**
+     * Type of the chart, such as `io.kestra.plugin.core.dashboard.chart.TimeSeries`.
+     */
     type: string;
+    /**
+     * Title, width and display settings of the chart.
+     */
     chartOptions?: {
         [key: string]: unknown;
     };
@@ -1002,6 +1011,16 @@ export type ExecutionControllerLastExecutionResponse = {
     namespace: string;
     startDate: string;
     status: StateType;
+};
+
+export type ExecutionControllerReplayWithOverridesRequest = {
+    outputs?: {
+        [key: string]: {
+            [key: string]: {
+                [key: string]: unknown;
+            };
+        };
+    } | null;
 };
 
 export type ExecutionControllerReviewDecision = 'APPROVE' | 'DENY';
@@ -2662,7 +2681,13 @@ export type TenantInterface = {
 };
 
 export type TimeWindow = {
+    /**
+     * Time range the charts show when the dashboard opens, such as `P7D`.
+     */
     default?: string;
+    /**
+     * Longest time range allowed for `default`.
+     */
     max?: string;
 };
 
@@ -7544,7 +7569,10 @@ export type PauseExecutionResponses = {
 export type PauseExecutionResponse = PauseExecutionResponses[keyof PauseExecutionResponses];
 
 export type ReplayExecutionData = {
-    body?: never;
+    /**
+     * The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.
+     */
+    body?: ExecutionControllerReplayWithOverridesRequest;
     path: {
         /**
          * the original execution id to clone
@@ -7579,7 +7607,7 @@ export type ReplayExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be replayed
+     * if the execution cannot be replayed, or if an overridden task run is not reused by the replay
      */
     409: ProblemDetail;
     /**

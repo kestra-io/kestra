@@ -66,6 +66,9 @@ test.describe("Alert to failed execution on a phone", () => {
                     await page.goto(failed.path(tab))
                     await expect(page.getByRole("heading", {name: failed.flowId})).toBeVisible({timeout: 30000})
                     await expect(byTest(page, "bottom-action-bar")).toBeVisible()
+                    if (tab === "gantt") {
+                        await expect(byTest(page, "gantt-row-failure")).toBeVisible({timeout: 30000})
+                    }
                     await expectNoHorizontalOverflow(page)
                 })
             }

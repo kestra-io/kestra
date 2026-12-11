@@ -9,7 +9,7 @@
         :currentPage="urlPage"
         :pageSize="urlSize"
         fitHeight
-        @page-changed="({page, size}: {page: number; size: number}) => router.push({query: {...route.query, page: String(page), size: String(size)}})"
+        @page-changed="({page, size, replace}: {page: number; size: number; replace?: boolean}) => router[replace ? 'replace' : 'push']({query: {...route.query, page: String(page), size: String(size)}})"
     >
         <template #empty>
             <Empty v-if="data !== undefined" type="concurrency_limits" />
@@ -25,6 +25,18 @@
                     {{ scope.row[column.prop] }}
                     <IconEdit />
                 </button>
+                <KsEntityLink
+                    v-else-if="column.prop === 'namespace' && scope.row.namespace"
+                    entity="namespace"
+                    :value="scope.row.namespace"
+                    :to="{name: 'namespaces/update', params: {id: scope.row.namespace}}"
+                />
+                <KsEntityLink
+                    v-else-if="column.prop === 'flowId' && scope.row.namespace && scope.row.flowId"
+                    entity="flow"
+                    :value="scope.row.flowId"
+                    :to="{name: 'flows/update', params: {namespace: scope.row.namespace, id: scope.row.flowId}}"
+                />
                 <span v-else>
                     {{ scope.row[column.prop] }}
                 </span>

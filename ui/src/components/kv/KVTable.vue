@@ -310,7 +310,7 @@
     import {date as formatDate} from "../../utils/filters"
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import InheritedKVs from "./InheritedKVs.vue"
-    import {formatKvValueForDisplay, hydrateKvValueForForm, serializeKvValueForSave, type KvFormValue} from "./kvValue"
+    import {formatKvValueForDisplay, hydrateKvValueForForm, kvValueSource, serializeKvValueForSave, type KvFormValue} from "./kvValue"
     import TimeSelect from "../executions/date-select/TimeSelect.vue"
     import NamespaceSelect from "../namespaces/components/NamespaceSelect.vue"
     import useRestoreUrl from "../../composables/useRestoreUrl"
@@ -418,9 +418,9 @@
     const urlPage = computed(() => Number(route.query.page) || 1)
     const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         rememberPageSize(size)
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     const defaultSort = sortFromQuery(route.query.sort, {prop: "key", order: "ascending"})
@@ -549,7 +549,7 @@
 
 
     const kvModalTitle = computed(() => {
-        return kv.value.key ? t("kv.update", {key: kv.value.key}) : t("kv.add")
+        return kv.value.update ? t("kv.update", {key: kv.value.key}) : t("kv.add")
     })
 
     const addKvDrawerVisible = computed({
@@ -654,11 +654,13 @@
         if (entry.namespace === undefined || entry.key === undefined) return
         kv.value.namespace = entry.namespace
         kv.value.key = entry.key
-        const {type, value}: KvDetail = await namespacesStore.kv({namespace: entry.namespace, key: entry.key})
+        const body = await namespacesStore.kvBody({namespace: entry.namespace, key: entry.key})
+        const {type, value}: KvDetail = JSON.parse(body)
         kv.value.type = type ?? "STRING"
         // Force the type reset before setting the value
         await nextTick()
-        kv.value.value = hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
+        const source = type === "JSON" || type === "NUMBER" ? kvValueSource(body) : undefined
+        kv.value.value = source ?? hydrateKvValueForForm(kv.value.type, value, localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? undefined)
         kv.value.update = true
         kv.value.description = entry.description ?? undefined
         kv.value.expirationDate = entry.expirationDate ?? undefined
@@ -676,7 +678,15 @@
             return undefined
         }
 
-        return dayjs.duration(Math.round(expiration.diff(now) / 1000) * 1000).toISOString()
+        const seconds = Math.round(expiration.diff(now) / 1000)
+        const time = dayjs.duration((seconds % 86_400) * 1000)
+
+        return dayjs.duration({
+            days: Math.floor(seconds / 86_400),
+            hours: time.hours(),
+            minutes: time.minutes(),
+            seconds: time.seconds(),
+        }).toISOString()
     }
 
     const currentExpiration = computed(() => {

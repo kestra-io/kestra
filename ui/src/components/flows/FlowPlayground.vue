@@ -54,6 +54,7 @@
                     <p>{{ $t("playground.run_task_info") }}</p>
                     <p>{{ $t("playground.play_icon_info") }}</p>
                 </div>
+                <PlaygroundFlowTriggers v-if="executionsStore.execution" :execution="executionsStore.execution" />
             </div>
             <div class="run-history" :class="{'history-visible': historyVisible}">
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
@@ -106,6 +107,8 @@
     import ExecutionVariableExplorer from "../executions/outputs/ExecutionVariableExplorer.vue"
     import ExecutionMetric from "../executions/ExecutionMetric.vue"
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
+    import PlaygroundContext from "./playground/PlaygroundContext.vue"
+    import PlaygroundFlowTriggers from "./playground/PlaygroundFlowTriggers.vue"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
@@ -133,13 +136,18 @@
             name: "outputs",
             title: t("outputs"),
             component: markRaw(ExecutionVariableExplorer),
-            props: {sidebarWidth: "40%"},
+            props: {sidebarWidth: "40%", hideDebugger: true},
         },
         {
             name: "metrics",
             title: t("metrics"),
             component: markRaw(ExecutionMetric),
             props: {fitHeight: false},
+        },
+        {
+            name: "context",
+            title: t("playground.context"),
+            component: markRaw(PlaygroundContext),
         },
     ]))
 
@@ -235,7 +243,12 @@
         border-left: 1px solid transparent;
         width: 0;
         overflow: hidden;
-        transition: all .2s ease-in-out;
+        transition: width var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+
         h3{
             display: flex;
             align-items: center;

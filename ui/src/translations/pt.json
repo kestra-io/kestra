@@ -431,7 +431,7 @@
     "restart": "Reiniciar",
     "restart tooltip": "Reiniciar a execução a partir da task <code>{state}</code>",
     "restarted": "A execução foi reiniciada",
-    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}?",
+    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}? As tasks falhadas são executadas novamente na revisão {revision}, a revisão em que esta execução correu.",
     "restart subflow warning": "Esta execução foi criada por uma execução pai e deve ser reiniciada a partir dela. Reiniciá-la sozinha deixará a execução pai FAILED e suas próximas tasks não serão executadas. Vá para o {parent} para reiniciá-la.",
     "restart subflow warning link": "execução pai",
     "replay": "Repetir",
@@ -439,6 +439,17 @@
     "replay from beginning tooltip": "Criar uma execução similar começando do início",
     "replay latest revision": "Repetir usando a última revisão",
     "replayed": "A Execução Foi Reproduzida",
+    "replayOverrides": {
+      "action": "Replay com substituições",
+      "dialog_title": "Replay de {taskId} com substituições",
+      "note": "Executa na revisão {revision}. As Tasks anteriores não são executadas novamente. Os valores que você altera substituem suas saídas na nova execução, para esta Task e para todas as Tasks seguintes.",
+      "load_error": "Os outputs que esta task lê não puderam ser carregados.",
+      "empty_title": "Nada para substituir",
+      "empty": "{taskId} não lê nenhuma output de uma task anterior através de um caminho fixo.",
+      "invalid_number": "Insira um número.",
+      "invalid_boolean": "Insira verdadeiro ou falso.",
+      "invalid_json": "Insira um JSON válido."
+    },
     "reused_task_run": {
       "label": "Reutilizado",
       "tooltip": "Não executar novamente nesta Execution. Foi executado em {date}, e seus logs e outputs vêm dessa execução."
@@ -2767,7 +2778,44 @@
       "run_task_and_downstream": "Executar task & downstream",
       "run_whole_flow": "Executar o flow completo",
       "history": "Últimas 10 execuções",
-      "clear_history": "Limpar histórico"
+      "clear_history": "Limpar histórico",
+      "context": "Contexto",
+      "context_error": "Não foi possível carregar o contexto desta execução.",
+      "context_intro": "Tudo o que uma expressão Pebble pode ler no ponto em que esta execução parou. Clique num valor para o avaliar na caixa de expressão.",
+      "flow_triggers": {
+        "would_start": "Iniciaria {count} Flow | Iniciaria {count} Flows",
+        "none_would_start": "Nenhum flow iniciaria",
+        "may_start_count": "{count} pode iniciar",
+        "would_fail_count": "{count} falharia ao iniciar",
+        "listening": "{count} flow escuta este flow | {count} flows escutam este flow",
+        "not_started": "Não iniciado",
+        "may_start": "Pode começar",
+        "would_fail": "Falharia ao iniciar",
+        "ended_in": "Esta execução terminou em {state}. Uma execução do Playground nunca inicia outros flows.",
+        "paused": "Esta execução está pausada. Uma execução do Playground nunca inicia outros flows.",
+        "stopped_before_end": "Esta execução parou antes do fim, portanto nenhum Flow trigger é aplicado ainda. Execute todo o flow para ver quais flows uma execução normal iniciaria.",
+        "other_listeners": "{count} Flow escuta por outro resultado. | {count} Flows escutam por outro resultado.",
+        "only_readable": "Apenas os Flows que você pode visualizar estão listados.",
+        "trigger_of": "Escuta através do trigger {trigger} de {flow}",
+        "waits_for": "Também aguarda por {flows}.",
+        "time_window": "Ele só inicia dentro da sua janela de tempo.",
+        "condition": "Se ele inicia, depende de uma condição que esta pré-visualização não avalia.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sem inputs",
+        "would_fail_reason": "Uma execução normal iniciaria {flow} como FAILED, porque seus inputs são inválidos.",
+        "error": "Não foi possível verificar quais flows uma execução normal iniciaria.",
+        "source": {
+          "expression": "de {expression}",
+          "trigger": "definido pelo trigger",
+          "default": "padrão de {flow}",
+          "none": "opcional, sem padrão"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "Não definido",
+          "pending": "Resolvido quando o trigger inicia"
+        }
+      }
     },
     "submit": "Enviar",
     "accept": "Aceitar",

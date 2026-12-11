@@ -6,9 +6,10 @@ import {TOUR_SCENES, type TourScene} from "./tourScenes"
 import {useTourActions} from "./useTourActions"
 import {shouldShowWelcome} from "../../../utils/welcomeGuard"
 
-/** Values of the `?tour=` query: `start` always starts the tour, `auto` only if it never ran in this browser. */
+/** Values of the `?tour=` query: `start` always starts the tour, `resume` continues a skipped one, `auto` only if it never ran in this browser. */
 export enum TourQueryMode {
     START = "start",
+    RESUME = "resume",
     AUTO = "auto",
 }
 
@@ -26,8 +27,12 @@ export interface TourVariant<A = unknown> {
     entryRoute: (tenant?: string) => RouteLocationRaw;
     autoStartRoute: string;
     eligible: () => Promise<boolean>;
+    /** When set, both auto-starts read it: landing on `autoStartRoute` (in place of `eligible()`, which still governs the in-app entries) and a `?tour=auto` link. */
+    autoStartEligible?: () => Promise<boolean>;
     /** When set, every in-app tour entry shows only while `eligible()` holds, even for a skipped tour, and is re-checked whenever `recheckOn` changes. */
     entryGate?: {recheckOn: WatchSource};
+    /** When it answers true, the left-menu entry and the Blueprints nudge show disabled, with `<i18nPrefix>.entry_blocked` as tooltip. */
+    entryBlocked?: () => Promise<boolean>;
     useActions: () => A;
     // Method syntax keeps `A` bivariant, so any `TourVariant<X>` still widens to the bare `TourVariant`.
     cleanup?(actions: A): void;

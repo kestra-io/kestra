@@ -431,7 +431,7 @@
     "restart": "पुनः प्रारंभ करें",
     "restart tooltip": "<code>{state}</code> task से निष्पादन पुनः प्रारंभ करें",
     "restarted": "Execution पुनः आरंभ हो गया है",
-    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं?",
+    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं? यह विफल tasks को संशोधन {revision} पर फिर से चलाता है, जिस संशोधन पर यह execution चला था।",
     "restart subflow warning": "यह execution एक पैरेंट execution द्वारा बनाई गई थी और इसे वहीं से पुनरारंभ किया जाना चाहिए। इसे अकेले पुनरारंभ करने से पैरेंट execution FAILED हो जाती है और इसके अगले Task नहीं चलेंगे। इसे पुनरारंभ करने के लिए {parent} पर जाएं।",
     "restart subflow warning link": "पैरेंट execution",
     "replay": "पुनः चलाएँ",
@@ -439,6 +439,17 @@
     "replay from beginning tooltip": "शुरुआत से शुरू होने वाला एक समान निष्पादन बनाएँ",
     "replay latest revision": "नवीनतम पुनरीक्षण का उपयोग करके पुनः चलाएँ",
     "replayed": "Execution को Replay किया गया है",
+    "replayOverrides": {
+      "action": "ओवरराइड के साथ रीप्ले करें",
+      "dialog_title": "ओवरराइड के साथ {taskId} से Replay करें",
+      "note": "रिवीजन {revision} पर चलता है। पिछले Task फिर से नहीं चलते हैं। आपके द्वारा बदले गए मान इस Task और इसके बाद के हर Task के लिए नई Execution में उनके आउटपुट को बदल देते हैं।",
+      "load_error": "यह Task जिन आउटपुट को पढ़ता है, उन्हें लोड नहीं किया जा सका।",
+      "empty_title": "ओवरराइड करने के लिए कुछ भी नहीं",
+      "empty": "{taskId} एक निश्चित पथ के माध्यम से किसी पिछली Task के किसी भी output को नहीं पढ़ता है।",
+      "invalid_number": "एक संख्या दर्ज करें।",
+      "invalid_boolean": "सही या गलत दर्ज करें।",
+      "invalid_json": "वैध JSON दर्ज करें।"
+    },
     "reused_task_run": {
       "label": "पुनः उपयोग किया गया",
       "tooltip": "इस execution में फिर से नहीं चलाया गया। यह {date} को चला था, और इसके logs और outputs उस run से आते हैं।"
@@ -2767,7 +2778,44 @@
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
       "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
-      "clear_history": "इतिहास साफ़ करें"
+      "clear_history": "इतिहास साफ़ करें",
+      "context": "संदर्भ",
+      "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
+      "context_intro": "वह सब कुछ जिसे Pebble एक्सप्रेशन उस जगह पढ़ सकता है जहाँ यह रन रुका था। किसी value को एक्सप्रेशन बॉक्स में इवैल्यूएट करने के लिए उस पर क्लिक करें।",
+      "flow_triggers": {
+        "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
+        "none_would_start": "कोई Flow शुरू नहीं होगा",
+        "may_start_count": "{count} शुरू हो सकते हैं",
+        "would_fail_count": "{count} शुरू होने में विफल रहेंगे",
+        "listening": "यह Flow {count} Flow द्वारा सुना जाता है | यह Flow {count} Flow द्वारा सुना जाता है",
+        "not_started": "शुरू नहीं हुआ",
+        "may_start": "शुरू हो सकता है",
+        "would_fail": "शुरू करने में विफल रहेगा",
+        "ended_in": "यह रन {state} में समाप्त हुआ। एक Playground रन कभी भी अन्य Flow शुरू नहीं करता है।",
+        "paused": "यह रन रोका गया है। एक Playground रन कभी भी अन्य Flow शुरू नहीं करता है।",
+        "stopped_before_end": "यह रन समाप्त होने से पहले ही रुक गया, इसलिए अभी कोई Flow trigger लागू नहीं होता है। यह देखने के लिए कि एक सामान्य निष्पादन किन flows को शुरू करेगा, पूरे flow को चलाएं।",
+        "other_listeners": "{count} और Flow दूसरे परिणाम के लिए सुनते हैं। | {count} और Flow दूसरे परिणाम के लिए सुनते हैं।",
+        "only_readable": "केवल वही Flow सूचीबद्ध हैं जिन्हें आप देख सकते हैं।",
+        "trigger_of": "{flow} के {trigger} ट्रिगर के माध्यम से सुनता है",
+        "waits_for": "यह {flows} के लिए भी प्रतीक्षा करता है।",
+        "time_window": "यह केवल अपनी समय सीमा के भीतर ही शुरू होता है।",
+        "condition": "यह शुरू होता है या नहीं, यह एक शर्त पर निर्भर करता है जिसका यह पूर्वावलोकन मूल्यांकन नहीं करता है।",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "कोई इनपुट नहीं",
+        "would_fail_reason": "एक सामान्य execution {flow} को FAILED के रूप में शुरू करेगा, क्योंकि इसके input अमान्य हैं।",
+        "error": "यह जांच नहीं कर सका कि एक सामान्य execution कौन से Flow शुरू करेगा।",
+        "source": {
+          "expression": "से {expression}",
+          "trigger": "ट्रिगर द्वारा सेट किया गया",
+          "default": "{flow} का डिफ़ॉल्ट",
+          "none": "वैकल्पिक, कोई डिफ़ॉल्ट नहीं"
+        },
+        "value": {
+          "hidden": "छिपा हुआ",
+          "not_set": "सेट नहीं है",
+          "pending": "ट्रिगर शुरू होने पर हल किया गया"
+        }
+      }
     },
     "submit": "प्रस्तुत करें",
     "accept": "स्वीकारें",

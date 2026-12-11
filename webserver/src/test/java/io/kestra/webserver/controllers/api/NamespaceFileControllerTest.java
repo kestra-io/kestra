@@ -468,6 +468,30 @@ class NamespaceFileControllerTest {
     }
 
     @Test
+    void shouldRejectFlowUploadWhenParsedNamespaceDiffersFromTargetNamespace() throws IOException {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        String otherNamespace = TestsUtils.randomNamespace();
+        File temp = File.createTempFile("task-flow", ".yml");
+        Files.writeString(temp.toPath(), "id: task-flow\n\"namespace\": " + otherNamespace + "\ntasks:\n  - id: hello\n    type: io.kestra.plugin.core.log.Log\n    message: hi\n");
+        MultipartBody body = MultipartBody.builder()
+            .addPart("fileContent", "task-flow.yml", temp)
+            .build();
+
+        // When
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().exchange(
+                HttpRequest.POST("/api/v1/main/namespaces/" + namespace + "/files?path=/_flows/task-flow.yml", body)
+                    .contentType(MediaType.MULTIPART_FORM_DATA_TYPE)
+            )
+        );
+
+        // Then
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+        assertThat(flowRepository.findByIdWithSource(TENANT_ID, otherNamespace, "task-flow")).isEmpty();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/task-flow.yaml" })
     void createGetFileContent_ExtractZip() throws IOException, URISyntaxException {
         String namespace = TestsUtils.randomNamespace();

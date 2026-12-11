@@ -2014,9 +2014,26 @@
       "descriptionPlaceholder": "Bu Secret'ı açıkla",
       "duplicate": "Bu isimde bir Secret zaten mevcut",
       "tags": "Etiketler",
-      "addTag": "Etiket ekle"
+      "addTag": "Etiket ekle",
+      "value_hidden": "Gizli. Secret değerleri asla gösterilmez.",
+      "pebble_expression": "Pebble ifadesi"
     },
     "workerId": "Worker ID",
+    "key_usages": {
+      "title": "Kullanıldığı yerler",
+      "title_count": "{count} flow tarafından kullanılıyor | {count} flow tarafından kullanılıyor",
+      "show_more": "{count} tane daha göster",
+      "count": "{count} flow | {count} flow",
+      "count_none": "Referans verilmiyor",
+      "count_failed": "Kullanılamıyor",
+      "rotation": "Bu secret'ı değiştirmek, bu flow'un bir sonraki çalıştırmada okuduğu değeri değiştirir. | Bu secret'ı değiştirmek, bu {count} flow'un bir sonraki çalıştırmada okuduğu değeri değiştirir.",
+      "open_source_search": "Kaynak aramasında aç",
+      "line": "Satır {line}",
+      "error": "Flow kaynakları aranamadı.",
+      "empty": "Hiçbir flow kaynağında bu key'e referans yok.",
+      "incomplete": "Burada listelenebilenden daha fazla flow bu referansı içeriyor. Hepsini görmek için kaynak aramasını aç.",
+      "caveat": "Yalnızca statik referanslar: çalışma zamanında oluşturulan key'ler, örneğin bir input'tan, algılanamaz."
+    },
     "kv": {
       "name": "KV Store",
       "type": "Tür",

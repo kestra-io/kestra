@@ -331,6 +331,7 @@
   "../../packages/design-system/src/components/Navigation/KsBreadcrumb/KsBreadcrumb.locale.ts|breadcrumb_loading": "47d2a515ef2f",
   "../../packages/design-system/src/components/Navigation/KsBreadcrumb/KsBreadcrumb.locale.ts|breadcrumb_siblings": "29706c6e3b59",
   "../../packages/design-system/src/components/Navigation/KsSideBar/KsSideBar.locale.ts|ks_sidebar|label": "f7efa7bc1fc5",
+  "../../packages/design-system/src/components/Navigation/KsSteps/KsSteps.locale.ts|ks_steps|stopped": "e3d68483278f",
   "../../packages/design-system/src/components/Navigation/KsTopNavBar/KsTopNavBar.locale.ts|topnav_bookmark": "e90b220bc470",
   "../../packages/design-system/src/components/Navigation/KsTopNavBar/KsTopNavBar.locale.ts|topnav_dock_toggle": "ed98852805c9",
   "../../packages/design-system/src/components/Navigation/KsTopNavBar/KsTopNavBar.locale.ts|topnav_sidebar_toggle": "c02651240c87"

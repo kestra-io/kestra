@@ -16,13 +16,14 @@ const KsProgressStub = defineComponent({
 
 const KsButtonStub = defineComponent({
     name: "KsButton",
+    props: {to: {type: Object, default: undefined}},
     template: "<button data-test=\"pill\"><slot /></button>",
 })
 
-function mountProgress(loopOutputsByTaskRunId: Record<string, any>) {
+function mountProgress(loopOutputsByTaskRunId: Record<string, any>, execution: {id: string; state?: {startDate?: string; endDate?: string}} = {id: "exec-1"}) {
     return mount(TaskRunLoopProgress, {
         props: {
-            executionId: "exec-1",
+            execution,
             currentTaskRunId: "taskrun-1",
             taskId: "loop",
             loopOutputsByTaskRunId,
@@ -56,5 +57,22 @@ describe("TaskRunLoopProgress", () => {
         expect(pills).toHaveLength(2)
         expect(pills[0].text()).toBe("1 Success")
         expect(pills[1].text()).toBe("1 Failed")
+    })
+
+    it("shouldBoundThePillLinkToTheWindowOfAFinishedParent", () => {
+        const wrapper = mountProgress(
+            {"taskrun-1": {iterationCount: 1, terminatedIterations: {FAILED: 1}}},
+            {id: "exec-1", state: {startDate: "2026-10-05T08:00:00Z", endDate: "2026-10-05T08:03:00Z"}},
+        )
+
+        expect(wrapper.findComponent(KsButtonStub).props("to")).toMatchObject({
+            name: "executions/list",
+            query: {
+                "filters[parentId][EQUALS]": "exec-1",
+                "filters[state][IN]": "FAILED",
+                "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-10-05T08:00:00.000Z",
+                "filters[endDate][LESS_THAN_OR_EQUAL_TO]": "2026-10-05T08:03:00.000Z",
+            },
+        })
     })
 })

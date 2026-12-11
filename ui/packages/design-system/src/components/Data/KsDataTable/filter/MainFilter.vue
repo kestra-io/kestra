@@ -134,7 +134,7 @@
             v-if="filter.hasFilterKeys?.value"
             placement="top"
             :content="$t('filter.reset_all')"
-            :disabled="filter.readOnly?.value"
+            :disabled="!canReset || filter.readOnly?.value"
         >
             <KsButton
                 link
@@ -245,13 +245,7 @@
             : t("filter.rules_count", {count: ruleCount.value}),
     )
 
-    const canReset = computed(() => {
-        return (
-            !!filter.hasAppliedFilters?.value ||
-            !!filter.hasDismissedDefaultVisibleKeys?.value ||
-            !!filter.searchQuery?.value
-        )
-    })
+    const canReset = computed(() => !!filter.canClear?.value)
 
     const handleAddFilter = (newFilter: AppliedFilter) => {
         filter.addFilter(newFilter)

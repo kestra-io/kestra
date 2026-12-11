@@ -27,6 +27,7 @@ const makeCtx = (over: Partial<FilterContext> = {}): FilterContext => ({
     hasFilterKeys: computed(() => true),
     showSearchInput: computed(() => true),
     hasAppliedFilters: computed(() => false),
+    canClear: computed(() => false),
     hasDismissedDefaultVisibleKeys: computed(() => false),
     tableOptions: computed(() => ({})),
     savedFilters: computed(() => []),
@@ -144,7 +145,7 @@ describe("MobileFilter", () => {
     })
 
     test("clear all triggers clearFilters", async () => {
-        const ctx = makeCtx({hasAppliedFilters: computed(() => true)})
+        const ctx = makeCtx({hasAppliedFilters: computed(() => true), canClear: computed(() => true)})
         const wrapper = mountWith(ctx)
         await wrapper.find(".mobile-toggle").trigger("click")
         await wrapper.find(".sheet-clear").trigger("click")

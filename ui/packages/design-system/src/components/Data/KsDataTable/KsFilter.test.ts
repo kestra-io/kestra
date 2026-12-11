@@ -272,3 +272,97 @@ describe("KsFilter reset to default", () => {
         expect(lastAppliedValue(wrapper)).toBe("PT720H")
     })
 })
+
+describe("KsFilter Clear all disabled state", () => {
+    const executionsConfiguration: FilterConfiguration = {
+        title: "Execution filters",
+        keys: [
+            {
+                key: "state",
+                label: "State",
+                valueType: "multi-select",
+                visibleByDefault: true,
+                comparators: [Comparators.IN],
+            },
+            {
+                key: "timeRange",
+                label: "Interval",
+                valueType: "select",
+                groupable: false,
+                removable: false,
+                clearedValue: "PT720H",
+                comparators: [Comparators.EQUALS],
+            },
+        ],
+    }
+
+    const mountFilter = async (
+        configuration: FilterConfiguration,
+        initialUrl = "/",
+        extraProps: {defaultDuration?: string} = {},
+    ) => {
+        const testRouter = createRouter({
+            history: createMemoryHistory(),
+            routes: [{path: "/", component: {template: "<div/>"}}],
+        })
+        await testRouter.push(initialUrl)
+        await testRouter.isReady()
+
+        const wrapper = i18nMount(KsFilter, {
+            props: {
+                configuration,
+                prefix: "clear-all-test",
+                ...extraProps,
+            },
+            global: {plugins: [testRouter]},
+        })
+        await flushPromises()
+        return wrapper
+    }
+
+    beforeEach(() => localStorage.clear())
+
+    test("disables Clear all on initial load when only default interval and empty default-visible chip are present", async () => {
+        const wrapper = await mountFilter(executionsConfiguration, "/?filters[timeRange][EQUALS]=PT720H", {defaultDuration: "PT720H"})
+        const clearBtn = wrapper.find(".refresh-btn")
+
+        expect(clearBtn.attributes("disabled")).toBeDefined()
+    })
+
+    test("enables Clear all when a filter is applied and disables it again after clearing", async () => {
+        const wrapper = await mountFilter(executionsConfiguration, "/?filters[timeRange][EQUALS]=PT24H&filters[state][IN]=FAILED", {defaultDuration: "PT720H"})
+        const clearBtn = wrapper.find(".refresh-btn")
+
+        expect(clearBtn.attributes("disabled")).toBeUndefined()
+
+        await clearBtn.trigger("click")
+        await flushPromises()
+
+        expect(clearBtn.attributes("disabled")).toBeDefined()
+    })
+
+    test("disables Clear all after dismissing a default-visible filter with a default value", async () => {
+        const logsConfiguration: FilterConfiguration = {
+            title: "Log filters",
+            keys: [
+                {
+                    key: "level",
+                    label: "Level",
+                    valueType: "multi-select",
+                    visibleByDefault: true,
+                    defaultValue: "INFO",
+                    comparators: [Comparators.IN],
+                },
+            ],
+        }
+        const wrapper = await mountFilter(logsConfiguration)
+        const clearBtn = wrapper.find(".refresh-btn")
+
+        expect(clearBtn.attributes("disabled")).toBeUndefined()
+
+        await clearBtn.trigger("click")
+        await flushPromises()
+
+        expect(clearBtn.attributes("disabled")).toBeDefined()
+    })
+})

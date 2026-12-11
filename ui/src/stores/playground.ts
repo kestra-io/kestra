@@ -16,6 +16,13 @@ interface ExecutionWithGraph extends Execution {
     graph?: VueFlowUtils.FlowGraph;
 }
 
+interface PendingRun {
+    namespace?: string;
+    id?: string;
+    taskId?: string;
+    runDownstreamTasks: boolean;
+}
+
 export const usePlaygroundStore = defineStore("playground", () => {
 
     const flowStore = useFlowStore();
@@ -35,8 +42,11 @@ export const usePlaygroundStore = defineStore("playground", () => {
     const route = useRoute();
     const router = useRouter();
 
-    function navigateToEdit(runUntilTaskId?: string, runDownstreamTasks?: boolean) {
+    let pendingRun: PendingRun | undefined;
+
+    function navigateToEdit(taskId?: string, runDownstreamTasks = false) {
         const flowParsed = flowStore.flow;
+        pendingRun = {namespace: flowParsed?.namespace, id: flowParsed?.id, taskId, runDownstreamTasks};
         router.push({
             name: "flows/update",
             params: {
@@ -47,8 +57,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
             },
             query: {
                 playground: "on",
-                runUntilTaskId,
-                runDownstreamTasks: runDownstreamTasks ? "true" : undefined,
             }
         });
     }
@@ -205,22 +213,14 @@ export const usePlaygroundStore = defineStore("playground", () => {
         }
     });
 
-    function runFromQuery(){
-        if(route.query.runUntilTaskId) {
-            const {runUntilTaskId, runDownstreamTasks} = route.query;
-            runUntilTask(runUntilTaskId.toString(), Boolean(runDownstreamTasks));
-
-            // remove the query parameters to avoid running the same task again
-            router.replace({
-                name: route.name,
-                params: route.params,
-                query: {
-                    ...route.query,
-                    runUntilTaskId: undefined,
-                    runDownstreamTasks: undefined,  // remove the query parameter
-                }
-            });
+    function runPendingRun() {
+        const run = pendingRun;
+        pendingRun = undefined;
+        if (!run || flowStore.isCreating
+            || run.namespace !== flowStore.flow?.namespace || run.id !== flowStore.flow?.id) {
+            return;
         }
+        runUntilTask(run.taskId, run.runDownstreamTasks);
     }
 
     const {t} = useI18n();
@@ -307,7 +307,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         latestExecution,
         clearExecutions,
         runUntilTask,
-        runFromQuery,
+        runPendingRun,
         executionState
     }
 })

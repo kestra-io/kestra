@@ -2786,6 +2786,38 @@
           "not_set": "Ayarlanmadı",
           "pending": "Trigger başladığında çözüldü"
         }
+      },
+      "reuse": {
+        "label": "Şuradan verileri yeniden kullan:",
+        "none": "Hiçbiri, her Task'ı çalıştır",
+        "last_run": "Önceki Playground çalıştırması",
+        "no_last_run": "Henüz Playground çalıştırması yok: her Task çalışır.",
+        "execution": "Önceki bir çalıştırma",
+        "choose_execution": "Bir çalıştırma seç",
+        "execution_summary": "{id} çalıştırması, {state}, başlangıç {date}",
+        "execution_summary_failed": "{id} çalıştırması, {task} Task'ında {state}, başlangıç zamanı {date}",
+        "picker_title": "Bir çalıştırmadaki verileri yeniden kullan",
+        "picker_hint": "En son çalıştırdığın Task olan {task} ile karşılaştırıldı: bundan önceki Task'lar seçtiğin çalıştırmadan gelir.",
+        "picker_hint_no_task": "Çalıştırdığın Task'tan öncekiler, seçtiğin çalıştırmadan gelir.",
+        "use": "Kullan",
+        "reusable": "Yeniden kullanılabilir",
+        "blocker": {
+          "noSource": "Verilerini yeniden kullanmak için bir çalıştırma seç.",
+          "stillRunning": "{id} çalıştırması henüz bitmedi, bu nedenle sonuçları henüz yeniden kullanılamaz.",
+          "definitionsChanged": "{id} çalıştırmasından bu yana Flow'un Input'ları, Label'ları veya değişkenleri değişti, bu nedenle sonuçları yeniden kullanılamaz.",
+          "tasksChanged": "{id} çalıştırmasından bu yana {task} öncesindeki Task'lar değişti, bu yüzden sonuçları tekrar kullanılamaz.",
+          "taskDidNotRun": "{task} görevi {id} çalıştırmasında çalışmadı ve orada başarısız olan Task'tan sonra gelmiyor."
+        },
+        "blocked_title": "{task} çalıştırılmadı",
+        "run_every_task": "Bunun yerine her Task'ı çalıştır",
+        "inputs": "Input'lar",
+        "inputs_edited": "Bu Input'lar {id} çalıştırmasından farklı: hiçbir sonuç yeniden kullanılamaz, bu nedenle her Task çalışır.",
+        "inputs_reset": "Çalıştırmanın Input'larını kullan",
+        "summary_stopped": "{task} sonrasında durduruldu, {ran} çalıştırıldı, {reused} yeniden kullanıldı",
+        "summary_failed": "{task} Task'ında başarısız oldu, {ran} çalıştı, {reused} yeniden kullanıldı",
+        "summary_other": "{state}, {ran} çalıştı, {reused} yeniden kullanıldı",
+        "outputs_reused_from": "Output'lar {id} çalıştırmasından yeniden kullanıldı ({state})",
+        "mark_ran": "Son Playground çalıştırmasında çalıştırıldı"
       }
     },
     "submit": "Gönder",

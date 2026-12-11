@@ -2786,6 +2786,38 @@
           "not_set": "Nicht gesetzt",
           "pending": "Aufgelöst, wenn der Trigger startet"
         }
+      },
+      "reuse": {
+        "label": "Daten wiederverwenden aus",
+        "none": "Nichts, jeden Task ausführen",
+        "last_run": "Der vorherige Playground-Run",
+        "no_last_run": "Noch kein Playground-Run: Jeder Task wird ausgeführt.",
+        "execution": "Eine vorherige Execution",
+        "choose_execution": "Execution auswählen",
+        "execution_summary": "Execution {id}, {state}, gestartet am {date}",
+        "execution_summary_failed": "Execution {id}, {state} bei {task}, gestartet am {date}",
+        "picker_title": "Daten aus einer Execution wiederverwenden",
+        "picker_hint": "Geprüft anhand von {task}, dem zuletzt von dir ausgeführten Task: Die Tasks davor stammen aus der von dir ausgewählten Execution.",
+        "picker_hint_no_task": "Die Tasks vor dem von dir ausgeführten Task stammen aus der von dir ausgewählten Execution.",
+        "use": "Verwenden",
+        "reusable": "Wiederverwendbar",
+        "blocker": {
+          "noSource": "Wähle eine Execution aus, deren Daten wiederverwendet werden sollen.",
+          "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",
+          "definitionsChanged": "Die Inputs, Labels oder Variablen des Flows haben sich seit der Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
+          "tasksChanged": "Die Tasks vor {task} haben sich seit Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
+          "taskDidNotRun": "{task} wurde in Execution {id} nicht ausgeführt und folgt nicht auf den dort fehlgeschlagenen Task."
+        },
+        "blocked_title": "{task} wurde nicht ausgeführt",
+        "run_every_task": "Stattdessen jeden Task ausführen",
+        "inputs": "Inputs",
+        "inputs_edited": "Diese Inputs weichen von Execution {id} ab: Kein Ergebnis kann wiederverwendet werden, daher wird jeder Task ausgeführt.",
+        "inputs_reset": "Inputs der Execution verwenden",
+        "summary_stopped": "Gestoppt nach {task}, {ran} ausgeführt, {reused} wiederverwendet",
+        "summary_failed": "Fehlgeschlagen bei {task}, {ran} ausgeführt, {reused} wiederverwendet",
+        "summary_other": "{state}, {ran} ausgeführt, {reused} wiederverwendet",
+        "outputs_reused_from": "Wiederverwendete Outputs aus Execution {id} ({state})",
+        "mark_ran": "Im letzten Playground-Run ausgeführt"
       }
     },
     "submit": "Absenden",

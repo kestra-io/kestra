@@ -2786,6 +2786,38 @@
           "not_set": "Non impostato",
           "pending": "Risolto all'avvio del trigger"
         }
+      },
+      "reuse": {
+        "label": "Riutilizza i dati da",
+        "none": "Nessuna, esegui ogni task",
+        "last_run": "L'esecuzione precedente del playground",
+        "no_last_run": "Nessuna esecuzione playground finora: ogni task viene eseguito.",
+        "execution": "Un'esecuzione precedente",
+        "choose_execution": "Scegli un'esecuzione",
+        "execution_summary": "Execution {id}, {state}, avviata il {date}",
+        "execution_summary_failed": "Execution {id}, {state} sul task {task}, avviata il {date}",
+        "picker_title": "Riutilizza i dati di un'esecuzione",
+        "picker_hint": "Verificato rispetto a {task}, l'ultimo task eseguito: i task precedenti provengono dall'esecuzione che selezioni.",
+        "picker_hint_no_task": "I task precedenti a quello eseguito provengono dall'execution selezionata.",
+        "use": "Usa",
+        "reusable": "Riutilizzabile",
+        "blocker": {
+          "noSource": "Scegli un'esecuzione da cui riutilizzare i dati.",
+          "stillRunning": "L'esecuzione {id} non è ancora terminata, quindi i suoi risultati non possono ancora essere riutilizzati.",
+          "definitionsChanged": "Gli input, i label o le variabili del flow sono cambiati rispetto all'esecuzione {id}, quindi i relativi risultati non possono essere riutilizzati.",
+          "tasksChanged": "I task precedenti a {task} sono cambiati rispetto all'esecuzione {id}, pertanto i relativi risultati non possono essere riutilizzati.",
+          "taskDidNotRun": "{task} non è stato eseguito nell'esecuzione {id} e non segue il task che è fallito in tale esecuzione."
+        },
+        "blocked_title": "{task} non è stato eseguito",
+        "run_every_task": "Esegui invece ogni task",
+        "inputs": "Inputs",
+        "inputs_edited": "Questi input differiscono dall'esecuzione {id}: nessun risultato può essere riutilizzato, quindi ogni task verrà eseguito.",
+        "inputs_reset": "Usa gli input dell'esecuzione",
+        "summary_stopped": "Interrotto dopo {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_failed": "Non riuscito in corrispondenza del task {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_other": "{state}, {ran} eseguiti, {reused} riutilizzati",
+        "outputs_reused_from": "Output riutilizzati dall'esecuzione {id} ({state})",
+        "mark_ran": "Eseguito nell'ultima esecuzione del playground"
       }
     },
     "submit": "Invia",

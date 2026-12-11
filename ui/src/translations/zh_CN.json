@@ -2786,6 +2786,38 @@
           "not_set": "未设置",
           "pending": "当 trigger 启动时解决"
         }
+      },
+      "reuse": {
+        "label": "复用以下数据：",
+        "none": "无，运行每个 task",
+        "last_run": "上一次 Playground 运行",
+        "no_last_run": "尚无 playground 运行：每个 task 都会运行。",
+        "execution": "上一次 execution",
+        "choose_execution": "选择一个 execution",
+        "execution_summary": "执行 {id}，{state}，开始于 {date}",
+        "execution_summary_failed": "Execution {id}，处于 {task} 阶段时为 {state}，开始于 {date}",
+        "picker_title": "复用执行中的数据",
+        "picker_hint": "已对照你上次运行的 task {task} 进行核对：其前面的 task 均来自你所选的 execution。",
+        "picker_hint_no_task": "所运行 task 之前的 task 均来自你所选择的 execution。",
+        "use": "使用",
+        "reusable": "可复用",
+        "blocker": {
+          "noSource": "选择要复用数据的 execution。",
+          "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",
+          "definitionsChanged": "自 execution {id} 以来，flow 的 input、label 或变量已发生变更，因此其结果无法复用。",
+          "tasksChanged": "{task} 之前的 task 自 execution {id} 以来已发生更改，因此其结果无法复用。",
+          "taskDidNotRun": "{task} 未在 execution {id} 中运行，且不在该 execution 中失败的 task 之后。"
+        },
+        "blocked_title": "{task} 未运行",
+        "run_every_task": "改为运行每个 task",
+        "inputs": "Inputs",
+        "inputs_edited": "这些 input 与 execution {id} 不同：无法复用任何结果，因此将运行每个 task。",
+        "inputs_reset": "使用该执行的 input",
+        "summary_stopped": "已在 {task} 后停止，已运行 {ran} 个，已复用 {reused} 个",
+        "summary_failed": "失败于 {task}，已运行 {ran}，已复用 {reused}",
+        "summary_other": "{state}，已运行 {ran} 个，已复用 {reused} 个",
+        "outputs_reused_from": "复用自 execution {id} ({state}) 的 output",
+        "mark_ran": "在最近一次 Playground 运行中执行过"
       }
     },
     "submit": "提交",

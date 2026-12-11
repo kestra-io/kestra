@@ -2786,6 +2786,38 @@
           "not_set": "सेट नहीं है",
           "pending": "ट्रिगर शुरू होने पर हल किया गया"
         }
+      },
+      "reuse": {
+        "label": "से डेटा का पुन: उपयोग करें",
+        "none": "कुछ नहीं, प्रत्येक task चलाएं",
+        "last_run": "पिछला Playground रन",
+        "no_last_run": "कोई Playground रन अभी तक नहीं: प्रत्येक task चलता है।",
+        "execution": "एक पिछला execution",
+        "choose_execution": "एक execution चुनें",
+        "execution_summary": "Execution {id}, {state}, {date} को शुरू हुआ",
+        "execution_summary_failed": "Execution {id}, {task} पर {state}, {date} को शुरू हुआ",
+        "picker_title": "किसी execution से डेटा का पुन: उपयोग करें",
+        "picker_hint": "{task} (आपके द्वारा चलाए गए अंतिम task) के विरुद्ध जाँचा गया: इसके पहले के tasks आपके द्वारा चुनी गई execution से आते हैं।",
+        "picker_hint_no_task": "आपके द्वारा चुने गए execution से वे tasks आते हैं जो आपके द्वारा चलाए जाने वाले से पहले हैं।",
+        "use": "उपयोग करें",
+        "reusable": "पुनः प्रयोज्य",
+        "blocker": {
+          "noSource": "डेटा का पुन: उपयोग करने के लिए एक execution चुनें।",
+          "stillRunning": "Execution {id} अभी समाप्त नहीं हुआ है, इसलिए इसके परिणामों का अभी पुनः उपयोग नहीं किया जा सकता है।",
+          "definitionsChanged": "execution {id} के बाद से flow के input, label या चर (variables) बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
+          "tasksChanged": "{task} से पहले के tasks निष्पादन {id} के बाद बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
+          "taskDidNotRun": "{task} execution {id} में नहीं चला, और उस task के बाद नहीं आता जो वहां विफल हुआ था।"
+        },
+        "blocked_title": "{task} नहीं चलाया गया تھا",
+        "run_every_task": "इसके बजाय प्रत्येक task चलाएं",
+        "inputs": "Inputs",
+        "inputs_edited": "ये inputs निष्पादन {id} से भिन्न हैं: किसी भी परिणाम का पुन: उपयोग नहीं किया जा सकता, इसलिए प्रत्येक task चलेगा।",
+        "inputs_reset": "execution के input का उपयोग करें",
+        "summary_stopped": "{task} के बाद रोका गया, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "summary_failed": "{task} पर विफल रहा, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "summary_other": "{state}, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "outputs_reused_from": "निष्पादन {id} ({state}) से पुनः उपयोग किए गए Output",
+        "mark_ran": "अंतिम Playground रन में चला था"
       }
     },
     "submit": "प्रस्तुत करें",

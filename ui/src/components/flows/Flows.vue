@@ -188,7 +188,7 @@
                         <div data-test="flows" @click.prevent.stop>
                             <router-link
                                 data-test="flows-executions-update-link"
-                                v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
+                                v-if="getLastExecution(scope.row as Flow)"
                                 :to="{
                                     name: 'executions/update',
                                     params: {
@@ -213,7 +213,7 @@
                         <div
                             data-test="flows-execution-status-row"
                             @click.prevent.stop
-                            v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
+                            v-if="getLastExecution(scope.row as Flow)"
                             class="execution-status-row"
                         >
                             <router-link
@@ -240,7 +240,11 @@
                     className="row-graph"
                 >
                     <template #default="scope">
-                        <div :ref="(el) => observeChartBlock(el, chartKey(scope.row as Flow))" class="row-graph-cell">
+                        <div
+                            :ref="(el) => observeChartBlock(el, chartKey(scope.row as Flow))"
+                            class="row-graph-cell"
+                            :class="{'row-graph-cell-reserved': getLastExecution(scope.row as Flow)}"
+                        >
                             <TimeSeries
                                 v-if="activatedCharts.has(chartKey(scope.row as Flow))"
                                 :chart="mappedChart(scope.row.id, scope.row.namespace)"
@@ -391,7 +395,7 @@
     import {sortFromQuery, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import useRouteContext from "../../composables/useRouteContext"
     import {useFlowsTableExtension} from "override/components/flows/flowsTableExtension"
-    import type {ExecutionControllerLastExecutionResponse, Flow, QueryFilter} from "@kestra-io/kestra-sdk"
+    import type {Flow, QueryFilter} from "@kestra-io/kestra-sdk"
     import useFlowsBulkActions from "./useFlowsBulkActions"
     import {defaultTimeRange} from "../executions/timeRangeWiden"
 
@@ -432,8 +436,6 @@
 
     const isMobile = useIsMobile()
 
-    const lastExecutionByFlowReady = ref(false)
-    const latestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
     const file = ref<HTMLInputElement | null>(null)
 
     const optionalColumns = ref<ColumnConfig[]>([
@@ -561,8 +563,7 @@
                     executionsStore.loadLatestExecutions({
                         flowFilters: data.results.map((flow) => ({id: flow.id, namespace: flow.namespace})),
                     }).then((latestExecs) => {
-                        latestExecutions.value = latestExecs
-                        lastExecutionByFlowReady.value = true
+                        flowStore.flowsLatestExecutions = latestExecs
                     })
                 }
                 loadExtensionData(data.results)
@@ -685,8 +686,8 @@
     }
 
     function getLastExecution(row: Flow) {
-        if (!latestExecutions.value || !row) return null
-        return latestExecutions.value.find(
+        if (!row) return null
+        return flowStore.flowsLatestExecutions.find(
             (e) => e.flowId === row.id && e.namespace === row.namespace,
         ) ?? null
     }
@@ -784,6 +785,10 @@
 
 .draft-tag {
     margin-inline-end: var(--ks-spacing-1);
+}
+
+.row-graph-cell-reserved {
+    min-height: 40px;
 }
 
 .execution-status-row {

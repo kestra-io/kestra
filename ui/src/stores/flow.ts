@@ -24,7 +24,7 @@ import type {
     SourceSearchScope,
     Task as SdkTask,
 } from "@kestra-io/kestra-sdk"
-import {asProblem, isProblemType, ProblemTypes} from "@kestra-io/kestra-sdk"
+import {asProblem, isProblemType, ProblemTypes, type ExecutionControllerLastExecutionResponse} from "@kestra-io/kestra-sdk"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import * as MetricsAPI from "@kestra-io/kestra-sdk/metrics"
 import {defaultNamespace} from "../composables/useNamespaces"
@@ -145,6 +145,7 @@ export function isSuccessfulFlowSaveOutcome(
 export const useFlowStore = defineStore("flow", () => {
     /** A search result row: unlike the open `flow`, it carries no `source`. */
     const flows = ref<SdkFlow[]>()
+    const flowsLatestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
     const flow = ref<Flow>()
     const search = ref<SourceSearchResult[]>()
     const total = ref<number>(0)
@@ -1159,6 +1160,7 @@ function deleteFlowAndDependencies(router: Router) {
     })
 
     return {
+        flowsLatestExecutions,
         creationId,
         isAllowedEdit,
         isAllowedExecute,

@@ -27,6 +27,7 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     const renderedCommentRequired = ref<string>()
     const title = ref<string>()
     const commentRequired = computed(() => renderedCommentRequired.value ?? target().task.commentRequired)
+    const isCommentOptional = computed(() => !((commentRequired.value ?? "") in COMMENT_HINT_KEYS))
     const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
 
     async function loadOutputs() {
@@ -77,5 +78,5 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         }
     }
 
-    return {comment, submitting, title, commentHintKey, loadOutputs, isCommentMissing, send}
+    return {comment, submitting, title, commentHintKey, isCommentOptional, loadOutputs, isCommentMissing, send}
 }

@@ -2795,6 +2795,7 @@
         "force": "Drzewo",
         "layered": "DAG",
         "system": "System",
+        "tools": "Narzędzia",
         "last_update": "Ostatnia aktualizacja",
         "status": {
           "fresh": "Świeże",
@@ -2802,12 +2803,14 @@
           "failed": "Niepowodzenie",
           "unknown": "Nieśledzone"
         },
+        "status_filter": "Filtruj według stanu",
         "kind": {
           "produces": "Produkuje",
           "consumed_by": "Zużyte przez",
           "upstream_of": "Upstream od",
-          "part_of": "Część",
-          "related": "Powiązane"
+          "contains": "Zawiera",
+          "related": "Powiązane",
+          "required_by": "Wymagane przez"
         },
         "summary": {
           "fresh": "Wszystkie {n} Assety są aktualne",
@@ -2843,6 +2846,9 @@
         },
         "flow": {
           "display": "Uwzględnij zależności Flow"
+        },
+        "tool": {
+          "select": "Filtruj według narzędzia"
         },
         "no_results": "Nie znaleziono wyników dla {term}"
       }

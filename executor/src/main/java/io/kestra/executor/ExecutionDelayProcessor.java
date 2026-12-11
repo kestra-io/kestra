@@ -10,6 +10,7 @@ import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LoopExecutionEvent;
+import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
@@ -18,6 +19,7 @@ import io.kestra.core.runners.ExecutionDelay;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.ExecutionService.ExecutionWithTaskRun;
+import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.PausableTask;
 
 import jakarta.inject.Inject;
@@ -195,11 +197,17 @@ public class ExecutionDelayProcessor {
                 else if (
                     executionDelay.getDelayType().equals(ExecutionDelay.DelayType.RESTART_FLOWABLE)
                         && execution.getState().getCurrent() != State.Type.KILLING
+                        && !execution.getState().isTerminated()
                 ) {
-                    Execution newAttempt = executionService.retryFlowable(
-                        executor.getExecution(),
-                        executionDelay.getTaskRunId()
-                    );
+                    TaskRun flowableTaskRun = executor.getExecution().findTaskRunByTaskRunId(executionDelay.getTaskRunId());
+                    Execution current = executor.getExecution();
+                    Task flowableTask = flowMetaStore.findByExecutionForRuntime(current)
+                        .orElseThrow(() -> new FlowNotFoundException(current))
+                        .findTaskByTaskId(flowableTaskRun.getTaskId());
+
+                    Execution newAttempt = flowableTask instanceof Loop
+                        ? executionService.retryLoop(executor.getExecution(), executionDelay.getTaskRunId())
+                        : executionService.retryFlowable(executor.getExecution(), executionDelay.getTaskRunId());
                     executor = executor.withExecution(newAttempt, "retryFlowable");
                 }
             } catch (Exception e) {

@@ -744,29 +744,42 @@ public class ExecutorService {
                                 if (taskRun.getState().getCurrent() == State.Type.CREATED) {
                                     this.handleLoopCreated(executor, loop, taskRun);
                                 } else if (taskRun.getState().getCurrent() == State.Type.RESTARTED) {
-                                    // On restart, find the last failing sub-execution and restart it instead of
-                                    // re-initializing from scratch.
-                                    Optional<Execution> failingSubExecution = executionService.findLastFailingLoopSubExecution(executor.getExecution(), taskRun);
-                                    if (failingSubExecution.isPresent()) {
-                                        Execution subExecution = failingSubExecution.get();
-                                        // The failing iteration's terminal state was recorded in terminatedIterations
-                                        // when the loop terminated; undo it now so the retry's real outcome
-                                        // (recorded once it reaches a new terminal state) isn't double-counted.
-                                        revertLoopIterationTermination(taskRun, subExecution.getState().getCurrent());
-                                        Execution restarted = executionService.restart(subExecution, executor.getFlow(), null);
-                                        executor.withLoopExecution(restarted, "restartLoopExecution");
-                                        executor.withExecution(
-                                            executor.getExecution()
-                                                .withTaskRun(taskRun.run()),
-                                            "handleLoop"
-                                        );
+                                    var histories = taskRun.getState().getHistories();
+
+                                    boolean automaticRetry = histories.size() > 1
+                                        && histories.get(histories.size() - 2).getState() == State.Type.RETRYING;
+
+                                    List<Execution> subExecutionsToRestart = automaticRetry
+                                        ? executionService.findFailingLoopSubExecutions(executor.getExecution(), taskRun)
+                                        : executionService.findLastFailingLoopSubExecution(executor.getExecution(), taskRun).stream().toList();
+
+                                    if (!subExecutionsToRestart.isEmpty()) {
+                                        for (Execution subExecution : subExecutionsToRestart) {
+                                            revertLoopIterationTermination(taskRun, subExecution.getState().getCurrent());
+
+                                            Execution restarted = automaticRetry
+                                                ? subExecution.withTaskRunList(new ArrayList<>()).withState(State.Type.RESTARTED)
+                                                : executionService.restart(subExecution, executor.getFlow(), null);
+
+                                            executor.withLoopExecution(restarted, "restartLoopExecution");
+                                        }
+
+                                        executor.withExecution(executor.getExecution().withTaskRun(taskRun.run()), "handleLoop");
                                     } else {
-                                        // No restartable sub-execution found — fail the loop task to avoid stalling.
-                                        RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
-                                        runContext.logger().error("No restartable loop sub-execution found for task run {} — marking loop as FAILED", taskRun.getId());
+                                        RunContext runContext = runContextFactory.of(
+                                            executor.getFlow(),
+                                            task,
+                                            executor.getExecution(),
+                                            taskRun
+                                        );
+
+                                        runContext.logger().error(
+                                            "No restartable loop sub-execution found for task run {} — marking loop as FAILED",
+                                            taskRun.getId()
+                                        );
+
                                         executor.withExecution(
-                                            executor.getExecution()
-                                                .withTaskRun(taskRun.withState(State.Type.FAILED)),
+                                            executor.getExecution().withTaskRun(taskRun.withState(State.Type.FAILED)),
                                             "handleLoop"
                                         );
                                     }

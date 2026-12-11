@@ -362,7 +362,6 @@ public final class ExecutorTestHarness {
         this.executionEventMessageHandler = new ExecutionEventMessageHandler(
             executionStateStore,
             executionQueuedStateStore,
-            executionDelayStateStore,
             slaMonitorStateStore,
             concurrencyLimitStateStore,
             concurrencyLimitResolver,
@@ -480,6 +479,7 @@ public final class ExecutorTestHarness {
             flowTriggerService,
             flowMetaStore,
             executionStateStore,
+            executionDelayStateStore,
             slaMonitorStateStore,
             concurrencySlotReleaseProcessor,
             executionDelayProcessor,
@@ -903,6 +903,31 @@ public final class ExecutorTestHarness {
 
     public ExecutionRepositoryInterface executionRepository() {
         return executionRepository;
+    }
+
+    public ExecutorTestHarness stubLoopSubExecutions() {
+        Mockito.when(executionRepository.findLoopSubExecutions(Mockito.any(), Mockito.any(), Mockito.any()))
+            .thenAnswer(invocation ->
+            {
+                String parentExecutionId = invocation.getArgument(1);
+                String taskId = invocation.getArgument(2);
+
+                return executionQueue.emitted().stream()
+                    .filter(execution -> execution.getLoopRun() != null)
+                    .filter(
+                        execution -> parentExecutionId.equals(execution.getLoopRun().parent().getId())
+                    )
+                    .filter(
+                        execution -> taskId == null || taskId.equals(execution.getLoopRun().taskId())
+                    )
+                    .map(Execution::getId)
+                    .distinct()
+                    .map(executionStateStore::findByIdWithoutAcl)
+                    .filter(java.util.Objects::nonNull)
+                    .toList();
+            });
+
+        return this;
     }
 
     public WorkerQueueService workerQueueService() {

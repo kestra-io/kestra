@@ -1,6 +1,7 @@
 package io.kestra.executor.handler;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.*;
 
 import org.apache.commons.lang3.tuple.Pair;
@@ -14,6 +15,7 @@ import io.kestra.core.models.executions.statistics.TaskRunStatistic;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.tasks.retrys.AbstractRetry;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
@@ -135,7 +137,16 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 TaskRunStatistic taskRunStatistic = TaskRunStatistic.fromMap((Map<String, Object>) outputs.get(Loop.TASK_RUN_STATISTIC_OUTPUT))
                     .plus(message.taskRunStatistic());
 
-                boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated() || execution.getState().getCurrent() == State.Type.KILLING;
+                boolean retryFlowableInProgress = parentTaskRun.getState().isRetrying()
+                    && loop.getRetry() != null
+                    && loop.getRetry().getBehavior() == AbstractRetry.Behavior.RETRY_FLOWABLE;
+
+                // While RETRY_FLOWABLE is pending, count additional failures without scheduling
+                // another retry, but still process successful in-flight iterations.
+                boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated()
+                    || (parentTaskRun.getState().isRetrying()
+                        && (!retryFlowableInProgress || message.state().isTerminatedInError()))
+                    || execution.getState().getCurrent() == State.Type.KILLING;
                 if (loopAlreadyEnded) {
                     computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
                     if (loop.getTransmitFailed() && message.state().isTerminatedInError()) {
@@ -172,7 +183,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                 // update the outputs with SKIPPED iterations
                                 terminatedByState.put(State.Type.SKIPPED.name(), iterationCount - nextIndex);
                                 computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
-                                if (runningIteration > 0) {
+                                if (runningIteration > 0 || retryFlowableInProgress) {
                                     followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
                                     return null;
                                 }
@@ -231,7 +242,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                         // All iterations have been started — save the decremented counts and either
                         // terminate (if all are done) or wait for the remaining in-flight ones.
                         computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
-                        if (terminatedIteration == iterationCount) {
+                        if (terminatedIteration == iterationCount && !retryFlowableInProgress) {
                             // All iterations have completed — end the loop with success.
                             return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, taskRunStatistic);
                         } else {
@@ -356,6 +367,39 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
 
     // terminate the loop and its attempts
     private ExecutorContext terminateLoop(TaskRun parentTaskRun, Task task, final ExecutorContext executor, State.Type state, TaskRunStatistic taskRunStatistic) throws InternalException {
+        // RETRY_FLOWABLE: a failed iteration schedules a retry of the failing iteration instead of failing the loop
+        if (
+            state == State.Type.FAILED
+                && task.getRetry() != null
+                && task.getRetry().getBehavior() == AbstractRetry.Behavior.RETRY_FLOWABLE
+        ) {
+            TaskRun failedTaskRun = parentTaskRun.withStateAndAttempt(State.Type.FAILED);
+            Instant nextRetryDate = failedTaskRun.nextRetryDate(task.getRetry());
+            // null once maxAttempts / maxDuration is reached, the loop then fails normally below
+            if (nextRetryDate != null) {
+                executor.withExecution(
+                    executor.getExecution()
+                        .withTaskRun(failedTaskRun.withState(State.Type.RETRYING))
+                        .withState(State.Type.RETRYING),
+                    "retryLoop"
+                );
+
+                executor.withWorkerTaskDelays(
+                    List.of(
+                        ExecutionDelay.builder()
+                            .taskRunId(parentTaskRun.getId())
+                            .executionId(executor.getExecution().getId())
+                            .date(nextRetryDate)
+                            .state(State.Type.RUNNING)
+                            .delayType(ExecutionDelay.DelayType.RESTART_FLOWABLE)
+                            .build()
+                    ), "retryLoop"
+                );
+
+                return executor;
+            }
+        }
+
         State.Type finalState = switch (state) {
             case FAILED -> stateFailure(task);
             case KILLED, CANCELLED -> state;

@@ -362,6 +362,11 @@ public class ExecutionService {
             .withState(State.Type.RUNNING);
     }
 
+    public Execution retryLoop(Execution execution, String loopTaskRunId) throws InternalException {
+        TaskRun loopTaskRun = execution.findTaskRunByTaskRunId(loopTaskRunId);
+        return execution.withTaskRun(loopTaskRun.withState(State.Type.RESTARTED)).withState(State.Type.RUNNING);
+    }
+
     private boolean isDescendantOf(TaskRun taskRun, String ancestorId, Map<String, TaskRun> byId) {
         String parentId = taskRun.getParentTaskRunId();
         while (parentId != null) {
@@ -1525,6 +1530,15 @@ public class ExecutionService {
             .filter(sub -> sub.getLoopRun() != null && sub.getLoopRun().taskRunId().equals(loopTaskRun.getId()))
             .filter(sub -> sub.getState().canBeRestarted())
             .max(Comparator.comparingInt(sub -> sub.getLoopRun().index()));
+    }
+
+    public List<Execution> findFailingLoopSubExecutions(Execution execution, TaskRun loopTaskRun) {
+        return executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), loopTaskRun.getTaskId())
+            .stream()
+            .filter(sub -> sub.getLoopRun() != null && sub.getLoopRun().taskRunId().equals(loopTaskRun.getId()))
+            .filter(sub -> sub.getState().getCurrent() == State.Type.FAILED)
+            .sorted(Comparator.comparingInt(sub -> sub.getLoopRun().index()))
+            .toList();
     }
 
     /**

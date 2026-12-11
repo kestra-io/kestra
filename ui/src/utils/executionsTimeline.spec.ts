@@ -14,6 +14,7 @@ import {
     groupByNamespace,
     isWithinNamespace,
     shouldBucketRow,
+    shouldCollapseLanes,
     type TimelineExecution,
 } from "./executionsTimeline"
 
@@ -122,6 +123,47 @@ describe("shouldBucketRow", () => {
             execution({id: String(i), startMs: i * (oneHourMs / 15), endMs: i * (oneHourMs / 15) + 1000}))
 
         expect(shouldBucketRow(executions, 0, thirtyTwoDaysMs, 600)).toBe(true)
+    })
+})
+
+describe("shouldCollapseLanes", () => {
+    it("should not collapse concurrent runs starting at the same moment when their bars are wide enough to read", () => {
+        const threeMinutesMs = 3 * 60 * 1000
+        const eightMinutesMs = 8 * 60 * 1000
+        const executions = Array.from({length: 6}, (_, i) =>
+            execution({id: String(i), startMs: 60_000, endMs: 60_000 + threeMinutesMs}))
+
+        expect(shouldCollapseLanes(executions, 0, eightMinutesMs, 600)).toBe(false)
+    })
+
+    it("should collapse concurrent runs starting in the same slot once zoomed out to sub-3px slivers", () => {
+        const threeMinutesMs = 3 * 60 * 1000
+        const oneDayMs = 24 * 60 * 60 * 1000
+        const executions = Array.from({length: 6}, (_, i) =>
+            execution({id: String(i), startMs: 60_000, endMs: 60_000 + threeMinutesMs}))
+
+        expect(shouldCollapseLanes(executions, 0, oneDayMs, 600)).toBe(true)
+    })
+
+    it("should not collapse when a row mixes wide concurrent runs with short runs in the same slot", () => {
+        const eightMinutesMs = 8 * 60 * 1000
+        const executions = [
+            execution({id: "wide-1", startMs: 60_000, endMs: 240_000}),
+            execution({id: "wide-2", startMs: 60_000, endMs: 240_000}),
+            execution({id: "fast-1", startMs: 60_000, endMs: 60_200}),
+            execution({id: "fast-2", startMs: 60_000, endMs: 60_200}),
+        ]
+
+        expect(shouldCollapseLanes(executions, 0, eightMinutesMs, 600)).toBe(false)
+    })
+
+    it("should not collapse slivers that do not share a slot", () => {
+        const executions = [
+            execution({id: "1", startMs: 0, endMs: 100}),
+            execution({id: "2", startMs: 50_000, endMs: 50_100}),
+        ]
+
+        expect(shouldCollapseLanes(executions, 0, 100_000, 600)).toBe(false)
     })
 })
 

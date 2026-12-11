@@ -49,6 +49,7 @@
         assignLanes,
         bucketize,
         shouldBucketRow,
+        shouldCollapseLanes,
         type StateBucket,
         type TimelineExecution,
     } from "../../../utils/executionsTimeline"
@@ -90,7 +91,7 @@
     const toPercent = (ms: number) => ((Math.min(Math.max(ms, props.rangeStartMs), props.rangeEndMs) - props.rangeStartMs) / rangeSpanMs.value) * 100
 
     const shouldSkipLanePacking = computed(() =>
-        props.packLanes && shouldBucketRow(props.executions, props.rangeStartMs, props.rangeEndMs, props.availableWidthPx),
+        props.packLanes && shouldCollapseLanes(props.executions, props.rangeStartMs, props.rangeEndMs, props.availableWidthPx),
     )
 
     const laned = computed(() => props.packLanes && !shouldSkipLanePacking.value ? assignLanes(props.executions) : props.executions.map(e => ({...e, lane: 0})))

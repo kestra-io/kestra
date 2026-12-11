@@ -217,13 +217,14 @@ export const useFlowStore = defineStore("flow", () => {
         return queueSave(draft)
     }
 
-    async function confirmFlowOutdatedSave(): Promise<boolean> {
+    async function confirmFlowOutdatedSave(generation: number): Promise<boolean> {
         if (flow.value) {
             const deleted = await loadFlow({namespace: flow.value.namespace, id: flow.value.id, store: false})
                 .then(() => false, (error: unknown) => {
                     if (handledIf(error, [404])) return true
                     throw error
                 })
+            if (generation !== saveGeneration) return false
             if (deleted) {
                 return true
             }
@@ -341,25 +342,51 @@ export const useFlowStore = defineStore("flow", () => {
         result: Promise<FlowSaveOutcome>
     }
     let pendingSave: SaveRequest | undefined
+    let saveQueueTail: Promise<unknown> = Promise.resolve()
+    let saveGeneration = 0
+
+    function resetPendingSave() {
+        saveGeneration++
+        pendingSave = undefined
+    }
+
+    watch(flow, (next, prev) => {
+        if (!prev) return
+        if (!next || (!isCreating.value && (next.id !== prev.id || next.namespace !== prev.namespace))) {
+            resetPendingSave()
+        }
+    }, {flush: "sync"})
+
+    watch(isCreating, (creating, wasCreating) => {
+        if (creating && !wasCreating) {
+            resetPendingSave()
+        }
+    }, {flush: "sync"})
+
+    function canJoinPendingSave(pending: SaveRequest, source: string, draft?: boolean): boolean {
+        return pending.source === source && (
+            pending.writingDraft === undefined ||
+            draft === undefined ||
+            pending.writingDraft === draft ||
+            pending.draft === false
+        )
+    }
 
     function queueSave(draft?: boolean): Promise<FlowSaveOutcome> {
         correctFlowMetadata()
         const source = flowYaml.value
-        // Coalesce same-source saves onto the pending request while preserving publish priority so a concurrent draft save cannot downgrade an in-flight or queued publish.
-        if (pendingSave?.source === source && (
-            pendingSave.writingDraft === undefined || draft === undefined ||
-            pendingSave.writingDraft === draft || pendingSave.draft === false
-        )) {
+        if (pendingSave && canJoinPendingSave(pendingSave, source, draft)) {
             if (pendingSave.draft !== false) pendingSave.draft = draft ?? pendingSave.draft
             return pendingSave.result
         }
 
-        const previous = pendingSave?.result.catch(() => undefined) ?? Promise.resolve()
+        const generation = saveGeneration
         const request: SaveRequest = {
             source,
             draft,
-            result: previous.then(run),
+            result: saveQueueTail.then(run),
         }
+        saveQueueTail = request.result.catch(() => undefined)
         pendingSave = request
         return request.result
 
@@ -367,31 +394,35 @@ export const useFlowStore = defineStore("flow", () => {
             let outcome: FlowSaveOutcome
             let hasQueuedSave = false
             try {
+                if (generation !== saveGeneration) return "no_op"
+
                 const currentDraft = flow.value?.draft ?? false
                 if (!hasPendingSave(source, request.draft ?? currentDraft)) {
-                    request.writingDraft = currentDraft
                     return "no_op"
                 }
 
                 const validation = await validateSource(source)
-                if (validation?.outdated && !isCreating.value && !(await confirmFlowOutdatedSave())) return "no_op"
+                if (generation !== saveGeneration) return "no_op"
+                if (validation?.outdated && !isCreating.value) {
+                    const confirmed = await confirmFlowOutdatedSave(generation)
+                    if (generation !== saveGeneration || !confirmed) return "no_op"
+                }
 
                 request.writingDraft = request.draft ?? currentDraft
-                outcome = await performSave(source, request.writingDraft, validation)
+                outcome = await performSave(source, request.writingDraft, generation, validation)
                 hasQueuedSave = pendingSave !== request
             } finally {
                 if (pendingSave === request) pendingSave = undefined
             }
 
-            if (outcome === "saved" && !hasQueuedSave) {
-                // A failed diagnostics refresh cannot undo the acknowledged write.
+            if (outcome === "saved" && !hasQueuedSave && generation === saveGeneration) {
                 await validateSource(flowYaml.value).catch(() => undefined)
             }
             return outcome
         }
     }
 
-    async function performSave(flowSource: string, draft: boolean, validation?: FlowValidations): Promise<FlowSaveOutcome> {
+    async function performSave(flowSource: string, draft: boolean, generation: number, validation?: FlowValidations): Promise<FlowSaveOutcome> {
         const parsedFlow = YAML_UTILS.parse<ParsedFlow>(flowSource, false)
         if (parsedFlow === undefined && !draft) {
             coreStore.message = {
@@ -419,7 +450,7 @@ export const useFlowStore = defineStore("flow", () => {
                 showClose: false,
             })
                 .then(() => true, () => false)
-            if (!overrideFlow) return "no_op"
+            if (generation !== saveGeneration || !overrideFlow) return "no_op"
         }
 
         const creating = isCreating.value
@@ -432,12 +463,14 @@ export const useFlowStore = defineStore("flow", () => {
                 // working if the type's status is ever revised.
                 if (isProblemType(error, ProblemTypes.ENTITY_ALREADY_EXISTS)) {
                     handled(error)
+                    if (generation !== saveGeneration) return "no_op"
                     const confirmed = await KsMessageBox({
                         title: t("confirmation"),
                         message: () => h(KsMarkdown, {content: t("flow already exists message", {id: parsedFlow?.id ?? "", namespace: parsedFlow?.namespace ?? ""})}),
                         type: "warning",
                         showCancelButton: true,
                     }).then(() => true, () => false)
+                    if (generation !== saveGeneration) return "no_op"
                     if (!confirmed) return "blocked"
                     response = await saveFlow({flow: flowSource, draft})
                 } else {
@@ -454,6 +487,7 @@ export const useFlowStore = defineStore("flow", () => {
                 response = await saveFlow({flow: flowSource, draft})
             } catch (error: unknown) {
                 if (!handledIf(error, [404])) throw error
+                if (generation !== saveGeneration) return "no_op"
                 const recreate = await KsMessageBox({
                     title: t("deleted flow save confirmation.title"),
                     message: () => h("p", null, t("deleted flow save confirmation.description")),
@@ -464,6 +498,7 @@ export const useFlowStore = defineStore("flow", () => {
                     center: false,
                     showClose: false,
                 }).then(() => true, () => false)
+                if (generation !== saveGeneration) return "no_op"
                 if (!recreate) return "blocked"
                 try {
                     response = await createFlow({flow: flowSource, draft, restore: true})
@@ -477,9 +512,11 @@ export const useFlowStore = defineStore("flow", () => {
             }
         }
 
+        notifySaved(response, draft)
+        if (generation !== saveGeneration) return "no_op"
+
         flowYamlOrigin.value = flowSource
         if (!haveChange.value) saveAttempted.value = false
-        notifySaved(response, draft)
         if (creating) {
             isCreating.value = false
             return "redirect_to_update"
@@ -501,6 +538,7 @@ export const useFlowStore = defineStore("flow", () => {
 
     async function initYamlSource() {
         if (!flow.value) return
+        resetPendingSave()
         const {source} = flow.value
         flowYaml.value = source
         flowYamlOrigin.value = source
@@ -600,6 +638,8 @@ export const useFlowStore = defineStore("flow", () => {
             return data
         }
 
+        resetPendingSave()
+
         // The previous flow's pointers would resolve against this source, squiggling the wrong lines.
         flowValidation.value = undefined
 
@@ -647,6 +687,7 @@ export const useFlowStore = defineStore("flow", () => {
             })
     }
     function saveFlow(options: { flow: string, draft?: boolean }) {
+        const generation = saveGeneration
         let namespace: string
         let id: string
         try {
@@ -663,28 +704,35 @@ export const useFlowStore = defineStore("flow", () => {
             body: options.flow,
             draft: options.draft ?? false,
         }).then(data => {
-            flow.value = data as Flow
+            const saved = data as Flow
+            if (generation === saveGeneration) {
+                flow.value = saved
+            }
 
-            return flow.value
+            return saved
         })
     }
 
     function createFlow(options: { flow: string, draft?: boolean, restore?: boolean }) {
+        const generation = saveGeneration
         return FlowsAPI.createFlow({
             body: options.flow,
             draft: options.draft ?? false,
         }).then(data => {
-            const creationPanels = localStorage.getItem(`el-fl-creation-${creationId.value}`) ?? YAML_UTILS.stringify([])
-            localStorage.setItem(`el-fl-${flow.value!.namespace}-${flow.value!.id}`, creationPanels)
+            const created = data as Flow
+            if (generation === saveGeneration) {
+                const creationPanels = localStorage.getItem(`el-fl-creation-${creationId.value}`) ?? YAML_UTILS.stringify([])
+                localStorage.setItem(`el-fl-${flow.value!.namespace}-${flow.value!.id}`, creationPanels)
 
-            flow.value = data as Flow
+                flow.value = created
 
-            localStorage.removeItem(`el-fl-creation-${creationId.value}`)
-            creationId.value = undefined
+                localStorage.removeItem(`el-fl-creation-${creationId.value}`)
+                creationId.value = undefined
+            }
 
-            trackFlowCreated(flow.value, options.restore === true, options.draft === true)
+            trackFlowCreated(created, options.restore === true, options.draft === true)
 
-            return flow.value
+            return created
         }).catch(error => {
             handledIf(error, [409, 422])
             throw error

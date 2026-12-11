@@ -213,6 +213,38 @@ describe("flow store outdated save confirmation", () => {
         expect(updateFlow.mock.calls.map(([request]) => request.body)).toEqual([store.flowYaml])
     })
 
+    it("skips the outdated confirmation modal when switching flows during the existence check", async () => {
+        const store = await setupOutdatedStore()
+        type ApiFlow = Awaited<ReturnType<typeof FlowsAPI.flow>>
+        let finishCheck!: (flow: ApiFlow) => void
+        const otherSource = FLOW_YAML.replace("id: my-flow", "id: other-flow")
+        const otherFlow: ApiFlow = {
+            id: "other-flow",
+            namespace: "my.ns",
+            revision: 1,
+            source: otherSource,
+            disabled: false,
+            draft: false,
+            deleted: false,
+            tasks: [],
+        }
+        getFlow
+            .mockReturnValueOnce(new Promise<ApiFlow>(resolve => { finishCheck = resolve }))
+            .mockResolvedValueOnce(otherFlow)
+
+        const save = store.saveAll()
+        await flushPromises()
+        expect(getFlow).toHaveBeenCalledTimes(1)
+        expect(KsMessageBox).not.toHaveBeenCalled()
+
+        await store.loadFlow({namespace: "my.ns", id: "other-flow"})
+        finishCheck({...otherFlow, id: "my-flow", revision: 2, source: FLOW_YAML})
+
+        await expect(save).resolves.toBe("no_op")
+        expect(KsMessageBox).not.toHaveBeenCalled()
+        expect(updateFlow).not.toHaveBeenCalled()
+    })
+
     it.each([true, false])("respects the overwrite decision during creation (confirm=%s)", async confirmed => {
         const store = await setupOutdatedStore()
         store.isCreating = true

@@ -17,6 +17,7 @@ const validateFlows = vi.fn((..._args: Parameters<typeof FlowsAPI.validateFlows>
 // GET /flows/{namespace}/{id} - used by loadFlow() to fetch a flow's source
 const getFlow = vi.fn((..._args: Parameters<typeof FlowsAPI.flow>) => Promise.resolve(makeFlow(true)))
 const listFlowRevisions = vi.fn((..._args: Parameters<typeof FlowsAPI.listFlowRevisions>) => Promise.resolve([] as Flow[]))
+const generateFlowGraphFromSource = vi.fn((..._args: Parameters<typeof FlowsAPI.generateFlowGraphFromSource>) => Promise.resolve({}))
 
 vi.mock("@kestra-io/kestra-sdk", async (importOriginal) => ({
     ...await importOriginal<typeof import("@kestra-io/kestra-sdk")>(),
@@ -34,6 +35,7 @@ vi.mock("@kestra-io/kestra-sdk/flows", () => ({
     createFlow,
     flow: getFlow,
     listFlowRevisions,
+    generateFlowGraphFromSource,
 }))
 
 // Avoid mounting the notification service when notifySaved fires.
@@ -101,6 +103,7 @@ describe("flow draft save — draft resolution per entry point", () => {
         createFlow.mockClear()
         getFlow.mockClear()
         listFlowRevisions.mockReset()
+        generateFlowGraphFromSource.mockClear()
         validateFlows.mockReset()
         validateFlows.mockResolvedValue([{}])
         setActivePinia(createPinia())
@@ -409,6 +412,157 @@ describe("flow draft save — draft resolution per entry point", () => {
             {body: draftSource, draft: true},
         ])
         expect(store.flowYamlOrigin).toBe(draftSource)
+    })
+
+    it.each(["loadFlow", "initYamlSource"] as const)("drops a queued save when switching flows via %s", async switchVia => {
+        const store = await freshStore()
+        let finishFirstSave!: (flow: Flow) => void
+        if (switchVia === "initYamlSource") {
+            store.isCreating = true
+            createFlow.mockReturnValueOnce(new Promise<Flow>(resolve => {
+                finishFirstSave = resolve
+            }))
+        } else {
+            finishFirstSave = deferUpdateFlow()
+        }
+        const firstSave = store.saveAll()
+        await flushPromises()
+
+        store.flowYaml = `${VALID_FLOW}# queued edit\n`
+        const queuedSave = store.saveAll()
+        await flushPromises()
+
+        const otherSource = VALID_FLOW.replace("id: f", "id: other")
+        const otherFlow: Flow = {id: "other", namespace: "ns", draft: true, revision: 1, source: otherSource}
+        if (switchVia === "loadFlow") {
+            getFlow.mockResolvedValueOnce(otherFlow)
+            await store.loadFlow({namespace: "ns", id: "other"})
+        } else {
+            store.flow = otherFlow
+            await store.initYamlSource()
+        }
+
+        finishFirstSave({...makeFlow(false), source: VALID_FLOW})
+        await expect(firstSave).resolves.toBe("no_op")
+        await expect(queuedSave).resolves.toBe("no_op")
+
+        if (switchVia === "loadFlow") {
+            expect(updateFlow).toHaveBeenCalledTimes(1)
+            expect(createFlow).not.toHaveBeenCalled()
+        } else {
+            expect(createFlow).toHaveBeenCalledTimes(1)
+            expect(updateFlow).not.toHaveBeenCalled()
+            expect(store.isCreating).toBe(true)
+        }
+        expect(store.flow?.id).toBe("other")
+        expect(store.flow?.draft).toBe(true)
+        expect(store.flowYaml).toBe(otherSource)
+        expect(store.flowYamlOrigin).toBe(otherSource)
+        expect(store.haveChange).toBe(false)
+    })
+
+    it.each(["clearFlow", "enterCreation"] as const)("drops a queued save when state resets via %s", async resetVia => {
+        const store = await freshStore()
+        const finishFirstSave = deferUpdateFlow()
+        const firstSave = store.saveAll()
+        await flushPromises()
+
+        store.flowYaml = `${VALID_FLOW}# queued edit\n`
+        const queuedSave = store.saveAll()
+        await flushPromises()
+
+        if (resetVia === "clearFlow") {
+            store.flow = undefined
+        } else {
+            store.isCreating = true
+        }
+
+        finishFirstSave({...makeFlow(false), source: VALID_FLOW})
+        await expect(firstSave).resolves.toBe("no_op")
+        await expect(queuedSave).resolves.toBe("no_op")
+        expect(updateFlow).toHaveBeenCalledTimes(1)
+        expect(createFlow).not.toHaveBeenCalled()
+        if (resetVia === "clearFlow") {
+            expect(store.flow).toBeUndefined()
+        } else {
+            expect(store.isCreating).toBe(true)
+        }
+    })
+
+    it("serializes a post-reload save behind an in-flight write for the same flow", async () => {
+        const store = await freshStore()
+        const finishFirstSave = deferUpdateFlow()
+        const firstSave = store.saveAll()
+        await flushPromises()
+        expect(updateFlow).toHaveBeenCalledTimes(1)
+
+        getFlow.mockResolvedValueOnce({...makeFlow(false), revision: 1, source: VALID_FLOW})
+        await store.loadFlow({namespace: "ns", id: "f"})
+
+        const secondSource = `${VALID_FLOW}# post-reload edit\n`
+        store.flowYaml = secondSource
+        const secondSave = store.saveAll()
+        await flushPromises()
+        expect(updateFlow).toHaveBeenCalledTimes(1)
+
+        finishFirstSave({...makeFlow(false), revision: 2, source: VALID_FLOW})
+        await expect(firstSave).resolves.toBe("no_op")
+        await expect(secondSave).resolves.toBe("saved")
+        expect(updateFlow.mock.calls.map(([request]) => request.body)).toEqual([VALID_FLOW, secondSource])
+        expect(store.flowYamlOrigin).toBe(secondSource)
+        expect(store.haveChange).toBe(false)
+    })
+
+    it("returns no_op when switching flows while createFlow is in flight", async () => {
+        const store = await freshStore()
+        store.isCreating = true
+        let finishCreate!: (flow: Flow) => void
+        createFlow.mockReturnValueOnce(new Promise<Flow>(resolve => {
+            finishCreate = resolve
+        }))
+
+        const createSave = store.saveAll()
+        await flushPromises()
+        expect(createFlow).toHaveBeenCalledTimes(1)
+
+        const otherSource = VALID_FLOW.replace("id: f", "id: other")
+        const otherFlow: Flow = {id: "other", namespace: "ns", draft: false, revision: 2, source: otherSource}
+        getFlow.mockResolvedValueOnce(otherFlow)
+        await store.loadFlow({namespace: "ns", id: "other"})
+
+        finishCreate({...makeFlow(false), revision: 1, source: VALID_FLOW})
+        await expect(createSave).resolves.toBe("no_op")
+        expect(store.flow?.id).toBe("other")
+        expect(store.flowYaml).toBe(otherSource)
+        expect(store.flowYamlOrigin).toBe(otherSource)
+        expect(store.haveChange).toBe(false)
+        expect(store.isCreating).toBe(true)
+    })
+
+    it("restores readonly id and namespace on save and warns once", async () => {
+        const store = await freshStore()
+        store.flowYamlOrigin = VALID_FLOW
+        const {useCoreStore} = await import("./core")
+        const coreStore = useCoreStore()
+
+        const firstCorrected = VALID_FLOW.replace("message: hi", "message: first")
+        store.flowYaml = firstCorrected.replace("id: f", "id: renamed")
+        await expect(store.saveAll()).resolves.toBe("saved")
+        expect(lastUpdateFlowCall()?.body).toBe(firstCorrected)
+        expect(store.flowYaml).toBe(firstCorrected)
+        expect(coreStore.message).toEqual({
+            variant: "warning",
+            title: "readonly property",
+            content: "namespace and id readonly",
+        })
+
+        coreStore.message = undefined
+        const secondCorrected = VALID_FLOW.replace("message: hi", "message: second")
+        store.flowYaml = secondCorrected.replace("namespace: ns", "namespace: other")
+        await expect(store.saveAll()).resolves.toBe("saved")
+        expect(lastUpdateFlowCall()?.body).toBe(secondCorrected)
+        expect(store.flowYaml).toBe(secondCorrected)
+        expect(coreStore.message).toBeUndefined()
     })
 
     // FlowRun's executionsStore.flow (the run-panel's flow) has no `source` field: publishDraft(target)

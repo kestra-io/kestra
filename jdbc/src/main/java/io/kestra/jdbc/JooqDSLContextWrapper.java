@@ -8,6 +8,8 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.sql.DataSource;
@@ -15,6 +17,9 @@ import javax.sql.DataSource;
 import org.jooq.Configuration;
 import org.jooq.ConnectionProvider;
 import org.jooq.DSLContext;
+import org.jooq.Record;
+import org.jooq.ResultQuery;
+import org.jooq.SQLDialect;
 import org.jooq.TransactionalCallable;
 import org.jooq.TransactionalRunnable;
 import org.jooq.exception.DataAccessException;
@@ -32,7 +37,12 @@ import io.micronaut.data.connection.jdbc.exceptions.CannotGetJdbcConnectionExcep
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
+@Slf4j
 @Singleton
 public class JooqDSLContextWrapper {
     private static final Random RETRY_POLICY = Random.builder()
@@ -43,6 +53,7 @@ public class JooqDSLContextWrapper {
         .build();
 
     private static final DeadlockPredicate DEADLOCK_PREDICATE = new DeadlockPredicate();
+    private static final int STREAM_FETCH_SIZE = 100;
 
     private final DSLContext dslContext;
     private final DataSource rawDataSource;
@@ -224,6 +235,60 @@ public class JooqDSLContextWrapper {
                 return null;
             }
         );
+    }
+
+    /**
+     * Streams the result of the query, reading it from the database only as the subscriber requests rows, on a
+     * connection taken from the pool for the whole stream and released once the stream completes, fails or is cancelled.
+     * The query is a single statement, so the stream is one consistent snapshot.
+     * <p>
+     * A subscriber that stops requesting keeps the connection, and on Postgres an open transaction, so callers paced
+     * by a client must bound how long it can stall, for example with {@link Flux#timeout(Duration)}.
+     */
+    public <R extends Record> Flux<R> stream(Function<DSLContext, ResultQuery<R>> query) {
+        return Flux.defer(() -> {
+            // One thread reads the rows and releases the connection, so a cancel never closes the result set during a fetch.
+            Scheduler worker = Schedulers.single(Schedulers.boundedElastic());
+            return Flux.using(
+                this::openStreamConnection,
+                connection -> Flux.fromStream(
+                    () -> query.apply(DSL.using(dslContext.configuration().derive(new DefaultConnectionProvider(connection))))
+                        .fetchSize(streamFetchSize())
+                        .stream()
+                ),
+                JooqDSLContextWrapper::closeStreamConnection
+            )
+                .subscribeOn(worker)
+                .cancelOn(worker)
+                // Delayed so a cancel racing the end of the stream still finds the worker running.
+                .doFinally(signal -> worker.schedule(worker::dispose, 1, TimeUnit.SECONDS));
+        });
+    }
+
+    // Postgres reads a cursor in batches only inside a transaction, otherwise it loads the whole result.
+    private Connection openStreamConnection() throws SQLException {
+        Connection connection = rawDataSource.getConnection();
+        try {
+            connection.setAutoCommit(false);
+            return connection;
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
+        }
+    }
+
+    // Closing the pooled connection rolls back the read-only transaction and restores autocommit.
+    private static void closeStreamConnection(Connection connection) {
+        try {
+            connection.close();
+        } catch (SQLException e) {
+            log.warn("Unable to close the connection of a streamed query", e);
+        }
+    }
+
+    // MySQL Connector/J loads the whole result into memory for any other fetch size, unless the URL sets useCursorFetch.
+    private int streamFetchSize() {
+        return SQLDialect.MYSQL == dslContext.dialect().family() ? Integer.MIN_VALUE : STREAM_FETCH_SIZE;
     }
 
     /**

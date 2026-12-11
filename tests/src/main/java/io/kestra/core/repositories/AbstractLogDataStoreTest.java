@@ -1,5 +1,6 @@
 package io.kestra.core.repositories;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -561,6 +562,19 @@ public abstract class AbstractLogDataStoreTest {
         List<LogEntry> results = logDataStore.findAsync(kindTenant, List.of(cond(Field.EXECUTION_ID, Op.EQUALS, "exec-loop-kind"))).collectList().block();
 
         assertThat(results).extracting(LogEntry::getExecutionId).containsExactly("exec-loop-kind");
+    }
+
+    @Test
+    void shouldReleaseTheConnectionWhenFindAsyncIsCancelled() {
+        // more cancelled streams than the test connection pools hold, cancelled from another thread mid-stream
+        for (int i = 0; i < 50; i++) {
+            LogEntry first = logDataStore.findAsync(pageTenant, List.of())
+                .delayElements(Duration.ofMillis(1))
+                .take(1)
+                .blockFirst(Duration.ofSeconds(10));
+
+            assertThat(first).isNotNull();
+        }
     }
 
     @Test

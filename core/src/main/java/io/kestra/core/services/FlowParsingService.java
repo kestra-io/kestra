@@ -6,6 +6,7 @@ import java.util.Objects;
 import org.slf4j.event.Level;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -42,7 +43,8 @@ public class FlowParsingService {
         .setDefaultPropertyInclusion(JsonInclude.Include.NON_DEFAULT);
 
     private static final ObjectMapper YAML_MAPPER = JacksonMapper.ofYaml().copy()
-        .setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL);
+        .setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL)
+        .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
     /**
      * Parses the given abstract flow, returning a parsed {@link FlowWithSource}.

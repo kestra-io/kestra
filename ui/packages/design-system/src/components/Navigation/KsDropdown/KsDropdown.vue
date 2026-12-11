@@ -68,6 +68,23 @@
         & .kel-dropdown__caret-button.kel-button--primary:not(.is-disabled)::before {
             background: var(--kel-button-divide-border-color);
         }
+
+        /* Split-button halves are plain ElButtons without KsButton's .is-plain, so in dark mode Element Plus falls back to light hover/active fills. */
+
+        html.dark & .kel-button-group > .kel-button:not(.kel-button--primary):not(.kel-button--success):not(.kel-button--warning):not(.kel-button--danger):not(.kel-button--info):not(.is-text):not(.is-link) {
+            --kel-button-text-color: var(--ks-text-primary);
+            --kel-button-border-color: var(--ks-btn-secondary-border-default);
+            --kel-button-bg-color: var(--ks-btn-secondary-bg-default);
+            --kel-button-hover-text-color: var(--ks-text-primary);
+            --kel-button-hover-bg-color: var(--ks-btn-secondary-bg-hover);
+            --kel-button-hover-border-color: var(--ks-btn-secondary-border-hover);
+            --kel-button-active-text-color: var(--ks-text-primary);
+            --kel-button-active-bg-color: var(--ks-btn-secondary-bg-active);
+            --kel-button-active-border-color: var(--ks-btn-secondary-border-active);
+            --kel-button-disabled-text-color: var(--ks-text-inactive);
+            --kel-button-disabled-bg-color: var(--ks-btn-secondary-bg-inactive);
+            --kel-button-disabled-border-color: var(--ks-btn-secondary-border-inactive);
+        }
     }
 
     .kel-dropdown__popper {

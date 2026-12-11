@@ -238,6 +238,10 @@
         return Boolean(section.child?.some((child) => !child.hidden && isItemActive(child)))
     }
 
+    watch(() => props.menu.filter(sectionHasActiveChild).map(menuSectionId), (activeSectionIds) => {
+        for (const id of activeSectionIds) layoutStore.revealMenuSection(id)
+    }, {immediate: true})
+
     watch(() => $route.name, () => {
         for (const item of props.menu.flatMap((section) => section.child ?? [section])) {
             if (item.id && isItemActive(item)) featureSpotlightStore.markSeenById(item.id)
@@ -262,7 +266,7 @@
     function getSectionCollapsed(section: MenuItem): boolean {
         const id = menuSectionId(section)
         if (id === revealedSectionId.value) return false
-        return getCollapsedById(id, !sectionHasActiveChild(section) && (section.defaultCollapsed ?? true))
+        return getCollapsedById(id, !layoutStore.revealedMenuSectionIds.has(id) && (section.defaultCollapsed ?? true))
     }
 
     const activeSectionId = computed(() => {

@@ -260,9 +260,17 @@
 
     const translationKey = (suffix: string) => `${variant.i18nPrefix}.${suffix}`
 
+    const autoStartAllowedByVariant = async () => {
+        try {
+            return !variant.autoStartEligible || await variant.autoStartEligible()
+        } catch {
+            return false
+        }
+    }
+
     const consumeStartQuery = async () => {
         const mode = route.query.tour
-        if (mode !== TourQueryMode.START && mode !== TourQueryMode.AUTO) {
+        if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
         }
         const query = {...route.query}
@@ -270,9 +278,17 @@
         await router.replace({name: route.name ?? undefined, params: route.params, query})
         if (mode === TourQueryMode.AUTO) {
             syncTourScope()
-            if (!tourStore.canAutoStart) {
+            if (!tourStore.canAutoStart || !(await autoStartAllowedByVariant())) {
                 return false
             }
+        }
+        if (mode === TourQueryMode.RESUME) {
+            syncTourScope()
+            const resumed = tourStore.resumeGuided(variant)
+            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
+                await runScene()
+            }
+            return resumed
         }
         tourStore.startGuided(variant)
         return true
@@ -296,7 +312,7 @@
             return false
         }
         try {
-            const isEligible = await variant.eligible()
+            const isEligible = await (variant.autoStartEligible ? variant.autoStartEligible() : variant.eligible())
             autoStartChecked = true
             if (!isEligible) {
                 return false

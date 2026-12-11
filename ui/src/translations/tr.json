@@ -433,7 +433,7 @@
     "restart": "Yeniden başlat",
     "restart tooltip": "Çalıştırmayı <code>{state}</code> Task'ından yeniden başlat",
     "restarted": "Çalıştırma yeniden başlatıldı",
-    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin?",
+    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin? Başarısız task'lar, bu çalıştırmanın çalıştığı revizyon olan {revision} revizyonunda yeniden çalıştırılır.",
     "restart subflow warning": "Bu çalıştırmayı bir üst çalıştırma oluşturdu; oradan yeniden başlatılmalı. Tek başına yeniden başlatırsan üst çalıştırma FAILED durumunda kalır ve sonraki Task'ları çalışmaz. Yeniden başlatmak için {parent} sayfasına git.",
     "restart subflow warning link": "üst çalıştırma",
     "replay": "Yeniden oynat",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
     "replay latest revision": "Son revizyonla yeniden oynat",
     "replayed": "Çalıştırma yeniden oynatıldı",
+    "replayOverrides": {
+      "action": "Geçersiz kılmalarla tekrar oynat",
+      "dialog_title": "{taskId} öğesinden geçersiz kılmalarla Replay",
+      "note": "Revizyon {revision} üzerinde çalışır. Önceki Task'lar tekrar çalıştırılmaz. Değiştirdiğin değerler, bu Task ve sonraki her Task için yeni çalıştırmadaki Output'larını değiştirir.",
+      "load_error": "Bu Task'ın okuduğu Output'lar yüklenemedi.",
+      "empty_title": "Geçersiz kılınacak bir şey yok",
+      "empty": "{taskId} sabit bir yol aracılığıyla önceki bir Task'ın Output'unu okumuyor.",
+      "invalid_number": "Bir sayı gir.",
+      "invalid_boolean": "Doğru veya yanlış gir.",
+      "invalid_json": "Geçerli JSON gir."
+    },
     "reused_task_run": {
       "label": "Yeniden kullanıldı",
       "tooltip": "Bu çalıştırmada tekrar çalıştırılmadı. {date} tarihinde çalıştı ve Log'ları ile Output'ları o çalıştırmadan geliyor."
@@ -2739,6 +2750,9 @@
       "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
       "clear_history": "Geçmişi temizle",
+      "context": "Bağlam",
+      "context_error": "Bu çalıştırmanın bağlamı yüklenemedi.",
+      "context_intro": "Bu çalıştırmanın durduğu noktada bir Pebble ifadesinin okuyabildiği her şey. Bir değeri ifade kutusunda değerlendirmek için üzerine tıkla.",
       "flow_triggers": {
         "would_start": "{count} Flow başlatılacak | {count} Flow başlatılacak",
         "none_would_start": "Hiçbir Flow başlamazdı",

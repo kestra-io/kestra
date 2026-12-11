@@ -433,7 +433,7 @@
     "restart": "재시작",
     "restart tooltip": "<code>{state}</code> Task에서 실행을 재시작합니다.",
     "restarted": "실행이 다시 시작되었습니다.",
-    "restart confirm": "실행 {id}를 다시 시작하시겠습니까?",
+    "restart confirm": "실행 {id}를 다시 시작하시겠습니까? 실패한 task는 이 실행이 사용한 수정본 {revision}에서 다시 실행됩니다.",
     "restart subflow warning": "이 Execution은 상위 Execution에 의해 생성되었으므로 거기서부터 다시 시작해야 합니다. 이 Execution만 다시 시작하면 상위 Execution은 FAILED 상태로 남아 다음 Task가 실행되지 않습니다. 다시 시작하려면 {parent}로 이동하세요.",
     "restart subflow warning link": "상위 execution",
     "replay": "재실행",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "처음부터 재실행",
     "replay latest revision": "최신 수정본을 사용하여 재실행",
     "replayed": "실행이 다시 재생됩니다.",
+    "replayOverrides": {
+      "action": "오버라이드하여 Replay",
+      "dialog_title": "재정의를 사용하여 {taskId}에서 Replay",
+      "note": "리비전 {revision}에서 실행됩니다. 이전 task는 다시 실행되지 않습니다. 변경한 값은 이 task와 그 이후의 모든 task에 대해 새 실행에서 해당 output을 대체합니다.",
+      "load_error": "이 task가 읽는 output을 로드할 수 없습니다.",
+      "empty_title": "재정의할 항목 없음",
+      "empty": "{taskId}는 고정된 경로를 통해 이전 Task의 output을 읽지 않습니다.",
+      "invalid_number": "숫자를 입력하세요.",
+      "invalid_boolean": "true 또는 false를 입력하세요.",
+      "invalid_json": "유효한 JSON을 입력하세요."
+    },
     "reused_task_run": {
       "label": "재사용됨",
       "tooltip": "이 Execution에서 다시 실행되지 않습니다. {date}에 실행되었으며, 해당 Log 및 Output은 해당 실행에서 가져옵니다."
@@ -2739,6 +2750,9 @@
       "run_whole_flow": "전체 Flow 실행",
       "history": "최근 10회 실행",
       "clear_history": "기록 지우기",
+      "context": "컨텍스트",
+      "context_error": "이 실행의 컨텍스트를 불러올 수 없습니다.",
+      "context_intro": "이 실행이 멈춘 지점에서 Pebble 표현식이 읽을 수 있는 모든 것입니다. 값을 클릭하면 표현식 상자에서 평가할 수 있습니다.",
       "flow_triggers": {
         "would_start": "{count} Flow 시작 예정 | {count} Flow 시작 예정",
         "none_would_start": "어떤 flow도 시작되지 않음",

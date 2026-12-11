@@ -1084,6 +1084,16 @@ export type ExecutionControllerLastExecutionResponse = {
     status: StateType;
 };
 
+export type ExecutionControllerReplayWithOverridesRequest = {
+    outputs?: {
+        [key: string]: {
+            [key: string]: {
+                [key: string]: unknown;
+            };
+        };
+    } | null;
+};
+
 export type ExecutionControllerReviewDecision = 'APPROVE' | 'DENY';
 
 export type ExecutionControllerSetLabelsByIdsRequest = {
@@ -7645,7 +7655,10 @@ export type PauseExecutionResponses = {
 export type PauseExecutionResponse = PauseExecutionResponses[keyof PauseExecutionResponses];
 
 export type ReplayExecutionData = {
-    body?: never;
+    /**
+     * The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.
+     */
+    body?: ExecutionControllerReplayWithOverridesRequest;
     path: {
         /**
          * the original execution id to clone
@@ -7680,7 +7693,7 @@ export type ReplayExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be replayed
+     * if the execution cannot be replayed, or if an overridden task run is not reused by the replay
      */
     409: ProblemDetail;
     /**

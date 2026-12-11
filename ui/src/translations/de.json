@@ -433,7 +433,7 @@
     "restart": "Neu starten",
     "restart tooltip": "Die Execution ab dem Task <code>{state}</code> neu starten",
     "restarted": "Execution wird neu gestartet",
-    "restart confirm": "Execution {id} wirklich neu starten?",
+    "restart confirm": "Execution {id} wirklich neu starten? Die fehlgeschlagenen Tasks werden auf Revision {revision} erneut ausgeführt, der Revision, auf der diese Execution lief.",
     "restart subflow warning": "Diese Execution wurde von einer übergeordneten Execution erstellt und sollte von dort neu gestartet werden. Ein alleiniger Neustart würde die übergeordnete Execution im FAILED-Status belassen und ihre nächsten Tasks würden nicht ausgeführt. Gehe zur {parent}, um sie neu zu starten.",
     "restart subflow warning link": "übergeordnete Execution",
     "replay": "Replay",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Eine ähnliche Execution von Anfang an erstellen",
     "replay latest revision": "Replay mit neuester Revision",
     "replayed": "Replay der Execution wurde gestartet",
+    "replayOverrides": {
+      "action": "Replay mit Overrides",
+      "dialog_title": "Replay von {taskId} mit Overrides",
+      "note": "Läuft auf Revision {revision}. Vorherige Tasks werden nicht erneut ausgeführt. Die von dir geänderten Werte ersetzen ihre Outputs in der neuen Execution, für diesen Task und jeden Task danach.",
+      "load_error": "Die Outputs, die dieser Task liest, konnten nicht geladen werden.",
+      "empty_title": "Nichts zum Überschreiben",
+      "empty": "{taskId} liest keine Output einer vorherigen Task über einen festen Pfad.",
+      "invalid_number": "Gib eine Zahl ein.",
+      "invalid_boolean": "Gib „true“ oder „false“ ein.",
+      "invalid_json": "Gib gültiges JSON ein."
+    },
     "reused_task_run": {
       "label": "Wiederverwendet",
       "tooltip": "In dieser Execution nicht erneut ausgeführt. Sie wurde am {date} ausgeführt, und ihre Logs und Outputs stammen von diesem Run."
@@ -2739,6 +2750,9 @@
       "run_whole_flow": "Ganzen Flow ausführen",
       "history": "Letzte 10 Runs",
       "clear_history": "Verlauf löschen",
+      "context": "Kontext",
+      "context_error": "Der Kontext dieses Runs konnte nicht geladen werden.",
+      "context_intro": "Alles, was ein Pebble-Ausdruck an der Stelle lesen kann, an der dieser Run angehalten hat. Klicke auf einen Wert, um ihn im Ausdrucksfeld auszuwerten.",
       "flow_triggers": {
         "would_start": "Würde {count} Flow starten | Würde {count} Flows starten",
         "none_would_start": "Kein Flow würde starten",

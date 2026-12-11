@@ -6,6 +6,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -354,6 +357,41 @@ public abstract class AbstractNamespaceFileMetadataRepositoryTest {
         Instant now = Instant.now();
         assertThat(result.stream().map(nsFileMetadata -> nsFileMetadata.toBuilder().created(now).updated(null).build()).toList())
             .containsExactlyInAnyOrderElementsOf(expected.stream().map(nsFileMetadata -> nsFileMetadata.toBuilder().created(now).updated(null).build()).toList());
+    }
+
+    @Test
+    void concurrentSavesOfTheSamePathKeepASingleLiveRevision() {
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        String path = "dist/bundle.mjs";
+        int writers = 4;
+        CountDownLatch start = new CountDownLatch(1);
+
+        List<CompletableFuture<NamespaceFileMetadata>> saves = IntStream.range(0, writers)
+            .mapToObj(i -> CompletableFuture.supplyAsync(() ->
+            {
+                try {
+                    start.await();
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                return namespaceFileMetadataRepositoryInterface.save(
+                    NamespaceFileMetadata.builder().tenantId(tenantId).namespace(namespace).path(path).size(1L).build()
+                );
+            }))
+            .toList();
+        start.countDown();
+        List<Integer> revisions = saves.stream().map(CompletableFuture::join).map(NamespaceFileMetadata::getRevision).toList();
+
+        List<NamespaceFileMetadata> all = namespaceFileMetadataRepositoryInterface
+            .find(Pageable.unpaged(), tenantId, Collections.emptyList(), true, FetchVersion.ALL)
+            .stream()
+            .filter(m -> m.getPath().endsWith(path))
+            .toList();
+
+        assertThat(revisions).as("revisions returned to writers").doesNotHaveDuplicates();
+        assertThat(all.stream().filter(NamespaceFileMetadata::isLast)).as("live rows").hasSize(1);
+        assertThat(all).as("rows kept").hasSize(writers);
     }
 
     @Test

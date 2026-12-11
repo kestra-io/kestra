@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {expect, userEvent, waitFor, within} from "storybook/test"
 import {Me, useAuthStore} from "override/stores/auth"
-import {mockStoryApiRoutes} from "../../../.storybook/apiMock"
+import {mockStoryApiRoutes, type ApiRouteContext} from "../../../.storybook/apiMock"
 import Resubmit from "./Resubmit.vue"
 import type {Execution} from "../../stores/executions"
 import type {ExecutionTaskRun} from "./executionTaskRun"
@@ -34,7 +34,7 @@ const meta: Meta<typeof Resubmit> = {
         followEmitted = 0
         useAuthStore().user = new Me()
         mockStoryApiRoutes({
-            "POST /executions/:executionId/actions/resubmit": ({query}) => {
+            "POST /executions/:executionId/actions/resubmit": ({query}: ApiRouteContext) => {
                 resubmitCalls.push({taskRunId: query.get("taskRunId")})
                 return executionFor("RUNNING")
             },

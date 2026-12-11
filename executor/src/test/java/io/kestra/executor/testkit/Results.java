@@ -84,6 +84,14 @@ public final class Results {
         return terminated(workerTask, State.Type.CANCELLED, attemptEnd, null);
     }
 
+    /** Stamps every attempt with a worker id, which a WorkingDirectory needs on its open task before it dispatches its other tasks. */
+    public static WorkerTaskResult onWorker(WorkerTaskResult result) {
+        List<TaskRunAttempt> attempts = result.getTaskRun().getAttempts().stream()
+            .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId("worker").build())
+            .toList();
+        return new WorkerTaskResult(result.getTaskRun().withAttempts(attempts));
+    }
+
     private static WorkerTaskResult terminated(ExecutorContext.ExecutorWorkerTask emitted, State.Type state, Instant attemptEnd, Map<String, Object> outputs) {
         return terminated(emitted.workerTask(), state, attemptEnd, outputs);
     }

@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Replay execution", summary = "Replays an ended execution as a new one, from the start or from a task run.")
 public class ReplayExecutionTool implements McpPlatformTool {
     private final ExecutionRepositoryInterface executionRepository;
     private final ExecutionReplayService executionReplayService;

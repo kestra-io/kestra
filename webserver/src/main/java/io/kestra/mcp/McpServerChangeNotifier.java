@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
+import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.models.McpServerClusterEventPayload;
 import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.GenericFlow;
@@ -133,12 +134,14 @@ public class McpServerChangeNotifier {
     public void handleMcpServerChanged(ClusterEvent event) {
         McpServerClusterEventPayload payload = McpServerClusterEventPayload.fromJson(event.message());
 
-        if (!payload.isDeletedOrDisabled()) {
+        // The platform server's tools are fixed when its handlers are built, so any change to it has to rebuild them.
+        boolean isPlatformServer = payload.tenantId() == null && McpServer.PLATFORM_ID.equals(payload.serverId());
+        if (!payload.isDeletedOrDisabled() && !isPlatformServer) {
             log.debug("No action needed for server tenantId: {}, serverId: {} as it is not deleted or disabled", payload.tenantId(), payload.serverId());
             return;
         }
 
-        log.debug("MCP server tenantId: {}, serverId: {} deleted or disabled; evicting cached instance and notifying sessions", payload.tenantId(), payload.serverId());
+        log.debug("MCP server tenantId: {}, serverId: {} changed; evicting cached instance and notifying sessions", payload.tenantId(), payload.serverId());
 
         mcpServerHandlerTransport.get().evictAndNotify(payload.tenantId(), payload.serverId())
             .doOnError(e -> log.error("Failed to evict MCP server {}: {}", payload.serverId(), e.getMessage()))

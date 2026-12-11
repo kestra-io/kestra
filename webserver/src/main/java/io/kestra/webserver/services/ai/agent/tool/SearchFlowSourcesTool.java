@@ -20,6 +20,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool searching the YAML source of flows for a text or a regular expression.
  */
 @Singleton
+@McpToolInfo(title = "Search flow sources", summary = "Searches the YAML source of flows for a text or a pattern.")
 public class SearchFlowSourcesTool implements McpPlatformTool {
     private static final int MAX_FLOWS = 25;
     private static final int MAX_MATCHES_PER_FLOW = 5;

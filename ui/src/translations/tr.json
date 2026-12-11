@@ -2896,6 +2896,7 @@
     "mcp": {
       "your_servers": "Sunucuların",
       "servers_count": "{count} MCP sunucusu | {count} MCP sunucusu",
+      "flow_servers": "MCP Flow'ları",
       "managed_by_kestra": "Kestra tarafından yönetiliyor",
       "servers": "MCP sunucuları",
       "client_setup": "İstemci kurulumu",

@@ -26,6 +26,7 @@ import jakarta.inject.Singleton;
  * one compact line per execution.
  */
 @Singleton
+@McpToolInfo(title = "List executions", summary = "Lists recent executions.")
 public class ListExecutionsTool implements McpPlatformTool {
     private static final int MAX_RESULTS = 50;
 

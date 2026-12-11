@@ -12,7 +12,6 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.models.McpServerClusterEventPayload;
-import io.kestra.core.mcp.repositories.McpServerRepositoryInterface;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.server.ClusterEvent;
@@ -39,21 +38,18 @@ import lombok.extern.slf4j.Slf4j;
 @Requires(property = "kestra.server-type", pattern = "(WEBSERVER|STANDALONE)")
 public class McpServerCache {
 
-    private final McpServerRepositoryInterface mcpServerRepository;
     private final BroadcastQueueInterface<ClusterEvent> clusterEventQueue;
     private final List<McpServerProvider> serverProviders;
 
-    private final Cache<McpCacheKey, McpServer> cache;
+    private final Cache<McpCacheKey, ResolvedServer> cache;
     private final List<BiConsumer<String, String>> invalidationListeners = new CopyOnWriteArrayList<>();
     private QueueSubscriber<ClusterEvent> clusterEventSubscriber;
 
     @Inject
     public McpServerCache(
-        McpServerRepositoryInterface mcpServerRepository,
         BroadcastQueueInterface<ClusterEvent> clusterEventQueue,
         McpConfig mcpConfig,
         List<McpServerProvider> serverProviders) {
-        this.mcpServerRepository = Objects.requireNonNull(mcpServerRepository);
         this.clusterEventQueue = Objects.requireNonNull(clusterEventQueue);
         this.serverProviders = Objects.requireNonNull(serverProviders);
         McpConfig.ServerCacheConfig serverCacheConfig = mcpConfig.serverCacheConfig();
@@ -87,8 +83,7 @@ public class McpServerCache {
     }
 
     /**
-     * Returns the {@link McpServer} for the given tenant + server id, whether defined by a
-     * {@link McpServerProvider} or stored.
+     * Returns the {@link McpServer} for the given tenant + server id.
      */
     public Optional<McpServer> get(String tenantId, String serverId) {
         return resolve(tenantId, serverId).map(ResolvedServer::server);
@@ -96,17 +91,24 @@ public class McpServerCache {
 
     /**
      * Returns the {@link McpServer} for the given tenant + server id along with the kind of tool source
-     * serving it. Provided servers come first; stored servers are always backed by flows, and are read from
-     * the repository on a cache miss and cached if present.
+     * serving it, from the first {@link McpServerProvider} that defines it. A server found is cached until
+     * invalidated; a missing one is not.
      */
     public Optional<ResolvedServer> resolve(String tenantId, String serverId) {
+        McpCacheKey key = new McpCacheKey(tenantId, serverId);
+        ResolvedServer cached = cache.getIfPresent(key);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
         for (McpServerProvider provider : serverProviders) {
             Optional<McpServer> provided = provider.get(tenantId, serverId);
             if (provided.isPresent()) {
-                return Optional.of(new ResolvedServer(provided.get(), provider.toolSource(), provider.authTypes(provided.get())));
+                ResolvedServer resolved = new ResolvedServer(provided.get(), provider.toolSource(), provider.authTypes(provided.get()));
+                cache.put(key, resolved);
+                return Optional.of(resolved);
             }
         }
-        return stored(tenantId, serverId).map(server -> new ResolvedServer(server, McpToolSource.Kind.FLOWS, Set.of(server.authType())));
+        return Optional.empty();
     }
 
     /**
@@ -130,17 +132,6 @@ public class McpServerCache {
      */
     public void addInvalidationListener(BiConsumer<String, String> listener) {
         invalidationListeners.add(Objects.requireNonNull(listener));
-    }
-
-    private Optional<McpServer> stored(String tenantId, String serverId) {
-        McpCacheKey key = new McpCacheKey(tenantId, serverId);
-        McpServer cached = cache.getIfPresent(key);
-        if (cached != null) {
-            return Optional.of(cached);
-        }
-        Optional<McpServer> server = mcpServerRepository.get(tenantId, serverId);
-        server.ifPresent(s -> cache.put(key, s));
-        return server;
     }
 
     public record ResolvedServer(McpServer server, McpToolSource.Kind toolSource, Set<McpServer.AuthType> authTypes) {

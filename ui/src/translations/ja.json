@@ -2896,6 +2896,7 @@
     "mcp": {
       "your_servers": "あなたのサーバー",
       "servers_count": "{count} MCPサーバー | {count} MCPサーバー",
+      "flow_servers": "MCP Flows",
       "managed_by_kestra": "Kestraによって管理されています",
       "servers": "MCPサーバー",
       "client_setup": "クライアント設定",

@@ -24,6 +24,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Update execution labels", summary = "Adds, changes or removes the labels of an ended execution.")
 public class UpdateExecutionLabelsTool implements McpPlatformTool {
     private final ExecutionCommandSubmitter submitter;
     private final DispatchQueueInterface<ExecutionCommand> executionCommandQueue;

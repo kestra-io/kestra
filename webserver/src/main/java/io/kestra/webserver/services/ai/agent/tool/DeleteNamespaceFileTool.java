@@ -18,6 +18,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Delete namespace file", summary = "Deletes a file or a directory from a namespace's files.")
 public class DeleteNamespaceFileTool implements McpPlatformTool {
     private final NamespaceFactory namespaceFactory;
 

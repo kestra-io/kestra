@@ -8,12 +8,11 @@ import io.kestra.core.mcp.models.McpServer;
 import io.micronaut.core.annotation.Nullable;
 
 /**
- * Defines MCP servers from configuration rather than the repository, so users can neither list, edit nor
- * delete them.
+ * Supplies MCP server definitions, whether stored by users or defined by configuration.
  * <p>
- * {@link McpServerCache} asks providers before stored servers, so every lookup of a server, authentication
- * included, sees a provided server and a stored one cannot take over its id. An implementation must not depend
- * on {@link McpServerCache}.
+ * {@link McpServerCache} asks the providers by their {@code @Order} and keeps the first server found, so an
+ * earlier provider shadows a server with the same id from a later one. {@link RepositoryMcpServerProvider} is
+ * always asked last. An implementation must not depend on {@link McpServerCache}.
  */
 public interface McpServerProvider {
     /**

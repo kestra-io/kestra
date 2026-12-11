@@ -141,6 +141,12 @@
 
     defineOptions({inheritAttrs: false})
 
+    const props = defineProps<{
+        serverPath?: string;
+        serverName?: string;
+        authType?: McpServerAuthType;
+    }>()
+
     type ClientId = "claude_desktop" | "claude_code" | "cursor" | "codex";
 
     const OAUTH_CLIENT_ID_PLACEHOLDER = "<client-id>"
@@ -157,21 +163,21 @@
     const copied = ref(false)
 
     const tenant = computed(() => (route.params.tenant as string) ?? "main")
-    const serverId = computed(() => route.params.id as string)
+    const serverId = computed(() => props.serverName ?? route.params.id as string)
 
     const serverUrl = computed(() => {
         const configured = (miscStore.configs?.url as string | undefined)
             ?.replace(/\/$/, "")
-        const path = `${baseUrl}/api/v1/${tenant.value}/mcp/${serverId.value}`
+        const path = `${baseUrl}${props.serverPath ?? `/api/v1/${tenant.value}/mcp/${serverId.value}`}`
         const base = configured || window.location.origin
         return new URL(path, base).toString()
     })
 
     const authType = computed<McpServerAuthType>(
-        () => mcpStore.server?.authType ?? "BASIC",
+        () => props.authType ?? mcpStore.server?.authType ?? "BASIC",
     )
     const serverType = computed<McpServer["serverType"]>(
-        () => mcpStore.server?.serverType ?? "PRIVATE",
+        () => props.serverPath ? "PRIVATE" : mcpStore.server?.serverType ?? "PRIVATE",
     )
     const isPublic = computed(() => serverType.value === "PUBLIC")
     const isClaudeDesktop = computed(() => selectedClient.value === "claude_desktop")
@@ -311,6 +317,7 @@
 
 <style scoped>
     .mcp-connect {
+        width: 100%;
         max-width: 653px;
         border: 1px solid var(--ks-border-default);
         border-radius: 8px;

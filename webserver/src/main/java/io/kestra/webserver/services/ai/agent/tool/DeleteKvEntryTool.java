@@ -14,6 +14,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Delete KV entry", summary = "Removes an entry from a namespace's KV store.")
 public class DeleteKvEntryTool implements McpPlatformTool {
     private final KVStoreService kvStoreService;
 

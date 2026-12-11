@@ -24,6 +24,7 @@ import jakarta.inject.Singleton;
  * UI shows, without its front matter.
  */
 @Singleton
+@McpToolInfo(title = "Read plugin documentation", summary = "Returns the documentation of a plugin type.")
 public class ReadPluginDocumentationTool implements McpPlatformTool {
     private static final String FRONT_MATTER_DELIMITER = "---";
 

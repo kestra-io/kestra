@@ -19,6 +19,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Force-run execution", summary = "Makes a waiting or paused execution run now, bypassing its concurrency limit.")
 public class ForceRunExecutionTool implements McpPlatformTool {
     private final ExecutionRepositoryInterface executionRepository;
     private final FlowRepositoryInterface flowRepository;

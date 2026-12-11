@@ -25,7 +25,7 @@
                         :modelValue="item[1]"
                         @update:model-value="onValueChange(index, $event)"
                         :root="getKey(item[0])"
-                        :schema="schema.additionalProperties"
+                        :schema="valueSchema"
                         :required="isRequired(item[0])"
                         :disabled
                         merge
@@ -104,13 +104,18 @@
     const addTargetName = computed(() =>
         props.root?.split(".").pop()?.replace(/\[\d+\]$/, "") || undefined)
 
-    const componentType = computed(() => {
+    // A secret dict masks each value instead of turning the whole map into one masked field.
+    const valueSchema = computed<Schema | undefined>(() => {
         const additionalProperties = props.schema?.additionalProperties
-        return additionalProperties ? getBlockComponent.value(
-            additionalProperties === true ? {} : additionalProperties,
-            props.root,
-        ) : undefined
+        const base = additionalProperties === true ? {} : additionalProperties || undefined
+        if (props.schema?.$secret === true) {
+            return {...(base ?? {type: "string"}), $secret: true}
+        }
+        return base
     })
+
+    const componentType = computed(() =>
+        valueSchema.value ? getBlockComponent.value(valueSchema.value, props.root) : undefined)
 
     const currentValue = ref<[string, unknown][]>([])
     const keyInputRefs: Record<number, InstanceType<typeof InputText>> = {}

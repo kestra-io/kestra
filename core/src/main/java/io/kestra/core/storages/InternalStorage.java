@@ -355,6 +355,9 @@ public class InternalStorage implements Storage {
      * as URI syntax. This prevents fragment truncation and escape mis-decoding.
      */
     private static URI buildStorageUri(URI base, String rawName) throws IOException {
+        if (FileUtils.isParentTraversal(rawName)) {
+            throw new IllegalArgumentException("The file name '%s' must not contain parent directory traversal.".formatted(rawName));
+        }
         try {
             return new URI(base.getScheme(), base.getHost(), base.getPath() + PATH_SEPARATOR + rawName, null);
         } catch (URISyntaxException e) {

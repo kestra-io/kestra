@@ -1,6 +1,7 @@
 package io.kestra.core.storages;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -146,6 +147,19 @@ class InternalStorageTest {
             assertThatThrownBy(() -> storage.deleteFile(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
         }
         verify(storageInterface, never()).delete(any(), any(), any());
+    }
+
+    @Test
+    void shouldRejectParentTraversalInTheNameOfAStoredFile() throws IOException {
+        InternalStorage storage = storage(null);
+        File file = File.createTempFile("internal-storage", ".txt");
+        file.deleteOnExit();
+
+        for (String name : List.of("../../../../../../victim/flow/executions/e/out.ion", "..\\..\\victim\\out.ion", "..")) {
+            assertThatThrownBy(() -> storage.putFile(new ByteArrayInputStream(new byte[0]), name)).as(name).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> storage.putFile(file, name)).as(name).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(storageInterface, never()).put(any(), any(), any(), any(InputStream.class));
     }
 
     @Test

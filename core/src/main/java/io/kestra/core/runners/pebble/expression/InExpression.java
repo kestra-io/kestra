@@ -28,11 +28,11 @@ public class InExpression extends BinaryExpression<Object> {
 
         switch (rightValue) {
             case Collection<?> objects -> {
-                return objects.stream().map(Object::toString).toList().contains(leftValue.toString());
+                return objects.stream().map(item -> Objects.toString(item, null)).toList().contains(leftValue.toString());
             }
             case Iterable<?> objects -> {
                 for (Object item : objects) {
-                    if (Objects.equals(item.toString(), leftValue.toString())) {
+                    if (Objects.equals(Objects.toString(item, null), leftValue.toString())) {
                         return true;
                     }
                 }
@@ -41,8 +41,8 @@ public class InExpression extends BinaryExpression<Object> {
             case Map<?, ?> map -> {
                 for (Map.Entry<?, ?> entry : map.entrySet()) {
                     if (
-                        Objects.equals(entry.getKey().toString(), leftValue.toString()) ||
-                            Objects.equals(entry.getValue().toString(), leftValue.toString())
+                        Objects.equals(Objects.toString(entry.getKey(), null), leftValue.toString()) ||
+                            Objects.equals(Objects.toString(entry.getValue(), null), leftValue.toString())
                     ) {
                         return true;
                     }

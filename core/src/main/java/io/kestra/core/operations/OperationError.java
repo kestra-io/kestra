@@ -13,6 +13,7 @@ public record OperationError(Code code, String message) {
         INVALID_OPERATION,
         OPERATION_FAILED,
         WORKER_LOST,
+        NO_WORKER_AVAILABLE,
         PAYLOAD_TOO_LARGE,
         UNKNOWN;
 

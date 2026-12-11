@@ -6,19 +6,26 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.exceptions.NoMatchingWorkerQueueException;
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.tasks.WorkerQueueFallback;
+import io.kestra.core.models.tasks.WorkerSelector;
 import io.kestra.core.notification.NotificationItemRepositoryInterface;
 import io.kestra.core.notification.NotificationService;
 import io.kestra.core.notification.model.NotificationItemOutcome;
+import io.kestra.core.runners.WorkerQueueRouting;
 import io.kestra.core.server.CoreAsyncOperationType;
 import io.kestra.core.server.Service;
 import io.kestra.core.server.ServiceInstance;
 import io.kestra.core.server.ServiceLivenessStore;
 import io.kestra.core.server.ServiceType;
+import io.kestra.core.services.WorkerQueueService;
 import io.kestra.core.utils.EchoWorkerOperation;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.worker.WorkerQueues;
 
+import io.micronaut.test.annotation.MockBean;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,7 +65,7 @@ class WorkerOperationServiceTest {
     @Test
     void shouldAnswerFromTheSystemWorker() {
         OperationResult<UntypedOutput> result = submitAndAwait(
-            new WorkerOperationService.Request(SCOPE, ping("system"), TIMEOUT, WorkerQueues.SYSTEM_ID, null)
+            new WorkerOperationService.Request(SCOPE, ping("system"), TIMEOUT, selector("system"), null)
         );
 
         EchoWorkerOperation.Output output = outputOf(result, EchoWorkerOperation.Output.class);
@@ -70,6 +77,49 @@ class WorkerOperationServiceTest {
     void shouldRejectATimeoutAboveTheMaximum() {
         assertThatThrownBy(() -> workerOperationService.submit(IdUtils.create(), new WorkerOperationService.Request(SCOPE, ping("long"), Duration.ofHours(1), null, null)))
             .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldFailAtOnceWhenNoWorkerServesTheSelectedQueue() {
+        OperationResult<UntypedOutput> result = submitAndAwait(
+            new WorkerOperationService.Request(SCOPE, ping("nobody"), TIMEOUT, selector("unavailable"), null)
+        );
+
+        assertThat(result).isInstanceOfSatisfying(
+            OperationResult.Failed.class,
+            failed -> assertThat(failed.error().code()).isEqualTo(OperationError.Code.NO_WORKER_AVAILABLE)
+        );
+    }
+
+    @Test
+    void shouldFailAtOnceWhenTheSelectorMatchesNoWorkerQueue() {
+        OperationResult<UntypedOutput> result = submitAndAwait(
+            new WorkerOperationService.Request(SCOPE, ping("nobody"), TIMEOUT, selector("missing"), null)
+        );
+
+        assertThat(result).isInstanceOfSatisfying(
+            OperationResult.Failed.class,
+            failed -> assertThat(failed.error().code()).isEqualTo(OperationError.Code.NO_WORKER_AVAILABLE)
+        );
+    }
+
+    @MockBean(WorkerQueueService.class)
+    WorkerQueueService workerQueueService() {
+        return new WorkerQueueService.Default() {
+            @Override
+            public Optional<WorkerQueueRouting> resolveWorkerQueueForOperation(OperationScope scope, @Nullable WorkerSelector workerSelector)
+                throws NoMatchingWorkerQueueException {
+                if (workerSelector == null) {
+                    return Optional.empty();
+                }
+                List<String> tags = workerSelector.tags();
+                return switch (tags.getFirst()) {
+                    case "system" -> Optional.of(WorkerQueueRouting.forSystem());
+                    case "unavailable" -> Optional.of(new WorkerQueueRouting("unavailable", tags, WorkerQueueFallback.FAIL, WorkerQueueRouting.Disposition.FAIL));
+                    default -> throw new NoMatchingWorkerQueueException(tags, scope.tenantId(), "operation");
+                };
+            }
+        };
     }
 
     private OperationResult<UntypedOutput> submitAndAwait(WorkerOperationService.Request request) {
@@ -89,6 +139,10 @@ class WorkerOperationServiceTest {
             .filter(instance -> instance.is(ServiceType.WORKER))
             .map(ServiceInstance::uid)
             .findFirst();
+    }
+
+    private static WorkerSelector selector(String tag) {
+        return new WorkerSelector(List.of(tag), null, null);
     }
 
     private static UntypedOperation ping(String message) {

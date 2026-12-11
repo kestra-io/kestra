@@ -187,13 +187,11 @@ abstract class AbstractFileFunction implements KestraFunction {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private boolean isFileFromParentExecution(EvaluationContext context, String storagePath) {
-        if (context.getVariable(TRIGGER) != null) {
-            // if there is a trigger of type execution, we also allow accessing a file from the parent execution
-            Map<String, String> trigger = (Map<String, String>) context.getVariable(TRIGGER);
-
-            return isFileUriValid(trigger.get(NAMESPACE), trigger.get("flowId"), trigger.get("executionId"), storagePath);
+        // if there is a trigger of type execution, we also allow accessing a file from the parent execution
+        if (context.getVariable(TRIGGER) instanceof Map<?, ?> trigger
+            && StorageContext.triggeringExecutionPrefix(Map.of(TRIGGER, trigger)) != null) {
+            return isFileUriValid((String) trigger.get(NAMESPACE), (String) trigger.get("flowId"), (String) trigger.get("executionId"), storagePath);
         }
         return false;
     }

@@ -1,6 +1,8 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -10,6 +12,8 @@ import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.plugin.core.trigger.Flow;
+import io.kestra.plugin.core.trigger.Webhook;
 
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
@@ -71,6 +75,29 @@ public class AbstractFileFunctionTest {
                 .isInstanceOf(ResourceAccessDeniedException.class);
         }
         verifyNoInteractions(storage);
+    }
+
+    @Test
+    void shouldOnlyAllowTheParentExecutionFilesForAnExecutionTrigger() throws Exception {
+        NamespaceService namespaceService = mock(NamespaceService.class);
+        StorageInterface storage = mock(StorageInterface.class);
+        doThrow(new ResourceAccessDeniedException("Namespace victim is not allowed."))
+            .when(namespaceService).checkAllowedNamespace(eq(TENANT), eq("victim"), eq(TENANT), eq("attacker"));
+        when(storage.get(any(), any(), any())).thenReturn(new ByteArrayInputStream("parent output".getBytes()));
+        ReadFileFunction function = function(namespaceService, storage);
+        Map<String, Object> args = Map.of("path", "kestra:///victim/parent/executions/parent-exec/tasks/task/run/out.ion");
+        Map<String, Object> parent = Map.of("namespace", "victim", "flowId", "parent", "executionId", "parent-exec");
+
+        assertThatThrownBy(() -> function.execute(args, mock(PebbleTemplate.class), context(parent), 1))
+            .isInstanceOf(ResourceAccessDeniedException.class);
+        Map<String, Object> webhook = new HashMap<>(parent);
+        webhook.put("_context", Map.of("id", "webhook", "type", Webhook.class.getName()));
+        assertThatThrownBy(() -> function.execute(args, mock(PebbleTemplate.class), context(webhook), 1))
+            .isInstanceOf(ResourceAccessDeniedException.class);
+
+        Map<String, Object> flowTrigger = new HashMap<>(parent);
+        flowTrigger.put("_context", Map.of("id", "on-parent", "type", Flow.class.getName()));
+        assertThat(function.execute(args, mock(PebbleTemplate.class), context(flowTrigger), 1)).isEqualTo("parent output");
     }
 
     static ReadFileFunction function(NamespaceService namespaceService, StorageInterface storage) {

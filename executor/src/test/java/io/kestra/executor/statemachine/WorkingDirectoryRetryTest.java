@@ -18,6 +18,7 @@ import io.kestra.core.models.tasks.ResolvedTask;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.runners.ExecutionEvent;
 import io.kestra.core.runners.ExecutionEventType;
+import io.kestra.core.runners.FollowExecutionEvent;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskResult;
@@ -354,6 +355,38 @@ class WorkingDirectoryRetryTest {
         // Then
         assertThat(dispatchedTaskIds()).containsExactly("handler");
         assertThat(harness).hasExecutionInState(stuck, State.Type.FAILED).hasRunning(childRetryFlow, 0);
+    }
+
+    @Test
+    void shouldRunTheErrorsBranchInTheLastExecutionWhenAChildExhaustsItsNewExecutionRetries() {
+        FlowWithSource newExecutionRetryFlow = Flows.yaml("""
+            id: working-directory-child-new-execution-retry
+            namespace: io.kestra.tests
+            tasks:
+              - id: working-directory
+                type: io.kestra.plugin.core.flow.WorkingDirectory
+                tasks:
+                  - id: generate
+                    type: io.kestra.plugin.core.log.Log
+                    message: generate
+                    retry:
+                      behavior: CREATE_NEW_EXECUTION
+                      type: constant
+                      interval: PT1S
+                      maxAttempts: 2
+            """ + FLOW_ERRORS);
+
+        Execution created = runUntilQuiet(newExecutionRetryFlow, recordingWorker(State.Type.FAILED));
+
+        List<String> replacementIds = harness.followExecutionEventQueue().emitted().stream()
+            .map(FollowExecutionEvent::executionId)
+            .filter(executionId -> !executionId.equals(created.getId()))
+            .distinct()
+            .toList();
+        assertThat(replacementIds).as("maxAttempts 2 allows exactly one replacement execution").hasSize(1);
+        Execution replacement = harness.executionStateStore().findByIdWithoutAcl(replacementIds.getFirst());
+        assertThat(dispatchedTaskIds()).containsExactly("working-directory", "working-directory", "handler");
+        assertThat(harness).hasExecutionInState(created, State.Type.RETRIED).hasExecutionInState(replacement, State.Type.FAILED);
     }
 
     private Execution runUntilQuiet(FlowWithSource flow, ScriptedWorker worker) {

@@ -1,5 +1,8 @@
 package io.kestra.core.notification;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -15,7 +18,10 @@ import io.kestra.core.notification.model.NotificationEvent;
 import io.kestra.core.notification.model.NotificationItemOutcome;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.server.CoreAsyncOperationType;
+import io.kestra.core.storages.StorageContext;
+import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.tenant.TenantService;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -23,6 +29,9 @@ import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @MicronautTest
 public abstract class NotificationServiceTest {
@@ -41,6 +50,9 @@ public abstract class NotificationServiceTest {
     @Inject
     private NotificationStreamingService notificationStreamingService;
 
+    @Inject
+    private StorageInterface storageInterface;
+
     private NotificationService notificationService;
 
     @BeforeEach
@@ -49,7 +61,8 @@ public abstract class NotificationServiceTest {
             notificationRepository,
             notificationItemRepository,
             notificationQueue,
-            notificationStreamingService
+            notificationStreamingService,
+            storageInterface
         );
     }
 
@@ -81,6 +94,18 @@ public abstract class NotificationServiceTest {
         Map<NotificationItemOutcome, Long> counts = notificationItemRepository.countUpToDateOperationOutcomesByOperationId(notification.getTenantId(), "op-items-1");
 
         assertThat(counts.get(NotificationItemOutcome.PENDING)).isEqualTo(3L);
+    }
+
+    @Test
+    void shouldFindAnOperationOnlyForItsSubmitterWhileTheyCanAccessItsTenant() {
+        String operationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        String revokedOperationId = TestsUtils.randomString(this.getClass().getSimpleName());
+        notificationService.notifyAsyncOperation(USER_ID, TenantService.MAIN_TENANT, operationId, CoreAsyncOperationType.EXECUTION_KILL, List.of("res-1"));
+        notificationService.notifyAsyncOperation(USER_ID, "revoked-tenant", revokedOperationId, CoreAsyncOperationType.EXECUTION_KILL, List.of("res-1"));
+
+        assertThat(notificationService.findOperation(USER_ID, operationId)).isPresent();
+        assertThat(notificationService.findOperation("another-user", operationId)).isEmpty();
+        assertThat(notificationService.findOperation(USER_ID, revokedOperationId)).isEmpty();
     }
 
     @Test
@@ -238,9 +263,52 @@ public abstract class NotificationServiceTest {
         assertThat(notificationItemRepository.countUpToDateOperationOutcomesByOperationId(notification.getTenantId(), "op-purge-1")).isEmpty();
     }
 
+    @Test
+    void shouldDeleteTheFilesOfAnOperationGivenPurge() throws IOException {
+        String operationId = IdUtils.create();
+        notificationService.notifyAsyncOperation(USER_ID, TenantService.MAIN_TENANT, "io.kestra.tests", operationId, TestOperationType.OPERATION, List.of(operationId), "title", Map.of(), null);
+        URI file = storageInterface.put(TenantService.MAIN_TENANT, "io.kestra.tests", StorageContext.operationRootUri("io.kestra.tests", operationId).resolve("threads.txt"), new ByteArrayInputStream("dump".getBytes()));
+        age(operationId);
+
+        notificationService.purge();
+
+        assertThat(storageInterface.exists(TenantService.MAIN_TENANT, "io.kestra.tests", file)).isFalse();
+    }
+
+    @Test
+    void shouldPurgeTheNotificationOfAnOperationWhenItsFilesCannotBeDeleted() throws IOException {
+        StorageInterface failingStorage = mock(StorageInterface.class);
+        when(failingStorage.deleteByPrefix(any(), any(), any())).thenThrow(new IOException("denied"));
+        NotificationService service = new NotificationService(notificationRepository, notificationItemRepository, notificationQueue, notificationStreamingService, failingStorage);
+        String operationId = IdUtils.create();
+        service.notifyAsyncOperation(USER_ID, TenantService.MAIN_TENANT, null, operationId, TestOperationType.OPERATION, List.of(operationId), "title", Map.of(), null);
+        age(operationId);
+
+        service.purge();
+
+        assertThat(notificationRepository.findByOperationId(operationId)).isEmpty();
+    }
+
+    private void age(String operationId) {
+        Notification notification = notificationRepository.findByOperationId(operationId).orElseThrow();
+        notificationRepository.update(notification.toBuilder()
+            .createdDate(Instant.now().minus(31, ChronoUnit.DAYS))
+            .updatedDate(Instant.now().minus(31, ChronoUnit.DAYS))
+            .build());
+    }
+
     private Notification notify(String userId, String suffix, boolean read, Instant createdDate) {
         Notification created = notificationService.notify(userId, null, CoreNotificationType.GENERIC, "title-" + suffix, null);
         Notification aged = created.toBuilder().read(read).createdDate(createdDate).updatedDate(createdDate).build();
         return notificationRepository.update(aged);
+    }
+
+    private enum TestOperationType implements AsyncOperationType {
+        OPERATION;
+
+        @Override
+        public ResourceType resourceType() {
+            return ResourceType.OPERATION;
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.kestra.core.notification;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -8,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -21,8 +23,12 @@ import io.kestra.core.notification.model.NotificationEventType;
 import io.kestra.core.notification.model.NotificationItem;
 import io.kestra.core.notification.model.NotificationItemOutcome;
 import io.kestra.core.notification.model.NotificationType;
+import io.kestra.core.operations.OperationResult;
+import io.kestra.core.operations.UntypedOutput;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.QueueException;
+import io.kestra.core.storages.StorageContext;
+import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.IdUtils;
 
@@ -61,17 +67,20 @@ public class NotificationService {
     private final NotificationItemRepositoryInterface notificationItemRepository;
     private final BroadcastQueueInterface<NotificationEvent> notificationQueue;
     private final NotificationStreamingService notificationStreamingService;
+    private final StorageInterface storageInterface;
 
     @Inject
     public NotificationService(
         NotificationRepositoryInterface notificationRepository,
         NotificationItemRepositoryInterface notificationItemRepository,
         BroadcastQueueInterface<NotificationEvent> notificationQueue,
-        NotificationStreamingService notificationStreamingService) {
+        NotificationStreamingService notificationStreamingService,
+        StorageInterface storageInterface) {
         this.notificationRepository = Objects.requireNonNull(notificationRepository, "notificationRepository must not be null");
         this.notificationItemRepository = Objects.requireNonNull(notificationItemRepository, "notificationItemRepository must not be null");
         this.notificationQueue = Objects.requireNonNull(notificationQueue, "notificationQueue must not be null");
         this.notificationStreamingService = Objects.requireNonNull(notificationStreamingService, "notificationStreamingService must not be null");
+        this.storageInterface = Objects.requireNonNull(storageInterface, "storageInterface must not be null");
     }
 
     /**
@@ -79,7 +88,7 @@ public class NotificationService {
      * user (no real user model).
      */
     public Notification notify(@Nullable String userId, @Nullable String tenantId, NotificationType type, String title, @Nullable String referenceId) {
-        Notification created = createNotification(userId, tenantId, type, null, title, referenceId, null, false);
+        Notification created = createNotification(userId, tenantId, null, type, null, title, referenceId, null, null, null, false);
         emit(NotificationEventType.CREATED, created);
         return created;
     }
@@ -92,7 +101,7 @@ public class NotificationService {
     public List<Notification> notifyUsers(String tenantId, List<String> usernames, String title, @Nullable String url, boolean read) {
         return resolveUserIds(tenantId, usernames).stream()
             .map(userId -> {
-                Notification created = createNotification(userId, tenantId, CoreNotificationType.GENERIC, null, title, null, url, read);
+                Notification created = createNotification(userId, tenantId, null, CoreNotificationType.GENERIC, null, title, null, url, null, null, read);
                 emit(NotificationEventType.CREATED, created);
                 return created;
             })
@@ -114,14 +123,36 @@ public class NotificationService {
      * single implicit user (no real user model).
      */
     public void notifyAsyncOperation(@Nullable String userId, @Nullable String tenantId, String operationId, AsyncOperationType operationType, List<String> resourceIds) {
+        String title = "%s requested for %d item%s".formatted(humanize(operationType), resourceIds.size(), resourceIds.size() == 1 ? "" : "s");
+        notifyAsyncOperation(userId, tenantId, null, operationId, operationType, resourceIds, title, Map.of(), null);
+    }
+
+    /**
+     * Same as {@link #notifyAsyncOperation(String, String, String, AsyncOperationType, List)}, with the namespace the
+     * operation targets, the title of the notification, the details of what the operation targets, such as the worker it
+     * runs on, and the instant after which an item still pending will never end.
+     */
+    public void notifyAsyncOperation(
+        @Nullable String userId,
+        @Nullable String tenantId,
+        @Nullable String namespace,
+        String operationId,
+        AsyncOperationType operationType,
+        List<String> resourceIds,
+        String title,
+        Map<String, String> details,
+        @Nullable Instant expiresAt) {
         Notification created = createNotification(
             userId,
             tenantId,
+            namespace,
             CoreNotificationType.ASYNC_OPERATION,
             operationType,
-            "%s requested for %d item%s".formatted(humanize(operationType), resourceIds.size(), resourceIds.size() == 1 ? "" : "s"),
+            title,
             operationId,
             null,
+            details.isEmpty() ? null : details,
+            expiresAt,
             !resourceIds.isEmpty()
         );
 
@@ -152,11 +183,14 @@ public class NotificationService {
     private Notification createNotification(
         @Nullable String userId,
         @Nullable String tenantId,
+        @Nullable String namespace,
         NotificationType type,
         @Nullable AsyncOperationType asyncOperationType,
         String title,
         @Nullable String referenceId,
         @Nullable String url,
+        @Nullable Map<String, String> details,
+        @Nullable Instant expiresAt,
         boolean read) {
         Instant now = Instant.now();
 
@@ -165,12 +199,15 @@ public class NotificationService {
                 .id(IdUtils.create())
                 .userId(userId)
                 .tenantId(tenantId)
+                .namespace(namespace)
                 .type(type.name())
                 .asyncOperationType(asyncOperationType != null ? asyncOperationType.name() : null)
                 .resourceType(asyncOperationType != null ? asyncOperationType.resourceType() : null)
                 .title(title)
                 .referenceId(referenceId)
                 .url(url)
+                .details(details)
+                .expiresAt(expiresAt)
                 .read(read)
                 .createdDate(now)
                 .updatedDate(now)
@@ -183,6 +220,24 @@ public class NotificationService {
      * and pushes an update to SSE followers.
      */
     public void updateNotificationItemOutcome(String operationId, @Nullable String tenantId, String resourceId, NotificationItemOutcome outcome) {
+        updateNotificationItemOutcome(operationId, tenantId, resourceId, outcome, null, null);
+    }
+
+    /**
+     * Same as {@link #updateNotificationItemOutcome(String, String, String, NotificationItemOutcome)}, also keeping why the
+     * item failed, and how it ended for an operation that answers with a value. Such an operation ends once: a result
+     * for an item that already ended, or that already reads as expired, is ignored.
+     */
+    public void updateNotificationItemOutcome(String operationId,
+        @Nullable String tenantId,
+        String resourceId,
+        NotificationItemOutcome outcome,
+        @Nullable String error,
+        @Nullable OperationResult<UntypedOutput> result) {
+        if (result != null && hasEnded(tenantId, operationId, resourceId)) {
+            log.debug("Ignoring the result of item '{}' of operation '{}': it already ended.", resourceId, operationId);
+            return;
+        }
         notificationItemRepository.update(
             NotificationItem.builder()
                 .operationId(operationId)
@@ -190,10 +245,20 @@ public class NotificationService {
                 .resourceId(resourceId)
                 .outcome(outcome)
                 .updated(Instant.now())
+                .error(error)
+                .result(result)
                 .build()
         );
 
         emit(NotificationEventType.UPDATED, null, operationId, tenantId);
+    }
+
+    private boolean hasEnded(@Nullable String tenantId, String operationId, String resourceId) {
+        if (notificationRepository.findByOperationId(operationId).filter(notification -> notification.isExpiredAt(Instant.now())).isPresent()) {
+            return true;
+        }
+        return notificationItemRepository.findByOperationId(tenantId, operationId).stream()
+            .anyMatch(item -> resourceId.equals(item.getResourceId()) && NotificationItemOutcome.PENDING != item.getOutcome());
     }
 
     /**
@@ -211,6 +276,10 @@ public class NotificationService {
         long succeeded = counts.getOrDefault(NotificationItemOutcome.SUCCEEDED, 0L);
         long failed = counts.getOrDefault(NotificationItemOutcome.FAILED, 0L);
         long pending = counts.getOrDefault(NotificationItemOutcome.PENDING, 0L);
+        if (notification.isExpiredAt(Instant.now())) {
+            failed += pending;
+            pending = 0;
+        }
 
         return notification.toBuilder()
             .succeededItems((int) succeeded)
@@ -275,6 +344,14 @@ public class NotificationService {
      */
     public List<Notification> findByUserSince(@Nullable String userId, Instant since) {
         return withProgress(notificationRepository.findByUserSince(userId, accessibleTenantIds(userId), since));
+    }
+
+    /**
+     * The async operation {@code operationId} submitted by {@code userId}, while the user still has access to its tenant.
+     */
+    public Optional<Notification> findOperation(@Nullable String userId, String operationId) {
+        return notificationRepository.findByUserTypeAndReferenceId(userId, CoreNotificationType.ASYNC_OPERATION.name(), operationId)
+            .filter(notification -> isAccessible(accessibleTenantIds(userId), notification.getTenantId()));
     }
 
     /**
@@ -348,7 +425,7 @@ public class NotificationService {
      * Flat-TTL retention purge: read notifications older than {@value READ_RETENTION_DAYS} days,
      * and any notification older than {@value UNREAD_RETENTION_DAYS} days regardless of read state.
      * Cascades to the purged notifications' {@link NotificationItem}s, via each async-operation
-     * notification's {@code (tenantId, referenceId)}.
+     * notification's {@code (tenantId, referenceId)}, and to the files an operation kept in the storage of its tenant.
      *
      * @return the number of deleted notification rows.
      */
@@ -357,8 +434,14 @@ public class NotificationService {
         Instant readOlderThan = now.minus(READ_RETENTION_DAYS, ChronoUnit.DAYS);
         Instant createdOlderThan = now.minus(UNREAD_RETENTION_DAYS, ChronoUnit.DAYS);
 
-        List<NotificationItemRepositoryInterface.TenantOperationId> operationIds = notificationRepository.findToPurge(readOlderThan, createdOlderThan).stream()
+        List<Notification> operations = notificationRepository.findToPurge(readOlderThan, createdOlderThan).stream()
             .filter(notification -> notification.getAsyncOperationType() != null)
+            .toList();
+        operations.stream()
+            .filter(notification -> AsyncOperationType.ResourceType.OPERATION == notification.getResourceType() && notification.getTenantId() != null)
+            .forEach(this::deleteOperationFiles);
+
+        List<NotificationItemRepositoryInterface.TenantOperationId> operationIds = operations.stream()
             .map(notification -> new NotificationItemRepositoryInterface.TenantOperationId(notification.getTenantId(), notification.getReferenceId()))
             .toList();
         if (!operationIds.isEmpty()) {
@@ -366,6 +449,15 @@ public class NotificationService {
         }
 
         return notificationRepository.deleteByQuery(readOlderThan, createdOlderThan);
+    }
+
+    // Logged rather than retried, as for expired KV entries: a storage this server may not write to would fail every purge.
+    private void deleteOperationFiles(Notification operation) {
+        try {
+            storageInterface.deleteByPrefix(operation.getTenantId(), operation.getNamespace(), StorageContext.operationRootUri(operation.getNamespace(), operation.getReferenceId()));
+        } catch (IOException | RuntimeException e) {
+            log.warn("Unable to delete the files of operation '{}', they are left in the storage of tenant '{}'.", operation.getReferenceId(), operation.getTenantId(), e);
+        }
     }
 
     @SneakyThrows(QueueException.class)

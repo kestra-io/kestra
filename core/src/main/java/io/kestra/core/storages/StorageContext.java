@@ -85,6 +85,16 @@ public class StorageContext {
     }
 
     /**
+     * {@code kestra:///<namespace-as-path>/_operations/<operation-id>/}, or {@code kestra:///_operations/<operation-id>/}
+     * at the root of the tenant when {@code namespace} is {@code null}: where an operation keeps its files.
+     */
+    public static URI operationRootUri(@Nullable String namespace, @NotNull String operationId) {
+        Objects.requireNonNull(operationId, "operationId");
+        String root = namespace == null ? "" : "/" + namespaceAsPath(namespace);
+        return URI.create(KESTRA_PROTOCOL + root + "/_operations/" + operationId + "/");
+    }
+
+    /**
      * Static counterpart of {@link #getNamespaceAsPath()}.
      */
     public static String namespaceAsPath(@NotNull String namespace) {

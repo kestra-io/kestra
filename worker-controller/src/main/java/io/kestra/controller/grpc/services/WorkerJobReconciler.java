@@ -6,12 +6,14 @@ import java.util.Set;
 
 import org.slf4j.event.Level;
 
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.operations.OperationError;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
@@ -19,6 +21,7 @@ import io.kestra.core.runners.NoTransactionContext;
 import io.kestra.core.runners.TransactionContext;
 import io.kestra.core.runners.WorkerJobEvent;
 import io.kestra.core.runners.WorkerJobRunning;
+import io.kestra.core.runners.WorkerOperationRunning;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskRunning;
 import io.kestra.core.runners.WorkerTriggerRunning;
@@ -52,6 +55,7 @@ public class WorkerJobReconciler {
     private final ExecutionRepositoryInterface executionRepository;
     private final KillSwitchService killSwitchService;
     private final MetricRegistry metricRegistry;
+    private final AsyncOperationService asyncOperationService;
 
     @Inject
     public WorkerJobReconciler(WorkerJobRunningStateStore workerJobRunningStateStore,
@@ -60,7 +64,8 @@ public class WorkerJobReconciler {
         StickyWorkerRouting stickyWorkerRouting,
         ExecutionRepositoryInterface executionRepository,
         KillSwitchService killSwitchService,
-        MetricRegistry metricRegistry) {
+        MetricRegistry metricRegistry,
+        AsyncOperationService asyncOperationService) {
         this.workerJobRunningStateStore = Objects.requireNonNull(workerJobRunningStateStore, "workerJobRunningStateStore must not be null");
         this.workerJobEventQueue = Objects.requireNonNull(workerJobEventQueue, "workerJobEventQueue must not be null");
         this.triggerEventQueue = Objects.requireNonNull(triggerEventQueue, "triggerEventQueue must not be null");
@@ -68,6 +73,7 @@ public class WorkerJobReconciler {
         this.executionRepository = Objects.requireNonNull(executionRepository, "executionRepository must not be null");
         this.killSwitchService = Objects.requireNonNull(killSwitchService, "killSwitchService must not be null");
         this.metricRegistry = Objects.requireNonNull(metricRegistry, "metricRegistry must not be null");
+        this.asyncOperationService = Objects.requireNonNull(asyncOperationService, "asyncOperationService must not be null");
     }
 
     /**
@@ -108,6 +114,7 @@ public class WorkerJobReconciler {
         return switch (workerJobRunning) {
             case WorkerTaskRunning workerTaskRunning -> resubmitTask(txContext, workerTaskRunning, workerId);
             case WorkerTriggerRunning workerTriggerRunning -> releaseTrigger(txContext, workerTriggerRunning, workerId);
+            case WorkerOperationRunning workerOperationRunning -> failOperation(txContext, workerOperationRunning, workerId);
             default -> false;
         };
     }
@@ -165,6 +172,14 @@ public class WorkerJobReconciler {
             log.warn("Unable to read execution '{}' to check whether task run '{}' has already ended.", taskRun.getExecutionId(), taskRun.getId(), e);
             return false;
         }
+    }
+
+    private boolean failOperation(TransactionContext txContext, WorkerOperationRunning workerOperationRunning, String workerId) {
+        asyncOperationService.failOperation(
+            workerOperationRunning.getOperationId(), workerOperationRunning.getScope(), OperationError.Code.WORKER_LOST, "The operation never reached worker '%s'.".formatted(workerId)
+        );
+        workerJobRunningStateStore.deleteByKeyAndWorker(txContext, workerOperationRunning.uid(), workerId);
+        return false;
     }
 
     /**

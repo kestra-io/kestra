@@ -16,6 +16,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.runners.WorkerJobEvent;
 import io.kestra.core.runners.WorkerJobEvent.StickyRouting;
+import io.kestra.core.runners.WorkerOperation;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.server.ServerConfig;
 import io.kestra.core.server.ServiceLivenessStore;
@@ -187,6 +188,7 @@ public class StickyJobVNodeSubscriber implements WorkerLifecycleListener {
                 case WorkerLocation.Held held when held.routingKey().equals(stickyRouting.vNodeRoutingKey()) -> retryOrFail(event);
                 case WorkerLocation.Held held -> emit(event.withStickyRouting(stickyRouting.workerFound(held.routingKey())));
                 case WorkerLocation.Unknown unknown -> retryOrFail(event);
+                case WorkerLocation.Lost lost when event.job() instanceof WorkerOperation -> dispatcher.failSticky(event);
                 case WorkerLocation.Lost lost -> restartWorkingDirectory(event);
             }
         } catch (QueueException e) {

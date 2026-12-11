@@ -67,9 +67,14 @@ public abstract class AbstractJdbcKvMetadataRepository extends AbstractJdbcCrudR
 
     @Override
     public Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name) {
+        return findByName(tenantId, namespace, name, null);
+    }
+
+    @Override
+    public Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name, @Nullable Integer revision) {
         var condition = field("namespace").eq(namespace)
             .and(field("name").eq(name))
-            .and(lastCondition());
+            .and(revision == null ? lastCondition() : field("version").eq(revision));
         return findOne(tenantId, condition, true);
     }
 

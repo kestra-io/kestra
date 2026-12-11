@@ -58,7 +58,7 @@ public class GrpcKVMetadataControllerService extends KVMetadataServiceGrpc.KVMet
             );
 
             Optional<PersistedKvMetadata> result = kvMetadataStateStore.findByName(
-                request.getTenantId(), request.getNamespace(), request.getName()
+                request.getTenantId(), request.getNamespace(), request.getName(), request.hasRevision() ? request.getRevision() : null
             );
 
             OpaqueData response = OpaqueData.newBuilder()

@@ -58,18 +58,33 @@ public class GrpcWorkerKVMetadataStateStore implements KVMetadataStateStore {
     /** {@inheritDoc} */
     @Override
     public Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name) {
-        log.trace("Fetching KV metadata by name via gRPC: tenantId={}, namespace={}, name={}", tenantId, namespace, name);
+        return findByName(tenantId, namespace, name, null);
+    }
 
-        KVMetadataRequest request = KVMetadataRequest.newBuilder()
+    /** {@inheritDoc} */
+    @Override
+    public Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name, @Nullable Integer revision) {
+        log.trace("Fetching KV metadata by name via gRPC: tenantId={}, namespace={}, name={}, revision={}", tenantId, namespace, name, revision);
+
+        KVMetadataRequest.Builder requestBuilder = KVMetadataRequest.newBuilder()
             .setHeader(RequestOrResponseHeaderFactory.create(workerInfo.getWorkerId()))
             .setTenantId(tenantId)
             .setNamespace(namespace)
-            .setName(name)
-            .build();
+            .setName(name);
 
-        OpaqueData response = kvMetadataStub.findByName(request);
+        if (revision != null) {
+            requestBuilder.setRevision(revision);
+        }
 
-        return Optional.ofNullable(MESSAGE_FORMAT.fromByteString(response.getMessage(), PersistedKvMetadata.class));
+        OpaqueData response = kvMetadataStub.findByName(requestBuilder.build());
+
+        PersistedKvMetadata found = MESSAGE_FORMAT.fromByteString(response.getMessage(), PersistedKvMetadata.class);
+        // an older controller ignores the revision and returns the latest one: treat it as unknown
+        if (found != null && revision != null && !revision.equals(found.getRevision())) {
+            log.warn("The controller returned KV revision {} instead of {}: it does not support revision lookups", found.getRevision(), revision);
+            return Optional.empty();
+        }
+        return Optional.ofNullable(found);
     }
 
     /** {@inheritDoc} */

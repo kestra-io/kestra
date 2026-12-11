@@ -2748,6 +2748,11 @@
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
       "run_whole_flow": "Ejecutar Flow completo",
+      "confirm_draft_save": {
+        "title": "¿Guardar como borrador?",
+        "message": "El Playground ejecuta la versión guardada del flow, por lo que tus cambios se guardarán primero como un borrador. Los borradores no se publican. También puedes guardar en cualquier momento con {shortcut}.",
+        "confirm": "Guardar borrador y ejecutar"
+      },
       "history": "Últimas 10 ejecuciones",
       "clear_history": "Borrar historial",
       "context": "Contexto",

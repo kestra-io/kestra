@@ -2748,6 +2748,11 @@
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
       "run_whole_flow": "运行整个 Flow",
+      "confirm_draft_save": {
+        "title": "保存为草稿？",
+        "message": "Playground 运行的是 flow 的已保存版本，因此你的更改将首先保存为草稿。草稿不会被发布。你也可以随时使用 {shortcut} 进行保存。",
+        "confirm": "保存草稿并运行"
+      },
       "history": "最近10次运行",
       "clear_history": "清除历史记录",
       "context": "上下文",

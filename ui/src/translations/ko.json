@@ -2748,6 +2748,11 @@
       "run_this_task": "이 task 실행",
       "run_task_and_downstream": "Task 및 다운스트림 실행",
       "run_whole_flow": "전체 Flow 실행",
+      "confirm_draft_save": {
+        "title": "초안으로 저장하시겠습니까?",
+        "message": "Playground는 저장된 버전의 flow를 실행하므로 변경 사항이 먼저 임시 저장본으로 저장됩니다. 임시 저장본은 게시되지 않습니다. {shortcut}을(를) 사용하여 언제든지 저장할 수도 있습니다.",
+        "confirm": "초안 저장 및 실행"
+      },
       "history": "최근 10회 실행",
       "clear_history": "기록 지우기",
       "context": "컨텍스트",

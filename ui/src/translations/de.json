@@ -2748,6 +2748,11 @@
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_whole_flow": "Ganzen Flow ausführen",
+      "confirm_draft_save": {
+        "title": "Als Entwurf speichern?",
+        "message": "Der Playground führt die gespeicherte Version des Flows aus, daher werden deine Änderungen zuerst als Entwurf gespeichert. Entwürfe werden nicht veröffentlicht. Du kannst auch jederzeit mit {shortcut} speichern.",
+        "confirm": "Entwurf speichern und ausführen"
+      },
       "history": "Letzte 10 Runs",
       "clear_history": "Verlauf löschen",
       "context": "Kontext",

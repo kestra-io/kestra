@@ -2748,6 +2748,11 @@
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
       "run_whole_flow": "Uruchom cały Flow",
+      "confirm_draft_save": {
+        "title": "Zapisać jako szkic?",
+        "message": "Playground uruchamia zapisaną wersję tego Flow, więc twoje zmiany zostaną najpierw zapisane jako szkic. Szkice nie są publikowane. Możesz także zapisać w dowolnym momencie za pomocą {shortcut}.",
+        "confirm": "Zapisz szkic i uruchom"
+      },
       "history": "Ostatnie 10 uruchomień",
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",

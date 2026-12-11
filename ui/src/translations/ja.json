@@ -2748,6 +2748,11 @@
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_whole_flow": "Flow全体を実行",
+      "confirm_draft_save": {
+        "title": "下書きとして保存しますか？",
+        "message": "Playgroundは保存済みのバージョンのflowを実行するため、変更内容はまず下書きとして保存されます。下書きは公開されません。{shortcut} を使用していつでも保存することもできます。",
+        "confirm": "下書きを保存して実行"
+      },
       "history": "直近10回の実行",
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",

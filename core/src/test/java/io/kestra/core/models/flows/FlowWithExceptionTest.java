@@ -62,6 +62,24 @@ class FlowWithExceptionTest {
     }
 
     @Test
+    void shouldPreserveDraftWhenLoadingFails() throws Exception {
+        JsonNode jsonNode = JacksonMapper.ofJson().readTree("""
+            {
+                "id": "failed-flow",
+                "namespace": "io.kestra.unittest",
+                "revision": 2,
+                "draft": true
+            }
+            """);
+
+        var flow = FlowWithException.from(jsonNode, new IllegalStateException("Invalid type: io.kestra.plugin.core.log.Logg"));
+
+        assertThat(flow).isPresent();
+        assertThat(flow.get().isDraft()).isTrue();
+        assertThat(flow.get().getRevision()).isEqualTo(2);
+    }
+
+    @Test
     void shouldPreserveMapFormLabelsWhenLoadingFails() throws Exception {
         JsonNode jsonNode = JacksonMapper.ofJson().readTree("""
             {

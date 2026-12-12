@@ -173,12 +173,16 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                 terminatedByState.put(State.Type.SKIPPED.name(), iterationCount - nextIndex);
                                 computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
                                 if (runningIteration > 0) {
-                                    followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
-                                    return null;
+                                    return resumeOrFollow(executor, parentTaskRun, message.executionId());
                                 }
                                 return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, taskRunStatistic);
                             }
                         }
+
+                        resumeIfNoOtherPausedIteration(executor, parentTaskRun, message.executionId());
+                        Execution iterationParent = executor.getExecution().getState().isPaused()
+                            ? executor.getExecution().withState(State.Type.RUNNING)
+                            : executor.getExecution();
 
                         if (outputs.containsKey(Loop.NEXT_OFFSET_OUTPUT)) {
                             // URI mode: seek to stored offset and read the next value
@@ -193,7 +197,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                             }
                             String value = valuesAndOffset.getLeft().getFirst();
                             computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, valuesAndOffset.getRight(), taskRunStatistic);
-                            var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues());
+                            var loopExecution = iterationParent.loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues());
                             executionQueue.emit(loopExecution);
                         } else {
                             // Non-URI mode: resolve all values in memory and pick by index
@@ -208,7 +212,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                     );
                                 }
                                 String value = values.get(nextIndex);
-                                var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues());
+                                var loopExecution = iterationParent.loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues());
                                 executionQueue.emit(loopExecution);
                             } else {
                                 List<Pair<String, String>> values = either.getRight();
@@ -219,11 +223,14 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                     );
                                 }
                                 Pair<String, String> value = values.get(nextIndex);
-                                var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, value.getKey(), value.getValue(), loop.getParseValues());
+                                var loopExecution = iterationParent.loopExecution(parentTaskRun, nextIndex, value.getKey(), value.getValue(), loop.getParseValues());
                                 executionQueue.emit(loopExecution);
                             }
                         }
 
+                        if (executor.isExecutionUpdated()) {
+                            return executor;
+                        }
                         // we don't update the execution itself as the loop is still running, but we send a follow execution event to update the UI
                         followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
                         return null;
@@ -235,10 +242,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                             // All iterations have completed — end the loop with success.
                             return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, taskRunStatistic);
                         } else {
-                            // Some iterations are still running — wait for them.
-                            // we don't update the execution itself as the loop is still running, but we send a follow execution event to update the UI
-                            followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
-                            return null;
+                            return resumeOrFollow(executor, parentTaskRun, message.executionId());
                         }
                     }
                 }
@@ -375,7 +379,33 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
 
         WorkerTaskResult workerTaskResult = new WorkerTaskResult(newTaskRun);
         executorService.addWorkerTaskResult(executor, () -> executor.getFlow(), workerTaskResult);
+        if (
+            executor.getExecution().getState().isPaused()
+                && executor.getExecution().getTaskRunList().stream().noneMatch(t -> t.getState().getCurrent() == State.Type.PAUSED)
+        ) {
+            executor.withExecution(executor.getExecution().withState(State.Type.RUNNING), "resumedLoop");
+        }
         return executor;
+    }
+
+    private ExecutorContext resumeOrFollow(ExecutorContext executor, TaskRun parentTaskRun, String terminatedSubExecutionId) throws InternalException, QueueException {
+        resumeIfNoOtherPausedIteration(executor, parentTaskRun, terminatedSubExecutionId);
+        if (executor.isExecutionUpdated()) {
+            return executor;
+        }
+        followExecutionEventQueue.emit(new FollowExecutionEvent(executor.getExecution(), ExecutionEventType.UPDATED));
+        return null;
+    }
+
+    private void resumeIfNoOtherPausedIteration(ExecutorContext executor, TaskRun parentTaskRun, String terminatedSubExecutionId) throws InternalException {
+        Execution current = executor.getExecution();
+        if (!current.getState().isPaused()) {
+            return;
+        }
+        Execution resumed = executionService.resumeFlowable(current, parentTaskRun, terminatedSubExecutionId);
+        if (!resumed.getState().isPaused()) {
+            executor.withExecution(resumed, "resumedLoopIteration");
+        }
     }
 
     private State.Type stateFailure(Task task) {

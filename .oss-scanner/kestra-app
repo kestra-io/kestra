@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Starts, stops or checks a local Kestra OSS server (H2 database, local storage, basic auth) for reproducing findings.
+set -euo pipefail
+
+URL=http://localhost:8080
+USER_EMAIL=admin@kestra.io
+USER_PASSWORD='Admin1234!'
+LOG=/tmp/kestra-app.log
+PIDFILE=/tmp/kestra-app.pid
+
+start() {
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "already running (pid $(cat "$PIDFILE"))"
+    return
+  fi
+  export KESTRA_CONFIGURATION="
+kestra:
+  url: $URL/
+  anonymous-usage-report:
+    enabled: false
+  server:
+    basic-auth:
+      username: $USER_EMAIL
+      password: '$USER_PASSWORD'
+"
+  (cd /app && nohup /app/kestra server local >"$LOG" 2>&1 & echo $! >"$PIDFILE")
+  for _ in $(seq 1 120); do
+    if curl -fsS -u "$USER_EMAIL:$USER_PASSWORD" "$URL/api/v1/configs" >/dev/null 2>&1; then
+      echo "ready at $URL (basic auth $USER_EMAIL / $USER_PASSWORD), log: $LOG"
+      return
+    fi
+    sleep 2
+  done
+  echo "not ready after 240s, see $LOG" >&2
+  exit 1
+}
+
+stop() {
+  [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null || true
+  rm -f "$PIDFILE"
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  status) curl -fsS -u "$USER_EMAIL:$USER_PASSWORD" "$URL/api/v1/configs" >/dev/null && echo up || { echo down; exit 1; } ;;
+  *) echo "usage: kestra-app start|stop|status" >&2; exit 2 ;;
+esac

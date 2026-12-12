@@ -23,7 +23,7 @@ COPY --from=kestra /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-ent
 # scanner contract: the checkout lives inside the image, at /src
 COPY . /src
 WORKDIR /src
-RUN install -m 0755 /src/.oss-scanner/bin/kestra-app /usr/local/bin/kestra-app
+RUN install -m 0755 /src/.oss-scanner/kestra-app /usr/local/bin/kestra-app
 
 # Init script that resolves every resolvable configuration so /root/.gradle holds everything an offline run needs.
 RUN mkdir -p /opt/oss-scanner && printf '%s\n' \

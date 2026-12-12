@@ -1552,6 +1552,7 @@ public class ExecutionController {
             )
         ) @Body MultipartBody inputs) throws InternalException {
         return MultipartUtils.guard(inputs, () -> {
+            PropagatedContext propagatedContext = PropagatedContext.getOrEmpty();
             Execution current = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
             Flow flow = executionReplayService.validateReplay(current, taskRunId, revision);
@@ -1559,7 +1560,12 @@ public class ExecutionController {
             String newExecutionId = IdUtils.create();
 
             return flowInputOutput.readExecutionInputs(flow, current.toBuilder().id(newExecutionId).build(), inputs)
-                .flatMap(newInputs -> Mono.fromCallable(() -> blockingReplay(current.withInputs(newInputs), newExecutionId, taskRunId, revision, breakpoints)));
+                .flatMap(newInputs -> Mono.fromCallable(() ->
+                {
+                    try (PropagatedContext.Scope ignored = propagatedContext.propagate()) {
+                        return blockingReplay(current.withInputs(newInputs), newExecutionId, taskRunId, revision, breakpoints);
+                    }
+                }));
         });
     }
 

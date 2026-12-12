@@ -1,17 +1,16 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
-import KestraDesignSystem from "@kestra-io/design-system"
+import {markRaw} from "vue"
+import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
 import MultiPanelGenericEditorView from "./MultiPanelGenericEditorView.vue"
-import type {EditorElement, Tab} from "../utils/multiPanelTypes"
+import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
+import type {EditorElement, Tab, TabLive} from "../utils/multiPanelTypes"
 import {i18nMount} from "../../tests/unit/i18nMount"
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}, name: "flow"}),
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
-}))
-
-vi.mock("./MultiPanelTabs.vue", () => ({
-    default: {template: "<div />", props: ["modelValue"]},
 }))
 
 vi.mock("./MultiPanelEditorTabs.vue", () => ({
@@ -26,9 +25,12 @@ const globalConfig = {
     plugins: [KestraDesignSystem],
 }
 
+const IconStub = markRaw({template: "<span/>"})
+const PaneStub = markRaw({template: "<div/>"})
+
 function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
-    const tab: Tab = {uid, button: {label: uid, icon: {template: "<span/>"}}, component: {template: "<div/>"}}
-    return {...tab, ...extra, deserialize: (v: string) => v === uid ? tab : undefined}
+    const tab: Tab = {uid, button: {label: uid, icon: IconStub}, component: PaneStub}
+    return {...tab, ...extra, deserialize: (v: string) => v === uid ? {...tab} : undefined}
 }
 
 const placementElements = [
@@ -57,6 +59,7 @@ describe("MultiPanelGenericEditorView view placement", () => {
 
     afterEach(() => {
         localStorage.clear()
+        vi.restoreAllMocks()
     })
 
     test("opens a main view as a tab of the main panel and a companion in the panel beside it", () => {
@@ -83,16 +86,61 @@ describe("MultiPanelGenericEditorView view placement", () => {
         ])
     })
 
-    test("keeps one panel per view and closes an open view when no element is main", () => {
+    test("keeps one panel per view and closes an open view when no element is main", async () => {
         const wrapper = i18nMount(MultiPanelGenericEditorView, {
             global: globalConfig,
             props: {editorElements: [makeElement("code"), makeElement("doc"), makeElement("blueprints")], defaultActiveTabs: ["code", "doc"]},
         })
 
         wrapper.vm.setTabValue("blueprints")
+        await wrapper.vm.$nextTick()
         wrapper.vm.setTabValue("code")
+        await wrapper.vm.$nextTick()
 
-        expect(wrapper.vm.panels.map(p => p.tabs.map(t => t.uid))).toEqual([[], ["doc"], ["blueprints"]])
+        expect(layout(wrapper)).toEqual([
+            {tabs: ["doc"], active: "doc"},
+            {tabs: ["blueprints"], active: "blueprints"},
+        ])
+    })
+
+    test("confirms discarding changes before closing a shown dirty tab from the top bar", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+            .mockRejectedValueOnce("cancel")
+            .mockResolvedValueOnce("confirm" as Awaited<ReturnType<typeof KsMessageBox.confirm>>)
+        const wrapper = mountPlacement(["code", "doc"])
+        const tab: TabLive = wrapper.vm.panels[0].tabs[0]
+        tab.dirty = true
+        tab.confirmDiscardOnClose = true
+        const topBar = wrapper.getComponent(MultiPanelEditorTabs)
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).toHaveBeenCalledTimes(1)
+        expect(wrapper.vm.openTabs).toEqual(["code", "doc"])
+        expect(wrapper.emitted("remove-tab")).toBeUndefined()
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).toHaveBeenCalledTimes(2)
+        expect(wrapper.vm.openTabs).toEqual(["doc"])
+        expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
+    })
+
+    test("closes an unguarded dirty tab from the top bar without prompting", async () => {
+        const confirm = vi.spyOn(KsMessageBox, "confirm")
+        const wrapper = mountPlacement(["code", "doc"])
+        const tab: TabLive = wrapper.vm.panels[0].tabs[0]
+        tab.dirty = true
+        const topBar = wrapper.getComponent(MultiPanelEditorTabs)
+
+        topBar.vm.$emit("update:tabs", "code")
+        await flushPromises()
+
+        expect(confirm).not.toHaveBeenCalled()
+        expect(wrapper.vm.openTabs).toEqual(["doc"])
+        expect(wrapper.emitted("remove-tab")).toEqual([["code"]])
     })
 
     test("focuses an open view hidden behind another tab of its panel", () => {

@@ -1,5 +1,5 @@
 <template>
-    <ElAlert :class="{'is-banner': banner}" v-bind="{...filteredProps(), ...$attrs}">
+    <ElAlert :class="{'is-banner': banner, 'is-fill': fill}" v-bind="{...filteredProps(), ...$attrs}">
         <template v-if="$slots.default" #default>
             <slot />
         </template>
@@ -12,10 +12,12 @@
         </template>
 
         <template #icon>
-            <CheckCircleOutline v-if="type === 'success'" />
-            <InformationOutline v-if="type === 'info'" />
-            <AlertCircleOutline v-if="type === 'warning'" />
-            <AlertBoxOutline v-if="type === 'error'" />
+            <slot name="icon">
+                <CheckCircleOutline v-if="type === 'success'" />
+                <InformationOutline v-if="type === 'info'" />
+                <AlertCircleOutline v-if="type === 'warning'" />
+                <AlertBoxOutline v-if="type === 'error'" />
+            </slot>
         </template>
     </ElAlert>
 </template>
@@ -45,13 +47,16 @@
         showIcon?: boolean
         center?: boolean
         banner?: boolean
-    } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>(), {
+        /** Stretch the content across the row with no gap under the title, and clip a description that would widen the alert. */
+        fill?: boolean
+    } & /* @vue-ignore */ (NativeAttributes<HTMLAttributes> & {onClose?: (event: MouseEvent) => void})>(), {
         closable: false,
         showIcon: true,
         banner: false,
+        fill: false,
     })
 
-    const filteredProps = useFilteredProps(props, ["banner"])
+    const filteredProps = useFilteredProps(props, ["banner", "fill"])
 
     // Element Plus renders an untyped alert as info. KsAlert.test.ts checks these tokens exist.
     const alertType = computed(() => props.type ?? "info")
@@ -64,6 +69,7 @@
         default?(): unknown
         title?(): unknown
         action?(): unknown
+        icon?(): unknown
     }>()
 </script>
 
@@ -98,6 +104,11 @@
             line-height: var(--ks-line-height-base);
         }
 
+        /* Element Plus positions the close button absolutely, over the end of the content. */
+        &:has(.kel-alert__close-btn) .kel-alert__content {
+            padding-inline-end: var(--ks-spacing-6);
+        }
+
         &:has(.ks-alert-action:not(:empty)) {
             align-items: center;
 
@@ -112,6 +123,19 @@
                 justify-content: space-between;
                 flex-wrap: wrap;
                 gap: var(--ks-spacing-2) var(--ks-spacing-4);
+            }
+        }
+
+        &.is-fill {
+            & .kel-alert__content {
+                flex: 1;
+                min-width: 0;
+                gap: 0;
+            }
+
+            & .kel-alert__description {
+                min-width: 0;
+                overflow: hidden;
             }
         }
 

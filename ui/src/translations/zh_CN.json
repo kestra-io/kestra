@@ -1,5 +1,12 @@
 {
   "zh_CN": {
+    "support_links": {
+      "slack_title": "社区 Slack",
+      "slack_description": "与其他用户和 Kestra 团队交流",
+      "github_description": "为我们的开源项目点星",
+      "help_center_title": "帮助中心",
+      "help_center_description": "联系支持团队获取企业版账户帮助"
+    },
     "versionUpgradeNotice": {
       "message": "Kestra 已升级到 {version}，可能包含需要更新 Flow 的重大更改。",
       "cta": "查看更改"
@@ -9,7 +16,9 @@
       "title": "将脚本作为 namespace 文件管理",
       "description": "无需内联编写脚本，打开文件面板，将其添加为文件（例如 main.py），然后从您的 flow 中运行：",
       "open_files": "打开文件",
-      "dont_show_again": "不再显示"
+      "dont_show_again": "不再显示",
+      "show_example": "显示示例",
+      "hide_example": "隐藏示例"
     },
     "more actions": "更多操作",
     "recipe": {
@@ -164,6 +173,11 @@
         "details": "保存以覆盖并创建新版本。"
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow 已删除",
+      "description": "此 Flow 在您打开后已被删除。要使用您的更改重新创建它吗？",
+      "recreate": "重新创建"
+    },
     "override": {
       "title": "你将覆盖当前流程",
       "details": "先前的flow可以从Revisions标签页恢复。"
@@ -176,6 +190,16 @@
     "publish_draft": "发布草稿",
     "draft": "草稿",
     "draft_flow_warning": "此 flow 的最新修订版本为草稿。执行将改为基于最新已发布的修订版本运行——发布草稿（或在 Playground 中运行）以执行您的最新更改。",
+    "save_draft": "保存草稿",
+    "flow_publish": {
+      "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
+      "done_title": "已发布",
+      "done": "{name} 的 {revision} 版本已上线：触发器会启动它，其他 flow 可以调用它，并且它的失败会触达警报 flow。"
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "此 Flow 是草稿。它没有已发布的修订版本，因此 Trigger 和其他 Flow 不会启动它。从 Playground 运行它，或发布它以使其生效。",
+      "over_published": "最新版本是草稿。在你发布此草稿之前，Schedules、webhooks 和其他 Flow 仍将运行已发布的版本。Flow Trigger 在此期间不会启动 Flow。"
+    },
     "save task": "保存任务",
     "saved": "保存成功",
     "saved as draft": "已成功保存为草稿",
@@ -292,6 +316,16 @@
     "last execution status": "上次执行状态",
     "jump to": "跳转到",
     "jump to...": "跳转到...",
+    "global_search": {
+      "open_flow": "打开 flow",
+      "flow_executions": "flow 执行",
+      "move": "移动",
+      "menu": "菜单",
+      "sources": "菜单 + flows + namespaces",
+      "sources_flows": "菜单 + flows",
+      "sources_namespaces": "菜单 + namespace",
+      "search_failed": "无法加载 flows 或 namespaces"
+    },
     "contextBar": {
       "ai": "人工智能",
       "news": "新闻",
@@ -365,6 +399,7 @@
     "create": "创建",
     "create_flow": "创建Flow",
     "create_child_namespace": "创建子 namespace",
+    "view_all_flows": "查看全部 flow",
     "from": "从",
     "to": "到",
     "steps": "步骤",
@@ -398,7 +433,7 @@
     "restart": "重新开始",
     "restart tooltip": "从 <code>{state}</code> 任务重新开始执行",
     "restarted": "执行已重启",
-    "restart confirm": "您确定要重启执行 {id} 吗？",
+    "restart confirm": "您确定要重启执行 {id} 吗？失败的 task 将在修订版 {revision}（即此执行运行时所用的修订版）上重新运行。",
     "restart subflow warning": "此执行由父执行创建，应从父执行处重新启动。单独重新启动此执行将使父执行处于 FAILED 状态，并且其后续任务将不会运行。请前往 {parent} 重新启动。",
     "restart subflow warning link": "父级 Execution",
     "replay": "重放",
@@ -406,6 +441,17 @@
     "replay from beginning tooltip": "从头开始创建相似的执行",
     "replay latest revision": "使用最新修订版重放",
     "replayed": "执行已重放",
+    "replayOverrides": {
+      "action": "使用覆盖重放",
+      "dialog_title": "从 {taskId} 重放并覆盖",
+      "note": "在修订版 {revision} 上运行。之前的 Task 不会再次运行。你更改的值将在此 Task 及其之后的所有 Task 的新 Execution 中替换其 output。",
+      "load_error": "无法加载此 task 读取的 output。",
+      "empty_title": "无内容可覆盖",
+      "empty": "{taskId} 未通过固定路径读取上一个 Task 的 output。",
+      "invalid_number": "输入一个数字。",
+      "invalid_boolean": "输入 true 或 false。",
+      "invalid_json": "请输入有效的 JSON。"
+    },
     "reused_task_run": {
       "label": "已复用",
       "tooltip": "此 execution 不会再次运行。它已于 {date} 运行，其 logs 和 outputs 来自该次运行。"
@@ -469,11 +515,11 @@
       "refused_description": "此版本中，将要重用的 Task、input 或变量的结果定义不同。",
       "error_title": "无法检查版本 {revision} 是否可以从 Task {taskId} 重放。",
       "error_description": "您仍然可以重放。服务器在重放开始时应用相同的规则，如果版本不兼容则拒绝重放。",
-      "whole_action": "改为重放整个 execution",
-      "whole_title": "版本 {revision} 可以作为整个执行进行重放。",
+      "whole_action": "从头开始重播",
+      "whole_title": "版本 {revision} 可以从头开始重放。",
       "whole_description": "没有重用早期结果，因此每个 Task 都会在版本 {revision} 上再次运行。原始 Execution 将被保留并链接。",
       "confirm_from_task": "从 {taskId} Replay",
-      "confirm_whole": "重放整个 Execution"
+      "confirm_whole": "从头开始 Replay"
     },
     "change execution state done": "执行状态已更新",
     "mark as": "标记为 {status}",
@@ -552,6 +598,7 @@
     "output": "输出",
     "flow_outputs": "Flow Outputs",
     "eval": {
+      "failed": "无法计算表达式",
       "title": "调试表达式",
       "preview": "预览",
       "expression": "表达式"
@@ -573,6 +620,7 @@
     },
     "topology-graph": {
       "retried": "此 task 已重试",
+      "task-details": "{task} 的详细信息",
       "artifacts": "无 artifact | {count} 个 artifact | {count} 个 artifacts",
       "graph-orientation": "图表方向",
       "zoom-in": "放大",
@@ -594,6 +642,8 @@
         "all-iterations": "所有迭代",
         "iteration-index": "索引 {index}",
         "iteration-value-index": "{value} · 索引 {index}",
+        "first-iteration": "首次迭代",
+        "last-iteration": "上次迭代",
         "previous-iteration": "上一个迭代",
         "next-iteration": "下一个迭代",
         "previous-page": "上一页",
@@ -607,8 +657,8 @@
         "failure-not-located": "无法定位失败的迭代。",
         "failure-unknown": "无法加载迭代。",
         "scope": "范围",
-        "whole-execution": "整个执行",
-        "clear-scopes": "清除范围",
+        "whole-execution": "所有迭代",
+        "clear-scopes": "显示所有迭代",
         "jump-to-first-failure": "跳转到第一个失败",
         "loops-with-failures": "存在失败的循环",
         "task-runs": "{runs} 次运行 | {runs} 次运行",
@@ -647,6 +697,26 @@
       "loop-state-bar": {
         "item": "{count} {state}",
         "not-started": "未开始"
+      },
+      "diff": {
+        "added": "新增",
+        "removed": "移除",
+        "changed": "修改",
+        "renamed": "重命名",
+        "moved": "移动"
+      }
+    },
+    "flow_change_review": {
+      "graph": "图形",
+      "yaml": "YAML",
+      "unchanged": "{count} 个未更改",
+      "graph_error": "无法绘制图形。请打开 YAML 选项卡查看更改。",
+      "status": {
+        "added": "新增",
+        "removed": "移除",
+        "changed": "修改",
+        "renamed": "重命名",
+        "moved": "移动"
       }
     },
     "show task logs": "显示任务日志",
@@ -687,9 +757,6 @@
     "executions duration (in minutes)": "总执行持续时间（分钟）",
     "task runs": "Task 运行",
     "task runs duration (in minutes)": "总 Task 运行持续时间（分钟）",
-    "last 24 hours": "过去 24 小时",
-    "last 7 days": "过去 7 天",
-    "last 30 days": "过去 30 天",
     "since {date}": "自 {date} 起",
     "usage period": "使用期限",
     "email": "电子邮件",
@@ -745,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "此文件大小为{size}。加载可能需要一些时间，并可能阻塞您的浏览器。您是否仍然要加载它？",
       "big_file_download_only": "此文件大小为{size}。它太大，无法在编辑器中打开，请改为下载。",
+      "binary_file_warning": "此类型的文件无法在编辑器中显示。请下载，或仍以文本方式打开。",
       "load_anyway": "仍然加载",
+      "open_anyway": "仍然打开",
       "load_error": "无法加载文件预览。这可能是临时问题或权限问题。",
       "image_alt": "图片 output 预览",
       "retry": "重试",
@@ -761,7 +830,8 @@
       "dialog_title": "并发限制",
       "warning": "更改运行计数器可能会损坏并发性，因此执行可能会超出允许的限制。",
       "queued": "已排队",
-      "save_error": "更新并发限制失败，保留之前的值。"
+      "save_error": "更新并发限制失败，保留之前的值。",
+      "invalid_running_count": "输入一个介于 0 和 {max} 之间的整数。"
     },
     "flowConcurrency": {
       "loadError": "无法加载此 flow 的并发限制。",
@@ -1102,7 +1172,7 @@
         }
       }
     },
-    "back_to_dashboard": "返回仪表板",
+    "back_to_home": "返回主页",
     "copy logs": "复制日志",
     "fix_with_ai": "使用 AI 修复",
     "download logs": "下载日志",
@@ -1134,6 +1204,12 @@
     "bulk force run": "您确定要强制运行 `{executionCount}` 个执行吗？\n\n警告：强制运行执行不保证成功，并可能创建重复的 Task 执行。\n\n将进行以下转换：\n\n- CREATED Task 将移至 RUNNING 状态。\n- RUNNING Task 将重新提交。\n- QUEUED Task 将取消排队。\n- PAUSED Task 将恢复。",
     "bulk restart": "确定要重新开始 {executionCount} 个执行吗？",
     "bulk kill": "确定要终止 <code>{executionCount}</code> 个执行吗？",
+    "bulk action ineligible change state": "所选 {total} 个执行中有 {count} 个不符合状态更改条件。",
+    "bulk action ineligible not state": "所选 {total} 个执行中有 {count} 个不处于 {state} 状态。",
+    "bulk action ineligible not pausable": "所选 {total} 个执行中有 {count} 个无法暂停。",
+    "bulk action ineligible not resumable": "所选 {total} 个执行中有 {count} 个无法恢复。",
+    "bulk action ineligible not terminated": "所选 {total} 个执行中有 {count} 个尚未终止。",
+    "bulk action ineligible already terminated": "所选 {total} 个执行中有 {count} 个已经终止。",
     "cancel": "取消",
     "errorLogs": "错误 logs",
     "product_tour": "产品导览",
@@ -1205,6 +1281,7 @@
     "collapse all": "折叠所有",
     "expand": "展开",
     "collapse": "折叠",
+    "checks_failing": "{count} 个检查失败 | {count} 个检查失败",
     "filter_for": "筛选",
     "filter_out": "筛选",
     "copy_value": "复制值",
@@ -1394,6 +1471,7 @@
     "execution-include-non-terminated": "包括未终止的执行？",
     "execution-warn-title": "重要警告！",
     "execution-warn-deleting-still-running": "我们强烈建议您取消此操作，并首先终止任何正在进行的执行。删除未终止的执行可能导致并发性问题、flow依赖管理不一致以及实例上的僵尸进程，这些都会降低系统性能。在继续删除之前，请确保您完全了解这些风险。",
+    "execution-warn-non-terminated-count": "所选 {total} 个执行中有 {count} 个尚未终止。",
     "pluginPage": {
       "search": "搜索 {count}+ 插件",
       "searchTasks": "搜索 {count} 个 task",
@@ -1489,6 +1567,7 @@
             "flow_default_tab": "默认 Flow 标签页",
             "triggers_default_tab": "默认 Trigger 标签页",
             "playground": "游乐场",
+            "open_docs_tab": "打开文档选项卡",
             "auto_refresh_interval": "自动刷新间隔",
             "task_edit_default_mode": "默认 Task 编辑模式",
             "flow_template": "默认 flow 模板"
@@ -1505,6 +1584,7 @@
             "triggers_default_tab": "导航到 triggers 页面时选择的选项卡。",
             "auto_refresh_interval": "列表页面上自动数据刷新的秒数。",
             "playground": "在编辑器游乐场中单独运行任务。",
+            "open_docs_tab": "打开编辑器旁边的 Docs 选项卡。适用于新的 flow 和您以前未打开过的 flow。",
             "task_edit_default_mode": "无代码编辑器中 task 的默认打开方式。",
             "flow_template": "当您创建新的 flow 时，YAML 会在编辑器中打开。id 和 namespace 可以省略，因为它们是为您生成的。当此处为空时，将使用为实例配置的模板。"
           },
@@ -1550,7 +1630,7 @@
           },
           "descriptions": {
             "color_mode": "选择您偏好的界面主题。",
-            "color_mode_shortcut": "提示：在任意位置按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> 即可循环切换主题。",
+            "color_mode_shortcut": "提示：在任意位置按 {ctrl}+{shift}+{key} 即可循环切换主题。",
             "logs_font_size": "日志查看器和终端中使用的字体大小。",
             "editor_font_family": "YAML编辑器中使用的等宽字体。",
             "editor_font_size": "YAML和无代码编辑器中使用的字体大小。",
@@ -1742,7 +1822,12 @@
           "running": "运行中",
           "finish_now": "完成导览",
           "dismiss": "隐藏",
-          "skipped_hint": "产品导览将保留在左侧菜单中，如果您想稍后继续。"
+          "skipped_hint": "产品导览将保留在左侧菜单中，如果您想稍后继续。",
+          "run_without_docker": "在没有 Docker 的情况下运行",
+          "enable_docker": "如何启用 Docker"
+        },
+        "notices": {
+          "still_running": "Execution仍在运行。有些运行需要几分钟，例如在Python依赖项安装时。完成后，导览将继续。"
         },
         "intro": {
           "kicker": "欢迎使用 Kestra",
@@ -1760,7 +1845,12 @@
           },
           "flow_generated": {
             "title": "这是一个 flow",
-            "body": "此 flow 以 YAML 编写，包含两个 task：<ol><li><code>fetch_orders</code> 用于下载订单</li><li><code>summarize</code> 用于在 Python 中计算收入</li></ol>task 按照定义的顺序依次执行。",
+            "body": "此 flow 以 YAML 编写，包含两个 task：",
+            "tasks": {
+              "fetch_orders": "{task} 用于下载订单",
+              "summarize": "{task} 用于在 Python 中计算收入"
+            },
+            "after_tasks": "task 按照定义的顺序依次执行。",
             "next": "保存并执行"
           },
           "first_execution": {
@@ -1881,7 +1971,8 @@
           "no_execution_to_replay": "尚无可重放的执行。请在上一步运行该 flow，然后重试。",
           "replay": "Replay 以 {state} 状态完成。打开此页面上的 log 以查看 {task} 报告了什么，然后重试。",
           "save_flow": "导览 flow 无法保存。{reason}",
-          "test_event": "Webhook 响应了 {status}。请检查 flow 已保存并且 trigger 已启用，然后重试。"
+          "test_event": "Webhook 响应了 {status}。请检查 flow 已保存并且 trigger 已启用，然后重试。",
+          "docker_unavailable": "Kestra 无法连接到 Docker，因此 Python task 无法启动。请在没有 Docker 的情况下运行，或授予 Kestra 访问 Docker 的权限，然后重试。"
         },
         "steps": {
           "1": "编写和运行一个 flow",
@@ -1934,6 +2025,7 @@
       "valuePlaceholder": "输入秘密值",
       "description": "描述",
       "descriptionPlaceholder": "描述此 secret",
+      "duplicate": "已存在同名 secret",
       "tags": "标签",
       "addTag": "添加标签"
     },
@@ -1944,6 +2036,7 @@
       "add": "创建",
       "update": "更新键 '{key}' 的值",
       "duplicate": "此键已存在",
+      "description_latin1": "描述只能包含拉丁字符，不能包含表情符号。",
       "delete multiple": {
         "confirm": "您确定要删除：<code>{name}</code> kv 吗？",
         "warning": "您没有这些namespace的权限，因此它们将被省略：<code>{namespaces}</code>",
@@ -2018,6 +2111,7 @@
       "title": "使用 Kestra 开始自动化",
       "sub_title": "单击Execute按钮以开始您的第一个工作流执行。",
       "namespace_sub_title": "从此namespace执行一个或多个flow以填充此仪表板。",
+      "draft_sub_title": "此 Flow 仅有草稿：在编辑器中的 Playground 模式下运行，或发布以执行。",
       "need_help": "需要帮助？"
     },
     "execution_guide": {
@@ -2109,6 +2203,7 @@
     "custom value": "自定义值",
     "chart": "图表",
     "no_code": {
+      "unknown_schema": "未知架构",
       "toggle_pebble": "切换Pebble编辑器",
       "version_oss_placeholder": "解锁企业版插件版本控制",
       "adding": "+ 添加{what}",
@@ -2120,6 +2215,7 @@
       },
       "sections": {
         "deprecated": "不推荐使用的属性",
+        "operators": "操作员",
         "tasks": "任务",
         "triggers": "触发器",
         "errors": "错误处理程序",
@@ -2208,7 +2304,7 @@
       "label": "键盘快捷键",
       "trigger_autocompletion": "触发自动完成",
       "command_palette": "显示命令面板",
-      "save_flow": "保存flow",
+      "save_flow": "保存草稿",
       "execute_flow": "执行 flow",
       "toggle_ai_agent": "切换AI代理",
       "move_line": "移动行",
@@ -2541,6 +2637,8 @@
         },
         "notice": {
           "emptyTurn": "助手未返回响应。请重试。",
+          "outputLimit": "助手在回答之前用尽了输出 token。请缩短您的消息或开始新的聊天。",
+          "contentFiltered": "AI 提供商已阻止响应。请重新措辞您的消息或删除可能触发提供商过滤器的内容。",
           "retry": "重试"
         },
         "cancelled": "轮次已取消",
@@ -2551,11 +2649,16 @@
           "generic": "出错了。请重试。"
         },
         "emptyHelper": "我可以编辑这个 flow，生成测试，搭建相关文件，或者解释它是如何工作的。",
+        "emptyHelperNoFlow": "我可以创建或编辑 flow、生成测试、搭建相关文件，或解释 Kestra 的工作原理。",
         "suggestions": {
           "errorHandling": "添加错误处理",
           "unitTest": "生成单元测试",
           "explain": "解释此 flow",
-          "dbt": "运行 dbt 管道"
+          "dbt": "运行 dbt 管道",
+          "createFlow": "创建一个 flow，它…",
+          "createFlowPrefill": "创建一个 Flow，它",
+          "pythonSchedule": "每天运行一个 Python 脚本",
+          "triggers": "Trigger 如何工作？"
         },
         "voice": {
           "start": "开始语音输入",
@@ -2616,7 +2719,8 @@
           "applied": "已应用",
           "previewBanner": "正在查看 AI 建议的更改。在您应用或忽略之前，编辑器为只读状态。",
           "applyTitle": "应用 flow",
-          "applyConfirm": "将 flow {namespace}.{id} 保存为待审核的草稿修订版？如果尚不存在将被创建，如果已存在则会添加一个新的草稿修订版。草稿在发布之前不会被 trigger 或 subflow 处理。",
+          "applyDraftTitle": "应用后将保存为草稿修订版。",
+          "applyDraftHint": "目前不会有任何内容生效。在发布之前，trigger 和 subflow 会忽略草稿。",
           "applyConfirmDashboard": "应用仪表盘 {id}？它将被创建，如果已存在则会覆盖。",
           "applyError": "无法应用该 flow。请重试。",
           "applyErrorDashboard": "未能应用仪表盘。请重试。",
@@ -2639,16 +2743,52 @@
     },
     "playground": {
       "title": "游乐场",
-      "run_task_info": "将鼠标悬停在Flow Code编辑器中的任何task上，然后点击“Run task”按钮以测试您的task。",
+      "run_task_info": "点击 Flow 代码编辑器中 Task 旁边的绿色三角形进行测试。",
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
-      "toggle": "游乐场",
       "run_task": "运行 task",
+      "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
-      "run_all_tasks": "运行所有Tasks",
+      "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
       "clear_history": "清除历史记录",
-      "tooltip_persistence": "如果您关闭并重新打开Playground，只要您停留在页面上，信息将保持不变。"
+      "context": "上下文",
+      "context_error": "无法加载此运行的上下文。",
+      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
+      "flow_triggers": {
+        "would_start": "将启动 {count} 个 Flow",
+        "none_would_start": "没有 Flow 会启动",
+        "may_start_count": "{count} 可能开始",
+        "would_fail_count": "{count} 将无法启动",
+        "listening": "{count} 个 flow 监听此 flow",
+        "not_started": "未开始",
+        "may_start": "可能开始",
+        "would_fail": "启动失败",
+        "ended_in": "此运行以 {state} 结束。Playground 运行永远不会启动其他 Flow。",
+        "paused": "此运行已暂停。Playground 运行从不启动其他 Flow。",
+        "stopped_before_end": "本次运行在结束前已停止，因此尚未应用任何 Flow trigger。请运行整个 flow，以查看正常 execution 会启动哪些 flow。",
+        "other_listeners": "{count} 个 Flow 正在监听另一个结果。",
+        "only_readable": "仅列出您可查看的 Flow。",
+        "trigger_of": "通过 {flow} 的 {trigger} 触发器监听",
+        "waits_for": "它还会等待 {flows}。",
+        "time_window": "它只在其时间窗口内启动。",
+        "condition": "是否启动取决于此预览未评估的条件。",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "无输入",
+        "would_fail_reason": "一个正常的 execution 会将 {flow} 标记为 FAILED，因为其 input 无效。",
+        "error": "无法检查正常执行会启动哪些 flow。",
+        "source": {
+          "expression": "来自 {expression}",
+          "trigger": "由 Trigger 设置",
+          "default": "{flow} 的默认值",
+          "none": "可选，无默认值"
+        },
+        "value": {
+          "hidden": "隐藏",
+          "not_set": "未设置",
+          "pending": "当 trigger 启动时解决"
+        }
+      }
     },
     "submit": "提交",
     "accept": "接受",
@@ -2796,6 +2936,7 @@
       "delete_confirm": "您确定要删除此MCP服务器吗？",
       "no_servers": "未找到MCP服务器。创建您的第一个服务器以向外部AI代理公开MCP Tool triggers。",
       "server_id": "服务器 ID",
+      "server_load_failed": "MCP 服务器无法加载，因此无法编辑。请刷新页面重试。",
       "id_placeholder": "例如 my-mcp-server",
       "id_invalid": "ID必须以小写字母或数字开头，并且只能包含小写字母、数字、连字符或下划线。",
       "main_tenant": "主页",
@@ -2831,6 +2972,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "将以下内容添加到您的codex.json MCP配置中：",
         "auth_basic_hint": "在启动客户端之前，将 <code>KESTRA_BASIC_AUTH</code> 设置为包含 base64 编码的 <code>username:password</code> 字符串的环境变量。",
+        "auth_basic_codex_hint": "在启动 Codex 之前，将 {variable} 设置为包含 {scheme} 加上 base64 编码的 {credentials} 字符串的环境变量。",
         "auth_api_token_hint": "在启动客户端之前，将 <code>KESTRA_TOKEN</code> 设置为环境变量。",
         "auth_oauth_client_id_hint": "将 <code>&lt;client-id&gt;</code> 替换为 OAuth 客户端 ID，并在该客户端上将 <code>http://localhost:7777</code> 注册为有效的重定向 URI。",
         "auth_oauth_browser_hint": "首次连接时，您的浏览器将打开身份提供商的登录页面。"
@@ -3017,7 +3159,7 @@
         "no_match": "无匹配项",
         "open": "打开 {name}",
         "paste": "粘贴",
-        "save": "保存 flow",
+        "save": "保存草稿",
         "search_placeholder": "输入命令或搜索 task…",
         "title": "命令菜单"
       },
@@ -3096,6 +3238,7 @@
         "unresolved_untouched": "您的 YAML 未被修改。在您替换该实现之前，不会向 flow 写入任何内容。"
       },
       "required_missing": "必填字段未设置",
+      "required_group_missing": "设置这些属性中的至少一个",
       "required_unset_jump": "跳转到第一个",
       "required_unset_plural": "还有 {count} 个必填字段未设置",
       "required_unset_singular": "还有 1 个必填字段未设置",
@@ -3125,7 +3268,7 @@
         "paste": "粘贴",
         "redo": "重做",
         "reorder": "上移 / 下移",
-        "save": "保存 flow",
+        "save": "保存草稿",
         "step_into": "展开/进入组",
         "step_out": "收起 / 退出到父级",
         "title": "键盘快捷键",
@@ -3143,11 +3286,9 @@
       "undo": "撤消",
       "upstream_outputs": "上游 output",
       "open_in_tabs": "在新标签页中打开",
-      "open_mode_hint": "任务默认在模态框中打开。您可以在{settings}中将选项卡设为默认。"
+      "open_mode_hint": "此编辑器默认在模态框中打开。你可以在 {settings} 中将选项卡设为默认。"
     },
     "blocks": "区块",
-    "move_panel_to_bottom": "将面板移到底部",
-    "move_panel_to_side": "将面板移至侧面",
     "pwa": {
       "install_title": "安装 Kestra",
       "install_description": "将 Kestra 安装为应用,以获得更快的访问速度和全屏体验。",
@@ -3207,6 +3348,8 @@
     "chart mode": {
       "counts": "计数",
       "timeline": "时间线"
-    }
+    },
+    "search_in_flow_source": "在流程源码中搜索 \"{query}\"",
+    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。"
   }
 }

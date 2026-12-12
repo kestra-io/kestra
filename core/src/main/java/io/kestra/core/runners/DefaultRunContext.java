@@ -81,6 +81,7 @@ public class DefaultRunContext extends RunContext {
     private LocalPath localPath;
     private SDK sdk;
     private Checkpoints checkpoints;
+    private Traces traces;
 
     private Map<String, Object> variables;
     private boolean decryptVariables = true;
@@ -223,6 +224,7 @@ public class DefaultRunContext extends RunContext {
             this.assetManagerFactory = applicationContext.getBean(AssetManagerFactory.class);
             this.sdk = applicationContext.getBean(RunContextSDKFactory.class).create(applicationContext, this);
             this.checkpoints = applicationContext.getBean(RunContextCheckpointsFactory.class).create(this);
+            this.traces = applicationContext.getBean(RunContextTracesFactory.class).create(applicationContext, this);
         }
     }
 
@@ -242,6 +244,14 @@ public class DefaultRunContext extends RunContext {
         if (!ListUtils.isEmpty(secretOutputs)) {
             secretOutputs.forEach(logger::usedSecret);
         }
+    }
+
+    boolean hasSecrets() {
+        return logger.hasSecrets();
+    }
+
+    String maskSecrets(final String data) {
+        return logger.maskSecrets(data);
     }
 
     /**
@@ -333,6 +343,14 @@ public class DefaultRunContext extends RunContext {
     @Override
     public Object renderTyped(String inline) throws IllegalVariableEvaluationException {
         return variableRenderer.renderTyped(inline, getVariables());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Object renderTyped(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
+        return variableRenderer.renderTyped(inline, mergeWithNullableValues(getVariables(), decryptVariables(variables)));
     }
 
     @Override
@@ -541,7 +559,7 @@ public class DefaultRunContext extends RunContext {
 
     private Map<String, Object> decryptVariables(Map<String, Object> variables) {
         if (secretKey.isPresent()) {
-            final Secret secret = new Secret(secretKey, logger);
+            final Secret secret = new Secret(secretKey, logger, logger::usedSecret);
             return secret.decrypt(variables);
         }
         return variables;
@@ -775,6 +793,12 @@ public class DefaultRunContext extends RunContext {
     public Checkpoints checkpoints() {
         return this.checkpoints;
     }
+
+    @Override
+    public Traces traces() {
+        return this.traces;
+    }
+
 
     @SuppressWarnings("unchecked")
     @Override

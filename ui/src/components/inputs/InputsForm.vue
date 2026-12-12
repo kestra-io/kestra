@@ -15,11 +15,13 @@
 
         <template v-for="input in visibleInputs" :key="input.id">
             <KsFormItem
+                :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
                 :prop="input.id.includes('.') ? [input.id] : input.id"
                 :error="customInputs[input.id] ? undefined : inputError(input.id)"
                 :inlineMessage="true"
+                :class="{centered}"
             >
                 <template #label>
                     <span
@@ -51,6 +53,7 @@
                 <KsMarkdown v-if="input.description && input.descriptionDisplayMode !== 'TOOLTIP'" :data-testid="`input-description-${input.id}`" class="text-description" :content="input.description" />
                 <KsEditor
                     v-bind="editorBindings"
+                    class="editor"
                     :options="{fullHeight: false}"
                     :inline="true"
                     :navbar="false"
@@ -151,7 +154,7 @@
                 <KsSwitch
                     :data-testid="`input-form-${input.id}`"
                     v-if="input.type === 'BOOL'"
-                    :modelValue="inputsValues[input.id] as string | number | boolean | undefined"
+                    :modelValue="inputsValues[input.id] as boolean | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChangeBool(input); }"
                     class="boolean-inputs"
                 />
@@ -161,6 +164,7 @@
                     v-model="inputsValues[input.id]"
                     @update:model-value="onChange(input)"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
                     :disabledDate="(date: Date) => isOutsideDateRange(input, date)"
                 />
                 <div v-if="input.type === 'DATETIME' && dateHint(input)" class="hint">{{ dateHint(input) }}</div>
@@ -209,6 +213,7 @@
                             <KsTag
                                 v-for="(item, index) in parseArrayValue(input.id)"
                                 :key="index"
+                                class="tag"
                             >
                                 {{ item }}
                             </KsTag>
@@ -275,12 +280,14 @@
                     v-if="customInputs[input.id]"
                     :input="input"
                     :errors="valueErrors(input.id)"
+                    :submitAttempted="submitAttempted"
                     :data-testid="`input-form-${input.id}`"
                     v-model="inputsValues[input.id]"
                     @update:model-value="onChange(input)"
                 />
                 <KsEditor
                     v-bind="editorBindings"
+                    class="editor"
                     :options="{fullHeight: false, showScroll: ((inputsValues[input.id] as string)?.length ?? 0) > 530}"
                     :inline="true"
                     :navbar="false"
@@ -288,10 +295,11 @@
                     :data-testid="`input-form-${input.id}`"
                     lang="json"
                     :modelValue="inputsValues[input.id] as string | undefined"
-                    @update:model-value="(val) => inputsValues[input.id] = val"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 />
                 <KsEditor
                     v-bind="editorBindings"
+                    class="editor"
                     :options="{fullHeight: false}"
                     :inline="true"
                     :navbar="false"
@@ -299,7 +307,7 @@
                     :data-testid="`input-form-${input.id}`"
                     lang="yaml"
                     :modelValue="inputsValues[input.id] as string | undefined"
-                    @change="onYamlChange(input, $event)"
+                    @update:modelValue="(value) => { inputsValues[input.id] = value; onChange(input); }"
                 />
                 <KsDurationPicker
                     v-if="input.type === 'DURATION'"
@@ -346,15 +354,18 @@
             </KsButton>
         </div>
 
-        <div v-if="isWizard && !isOnRecap" class="wizard-progress">
-            <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
-                <KsStep
-                    v-for="section in recapSections"
-                    :key="section.index"
-                    :title="section.title"
-                    :status="stepStatus(section.index)"
-                />
-            </KsSteps>
+        <div class="inputs-form-footer">
+            <slot name="footer" />
+            <div v-if="isWizard && !isOnRecap" class="wizard-progress">
+                <KsSteps variant="bar" :active="currentStep" data-testid="wizard-progress">
+                    <KsStep
+                        v-for="section in recapSections"
+                        :key="section.index"
+                        :title="section.title"
+                        :status="stepStatus(section.index)"
+                    />
+                </KsSteps>
+            </div>
         </div>
     </template>
 
@@ -399,11 +410,12 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
 
-    const modelValue = defineModel<Record<string, unknown>>()
+    const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
     const props = withDefaults(defineProps<{
-        executeClicked?: boolean;
+        submitAttempted?: boolean;
         initialInputs?: InputMetaData[];
         flow?: Flow;
         execution?: Execution;
@@ -414,8 +426,12 @@
         // Labels the execution will be created with, as `key:value`. Inputs are rendered against them,
         // so an expression or a default can read a label the caller already knows.
         renderLabels?: string[];
+        /** Centres each label vertically against its input, for inputs taller than one line. */
+        centered?: boolean;
+        /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
+        validate?: (formData?: FormData) => Promise<ValidationResponse>;
     }>(), {
-        executeClicked: false,
+        submitAttempted: false,
         initialInputs: () => [],
         flow: undefined,
         execution: undefined,
@@ -424,6 +440,8 @@
         hideRecapNavigation: false,
         formGroups: undefined,
         renderLabels: undefined,
+        centered: false,
+        validate: undefined,
     })
 
     const emit = defineEmits<{
@@ -445,6 +463,18 @@
     const inputsMetaData: Ref<InputMetaData[]> = ref([])
     const multiSelectInputs = reactive<Record<string, unknown[]>>({})
     const inputsValidated = ref<Set<string>>(new Set())
+    // Blanking an edited input's error until the server answers lets KsFormItem show it again even when the message is unchanged.
+    const revalidatingInputs = ref<Set<string>>(new Set())
+    const formItems = new Map<string, FormItemHandle>()
+
+    function setFormItem(id: string, el: unknown): void {
+        if (typeof (el as Partial<FormItemHandle> | null)?.validate === "function") {
+            formItems.set(id, el as FormItemHandle)
+        } else {
+            formItems.delete(id)
+        }
+    }
+
     const editingArrayId = ref<string | null>(null)
     const editableItems = reactive<Record<string, string[]>>({})
     const isComputingValues = ref(false)
@@ -545,7 +575,7 @@
     }
 
     function inputError(id: string): string | undefined {
-        if (isLoadingInput(id)) {
+        if (isLoadingInput(id) || revalidatingInputs.value.has(id)) {
             return undefined
         }
         const meta = inputsMetaData.value.find((it) => it.id === id && it.errors && it.errors.length > 0)
@@ -616,6 +646,9 @@
         input.isDefault = false
         modelValue.value = {...inputsValues}
         emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
+        revalidatingInputs.value.add(input.id)
+        // KsForm reads the value from the parent's model, which v-model only updates on the next tick.
+        nextTick(() => formItems.get(input.id)?.validate("change")?.catch(() => {}))
     }
 
     function onSubmit(): void {
@@ -717,11 +750,6 @@
         setTimeout(() => onChange(input), 300)
     }
 
-    function onYamlChange(input: InputMetaData, e: Event): void {
-        const target = e.target as HTMLInputElement
-        inputsValues[input.id] = target.value
-        onChange(input)
-    }
 
     const inputsValuesWithNoDefault = computed<Record<string, unknown>>(() => {
         return inputsMetaData.value.reduce((acc: Record<string, unknown>, input) => {
@@ -748,10 +776,17 @@
         return limit.isValid() ? limit : undefined
     }
 
+    // A DATETIME picker works on the wall clock of the Time Zone preference, so its limits must be read there too.
+    function dateLimitForPicker(input: InputMetaData, value: unknown) {
+        const limit = dateLimit(value)
+        const shifted = limit !== undefined && input.type === "DATETIME" ? dateUtils.instantToPickerDate(limit.toDate()) : undefined
+        return shifted ? dayjs(shifted) : limit
+    }
+
     function isOutsideDateRange(input: InputMetaData, date: Date): boolean {
         const day = dayjs(date)
-        const after = dateLimit(input.after)
-        const before = dateLimit(input.before)
+        const after = dateLimitForPicker(input, input.after)
+        const before = dateLimitForPicker(input, input.before)
         return (after !== undefined && day.endOf("day").isBefore(after))
             || (before !== undefined && day.startOf("day").isAfter(before))
     }
@@ -808,6 +843,7 @@
         const signature = formData ? formDataSignature(formData) : ""
 
         if (signature === lastValidatedSignature) {
+            revalidatingInputs.value.clear()
             return
         }
         if (pendingValidation?.signature === signature) {
@@ -816,8 +852,11 @@
 
         const requestGeneration = inputGeneration
 
+        // An edit reverted to the values in flight joins this check, which then answers for the current values.
+        const isCurrentRequest = () => requestGeneration === inputGeneration || currentSignature() === signature
+
         const metadataCallback = async (response: ValidationResponse): Promise<void> => {
-            if (requestGeneration !== inputGeneration) {
+            if (!isCurrentRequest()) {
                 return
             }
             emit("update:checks", response.checks || [])
@@ -837,7 +876,9 @@
         }
 
         const run = async (): Promise<void> => {
-            if (props.flow !== undefined) {
+            if (props.validate !== undefined) {
+                metadataCallback(await props.validate(formData))
+            } else if (props.flow !== undefined) {
                 const options = {namespace: props.flow.namespace, id: props.flow.id}
                 const data = await executionsStore.validateExecution({...options, formData, labels: props.renderLabels})
 
@@ -875,18 +916,24 @@
             validated = true
         } finally {
             isComputingValues.value = false
+            if (isCurrentRequest()) {
+                revalidatingInputs.value.clear()
+            }
             if (pendingValidation?.signature === signature) {
                 pendingValidation = undefined
             }
         }
 
         if (validated) {
-            const latest = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
-            const latestSignature = latest ? formDataSignature(latest) : ""
-            if (latestSignature !== lastValidatedSignature) {
+            if (currentSignature() !== lastValidatedSignature) {
                 return validateInputs()
             }
         }
+    }
+
+    function currentSignature(): string {
+        const formData = inputsToFormData(inputsMetaData.value, inputsValuesWithNoDefault.value)
+        return formData ? formDataSignature(formData) : ""
     }
 
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
@@ -1055,6 +1102,8 @@
                     modelValue.value = {...inputsValues}
                     emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
                     persistValues()
+                } else {
+                    revalidatingInputs.value.clear()
                 }
                 previousInputsValues.value = JSON.parse(JSON.stringify(val))
             },
@@ -1097,6 +1146,7 @@
     function invalidateValidationCache(): void {
         lastValidatedSignature = undefined
         pendingValidation = undefined
+        revalidatingInputs.value.clear()
         // A newly selected flow or execution brings its own inputs, which must take their defaults again.
         userEditedInputs.clear()
     }
@@ -1130,6 +1180,10 @@
 </script>
 
 <style scoped>
+.centered {
+    align-items: center;
+}
+
 .md-label {
     display: inline-flex;
     height: var(--ks-font-size-lg);
@@ -1141,12 +1195,15 @@
     gap: var(--ks-spacing-1);
 }
 
-.wizard-progress {
+.inputs-form-footer {
     position: sticky;
     bottom: 0;
+    background: var(--ks-bg-surface);
+}
+
+.wizard-progress {
     margin-top: 1rem;
     padding: 0.75rem 0 0.25rem;
-    background: var(--ks-bg-surface);
     border-top: 1px solid var(--ks-border-default);
 }
 
@@ -1237,35 +1294,10 @@
     overflow-y: auto;
 }
 
-:deep(.boolean-inputs) {
+.boolean-inputs {
     display: flex;
     align-items: center;
     width: 100%;
-
-    .kel-radio-button {
-        &.is-active {
-            .kel-radio-button__original-radio:not(:disabled) + .kel-radio-button__inner {
-                color: var(--ks-text-primary);
-                background-color: var(--ks-btn-secondary-bg-active);
-                box-shadow: 0 0 0 0 var(--ks-border-focus);
-            }
-        }
-
-        .kel-radio-button__inner {
-            border: var(--ks-border-default);
-            transition: 0.3s ease-in-out;
-
-            &:hover {
-                color: var(--ks-text-secondary);
-                border-color: var(--ks-border-focus);
-                background-color: var(--ks-bg-surface);
-            }
-
-            &:first-child {
-                border-left: var(--ks-border-default);
-            }
-        }
-    }
 }
 
 .kel-input-file {
@@ -1308,7 +1340,7 @@
         box-sizing: border-box;
         gap: 4px;
 
-        & :deep(.kel-tag) {
+        & .tag {
             display: inline-flex;
             align-items: center;
             border-radius: 4px;
@@ -1332,17 +1364,12 @@
         }
 
         .array-cell {
-            & :deep(.kel-input__wrapper) {
-                box-shadow: none;
-                border: 1px solid var(--ks-border-default);
-                border-radius: 5px;
-                padding-right: var(--ks-spacing-5);
-            }
-
-            & :deep(.kel-input__inner) {
-                color: var(--ks-text-warning) !important;
-                font-size: var(--ks-font-size-sm) !important;
-            }
+            --ks-input-border-color: transparent;
+            --ks-input-border: 1px solid var(--ks-border-default);
+            --ks-input-radius: 5px;
+            --ks-input-inner-padding-end: 0.8125rem;
+            --ks-input-text-color: var(--ks-text-warning);
+            --ks-input-font-size: var(--ks-font-size-sm);
         }
 
         .controls-input {
@@ -1388,13 +1415,10 @@
     }
 }
 
-:deep(.editor-container){
-        max-height: 200px;
-
-        & .ks-monaco-editor {
-            overflow-x: hidden;
-        }
-    }
+.editor {
+    --ks-editor-max-height: 200px;
+    --ks-editor-overflow-x: hidden;
+}
 
 .custom-file-input {
   color: transparent;

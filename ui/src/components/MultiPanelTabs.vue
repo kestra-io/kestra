@@ -230,9 +230,9 @@
 </template>
 
 <script setup lang="ts">
-    import {nextTick, ref, watch, provide, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
+    import {nextTick, ref, watch, provide, inject, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
 
-    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY} from "./no-code/injectionKeys"
+    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY, PANEL_TAB_CLICK_INJECTION_KEY} from "./no-code/injectionKeys"
     import {useKeyShortcuts} from "../utils/useKeyShortcuts"
     import {useElementSize} from "@vueuse/core"
 
@@ -361,10 +361,13 @@
     const leftPanelDragover = ref(false)
     const rightPanelDragover = ref(false)
 
+    const onTabClick = inject(PANEL_TAB_CLICK_INJECTION_KEY, undefined)
+
     const handleTabClick = (panelIndex: number, panel: Panel, tab: Tab) => {
         trackTabOpen(tab)
 
         panel.activeTab = tab
+        onTabClick?.(tab.uid)
 
         nextTick(() => ensureActiveTabVisible(panelIndex, tab.uid))
     }
@@ -1019,24 +1022,10 @@
         pointer-events: none;
     }
 
-    .default-theme{
-        & :deep(.kel-splitter-panel) {
-            background-color: var(--ks-bg-surface);
-            display: grid;
-            grid-template-rows: auto 1fr;
-        }
-
-        & :deep(.kel-splitter__splitter){
-            border-left-color: var(--ks-border-default);
-            background-color: var(--ks-bg-surface);
-            &:before, &:after{
-                background-color: var(--ks-text-secondary);
-            }
-        }
-
-       & :deep(.kel-splitter-bar) {
-           z-index: 1;
-       }
+    .default-theme {
+        --ks-splitter-panel-bg: var(--ks-bg-surface);
+        --ks-splitter-panel-display: grid;
+        --ks-splitter-panel-rows: auto 1fr;
     }
 
     .content-panel{
@@ -1084,7 +1073,7 @@
         align-items: center;
         justify-content: center;
         background-color: color-mix(in srgb, var(--ks-border-focus) 15%, transparent);
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
         border: 2px dashed var(--ks-border-default);
         border-radius: 4px;
         margin: 8px;

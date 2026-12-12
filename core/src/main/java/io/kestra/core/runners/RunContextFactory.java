@@ -113,9 +113,11 @@ public class RunContextFactory {
     }
 
     public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables) {
-        RunContextLogger runContextLogger = runContextLoggerFactory.create(execution);
+        return of(flow, execution, runVariableModifier, decryptVariables, decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet());
+    }
 
-        VariableRenderer variableRenderer = decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet();
+    public RunContext of(FlowInterface flow, Execution execution, Function<RunVariables.Builder, RunVariables.Builder> runVariableModifier, boolean decryptVariables, VariableRenderer variableRenderer) {
+        RunContextLogger runContextLogger = runContextLoggerFactory.create(execution);
 
         RunVariables.Builder runVariablesBuilder = runVariableModifier.apply(
             newRunVariablesBuilder()
@@ -131,7 +133,7 @@ public class RunContextFactory {
             .withLogger(runContextLogger)
             // Execution
             .withPluginConfiguration(Map.of())
-            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory))
+            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)))
             .withVariableRenderer(variableRenderer)
             .withVariables(variables)
             .withDecryptVariables(decryptVariables)
@@ -163,7 +165,7 @@ public class RunContextFactory {
             .withLogger(runContextLogger)
             // Task
             .withPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()))
-            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory))
+            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)))
             .withVariables(variables)
             .withDecryptVariables(decryptVariables)
             .withTask(task)

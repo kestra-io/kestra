@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Gatherers;
 
-import io.kestra.core.trace.TraceUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.event.Level;
 
@@ -31,6 +30,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.runners.*;
 import io.kestra.core.services.ConcurrencyLimitResolver;
 import io.kestra.core.services.QuotaService;
+import io.kestra.core.trace.TraceUtils;
 import io.kestra.core.trace.Tracer;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.utils.DateUtils;
@@ -40,6 +40,7 @@ import io.kestra.core.worker.StickyWorkerRouting;
 import io.kestra.core.worker.WorkerQueues;
 import io.kestra.executor.*;
 import io.kestra.executor.KillSwitchActionService;
+import io.kestra.plugin.core.flow.PausableTask;
 import io.kestra.plugin.core.flow.WorkingDirectory;
 
 import io.micronaut.context.BeanProvider;
@@ -173,7 +174,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                     List<SLAMonitor> monitors = new ArrayList<>();
                                     for (SLA sla : flow.getSla()) {
                                         if (sla instanceof ExecutionMonitoringSLA monitoringSla) {
-                                            var duration =  slaService.computeSLADuration(execution, monitoringSla);
+                                            var duration = slaService.computeSLADuration(execution, monitoringSla);
                                             if (duration.isEmpty()) {
                                                 continue;
                                             }
@@ -330,6 +331,16 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
                                                 )
                                             );
                                         } else {
+                                            if (workerTask.getTask() instanceof PausableTask pausableTask && workerTask.getTaskRun().getState().getCurrent() == State.Type.CREATED) {
+                                                try {
+                                                    executorService.pausableCreated(flow, processedExecution, pausableTask, workerTask.getTaskRun(), executorTask.runContext());
+                                                } catch (Exception e) {
+                                                    workerTaskResults.add(new WorkerTaskResult(workerTask.getTaskRun().withState(State.Type.FAILED)));
+                                                    executorTask.runContext().logger().error("Failed to process flowable task {}: {}", workerTask.getTaskRun().getId(), e.getMessage(), e);
+                                                    return;
+                                                }
+                                            }
+
                                             if (workerTask.getTask().isSendToWorkerTask()) {
                                                 Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueue(flow, processedExecution, workerTask, executorTask.runContext());
                                                 // Internal dispatch convention: null = default queue. SystemTask routing

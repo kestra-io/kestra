@@ -7,7 +7,6 @@
         :class="classes"
         :icons="icons"
         :loadIcon="loadIcon"
-        :lod="lod"
         @mouseover="emit(EVENTS.MOUSE_OVER, $event)"
         @mouseleave="emit(EVENTS.MOUSE_LEAVE)"
         :focused="isKeyboardFocused"
@@ -26,9 +25,6 @@
             <span class="retry-marker" role="img" :title="$t('topology-graph.retried')" :aria-label="$t('topology-graph.retried')" data-test="node-retry-marker">
                 <AlertCircle />
             </span>
-        </template>
-        <template #details>
-            <slot name="details" />
         </template>
         <template v-if="execution" #footer>
             <span v-if="loopRunsLabel" class="loop-runs" data-test="loop-task-runs">{{ loopRunsLabel }}</span>
@@ -86,7 +82,7 @@
 <script setup lang="ts">
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import {
         KsTooltip,
         SECTIONS,
@@ -107,7 +103,6 @@
     import {
         EXECUTION_INJECTION_KEY,
         SUBFLOWS_EXECUTIONS_INJECTION_KEY,
-        LOD_INJECTION_KEY,
         VALIDATION_ISSUES_INJECTION_KEY,
         FOCUSED_TASK_INJECTION_KEY,
         DRAGGING_NODE_INJECTION_KEY,
@@ -223,18 +218,22 @@
         (event: typeof EVENTS.SHOW_DETAILS, data: {task: TaskType; showDetails: ShowDetailsConfig}) :void;
         (event: typeof EVENTS.TASK_DRAG_START, payload: {nodeId: string; label: string; cls?: string}) :void;
         (event: typeof EVENTS.TASK_DRAG_END) :void;
+        (event: typeof EVENTS.CARD_CLICK, data: {uid: string}) :void;
     }>()
 
     const execution = inject(EXECUTION_INJECTION_KEY)
     const subflowsExecutions = inject(SUBFLOWS_EXECUTIONS_INJECTION_KEY)
-    const lod = inject(LOD_INJECTION_KEY, computed(() => "default"))
     const isDraggingNode = inject(DRAGGING_NODE_INJECTION_KEY, undefined)
     const loopLanes = inject(LOOP_LANES_INJECTION_KEY, undefined)
     const artifactCounts = inject(ARTIFACT_COUNTS_INJECTION_KEY, undefined)
 
     function onCardClick() {
         const task = props.data.node.task
-        if (props.data.isReadOnly || !task || isDraggingNode?.value) return
+        if (isDraggingNode?.value) return
+        if (!task || props.data.isReadOnly) {
+            emit(EVENTS.CARD_CLICK, {uid: props.data.node.uid})
+            return
+        }
         emit(EVENTS.EDIT, {task, section: SECTIONS.TASKS})
     }
 
@@ -306,7 +305,7 @@
         isRootExecutionTask.value ? artifactCounts?.value[taskId.value ?? ""] ?? 0 : 0,
     )
 
-    const rendersStatusRow = computed(() => Boolean(execution?.value) && lod.value !== "pill")
+    const rendersStatusRow = computed(() => Boolean(execution?.value))
     const sourceHandleStyle = computed(() => statusRowHandleStyle(props.sourcePosition, rendersStatusRow.value))
     const targetHandleStyle = computed(() => statusRowHandleStyle(props.targetPosition, rendersStatusRow.value))
 

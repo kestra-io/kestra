@@ -1,5 +1,12 @@
 {
   "en": {
+    "support_links": {
+      "slack_title": "Community Slack",
+      "slack_description": "Discuss topics with other users and the Kestra team",
+      "github_description": "Give our open-source project a star",
+      "help_center_title": "Help Center",
+      "help_center_description": "Contact support for help with your Enterprise account"
+    },
     "versionUpgradeNotice": {
       "message": "Kestra was upgraded to {version} and it may include breaking changes that require updates to your flows.",
       "cta": "See what changed"
@@ -9,7 +16,9 @@
       "title": "Manage your scripts as Namespace Files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
       "open_files": "Open Files",
-      "dont_show_again": "Don't show again"
+      "dont_show_again": "Don't show again",
+      "show_example": "Show example",
+      "hide_example": "Hide example"
     },
     "more actions": "More actions",
     "recipe": {
@@ -164,6 +173,11 @@
         "details": "Save to override and create a new revision."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow deleted",
+      "description": "This flow was deleted after you opened it. Do you want to recreate it with your changes?",
+      "recreate": "Recreate"
+    },
     "override": {
       "title": "You are going to override the current flow",
       "details": "Previous flow can be restored from the Revisions tab."
@@ -176,6 +190,16 @@
     "publish_draft": "Publish draft",
     "draft": "Draft",
     "draft_flow_warning": "The latest revision of this flow is a draft. The execution will run against the latest published revision instead - publish the draft (or run it from the playground) to execute your latest changes.",
+    "save_draft": "Save draft",
+    "flow_publish": {
+      "description": "Makes this revision live: triggers start it, other flows can call it, and its failures reach alert flows.",
+      "done_title": "Published",
+      "done": "Revision {revision} of {name} is live: triggers start it, other flows can call it, and its failures reach alert flows."
+    },
+    "flow_draft_tooltip": {
+      "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
+      "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
+    },
     "save task": "Save Task",
     "saved": "Successfully saved",
     "saved as draft": "Successfully saved as draft",
@@ -292,6 +316,16 @@
     "last execution status": "Last execution status",
     "jump to": "Jump to",
     "jump to...": "Jump to...",
+    "global_search": {
+        "open_flow": "Open flow",
+        "flow_executions": "Flow executions",
+        "move": "Move",
+        "menu": "Menu",
+        "sources": "Menu + flows + namespaces",
+        "sources_flows": "Menu + flows",
+        "sources_namespaces": "Menu + namespaces",
+        "search_failed": "Couldn't load flows or namespaces"
+    },
     "contextBar": {
       "ai": "AI",
       "news": "News",
@@ -365,6 +399,7 @@
     "create": "Create",
     "create_flow": "Create Flow",
     "create_child_namespace": "Create child namespace",
+    "view_all_flows": "View all flows",
     "from": "From",
     "to": "To",
     "steps": "Steps",
@@ -398,7 +433,7 @@
     "restart": "Restart",
     "restart tooltip": "Restart the execution from the <code>{state}</code> task",
     "restarted": "Execution is Restarted",
-    "restart confirm": "Are you sure you want to restart execution {id}?",
+    "restart confirm": "Are you sure you want to restart execution {id}? It reruns the failed tasks on revision {revision}, the revision this execution ran on.",
     "restart subflow warning": "This execution was created by a parent execution and should be restarted from there. Restarting it alone leaves the parent execution FAILED and its next tasks will not run. Go to the {parent} to restart it.",
     "restart subflow warning link": "parent execution",
     "replay": "Replay",
@@ -406,6 +441,17 @@
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
     "replayed": "Execution is Replayed",
+    "replayOverrides": {
+      "action": "Replay with overrides",
+      "dialog_title": "Replay from {taskId} with overrides",
+      "note": "Runs on revision {revision}. Previous tasks are not run again. The values you change replace their outputs in the new execution, for this task and every task after it.",
+      "load_error": "The outputs this task reads could not be loaded.",
+      "empty_title": "Nothing to override",
+      "empty": "{taskId} reads no output of a previous task through a fixed path.",
+      "invalid_number": "Enter a number.",
+      "invalid_boolean": "Enter true or false.",
+      "invalid_json": "Enter valid JSON."
+    },
     "reused_task_run": {
       "label": "Reused",
       "tooltip": "Not run again in this execution. It ran on {date}, and its logs and outputs come from that run."
@@ -469,11 +515,11 @@
         "refused_description": "A task, input or variable whose result would be reused is defined differently in this revision.",
         "error_title": "Could not check whether revision {revision} can be replayed from task {taskId}.",
         "error_description": "You can still replay. The server applies the same rules when the replay starts and refuses it if the revision is incompatible.",
-        "whole_action": "Replay the whole execution instead",
-        "whole_title": "Revision {revision} can be replayed as a whole execution.",
+        "whole_action": "Replay from start instead",
+        "whole_title": "Revision {revision} can be replayed from the start.",
         "whole_description": "No earlier results are reused, so every task runs again on revision {revision}. The original execution is kept and linked.",
         "confirm_from_task": "Replay from {taskId}",
-        "confirm_whole": "Replay whole execution"
+        "confirm_whole": "Replay from start"
     },
     "change execution state done": "Execution state updated",
     "mark as": "Mark as {status}",
@@ -552,6 +598,7 @@
     "output": "Output",
     "flow_outputs": "Flow Outputs",
     "eval": {
+      "failed": "Failed to evaluate expression",
       "title": "Debug Expression",
       "preview": "Preview",
       "expression": "Expression"
@@ -573,6 +620,7 @@
     },
     "topology-graph": {
       "retried": "This task was retried",
+      "task-details": "Details for {task}",
       "artifacts": "no artifacts | {count} artifact | {count} artifacts",
       "graph-orientation": "Graph orientation",
       "zoom-in": "Zoom in",
@@ -594,6 +642,8 @@
         "all-iterations": "All iterations",
         "iteration-index": "index {index}",
         "iteration-value-index": "{value} · index {index}",
+        "first-iteration": "First iteration",
+        "last-iteration": "Last iteration",
         "previous-iteration": "Previous iteration",
         "next-iteration": "Next iteration",
         "previous-page": "Previous page",
@@ -607,8 +657,8 @@
         "failure-not-located": "The failed iteration could not be located.",
         "failure-unknown": "Iterations could not be loaded.",
         "scope": "Scope",
-        "whole-execution": "Whole execution",
-        "clear-scopes": "Clear scopes",
+        "whole-execution": "All iterations",
+        "clear-scopes": "Show all iterations",
         "jump-to-first-failure": "Jump to first failure",
         "loops-with-failures": "Loops with failures",
         "task-runs": "{runs} run | {runs} runs",
@@ -647,6 +697,26 @@
       "loop-state-bar": {
         "item": "{count} {state}",
         "not-started": "not started"
+      },
+      "diff": {
+        "added": "added",
+        "removed": "removed",
+        "changed": "changed",
+        "renamed": "renamed",
+        "moved": "moved"
+      }
+    },
+    "flow_change_review": {
+      "graph": "Graph",
+      "yaml": "YAML",
+      "unchanged": "{count} unchanged",
+      "graph_error": "The graph could not be drawn. Open the YAML tab to see the change.",
+      "status": {
+        "added": "Added",
+        "removed": "Removed",
+        "changed": "Changed",
+        "renamed": "Renamed",
+        "moved": "Moved"
       }
     },
     "show task logs": "Show task logs",
@@ -687,9 +757,6 @@
     "executions duration (in minutes)": "Total executions duration (in minutes)",
     "task runs": "Task runs",
     "task runs duration (in minutes)": "Total task runs duration (in minutes)",
-    "last 24 hours": "last 24 hours",
-    "last 7 days": "last 7 days",
-    "last 30 days": "last 30 days",
     "since {date}": "since {date}",
     "usage period": "Usage period",
     "email": "Email",
@@ -745,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "This file is {size}. It may take a while to load blocking your browser. Do you want to load it anyway?",
       "big_file_download_only": "This file is {size}. It is too large to open in the editor, download it instead.",
+      "binary_file_warning": "This file type cannot be shown in the editor. Download it, or open it anyway as text.",
       "load_anyway": "Load anyway",
+      "open_anyway": "Open anyway",
       "load_error": "Failed to load the file preview. This may be a temporary issue or a permissions problem.",
       "image_alt": "Image output preview",
       "retry": "Retry",
@@ -761,7 +830,8 @@
       "dialog_title": "Concurrency Limits",
       "warning": "Changing the running counter may corrupt concurrency, so executions may exceed the allowed limit.",
       "queued": "Queued",
-      "save_error": "Failed to update the concurrency limit, the previous value is kept."
+      "save_error": "Failed to update the concurrency limit, the previous value is kept.",
+      "invalid_running_count": "Enter a whole number between 0 and {max}."
     },
     "flowConcurrency": {
       "loadError": "Failed to load the concurrency limit of this flow.",
@@ -1102,7 +1172,7 @@
         }
       }
     },
-    "back_to_dashboard": "Back to dashboard",
+    "back_to_home": "Back to home",
     "copy logs": "Copy logs",
     "fix_with_ai": "Fix with AI",
     "download logs": "Download logs",
@@ -1134,6 +1204,12 @@
     "bulk force run": "Are you sure you want to force run `{executionCount}` execution(s)?\n\nWARNING: force running an execution is not guaranteed and may create duplicate task executions.\n\nThe following transitions will be done:\n\n- CREATED tasks will be moved to the running state.\n- RUNNING tasks will be re-submitted.\n- QUEUED tasks will be un-queued.\n- PAUSED tasks will be resumed.",
     "bulk restart": "Are you sure you want to restart {executionCount} execution(s)?",
     "bulk kill": "Are you sure you want to kill <code>{executionCount}</code> execution(s)?",
+    "bulk action ineligible change state": "{count} of {total} selected executions are not eligible for a state change.",
+    "bulk action ineligible not state": "{count} of {total} selected executions are not in {state} state.",
+    "bulk action ineligible not pausable": "{count} of {total} selected executions cannot be paused.",
+    "bulk action ineligible not resumable": "{count} of {total} selected executions cannot be resumed.",
+    "bulk action ineligible not terminated": "{count} of {total} selected executions have not terminated.",
+    "bulk action ineligible already terminated": "{count} of {total} selected executions have already terminated.",
     "cancel": "Cancel",
     "errorLogs": "Error logs",
     "product_tour": "Product Tour",
@@ -1205,6 +1281,7 @@
     "collapse all": "Collapse all",
     "expand": "Expand",
     "collapse": "Collapse",
+    "checks_failing": "{count} check failing | {count} checks failing",
     "filter_for": "Filter for",
     "filter_out": "Filter out",
     "copy_value": "Copy value",
@@ -1394,6 +1471,7 @@
     "execution-include-non-terminated": "Include non-terminated executions?",
     "execution-warn-title": "Important Warning!",
     "execution-warn-deleting-still-running": "We strongly recommend that you cancel this action and kill any ongoing executions first. Deleting non-terminated executions can lead to concurrency issues, flow dependency management inconsistencies, and zombie processes on your instance, which can degrade system performance. Make sure you fully understand these risks before proceeding with the deletion.",
+    "execution-warn-non-terminated-count": "{count} of {total} selected execution(s) are non-terminated.",
     "pluginPage": {
       "search": "Search across {count}+ plugins",
       "searchTasks": "Search {count} tasks",
@@ -1489,6 +1567,7 @@
             "flow_default_tab": "Default Flow Tab",
             "triggers_default_tab": "Default Triggers Tab",
             "playground": "Playground",
+            "open_docs_tab": "Open Docs Tab",
             "auto_refresh_interval": "Auto Refresh Interval",
             "task_edit_default_mode": "Default Task Edit Mode",
             "flow_template": "Default Flow Template"
@@ -1505,6 +1584,7 @@
             "triggers_default_tab": "Tab selected when navigating to the triggers page.",
             "auto_refresh_interval": "Seconds between automatic data refreshes on list pages.",
             "playground": "Run tasks individually in the editor playground.",
+            "open_docs_tab": "Open the Docs tab next to the editor. Applies to new flows and flows you haven't opened before.",
             "task_edit_default_mode": "How a task opens by default from the no-code editor.",
             "flow_template": "YAML opened in the editor when you create a new flow. The id and namespace can be left out, since they are generated for you. When this is empty, the template configured for the instance is used."
           },
@@ -1550,7 +1630,7 @@
           },
           "descriptions": {
             "color_mode": "Choose your preferred interface theme.",
-            "color_mode_shortcut": "Tip: press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to cycle themes from anywhere.",
+            "color_mode_shortcut": "Tip: press {ctrl}+{shift}+{key} to cycle themes from anywhere.",
             "logs_font_size": "Font size used in log viewers and terminals.",
             "editor_font_family": "Monospace font used in the YAML editor.",
             "editor_font_size": "Font size used in the YAML and no-code editors.",
@@ -1742,7 +1822,12 @@
           "running": "Running",
           "finish_now": "Finish tour",
           "dismiss": "Hide this",
-          "skipped_hint": "The product tour stays in the left menu if you want to pick it up later."
+          "skipped_hint": "The product tour stays in the left menu if you want to pick it up later.",
+          "run_without_docker": "Run without Docker",
+          "enable_docker": "How to enable Docker"
+        },
+        "notices": {
+          "still_running": "The execution is still running. Some runs take a few minutes, for example while Python dependencies install. The tour continues when it finishes."
         },
         "intro": {
           "kicker": "Welcome to Kestra",
@@ -1760,7 +1845,12 @@
           },
           "flow_generated": {
             "title": "This is a flow",
-            "body": "The flow is written in YAML with two tasks:<ol><li><code>fetch_orders</code> to download the orders</li><li><code>summarize</code> to compute the revenue in Python</li></ol>Tasks are executed sequentially, in the order in which they are defined.",
+            "body": "The flow is written in YAML with two tasks:",
+            "tasks": {
+              "fetch_orders": "{task} to download the orders",
+              "summarize": "{task} to compute the revenue in Python"
+            },
+            "after_tasks": "Tasks are executed sequentially, in the order in which they are defined.",
             "next": "Save and execute"
           },
           "first_execution": {
@@ -1881,7 +1971,8 @@
           "no_execution_to_replay": "There is no execution to replay yet. Run the flow on the previous step, then try again.",
           "replay": "The replay finished as {state}. Open the logs on this page to see what {task} reported, then try again.",
           "save_flow": "The tour flow could not be saved. {reason}",
-          "test_event": "The webhook responded with {status}. Check that the flow is saved and the trigger is enabled, then try again."
+          "test_event": "The webhook responded with {status}. Check that the flow is saved and the trigger is enabled, then try again.",
+          "docker_unavailable": "Kestra can't reach Docker, so the Python task couldn't start. Run it without Docker, or give Kestra access to Docker and try again."
         },
         "steps": {
           "1": "Write and run a flow",
@@ -1934,6 +2025,7 @@
       "valuePlaceholder": "Enter the secret value",
       "description": "Description",
       "descriptionPlaceholder": "Describe this secret",
+      "duplicate": "A secret with this name already exists",
       "tags": "Tags",
       "addTag": "Add tag"
     },
@@ -1944,6 +2036,7 @@
       "add": "Create",
       "update": "Update value for key '{key}'",
       "duplicate": "This key already exists",
+      "description_latin1": "The description can only contain Latin characters, without emoji.",
       "delete multiple": {
         "confirm": "Are you sure you want to delete: <code>{name}</code> KV(s)?",
         "warning": "You don't have permissions for those namespaces so they would be omitted: <code>{namespaces}</code>",
@@ -2018,6 +2111,7 @@
       "title": "Start automating with Kestra",
       "sub_title": "Click on the Execute button to start your first workflow execution.",
       "namespace_sub_title": "Execute one or more flows from this namespace to populate this dashboard.",
+      "draft_sub_title": "This flow only has drafts: run it from the Playground in the editor, or publish it to execute it.",
       "need_help": "Need Help?"
     },
     "execution_guide": {
@@ -2109,6 +2203,7 @@
     "custom value": "Custom value",
     "chart": "Chart",
     "no_code": {
+      "unknown_schema": "Unknown Schema",
       "toggle_pebble": "Toggle Pebble editor",
       "version_oss_placeholder": "Unlock Plugin Versioning with Enterprise Edition",
       "adding": "+ Add a {what}",
@@ -2120,6 +2215,7 @@
       },
       "sections": {
         "deprecated": "Deprecated properties",
+        "operators": "Operators",
         "tasks": "Tasks",
         "triggers": "Triggers",
         "errors": "Error Handlers",
@@ -2208,7 +2304,7 @@
       "label": "Keyboard shortcuts",
       "trigger_autocompletion": "Trigger autocompletion",
       "command_palette": "Show command palette",
-      "save_flow": "Save flow",
+      "save_flow": "Save draft",
       "execute_flow": "Execute flow",
       "toggle_ai_agent": "Toggle AI agent",
       "move_line": "Move line",
@@ -2541,6 +2637,8 @@
         },
         "notice": {
           "emptyTurn": "The assistant didn't return a response. Please try again.",
+          "outputLimit": "The assistant ran out of output tokens before it could answer. Shorten your message or start a new chat.",
+          "contentFiltered": "The AI provider blocked the response. Rephrase your message or remove the content that may have triggered the provider's filters.",
           "retry": "Retry"
         },
         "cancelled": "Turn cancelled",
@@ -2551,11 +2649,16 @@
           "generic": "Something went wrong. Please try again."
         },
         "emptyHelper": "I can edit this flow, generate tests, scaffold related files, or explain how it works.",
+        "emptyHelperNoFlow": "I can create or edit flows, generate tests, scaffold related files, or explain how Kestra works.",
         "suggestions": {
           "errorHandling": "Add error handling",
           "unitTest": "Generate a unit test",
           "explain": "Explain this flow",
-          "dbt": "Run a dbt pipeline"
+          "dbt": "Run a dbt pipeline",
+          "createFlow": "Create a flow that…",
+          "createFlowPrefill": "Create a flow that",
+          "pythonSchedule": "Run a Python script every day",
+          "triggers": "How do triggers work?"
         },
         "voice": {
           "start": "Start voice input",
@@ -2616,7 +2719,8 @@
           "applied": "Applied",
           "previewBanner": "Reviewing an AI-suggested change. The editor is read-only until you apply or dismiss it.",
           "applyTitle": "Apply flow",
-          "applyConfirm": "Save {namespace}.{id} as a draft revision for review? It will be created, or a new draft revision added if it already exists. Drafts aren't picked up by triggers or subflows until published.",
+          "applyDraftTitle": "Applying saves a draft revision.",
+          "applyDraftHint": "Nothing goes live yet. Triggers and subflows ignore drafts until you publish.",
           "applyConfirmDashboard": "Apply the dashboard {id}? It will be created, or overwritten if it already exists.",
           "applyError": "Couldn't apply the flow. Please try again.",
           "applyErrorDashboard": "Couldn't apply the dashboard. Please try again.",
@@ -2639,16 +2743,52 @@
     },
     "playground": {
       "title": "Playground",
-      "run_task_info": "Hover over any task in the Flow Code editor and click the \"Run task\" button to test your task.",
+      "run_task_info": "Click the green triangle next to a task in the Flow Code editor to test it.",
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
-      "toggle": "Playground",
       "run_task": "Run task",
+      "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
-      "run_all_tasks": "Run All Tasks",
+      "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history",
-      "tooltip_persistence": "If you turn Playground off and back on, the information remains as long as you stay on the page."
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "flow_triggers": {
+        "would_start": "Would start {count} flow | Would start {count} flows",
+        "none_would_start": "No flow would start",
+        "may_start_count": "{count} may start",
+        "would_fail_count": "{count} would fail to start",
+        "listening": "{count} flow listens to this flow | {count} flows listen to this flow",
+        "not_started": "Not started",
+        "may_start": "May start",
+        "would_fail": "Would fail to start",
+        "ended_in": "This run ended in {state}. A Playground run never starts other flows.",
+        "paused": "This run is paused. A Playground run never starts other flows.",
+        "stopped_before_end": "This run stopped before the end, so no Flow trigger applies yet. Run the whole flow to see which flows a normal execution would start.",
+        "other_listeners": "{count} more flow listens for another result. | {count} more flows listen for another result.",
+        "only_readable": "Only flows you can view are listed.",
+        "trigger_of": "Listens through the trigger {trigger} of {flow}",
+        "waits_for": "It also waits for {flows}.",
+        "time_window": "It only starts inside its time window.",
+        "condition": "Whether it starts depends on a condition this preview does not evaluate.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "No inputs",
+        "would_fail_reason": "A normal execution would start {flow} as FAILED, because its inputs are invalid.",
+        "error": "Could not check which flows a normal execution would start.",
+        "source": {
+          "expression": "from {expression}",
+          "trigger": "set by the trigger",
+          "default": "default of {flow}",
+          "none": "optional, no default"
+        },
+        "value": {
+          "hidden": "Hidden",
+          "not_set": "Not set",
+          "pending": "Resolved when the trigger starts"
+        }
+      }
     },
     "submit": "Submit",
     "accept": "Accept",
@@ -2796,6 +2936,7 @@
       "delete_confirm": "Are you sure you want to delete this MCP server?",
       "no_servers": "No MCP servers found. Create your first server to expose MCP Tool triggers to external AI agents.",
       "server_id": "Server ID",
+      "server_load_failed": "The MCP server could not be loaded, so it cannot be edited. Refresh the page to try again.",
       "id_placeholder": "e.g. my-mcp-server",
       "id_invalid": "ID must start with a lowercase letter or digit, and contain only lowercase letters, digits, hyphens, or underscores",
       "main_tenant": "main",
@@ -2831,6 +2972,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Add the following to ~/.codex/config.toml:",
         "auth_basic_hint": "Set <code>KESTRA_BASIC_AUTH</code> as an environment variable containing a base64-encoded <code>username:password</code> string before starting the client.",
+        "auth_basic_codex_hint": "Set {variable} as an environment variable containing {scheme} followed by a base64-encoded {credentials} string before starting Codex.",
         "auth_api_token_hint": "Set <code>KESTRA_TOKEN</code> as an environment variable before starting the client.",
         "auth_oauth_client_id_hint": "Replace <code>&lt;client-id&gt;</code> with the OAuth client ID, and register <code>http://localhost:7777</code> as a valid redirect URI on that client.",
         "auth_oauth_browser_hint": "Your browser will open the identity provider's login page on first connection."
@@ -3017,7 +3159,7 @@
         "no_match": "No match",
         "open": "Open {name}",
         "paste": "Paste",
-        "save": "Save flow",
+        "save": "Save draft",
         "search_placeholder": "Type a command or search a task…",
         "title": "Command menu"
       },
@@ -3096,6 +3238,7 @@
         "unresolved_untouched": "Your YAML is untouched. Nothing is written back to the flow until you replace the implementation."
       },
       "required_missing": "Required field not set",
+      "required_group_missing": "Set at least one of these properties",
       "required_unset_jump": "Jump to first",
       "required_unset_plural": "{count} required fields are not set yet",
       "required_unset_singular": "1 required field is not set yet",
@@ -3125,7 +3268,7 @@
         "paste": "Paste",
         "redo": "Redo",
         "reorder": "Reorder up / down",
-        "save": "Save flow",
+        "save": "Save draft",
         "step_into": "Expand / step into a group",
         "step_out": "Collapse / step out to parent",
         "title": "Keyboard shortcuts",
@@ -3143,11 +3286,9 @@
       "undo": "Undo",
       "upstream_outputs": "Upstream outputs",
       "open_in_tabs": "Open in tabs",
-      "open_mode_hint": "Tasks open in a modal by default. You can make tabs the default in {settings}."
+      "open_mode_hint": "This editor opens in a modal by default. You can make tabs the default in {settings}."
     },
     "blocks": "Blocks",
-    "move_panel_to_bottom": "Move panel to bottom",
-    "move_panel_to_side": "Move panel to side",
     "pwa": {
       "install_title": "Install Kestra",
       "install_description": "Install Kestra as an app for quicker access and a full-screen experience.",
@@ -3207,6 +3348,8 @@
     "chart mode": {
       "counts": "Counts",
       "timeline": "Timeline"
-    }
+    },
+    "search_in_flow_source": "Search \"{query}\" in flow source",
+    "flows_matched_query": "{count} flow with \"{query}\" in the id or namespace. | {count} flows with \"{query}\" in the id or namespace."
   }
 }

@@ -1,6 +1,7 @@
 package io.kestra.core.models.tasks;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.property.Property;
@@ -33,10 +34,15 @@ public class TaskForExecution implements TaskInterface {
     protected Property<Approval.CommentRequired> commentRequired;
 
     public static TaskForExecution of(TaskInterface task) {
+        return of(task, UnaryOperator.identity());
+    }
+
+    /** Like {@link #of(TaskInterface)}, passing the resume inputs of every pausable task through {@code resumeInputsMapper}. */
+    public static TaskForExecution of(TaskInterface task, UnaryOperator<List<Input<?>>> resumeInputsMapper) {
         List<Input<?>> inputs = null;
 
         if (task instanceof PausableTask pausableTask) {
-            inputs = pausableTask.resumeInputs();
+            inputs = resumeInputsMapper.apply(pausableTask.resumeInputs());
         }
 
         TaskForExecutionBuilder<?, ?> taskForExecutionBuilder = TaskForExecution.builder()
@@ -55,7 +61,7 @@ public class TaskForExecution implements TaskInterface {
         if (task instanceof FlowableTask<?> flowable) {
             taskForExecutionBuilder.tasks(flowable.allChildTasks().stream()
                 .filter(child -> !(child instanceof WorkingDirectory.Open || child instanceof WorkingDirectory.Close))
-                .map(TaskForExecution::of)
+                .map(child -> of(child, resumeInputsMapper))
                 .toList());
         }
 

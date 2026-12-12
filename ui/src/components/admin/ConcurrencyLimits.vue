@@ -9,7 +9,7 @@
         :currentPage="urlPage"
         :pageSize="urlSize"
         fitHeight
-        @page-changed="({page, size}: {page: number; size: number}) => router.push({query: {...route.query, page: String(page), size: String(size)}})"
+        @page-changed="({page, size, replace}: {page: number; size: number; replace?: boolean}) => router[replace ? 'replace' : 'push']({query: {...route.query, page: String(page), size: String(size)}})"
     >
         <template #empty>
             <Empty v-if="data !== undefined" type="concurrency_limits" />
@@ -25,6 +25,18 @@
                     {{ scope.row[column.prop] }}
                     <IconEdit />
                 </button>
+                <KsEntityLink
+                    v-else-if="column.prop === 'namespace' && scope.row.namespace"
+                    entity="namespace"
+                    :value="scope.row.namespace"
+                    :to="{name: 'namespaces/update', params: {id: scope.row.namespace}}"
+                />
+                <KsEntityLink
+                    v-else-if="column.prop === 'flowId' && scope.row.namespace && scope.row.flowId"
+                    entity="flow"
+                    :value="scope.row.flowId"
+                    :to="{name: 'flows/update', params: {namespace: scope.row.namespace, id: scope.row.flowId}}"
+                />
                 <span v-else>
                     {{ scope.row[column.prop] }}
                 </span>
@@ -36,7 +48,10 @@
             {{ $t("concurrency_limit.warning") }}
         </KsAlert>
         <br>
-        <KsInputNumber v-model="newRunningCount" :min="0" />
+        <KsInputNumber v-model="newRunningCount" data-test="running-count"/>
+        <div v-if="!isRunningCountValid" class="running-count-error" role="alert" data-test="running-count-error">
+            {{ $t("concurrency_limit.invalid_running_count", {max: MAX_RUNNING_COUNT.toLocaleString()}) }}
+        </div>
         <template #footer>
             <KsButton @click="editRunning = false">
                 {{ $t("cancel") }}
@@ -60,7 +75,6 @@
     import {apiUrlWithTenant} from "override/utils/route"
     import {useAuthStore} from "override/stores/auth"
     import {useToast} from "../../utils/toast"
-    import {isReportedCentrally, type KestraHttpError} from "../../utils/kestraHttp"
     import resource from "../../models/resource"
     import action from "../../models/action"
 
@@ -113,9 +127,13 @@
         }
     }
 
+    const MAX_RUNNING_COUNT = 2_147_483_647
     const editRunning = ref(false)
     const newRunningCount = ref<number>()
-    const isRunningCountValid = computed(() => typeof newRunningCount.value === "number")
+    const isRunningCountValid = computed(() => {
+        const value = newRunningCount.value
+        return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_RUNNING_COUNT
+    })
     const editingRow = ref<ConcurrencyLimit|null>(null)
 
     const isEditDirty = computed(() => editingRow.value != null && newRunningCount.value !== editingRow.value.running)
@@ -148,9 +166,7 @@
                 running: newRunningCount.value,
             })
         } catch (error) {
-            if (!isReportedCentrally(error as KestraHttpError)) {
-                toast.error(t("concurrency_limit.save_error"))
-            }
+            toast.requestError(error, t("concurrency_limit.save_error"))
             return
         }
         editRunning.value = false
@@ -163,6 +179,12 @@
 </script>
 
 <style scoped>
+    .running-count-error {
+        margin-top: var(--ks-spacing-2);
+        color: var(--ks-text-error);
+        font-size: var(--ks-font-size-sm);
+    }
+
     .edit-running {
         border: solid 1px transparent;
         background: none;

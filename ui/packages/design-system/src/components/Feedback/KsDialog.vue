@@ -49,7 +49,7 @@
 
     const model = defineModel<boolean>({default: false})
 
-    const props = withDefaults(defineProps<KsDialogProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsDialogProps>>(), {
+    const props = withDefaults(defineProps<KsDialogProps & /* @vue-ignore */ (Omit<NativeAttributes<HTMLAttributes>, keyof KsDialogProps> & {onOpened?: () => void, onClosed?: () => void})>(), {
         large: false,
         formLayout: false,
         fill: false,
@@ -100,8 +100,8 @@
         }
 
         & .kel-form-item__label {
-            font-size: var(--ks-font-size-md);
-            font-weight: var(--ks-font-weight-semibold);
+            font-size: var(--ks-form-item-label-font-size, var(--ks-font-size-md));
+            font-weight: var(--ks-form-item-label-font-weight, var(--ks-font-weight-semibold));
         }
 
         & .kel-dialog__header {
@@ -131,7 +131,8 @@
             padding-right: var(--kel-dialog-padding-primary);
 
             & .kel-scrollbar__view {
-                overflow-x: hidden;
+                /* clip, unlike hidden, does not make the view a scroll container, so a sticky descendant sticks to the dialog's scroller. */
+                overflow-x: clip;
             }
         }
 

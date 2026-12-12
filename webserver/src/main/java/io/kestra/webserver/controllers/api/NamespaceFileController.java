@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -17,6 +18,7 @@ import java.util.zip.ZipOutputStream;
 import org.apache.commons.lang3.tuple.Pair;
 
 import io.kestra.core.exceptions.FlowProcessingException;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.NamespaceFileService;
 import io.kestra.core.repositories.ArrayListTotal;
@@ -245,7 +247,13 @@ public class NamespaceFileController {
             }
 
             String flowSource = new String(inputStream.readAllBytes());
-            flowSource = flowSource.replaceFirst("(?m)^namespace: .*$", "namespace: " + namespace);
+            flowSource = flowSource.replaceFirst("(?m)^namespace: .*$", "namespace: " + Matcher.quoteReplacement(namespace));
+            String flowNamespace = GenericFlow.fromYaml(tenantId, flowSource).getNamespace();
+            if (!namespace.equals(flowNamespace)) {
+                throw new IllegalArgumentException(
+                    "The flow namespace '%s' does not match the namespace '%s' it is uploaded to.".formatted(flowNamespace, namespace)
+                );
+            }
             this.importFlow(tenantId, flowSource);
             return Collections.emptyList();
         }

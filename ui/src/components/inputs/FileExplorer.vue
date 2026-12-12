@@ -2,6 +2,7 @@
     <div
         ref="sidebar"
         class="sidebar"
+        data-test="file-explorer"
         @contextmenu.prevent="onTabContextMenu"
         @click="onRootClick"
     >
@@ -29,7 +30,12 @@
                 <KsTooltip
                     :content="canManageFiles ? $t('namespace files.create.file') : $t('namespace files.read_only')"
                 >
-                    <KsButton :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
+                    <KsButton
+                        class="toolbar-button"
+                        :aria-label="$t('namespace files.create.file')"
+                        :disabled="!canManageFiles"
+                        @click="toggleDialog(true, 'file')"
+                    >
                         <FilePlus />
                     </KsButton>
                 </KsTooltip>
@@ -37,6 +43,8 @@
                     :content="canManageFiles ? $t('namespace files.create.folder') : $t('namespace files.read_only')"
                 >
                     <KsButton
+                        class="toolbar-button"
+                        :aria-label="$t('namespace files.create.folder')"
                         :disabled="!canManageFiles"
                         @click="toggleDialog(true, 'folder')"
                     >
@@ -54,10 +62,6 @@
                     ref="folderPicker"
                     type="file"
                     webkitdirectory
-                    mozdirectory
-                    msdirectory
-                    odirectory
-                    directory
                     class="hidden"
                     @change="importFiles"
                 >
@@ -65,7 +69,7 @@
                     :content="canManageFiles ? $t('import') : $t('namespace files.read_only')"
                 >
                     <KsDropdown :disabled="!canManageFiles">
-                        <KsButton :aria-label="$t('import')" :disabled="!canManageFiles">
+                        <KsButton class="toolbar-button" :aria-label="$t('import')" :disabled="!canManageFiles">
                             <Upload />
                         </KsButton>
                         <template #dropdown>
@@ -85,7 +89,7 @@
                 <KsTooltip
                     :content="$t('namespace files.export')"
                 >
-                    <KsButton @click="exportFiles()">
+                    <KsButton class="toolbar-button" :aria-label="$t('namespace files.export')" @click="exportFiles()">
                         <FolderDownloadOutline />
                     </KsButton>
                 </KsTooltip>
@@ -103,6 +107,7 @@
             v-ks-loading="filesStore.fileTree === undefined"
             :props="treeProps"
             class="file-tree"
+            variant="files"
             :class="{'is-drop-not-allow': isDropOutsideSidebar}"
             @node-drag-start="onNodeDragStart"
             @node-drop="nodeMoved"
@@ -124,6 +129,8 @@
                 >
                     <div
                         class="tree-node-hitbox"
+                        data-test="file-tree-node"
+                        :data-selected="selectedNodes.includes(data.id)"
                         @mousedown.stop
                         @click.stop="(e) => { if(!selectionMode) onRowClickWrapper(data, node, e) }"
                     >
@@ -348,11 +355,14 @@
 
         <KsMenu
             v-if="tabContextMenu.visible"
+            ref="tabContextMenuEl"
             :style="{
                 left: `${tabContextMenu.x}px`,
                 top: `${tabContextMenu.y}px`,
             }"
             class="tabs-context"
+            data-test="file-explorer-context-menu"
+            @click="hideTabContextMenu"
         >
             <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
@@ -365,7 +375,7 @@
 </template>
 
 <script lang="ts">
-    import {InjectionKey} from "vue"
+    import {InjectionKey, Ref} from "vue"
     import {EditorTabProps} from "./FlowFileEditorTab.vue"
 
     export const FILES_OPEN_TAB_INJECTION_KEY = Symbol("files-open-tab-injection-key") as InjectionKey<(tab: EditorTabProps) => void>
@@ -373,11 +383,13 @@
     export const FILES_CLOSE_TAB_INJECTION_KEY = Symbol("files-close-tab-injection-key") as InjectionKey<(tab: {path: string; folder?: boolean}) => boolean>
     /** Points the tabs open at `from`, or under it when it is a folder, at `to`, keeping unsaved edits. */
     export const FILES_MOVE_TABS_INJECTION_KEY = Symbol("files-move-tabs-injection-key") as InjectionKey<(move: {from: string; to: string}) => void>
+    export const FILES_ACTIVE_PATH_INJECTION_KEY = Symbol("files-active-path-injection-key") as InjectionKey<Readonly<Ref<string | undefined>>>
 </script>
 
 <script lang="ts" setup>
-    import {ref, computed, inject, watch} from "vue"
+    import {ref, computed, inject, watch, useTemplateRef} from "vue"
     import {useRoute} from "vue-router"
+    import {onClickOutside, onKeyStroke} from "@vueuse/core"
     import {apiUrl} from "override/utils/route"
     import {useNamespacesStore} from "override/stores/namespaces"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -432,6 +444,7 @@
     const closeTab = inject(FILES_CLOSE_TAB_INJECTION_KEY)
     const moveTabs = inject(FILES_MOVE_TABS_INJECTION_KEY, undefined)
     const refreshTabContent = inject(FILES_REFRESH_CONTENT_INJECTION_KEY, undefined)
+    const activePath = inject(FILES_ACTIVE_PATH_INJECTION_KEY, undefined)
 
     // exposed so parents (e.g. the dedicated empty state) can reuse the
     // create dialog instead of duplicating file-creation logic
@@ -492,6 +505,7 @@
         path: string;
     }>()
     const tabContextMenu = ref<{ visible: boolean; x: number; y: number }>({visible: false, x: 0, y: 0})
+    const tabContextMenuEl = useTemplateRef("tabContextMenuEl")
     const selectedNodes = ref<string[]>([])
     const selectionMode = computed(() => selectedNodes.value.length > 1)
     const lastClickedIndex = ref<number | null>(null)
@@ -531,9 +545,9 @@
 
     function nodeClass(data: TreeNode) {
         if (selectedNodes.value.includes(data.id)) {
-            return "node selected-tree-node"
+            return "is-selected"
         }
-        return "node"
+        return ""
     }
 
     const treeProps: TreeOptionProps = {
@@ -679,6 +693,36 @@
         }
     }
 
+    let revealRequest = 0
+
+    async function revealActiveFile(path: string | undefined) {
+        const request = ++revealRequest
+        const segments = path?.split("/") ?? []
+        for (let depth = 1; depth < segments.length; depth++) {
+            const folder = filesStore.findNodeByPath(segments.slice(0, depth).join("/"))
+            const node = folder ? tree.value?.getNode(folder.id) : undefined
+            if (!node) break
+            if (!node.expanded) {
+                await new Promise<void>(resolve => node.expand(resolve))
+                if (request !== revealRequest) return
+            }
+        }
+        const file = path ? filesStore.findNodeByPath(path) : null
+        selectedNodes.value = file ? [file.id] : []
+        lastClickedIndex.value = file ? flatTree.value.findIndex(i => i.id === file.id) : null
+        syncTreeCurrentKey()
+    }
+
+    watch(
+        () => [activePath?.value, filesStore.rootLoaded, tree.value] as const,
+        ([path, rootLoaded, treeRef]) => {
+            if (activePath && rootLoaded && treeRef) {
+                revealActiveFile(path)
+            }
+        },
+        {immediate: true, flush: "post"},
+    )
+
     function toggleCheckboxSelection(checked: boolean, node: ElTreeNode) {
         const path = filesStore.getPath(node.data.id) ?? ""
         const nodeId = node.data.id
@@ -764,6 +808,7 @@
     }
 
     function toggleDropdown(id: string) {
+        hideTabContextMenu()
         const path = filesStore.getPath(id) ?? ""
         if (!selectedNodes.value.includes(id)) {
             selectedNodes.value = [id]
@@ -957,8 +1002,7 @@
         }))
 
         await filesStore.loadNodes()
-        selectedNodes.value = []
-        lastClickedIndex.value = null
+        revealActiveFile(activePath?.value)
 
         const failedCount = results.filter(r => r.status === "rejected").length
 
@@ -995,14 +1039,12 @@
             // succeeds; a rejected upload (e.g. missing permission) surfaces the error instead
             await filesStore.importFiles(importedFiles)
             toast.success(t("namespace files.import.success"))
-        } catch {
-            toast.error(t("namespace files.import.error"))
+        } catch (error) {
+            toast.requestError(error, t("namespace files.import.error"))
         } finally {
             (event.target as HTMLInputElement).value = ""
             dialog.value = {...DIALOG_DEFAULTS}
-            selectedNodes.value = []
-            lastClickedIndex.value = null
-            syncTreeCurrentKey()
+            revealActiveFile(activePath?.value)
         }
     }
 
@@ -1141,13 +1183,17 @@
             x: event.clientX,
             y: event.clientY,
         }
-        document.addEventListener("click", hideTabContextMenu)
     }
 
     function hideTabContextMenu() {
         tabContextMenu.value.visible = false
-        document.removeEventListener("click", hideTabContextMenu)
     }
+
+    onClickOutside(() => tabContextMenuEl.value?.$el, hideTabContextMenu)
+
+    onKeyStroke("Escape", () => {
+        if (tabContextMenu.value.visible) hideTabContextMenu()
+    })
 
 </script>
 
@@ -1183,20 +1229,13 @@
         display: flex;
     }
 
-    & .file-tree {
-        margin-top: var(--ks-spacing-4);
-    }
-
     & .tree-node-dropdown {
         width: 100%;
     }
 
-    .filter{
-        & :deep(.kel-select__wrapper) {
-            min-height: 32px;
-            height: 32px;
-            padding-right: 0px;
-        }
+    .filter {
+        --ks-select-height: 32px;
+        --ks-select-padding: 4px 0 4px 12px;
     }
 
     .empty {
@@ -1222,16 +1261,12 @@
         }
     }
 
-    & :deep(.kel-button):not(.kel-dialog .kel-button) {
+    & .toolbar .toolbar-actions .toolbar-button {
         border: 0;
         background: none;
         outline: none;
         opacity: 0.5;
         padding-inline: var(--ks-spacing-2);
-
-        &.kel-button--primary {
-            opacity: 1;
-        }
     }
 
     .hidden {
@@ -1247,79 +1282,39 @@
     }
 
     ul.tabs-context {
+        /* Element Plus falls back to a light primary tint for the hover fill, which is near-white in dark mode */
+        --kel-menu-bg-color: var(--ks-bg-elevated);
+        --kel-menu-hover-bg-color: var(--ks-bg-hover-elevated);
+        --kel-menu-text-color: var(--ks-text-primary);
+        --kel-menu-hover-text-color: var(--ks-text-primary);
+
         position: fixed;
         z-index: var(--ks-z-top);
-        border: 1px solid var(--ks-border-default);
+        border: 1px solid var(--ks-border-strong);
+        border-radius: var(--ks-radius-base);
+        box-shadow: 0 8px 24px 0 var(--ks-shadow-elevated);
 
         & li {
             height: 30px;
             padding: 16px;
             font-size: var(--ks-font-size-sm);
             color: var(--ks-text-primary);
-
-            &:hover {
-                color: var(--ks-text-secondary);
-            }
         }
     }
 
-    & :deep(.kel-tree) {
+    & .file-tree {
+        margin-top: var(--ks-spacing-4);
         height: calc(100% - 64px);
         overflow: auto;
         background: var(--ks-bg-surface);
 
-        .kel-tree__empty-block {
-            height: auto;
-        }
-
-        .node {
-            --kel-tree-node-hover-bg-color: transparent;
-        }
-
-        .kel-tree-node__content {
-            display: flex;
-            align-items: center;
-            margin-bottom: 2px !important;
-            padding-left: 0 !important;
-            border: 1px solid transparent;
-
-            &:last-child{
-                margin-bottom: 0px;
-            }
-
-            &:hover{
-                background: none;
-                border: 1px solid var(--ks-border-focus);
-            }
-        }
-
-        .is-expanded {
-            .kel-tree-node__children {
-                margin-left: 11px !important;
-                padding-left: 0 !important;
-                border-left: 1px solid var(--ks-border-default);
-            }
-        }
-
-        .kel-tree-node.is-current > .kel-tree-node__content {
-            min-width: fit-content;
-            border: 1px solid var(--ks-border-focus);
-            background: var(--ks-btn-primary-bg-default);
-
-            .filename {
-                color: var(--ks-btn-primary-text);
-            }
-        }
-        .kel-tree-node.selected-tree-node > .kel-tree-node__content {
-            background-color: var(--ks-btn-primary-bg-default);
-            min-width: fit-content;
-            .filename {
-                color: var(--ks-btn-primary-text);
-            }
+        & .is-current > .kel-tree-node__content .filename,
+        & .is-selected > .kel-tree-node__content .filename {
+            color: var(--ks-btn-primary-text);
         }
     }
 
-    & :deep(.tree-node-hitbox) {
+    & .tree-node-hitbox {
         width: 100%;
         flex: 1;
         display: flex;

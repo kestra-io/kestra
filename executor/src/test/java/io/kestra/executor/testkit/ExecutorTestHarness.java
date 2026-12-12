@@ -3,13 +3,14 @@ package io.kestra.executor.testkit;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 
-import io.kestra.core.repositories.*;
 import org.mockito.Mockito;
+
+import com.google.common.util.concurrent.MoreExecutors;
 
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.async.AsyncOperationsConfiguration;
@@ -29,7 +30,10 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.multipleflows.MultipleConditionStateStore;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
+import io.kestra.core.notification.AsyncOperationAggregator;
 import io.kestra.core.queues.event.Event;
+import io.kestra.core.repositories.*;
+import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.DisabledAssetInputResolver;
 import io.kestra.core.runners.DisabledReusableInputsExpander;
 import io.kestra.core.runners.ExecutionEvent;
@@ -38,8 +42,8 @@ import io.kestra.core.runners.ExecutionTerminatedNotifier;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FollowExecutionEvent;
 import io.kestra.core.runners.LocalPathFactory;
+import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.MultipleConditionEvent;
-import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.PausedTaskNotifier;
 import io.kestra.core.runners.RunContextInitializer;
 import io.kestra.core.runners.RunContextLoggerFactory;
@@ -55,17 +59,18 @@ import io.kestra.core.runners.configuration.LoggingConfiguration;
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
+import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.server.ServiceStateChangeEvent;
 import io.kestra.core.services.AsyncOperationWaiter;
 import io.kestra.core.services.ConcurrencyLimitResolver;
 import io.kestra.core.services.ConcurrencyLimitService;
 import io.kestra.core.services.ConditionService;
-import io.kestra.core.services.FlowService;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.FlowParsingService;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.services.MaintenanceService;
+import io.kestra.core.services.NamespaceService;
 import io.kestra.core.services.QuotaService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.services.WorkerQueueService;
@@ -99,7 +104,6 @@ import io.kestra.executor.handler.SubflowExecutionResultMessageHandler;
 import io.kestra.executor.handler.WorkerTaskResultListener;
 import io.kestra.executor.handler.WorkerTaskResultMessageHandler;
 
-import com.google.common.util.concurrent.MoreExecutors;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.BeanProvider;
@@ -132,7 +136,9 @@ public final class ExecutorTestHarness {
     private final SLAMonitorProcessor slaMonitorProcessor;
     private final List<Runnable> loops = new ArrayList<>();
     private final List<Trace.Emission> journal = new ArrayList<>();
-    private final List<ExecutionTerminatedNotifier> executionTerminatedNotifiers = new ArrayList<>(List.of(execution -> journal.add(new Trace.Emission(journal.size(), "executionTerminated", execution))));
+    private final List<ExecutionTerminatedNotifier> executionTerminatedNotifiers = new ArrayList<>(
+        List.of(execution -> journal.add(new Trace.Emission(journal.size(), "executionTerminated", execution)))
+    );
     private int workerJobsAnswered = 0;
 
     // in-memory fakes
@@ -175,6 +181,7 @@ public final class ExecutorTestHarness {
     private final KitRunContextFactory runContextFactory;
     private final Storage storage;
     private final MutableClock clock;
+    private final MetricRegistry metricRegistry;
 
     public static ExecutorTestHarness create() {
         return new ExecutorTestHarness();
@@ -210,12 +217,13 @@ public final class ExecutorTestHarness {
         );
         this.logEmitter = new RecordingLogEntryEmitter();
 
-        MetricRegistry metricRegistry = new MetricRegistry(new SimpleMeterRegistry(), new MetricConfig(null, null, null, Map.of()));
+        this.metricRegistry = new MetricRegistry(new SimpleMeterRegistry(), new MetricConfig(null, null, null, Map.of()));
         RunContextLoggerFactory runContextLoggerFactory = new RunContextLoggerFactory(logEmitter, new LoggingConfiguration(null));
         TaskOutputService taskOutputService = new TaskOutputService(
             taskOutputRepository,
             Mockito.mock(StorageInterface.class),
             new NamespaceFactory(Mockito.mock(NamespaceFileMetadataStateStore.class), Mockito.mock(NamespaceFileBackend.class)),
+            Mockito.mock(NamespaceService.class),
             new TaskOutputConfiguration(-1)
         );
         this.executionOutputService = new ExecutionOutputService(
@@ -223,6 +231,7 @@ public final class ExecutorTestHarness {
             Mockito.mock(SearchableDataRepositoryInterface.class),
             Mockito.mock(StorageInterface.class),
             new NamespaceFactory(Mockito.mock(NamespaceFileMetadataStateStore.class), Mockito.mock(NamespaceFileBackend.class)),
+            Mockito.mock(NamespaceService.class),
             new ExecutionOutputConfiguration(-1)
         );
         // Real Pebble engine without Micronaut: the mocked ApplicationContext returns no Extension
@@ -302,6 +311,7 @@ public final class ExecutorTestHarness {
                 Mockito.mock(AsyncOperationWaiter.class),
                 Mockito.mock(AsyncOperationsConfiguration.class),
                 Mockito.mock(TriggerEventQueue.class),
+                Mockito.mock(LogEntryEmitter.class),
                 Optional.empty()
             )
         );
@@ -321,6 +331,7 @@ public final class ExecutorTestHarness {
         // FlowService, and the trigger paths only use removeUnwanted() (recursion guard) — stub it to allow processing
         FlowService flowService = Mockito.mock(FlowService.class);
         Mockito.when(flowService.removeUnwanted(Mockito.any(), Mockito.any())).thenReturn(true);
+        Mockito.when(flowService.flowTriggersReachableBy(Mockito.any(), Mockito.any())).thenCallRealMethod();
         this.flowTriggerService = new FlowTriggerService(
             new ConditionService(),
             runContextFactory,
@@ -381,7 +392,8 @@ public final class ExecutorTestHarness {
             asyncOperationService,
             executionEventMessageHandler,
             killSwitchService,
-            killSwitchActionService
+            killSwitchActionService,
+            triggerEventQueue
         );
         this.workerTaskResultMessageHandler = new WorkerTaskResultMessageHandler(
             executionStateStore,
@@ -498,7 +510,8 @@ public final class ExecutorTestHarness {
 
         // the production DefaultExecutor over same-thread pools and hand-ticked loops
         ScheduledExecutorService scheduledExecutorService = Mockito.mock(ScheduledExecutorService.class);
-        Mockito.when(scheduledExecutorService.scheduleAtFixedRate(Mockito.any(), Mockito.anyLong(), Mockito.anyLong(), Mockito.any())).thenAnswer(invocation -> {
+        Mockito.when(scheduledExecutorService.scheduleAtFixedRate(Mockito.any(), Mockito.anyLong(), Mockito.anyLong(), Mockito.any())).thenAnswer(invocation ->
+        {
             loops.add(invocation.getArgument(0));
             return Mockito.mock(ScheduledFuture.class);
         });
@@ -527,7 +540,8 @@ public final class ExecutorTestHarness {
             executorCore,
             new MaintenanceService.NoopMaintenanceService(),
             multipleConditionStateStore,
-            metricRegistry
+            metricRegistry,
+            Mockito.mock(AsyncOperationAggregator.class)
         );
         executor.initMetrics();
         executor.run();
@@ -626,6 +640,13 @@ public final class ExecutorTestHarness {
         return emittedSince(from);
     }
 
+    public List<Trace.Emission> tickSlaMonitors(Instant now) {
+        clock.set(now);
+        int from = journal.size();
+        loops.get(1).run();
+        return emittedSince(from);
+    }
+
     public Trace run(Execution execution, ScriptedWorker worker) {
         return run(List.of(execution), worker);
     }
@@ -658,11 +679,13 @@ public final class ExecutorTestHarness {
     @SuppressWarnings("unchecked")
     private static BeanProvider<StickyWorkerRouting> stickyWorkerRouting() {
         StickyWorkerRouting routing = Mockito.mock(StickyWorkerRouting.class);
-        Mockito.when(routing.route(Mockito.any(), Mockito.any(), Mockito.any())).thenAnswer(invocation -> new WorkerJobEvent(
-            invocation.getArgument(1),
-            invocation.getArgument(0),
-            new WorkerJobEvent.StickyRouting(invocation.getArgument(2), StickyWorkerRouting.routingKey(0))
-        ));
+        Mockito.when(routing.route(Mockito.any(), Mockito.any(), Mockito.any())).thenAnswer(
+            invocation -> new WorkerJobEvent(
+                invocation.getArgument(1),
+                invocation.getArgument(0),
+                new WorkerJobEvent.StickyRouting(invocation.getArgument(2), StickyWorkerRouting.routingKey(0))
+            )
+        );
         BeanProvider<StickyWorkerRouting> provider = Mockito.mock(BeanProvider.class);
         Mockito.when(provider.get()).thenReturn(routing);
         return provider;
@@ -671,7 +694,10 @@ public final class ExecutorTestHarness {
     private void answerWorkerJobs(ScriptedWorker worker) {
         List<WorkerJobEvent> jobs = workerJobEventQueue.emittedMessages();
         for (; workerJobsAnswered < jobs.size(); workerJobsAnswered++) {
-            workerTaskResultQueue.emit(worker.run((WorkerTask) jobs.get(workerJobsAnswered).job()));
+            WorkerTaskResult result = worker.run((WorkerTask) jobs.get(workerJobsAnswered).job());
+            if (result != null) {
+                workerTaskResultQueue.emit(result);
+            }
         }
     }
 
@@ -889,6 +915,10 @@ public final class ExecutorTestHarness {
      */
     public MutableClock clock() {
         return clock;
+    }
+
+    public MetricRegistry metricRegistry() {
+        return metricRegistry;
     }
 
     public KitRunContextFactory runContextFactory() {

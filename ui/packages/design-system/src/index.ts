@@ -66,7 +66,7 @@ import KsNewBadge from "./components/Data/KsNewBadge.vue"
 import KsBreadcrumb from "./components/Navigation/KsBreadcrumb/KsBreadcrumb.vue"
 import KsDrillRow from "./components/Navigation/KsDrillRow/KsDrillRow.vue"
 import KsButton from "./components/Basic/KsButton/KsButton.vue"
-export type {KsButtonType} from "./components/Basic/KsButton/KsButton.vue"
+export type {KsButtonProps, KsButtonType} from "./components/Basic/KsButton/KsButton.vue"
 export type {KsTooltipProps} from "./components/Feedback/KsTooltip.vue"
 export type {NativeAttributes} from "./utils/nativeAttributes"
 import KsButtonGroup from "./components/Basic/KsButton/KsButtonGroup.vue"
@@ -104,7 +104,7 @@ import type KsEditorSfc from "./components/Form/KsEditor.vue"
 const KsEditor = asyncComponent("KsEditor",
     () => import("./components/Form/KsEditor.vue"),
 ) as unknown as typeof KsEditorSfc
-export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions} from "./utils/editorTypes"
+export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions, KsEditorRunGlyph} from "./utils/editorTypes"
 export {TASK_ICON_INJECTION_KEY, useTaskIcon} from "./composables/taskIcon"
 export type {TaskIconProps, PluginIconData, PluginIconMap} from "./composables/taskIcon"
 export {findDuplicateTaskIds} from "./utils/yamlValidation"
@@ -630,10 +630,13 @@ declare module "vue" {
         KsListingPage: typeof KsListingPage
         KsMain: typeof KsMain
         KsDatePicker: typeof KsDatePicker
+        KsDescriptions: typeof KsDescriptions
+        KsDescriptionsItem: typeof KsDescriptionsItem
         KsDialog: typeof KsDialog
         KsDivider: typeof KsDivider
         KsDrawer: typeof KsDrawer
         KsDurationPicker: typeof KsDurationPicker
+        KsEditor: typeof KsEditor
         KsDropdown: typeof KsDropdown
         KsDropdownItem: typeof KsDropdownItem
         KsDropdownMenu: typeof KsDropdownMenu

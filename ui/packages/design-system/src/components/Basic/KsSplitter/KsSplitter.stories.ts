@@ -193,3 +193,37 @@ export const Nested: Story = {
     }),
     parameters: {controls: {disable: true}},
 }
+
+/** Panel variables set around a splitter style its own panels only, not those of a splitter nested inside them */
+export const NestedInStyledSplitter: Story = {
+    render: () => ({
+        components: {KsSplitter, KsSplitterPanel},
+        template: `
+            <div style="padding:24px;height:360px;--ks-splitter-bar-size:4px;--ks-splitter-panel-display:grid;--ks-splitter-panel-rows:auto 1fr">
+                <ks-splitter style="height:100%">
+                    <ks-splitter-panel size="30%" data-test="outer-panel">
+                        <strong style="font-size:13px">Styled panel</strong>
+                    </ks-splitter-panel>
+                    <ks-splitter-panel>
+                        <ks-splitter style="height:100%">
+                            <ks-splitter-panel data-test="inner-panel">
+                                <strong style="font-size:13px">Nested panel</strong>
+                            </ks-splitter-panel>
+                            <ks-splitter-panel>
+                                <strong style="font-size:13px">Nested panel</strong>
+                            </ks-splitter-panel>
+                        </ks-splitter>
+                    </ks-splitter-panel>
+                </ks-splitter>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const outer = canvasElement.querySelector<HTMLElement>("[data-test=outer-panel]")!
+        const inner = canvasElement.querySelector<HTMLElement>("[data-test=inner-panel]")!
+        await expect(getComputedStyle(outer).display).toBe("grid")
+        await expect(getComputedStyle(inner).display).toBe("block")
+        await expect(getComputedStyle(inner).gridTemplateRows).toBe("none")
+    },
+    parameters: {controls: {disable: true}},
+}

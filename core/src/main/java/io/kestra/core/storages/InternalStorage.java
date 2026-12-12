@@ -9,13 +9,19 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
+import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 
 import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
@@ -29,22 +35,16 @@ import static io.kestra.core.storages.NamespaceFile.toLogicalPath;
 public class InternalStorage implements Storage {
 
     private static final String PATH_SEPARATOR = "/";
+    // {cache-id}/cache/..., relative to the flow storage folder
+    private static final Pattern OWN_FLOW_CACHE = Pattern.compile("[^/]+/" + StorageContext.CACHE_DIR_NAME + "/.*");
 
     private final Logger logger;
     private final StorageContext context;
     private final StorageInterface storage;
     private final NamespaceFactory namespaceFactory;
     private final NamespaceService namespaceService;
-
-    /**
-     * Creates a new {@link InternalStorage} instance.
-     *
-     * @param context The storage context.
-     * @param storage The storage to delegate operations.
-     */
-    public InternalStorage(StorageContext context, StorageInterface storage, NamespaceFactory namespaceFactory) {
-        this(log, context, storage, null, namespaceFactory);
-    }
+    @Nullable
+    private final String triggeringExecutionPrefix;
 
     /**
      * Creates a new {@link InternalStorage} instance.
@@ -54,10 +54,21 @@ public class InternalStorage implements Storage {
      * @param storage The storage to delegate operations.
      */
     public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory) {
+        this(logger, context, storage, namespaceService, namespaceFactory, null);
+    }
+
+    /**
+     * Creates a new {@link InternalStorage} instance.
+     *
+     * @param triggeringExecutionPrefix The storage path prefix of the execution that triggered the current one, see
+     *                                  {@link StorageContext#triggeringExecutionPrefix(java.util.Map)}.
+     */
+    public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory, @Nullable String triggeringExecutionPrefix) {
+        this.triggeringExecutionPrefix = triggeringExecutionPrefix;
         this.logger = logger;
         this.context = context;
         this.storage = storage;
-        this.namespaceService = namespaceService;
+        this.namespaceService = Objects.requireNonNull(namespaceService);
         this.namespaceFactory = namespaceFactory;
     }
 
@@ -76,7 +87,7 @@ public class InternalStorage implements Storage {
     public Namespace namespace(String namespace) {
         boolean isExternalNamespace = !namespace.equals(context.getNamespace());
         // Checks whether the contextual namespace is allowed to access the passed namespace.
-        if (isExternalNamespace && namespaceService != null) {
+        if (isExternalNamespace) {
             namespaceService.checkAllowedNamespace(
                 context.getTenantId(), namespace, // requested Tenant/Namespace
                 context.getTenantId(), context.getNamespace() // from Tenant/Namespace
@@ -90,6 +101,12 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public boolean isFileExist(URI uri) {
+        checkAccess(uri);
+
+        return exists(uri);
+    }
+
+    private boolean exists(URI uri) {
         return this.storage.exists(context.getTenantId(), context.getNamespace(), uri);
     }
 
@@ -98,7 +115,7 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public InputStream getFile(final URI uri) throws IOException {
-        uriGuard(uri);
+        checkAccess(uri);
 
         return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
 
@@ -106,7 +123,7 @@ public class InternalStorage implements Storage {
 
     @Override
     public FileAttributes getAttributes(URI uri) throws IOException {
-        uriGuard(uri);
+        checkAccess(uri);
 
         return this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri);
     }
@@ -116,25 +133,96 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public boolean deleteFile(final URI uri) throws IOException {
-        uriGuard(uri);
+        checkAccess(uri);
 
         return this.storage.delete(context.getTenantId(), context.getNamespace(), uri);
 
     }
 
-    private static void uriGuard(URI uri) {
+    /**
+     * Rejects a URI that points outside what the current flow may reach: its own flow and namespace storage, the
+     * execution that triggered it, or a namespace allowed by the {@link NamespaceService}.
+     */
+    private void checkAccess(URI uri) {
         if (uri == null) {
-            throw new IllegalArgumentException("Invalid internal storage uri, got null");
+            throw new IllegalArgumentException("The internal storage URI must not be null.");
+        }
+        if (uri.getScheme() != null && !StorageContext.KESTRA_SCHEME.equals(uri.getScheme())) {
+            throw new IllegalArgumentException("The internal storage URI '%s' must use the '%s' scheme.".formatted(uri, StorageContext.KESTRA_SCHEME));
+        }
+        String path = uri.getPath();
+        if (path == null || FileUtils.isParentTraversal(uri)) {
+            throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(uri));
         }
 
-        String scheme = uri.getScheme();
-        if (scheme == null) {
-            throw new IllegalArgumentException("Invalid internal storage uri, got uri '" + uri + "'");
+        String canonicalPath = canonicalPath(path);
+        URI canonicalUri = toUri(canonicalPath);
+        String directoryPath = canonicalPath.endsWith(PATH_SEPARATOR) ? canonicalPath : canonicalPath + PATH_SEPARATOR;
+        if (isInOwnStorage(canonicalUri, directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+            return;
         }
 
-        if (!scheme.equals("kestra")) {
-            throw new IllegalArgumentException("Invalid internal storage scheme, got uri '" + uri + "'");
+        // a parent namespace can own storage directly, so it is only exempt for URIs under the caller's own namespace
+        boolean inOwnNamespace = context.getNamespace() != null
+            && directoryPath.startsWith(PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR);
+
+        // a candidate that is not a real namespace has no restriction of its own but would inherit its parents' ones
+        StorageContext.candidateNamespaces(canonicalUri).stream()
+            .filter(namespace -> !(inOwnNamespace && isExemptOwnNamespacePath(namespace, directoryPath)))
+            .filter(namespace -> !namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()))
+            .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
+            .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));
+    }
+
+    // the storage resolves '\', ':', empty and '.' segments away, so the checks must see the path it will reach
+    private static String canonicalPath(String path) {
+        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split(PATH_SEPARATOR))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining(PATH_SEPARATOR, PATH_SEPARATOR, ""));
+    }
+
+    private static URI toUri(String path) {
+        try {
+            return new URI(null, null, path, null);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("The internal storage path '%s' is not a valid URI path.".formatted(path), e);
         }
+    }
+
+    private boolean isExemptOwnNamespacePath(String namespace, String directoryPath) {
+        String own = context.getNamespace();
+        if (own.equals(namespace)) {
+            return true;
+        }
+        return own.startsWith(namespace + ".") && !mayHoldFlowStorage(namespace, directoryPath);
+    }
+
+    /**
+     * Whether the directory is, or contains, the storage of a flow of the given namespace: {@code /company/team/...}
+     * is both under namespace {@code company.team} and under flow {@code team} of namespace {@code company}.
+     */
+    private static boolean mayHoldFlowStorage(String namespace, String directoryPath) {
+        String namespacePath = PATH_SEPARATOR + StorageContext.namespaceAsPath(namespace) + PATH_SEPARATOR;
+        String[] segments = directoryPath.substring(namespacePath.length()).split(PATH_SEPARATOR);
+        if (segments.length < 3) {
+            return true;
+        }
+        return StorageContext.EXECUTIONS_DIR_NAME.equals(segments[1])
+            || StorageContext.STATES_DIR_NAME.equals(segments[1])
+            || StorageContext.CACHE_DIR_NAME.equals(segments[2]);
+    }
+
+    private boolean isInOwnStorage(URI uri, String directoryPath) {
+        if (context.getNamespace() == null || context.getFlowId() == null) {
+            return false;
+        }
+
+        String namespacePath = PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR;
+        String flowPath = namespacePath + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
+        return directoryPath.startsWith(flowPath + StorageContext.EXECUTIONS_DIR_NAME + PATH_SEPARATOR)
+            || directoryPath.startsWith(flowPath + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR)
+            || (directoryPath.startsWith(flowPath) && OWN_FLOW_CACHE.matcher(directoryPath.substring(flowPath.length())).matches())
+            || StorageContext.isInNamespaceFiles(context.getNamespace(), uri);
     }
 
     /**
@@ -168,6 +256,12 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public URI putFile(InputStream inputStream, URI uri) throws IOException {
+        checkAccess(uri);
+
+        return put(inputStream, uri);
+    }
+
+    private URI put(InputStream inputStream, URI uri) throws IOException {
         return this.storage.put(context.getTenantId(), context.getNamespace(), uri, new BufferedInputStream(inputStream));
     }
 
@@ -187,7 +281,7 @@ public class InternalStorage implements Storage {
         URI uri = context.getContextStorageURI();
         URI resolved = buildStorageUri(uri, name != null ? name : file.getName());
         try (InputStream is = new FileInputStream(file)) {
-            return putFile(is, resolved);
+            return put(is, resolved);
         } finally {
             FileUtils.deleteWithRetry(file.toPath())
                 .ifPresent(e -> logger.warn("Failed to delete temporary file '{}'", file.toPath(), e));
@@ -217,12 +311,12 @@ public class InternalStorage implements Storage {
             }
         }
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(storage.get(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
+        return exists(uri) ? Optional.of(storage.get(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
     }
 
     private Optional<Long> getCacheFileLastModifiedTime(String cacheId, @Nullable String objectId) throws IOException {
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri).getLastModifiedTime()) : Optional.empty();
+        return exists(uri) ? Optional.of(this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri).getLastModifiedTime()) : Optional.empty();
     }
 
     /**
@@ -240,12 +334,12 @@ public class InternalStorage implements Storage {
     @Override
     public Optional<Boolean> deleteCacheFile(String cacheId, @Nullable String objectId) throws IOException {
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(this.storage.delete(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
+        return exists(uri) ? Optional.of(this.storage.delete(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
     }
 
     private URI putFileAndDelete(File file, URI uri) throws IOException {
         try (InputStream is = new FileInputStream(file)) {
-            return this.putFile(is, uri);
+            return this.put(is, uri);
         } finally {
             FileUtils.deleteWithRetry(file.toPath())
                 .ifPresent(e -> logger.warn("Failed to delete temporary file '{}'", file.toPath(), e));
@@ -285,6 +379,8 @@ public class InternalStorage implements Storage {
 
     @Override
     public List<FileAttributes> list(URI uri) throws IOException {
+        checkAccess(uri);
+
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
     }
 }

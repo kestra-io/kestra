@@ -13,6 +13,8 @@ start() {
     echo "already running (pid $(cat "$PIDFILE"))"
     return
   fi
+  # With no network the container hostname does not resolve, and Kestra fails at startup in InetAddress.getLocalHost().
+  getent hosts "$(hostname)" >/dev/null || echo "127.0.0.1 $(hostname)" >>/etc/hosts
   export KESTRA_CONFIGURATION="
 kestra:
   url: $URL/

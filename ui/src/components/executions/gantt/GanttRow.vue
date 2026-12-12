@@ -53,7 +53,7 @@
             <slot name="duration" />
         </div>
         <div class="row-state" role="gridcell">
-            <KsExecutionStatus :status="state" />
+            <KsExecutionStatus :status="state" :dot="compact" />
         </div>
         <div class="row-actions" role="gridcell" @click.stop @keydown.stop>
             <slot name="actions" />
@@ -278,7 +278,7 @@
             "label duration state actions"
             "bar bar bar bar"
             "failure failure failure failure";
-        gap: var(--ks-spacing-2) var(--ks-spacing-3);
+        gap: var(--ks-spacing-2);
         padding: var(--ks-spacing-3);
 
         & > * {

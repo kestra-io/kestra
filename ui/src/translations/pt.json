@@ -433,7 +433,7 @@
     "restart": "Reiniciar",
     "restart tooltip": "Reiniciar a execução a partir da task <code>{state}</code>",
     "restarted": "A execução foi reiniciada",
-    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}?",
+    "restart confirm": "Tem certeza de que deseja reiniciar a execução {id}? As tasks falhadas são executadas novamente na revisão {revision}, a revisão em que esta execução correu.",
     "restart subflow warning": "Esta execução foi criada por uma execução pai e deve ser reiniciada a partir dela. Reiniciá-la sozinha deixará a execução pai FAILED e suas próximas tasks não serão executadas. Vá para o {parent} para reiniciá-la.",
     "restart subflow warning link": "execução pai",
     "replay": "Repetir",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "Criar uma execução similar começando do início",
     "replay latest revision": "Repetir usando a última revisão",
     "replayed": "A Execução Foi Reproduzida",
+    "replayOverrides": {
+      "action": "Replay com substituições",
+      "dialog_title": "Replay de {taskId} com substituições",
+      "note": "Executa na revisão {revision}. As Tasks anteriores não são executadas novamente. Os valores que você altera substituem suas saídas na nova execução, para esta Task e para todas as Tasks seguintes.",
+      "load_error": "Os outputs que esta task lê não puderam ser carregados.",
+      "empty_title": "Nada para substituir",
+      "empty": "{taskId} não lê nenhuma output de uma task anterior através de um caminho fixo.",
+      "invalid_number": "Insira um número.",
+      "invalid_boolean": "Insira verdadeiro ou falso.",
+      "invalid_json": "Insira um JSON válido."
+    },
     "reused_task_run": {
       "label": "Reutilizado",
       "tooltip": "Não executar novamente nesta Execution. Foi executado em {date}, e seus logs e outputs vêm dessa execução."
@@ -801,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "Este arquivo tem {size}. Pode demorar um pouco para carregar, bloqueando seu navegador. Deseja carregá-lo mesmo assim?",
       "big_file_download_only": "Este arquivo tem {size}. É demasiado grande para abrir no editor, descarregue-o em vez disso.",
+      "binary_file_warning": "Este tipo de ficheiro não pode ser apresentado no editor. Descarregue-o ou abra-o mesmo assim como texto.",
       "load_anyway": "Carregar mesmo assim",
+      "open_anyway": "Abrir mesmo assim",
       "load_error": "Falha ao carregar a pré-visualização do ficheiro. Pode tratar-se de um problema temporário ou de permissões.",
       "image_alt": "Pré-visualização do output de imagem",
       "retry": "Tentar novamente",
@@ -2739,6 +2752,9 @@
       "run_whole_flow": "Executar o flow completo",
       "history": "Últimas 10 execuções",
       "clear_history": "Limpar histórico",
+      "context": "Contexto",
+      "context_error": "Não foi possível carregar o contexto desta execução.",
+      "context_intro": "Tudo o que uma expressão Pebble pode ler no ponto em que esta execução parou. Clique num valor para o avaliar na caixa de expressão.",
       "flow_triggers": {
         "would_start": "Iniciaria {count} Flow | Iniciaria {count} Flows",
         "none_would_start": "Nenhum flow iniciaria",

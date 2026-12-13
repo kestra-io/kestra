@@ -221,8 +221,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     /** An empty value is meaningful: it is how "no expiry" is stored, and differs from an absent key. */
     @JsonProperty("ttl")
     @PluginProperty(dynamic = true)
-    @Schema(title = "When this asset expires, as a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.")
-    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
+    @Schema(title = "When this asset expires, as a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.")
+    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
     public String getTtl() {
         return reserved(TTL_METADATA_KEY);
     }

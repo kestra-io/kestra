@@ -192,7 +192,9 @@ public class FlowService {
         FlowWithSource updated = flowRepository.update(flow, previous);
 
         // impact downstream consumers: topology, scheduler and flow metastore
-        impactDownstreamConsumers(updated);
+        if (hasChanged(previous, updated)) {
+            impactDownstreamConsumers(updated);
+        }
 
         return updated;
     }
@@ -292,6 +294,13 @@ public class FlowService {
 
     private static Integer liveRevision(Optional<? extends FlowInterface> flow) {
         return flow.filter(it -> !it.isDeleted()).map(FlowInterface::getRevision).orElse(null);
+    }
+
+    private static boolean hasChanged(@Nullable FlowInterface previous, FlowWithSource saved) {
+        return previous == null
+            || previous.isDeleted()
+            || previous.getRevision() == null
+            || !Objects.equals(previous.getRevision(), saved.getRevision());
     }
 
     private void recomputeTriggers(FlowWithSource flow) {
@@ -623,10 +632,12 @@ public class FlowService {
             FlowWithSource saved = maybeExisting
                 .map(previous -> flowRepository.update(flow, previous))
                 .orElseGet(() -> flowRepository.create(flow));
-            try {
-                impactDownstreamConsumers(saved);
-            } catch (QueueException e) {
-                throw new FlowProcessingException(e.getMessage(), e);
+            if (hasChanged(maybeExisting.orElse(null), saved)) {
+                try {
+                    impactDownstreamConsumers(saved);
+                } catch (QueueException e) {
+                    throw new FlowProcessingException(e.getMessage(), e);
+                }
             }
             return saved;
         }

@@ -253,6 +253,47 @@ class FlowServiceTest {
     }
 
     @Test
+    void shouldNotEmitTriggerEventWhenReimportingUnchangedFlow() throws FlowProcessingException, QueueException {
+        String source = """
+            id: %s
+            namespace: %s
+            triggers:
+              - id: daily
+                type: io.kestra.plugin.core.trigger.Schedule
+                cron: "0 6 * * *"
+            tasks:
+              - id: task
+                type: io.kestra.plugin.core.log.Log
+                message: Hello""".formatted(IdUtils.create(), TEST_NAMESPACE);
+
+        FlowWithSource imported = flowService.importFlow("my-tenant", source);
+        reset(triggerEventQueue);
+
+        FlowWithSource reimported = flowService.importFlow("my-tenant", source);
+
+        assertThat(reimported.getRevision()).isEqualTo(imported.getRevision());
+        verify(triggerEventQueue, never()).send(any());
+    }
+
+    @Test
+    void shouldNotEmitTriggerEventWhenUpdatingUnchangedFlow() throws FlowProcessingException, QueueException {
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("task").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .triggers(List.of(Schedule.builder().id("schedule").type(Schedule.class.getName()).cron("0 0 * * *").build()))
+            .build();
+        FlowWithSource created = flowService.create(GenericFlow.of(flow));
+        reset(triggerEventQueue);
+
+        FlowWithSource updated = flowService.update(GenericFlow.of(created), created);
+
+        assertThat(updated.getRevision()).isEqualTo(created.getRevision());
+        verify(triggerEventQueue, never()).send(any());
+    }
+
+    @Test
     void findByNamespacePrefix() {
         FlowWithSource exactMatch = create(null, "prefix.namespace", "prefixExact", "test", 1);
         flowRepository.create(GenericFlow.of(exactMatch));

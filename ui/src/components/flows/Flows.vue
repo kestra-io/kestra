@@ -138,6 +138,7 @@
                                 '.' +
                                 scope.row.id
                             "
+                            :hoverPreview="true"
                         />
                     </div>
                 </template>

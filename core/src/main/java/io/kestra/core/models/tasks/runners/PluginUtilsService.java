@@ -3,7 +3,6 @@ package io.kestra.core.models.tasks.runners;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.*;
 
@@ -194,21 +193,13 @@ abstract public class PluginUtilsService {
 
                 PluginUtilsService.validFilename(finalFileName);
 
-                File file = new File(finalFileName);
-
-                // path with "/", create the subfolders
-                if (file.getParent() != null) {
-                    Path subFolder = Paths.get(
-                        workingDirectory.toAbsolutePath().toString(),
-                        new File(finalFileName).getParent()
-                    );
-
-                    if (!subFolder.toFile().exists()) {
-                        Files.createDirectories(subFolder);
-                    }
+                Path baseDir = workingDirectory.toAbsolutePath().normalize();
+                Path filePath = baseDir.resolve(finalFileName).normalize();
+                if (!filePath.startsWith(baseDir) || filePath.equals(baseDir)) {
+                    throw new IllegalArgumentException("The input file '%s' must be a relative path inside the working directory.".formatted(finalFileName));
                 }
+                Files.createDirectories(filePath.getParent());
 
-                String filePath = workingDirectory + "/" + finalFileName;
                 String rFile;
                 if (render) {
                     rFile = runContext.render(inputFiles.get(fileName), additionalVars);
@@ -220,7 +211,7 @@ abstract public class PluginUtilsService {
                     var uri = URIFetcher.of(rFile);
                     try (
                         InputStream inputStream = new BufferedInputStream(uri.fetch(runContext));
-                        OutputStream outputStream = new BufferedOutputStream(new FileOutputStream(filePath))
+                        OutputStream outputStream = new BufferedOutputStream(new FileOutputStream(filePath.toFile()))
                     ) {
                         int byteRead;
                         while ((byteRead = inputStream.read()) != -1) {
@@ -229,7 +220,7 @@ abstract public class PluginUtilsService {
                         outputStream.flush();
                     }
                 } else {
-                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath.toFile()))) {
                         writer.write(rFile);
                     }
                 }

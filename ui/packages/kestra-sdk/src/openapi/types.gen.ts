@@ -494,8 +494,17 @@ export type ArtefactDraft = {
 export type ArtefactKind = 'FLOW' | 'DASHBOARD' | 'APP' | 'TEST_SUITE';
 
 export type Asset = {
+    /**
+     * The status of this asset.
+     */
     status?: string;
+    /**
+     * When this asset expires, as a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.
+     */
     ttl?: string;
+    /**
+     * The owner of this asset.
+     */
     owner?: string;
     /**
      * At most one parent. Parent depth is limited by the service layer, not by this model.
@@ -510,8 +519,17 @@ export type Asset = {
     namespace?: string;
     id: string;
     type: string;
+    /**
+     * The name shown for this asset in the UI.
+     */
     displayName?: string;
+    /**
+     * A description of this asset.
+     */
     description?: string;
+    /**
+     * Free-form metadata attached to this asset.
+     */
     metadata?: {
         [key: string]: {
             [key: string]: unknown;

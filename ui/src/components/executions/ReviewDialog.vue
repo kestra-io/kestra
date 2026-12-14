@@ -17,7 +17,7 @@
         <ReviewForm ref="form" hideDecisions :execution :taskRun :task @reviewed="onReviewed" />
 
         <template #footer>
-            <ReviewDecisions :task :submitting="form?.submitting" @decide="form?.submit($event)" />
+            <ReviewDecisions :task :submitting="form?.submitting" :names="form?.decisionNames" @decide="form?.submit($event)" />
         </template>
     </KsDialog>
 </template>

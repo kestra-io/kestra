@@ -666,7 +666,7 @@ class WorkerTaskProcessorTest {
         assertThat(recorded().of(taskRunId)).isEmpty();
         LogEntry errorLog = TestsUtils.awaitLog(logs, log -> taskRunId.equals(log.getTaskRunId()) && log.getMessage() != null && log.getMessage().startsWith("Invalid asset declaration"));
         assertThat(errorLog).isNotNull();
-        assertThat(errorLog.getMessage()).contains("assets.outputs[0].ttl").contains("must be a UTC instant");
+        assertThat(errorLog.getMessage()).contains("assets.outputs[0].ttl").contains("must be a UTC timestamp");
     }
 
     @Test

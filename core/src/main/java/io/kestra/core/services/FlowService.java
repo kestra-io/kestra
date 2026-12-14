@@ -452,6 +452,14 @@ public class FlowService {
      * @return a list of checks whose conditions evaluated to {@code false} or failed to evaluate
      */
     public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs) {
+        return getFailedChecks(flow, inputs, true);
+    }
+
+    /**
+     * @param exposeEvaluationError whether a check that cannot be evaluated reports why. Pass {@code false} when the
+     *        result goes to a caller that is not authenticated, as the cause may quote what the expression read.
+     */
+    public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs, boolean exposeEvaluationError) {
         if (!ListUtils.isEmpty(flow.getChecks())) {
             RunContext runContext = runContextFactory.get().of(flow, Map.of("inputs", inputs));
             List<Check> falseConditions = new ArrayList<>();
@@ -473,7 +481,7 @@ public class FlowService {
                     falseConditions.add(
                         Check
                             .builder()
-                            .message("Failed to evaluate check condition. Cause: " + e.getMessage())
+                            .message(exposeEvaluationError ? "Failed to evaluate check condition. Cause: " + e.getMessage() : "Failed to evaluate check condition.")
                             .behavior(Check.Behavior.BLOCK_EXECUTION)
                             .style(Check.Style.ERROR)
                             .build()

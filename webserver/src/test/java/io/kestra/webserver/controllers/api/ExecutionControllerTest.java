@@ -61,6 +61,7 @@ import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.Slugify;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.trigger.Flow.Dependency;
 import io.kestra.webserver.controllers.api.ExecutionController.ApiFlowTriggerPreview;
@@ -1546,6 +1547,19 @@ class ExecutionControllerTest {
         // When / Then
         assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
             .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+    }
+
+    @Test
+    void shouldRejectFileWhenPathOnlySharesTheStateStorePrefix() {
+        Execution execution = saveSucceededExecution("io.kestra.test-state-own");
+        String flowPath = "kestra:///io/kestra/test-state-own/" + Slugify.of(execution.getFlowId());
+
+        for (String path : List.of("kestra:///io/kestra/test-state-own/states-prod/secret.txt", flowPath + "/states-prod/secret.txt")) {
+            String encodedPath = URLEncoder.encode(path, StandardCharsets.UTF_8);
+            assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
+                .as(path)
+                .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+        }
     }
 
     private Execution saveSucceededExecution(String namespace) {

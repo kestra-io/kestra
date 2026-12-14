@@ -9,15 +9,14 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
@@ -35,6 +34,7 @@ import static io.kestra.core.storages.NamespaceFile.toLogicalPath;
 public class InternalStorage implements Storage {
 
     private static final String PATH_SEPARATOR = "/";
+    private static final Pattern NAMESPACE_ID = Pattern.compile(NamespaceInterface.ID_PATTERN);
     // {cache-id}/cache/..., relative to the flow storage folder
     private static final Pattern OWN_FLOW_CACHE = Pattern.compile("[^/]+/" + StorageContext.CACHE_DIR_NAME + "/.*");
 
@@ -155,30 +155,33 @@ public class InternalStorage implements Storage {
             throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(uri));
         }
 
-        String canonicalPath = canonicalPath(path);
+        String canonicalPath = StorageContext.canonicalPath(path);
         URI canonicalUri = toUri(canonicalPath);
         String directoryPath = canonicalPath.endsWith(PATH_SEPARATOR) ? canonicalPath : canonicalPath + PATH_SEPARATOR;
-        if (isInOwnStorage(canonicalUri, directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+        if (isInOwnNamespaceFiles(canonicalUri) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
             return;
         }
 
+        // the own flow storage /company/team/... may also hold the storage of a child namespace such as company.team
+        boolean inOwnFlowStorage = isInOwnFlowStorage(directoryPath);
         // a parent namespace can own storage directly, so it is only exempt for URIs under the caller's own namespace
         boolean inOwnNamespace = context.getNamespace() != null
             && directoryPath.startsWith(PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR);
 
+        List<String> candidates = StorageContext.candidateNamespaces(canonicalUri);
+        // a child namespace that lost its flows keeps their storage, so the namespaces above it are checked too
+        List<String> childHolders = inOwnFlowStorage
+            ? candidates.stream().filter(namespace -> isChildNamespace(namespace) && mayHoldChildNamespaceStorage(namespace, directoryPath)).toList()
+            : List.of();
+
         // a candidate that is not a real namespace has no restriction of its own but would inherit its parents' ones
-        StorageContext.candidateNamespaces(canonicalUri).stream()
-            .filter(namespace -> !(inOwnNamespace && isExemptOwnNamespacePath(namespace, directoryPath)))
+        candidates.stream()
+            .filter(namespace -> inOwnFlowStorage && isChildNamespace(namespace)
+                ? childHolders.stream().anyMatch(holder -> holder.equals(namespace) || holder.startsWith(namespace + "."))
+                : !(inOwnNamespace && isExemptOwnNamespacePath(namespace, directoryPath)))
             .filter(namespace -> !namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()))
             .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
             .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));
-    }
-
-    // the storage resolves '\', ':', empty and '.' segments away, so the checks must see the path it will reach
-    private static String canonicalPath(String path) {
-        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split(PATH_SEPARATOR))
-            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
-            .collect(Collectors.joining(PATH_SEPARATOR, PATH_SEPARATOR, ""));
     }
 
     private static URI toUri(String path) {
@@ -212,17 +215,30 @@ public class InternalStorage implements Storage {
             || StorageContext.CACHE_DIR_NAME.equals(segments[2]);
     }
 
-    private boolean isInOwnStorage(URI uri, String directoryPath) {
+    private boolean isChildNamespace(String namespace) {
+        return namespace.startsWith(context.getNamespace() + ".");
+    }
+
+    // mixed-case execution ids almost never form a namespace id, which spares a lookup per segment of an execution path
+    private static boolean mayHoldChildNamespaceStorage(String namespace, String directoryPath) {
+        return NAMESPACE_ID.matcher(namespace).matches()
+            && (mayHoldFlowStorage(namespace, directoryPath)
+                || directoryPath.startsWith(PATH_SEPARATOR + StorageContext.namespaceAsPath(namespace) + PATH_SEPARATOR + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR));
+    }
+
+    private boolean isInOwnFlowStorage(String directoryPath) {
         if (context.getNamespace() == null || context.getFlowId() == null) {
             return false;
         }
 
-        String namespacePath = PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR;
-        String flowPath = namespacePath + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
+        String flowPath = PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
         return directoryPath.startsWith(flowPath + StorageContext.EXECUTIONS_DIR_NAME + PATH_SEPARATOR)
             || directoryPath.startsWith(flowPath + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR)
-            || (directoryPath.startsWith(flowPath) && OWN_FLOW_CACHE.matcher(directoryPath.substring(flowPath.length())).matches())
-            || StorageContext.isInNamespaceFiles(context.getNamespace(), uri);
+            || (directoryPath.startsWith(flowPath) && OWN_FLOW_CACHE.matcher(directoryPath.substring(flowPath.length())).matches());
+    }
+
+    private boolean isInOwnNamespaceFiles(URI uri) {
+        return context.getNamespace() != null && context.getFlowId() != null && StorageContext.isInNamespaceFiles(context.getNamespace(), uri);
     }
 
     /**
@@ -365,6 +381,10 @@ public class InternalStorage implements Storage {
      * as URI syntax. This prevents fragment truncation and escape mis-decoding.
      */
     private static URI buildStorageUri(URI base, String rawName) throws IOException {
+        // the storage strips colons and turns backslashes into separators, so '..:' reaches it as '..'
+        if (FileUtils.isParentTraversal(WindowsUtils.windowsToUnixPath(rawName))) {
+            throw new IllegalArgumentException("The file name '%s' must not contain parent directory traversal.".formatted(rawName));
+        }
         try {
             return new URI(base.getScheme(), base.getHost(), base.getPath() + PATH_SEPARATOR + rawName, null);
         } catch (URISyntaxException e) {

@@ -92,6 +92,20 @@ class RunContextSDKTest {
     }
 
     @Test
+    @Property(name = "kestra.tasks.sdk.authentication.api-token", value = "   ")
+    @Property(name = "kestra.tasks.sdk.authentication.username", value = "username")
+    @Property(name = "kestra.tasks.sdk.authentication.password", value = "password")
+    void sdkAuthShouldIgnoreBlankApiTokenAndUseUsernamePassword() {
+        RunContext runContext = runContextInitializer.forExecutor((DefaultRunContext) runContextFactory.of());
+
+        SDK.Auth auth = runContext.sdk().requireDefaultAuthentication();
+
+        assertThat(auth.apiToken()).isEmpty();
+        assertThat(auth.username()).contains("username");
+        assertThat(auth.password()).contains("password");
+    }
+
+    @Test
     @Property(name = "kestra.tasks.sdk.authentication.url", value = "https://my-instance.io")
     @Property(name = "kestra.tasks.sdk.authentication.api-token", value = "test-key")
     void requiredSdkAuthShouldReturnApiKeyWhenSet() {

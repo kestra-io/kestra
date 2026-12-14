@@ -159,7 +159,7 @@
     const activeTab = ref(tabs.value[0])
 
     onMounted(() => {
-        playgroundStore.runFromQuery()
+        playgroundStore.runPendingRun()
     })
 
     onUnmounted(() => {

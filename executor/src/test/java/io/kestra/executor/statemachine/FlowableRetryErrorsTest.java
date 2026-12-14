@@ -175,13 +175,7 @@ class FlowableRetryErrorsTest {
         Execution created = runUntilQuiet(flow, task ->
         {
             dispatched.add(task);
-            WorkerTaskResult result = "child".equals(task.getTaskRun().getTaskId())
-                ? Results.failed(task, ATTEMPT_END)
-                : Results.success(task, ATTEMPT_END);
-            List<TaskRunAttempt> attempts = result.getTaskRun().getAttempts().stream()
-                .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId("worker").build())
-                .toList();
-            return new WorkerTaskResult(result.getTaskRun().withAttempts(attempts));
+            return ranOnOneWorker(task);
         });
 
         assertThat(dispatchedTaskIds()).containsExactly(
@@ -281,7 +275,7 @@ class FlowableRetryErrorsTest {
         {
             dispatched.add(task);
             boolean fail = "working-directory_close".equals(task.getTaskRun().getTaskId()) && !closeFailed.getAndSet(true);
-            return onWorker(fail ? Results.failed(task, ATTEMPT_END) : Results.success(task, ATTEMPT_END));
+            return Results.onWorker(fail ? Results.failed(task, ATTEMPT_END) : Results.success(task, ATTEMPT_END));
         });
 
         assertThat(dispatchedTaskIds()).containsExactly(
@@ -292,18 +286,11 @@ class FlowableRetryErrorsTest {
     }
 
     private static WorkerTaskResult ranOnOneWorker(WorkerTask task) {
-        return onWorker(
+        return Results.onWorker(
             "child".equals(task.getTaskRun().getTaskId())
                 ? Results.failed(task, ATTEMPT_END)
                 : Results.success(task, ATTEMPT_END)
         );
-    }
-
-    private static WorkerTaskResult onWorker(WorkerTaskResult result) {
-        List<TaskRunAttempt> attempts = result.getTaskRun().getAttempts().stream()
-            .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId("worker").build())
-            .toList();
-        return new WorkerTaskResult(result.getTaskRun().withAttempts(attempts));
     }
 
     private Execution runUntilQuiet(FlowWithSource flow, ScriptedWorker worker) {

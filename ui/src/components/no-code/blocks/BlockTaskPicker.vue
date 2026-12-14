@@ -288,7 +288,7 @@
         box-sizing: border-box;
         width: 1.5rem;
         height: 1.5rem;
-        padding: 2px;
+        padding: 0.125rem;
         background: var(--ks-bg-plugin-icon);
         border: 1px solid var(--ks-border-subtle);
         border-radius: var(--ks-radius-sm);
@@ -299,7 +299,7 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: var(--ks-spacing-px);
     }
 
     .block-editor-picker-name {
@@ -402,7 +402,7 @@
         background: var(--ks-bg-tag);
         border-radius: var(--ks-radius-sm);
         padding: 0 var(--ks-spacing-1);
-        margin-right: 2px;
+        margin-right: 0.125rem;
         color: var(--ks-text-secondary);
     }
 

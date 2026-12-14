@@ -69,7 +69,7 @@
 
     @media only screen and (min-width: 768px) {
         .task-run-logs .filter {
-            margin-right: 5px;
+            margin-right: 0.3125rem;
         }
 
         .task-run-logs .search,

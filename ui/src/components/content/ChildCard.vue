@@ -139,7 +139,7 @@
         container-type: inline-size;
         display: flex;
         flex-wrap: wrap;
-        gap: 16px;
+        gap: var(--ks-spacing-4);
     }
 
     .card-grid-item {

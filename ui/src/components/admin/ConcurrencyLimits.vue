@@ -194,7 +194,7 @@
         display: flex;
         gap: .5rem;
         align-items: center;
-        border-radius: 4px;
+        border-radius: var(--ks-radius-xs);
         &:hover{
             border-color: var(--ks-border-default);
         }

@@ -5,7 +5,7 @@
     "type": "module",
     "packageManager": "npm@10.9.0",
     "scripts": {
-        "dev": "vite --host",
+        "dev": "vite",
         "build": "vite build --emptyOutDir",
         "preview": "vite preview",
         "check:types": "vue-tsc --noEmit",

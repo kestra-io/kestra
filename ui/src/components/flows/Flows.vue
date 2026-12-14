@@ -185,7 +185,7 @@
                     :label="$t('last execution date')"
                 >
                     <template #default="scope">
-                        <div data-test="flows" @click.prevent.stop>
+                        <div data-test="flows" class="execution-date" @click.prevent.stop>
                             <router-link
                                 data-test="flows-executions-update-link"
                                 v-if="getLastExecution(scope.row as Flow)"
@@ -243,7 +243,6 @@
                         <div
                             :ref="(el) => observeChartBlock(el, chartKey(scope.row as Flow))"
                             class="row-graph-cell"
-                            :class="{'row-graph-cell-reserved': getLastExecution(scope.row as Flow)}"
                         >
                             <TimeSeries
                                 v-if="activatedCharts.has(chartKey(scope.row as Flow))"
@@ -787,7 +786,17 @@
     margin-inline-end: var(--ks-spacing-1);
 }
 
-.row-graph-cell-reserved {
+@media (min-width: 768px) {
+    .execution-date {
+        min-width: 24ch;
+        contain: inline-size;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.row-graph-cell {
     min-height: 40px;
 }
 

@@ -1,6 +1,6 @@
 import {ref, computed} from "vue"
 import {useI18n} from "vue-i18n"
-import {stringUtils} from "@kestra-io/design-system"
+import {assetTypeLabel} from "../../assets/assetType"
 import {ASSET} from "../utils/types"
 import type {Edge, Node} from "../utils/types"
 
@@ -47,7 +47,7 @@ const GROUP_FIELDS = [
         key: "type",
         labelKey: "type",
         assetOnly: true,
-        of: (node: Node) => stringUtils.afterLastDot((node.metadata as {assetType?: string}).assetType ?? "") || undefined,
+        of: (node: Node) => assetTypeLabel((node.metadata as {assetType?: string}).assetType) || undefined,
     },
     {
         key: "producer",

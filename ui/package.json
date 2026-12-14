@@ -13,7 +13,7 @@
     ],
     "scripts": {
         "predev": "node scripts/ensure-sdk.mjs",
-        "dev": "vite --host",
+        "dev": "vite",
         "prebuild": "node scripts/ensure-sdk.mjs",
         "build": "vite build --emptyOutDir",
         "build:design": "npm run build --workspace=@kestra-io/design-system",
@@ -121,7 +121,7 @@
         "stylelint": "^17.16.0",
         "tsdown": "0.23.8",
         "typescript": "^6",
-        "vite": "^8.3.4",
+        "vite": "^8.3.8",
         "vite-plugin-pwa": "^2.0.0",
         "vitest": "^5.0.5",
         "vue-tsc": "^3.3.13"

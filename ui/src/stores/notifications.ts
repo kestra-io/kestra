@@ -1,9 +1,9 @@
 import {defineStore} from "pinia"
 import {ref} from "vue"
 import * as NotificationsAPI from "@kestra-io/kestra-sdk/notifications"
+import * as NotificationsOrval from "@kestra-io/kestra-sdk/orval/notifications"
 import {history_ as fetchHistory} from "@kestra-io/kestra-sdk/notifications"
 import type {Notification} from "@kestra-io/kestra-sdk"
-import {sseData} from "../utils/kestraHttp"
 
 export type {Notification} from "@kestra-io/kestra-sdk"
 
@@ -75,7 +75,7 @@ export const useNotificationsStore = defineStore("notifications", () => {
         notification.read = true
         unreadCount.value = Math.max(0, unreadCount.value - 1)
         try {
-            await NotificationsAPI.markRead({id})
+            await NotificationsOrval.markRead(id)
         } catch (error) {
             notification.read = false
             await fetchUnreadCount()
@@ -138,9 +138,9 @@ export const useNotificationsStore = defineStore("notifications", () => {
         const controller = new AbortController()
         followController = controller
         catchUp().catch(() => undefined)
-        NotificationsAPI.listenUserNotifications({signal: controller.signal, sseMaxRetryAttempts: 1})
-            .then(async ({stream}) => {
-                for await (const notification of sseData(stream)) {
+        NotificationsOrval.listenUserNotifications({signal: controller.signal, reconnect: false})
+            .then(async (stream) => {
+                for await (const notification of stream) {
                     receive(notification)
                 }
             })

@@ -15,6 +15,7 @@ const {fetchHistory, api} = vi.hoisted(() => ({
 }))
 
 vi.mock("@kestra-io/kestra-sdk/notifications", () => ({...api, history_: fetchHistory}))
+vi.mock("@kestra-io/kestra-sdk/orval/notifications", () => ({markRead: api.markRead, listenUserNotifications: api.listenUserNotifications}))
 
 function notification(overrides: Partial<Notification> = {}): Notification {
     return {
@@ -35,16 +36,16 @@ function notification(overrides: Partial<Notification> = {}): Notification {
 }
 
 function streamOf(...events: Notification[]) {
-    return Promise.resolve({stream: (async function* () {
+    return Promise.resolve((async function* () {
         yield* events
-    })()})
+    })())
 }
 
 function streamOpenUntilAborted({signal}: {signal: AbortSignal}) {
-    return Promise.resolve({stream: (async function* () {
+    return Promise.resolve((async function* () {
         await new Promise((resolve) => signal.addEventListener("abort", resolve))
         yield* []
-    })()})
+    })())
 }
 
 async function useStore() {
@@ -140,7 +141,7 @@ describe("notifications store", () => {
 
         await store.markRead("n1")
 
-        expect(api.markRead).toHaveBeenCalledWith({id: "n1"})
+        expect(api.markRead).toHaveBeenCalledWith("n1")
         expect(store.notifications[0].read).toBe(true)
         expect(store.unreadCount).toBe(0)
     })

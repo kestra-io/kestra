@@ -621,6 +621,29 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
+    void shouldPageFlowsWhenFindingByTriggerClassWithNoAclAndNoFlowIsDraft() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String firstId = IdUtils.create();
+        String secondId = IdUtils.create();
+        List<FlowWithSource> created = List.of(
+            flowRepository.create(createTestingMcpToolFlow(tenant, firstId, true, false)),
+            flowRepository.create(createTestingMcpToolFlow(tenant, secondId, true, false))
+        );
+
+        try {
+            ArrayListTotal<Flow> firstPage = flowRepository.findWithNoAcl(Pageable.from(1, 1), tenant, McpToolTrigger.class);
+            ArrayListTotal<Flow> secondPage = flowRepository.findWithNoAcl(Pageable.from(2, 1), tenant, McpToolTrigger.class);
+
+            assertThat(firstPage.getTotal()).isEqualTo(2);
+            assertThat(Stream.concat(firstPage.stream(), secondPage.stream()))
+                .extracting(Flow::getId)
+                .containsExactlyInAnyOrder(firstId, secondId);
+        } finally {
+            created.forEach(flowRepository::delete);
+        }
+    }
+
+    @Test
     void shouldFindLastNonDraftRevisionBeforeWhenDraftsSitInBetween() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
         String flowId = IdUtils.create();

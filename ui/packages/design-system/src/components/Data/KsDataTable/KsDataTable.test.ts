@@ -23,6 +23,31 @@ const SAMPLE_DATA = [
 ]
 
 describe("KsDataTable", () => {
+    test("shows the empty result only after the first request resolves", async () => {
+        let finish!: () => void
+        const loadData = () => new Promise<void>((resolve) => { finish = resolve })
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, loadData, noDataText: "No flows found"},
+        })
+
+        expect(wrapper.text()).not.toContain("No flows found")
+        await flushPromises()
+        expect(wrapper.text()).not.toContain("No flows found")
+        expect(wrapper.find(".pending-table").exists()).toBe(true)
+
+        finish()
+        await flushPromises()
+        expect(wrapper.text()).toContain("No flows found")
+        expect(wrapper.find(".pending-table").exists()).toBe(false)
+    })
+
+    test("keeps existing rows visible during refresh", () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: SAMPLE_DATA, total: 3, loading: true},
+        })
+        expect(wrapper.find(".pending-table").exists()).toBe(false)
+    })
+
     test("renders table element", () => {
         const wrapper = i18nMount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 3},

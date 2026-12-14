@@ -8,7 +8,7 @@
             <slot name="navbar" />
         </nav>
 
-        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" v-ks-loading="isLoading">
+        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" :aria-busy="isLoading" v-ks-loading="isLoading">
             <div v-if="$slots.top" class="ks-data-table-top">
                 <slot name="top" />
             </div>
@@ -35,6 +35,7 @@
 
                 <KsTable
                     ref="tableRef"
+                    :class="{'pending-table': isLoading && !data.length}"
                     v-bind="$attrs"
                     :tableLayout="tableLayout"
                     :data
@@ -59,7 +60,8 @@
                                 <KsButton data-test="ks-data-table-reload" size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
                             </div>
                         </slot>
-                        <KsNoData v-else :title="noDataText" :description="noDataDescription" />
+                        <KsNoData v-else-if="showEmpty" :title="noDataText" :description="noDataDescription" />
+                        <span v-else aria-hidden="true" />
                     </template>
                 </KsTable>
             </div>
@@ -262,7 +264,7 @@
         }
     })
 
-    const isLoading = ref(props.loading)
+    const isLoading = ref(props.loading || Boolean(props.loadData))
     const loadError = ref<unknown>()
     const isReady = ref(false)
 
@@ -681,6 +683,10 @@
         & .kel-pagination {
             margin-top: auto;
         }
+    }
+
+    .pending-table {
+        visibility: hidden;
     }
 
     .ks-data-table-content {

@@ -1491,7 +1491,7 @@ public class ExecutionController {
                 {
                     // resolved at emit time, once the read stream is closed, so that no second connection is needed while it is open
                     Restart restart = Boolean.TRUE.equals(latestRevision)
-                        ? command.withRevision(flowRepository.findById(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).orElseThrow().getRevision())
+                        ? command.withRevision(flowService.getFlowIfExecutableOrThrow(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).getRevision())
                         : command;
                     executionCommandQueue.emit(restart.withOperationId(opId).withActor(actor));
                 });
@@ -2428,9 +2428,7 @@ public class ExecutionController {
                     // When latestRevision is true the replay starts as a new execution against the
                     // latest non-draft revision; otherwise it stays bound to the execution's original
                     // revision (which may itself be a draft - the user explicitly ran it).
-                    Flow flow = (latestRevision
-                        ? flowRepository.findByIdForExecution(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId())
-                        : flowRepository.findById(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.ofNullable(toReplay.getFlowRevision()))).orElseThrow();
+                    Flow flow = flowService.getFlowIfExecutableOrThrow(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.empty());
                     try {
                         innerReplayBatch(toReplay, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
                     } catch (QueueException e) {

@@ -125,6 +125,8 @@
                                 },
                             }"
                             class="flow-link"
+                            :data-flow-id="scope.row.id"
+                            :data-flow-namespace="scope.row.namespace"
                         >
                             <BreakableText :value="scope.row.id" />
                         </router-link>

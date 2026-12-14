@@ -29,6 +29,13 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     const due = ref<string>()
     const outputs = ref<Record<string, unknown>>({})
     const commentRequired = computed(() => renderedCommentRequired.value ?? target().task.commentRequired)
+    const decisionNames = computed(() => {
+        const {approve, deny} = (outputs.value.decisionNames ?? {}) as Record<string, unknown>
+        return {
+            approve: typeof approve === "string" ? approve : undefined,
+            deny: typeof deny === "string" ? deny : undefined,
+        }
+    })
     const isCommentOptional = computed(() => !((commentRequired.value ?? "") in COMMENT_HINT_KEYS))
     const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
 
@@ -80,5 +87,5 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         }
     }
 
-    return {comment, submitting, title, due, outputs, commentHintKey, isCommentOptional, loadOutputs, lacksComment, send}
+    return {comment, submitting, title, due, outputs, decisionNames, commentHintKey, isCommentOptional, loadOutputs, lacksComment, send}
 }

@@ -11,7 +11,7 @@ vi.mock("vue-router", () => ({
 
 vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {id: "f1", namespace: "ns", tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {id: "f1", namespace: "ns", tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed,
     }),
 }))

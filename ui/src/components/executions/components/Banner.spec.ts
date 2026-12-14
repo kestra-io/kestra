@@ -268,7 +268,7 @@ describe("Banner", () => {
 
     test("asks for a review only when the paused task run is an approval", () => {
         useExecutionsStore().flow = {tasks: [
-            {id: "approval", type: "io.kestra.plugin.core.flow.Approval"},
+            {id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true},
             {id: "pause", type: "io.kestra.plugin.core.flow.Pause"},
         ]} as never
         const pausedOn = (taskId: string) => ({
@@ -281,7 +281,7 @@ describe("Banner", () => {
     })
 
     test("hands the approval task run to the review actions, while it pauses as once it is paused", () => {
-        useExecutionsStore().flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}]} as never
+        useExecutionsStore().flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}]} as never
         const approvalIn = (state: string) => ({
             ...buildExecution(state),
             taskRunList: [{id: `tr-${state}`, taskId: "approval", state: {current: state}}],

@@ -620,6 +620,9 @@ public class ExecutorService {
             // For running flowable tasks: compute both next task runs and the worker task result in a single pass.
             if (taskRun.getState().isRunning() && task instanceof FlowableTask<?> && this.canChildrenProgress(executor.getExecution(), taskRun)) {
                 RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
+                if (task instanceof PausableTask pausableTask) {
+                    runContext = this.pausableBeforeNexts(executor, pausableTask, task, taskRun, runContext);
+                }
                 try {
                     nextTaskRuns.addAll(this.childNextsTaskRun(executor, taskRun, runContext));
                     Optional<WorkerTaskResult> flowableResult = this.childWorkerTaskResult(executor.getFlow(), executor.getExecution(), taskRun, runContext);
@@ -947,6 +950,26 @@ public class ExecutorService {
         if (!outputs.isEmpty()) {
             taskOutputService.saveOutputs(taskRun, MapUtils.merge(taskOutputService.getOutputs(taskRun), outputs));
         }
+    }
+
+    /** Runs {@link PausableTask#beforeNexts} until it fails once, and returns a run context that reads the outputs it merged. */
+    private RunContext pausableBeforeNexts(ExecutorContext executor, PausableTask pausableTask, Task task, TaskRun taskRun, RunContext runContext) throws InternalException {
+        Map<String, Object> current = MapUtils.emptyOnNull(runContext.currentOutput());
+        if (current.get(PausableTask.BEFORE_NEXTS_ERROR_OUTPUT) != null) {
+            return runContext;
+        }
+        Map<String, Object> outputs;
+        try {
+            outputs = pausableTask.beforeNexts(executor.getFlow(), executor.getExecution(), taskRun, runContext);
+        } catch (Exception e) {
+            runContext.logger().error("Failed to process flowable task {}: {}", taskRun.getId(), e.getMessage(), e);
+            outputs = Map.of(PausableTask.BEFORE_NEXTS_ERROR_OUTPUT, String.valueOf(e.getMessage()));
+        }
+        if (outputs.isEmpty()) {
+            return runContext;
+        }
+        taskOutputService.saveOutputs(taskRun, MapUtils.merge(taskOutputService.getOutputs(taskRun), outputs));
+        return runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
     }
 
     /**

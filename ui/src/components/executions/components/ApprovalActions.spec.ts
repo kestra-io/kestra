@@ -6,7 +6,7 @@ import type {Execution} from "../../../stores/executions"
 const reviewAllowed = vi.hoisted(() => ({value: true}))
 vi.mock("../../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed: () => Promise.resolve(reviewAllowed.value),
     }),
 }))

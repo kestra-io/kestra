@@ -1660,7 +1660,7 @@ public class ExecutionService {
     private boolean isAwaitingDecision(TaskRun taskRun) throws InternalException {
         State.Type current = taskRun.getState().getCurrent();
         boolean waiting = current == State.Type.RUNNING || current == State.Type.PAUSING || current == State.Type.PAUSED;
-        return waiting && taskOutputService.getOutputs(taskRun).get("decision") == null;
+        return waiting && taskOutputService.getOutputs(taskRun).get(Approval.DECISION_OUTPUT) == null;
     }
 
     /**

@@ -51,7 +51,7 @@ export function useNavigationMotion(content: Readonly<Ref<HTMLElement | null>>) 
             const bounds = sidebar.getBoundingClientRect()
             const indicator = document.createElement("div")
             Object.assign(indicator.style, {
-                position: "absolute", pointerEvents: "none", background: "var(--ks-bg-active)",
+                position: "absolute", zIndex: "-1", pointerEvents: "none", background: "var(--ks-bg-active)",
                 borderRadius: "var(--ks-radius-base)", width: rect.width + "px", height: rect.height + "px",
                 left: rect.left - bounds.left + "px", top: rect.top - bounds.top + "px",
             })

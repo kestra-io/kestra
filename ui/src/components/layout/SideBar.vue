@@ -338,6 +338,7 @@
 <style scoped>
 #side-menu {
     position: relative;
+    isolation: isolate;
     width: 215px;
     flex-shrink: 0;
     box-sizing: border-box;

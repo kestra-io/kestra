@@ -24,12 +24,13 @@ All three read the same `knownTokens.mjs`, so they agree on what exists and phra
 way. `npm run lint` and `npm run test:lint` run them all. `../css-lint/vueStyleProcessor.mjs` hands
 eslint one copy of each SFC per plain `<style>` block or `style` attribute, everything else blanked,
 so each is its own stylesheet and positions need no mapping.
-Stylelint goes once the design system's SCSS does.
+The token rule leaves stylelint once the design system's SCSS does. Stylelint also bans `px` spacing,
+radii and font sizes in feature styles (`ui/AGENTS.md` golden rule 6), which needs no plugin.
 
 `stylelint.config.mjs` and a `ks/custom-property-pattern-usage` plugin existed here from #6645 until
 #19084 deleted them, dormant the whole time because stylelint itself was never a dependency. This
-brings back a config that only carries the token rule, so the linter reports one thing and reports it
-for a reason; the 269 hex colours and 158 non-`--ks` properties the old config would have flagged are
+brings back a config that carries the token rule and the `px` rule, so the linter reports each for a
+reason; the 269 hex colours and 158 non-`--ks` properties the old config would have flagged are
 real debt, but enforcing them is a separate job with a separate cleanup.
 
 ## In your editor

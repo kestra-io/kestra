@@ -1,6 +1,7 @@
 package io.kestra.core.validations.validator;
 
 import io.kestra.core.models.Label;
+import io.kestra.core.services.LabelService;
 import io.kestra.core.validations.NoSystemLabelValidation;
 
 import io.micronaut.core.annotation.AnnotationValue;
@@ -20,7 +21,7 @@ public class NoSystemLabelValidator implements ConstraintValidator<NoSystemLabel
 
         if (Label.isSystem(value.key())) {
             context.disableDefaultConstraintViolation();
-            context.buildConstraintViolationWithTemplate("System labels can only be set by Kestra itself, offending label: " + value.key() + "=" + value.value() + ".")
+            context.buildConstraintViolationWithTemplate(LabelService.systemLabelRefusal(value.key(), value.value()))
                 .addConstraintViolation();
             return false;
         }

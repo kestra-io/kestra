@@ -19,7 +19,7 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 
 vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {id: "f1", namespace: "ns", tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]},
+        flow: {id: "f1", namespace: "ns", tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]},
         isReviewAllowed,
     }),
 }))

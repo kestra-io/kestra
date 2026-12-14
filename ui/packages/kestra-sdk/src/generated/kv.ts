@@ -7,6 +7,7 @@
 import {
   operationOptions,
   pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -57,7 +58,7 @@ const listAllKeysRaw = (tenant: string,
 
 
 export const listAllKeys = (parameters?: { tenant?: string } & ListAllKeysParams, options?: KestraCallOptions) =>
-  listAllKeysRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/kv"));
+  listAllKeysRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/kv"));
 
 const getDeleteKeyValuesUrl = (tenant: string,
     namespace: string,) => {

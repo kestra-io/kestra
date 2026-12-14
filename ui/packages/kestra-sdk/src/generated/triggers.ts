@@ -7,6 +7,7 @@
 import {
   operationOptions,
   pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -117,7 +118,7 @@ const deleteBackfillByQueryRaw = (tenant: string,
 
 
 export const deleteBackfillByQuery = (parameters?: { tenant?: string } & DeleteBackfillByQueryParams, options?: KestraCallOptions) =>
-  deleteBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/delete/by-query"));
+  deleteBackfillByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/delete/by-query"));
 
 const getDeleteBackfillByIdsUrl = (tenant: string,) => {
 
@@ -191,7 +192,7 @@ const pauseBackfillByQueryRaw = (tenant: string,
 
 
 export const pauseBackfillByQuery = (parameters?: { tenant?: string } & PauseBackfillByQueryParams, options?: KestraCallOptions) =>
-  pauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/pause/by-query"));
+  pauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/pause/by-query"));
 
 const getPauseBackfillByIdsUrl = (tenant: string,) => {
 
@@ -265,7 +266,7 @@ const unpauseBackfillByQueryRaw = (tenant: string,
 
 
 export const unpauseBackfillByQuery = (parameters?: { tenant?: string } & UnpauseBackfillByQueryParams, options?: KestraCallOptions) =>
-  unpauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/unpause/by-query"));
+  unpauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/backfill/unpause/by-query"));
 
 const getUnpauseBackfillByIdsUrl = (tenant: string,) => {
 
@@ -365,7 +366,7 @@ const exportTriggersRaw = (tenant: string,
 
 
 export const exportTriggers = (parameters?: { tenant?: string } & ExportTriggersParams, options?: KestraCallOptions) =>
-  exportTriggersRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/export/by-query/csv"));
+  exportTriggersRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/export/by-query/csv"));
 
 const getSearchTriggersUrl = (tenant: string,
     params?: SearchTriggersParams,) => {
@@ -389,7 +390,7 @@ const searchTriggersRaw = (tenant: string,
 
 
 export const searchTriggers = (parameters?: { tenant?: string } & SearchTriggersParams, options?: KestraCallOptions) =>
-  searchTriggersRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters", "dateFilter"]), operationOptions(options, "/api/v1/{tenant}/triggers/search"));
+  searchTriggersRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "filters", "dateFilter"]), operationOptions(options, "/api/v1/{tenant}/triggers/search"));
 
 const getDisableTriggerByIdUrl = (tenant: string,) => {
 
@@ -438,7 +439,7 @@ const disabledTriggersByQueryRaw = (tenant: string,
 
 
 export const disabledTriggersByQuery = (parameters?: { tenant?: string } & DisabledTriggersByQueryParams, options?: KestraCallOptions) =>
-  disabledTriggersByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "disabled", "recoverMissedSchedules"]), operationOptions(options, "/api/v1/{tenant}/triggers/set-disabled/by-query"));
+  disabledTriggersByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "disabled", "recoverMissedSchedules"]), operationOptions(options, "/api/v1/{tenant}/triggers/set-disabled/by-query"));
 
 const getDisabledTriggersByIdsUrl = (tenant: string,) => {
 
@@ -487,7 +488,7 @@ const unlockTriggersByQueryRaw = (tenant: string,
 
 
 export const unlockTriggersByQuery = (parameters?: { tenant?: string } & UnlockTriggersByQueryParams, options?: KestraCallOptions) =>
-  unlockTriggersByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/unlock/by-query"));
+  unlockTriggersByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/triggers/unlock/by-query"));
 
 const getUnlockTriggersByIdsUrl = (tenant: string,) => {
 
@@ -540,7 +541,7 @@ const searchTriggersForFlowRaw = (tenant: string,
 
 
 export const searchTriggersForFlow = (parameters: { tenant?: string; namespace: string; flowId: string } & SearchTriggersForFlowParams, options?: KestraCallOptions) =>
-  searchTriggersForFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["page", "size", "sort", "q"]), operationOptions(options, "/api/v1/{tenant}/triggers/{namespace}/{flowId}"));
+  searchTriggersForFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pickQuery(parameters, ["page", "size", "sort", "q"]), operationOptions(options, "/api/v1/{tenant}/triggers/{namespace}/{flowId}"));
 
 const getDeleteTriggerUrl = (tenant: string,
     namespace: string,

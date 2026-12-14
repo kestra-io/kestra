@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -60,7 +60,7 @@ const searchDashboardsRaw = (tenant: string,
 
 
 export const searchDashboards = (parameters?: { tenant?: string } & SearchDashboardsParams, options?: KestraCallOptions) =>
-  searchDashboardsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "q"]), operationOptions(options, "/api/v1/{tenant}/dashboards"));
+  searchDashboardsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "q"]), operationOptions(options, "/api/v1/{tenant}/dashboards"));
 
 const getExportChartUrl = (tenant: string,
     params?: ExportChartParams,) => {
@@ -88,7 +88,7 @@ const exportChartRaw = (tenant: string,
 
 
 export const exportChart = (parameters: { tenant?: string } & DashboardControllerPreviewRequest & ExportChartParams, options?: KestraCallOptions) =>
-  exportChartRaw(resolveTenant(parameters?.tenant), parameters, pick(parameters, ["format"]), operationOptions(options, "/api/v1/{tenant}/dashboards/charts/export"));
+  exportChartRaw(resolveTenant(parameters?.tenant), parameters, pickQuery(parameters, ["format"]), operationOptions(options, "/api/v1/{tenant}/dashboards/charts/export"));
 
 const getPreviewChartUrl = (tenant: string,) => {
 
@@ -216,4 +216,4 @@ const exportDashboardChartRaw = (tenant: string,
 
 
 export const exportDashboardChart = (parameters: { tenant?: string; id: string; chartId: string } & ChartFiltersOverrides & ExportDashboardChartParams, options?: KestraCallOptions) =>
-  exportDashboardChartRaw(resolveTenant(parameters?.tenant), parameters.id, parameters.chartId, parameters, pick(parameters, ["format"]), operationOptions(options, "/api/v1/{tenant}/dashboards/{id}/charts/{chartId}/export"));
+  exportDashboardChartRaw(resolveTenant(parameters?.tenant), parameters.id, parameters.chartId, parameters, pickQuery(parameters, ["format"]), operationOptions(options, "/api/v1/{tenant}/dashboards/{id}/charts/{chartId}/export"));

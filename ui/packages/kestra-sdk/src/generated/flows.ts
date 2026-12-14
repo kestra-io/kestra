@@ -7,6 +7,7 @@
 import {
   operationOptions,
   pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -128,7 +129,7 @@ const searchConcurrencyLimitsRaw = (tenant: string,
 
 
 export const searchConcurrencyLimits = (parameters?: { tenant?: string } & SearchConcurrencyLimitsParams, options?: KestraCallOptions) =>
-  searchConcurrencyLimitsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size"]), operationOptions(options, "/api/v1/{tenant}/concurrency-limit/search"));
+  searchConcurrencyLimitsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size"]), operationOptions(options, "/api/v1/{tenant}/concurrency-limit/search"));
 
 const getGetConcurrencyLimitUrl = (tenant: string,
     namespace: string,
@@ -181,7 +182,7 @@ const createFlowRaw = (tenant: string,
 
 
 export const createFlow = (parameters: { tenant?: string; body: string } & CreateFlowParams, options?: KestraCallOptions) =>
-  createFlowRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows"));
+  createFlowRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows"));
 
 const getBulkUpdateFlowsUrl = (tenant: string,
     params?: BulkUpdateFlowsParams,) => {
@@ -210,7 +211,7 @@ const bulkUpdateFlowsRaw = (tenant: string,
 
 
 export const bulkUpdateFlows = (parameters?: { tenant?: string; body?: string | null } & BulkUpdateFlowsParams, options?: KestraCallOptions) =>
-  bulkUpdateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["delete", "namespace", "allowNamespaceChild"]), operationOptions(options, "/api/v1/{tenant}/flows/bulk"));
+  bulkUpdateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["delete", "namespace", "allowNamespaceChild"]), operationOptions(options, "/api/v1/{tenant}/flows/bulk"));
 
 const getDeleteFlowsByIdsUrl = (tenant: string,) => {
 
@@ -259,7 +260,7 @@ const deleteFlowsByQueryRaw = (tenant: string,
 
 
 export const deleteFlowsByQuery = (parameters?: { tenant?: string } & DeleteFlowsByQueryParams, options?: KestraCallOptions) =>
-  deleteFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/delete/by-query"));
+  deleteFlowsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/delete/by-query"));
 
 const getListDeprecatedUrl = (tenant: string,
     params?: ListDeprecatedParams,) => {
@@ -283,7 +284,7 @@ const listDeprecatedRaw = (tenant: string,
 
 
 export const listDeprecated = (parameters?: { tenant?: string } & ListDeprecatedParams, options?: KestraCallOptions) =>
-  listDeprecatedRaw(resolveTenant(parameters?.tenant), pick(parameters, ["namespace"]), operationOptions(options, "/api/v1/{tenant}/flows/deprecated"));
+  listDeprecatedRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["namespace"]), operationOptions(options, "/api/v1/{tenant}/flows/deprecated"));
 
 const getDisableFlowsByIdsUrl = (tenant: string,) => {
 
@@ -332,7 +333,7 @@ const disableFlowsByQueryRaw = (tenant: string,
 
 
 export const disableFlowsByQuery = (parameters?: { tenant?: string } & DisableFlowsByQueryParams, options?: KestraCallOptions) =>
-  disableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/disable/by-query"));
+  disableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/disable/by-query"));
 
 const getListDistinctNamespacesUrl = (tenant: string,
     params?: ListDistinctNamespacesParams,) => {
@@ -356,7 +357,7 @@ const listDistinctNamespacesRaw = (tenant: string,
 
 
 export const listDistinctNamespaces = (parameters?: { tenant?: string } & ListDistinctNamespacesParams, options?: KestraCallOptions) =>
-  listDistinctNamespacesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["q"]), operationOptions(options, "/api/v1/{tenant}/flows/distinct-namespaces"));
+  listDistinctNamespacesRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["q"]), operationOptions(options, "/api/v1/{tenant}/flows/distinct-namespaces"));
 
 const getEnableFlowsByIdsUrl = (tenant: string,) => {
 
@@ -405,7 +406,7 @@ const enableFlowsByQueryRaw = (tenant: string,
 
 
 export const enableFlowsByQuery = (parameters?: { tenant?: string } & EnableFlowsByQueryParams, options?: KestraCallOptions) =>
-  enableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/enable/by-query"));
+  enableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/enable/by-query"));
 
 const getExportFlowsByIdsUrl = (tenant: string,) => {
 
@@ -456,7 +457,7 @@ const exportFlowsByQueryRaw = (tenant: string,
 
 
 export const exportFlowsByQuery = (parameters?: { tenant?: string } & ExportFlowsByQueryParams, options?: KestraCallOptions) =>
-  exportFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/export/by-query"));
+  exportFlowsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/export/by-query"));
 
 const getExportFlowsUrl = (tenant: string,
     params?: ExportFlowsParams,) => {
@@ -481,7 +482,7 @@ const exportFlowsRaw = (tenant: string,
 
 
 export const exportFlows = (parameters?: { tenant?: string } & ExportFlowsParams, options?: KestraCallOptions) =>
-  exportFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/export/by-query/csv"));
+  exportFlowsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/flows/export/by-query/csv"));
 
 const getExpressionsUrl = (tenant: string,
     params?: ExpressionsParams,) => {
@@ -509,7 +510,7 @@ const expressionsRaw = (tenant: string,
 
 
 export const expressions = (parameters: { tenant?: string; body: string } & ExpressionsParams, options?: KestraCallOptions) =>
-  expressionsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["taskId"]), operationOptions(options, "/api/v1/{tenant}/flows/expressions"));
+  expressionsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["taskId"]), operationOptions(options, "/api/v1/{tenant}/flows/expressions"));
 
 const getGenerateFlowGraphFromSourceUrl = (tenant: string,
     params?: GenerateFlowGraphFromSourceParams,) => {
@@ -536,7 +537,7 @@ const generateFlowGraphFromSourceRaw = (tenant: string,
 
 
 export const generateFlowGraphFromSource = (parameters: { tenant?: string; body: string } & GenerateFlowGraphFromSourceParams, options?: KestraCallOptions) =>
-  generateFlowGraphFromSourceRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["subflows"]), operationOptions(options, "/api/v1/{tenant}/flows/graph"));
+  generateFlowGraphFromSourceRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["subflows"]), operationOptions(options, "/api/v1/{tenant}/flows/graph"));
 
 const getImportFlowsUrl = (tenant: string,
     params?: ImportFlowsParams,) => {
@@ -573,7 +574,7 @@ const importFlowsRaw = (tenant: string,
 
 
 export const importFlows = (parameters: { tenant?: string } & ImportFlowsBody & ImportFlowsParams, options?: KestraCallOptions) =>
-  importFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["fileUpload"]), pick(parameters, ["failOnError"]), operationOptions(options, "/api/v1/{tenant}/flows/import", {"bodyType":"multipart/form-data"}));
+  importFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["fileUpload"]), pickQuery(parameters, ["failOnError"]), operationOptions(options, "/api/v1/{tenant}/flows/import", {"bodyType":"multipart/form-data"}));
 
 const getSearchFlowsUrl = (tenant: string,
     params?: SearchFlowsParams,) => {
@@ -597,7 +598,7 @@ const searchFlowsRaw = (tenant: string,
 
 
 export const searchFlows = (parameters?: { tenant?: string } & SearchFlowsParams, options?: KestraCallOptions) =>
-  searchFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/flows/search"));
+  searchFlowsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/flows/search"));
 
 const getSearchFlowsBySourceCodeUrl = (tenant: string,
     params?: SearchFlowsBySourceCodeParams,) => {
@@ -621,7 +622,7 @@ const searchFlowsBySourceCodeRaw = (tenant: string,
 
 
 export const searchFlowsBySourceCode = (parameters?: { tenant?: string } & SearchFlowsBySourceCodeParams, options?: KestraCallOptions) =>
-  searchFlowsBySourceCodeRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "q", "namespace", "caseSensitive", "wholeWord", "regex", "scope"]), operationOptions(options, "/api/v1/{tenant}/flows/source"));
+  searchFlowsBySourceCodeRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "q", "namespace", "caseSensitive", "wholeWord", "regex", "scope"]), operationOptions(options, "/api/v1/{tenant}/flows/source"));
 
 const getApplyReplaceBySourceCodeUrl = (tenant: string,) => {
 
@@ -750,7 +751,7 @@ const validateTaskRaw = (tenant: string,
 
 
 export const validateTask = (parameters: { tenant?: string; body: ValidateTaskBodyOne | ValidateTaskBodyTwo | ValidateTaskBodyThree } & ValidateTaskParams, options?: KestraCallOptions) =>
-  validateTaskRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["section"]), operationOptions(options, "/api/v1/{tenant}/flows/validate/task"));
+  validateTaskRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["section"]), operationOptions(options, "/api/v1/{tenant}/flows/validate/task"));
 
 const getValidateTriggerUrl = (tenant: string,) => {
 
@@ -830,7 +831,7 @@ const updateFlowsInNamespaceRaw = (tenant: string,
 
 
 export const updateFlowsInNamespace = (parameters: { tenant?: string; namespace: string; body?: string | null } & UpdateFlowsInNamespaceParams, options?: KestraCallOptions) =>
-  updateFlowsInNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters?.body, pick(parameters, ["delete", "override"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}"));
+  updateFlowsInNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters?.body, pickQuery(parameters, ["delete", "override"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}"));
 
 const getGetFlowUrl = (tenant: string,
     namespace: string,
@@ -858,7 +859,7 @@ const getFlowRaw = (tenant: string,
 
 
 export const flow = (parameters: { tenant?: string; namespace: string; id: string } & GetFlowParams, options?: KestraCallOptions) =>
-  getFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["source", "revision", "allowDeleted"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
+  getFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pickQuery(parameters, ["source", "revision", "allowDeleted"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
 
 const getUpdateFlowUrl = (tenant: string,
     namespace: string,
@@ -889,7 +890,7 @@ const updateFlowRaw = (tenant: string,
 
 
 export const updateFlow = (parameters: { tenant?: string; namespace: string; id: string; body: string } & UpdateFlowParams, options?: KestraCallOptions) =>
-  updateFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
+  updateFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pickQuery(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
 
 const getDeleteFlowUrl = (tenant: string,
     namespace: string,
@@ -944,7 +945,7 @@ const getFlowDependenciesRaw = (tenant: string,
 
 
 export const flowDependencies = (parameters: { tenant?: string; namespace: string; id: string } & GetFlowDependenciesParams, options?: KestraCallOptions) =>
-  getFlowDependenciesRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["destinationOnly", "expandAll"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/dependencies"));
+  getFlowDependenciesRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pickQuery(parameters, ["destinationOnly", "expandAll"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/dependencies"));
 
 const getGenerateFlowGraphUrl = (tenant: string,
     namespace: string,
@@ -972,7 +973,7 @@ const generateFlowGraphRaw = (tenant: string,
 
 
 export const generateFlowGraph = (parameters: { tenant?: string; namespace: string; id: string } & GenerateFlowGraphParams, options?: KestraCallOptions) =>
-  generateFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["revision", "subflows"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/graph"));
+  generateFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pickQuery(parameters, ["revision", "subflows"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/graph"));
 
 const getListFlowRevisionsUrl = (tenant: string,
     namespace: string,
@@ -1000,7 +1001,7 @@ const listFlowRevisionsRaw = (tenant: string,
 
 
 export const listFlowRevisions = (parameters: { tenant?: string; namespace: string; id: string } & ListFlowRevisionsParams, options?: KestraCallOptions) =>
-  listFlowRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["allowDelete"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/revisions"));
+  listFlowRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pickQuery(parameters, ["allowDelete"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/revisions"));
 
 const getDeleteRevisionsUrl = (tenant: string,
     namespace: string,
@@ -1029,7 +1030,7 @@ const deleteRevisionsRaw = (tenant: string,
 
 
 export const deleteRevisions = (parameters: { tenant?: string; namespace: string; id: string } & DeleteRevisionsParams, options?: KestraCallOptions) =>
-  deleteRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["revisions"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/revisions"));
+  deleteRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pickQuery(parameters, ["revisions"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/revisions"));
 
 const getGetTaskFromFlowUrl = (tenant: string,
     namespace: string,
@@ -1059,7 +1060,7 @@ const getTaskFromFlowRaw = (tenant: string,
 
 
 export const taskFromFlow = (parameters: { tenant?: string; namespace: string; id: string; taskId: string } & GetTaskFromFlowParams, options?: KestraCallOptions) =>
-  getTaskFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.taskId, pick(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/tasks/{taskId}"));
+  getTaskFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.taskId, pickQuery(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}/tasks/{taskId}"));
 
 const getGetFlowDependenciesFromNamespaceUrl = (tenant: string,
     namespace: string,
@@ -1085,4 +1086,4 @@ const getFlowDependenciesFromNamespaceRaw = (tenant: string,
 
 
 export const flowDependenciesFromNamespace = (parameters: { tenant?: string; namespace: string } & GetFlowDependenciesFromNamespaceParams, options?: KestraCallOptions) =>
-  getFlowDependenciesFromNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["destinationOnly"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/dependencies"));
+  getFlowDependenciesFromNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["destinationOnly"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/dependencies"));

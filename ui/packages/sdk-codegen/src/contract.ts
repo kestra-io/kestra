@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs"
 import * as path from "node:path"
 import type {ClientGeneratorsBuilder, GeneratorClients, GeneratorVerbOptions} from "orval"
 
-const RUNTIME_VALUES = ["pick", "resolveTenant", "operationOptions"]
+const RUNTIME_VALUES = ["pick", "pickQuery", "resolveTenant", "operationOptions"]
 const OPTIONS_TYPE = "KestraCallOptions"
 // Names the contract suffixes with `_`: reserved words, and `history`, which shadows the browser global.
 const SUFFIXED_NAMES = new Set(["history", "case", "default", "delete", "export", "import", "new", "package", "switch", "void"])
@@ -96,7 +96,7 @@ function facade(verb: GeneratorVerbOptions, rawName: string, optionsType: string
         } else if (prop.type === "queryParam" || prop.type === "header") {
             const schema = prop.type === "queryParam" ? verb.queryParams : verb.headers
             types.push(schema?.schema.name ?? "unknown")
-            args.push(`pick(parameters, ${quoted(keysOf(verb, prop.type === "queryParam" ? "query" : "header"))})`)
+            args.push(prop.type === "queryParam" ? `pickQuery(parameters, ${quoted(keysOf(verb, "query"))})` : `pick(parameters, ${quoted(keysOf(verb, "header"))})`)
             required ||= prop.required
         } else if (prop.type === "body") {
             const schema = bodySchema(verb)

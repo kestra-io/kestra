@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick
+  pickQuery
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
   KestraCallOptions
@@ -70,7 +70,7 @@ const listPluginsRaw = (params?: ListPluginsParams, options?: CallOptions) =>
 
 
 export const listPlugins = (parameters?: ListPluginsParams, options?: KestraCallOptions) =>
-  listPluginsRaw(pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/plugins"));
+  listPluginsRaw(pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/plugins"));
 
 const getDetectMissingPluginsUrl = () => {
 
@@ -372,7 +372,7 @@ const getSchemasFromTypeRaw = (type: SchemaType,
 
 
 export const schemasFromType = (parameters: { type: SchemaType } & GetSchemasFromTypeParams, options?: KestraCallOptions) =>
-  getSchemasFromTypeRaw(parameters.type, pick(parameters, ["arrayOf", "includeCatalog"]), operationOptions(options, "/api/v1/plugins/schemas/{type}"));
+  getSchemasFromTypeRaw(parameters.type, pickQuery(parameters, ["arrayOf", "includeCatalog"]), operationOptions(options, "/api/v1/plugins/schemas/{type}"));
 
 const getListTicketingSystemsUrl = () => {
 
@@ -440,7 +440,7 @@ const getPluginDocumentationRaw = (cls: string,
 
 
 export const pluginDocumentation = (parameters: { cls: string } & GetPluginDocumentationParams, options?: KestraCallOptions) =>
-  getPluginDocumentationRaw(parameters.cls, pick(parameters, ["all"]), operationOptions(options, "/api/v1/plugins/{cls}"));
+  getPluginDocumentationRaw(parameters.cls, pickQuery(parameters, ["all"]), operationOptions(options, "/api/v1/plugins/{cls}"));
 
 const getGetPluginVersionsUrl = (cls: string,) => {
 
@@ -488,7 +488,7 @@ const getPluginDocumentationFromVersionRaw = (cls: string,
 
 
 export const pluginDocumentationFromVersion = (parameters: { cls: string; version: string } & GetPluginDocumentationFromVersionParams, options?: KestraCallOptions) =>
-  getPluginDocumentationFromVersionRaw(parameters.cls, parameters.version, pick(parameters, ["all"]), operationOptions(options, "/api/v1/plugins/{cls}/versions/{version}"));
+  getPluginDocumentationFromVersionRaw(parameters.cls, parameters.version, pickQuery(parameters, ["all"]), operationOptions(options, "/api/v1/plugins/{cls}/versions/{version}"));
 
 const getGetPluginUiUrl = (group: string,
     path: string,) => {

@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -81,7 +81,7 @@ const searchNamespacesRaw = (tenant: string,
 
 
 export const searchNamespaces = (parameters?: { tenant?: string } & SearchNamespacesParams, options?: KestraCallOptions) =>
-  searchNamespacesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "existing", "filters"]), operationOptions(options, "/api/v1/{tenant}/namespaces/search"));
+  searchNamespacesRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "existing", "filters"]), operationOptions(options, "/api/v1/{tenant}/namespaces/search"));
 
 const getGetNamespaceUrl = (tenant: string,
     id: string,) => {

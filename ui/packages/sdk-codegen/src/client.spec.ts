@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest"
 
-import {applyKestraHeaders, createConfigureClient, toKestraError} from "./client"
+import {applyKestraHeaders, createConfigureClient, pickQuery, toKestraError} from "./client"
 import {EnterpriseFeatureError, SdkVersionMismatchError} from "./errors"
 
 const enterpriseFeature = {
@@ -73,5 +73,13 @@ describe("content type of a write", () => {
 
     it("is left out on a multipart route called without parts, which rejects JSON", () => {
         expect(applyKestraHeaders(new Headers(), {method: "POST", bodyType: "multipart/form-data"}).has("content-type")).toBe(false)
+    })
+})
+
+describe("query of a flat parameter object", () => {
+    it("forwards a $query_ key under its bare name next to the declared ones, and drops the rest", () => {
+        const parameters = {page: 1, namespace: "infra", "$query_filters[status][EQUALS]": "OPEN"}
+
+        expect(pickQuery(parameters, ["page"])).toEqual({page: 1, "filters[status][EQUALS]": "OPEN"})
     })
 })

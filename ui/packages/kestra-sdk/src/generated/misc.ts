@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -240,4 +240,4 @@ const getUsagesRaw = (tenant: string,
 
 
 export const usages = (parameters?: { tenant?: string } & GetUsagesParams, options?: KestraCallOptions) =>
-  getUsagesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["days"]), operationOptions(options, "/api/v1/{tenant}/usages/all"));
+  getUsagesRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["days"]), operationOptions(options, "/api/v1/{tenant}/usages/all"));

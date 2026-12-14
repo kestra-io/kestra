@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -97,7 +97,7 @@ const listMcpsRaw = (tenant: string,
 
 
 export const listMcps = (parameters?: { tenant?: string } & ListMcpsParams, options?: KestraCallOptions) =>
-  listMcpsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort"]), operationOptions(options, "/api/v1/{tenant}/mcp-servers"));
+  listMcpsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort"]), operationOptions(options, "/api/v1/{tenant}/mcp-servers"));
 
 const getCreateMcpUrl = (tenant: string,) => {
 

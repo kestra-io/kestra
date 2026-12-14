@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -60,7 +60,7 @@ const searchLogsRaw = (tenant: string,
 
 
 export const searchLogs = (parameters?: { tenant?: string } & SearchLogsParams, options?: KestraCallOptions) =>
-  searchLogsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "cursor", "filters"]), operationOptions(options, "/api/v1/{tenant}/logs/search"));
+  searchLogsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "cursor", "filters"]), operationOptions(options, "/api/v1/{tenant}/logs/search"));
 
 const getListLogsFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -87,7 +87,7 @@ const listLogsFromExecutionRaw = (tenant: string,
 
 
 export const listLogsFromExecution = (parameters: { tenant?: string; executionId: string } & ListLogsFromExecutionParams, options?: KestraCallOptions) =>
-  listLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}"));
+  listLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}"));
 
 const getDeleteLogsFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -114,7 +114,7 @@ const deleteLogsFromExecutionRaw = (tenant: string,
 
 
 export const deleteLogsFromExecution = (parameters: { tenant?: string; executionId: string } & DeleteLogsFromExecutionParams, options?: KestraCallOptions) =>
-  deleteLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["minLevel", "taskRunId", "taskId", "attempt"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}"));
+  deleteLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["minLevel", "taskRunId", "taskId", "attempt"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}"));
 
 const getDownloadLogsFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -141,7 +141,7 @@ const downloadLogsFromExecutionRaw = (tenant: string,
 
 
 export const downloadLogsFromExecution = (parameters: { tenant?: string; executionId: string } & DownloadLogsFromExecutionParams, options?: KestraCallOptions) =>
-  downloadLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}/download"));
+  downloadLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}/download"));
 
 const getFollowLogsFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -170,7 +170,7 @@ const followLogsFromExecutionRaw = (tenant: string,
 
 
 export const followLogsFromExecution = (parameters: { tenant?: string; executionId: string } & FollowLogsFromExecutionParams, options?: KestraCallOptions & SseCallOptions) =>
-  followLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}/follow"));
+  followLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/logs/{executionId}/follow"));
 
 const getDeleteLogsFromFlowUrl = (tenant: string,
     namespace: string,
@@ -199,4 +199,4 @@ const deleteLogsFromFlowRaw = (tenant: string,
 
 
 export const deleteLogsFromFlow = (parameters: { tenant?: string; namespace: string; flowId: string } & DeleteLogsFromFlowParams, options?: KestraCallOptions) =>
-  deleteLogsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["triggerId"]), operationOptions(options, "/api/v1/{tenant}/logs/{namespace}/{flowId}"));
+  deleteLogsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pickQuery(parameters, ["triggerId"]), operationOptions(options, "/api/v1/{tenant}/logs/{namespace}/{flowId}"));

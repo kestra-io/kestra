@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -118,7 +118,7 @@ const searchExecutionsByFlowIdRaw = (tenant: string,
 
 
 export const searchExecutionsByFlowId = (parameters: { tenant?: string } & SearchExecutionsByFlowIdParams, options?: KestraCallOptions) =>
-  searchExecutionsByFlowIdRaw(resolveTenant(parameters?.tenant), pick(parameters, ["namespace", "flowId", "page", "size"]), operationOptions(options, "/api/v1/{tenant}/executions"));
+  searchExecutionsByFlowIdRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["namespace", "flowId", "page", "size"]), operationOptions(options, "/api/v1/{tenant}/executions"));
 
 const getDeleteExecutionsByIdsUrl = (tenant: string,
     params?: DeleteExecutionsByIdsParams,) => {
@@ -145,7 +145,7 @@ const deleteExecutionsByIdsRaw = (tenant: string,
 
 
 export const deleteExecutionsByIds = (parameters: { tenant?: string; body: string[] } & DeleteExecutionsByIdsParams, options?: KestraCallOptions) =>
-  deleteExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), operationOptions(options, "/api/v1/{tenant}/executions/by-ids"));
+  deleteExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), operationOptions(options, "/api/v1/{tenant}/executions/by-ids"));
 
 const getDeleteExecutionsByQueryUrl = (tenant: string,
     params?: DeleteExecutionsByQueryParams,) => {
@@ -169,7 +169,7 @@ const deleteExecutionsByQueryRaw = (tenant: string,
 
 
 export const deleteExecutionsByQuery = (parameters?: { tenant?: string } & DeleteExecutionsByQueryParams, options?: KestraCallOptions) =>
-  deleteExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), operationOptions(options, "/api/v1/{tenant}/executions/by-query"));
+  deleteExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), operationOptions(options, "/api/v1/{tenant}/executions/by-query"));
 
 const getUpdateExecutionsStatusByIdsUrl = (tenant: string,
     params: UpdateExecutionsStatusByIdsParams,) => {
@@ -196,7 +196,7 @@ const updateExecutionsStatusByIdsRaw = (tenant: string,
 
 
 export const updateExecutionsStatusByIds = (parameters: { tenant?: string; body: string[] } & UpdateExecutionsStatusByIdsParams, options?: KestraCallOptions) =>
-  updateExecutionsStatusByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["newStatus"]), operationOptions(options, "/api/v1/{tenant}/executions/change-status/by-ids"));
+  updateExecutionsStatusByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["newStatus"]), operationOptions(options, "/api/v1/{tenant}/executions/change-status/by-ids"));
 
 const getUpdateExecutionsStatusByQueryUrl = (tenant: string,
     params: UpdateExecutionsStatusByQueryParams,) => {
@@ -220,7 +220,7 @@ const updateExecutionsStatusByQueryRaw = (tenant: string,
 
 
 export const updateExecutionsStatusByQuery = (parameters: { tenant?: string } & UpdateExecutionsStatusByQueryParams, options?: KestraCallOptions) =>
-  updateExecutionsStatusByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "newStatus"]), operationOptions(options, "/api/v1/{tenant}/executions/change-status/by-query"));
+  updateExecutionsStatusByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "newStatus"]), operationOptions(options, "/api/v1/{tenant}/executions/change-status/by-query"));
 
 const getFindDistinctFieldValuesUrl = (tenant: string,
     params: FindDistinctFieldValuesParams,) => {
@@ -244,7 +244,7 @@ const findDistinctFieldValuesRaw = (tenant: string,
 
 
 export const findDistinctFieldValues = (parameters: { tenant?: string } & FindDistinctFieldValuesParams, options?: KestraCallOptions) =>
-  findDistinctFieldValuesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["field", "filters", "size"]), operationOptions(options, "/api/v1/{tenant}/executions/distinct-field-values"));
+  findDistinctFieldValuesRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["field", "filters", "size"]), operationOptions(options, "/api/v1/{tenant}/executions/distinct-field-values"));
 
 const getExportExecutionsUrl = (tenant: string,
     params?: ExportExecutionsParams,) => {
@@ -269,7 +269,7 @@ const exportExecutionsRaw = (tenant: string,
 
 
 export const exportExecutions = (parameters?: { tenant?: string } & ExportExecutionsParams, options?: KestraCallOptions) =>
-  exportExecutionsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/export/by-query/csv"));
+  exportExecutionsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/export/by-query/csv"));
 
 const getGetFlowFromExecutionUrl = (tenant: string,
     namespace: string,
@@ -297,7 +297,7 @@ const getFlowFromExecutionRaw = (tenant: string,
 
 
 export const flowFromExecution = (parameters: { tenant?: string; namespace: string; flowId: string } & GetFlowFromExecutionParams, options?: KestraCallOptions) =>
-  getFlowFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/executions/flows/{namespace}/{flowId}"));
+  getFlowFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pickQuery(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/executions/flows/{namespace}/{flowId}"));
 
 const getForceRunByIdsUrl = (tenant: string,) => {
 
@@ -346,7 +346,7 @@ const forceRunExecutionsByQueryRaw = (tenant: string,
 
 
 export const forceRunExecutionsByQuery = (parameters?: { tenant?: string } & ForceRunExecutionsByQueryParams, options?: KestraCallOptions) =>
-  forceRunExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/force-run/by-query"));
+  forceRunExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/force-run/by-query"));
 
 const getKillExecutionsByIdsUrl = (tenant: string,) => {
 
@@ -395,7 +395,7 @@ const killExecutionsByQueryRaw = (tenant: string,
 
 
 export const killExecutionsByQuery = (parameters?: { tenant?: string } & KillExecutionsByQueryParams, options?: KestraCallOptions) =>
-  killExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/kill/by-query"));
+  killExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/kill/by-query"));
 
 const getSetLabelsOnTerminatedExecutionsByIdsUrl = (tenant: string,) => {
 
@@ -447,7 +447,7 @@ const setLabelsOnTerminatedExecutionsByQueryRaw = (tenant: string,
 
 
 export const setLabelsOnTerminatedExecutionsByQuery = (parameters: { tenant?: string; body: Label[] } & SetLabelsOnTerminatedExecutionsByQueryParams, options?: KestraCallOptions) =>
-  setLabelsOnTerminatedExecutionsByQueryRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/labels/by-query"));
+  setLabelsOnTerminatedExecutionsByQueryRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/labels/by-query"));
 
 const getGetLatestExecutionsUrl = (tenant: string,) => {
 
@@ -593,7 +593,7 @@ const pauseExecutionsByQueryRaw = (tenant: string,
 
 
 export const pauseExecutionsByQuery = (parameters?: { tenant?: string } & PauseExecutionsByQueryParams, options?: KestraCallOptions) =>
-  pauseExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/pause/by-query"));
+  pauseExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/pause/by-query"));
 
 const getReplayExecutionsByIdsUrl = (tenant: string,
     params?: ReplayExecutionsByIdsParams,) => {
@@ -620,7 +620,7 @@ const replayExecutionsByIdsRaw = (tenant: string,
 
 
 export const replayExecutionsByIds = (parameters: { tenant?: string; body: string[] } & ReplayExecutionsByIdsParams, options?: KestraCallOptions) =>
-  replayExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/replay/by-ids"));
+  replayExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/replay/by-ids"));
 
 const getReplayExecutionsByQueryUrl = (tenant: string,
     params?: ReplayExecutionsByQueryParams,) => {
@@ -644,7 +644,7 @@ const replayExecutionsByQueryRaw = (tenant: string,
 
 
 export const replayExecutionsByQuery = (parameters?: { tenant?: string } & ReplayExecutionsByQueryParams, options?: KestraCallOptions) =>
-  replayExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/replay/by-query"));
+  replayExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/replay/by-query"));
 
 const getRestartExecutionsByIdsUrl = (tenant: string,
     params?: RestartExecutionsByIdsParams,) => {
@@ -671,7 +671,7 @@ const restartExecutionsByIdsRaw = (tenant: string,
 
 
 export const restartExecutionsByIds = (parameters: { tenant?: string; body: string[] } & RestartExecutionsByIdsParams, options?: KestraCallOptions) =>
-  restartExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/restart/by-ids"));
+  restartExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/restart/by-ids"));
 
 const getRestartExecutionsByQueryUrl = (tenant: string,
     params?: RestartExecutionsByQueryParams,) => {
@@ -695,7 +695,7 @@ const restartExecutionsByQueryRaw = (tenant: string,
 
 
 export const restartExecutionsByQuery = (parameters?: { tenant?: string } & RestartExecutionsByQueryParams, options?: KestraCallOptions) =>
-  restartExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/restart/by-query"));
+  restartExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "latestRevision"]), operationOptions(options, "/api/v1/{tenant}/executions/restart/by-query"));
 
 const getResumeExecutionsByIdsUrl = (tenant: string,) => {
 
@@ -746,7 +746,7 @@ const resumeExecutionsByQueryRaw = (tenant: string,
 
 
 export const resumeExecutionsByQuery = (parameters?: { tenant?: string } & ResumeExecutionsByQueryParams, options?: KestraCallOptions) =>
-  resumeExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/resume/by-query"));
+  resumeExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters"]), operationOptions(options, "/api/v1/{tenant}/executions/resume/by-query"));
 
 const getSearchExecutionsUrl = (tenant: string,
     params?: SearchExecutionsParams,) => {
@@ -770,7 +770,7 @@ const searchExecutionsRaw = (tenant: string,
 
 
 export const searchExecutions = (parameters?: { tenant?: string } & SearchExecutionsParams, options?: KestraCallOptions) =>
-  searchExecutionsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters", "dateFilter"]), operationOptions(options, "/api/v1/{tenant}/executions/search"));
+  searchExecutionsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "filters", "dateFilter"]), operationOptions(options, "/api/v1/{tenant}/executions/search"));
 
 const getUnqueueExecutionsByIdsUrl = (tenant: string,
     params?: UnqueueExecutionsByIdsParams,) => {
@@ -797,7 +797,7 @@ const unqueueExecutionsByIdsRaw = (tenant: string,
 
 
 export const unqueueExecutionsByIds = (parameters: { tenant?: string; body: string[] } & UnqueueExecutionsByIdsParams, options?: KestraCallOptions) =>
-  unqueueExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["state"]), operationOptions(options, "/api/v1/{tenant}/executions/unqueue/by-ids"));
+  unqueueExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["state"]), operationOptions(options, "/api/v1/{tenant}/executions/unqueue/by-ids"));
 
 const getUnqueueExecutionsByQueryUrl = (tenant: string,
     params?: UnqueueExecutionsByQueryParams,) => {
@@ -821,7 +821,7 @@ const unqueueExecutionsByQueryRaw = (tenant: string,
 
 
 export const unqueueExecutionsByQuery = (parameters?: { tenant?: string } & UnqueueExecutionsByQueryParams, options?: KestraCallOptions) =>
-  unqueueExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "newState"]), operationOptions(options, "/api/v1/{tenant}/executions/unqueue/by-query"));
+  unqueueExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["filters", "newState"]), operationOptions(options, "/api/v1/{tenant}/executions/unqueue/by-query"));
 
 const getTriggerExecutionByGetWebhookUrl = (tenant: string,
     namespace: string,
@@ -1058,7 +1058,7 @@ const deleteExecutionRaw = (tenant: string,
 
 
 export const deleteExecution = (parameters: { tenant?: string; executionId: string } & DeleteExecutionParams, options?: KestraCallOptions) =>
-  deleteExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["deleteLogs", "deleteMetrics", "deleteStorage"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}"));
+  deleteExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["deleteLogs", "deleteMetrics", "deleteStorage"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}"));
 
 const getCancelApprovalUrl = (tenant: string,
     executionId: string,
@@ -1084,7 +1084,7 @@ const cancelApprovalRaw = (tenant: string,
 
 
 export const cancelApproval = (parameters: { tenant?: string; executionId: string } & CancelApprovalParams, options?: KestraCallOptions) =>
-  cancelApprovalRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/cancel-approval"));
+  cancelApprovalRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/cancel-approval"));
 
 const getUpdateExecutionStatusUrl = (tenant: string,
     executionId: string,
@@ -1110,7 +1110,7 @@ const updateExecutionStatusRaw = (tenant: string,
 
 
 export const updateExecutionStatus = (parameters: { tenant?: string; executionId: string } & UpdateExecutionStatusParams, options?: KestraCallOptions) =>
-  updateExecutionStatusRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["status"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/change-status"));
+  updateExecutionStatusRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["status"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/change-status"));
 
 const getEvalExpressionUrl = (tenant: string,
     executionId: string,) => {
@@ -1244,7 +1244,7 @@ const killExecutionRaw = (tenant: string,
 
 
 export const killExecution = (parameters: { tenant?: string; executionId: string } & KillExecutionParams, options?: KestraCallOptions) =>
-  killExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["isOnKillCascade"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/kill"));
+  killExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["isOnKillCascade"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/kill"));
 
 const getSetLabelsOnTerminatedExecutionUrl = (tenant: string,
     executionId: string,) => {
@@ -1324,7 +1324,7 @@ const replayExecutionRaw = (tenant: string,
 
 
 export const replayExecution = (parameters: { tenant?: string; executionId: string } & ExecutionControllerReplayWithOverridesRequest & ReplayExecutionParams, options?: KestraCallOptions) =>
-  replayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, pick(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay"));
+  replayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, pickQuery(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay"));
 
 const getReplayExecutionWithinputsUrl = (tenant: string,
     executionId: string,
@@ -1359,7 +1359,7 @@ const replayExecutionWithinputsRaw = (tenant: string,
 
 
 export const replayExecutionWithinputs = (parameters: { tenant?: string; executionId: string; body: (Blob | File)[] } & ReplayExecutionWithinputsParams, options?: KestraCallOptions) =>
-  replayExecutionWithinputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, pick(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs", {"bodyType":"multipart/form-data"}));
+  replayExecutionWithinputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, pickQuery(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs", {"bodyType":"multipart/form-data"}));
 
 const getValidateReplayExecutionUrl = (tenant: string,
     executionId: string,
@@ -1386,7 +1386,7 @@ const validateReplayExecutionRaw = (tenant: string,
 
 
 export const validateReplayExecution = (parameters: { tenant?: string; executionId: string } & ValidateReplayExecutionParams, options?: KestraCallOptions) =>
-  validateReplayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay/validate"));
+  validateReplayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId", "revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay/validate"));
 
 const getRescheduleExecutionUrl = (tenant: string,
     executionId: string,
@@ -1412,7 +1412,7 @@ const rescheduleExecutionRaw = (tenant: string,
 
 
 export const rescheduleExecution = (parameters: { tenant?: string; executionId: string } & RescheduleExecutionParams, options?: KestraCallOptions) =>
-  rescheduleExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["scheduleDate"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/reschedule"));
+  rescheduleExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["scheduleDate"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/reschedule"));
 
 const getRestartExecutionUrl = (tenant: string,
     executionId: string,
@@ -1439,7 +1439,7 @@ const restartExecutionRaw = (tenant: string,
 
 
 export const restartExecution = (parameters: { tenant?: string; executionId: string } & RestartExecutionParams, options?: KestraCallOptions) =>
-  restartExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/restart"));
+  restartExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/restart"));
 
 const getResumeExecutionUrl = (tenant: string,
     executionId: string,) => {
@@ -1498,7 +1498,7 @@ const resumeExecutionFromBreakpointRaw = (tenant: string,
 
 
 export const resumeExecutionFromBreakpoint = (parameters: { tenant?: string; executionId: string } & ResumeExecutionFromBreakpointParams, options?: KestraCallOptions) =>
-  resumeExecutionFromBreakpointRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/resume-from-breakpoint"));
+  resumeExecutionFromBreakpointRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/resume-from-breakpoint"));
 
 const getIsResumeAllowedUrl = (tenant: string,
     executionId: string,) => {
@@ -1591,7 +1591,7 @@ const reviewExecutionRaw = (tenant: string,
 
 
 export const reviewExecution = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] } & ReviewExecutionParams, options?: KestraCallOptions) =>
-  reviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "decision"]), parameters?.body, operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review", {"bodyType":"multipart/form-data"}));
+  reviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId", "decision"]), parameters?.body, operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review", {"bodyType":"multipart/form-data"}));
 
 const getIsReviewAllowedUrl = (tenant: string,
     executionId: string,
@@ -1617,7 +1617,7 @@ const isReviewAllowedRaw = (tenant: string,
 
 
 export const isReviewAllowed = (parameters: { tenant?: string; executionId: string } & IsReviewAllowedParams, options?: KestraCallOptions) =>
-  isReviewAllowedRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review/allowed"));
+  isReviewAllowedRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review/allowed"));
 
 const getValidateReviewExecutionUrl = (tenant: string,
     executionId: string,
@@ -1652,7 +1652,7 @@ const validateReviewExecutionRaw = (tenant: string,
 
 
 export const validateReviewExecution = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] } & ValidateReviewExecutionParams, options?: KestraCallOptions) =>
-  validateReviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "decision"]), parameters?.body, operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review/validate", {"bodyType":"multipart/form-data"}));
+  validateReviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId", "decision"]), parameters?.body, operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/review/validate", {"bodyType":"multipart/form-data"}));
 
 const getUpdateTaskRunStateUrl = (tenant: string,
     executionId: string,) => {
@@ -1705,7 +1705,7 @@ const unqueueExecutionRaw = (tenant: string,
 
 
 export const unqueueExecution = (parameters: { tenant?: string; executionId: string } & UnqueueExecutionParams, options?: KestraCallOptions) =>
-  unqueueExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["state"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/unqueue"));
+  unqueueExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["state"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/unqueue"));
 
 const getDownloadFileFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -1732,7 +1732,7 @@ const downloadFileFromExecutionRaw = (tenant: string,
 
 
 export const downloadFileFromExecution = (parameters: { tenant?: string; executionId: string } & DownloadFileFromExecutionParams, options?: KestraCallOptions) =>
-  downloadFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path", "format"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file"));
+  downloadFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["path", "format"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file"));
 
 const getGetFileMetadatasFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -1758,7 +1758,7 @@ const getFileMetadatasFromExecutionRaw = (tenant: string,
 
 
 export const fileMetadatasFromExecution = (parameters: { tenant?: string; executionId: string } & GetFileMetadatasFromExecutionParams, options?: KestraCallOptions) =>
-  getFileMetadatasFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file/metas"));
+  getFileMetadatasFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file/metas"));
 
 const getPreviewFileFromExecutionUrl = (tenant: string,
     executionId: string,
@@ -1784,7 +1784,7 @@ const previewFileFromExecutionRaw = (tenant: string,
 
 
 export const previewFileFromExecution = (parameters: { tenant?: string; executionId: string } & PreviewFileFromExecutionParams, options?: KestraCallOptions) =>
-  previewFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path", "maxRows", "encoding"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file/preview"));
+  previewFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["path", "maxRows", "encoding"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/file/preview"));
 
 const getGetFlowFromExecutionByIdUrl = (tenant: string,
     executionId: string,) => {
@@ -1889,7 +1889,7 @@ const followDependenciesExecutionsRaw = (tenant: string,
 
 
 export const followDependenciesExecutions = (parameters: { tenant?: string; executionId: string } & FollowDependenciesExecutionsParams, options?: KestraCallOptions & SseCallOptions) =>
-  followDependenciesExecutionsRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["destinationOnly", "expandAll"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/follow-dependencies"));
+  followDependenciesExecutionsRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["destinationOnly", "expandAll"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/follow-dependencies"));
 
 const getGetExecutionFlowGraphUrl = (tenant: string,
     executionId: string,
@@ -1915,7 +1915,7 @@ const getExecutionFlowGraphRaw = (tenant: string,
 
 
 export const executionFlowGraph = (parameters: { tenant?: string; executionId: string } & GetExecutionFlowGraphParams, options?: KestraCallOptions) =>
-  getExecutionFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["subflows"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/graph"));
+  getExecutionFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["subflows"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/graph"));
 
 const getCreateExecutionUrl = (tenant: string,
     namespace: string,
@@ -1952,7 +1952,7 @@ const createExecutionRaw = (tenant: string,
 
 
 export const createExecution = (parameters: { tenant?: string; namespace: string; id: string; body?: (Blob | File)[] } & CreateExecutionParams, options?: KestraCallOptions) =>
-  createExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["labels", "wait", "revision", "scheduleDate", "breakpoints", "kind"]), operationOptions(options, "/api/v1/{tenant}/executions/{namespace}/{id}", {"bodyType":"multipart/form-data"}));
+  createExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pickQuery(parameters, ["labels", "wait", "revision", "scheduleDate", "breakpoints", "kind"]), operationOptions(options, "/api/v1/{tenant}/executions/{namespace}/{id}", {"bodyType":"multipart/form-data"}));
 
 const getValidateNewExecutionInputsUrl = (tenant: string,
     namespace: string,
@@ -1989,4 +1989,4 @@ const validateNewExecutionInputsRaw = (tenant: string,
 
 
 export const validateNewExecutionInputs = (parameters: { tenant?: string; namespace: string; id: string; body?: (Blob | File)[] } & ValidateNewExecutionInputsParams, options?: KestraCallOptions) =>
-  validateNewExecutionInputsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["labels", "revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{namespace}/{id}/validate", {"bodyType":"multipart/form-data"}));
+  validateNewExecutionInputsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pickQuery(parameters, ["labels", "revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{namespace}/{id}/validate", {"bodyType":"multipart/form-data"}));

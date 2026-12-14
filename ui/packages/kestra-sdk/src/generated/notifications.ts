@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick
+  pickQuery
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
   KestraCallOptions
@@ -80,7 +80,7 @@ const historyRaw = (params?: HistoryParams, options?: CallOptions) =>
 
 
 export const history_ = (parameters?: HistoryParams, options?: KestraCallOptions) =>
-  historyRaw(pick(parameters, ["before", "limit"]), operationOptions(options, "/api/v1/notifications/history"));
+  historyRaw(pickQuery(parameters, ["before", "limit"]), operationOptions(options, "/api/v1/notifications/history"));
 
 const getMarkAllReadUrl = () => {
 
@@ -125,7 +125,7 @@ const pollSinceRaw = (params: PollSinceParams, options?: CallOptions) =>
 
 
 export const pollSince = (parameters: PollSinceParams, options?: KestraCallOptions) =>
-  pollSinceRaw(pick(parameters, ["since"]), operationOptions(options, "/api/v1/notifications/since"));
+  pollSinceRaw(pickQuery(parameters, ["since"]), operationOptions(options, "/api/v1/notifications/since"));
 
 const getUnreadCountUrl = () => {
 

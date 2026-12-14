@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -58,7 +58,7 @@ const searchBlueprintsRaw = (tenant: string,
 
 
 export const searchBlueprints = (parameters: { tenant?: string; kind: BlueprintControllerKind } & SearchBlueprintsParams, options?: KestraCallOptions) =>
-  searchBlueprintsRaw(resolveTenant(parameters?.tenant), parameters.kind, pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/blueprints/community/{kind}"));
+  searchBlueprintsRaw(resolveTenant(parameters?.tenant), parameters.kind, pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/blueprints/community/{kind}"));
 
 const getGetBlueprintUrl = (tenant: string,
     kind: BlueprintControllerKind,

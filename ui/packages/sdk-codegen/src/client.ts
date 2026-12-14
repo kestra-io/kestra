@@ -269,6 +269,17 @@ export function pick<T extends object, K extends keyof T>(source: T | undefined,
     return picked
 }
 
+const QUERY_PASSTHROUGH = "$query_"
+
+/** The query of a flat parameter object: its declared keys, plus any `$query_<name>` key, sent as `<name>` untouched. */
+export function pickQuery<T extends object, K extends keyof T>(source: T | undefined, keys: readonly K[]): Pick<T, K> {
+    const picked: Record<string, unknown> = pick(source, keys)
+    for (const [key, value] of Object.entries(source ?? {})) {
+        if (key.startsWith(QUERY_PASSTHROUGH) && value !== undefined) picked[key.slice(QUERY_PASSTHROUGH.length)] = value
+    }
+    return picked as Pick<T, K>
+}
+
 /** The call options of a generated operation, with its route template and the reader its response needs. */
 function sentHeaders(headers: KestraHeaders | undefined): Record<string, string> | undefined {
     if (!headers) return undefined

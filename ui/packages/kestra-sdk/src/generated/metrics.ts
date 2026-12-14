@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -61,7 +61,7 @@ const aggregateMetricsFromFlowRaw = (tenant: string,
 
 
 export const aggregateMetricsFromFlow = (parameters: { tenant?: string; namespace: string; flowId: string; metric: string } & AggregateMetricsFromFlowParams, options?: KestraCallOptions) =>
-  aggregateMetricsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.metric, pick(parameters, ["startDate", "endDate", "aggregation"]), operationOptions(options, "/api/v1/{tenant}/metrics/aggregates/{namespace}/{flowId}/{metric}"));
+  aggregateMetricsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.metric, pickQuery(parameters, ["startDate", "endDate", "aggregation"]), operationOptions(options, "/api/v1/{tenant}/metrics/aggregates/{namespace}/{flowId}/{metric}"));
 
 const getAggregateMetricsFromTaskUrl = (tenant: string,
     namespace: string,
@@ -93,7 +93,7 @@ const aggregateMetricsFromTaskRaw = (tenant: string,
 
 
 export const aggregateMetricsFromTask = (parameters: { tenant?: string; namespace: string; flowId: string; taskId: string; metric: string } & AggregateMetricsFromTaskParams, options?: KestraCallOptions) =>
-  aggregateMetricsFromTaskRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.taskId, parameters.metric, pick(parameters, ["startDate", "endDate", "aggregation"]), operationOptions(options, "/api/v1/{tenant}/metrics/aggregates/{namespace}/{flowId}/{taskId}/{metric}"));
+  aggregateMetricsFromTaskRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.taskId, parameters.metric, pickQuery(parameters, ["startDate", "endDate", "aggregation"]), operationOptions(options, "/api/v1/{tenant}/metrics/aggregates/{namespace}/{flowId}/{taskId}/{metric}"));
 
 const getListFlowMetricsUrl = (tenant: string,
     namespace: string,
@@ -199,4 +199,4 @@ const searchByExecutionRaw = (tenant: string,
 
 
 export const searchByExecution = (parameters: { tenant?: string; executionId: string } & SearchByExecutionParams, options?: KestraCallOptions) =>
-  searchByExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size", "sort", "taskRunId", "taskId"]), operationOptions(options, "/api/v1/{tenant}/metrics/{executionId}"));
+  searchByExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["page", "size", "sort", "taskRunId", "taskId"]), operationOptions(options, "/api/v1/{tenant}/metrics/{executionId}"));

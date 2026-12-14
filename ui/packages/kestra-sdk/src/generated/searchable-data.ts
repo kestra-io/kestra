@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -54,4 +54,4 @@ const listSearchableDataRaw = (tenant: string,
 
 
 export const listSearchableData = (parameters: { tenant?: string; executionId: string } & ListSearchableDataParams, options?: KestraCallOptions) =>
-  listSearchableDataRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size"]), operationOptions(options, "/api/v1/{tenant}/searchable_data/{executionId}"));
+  listSearchableDataRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["page", "size"]), operationOptions(options, "/api/v1/{tenant}/searchable_data/{executionId}"));

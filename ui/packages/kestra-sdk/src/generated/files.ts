@@ -7,6 +7,7 @@
 import {
   operationOptions,
   pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -66,7 +67,7 @@ const getFileContentRaw = (tenant: string,
 
 
 export const fileContent = (parameters: { tenant?: string; namespace: string } & GetFileContentParams, options?: KestraCallOptions) =>
-  getFileContentRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path", "revision"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
+  getFileContentRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path", "revision"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
 
 const getMoveFileDirectoryUrl = (tenant: string,
     namespace: string,
@@ -93,7 +94,7 @@ const moveFileDirectoryRaw = (tenant: string,
 
 
 export const moveFileDirectory = (parameters: { tenant?: string; namespace: string } & MoveFileDirectoryParams, options?: KestraCallOptions) =>
-  moveFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["from", "to"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
+  moveFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["from", "to"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
 
 const getCreateNamespaceFileUrl = (tenant: string,
     namespace: string,
@@ -129,7 +130,7 @@ const createNamespaceFileRaw = (tenant: string,
 
 
 export const createNamespaceFile = (parameters: { tenant?: string; namespace: string } & CreateNamespaceFileBody & CreateNamespaceFileParams, options?: KestraCallOptions) =>
-  createNamespaceFileRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["fileContent"]), pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files", {"bodyType":"multipart/form-data"}));
+  createNamespaceFileRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["fileContent"]), pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files", {"bodyType":"multipart/form-data"}));
 
 const getDeleteFileDirectoryUrl = (tenant: string,
     namespace: string,
@@ -156,7 +157,7 @@ const deleteFileDirectoryRaw = (tenant: string,
 
 
 export const deleteFileDirectory = (parameters: { tenant?: string; namespace: string } & DeleteFileDirectoryParams, options?: KestraCallOptions) =>
-  deleteFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
+  deleteFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files"));
 
 const getListNamespaceDirectoryFilesUrl = (tenant: string,
     namespace: string,
@@ -182,7 +183,7 @@ const listNamespaceDirectoryFilesRaw = (tenant: string,
 
 
 export const listNamespaceDirectoryFiles = (parameters: { tenant?: string; namespace: string } & ListNamespaceDirectoryFilesParams, options?: KestraCallOptions) =>
-  listNamespaceDirectoryFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/directory"));
+  listNamespaceDirectoryFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/directory"));
 
 const getCreateNamespaceDirectoryUrl = (tenant: string,
     namespace: string,
@@ -209,7 +210,7 @@ const createNamespaceDirectoryRaw = (tenant: string,
 
 
 export const createNamespaceDirectory = (parameters: { tenant?: string; namespace: string } & CreateNamespaceDirectoryParams, options?: KestraCallOptions) =>
-  createNamespaceDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/directory"));
+  createNamespaceDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/directory"));
 
 const getExportNamespaceFilesUrl = (tenant: string,
     namespace: string,) => {
@@ -260,7 +261,7 @@ const getFileRevisionsRaw = (tenant: string,
 
 
 export const fileRevisions = (parameters: { tenant?: string; namespace: string } & GetFileRevisionsParams, options?: KestraCallOptions) =>
-  getFileRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/revisions"));
+  getFileRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/revisions"));
 
 const getSearchNamespaceFilesUrl = (tenant: string,
     namespace: string,
@@ -286,7 +287,7 @@ const searchNamespaceFilesRaw = (tenant: string,
 
 
 export const searchNamespaceFiles = (parameters: { tenant?: string; namespace: string } & SearchNamespaceFilesParams, options?: KestraCallOptions) =>
-  searchNamespaceFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["q"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/search"));
+  searchNamespaceFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["q"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/search"));
 
 const getGetFileMetadatasUrl = (tenant: string,
     namespace: string,
@@ -312,4 +313,4 @@ const getFileMetadatasRaw = (tenant: string,
 
 
 export const fileMetadatas = (parameters: { tenant?: string; namespace: string } & GetFileMetadatasParams, options?: KestraCallOptions) =>
-  getFileMetadatasRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/stats"));
+  getFileMetadatasRaw(resolveTenant(parameters?.tenant), parameters.namespace, pickQuery(parameters, ["path"]), operationOptions(options, "/api/v1/{tenant}/namespaces/{namespace}/files/stats"));

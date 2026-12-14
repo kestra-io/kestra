@@ -6,7 +6,7 @@
  */
 import {
   operationOptions,
-  pick,
+  pickQuery,
   resolveTenant
 } from '@kestra-io/sdk-codegen/runtime';
 import type {
@@ -52,4 +52,4 @@ const listSecretsRaw = (tenant: string,
 
 
 export const listSecrets = (parameters?: { tenant?: string } & ListSecretsParams, options?: KestraCallOptions) =>
-  listSecretsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/secrets"));
+  listSecretsRaw(resolveTenant(parameters?.tenant), pickQuery(parameters, ["page", "size", "sort", "filters"]), operationOptions(options, "/api/v1/{tenant}/secrets"));

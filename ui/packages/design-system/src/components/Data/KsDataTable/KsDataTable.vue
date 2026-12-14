@@ -8,16 +8,16 @@
             <slot name="navbar" />
         </nav>
 
-        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" :aria-busy="isLoading" v-ks-loading="isLoading">
+        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" :aria-busy="isLoading" v-ks-loading="showMask">
             <div v-if="$slots.top" class="ks-data-table-top">
                 <slot name="top" />
             </div>
 
-            <div v-if="hasTableSlot" class="ks-data-table-content ks-data-table-content--slot" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter}">
+            <div v-if="hasTableSlot" :inert="isLoading || undefined" class="ks-data-table-content ks-data-table-content--slot" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter}">
                 <slot name="table" />
             </div>
 
-            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
+            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" :inert="isLoading || undefined" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
                 <div v-if="hasSelection && data && data.length && hasBulkActions" class="bulk-select-header">
                     <KsBulkSelect
                         :selectAll="queryBulkAction"
@@ -33,6 +33,7 @@
                     <slot name="select-actions" />
                 </div>
 
+                <KsSkeleton v-if="isLoading && !data.length" class="table-skeleton" :rows="3" />
                 <KsTable
                     ref="tableRef"
                     :class="{'pending-table': isLoading && !data.length}"
@@ -69,6 +70,7 @@
             <KsPagination
                 data-test="ks-data-table-pagination"
                 v-if="showPagination"
+                :inert="isLoading || undefined"
                 :currentPage="currentPageValue"
                 :pageSize="currentSizeValue"
                 :total
@@ -121,6 +123,7 @@
     import KsPagination from "../KsPagination.vue"
     import KsBulkSelect from "./KsBulkSelect.vue"
     import {MOBILE_COLUMNS_KEY, mobileColumnOrder, type KsDataTableMobileColumns} from "./mobileColumns"
+    import KsSkeleton from "../KsSkeleton.vue"
     import KsNoData from "../KsNoData.vue"
     import KsButton from "../../Basic/KsButton/KsButton.vue"
     import AlertCircleOutlineIcon from "vue-material-design-icons/AlertCircleOutline.vue"
@@ -265,6 +268,16 @@
     })
 
     const isLoading = ref(props.loading || Boolean(props.loadData))
+    const showMask = ref(false)
+    const maskDelayMs = 300
+    watch(isLoading, (loading, _, onCleanup) => {
+        if (!loading) {
+            showMask.value = false
+            return
+        }
+        const timer = setTimeout(() => { showMask.value = true }, maskDelayMs)
+        onCleanup(() => clearTimeout(timer))
+    }, {immediate: true})
     const loadError = ref<unknown>()
     const isReady = ref(false)
 
@@ -687,6 +700,13 @@
         & .kel-pagination {
             margin-top: auto;
         }
+    }
+
+    .table-skeleton {
+        position: absolute;
+        inset: 0;
+        padding: var(--ks-spacing-4);
+        overflow: hidden;
     }
 
     .pending-table {

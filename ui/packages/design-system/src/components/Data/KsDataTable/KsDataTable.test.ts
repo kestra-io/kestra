@@ -34,11 +34,13 @@ describe("KsDataTable", () => {
         await flushPromises()
         expect(wrapper.text()).not.toContain("No flows found")
         expect(wrapper.find(".pending-table").exists()).toBe(true)
+        expect(wrapper.find(".table-skeleton").exists()).toBe(true)
 
         finish()
         await flushPromises()
         expect(wrapper.text()).toContain("No flows found")
         expect(wrapper.find(".pending-table").exists()).toBe(false)
+        expect(wrapper.find(".table-skeleton").exists()).toBe(false)
     })
 
     test.each(["success", "failure"])("ignores an older %s while the next load is pending", async outcome => {
@@ -66,6 +68,25 @@ describe("KsDataTable", () => {
         expect(wrapper.vm.isLoading).toBe(false)
         expect(wrapper.emitted("loaded")).toHaveLength(1)
         expect(wrapper.text()).toContain("No flows found")
+    })
+
+    test("blocks stale rows immediately but delays the refresh mask", async () => {
+        vi.useFakeTimers()
+        try {
+            const wrapper = i18nMount(KsDataTable, {
+                props: {data: SAMPLE_DATA, total: 3, loading: true},
+            })
+            expect(wrapper.get(".ks-data-table-content").attributes("inert")).toBeDefined()
+            await vi.advanceTimersByTimeAsync(299)
+            expect(wrapper.find(".kel-loading-mask").exists()).toBe(false)
+            await vi.advanceTimersByTimeAsync(1)
+            expect(wrapper.find(".kel-loading-mask").exists()).toBe(true)
+            await wrapper.setProps({loading: false})
+            expect(wrapper.get(".ks-data-table-content").attributes("inert")).toBeUndefined()
+            wrapper.unmount()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     test("keeps existing rows visible during refresh", () => {

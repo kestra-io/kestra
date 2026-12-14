@@ -683,6 +683,31 @@ class FlowInputOutputTest {
     }
 
     @Test
+    void shouldNotSaveSearchableInputsWhenExecutionIsRejectedBeforeIndexing() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution execution = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(tenant)
+            .flowId("test-flow")
+            .flowRevision(1)
+            .namespace("io.kestra.test")
+            .build();
+        Flow flow = Flow.builder()
+            .id("test-flow")
+            .namespace("io.kestra.test")
+            .inputs(List.of(StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build()))
+            .build();
+
+        assertThatThrownBy(
+            () -> flowInputOutput.readExecutionInputs(flow.getInputs(), flow, execution, Map.of("orderId", "ORD-1"), _ ->
+            {
+                throw new IllegalStateException("rejected");
+            })
+        ).isInstanceOf(IllegalStateException.class);
+        assertThat(searchableDataRepository.findById(tenant, execution.getId(), "orderId")).isEmpty();
+    }
+
+    @Test
     void shouldSkipExpressionRenderingWhenReadingInputsWithCustomValueAllowed() {
         // Given
         Flow flow = Flow.builder()

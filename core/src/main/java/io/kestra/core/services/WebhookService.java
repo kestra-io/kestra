@@ -3,6 +3,7 @@ package io.kestra.core.services;
 import java.io.IOException;
 import java.net.URI;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.hc.core5.http.NameValuePair;
@@ -11,6 +12,7 @@ import org.apache.hc.core5.net.URIBuilder;
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -20,7 +22,9 @@ import io.kestra.core.models.executions.ExecutionId;
 import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.runners.FlowInputOutput;
@@ -30,6 +34,7 @@ import io.kestra.core.runners.ProcessedFlow;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.UriProvider;
 import io.kestra.plugin.core.trigger.AbstractWebhookTrigger;
 import io.kestra.plugin.core.trigger.WebhookContext;
@@ -91,6 +96,9 @@ public class WebhookService {
     @Inject
     private FlowMetaStoreInterface flowMetaStore;
 
+    @Inject
+    private FlowService flowService;
+
     /**
      * Parse query parameters from the webhook request URI.
      *
@@ -129,6 +137,7 @@ public class WebhookService {
      * @param output The trigger output to attach to the execution
      * @return The prepared execution, or empty if the trigger conditions are not met
      * @throws WebhookInputRenderException if the trigger inputs cannot be rendered or processed
+     * @throws FlowChecksFailedException if a failed check of the flow blocks the execution
      */
     public Optional<Execution> newExecution(WebhookContext context, Flow flow, AbstractWebhookTrigger trigger, io.kestra.core.models.tasks.Output output) {
         // the trigger is matched on the raw flow, but the execution is built from the flow the executor will run
@@ -170,19 +179,42 @@ public class WebhookService {
             return Optional.empty(); // Conditions not met
         }
 
-        // Inject trigger inputs
-        if (trigger.getInputs() != null) {
-            try {
-                Map<String, Object> renderedInputs = runContext.render(trigger.getInputs());
-                renderedInputs = readExecutionInputs(flow, execution, renderedInputs);
-                execution = execution.withInputs(renderedInputs);
-            } catch (Exception e) {
-                // Distinct from "conditions not met": a rendering failure is a real error and must
-                // not be silently turned into a 204, so we surface it to the caller.
-                log.warn("Unable to render the webhook inputs", e);
-                deleteStoredFiles(runContext, execution);
-                throw new WebhookInputRenderException("Unable to render the webhook inputs", e);
+        Flow checkedFlow = resolvedFlow instanceof Flow processed && !(processed instanceof FlowWithException) ? processed : flow;
+        List<Check> failedChecks = new ArrayList<>();
+        Consumer<Map<String, Object>> evaluateChecks = inputs ->
+        {
+            failedChecks.addAll(flowService.getFailedChecks(checkedFlow, inputs, false));
+            if (Check.Behavior.BLOCK_EXECUTION.equals(Check.resolveBehavior(failedChecks))) {
+                throw new FlowChecksFailedException(failedChecks);
             }
+        };
+
+        try {
+            // Inject trigger inputs
+            if (trigger.getInputs() != null) {
+                try {
+                    Map<String, Object> renderedInputs = runContext.render(trigger.getInputs());
+                    renderedInputs = flowInputOutput.readExecutionInputs(flow.getInputs(), flow, execution, renderedInputs, evaluateChecks);
+                    execution = execution.withInputs(renderedInputs);
+                } catch (FlowChecksFailedException e) {
+                    throw e;
+                } catch (Exception e) {
+                    // Distinct from "conditions not met": a rendering failure is a real error and must
+                    // not be silently turned into a 204, so we surface it to the caller.
+                    log.warn("Unable to render the webhook inputs", e);
+                    deleteStoredFiles(runContext, execution);
+                    throw new WebhookInputRenderException("Unable to render the webhook inputs", e);
+                }
+            } else if (!ListUtils.isEmpty(checkedFlow.getChecks())) {
+                evaluateChecks.accept(flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of()).values());
+            }
+        } catch (FlowChecksFailedException e) {
+            deleteStoredFiles(runContext, execution);
+            throw e;
+        }
+
+        if (Check.Behavior.FAIL_EXECUTION.equals(Check.resolveBehavior(failedChecks))) {
+            execution = execution.withState(State.Type.FAILED);
         }
 
         return Optional.of(execution);
@@ -223,6 +255,7 @@ public class WebhookService {
 
         Create command = Create.of(new ExecutionId(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getId(), execution.getFlowRevision()))
             .withKind(execution.getKind())
+            .withStateType(execution.getState().isFailed() ? State.Type.FAILED : null)
             .withTrigger(execution.getTrigger())
             .withLabels(execution.getLabels())
             .withInputs(execution.getInputs())

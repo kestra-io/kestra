@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -359,6 +360,19 @@ public class FlowInputOutput {
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data) {
+        return readExecutionInputs(inputs, flow, execution, data, _ -> {});
+    }
+
+    /**
+     * @param beforeIndexing called with the typed inputs once they are all valid and before the searchable ones are
+     *        indexed, so a caller that rejects the execution by throwing leaves no orphan rows
+     */
+    public Map<String, Object> readExecutionInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final Consumer<Map<String, Object>> beforeIndexing) {
         List<SearchableData> searchableData = new ArrayList<>();
         Map<String, Object> resolved = this.resolveInputs(inputs, flow, execution, data, true, false, true)
             .stream()
@@ -383,6 +397,8 @@ public class FlowInputOutput {
                 return new AbstractMap.SimpleEntry<>(it.input().getId(), it.value());
             })
             .collect(HashMap::new, (m, v) -> m.put(v.getKey(), v.getValue()), HashMap::putAll);
+        Map<String, Object> typed = MapUtils.flattenToNestedMap(resolved);
+        beforeIndexing.accept(typed);
         // saved only once every input is valid, so a rejected execution leaves no orphan rows
         saveSearchableData(flow, execution, searchableData);
         if (resolved.size() < data.size()) {
@@ -398,7 +414,7 @@ public class FlowInputOutput {
                 }
             }
         }
-        return MapUtils.flattenToNestedMap(resolved);
+        return typed;
     }
 
     /**

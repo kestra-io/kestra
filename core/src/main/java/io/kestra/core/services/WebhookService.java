@@ -3,6 +3,7 @@ package io.kestra.core.services;
 import java.io.IOException;
 import java.net.URI;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.hc.core5.http.NameValuePair;
@@ -179,43 +180,45 @@ public class WebhookService {
             return Optional.empty(); // Conditions not met
         }
 
-        // Inject trigger inputs
-        if (trigger.getInputs() != null) {
-            try {
-                Map<String, Object> renderedInputs = runContext.render(trigger.getInputs());
-                renderedInputs = readExecutionInputs(flow, execution, renderedInputs);
-                execution = execution.withInputs(renderedInputs);
-            } catch (Exception e) {
-                // Distinct from "conditions not met": a rendering failure is a real error and must
-                // not be silently turned into a 204, so we surface it to the caller.
-                log.warn("Unable to render the webhook inputs", e);
-                deleteStoredFiles(runContext, execution);
-                throw new WebhookInputRenderException("Unable to render the webhook inputs", e);
+        Flow checkedFlow = resolvedFlow instanceof Flow processed && !(processed instanceof FlowWithException) ? processed : flow;
+        List<Check> failedChecks = new ArrayList<>();
+        Consumer<Map<String, Object>> evaluateChecks = inputs ->
+        {
+            failedChecks.addAll(flowService.getFailedChecks(checkedFlow, inputs, false));
+            if (Check.Behavior.BLOCK_EXECUTION.equals(Check.resolveBehavior(failedChecks))) {
+                throw new FlowChecksFailedException(failedChecks);
             }
+        };
+
+        try {
+            // Inject trigger inputs
+            if (trigger.getInputs() != null) {
+                try {
+                    Map<String, Object> renderedInputs = runContext.render(trigger.getInputs());
+                    renderedInputs = flowInputOutput.readExecutionInputs(flow.getInputs(), flow, execution, renderedInputs, evaluateChecks);
+                    execution = execution.withInputs(renderedInputs);
+                } catch (FlowChecksFailedException e) {
+                    throw e;
+                } catch (Exception e) {
+                    // Distinct from "conditions not met": a rendering failure is a real error and must
+                    // not be silently turned into a 204, so we surface it to the caller.
+                    log.warn("Unable to render the webhook inputs", e);
+                    deleteStoredFiles(runContext, execution);
+                    throw new WebhookInputRenderException("Unable to render the webhook inputs", e);
+                }
+            } else if (!ListUtils.isEmpty(checkedFlow.getChecks())) {
+                evaluateChecks.accept(flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of()).values());
+            }
+        } catch (FlowChecksFailedException e) {
+            deleteStoredFiles(runContext, execution);
+            throw e;
         }
 
-        Flow checkedFlow = resolvedFlow instanceof Flow processed && !(processed instanceof FlowWithException) ? processed : flow;
-        List<Check> failedChecks = failedChecks(checkedFlow, execution);
-        Check.Behavior behavior = Check.resolveBehavior(failedChecks);
-        if (Check.Behavior.BLOCK_EXECUTION.equals(behavior)) {
-            deleteStoredFiles(runContext, execution);
-            throw new FlowChecksFailedException(failedChecks);
-        }
-        if (Check.Behavior.FAIL_EXECUTION.equals(behavior)) {
+        if (Check.Behavior.FAIL_EXECUTION.equals(Check.resolveBehavior(failedChecks))) {
             execution = execution.withState(State.Type.FAILED);
         }
 
         return Optional.of(execution);
-    }
-
-    private List<Check> failedChecks(Flow flow, Execution execution) {
-        if (ListUtils.isEmpty(flow.getChecks())) {
-            return List.of();
-        }
-        Map<String, Object> inputs = execution.getInputs() != null
-            ? execution.getInputs()
-            : flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of()).values();
-        return flowService.getFailedChecks(flow, inputs, false);
     }
 
     /**

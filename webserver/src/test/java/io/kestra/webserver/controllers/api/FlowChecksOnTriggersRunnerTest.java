@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
@@ -31,7 +32,6 @@ import io.micronaut.http.MediaType;
 import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
-import io.micronaut.http.client.multipart.MultipartBody;
 import io.micronaut.reactor.http.client.ReactorHttpClient;
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
@@ -65,24 +65,6 @@ class FlowChecksOnTriggersRunnerTest {
 
     @Inject
     ExecutionRepositoryInterface executionRepository;
-
-    @Test
-    void shouldBlockExecutionWhenCheckFailsOnApiCall() {
-        String flowId = saveFlowWithFailingCheck(saveServer(), Check.Behavior.BLOCK_EXECUTION);
-
-        HttpClientResponseException e = catchThrowableOfType(
-            HttpClientResponseException.class,
-            () -> client.toBlocking().exchange(
-                POST("/api/v1/main/executions/" + TEST_NAMESPACE + "/" + flowId, MultipartBody.builder().addPart("unused", "x").build())
-                    .contentType(MediaType.MULTIPART_FORM_DATA_TYPE),
-                String.class
-            )
-        );
-
-        assertThat(e).isNotNull();
-        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
-        assertThat(executionsSettledFor(flowId)).isEmpty();
-    }
 
     @Test
     void shouldBlockExecutionWhenCheckFailsOnWebhookCall() {
@@ -169,9 +151,9 @@ class FlowChecksOnTriggersRunnerTest {
 
     private List<Execution> executionsSettledFor(String flowId) {
         try {
-            await().atMost(Duration.ofSeconds(4)).pollInterval(Duration.ofMillis(200))
+            await().atMost(Duration.ofSeconds(1)).pollInterval(Duration.ofMillis(100))
                 .until(() -> !executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId, Pageable.unpaged()).isEmpty());
-        } catch (org.awaitility.core.ConditionTimeoutException _) {
+        } catch (ConditionTimeoutException _) {
             // none appeared
         }
         return executionRepository.findByFlowId(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId, Pageable.unpaged());

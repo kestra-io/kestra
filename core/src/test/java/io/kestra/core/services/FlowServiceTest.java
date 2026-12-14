@@ -1569,6 +1569,32 @@ class FlowServiceTest {
             """.formatted(cron));
     }
 
+    @Test
+    void shouldDisablePublishedRevisionAndKeepUnparsableDraftUntouched() throws FlowProcessingException, QueueException {
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, flowSource(flowId, false, "", "")));
+        String brokenSource = "id: %s\nnamespace: %s\ntasks: [".formatted(flowId, TEST_NAMESPACE);
+        FlowWithSource draft = flowService.update(
+            GenericFlow.builder().tenantId(TenantService.MAIN_TENANT).namespace(TEST_NAMESPACE).id(flowId).source(brokenSource).draft(true).build(),
+            published
+        );
+
+        try {
+            boolean first = flowService.setDisabled(draft, true);
+            FlowWithSource latest = flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow();
+            boolean second = flowService.setDisabled(latest, true);
+
+            assertThat(first).isTrue();
+            assertThat(second).isFalse();
+            assertThat(latest.isDraft()).isTrue();
+            assertThat(latest.getSource()).isEqualTo(brokenSource);
+            assertThat(flowRepository.findByIdForExecution(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow().isDisabled()).isTrue();
+        } finally {
+            flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId)
+                .ifPresent(f -> flowRepository.delete(f));
+        }
+    }
+
     private static String flowSource(String flowId, boolean draft, String concurrency, String triggers) {
         return """
             id: %s

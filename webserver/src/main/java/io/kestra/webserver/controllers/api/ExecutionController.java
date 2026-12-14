@@ -1500,7 +1500,7 @@ public class ExecutionController {
             {
                 Integer revision = null;
                 if (Boolean.TRUE.equals(latestRevision)) {
-                    Flow flow = flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty()).orElseThrow();
+                    Flow flow = flowService.getFlowIfExecutableOrThrow(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
                     revision = flow.getRevision();
                 }
                 executionCommandQueue.emit(Restart.from(execution, revision).withOperationId(opId));
@@ -2201,9 +2201,7 @@ public class ExecutionController {
             // When latestRevision is true the replay starts as a new execution against the
             // latest non-draft revision; otherwise it stays bound to the execution's original
             // revision (which may itself be a draft - the user explicitly ran it).
-            Flow flow = (latestRevision
-                ? flowRepository.findByIdForExecution(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())
-                : flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(execution.getFlowRevision()))).orElseThrow();
+            Flow flow = flowService.getFlowIfExecutableOrThrow(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
             try {
                 innerReplayBatch(execution, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId);
             } catch (QueueException e) {

@@ -53,15 +53,28 @@ describe("playground availability", () => {
         expect(usePlaygroundStore().available).toBe(false)
     })
 
-    it("ignores a run requested in the URL when the playground is unavailable", () => {
-        flowStore.isAllowedEdit = false
-        route.query = {runUntilTaskId: "t1"}
+    it("neither saves nor runs anything from a link carrying a run request", async () => {
+        route.query = {runUntilTaskId: "t1", runDownstreamTasks: "true"}
         const store = usePlaygroundStore()
 
-        store.runFromQuery()
+        store.runPendingRun()
+        await Promise.resolve()
 
         expect(store.openTabRequest).toBe(0)
-        expect(replace).not.toHaveBeenCalled()
+        expect(flowStore.saveAsDraft).not.toHaveBeenCalled()
+    })
+
+    it("does not run a pending run on a flow other than the one it was saved for", async () => {
+        flowStore.isCreating = true
+        const store = usePlaygroundStore()
+        await store.runUntilTask("t1")
+        flowStore.isCreating = false
+        flowStore.flow = {...flowStore.flow as object, id: "other"}
+        vi.mocked(flowStore.saveAsDraft as () => void).mockClear()
+
+        store.runPendingRun()
+
+        expect(flowStore.saveAsDraft).not.toHaveBeenCalled()
     })
 
     it("asks for the Playground tab on every run, even one that cannot start", async () => {

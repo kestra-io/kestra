@@ -121,7 +121,7 @@
         "stylelint": "^17.16.0",
         "tsdown": "0.23.8",
         "typescript": "^6",
-        "vite": "^8.3.4",
+        "vite": "^8.3.8",
         "vite-plugin-pwa": "^2.0.0",
         "vitest": "^5.0.5",
         "vue-tsc": "^3.3.13"

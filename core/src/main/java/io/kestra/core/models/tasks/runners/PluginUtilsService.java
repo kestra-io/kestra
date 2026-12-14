@@ -18,6 +18,7 @@ import io.kestra.core.models.tasks.runners.TaskLogLineMatcher.TaskLogMatch;
 import io.kestra.core.runners.DefaultRunContext;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.utils.PathUtil;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -189,7 +190,7 @@ abstract public class PluginUtilsService {
 
                 Path baseDir = workingDirectory.toAbsolutePath().normalize();
                 Path filePath = baseDir.resolve(finalFileName).normalize();
-                if (!filePath.startsWith(baseDir) || filePath.equals(baseDir)) {
+                if (filePath.equals(baseDir) || !PathUtil.isInside(baseDir, filePath)) {
                     throw new IllegalArgumentException("The input file '%s' must be a relative path inside the working directory.".formatted(finalFileName));
                 }
                 Files.createDirectories(filePath.getParent());

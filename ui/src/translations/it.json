@@ -2884,6 +2884,7 @@
     "no_history": "Nessuna cronologia disponibile",
     "export_as": "Esporta come .{format}",
     "publish_and_execute": "Pubblica ed esegui",
+    "publish_and_execute_blocked": "Correggi gli errori prima di pubblicare ed eseguire.",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",

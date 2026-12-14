@@ -2884,6 +2884,7 @@
     "no_history": "История недоступна",
     "export_as": "Экспортировать как .{format}",
     "publish_and_execute": "Опубликовать и выполнить",
+    "publish_and_execute_blocked": "Исправьте ошибки перед публикацией и выполнением.",
     "welcome_copilot": {
       "button_cta": "Создать flow с нуля",
       "need_help": "Нужна помощь?",

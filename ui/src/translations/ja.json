@@ -2884,6 +2884,7 @@
     "no_history": "履歴はありません",
     "export_as": ".{format}としてエクスポート",
     "publish_and_execute": "公開して実行",
+    "publish_and_execute_blocked": "公開および実行する前にエラーを修正してください。",
     "welcome_copilot": {
       "button_cta": "フローをゼロから作成",
       "need_help": "お困りですか？",

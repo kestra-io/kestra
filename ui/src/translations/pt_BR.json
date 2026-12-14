@@ -2884,6 +2884,7 @@
     "no_history": "Sem histórico disponível",
     "export_as": "Exportar como .{format}",
     "publish_and_execute": "Publicar e Executar",
+    "publish_and_execute_blocked": "Corrija os erros antes de publicar e executar.",
     "welcome_copilot": {
       "button_cta": "Criar flow do zero",
       "need_help": "Precisa de Ajuda?",

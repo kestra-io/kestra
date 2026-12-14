@@ -130,9 +130,8 @@
         lazy?: boolean
         renderLabels?: string[]
         compact?: boolean
-        validate?: (formData?: FormData) => Promise<ValidationResponse>
         label?: string
-        /** Opens the dialog in its publishing mode on a click, not only on a publish request. */
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
         publishFirst?: boolean
         saveDraft?: () => Promise<boolean>
         publish?: () => Promise<boolean>

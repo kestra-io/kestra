@@ -2884,6 +2884,7 @@
     "no_history": "Geçmiş yok",
     "export_as": ".{format} olarak dışa aktar",
     "publish_and_execute": "Yayınla ve çalıştır",
+    "publish_and_execute_blocked": "Yayınlamadan ve çalıştırmadan önce hataları düzelt.",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
       "need_help": "Yardıma mı ihtiyacın var?",

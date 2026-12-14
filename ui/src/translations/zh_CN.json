@@ -2884,6 +2884,7 @@
     "no_history": "无可用历史记录",
     "export_as": "导出为.{format}",
     "publish_and_execute": "发布并执行",
+    "publish_and_execute_blocked": "在发布和执行之前修复错误。",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",

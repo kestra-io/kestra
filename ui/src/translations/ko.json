@@ -2884,6 +2884,7 @@
     "no_history": "기록 없음",
     "export_as": ".{format}로 내보내기",
     "publish_and_execute": "게시 및 실행",
+    "publish_and_execute_blocked": "게시 및 실행하기 전에 오류를 수정하세요.",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
       "need_help": "도움이 필요하신가요?",

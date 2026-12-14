@@ -52,9 +52,17 @@ public class SecureVariableRendererFactory {
     }
 
     /**
-     * Functions removed from the engine because they act or authenticate as the flow, which masking their result cannot prevent.
+     * Functions removed from the engine because they act, authenticate or access storage as the flow, which masking their result cannot prevent.
      */
     protected List<String> blockedFunctions() {
-        return List.of(HttpFunction.NAME, SubflowFunction.NAME);
+        return List.of(
+            HttpFunction.NAME,
+            SubflowFunction.NAME,
+            "read",
+            "fileURI",
+            "fileExists",
+            "fileSize",
+            "isFileEmpty"
+        );
     }
 }

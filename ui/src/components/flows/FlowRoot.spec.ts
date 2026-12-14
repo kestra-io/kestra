@@ -6,9 +6,12 @@ import type {Flow} from "../../stores/flow"
 
 const route = reactive({params: {namespace: "company.team", id: "first"}, query: {}, meta: {tab: "triggers"}, name: "flows/update/triggers"})
 
+const replace = vi.hoisted(() => vi.fn())
+const permissions = vi.hoisted(() => ({dashboard: true}))
+
 vi.mock("vue-router", () => ({
     useRoute: () => route,
-    useRouter: () => ({replace: vi.fn()}),
+    useRouter: () => ({replace}),
 }))
 
 vi.mock("vue-i18n", () => ({
@@ -32,7 +35,7 @@ vi.mock("../../stores/flow", async () => {
 })
 
 vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {hasAny: () => true, isAllowed: () => true}}),
+    useAuthStore: () => ({user: {hasAny: () => true, isAllowed: (permission: string) => permission !== "DASHBOARD" || permissions.dashboard}}),
 }))
 
 vi.mock("override/stores/misc", () => ({
@@ -93,5 +96,19 @@ describe("FlowRoot", () => {
 
         expect(wrapper.find("[data-test='flow-draft-banner']").exists()).toBe(false)
         expect(wrapper.findAll("button").filter(button => button.text() === "publish")).toHaveLength(0)
+    })
+
+    it("sends a reader who lands on the overview without the dashboard permission on to the editor", async () => {
+        const flowStore = useFlowStore()
+        permissions.dashboard = false
+        route.params = {namespace: "company.team", id: "first"}
+        route.meta = {tab: "overview"}
+        route.name = "flows/update/overview"
+        flowStore.flow = {id: "first", namespace: "company.team", source: ""}
+        mount(FlowRoot, {global: {stubs: {FlowRootTopBar: true, Tabs: true}}})
+        await flushPromises()
+
+        expect(replace).toHaveBeenCalledWith(expect.objectContaining({name: "flows/update/edit"}))
+        permissions.dashboard = true
     })
 })

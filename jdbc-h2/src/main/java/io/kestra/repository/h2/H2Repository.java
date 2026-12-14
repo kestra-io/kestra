@@ -4,6 +4,7 @@ import java.util.*;
 
 import org.jooq.*;
 import org.jooq.Record;
+import org.jooq.exception.IntegrityConstraintViolationException;
 import org.jooq.impl.DSL;
 
 import io.kestra.core.repositories.ArrayListTotal;
@@ -26,6 +27,8 @@ import static io.kestra.jdbc.repository.AbstractJdbcRepository.KEY_FIELD;
 @Requires(property = "kestra.server-type", notEquals = "WORKER")
 @EachBean(JdbcTableConfig.class)
 public class H2Repository<T> extends io.kestra.jdbc.AbstractJdbcRepository<T> {
+    private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
+    private static final int MAX_PERSIST_ATTEMPTS = 5;
 
     @Inject
     public H2Repository(@Parameter JdbcTableConfig jdbcTableConfig,
@@ -42,21 +45,40 @@ public class H2Repository<T> extends io.kestra.jdbc.AbstractJdbcRepository<T> {
     }
 
     private int persistInternal(T entity, DSLContext context, Map<Field<Object>, Object> fields) {
-        int affectedRows = context
-            .update(table)
-            .set(fields)
-            .where(KEY_FIELD.eq(key(entity)))
-            .execute();
-
-        if (affectedRows == 0) {
-            return context
-                .insertInto(table)
-                .set(KEY_FIELD, key(entity))
+        IntegrityConstraintViolationException lastConflict = null;
+        for (int attempt = 0; attempt < MAX_PERSIST_ATTEMPTS; attempt++) {
+            int affectedRows = context
+                .update(table)
                 .set(fields)
+                .where(KEY_FIELD.eq(key(entity)))
                 .execute();
-        } else {
-            return affectedRows;
+
+            if (affectedRows > 0) {
+                return affectedRows;
+            }
+
+            try {
+                return context
+                    .insertInto(table)
+                    .set(KEY_FIELD, key(entity))
+                    .set(fields)
+                    .execute();
+            } catch (IntegrityConstraintViolationException e) {
+                if (!isUniqueConstraintViolation(e)) {
+                    throw e;
+                }
+                lastConflict = e;
+            }
         }
+
+        throw new IllegalStateException(
+            "Failed to persist entity with key '%s' after %d attempts due to concurrent conflicts.".formatted(key(entity), MAX_PERSIST_ATTEMPTS),
+            lastConflict
+        );
+    }
+
+    private static boolean isUniqueConstraintViolation(IntegrityConstraintViolationException e) {
+        return UNIQUE_VIOLATION_SQL_STATE.equals(e.sqlState());
     }
 
     @Override
@@ -128,7 +150,16 @@ public class H2Repository<T> extends io.kestra.jdbc.AbstractJdbcRepository<T> {
         )
             .fetch();
 
-        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : 0;
+        // An empty page carries no total_count. Only a page past the end needs a separate
+        // count to report the real total; a query matching nothing stays at 0, no second query.
+        Integer totalCount;
+        if (!results.isEmpty()) {
+            totalCount = results.getFirst().get("total_count", Integer.class);
+        } else if (pageable != null && pageable.getSize() != -1 && pageable.getOffset() > pageable.getSize()) {
+            totalCount = context.fetchCount(select);
+        } else {
+            totalCount = 0;
+        }
 
         List<E> map = results
             .map((Record record) -> mapper.map((R) record));

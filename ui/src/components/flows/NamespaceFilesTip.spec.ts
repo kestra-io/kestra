@@ -22,6 +22,8 @@ const CLOSED_KEY = "namespaceFilesTipClosed"
 const TIP = "[data-test='namespace-files-tip']"
 const OPEN_FILES = "[data-test='namespace-files-tip-open-files']"
 const DISMISS = "[data-test='namespace-files-tip-dismiss']"
+const TOGGLE = "[data-test='namespace-files-tip-toggle']"
+const EXAMPLE = "[data-test='namespace-files-tip-example']"
 
 const mockFlowParsed = ref<unknown>(undefined)
 
@@ -52,6 +54,17 @@ describe("NamespaceFilesTip", () => {
         const wrapper = mountTip(vi.fn())
 
         expect(wrapper.find(TIP).exists()).toBe(true)
+    })
+
+    it("keeps the example collapsed until the user asks for it", async () => {
+        const wrapper = mountTip(vi.fn())
+
+        expect(wrapper.find(EXAMPLE).exists()).toBe(false)
+
+        await wrapper.find(TOGGLE).trigger("click")
+
+        expect(wrapper.find(EXAMPLE).text()).toContain("namespaceFiles")
+        expect(wrapper.find(TOGGLE).attributes("aria-expanded")).toBe("true")
     })
 
     it("opens the files tab when clicking \"Open Files\"", async () => {

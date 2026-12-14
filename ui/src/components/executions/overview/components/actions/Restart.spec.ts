@@ -3,7 +3,8 @@ import {mount, type VueWrapper} from "@vue/test-utils"
 import {createPinia, setActivePinia} from "pinia"
 import {createI18n} from "vue-i18n"
 import KestraDesignSystem from "@kestra-io/design-system"
-import {nextTick} from "vue"
+import {i18nMount} from "../../../../../../tests/unit/i18nMount"
+import {defineComponent, nextTick} from "vue"
 import en from "../../../../../translations/en.json"
 import {useExecutionsStore} from "../../../../../stores/executions"
 import {useFlowStore} from "../../../../../stores/flow"
@@ -28,7 +29,7 @@ function mountRestart(state: string) {
     const wrapper = mount(Restart, {
         props: {
             isReplay: true,
-            execution: {id: "exec1", namespace: "tests", flowId: "flow1", state: {current: state}},
+            execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 1, state: {current: state}},
         },
         global: {
             plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: {en: {}}}), KestraDesignSystem],
@@ -62,7 +63,7 @@ describe("Restart (subflow child)", () => {
         setActivePinia(createPinia())
         const wrapper = mount(Restart, {
             props: {
-                execution: {id: "child1", namespace: "tests", flowId: "child-flow", state: {current: "FAILED"}, trigger},
+                execution: {id: "child1", namespace: "tests", flowId: "child-flow", flowRevision: 1, state: {current: "FAILED"}, trigger},
             },
             global: {
                 plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages}), KestraDesignSystem],
@@ -144,11 +145,11 @@ describe("Restart (replay revision check)", () => {
         await vi.waitFor(() => expect(wrapper.find("[data-test='replay-check-valid']").exists()).toBe(true))
 
         expect(executionsStore.validateReplay).toHaveBeenCalledWith({executionId: "exec1", taskRunId: "tr1", revision: 2})
-        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay from task")
+        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay from transform")
         expect(wrapper.find("[data-test='replay-confirm']").attributes("disabled")).toBeUndefined()
     })
 
-    it("shouldBlockTheReplayAndOfferTheWholeExecutionWhenTheRevisionIsRefused", async () => {
+    it("shouldBlockTheReplayAndOfferToReplayFromStartWhenTheRevisionIsRefused", async () => {
         const refusal = {problem: {type: "about:blank", status: 409, title: "Conflict", detail: "Input 'name' has been removed."}}
         const {wrapper, executionsStore} = await openReplayDialog(() => Promise.reject(Object.assign(new Error("Conflict"), refusal)))
 
@@ -158,7 +159,7 @@ describe("Restart (replay revision check)", () => {
 
         await wrapper.find("[data-test='replay-whole-instead']").trigger("click")
 
-        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay whole execution")
+        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay from start")
         expect(wrapper.find("[data-test='replay-confirm']").attributes("disabled")).toBeUndefined()
 
         await wrapper.find("[data-test='replay-confirm']").trigger("click")
@@ -172,7 +173,7 @@ describe("Restart (replay revision check)", () => {
         await vi.waitFor(() => expect(wrapper.find("[data-test='replay-check-error']").exists()).toBe(true))
 
         expect(wrapper.find("[data-test='replay-check-refused']").exists()).toBe(false)
-        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay from task")
+        expect(wrapper.find("[data-test='replay-confirm']").text()).toBe("Replay from transform")
         expect(wrapper.find("[data-test='replay-confirm']").attributes("disabled")).toBeUndefined()
     })
 
@@ -182,5 +183,76 @@ describe("Restart (replay revision check)", () => {
         expect(executionsStore.validateReplay).not.toHaveBeenCalled()
         expect(wrapper.find("[data-test='replay-check-valid']").exists()).toBe(false)
         expect(wrapper.find("[data-test='replay-confirm']").attributes("disabled")).toBeUndefined()
+    })
+})
+
+describe("Restart (replay with modified inputs)", () => {
+    const ReplayWithInputsStub = defineComponent({
+        name: "ReplayWithInputs",
+        props: {revision: {type: Number, default: undefined}},
+        template: "<div data-test='replay-with-inputs' />",
+    })
+
+    async function openModifyInputs(radio: number) {
+        setActivePinia(createPinia())
+        const executionsStore = useExecutionsStore()
+        const flowStore = useFlowStore()
+        flowStore.revisions = [{revision: 1}, {revision: 2}] as typeof flowStore.revisions
+        flowStore.loadRevisions = vi.fn()
+        executionsStore.loadFlowForExecution = vi.fn().mockResolvedValue({inputs: [{id: "name", type: "STRING"}]})
+
+        const wrapper = mount(Restart, {
+            props: {
+                isReplay: true,
+                execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 1, state: {current: "FAILED"}},
+            },
+            global: {
+                plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: en}), KestraDesignSystem],
+                stubs: {KsDialog: {template: "<div><slot /><slot name='footer' /></div>"}, ReplayWithInputs: ReplayWithInputsStub},
+            },
+        })
+        mounted.push(wrapper)
+
+        await wrapper.find("button").trigger("click")
+        await vi.waitFor(() => expect(wrapper.find("[data-test='replay-confirm']").exists()).toBe(true))
+        await wrapper.findAll("input[type='radio']")[radio].setValue(true)
+        await nextTick()
+        await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await vi.waitFor(() => expect(wrapper.findComponent(ReplayWithInputsStub).exists()).toBe(true))
+        return wrapper.findComponent(ReplayWithInputsStub)
+    }
+
+    it("shouldReplayOnTheLatestRevisionWhenLatestIsPicked", async () => {
+        const replayWithInputs = await openModifyInputs(1)
+
+        expect(replayWithInputs.props("revision")).toBe(2)
+    })
+
+    it("shouldReplayOnTheOriginalRevisionWhenOriginalIsPicked", async () => {
+        const replayWithInputs = await openModifyInputs(0)
+
+        expect(replayWithInputs.props("revision")).toBe(1)
+    })
+})
+
+describe("Restart (confirmation)", () => {
+    it("shouldShowTheExecutionRevisionInTheConfirmationDialog", async () => {
+        setActivePinia(createPinia())
+        const wrapper = i18nMount(Restart, {
+            locales: en,
+            props: {
+                execution: {id: "exec1", namespace: "tests", flowId: "flow1", flowRevision: 3, state: {current: "FAILED"}},
+            },
+            global: {
+                stubs: {KsDialog: {template: "<div><slot /></div>"}},
+            },
+        })
+        mounted.push(wrapper)
+
+        await wrapper.find("button").trigger("click")
+
+        const confirm = wrapper.find("[data-test=restart-confirm]")
+        expect(confirm.text()).toBe("Are you sure you want to restart execution exec1? It reruns the failed tasks on revision 3, the revision this execution ran on.")
+        expect(confirm.findAll("code").map((node) => node.text())).toEqual(["exec1", "3"])
     })
 })

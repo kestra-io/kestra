@@ -1,15 +1,17 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {provide, ref, shallowReactive} from "vue"
 import {createMemoryHistory, createRouter, routeLocationKey, routerKey, START_LOCATION} from "vue-router"
-import {expect, waitFor} from "storybook/test"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 import KsFilter from "./KsFilter.vue"
 import {SAME_ROW_TOLERANCE_PX} from "./filter/utils/constants"
+import {formatFilterDate, formatFilterDateRange} from "./filter/utils/filterChipFactory"
 
 const meta: Meta<typeof KsFilter> = {
     title: "Components/Data/KsFilter",
     component: KsFilter,
     tags: ["autodocs"],
     parameters: {
+        controls: {disable: true},
         docs: {
             description: {
                 component: "KsFilter provides a complete filter bar with search, filter chips, saved filters, and table options. Multiple top-level groups combine with OR; dragging one group onto another wraps them with an AND/OR operator.",
@@ -392,8 +394,8 @@ export const WithTableOptions: Story = {
         setup() {
             const ready = useIsolatedRouter()
             const tableOptions = {
-                chart: {shown: true, value: true, callback: () => {}},
-                refresh: {shown: true, callback: () => {}},
+                chart: {shown: true, value: true, callback: () => { }},
+                refresh: {shown: true, callback: () => { }},
             }
             return {ready, configuration: SIMPLE_CONFIGURATION, tableOptions}
         },
@@ -403,6 +405,48 @@ export const WithTableOptions: Story = {
             </div>
         `,
     }),
+}
+
+const refreshLoadingRender = () => ({
+    components: {KsFilter},
+    setup() {
+        const ready = useIsolatedRouter()
+        const tableOptions = {
+            chart: {shown: false},
+            columns: {shown: false},
+            refresh: {
+                shown: true,
+                callback: () => new Promise<void>(() => undefined),
+            },
+        }
+        return {ready, configuration: SIMPLE_CONFIGURATION, tableOptions}
+    },
+    template: `
+        <div style="padding: 24px">
+            <KsFilter v-if="ready" :configuration="configuration" :tableOptions="tableOptions" />
+        </div>
+    `,
+})
+
+export const RefreshLoading: Story = {
+    render: refreshLoadingRender,
+    async play({canvasElement}) {
+        await waitFor(() => expect(within(canvasElement).getByRole("button", {name: "filter.refresh"})).toBeVisible())
+        const button = within(canvasElement).getByRole("button", {name: "filter.refresh"})
+        const width = button.getBoundingClientRect().width
+
+        await userEvent.click(button)
+        await waitFor(() => expect(button).toBeDisabled())
+
+        await expect(button).toHaveClass("is-loading")
+        await expect(canvasElement.querySelector(".refresh-button .kel-icon.is-loading")).toBeTruthy()
+        await expect(button.getBoundingClientRect().width).toBe(width)
+    },
+}
+
+export const RefreshLoadingDark: Story = {
+    ...RefreshLoading,
+    globals: {theme: "dark"},
 }
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)"
@@ -474,6 +518,54 @@ export const WithWrappedRows: Story = {
         await waitFor(() =>
             expect(getComputedStyle(groupSeparator(canvasElement)).borderRightColor).toBe(TRANSPARENT),
         )
+    },
+}
+
+const collectReducedMotionRules = (rules: CSSRuleList, selector: string): { rule: CSSMediaRule, selector: string }[] =>
+    [...rules].flatMap((rule) => {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes("prefers-reduced-motion")) {
+            return [{rule, selector: `${selector} ${rule.cssText}`}]
+        }
+        if (rule instanceof CSSStyleRule) {
+            return collectReducedMotionRules(rule.cssRules, `${selector} ${rule.selectorText}`)
+        }
+        return []
+    })
+
+const reducedMotionRules = () => [...document.styleSheets]
+    .flatMap((sheet) => {
+        try {
+            return collectReducedMotionRules(sheet.cssRules, "")
+        } catch {
+            return []
+        }
+    })
+
+export const TimeRangePopoverReducedMotion: Story = {
+    render: WithWrappedRows.render,
+    async play({canvasElement}) {
+        await userEvent.click(await within(canvasElement).findByText(/last24hours/))
+        const overlay = await waitFor(() => {
+            const element = document.querySelector<HTMLElement>(".edit-overlay")
+            if (!element || element.classList.contains("filter-popup-enter-active")) throw new Error("popover not settled")
+            return element
+        })
+        const slider = overlay.querySelector<HTMLElement>(".switch-slider")!
+        const rules = reducedMotionRules()
+            .filter(({selector}) => /filter-popup|switch-slider/.test(selector))
+            .map(({rule}) => rule)
+        expect(rules.length).toBeGreaterThanOrEqual(2)
+        const conditions = rules.map((rule) => rule.media.mediaText)
+        try {
+            rules.forEach((rule) => { rule.media.mediaText = "all" })
+            overlay.classList.add("filter-popup-leave-active", "filter-popup-leave-to")
+            expect(getComputedStyle(overlay).transitionProperty).toBe("opacity")
+            expect(getComputedStyle(overlay).transform).toBe("none")
+            expect(getComputedStyle(slider).transitionProperty).toBe("none")
+        } finally {
+            overlay.classList.remove("filter-popup-leave-active", "filter-popup-leave-to")
+            rules.forEach((rule, index) => { rule.media.mediaText = conditions[index] })
+        }
     },
 }
 
@@ -586,4 +678,191 @@ export const WithFullWidthSearch: Story = {
             </div>
         `,
     }),
+}
+
+const STRING_KEY = {
+    key: "flowId",
+    label: "Flow ID",
+    valueType: "text",
+    comparators: ["=", "!=", "*=", "!*=", "^=", "$=", "~="],
+    showComparatorSelection: true,
+}
+
+const NAMESPACE_KEY = {
+    key: "namespace",
+    label: "Namespace",
+    valueType: "text",
+    comparators: ["*=", "^.="],
+    showComparatorSelection: true,
+}
+
+const NUMBER_KEY = {
+    key: "attempts",
+    label: "Attempts",
+    valueType: "number",
+    comparators: [">=", ">", "<=", "<", "BETWEEN"],
+    showComparatorSelection: true,
+}
+
+const DATE_KEY = {
+    key: "created",
+    label: "Created",
+    valueType: "date",
+    comparators: [">=", ">", "<=", "<"],
+    showComparatorSelection: true,
+}
+
+const DATE_RANGE_KEY = {
+    key: "lastTriggered",
+    label: "Last triggered",
+    valueType: "time-range",
+    customDateMode: "range",
+    comparators: [">=", "<="],
+    showComparatorSelection: true,
+    valueProvider: () => Promise.resolve([{label: "Last 24 hours", value: "PT24H"}]),
+}
+
+const SELECT_KEY = {
+    key: "triggerState",
+    label: "Trigger state",
+    valueType: "select",
+    comparators: ["=", "!="],
+    showComparatorSelection: true,
+    valueProvider: () => Promise.resolve([
+        {label: "Enabled", value: "ENABLED", count: 128},
+        {label: "Disabled", value: "DISABLED", count: 7},
+    ]),
+}
+
+const RADIO_KEY = {
+    key: "childFilter",
+    label: "Hierarchy",
+    valueType: "radio",
+    comparators: ["="],
+    valueProvider: () => Promise.resolve([
+        {label: "Parent", value: "MAIN", description: "Top-level executions only"},
+        {label: "Child", value: "CHILD", description: "Nested executions only"},
+    ]),
+}
+
+const MULTI_VALUE_KEY = {
+    key: "level",
+    label: "Level",
+    valueType: "multi-select",
+    comparators: ["IN", "NOT_IN", ">=", "<="],
+    comparatorLabels: {">=": "At or Above", "<=": "At or Below"},
+    showComparatorSelection: true,
+    valueProvider: () => Promise.resolve([
+        {label: "Trace", value: "TRACE", count: 18432},
+        {label: "Debug", value: "DEBUG", count: 2210},
+        {label: "Info", value: "INFO", count: 640},
+        {label: "Warn", value: "WARN", count: 12},
+        {label: "Error", value: "ERROR", count: 0},
+    ]),
+}
+
+const KEY_VALUE_KEY = {
+    key: "labels",
+    label: "Labels",
+    valueType: "key-value",
+    comparators: ["=", "!=", "IN", "NOT_IN", "*=", "!*=", "IS_NOT_NULL", "IS_NULL"],
+    showComparatorSelection: true,
+}
+
+/**
+ * A bar holding only `key`, seeded with one chip whose editor the play opens, so the value editor
+ * shows without a click. The play also checks the chip decoded its comparator and value; a `null`
+ * comparator label is for a key with a single comparator, whose chip shows none.
+ */
+const comparatorStory = (
+    key: object,
+    query: Record<string, string>,
+    comparatorLabel: string | RegExp | null,
+    valueLabel: string,
+): Story => ({
+    render: () => ({
+        components: {KsFilter},
+        setup() {
+            const ready = useIsolatedRouter(query)
+            return {ready, configuration: {searchPlaceholder: "Search...", keys: [key]}}
+        },
+        template: `
+            <div style="padding: 24px; min-height: 480px">
+                <KsFilter v-if="ready" :configuration="configuration" />
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        await waitFor(() =>
+            expect(canvasElement.querySelector(".chip .value")?.textContent?.trim()).toBe(valueLabel),
+        )
+        const comparator = canvasElement.querySelector(".chip .comparator")?.textContent?.trim() ?? null
+        if (comparatorLabel instanceof RegExp) await expect(comparator).toMatch(comparatorLabel)
+        else await expect(comparator).toBe(comparatorLabel)
+
+        canvasElement.querySelector<HTMLElement>(".chip")!.click()
+        await waitFor(() => expect(canvasElement.ownerDocument.querySelector(".edit-popper")).not.toBeNull())
+    },
+})
+
+export const ComparatorString = comparatorStory(STRING_KEY, {"filters[flowId][CONTAINS]": "hello"}, "Contains", "hello")
+export const ComparatorRegex = comparatorStory(STRING_KEY, {"filters[flowId][REGEX]": "^hello-.*$"}, "Matches Pattern", "^hello-.*$")
+export const ComparatorPrefix = comparatorStory(NAMESPACE_KEY, {"filters[namespace][PREFIX]": "company.team"}, "Prefix", "company.team")
+export const ComparatorNumber = comparatorStory(NUMBER_KEY, {"filters[attempts][GREATER_THAN_OR_EQUAL_TO]": "2"}, "Greater Than or Equal", "2")
+export const ComparatorDecimal = comparatorStory(NUMBER_KEY, {
+    "filters[attempts][GREATER_THAN_OR_EQUAL_TO]": "0.5",
+    "filters[attempts][LESS_THAN_OR_EQUAL_TO]": "2.75",
+}, "Between", "0.5 - 2.75")
+export const ComparatorDate = comparatorStory(
+    DATE_KEY,
+    {"filters[created][GREATER_THAN_OR_EQUAL_TO]": "2026-01-15T10:00:00.000Z"},
+    "Greater Than or Equal",
+    formatFilterDate(new Date("2026-01-15T10:00:00.000Z")),
+)
+export const ComparatorDateRange = comparatorStory(
+    DATE_RANGE_KEY,
+    {
+        "filters[lastTriggered][GREATER_THAN_OR_EQUAL_TO]": "2026-01-15T10:00:00.000Z",
+        "filters[lastTriggered][LESS_THAN_OR_EQUAL_TO]": "2026-01-20T18:00:00.000Z",
+    },
+    /between/i,
+    formatFilterDateRange(new Date("2026-01-15T10:00:00.000Z"), new Date("2026-01-20T18:00:00.000Z")),
+)
+export const ComparatorSelect = comparatorStory(SELECT_KEY, {"filters[triggerState][NOT_EQUALS]": "DISABLED"}, "Not Equals", "DISABLED")
+export const ComparatorRadio = comparatorStory(RADIO_KEY, {"filters[childFilter][EQUALS]": "CHILD"}, null, "CHILD")
+export const ComparatorMultiValue = comparatorStory(MULTI_VALUE_KEY, {"filters[level][IN]": "WARN,ERROR"}, "In", "WARN+1")
+export const ComparatorThreshold = comparatorStory(MULTI_VALUE_KEY, {"filters[level][GREATER_THAN_OR_EQUAL_TO]": "WARN"}, "At or Above", "WARN")
+export const ComparatorKeyValue = comparatorStory(KEY_VALUE_KEY, {"filters[labels][EQUALS][team]": "core"}, "Equals", "team:core")
+export const ComparatorNull = comparatorStory(KEY_VALUE_KEY, {"filters[labels][IS_NULL]": "team"}, "Is Not Set", "team")
+export const ComparatorStaticOptions = comparatorStory({...MULTI_VALUE_KEY, staticOptions: true}, {"filters[level][IN]": "WARN,ERROR"}, "In", "Warn+1")
+export const HiddenKeyFromUrl = comparatorStory({...MULTI_VALUE_KEY, hidden: true, staticOptions: true}, {"filters[level][NOT_IN]": "TRACE"}, "Not In", "Trace")
+
+export const HiddenGlobalKey: Story = {
+    render: () => ({
+        components: {KsFilter},
+        setup() {
+            const ready = useIsolatedRouter()
+            const configuration = {
+                ...GLOBAL_KEY_CONFIGURATION,
+                keys: [
+                    ...GLOBAL_KEY_CONFIGURATION.keys,
+                    {key: "scope", label: "Scope", valueType: "select", comparators: ["="], groupable: false, hidden: true},
+                ],
+            }
+            return {ready, configuration}
+        },
+        template: `
+            <div style="padding: 24px">
+                <KsFilter v-if="ready" :configuration="configuration" />
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const addButtons = await waitFor(() => {
+            const buttons = [...canvasElement.querySelectorAll("[data-test='filter-add-global-key']")]
+            if (buttons.length === 0) throw new Error("no global key offered")
+            return buttons
+        })
+        await expect(addButtons.map((button) => button.textContent?.trim())).toEqual(["Started"])
+    },
 }

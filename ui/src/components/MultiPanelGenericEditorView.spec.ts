@@ -17,7 +17,7 @@ vi.mock("./MultiPanelTabs.vue", () => ({
 vi.mock("./MultiPanelEditorTabs.vue", () => ({
     default: {
         template: "<div><slot /></div>",
-        props: ["tabs", "openTabs"],
+        props: ["tabs", "openTabs", "shownTabs"],
         emits: ["update:tabs"],
     },
 }))
@@ -26,32 +26,30 @@ const globalConfig = {
     plugins: [KestraDesignSystem],
 }
 
-const codeTab: Tab = {
-    uid: "code",
-    button: {label: "Code", icon: {template: "<span/>"}},
-    component: {template: "<div/>"},
+function makeElement(uid: string, extra: Partial<EditorElement> = {}): EditorElement {
+    const tab: Tab = {uid, button: {label: uid, icon: {template: "<span/>"}}, component: {template: "<div/>"}}
+    return {...tab, ...extra, deserialize: (v: string) => v === uid ? tab : undefined}
 }
 
-const editorElements: EditorElement[] = [
-    {
-        ...codeTab,
-        deserialize: (v: string) => v === "code" ? codeTab : undefined,
-    },
+const placementElements = [
+    makeElement("code", {main: true}),
+    makeElement("nocode", {main: true}),
+    makeElement("doc"),
+    makeElement("blueprints"),
 ]
 
-function mountEditor({withBottomPanel = true} = {}) {
+function mountPlacement(defaultActiveTabs: string[]) {
     return i18nMount(MultiPanelGenericEditorView, {
         global: globalConfig,
-        props: {
-            editorElements,
-            defaultActiveTabs: ["code"],
-            bottomVisible: withBottomPanel,
-        },
-        slots: withBottomPanel ? {"bottom-panel": "<div />"} : {},
+        props: {editorElements: placementElements, defaultActiveTabs},
     })
 }
 
-describe("MultiPanelGenericEditorView split orientation", () => {
+function layout(wrapper: ReturnType<typeof mountPlacement>) {
+    return wrapper.vm.panels.map(p => ({tabs: p.tabs.map(t => t.uid), active: p.activeTab.uid}))
+}
+
+describe("MultiPanelGenericEditorView view placement", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         localStorage.clear()
@@ -61,80 +59,57 @@ describe("MultiPanelGenericEditorView split orientation", () => {
         localStorage.clear()
     })
 
-    test("defaults to vertical orientation", () => {
-        // Given: no stored preference
-        // When: component mounts
-        const wrapper = mountEditor()
+    test("opens a main view as a tab of the main panel and a companion in the panel beside it", () => {
+        const wrapper = mountPlacement(["code", "doc"])
 
-        // Then: splitOrientation is "vertical"
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
+        wrapper.vm.setTabValue("nocode")
+        wrapper.vm.setTabValue("blueprints")
+
+        expect(layout(wrapper)).toEqual([
+            {tabs: ["code", "nocode"], active: "nocode"},
+            {tabs: ["doc", "blueprints"], active: "blueprints"},
+        ])
     })
 
-    test("hides the toggle button when there is no bottom panel", () => {
-        // Given: the component is mounted without a bottom panel
-        const wrapper = mountEditor({withBottomPanel: false})
+    test("opens a second panel for the first companion when only one panel is open", () => {
+        const wrapper = mountPlacement(["code"])
 
-        // Then: the orientation toggle is not rendered
-        expect(wrapper.find(".orientation-toggle").exists()).toBe(false)
+        wrapper.vm.setTabValue("doc")
+        wrapper.vm.setTabValue("blueprints")
+
+        expect(layout(wrapper)).toEqual([
+            {tabs: ["code"], active: "code"},
+            {tabs: ["doc", "blueprints"], active: "blueprints"},
+        ])
     })
 
-    test("toggle button exists with accessible aria-label", () => {
-        // Given: the component is mounted
-        const wrapper = mountEditor()
+    test("keeps one panel per view and closes an open view when no element is main", () => {
+        const wrapper = i18nMount(MultiPanelGenericEditorView, {
+            global: globalConfig,
+            props: {editorElements: [makeElement("code"), makeElement("doc"), makeElement("blueprints")], defaultActiveTabs: ["code", "doc"]},
+        })
 
-        // When: looking for the orientation toggle
-        const btn = wrapper.find(".orientation-toggle")
+        wrapper.vm.setTabValue("blueprints")
+        wrapper.vm.setTabValue("code")
 
-        // Then: it exists and has an aria-label
-        expect(btn.exists()).toBe(true)
-        expect(btn.attributes("aria-label")).toBeTruthy()
+        expect(wrapper.vm.panels.map(p => p.tabs.map(t => t.uid))).toEqual([[], ["doc"], ["blueprints"]])
     })
 
-    test("toggles orientation to horizontal when button is clicked", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
+    test("focuses an open view hidden behind another tab of its panel", () => {
+        const wrapper = mountPlacement(["code", "doc"])
+        wrapper.vm.setTabValue("nocode")
 
-        // When: the toggle button is clicked
-        await wrapper.find(".orientation-toggle").trigger("click")
+        wrapper.vm.setTabValue("code")
 
-        // Then: orientation switches to horizontal
-        expect(wrapper.vm.splitOrientation).toBe("horizontal")
+        expect(layout(wrapper)[0]).toEqual({tabs: ["code", "nocode"], active: "code"})
     })
 
-    test("persists orientation toggle to localStorage", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
+    test("closes an open view that is already shown in its panel", () => {
+        const wrapper = mountPlacement(["code", "doc"])
+        wrapper.vm.setTabValue("nocode")
 
-        // When: the toggle button is clicked
-        await wrapper.find(".orientation-toggle").trigger("click")
+        wrapper.vm.setTabValue("nocode")
 
-        // Then: the preference is saved in localStorage (VueUse useStorage stores string values unquoted)
-        const stored = localStorage.getItem("editor-split-orientation")
-        expect(stored === "\"horizontal\"" || stored === "horizontal").toBe(true)
-    })
-
-    test("reads persisted orientation on mount", () => {
-        // Given: a horizontal orientation stored in localStorage (try both forms VueUse may read)
-        localStorage.setItem("editor-split-orientation", "horizontal")
-
-        // When: component mounts
-        const wrapper = mountEditor()
-
-        // Then: splitOrientation starts as horizontal
-        expect(wrapper.vm.splitOrientation).toBe("horizontal")
-    })
-
-    test("toggles back to vertical after two clicks", async () => {
-        // Given: default vertical orientation
-        const wrapper = mountEditor()
-        const btn = wrapper.find(".orientation-toggle")
-
-        // When: toggle clicked twice
-        await btn.trigger("click")
-        await btn.trigger("click")
-
-        // Then: back to vertical
-        expect(wrapper.vm.splitOrientation).toBe("vertical")
+        expect(layout(wrapper)[0]).toEqual({tabs: ["code"], active: "code"})
     })
 })

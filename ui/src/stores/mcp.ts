@@ -21,16 +21,22 @@ export type McpTool = Required<McpServerControllerApiMcpTool> & {annotations: Mc
 
 export const useMcpStore = defineStore("mcp", () => {
     const server = ref<McpServer | null>(null)
+    const loadFailed = ref(false)
 
     const list = async (): Promise<{results: McpServer[], total: number}> => {
         return McpAPI.listMcps() as Promise<PagedResultsApiMcpServer & {results: McpServer[], total: number}>
     }
 
     const load = async (id: string): Promise<void> => {
+        loadFailed.value = false
+        if (server.value?.id !== id) {
+            server.value = null
+        }
         try {
             server.value = await McpAPI.mcp({id}) as McpServer
         } catch {
             server.value = null
+            loadFailed.value = true
         }
     }
 
@@ -59,5 +65,5 @@ export const useMcpStore = defineStore("mcp", () => {
         return McpAPI.listTools({id}) as Promise<McpTool[]>
     }
 
-    return {server, list, load, create, update, remove, toggle, listTools}
+    return {server, loadFailed, list, load, create, update, remove, toggle, listTools}
 })

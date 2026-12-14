@@ -15,7 +15,9 @@ import io.kestra.core.models.HasUID;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.Plugin;
 import io.kestra.core.models.SoftDeletable;
+import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.flows.FlowAction;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
@@ -54,41 +56,66 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     /** The expiry buckets compare TTLs as text, so UTC ISO-8601 with millis is a contract, not a preference. */
     public static final String TTL_FORMAT = "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)?";
 
+    public static final String ID_PATTERN = "^[a-zA-Z0-9][a-zA-Z0-9._:-]*";
+
+    private static final String FULL_ID_PATTERN = "^[a-zA-Z0-9/][a-zA-Z0-9._:/-]*";
+
+    /** The audit log detail id embeds the asset id, so the asset id has to stay this short. */
+    public static final int ID_MAX_LENGTH = 150;
+
+    /** The id an asset was given, when {@link #normalizeId(String)} changed it. */
+    public static final String FULL_ID_METADATA_KEY = SYSTEM_METADATA_PREFIX + "fullId";
+
     @Hidden
     @TenantId
     protected String tenantId;
 
-    @Pattern(regexp = "^[a-z0-9][a-z0-9._-]*")
+    @Pattern(regexp = NamespaceInterface.ID_PATTERN)
     @Size(min = 1, max = 150)
     protected String namespace;
 
     @NotBlank
-    @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._:-]*")
-    @Size(min = 1, max = 150)
+    @Pattern(regexp = ID_PATTERN)
+    @Size(min = 1, max = ID_MAX_LENGTH)
     protected String id;
 
     @NotBlank
     protected String type;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The name shown for this asset in the UI.")
     protected String displayName;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "A description of this asset.")
     protected String description;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "Free-form metadata attached to this asset.")
     protected Map<String, Object> metadata;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(max = 100)
-    @Schema(title = "The day-2 actions offered on this asset, each backing onto a flow.")
+    @PluginProperty(dynamic = true)
+    @Schema(
+        title = "The day-2 actions offered on this asset, each backing onto a flow.",
+        description = "Assets and flows are decoupled, and actions edited from the UI or the API are not written back to the flow. " +
+            "When `assetActions` is declared in a flow, the actions stored on the asset are replaced by the declared ones on each execution, and edits made from the UI or the API are overwritten. " +
+            "When it is omitted, the stored actions are kept. " +
+            "It's up to you to manage the actions of an asset either as code in the flow or from the UI and the API."
+    )
     private List<@Valid FlowAction> assetActions;
 
     @Nullable
     @Valid
+    @PluginProperty(dynamic = true)
     @Schema(title = "The asset this one is part of.", description = "At most one parent. Parent depth is limited by the service layer, not by this model.")
     private AssetRelationRef partOf;
 
     @Nullable
     @Size(max = 50)
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @PluginProperty(dynamic = true)
     @Schema(title = "Assets related to this one.", description = "Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.")
     private List<@Valid AssetRelationRef> related;
 
@@ -116,11 +143,14 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         boolean deleted) {
         this.tenantId = tenantId;
         this.namespace = namespace;
-        this.id = id;
+        this.id = normalizeId(id);
         this.type = type;
         this.displayName = displayName;
         this.description = description;
         this.metadata = Optional.ofNullable(metadata).map(HashMap::new).orElse(new HashMap<>());
+        if (!Objects.equals(id, this.id)) {
+            this.metadata.put(FULL_ID_METADATA_KEY, id);
+        }
         Instant now = Instant.now();
         this.created = Optional.ofNullable(created).orElse(now);
         this.updated = Optional.ofNullable(updated).orElse(now);
@@ -154,7 +184,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
         this.displayName = Optional.ofNullable(this.displayName).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDisplayName)).orElse(null);
         this.description = Optional.ofNullable(this.description).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDescription)).orElse(null);
-        Map<String, Object> incomingMetadata = Optional.ofNullable(this.metadata).orElse(Collections.emptyMap());
+        Map<String, Object> incomingMetadata = MapUtils.emptyOnNull(this.metadata);
         Map<String, Object> previousMetadata = Optional.ofNullable(previousAsset).map(Asset::getMetadata).orElse(null);
         Map<String, Object> mergedMetadata = previousMetadata == null
             ? new HashMap<>(incomingMetadata)
@@ -182,18 +212,24 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     @JsonProperty("status")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The status of this asset.")
     public String getStatus() {
         return reserved(STATUS_METADATA_KEY);
     }
 
     /** An empty value is meaningful: it is how "no expiry" is stored, and differs from an absent key. */
     @JsonProperty("ttl")
-    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "When this asset expires, as a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.")
+    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
     public String getTtl() {
         return reserved(TTL_METADATA_KEY);
     }
 
     @JsonProperty("owner")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The owner of this asset.")
     public String getOwner() {
         return reserved(OWNER_METADATA_KEY);
     }
@@ -258,7 +294,31 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     public static String uid(String tenantId, String id) {
-        return IdUtils.fromParts(tenantId, id);
+        return IdUtils.fromParts(tenantId, normalizeId(id));
+    }
+
+    /**
+     * The id an asset is stored and looked up by. Reverse proxies refuse or decode a slash in a URL path, so slashes
+     * become colons: those at either end are dropped, and a run of slashes with the colons around it becomes one
+     * colon, which leaves the colons of an id without slashes alone, such as the empty fields of an ARN. An id still
+     * longer than {@link #ID_MAX_LENGTH} keeps its beginning and ends with a hash of the whole id, so that it fits,
+     * stays readable and is the same wherever it is computed. A normalized id is left as it is, so the function can be
+     * applied to an id whatever its origin.
+     */
+    public static String normalizeId(String id) {
+        if (id == null) {
+            return null;
+        }
+        String converted = id.contains("/") ? id.replaceAll("^/+|/+$", "").replaceAll(":?/+:?", ":") : id;
+        if (converted.length() <= ID_MAX_LENGTH) {
+            return converted;
+        }
+        String hash = IdUtils.from(converted);
+        int end = ID_MAX_LENGTH - hash.length() - 1;
+        if (Character.isHighSurrogate(converted.charAt(end - 1))) {
+            end--;
+        }
+        return converted.substring(0, end) + ":" + hash;
     }
 
     public Asset withTenantId(String tenantId) {
@@ -269,6 +329,13 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     public Asset withNamespace(String namespace) {
         this.namespace = namespace;
         return this;
+    }
+
+    @AssertTrue(message = "the full id must match \"" + FULL_ID_PATTERN + "\"")
+    @JsonIgnore
+    public boolean isFullIdMatchingThePattern() {
+        Object fullId = metadata == null ? null : metadata.get(FULL_ID_METADATA_KEY);
+        return fullId == null || fullId.toString().matches(FULL_ID_PATTERN);
     }
 
     @AssertTrue(message = "a condition field must be an asset field or metadata.<key>")

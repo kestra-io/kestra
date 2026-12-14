@@ -1,9 +1,11 @@
 import {useRoute, useRouter, type LocationQuery, type LocationQueryRaw} from "vue-router"
 import {STATES} from "@kestra-io/design-system"
+import type {QueryFilter} from "@kestra-io/kestra-sdk"
 import {useMiscStore} from "override/stores/misc"
 import {useDrillDownStore, type DrillDownTarget} from "../../../stores/drillDown"
 import {keepTopLevelFilters} from "../../../utils/queryFilters"
 import {getDrillDownPreview} from "./drillDownPreview"
+import {defaultTimeRange} from "../../executions/timeRangeWiden"
 import type {Chart} from "../types.ts"
 
 interface WhereCondition {
@@ -162,16 +164,27 @@ function whereToFilters(descriptor: DrillDownDescriptor, where?: unknown): Recor
     return out
 }
 
+function scopeToFilters(descriptor: DrillDownDescriptor, filters?: QueryFilter[]): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const {field, operation, value} of filters ?? []) {
+        if (!field || field === "labels" || !operation || value == null || !Object.values(descriptor.fieldKey).includes(field)) continue
+        const comparator = operation === "EQUALS" && descriptor.multiSelect.includes(field) ? "IN" : operation
+        out[`filters[${field}][${comparator}]`] = asString(value)
+    }
+    return out
+}
+
 export function chartDrillDownTarget(
     chart: {data?: Chart["data"]} | undefined,
     dimensions: ClickDimension[],
-    context?: {routeQuery?: LocationQuery; dateRange?: {startDate: string; endDate: string}},
+    context?: {routeQuery?: LocationQuery; dateRange?: {startDate: string; endDate: string}; filters?: QueryFilter[]},
 ): DrillDownTarget | null {
     const descriptor = DRILL_DOWNS[chart?.data?.type?.split(".").pop() ?? ""]
     if (!descriptor) return null
 
     const routeQuery = context?.routeQuery ?? {}
     const query: LocationQuery = {
+        ...scopeToFilters(descriptor, context?.filters),
         ...keepTopLevelFilters(routeQuery, Object.values(descriptor.fieldKey)),
         ...whereToFilters(descriptor, chart?.data?.where),
     }
@@ -217,12 +230,12 @@ export function buildFullQuery(target: DrillDownTarget, pagination?: {size: numb
         scope: "USER",
         ...(pagination ? {size: pagination.size, page: pagination.page} : {}),
         ...(target.timeWindow ?? (target.timeFiltered
-            ? {[TIME_RANGE_PARAM]: useMiscStore()?.configs?.chartDefaultDuration ?? "PT24H"}
+            ? {[TIME_RANGE_PARAM]: defaultTimeRange(useMiscStore()?.configs?.chartDefaultDuration)}
             : {})),
     }
 }
 
-export function useChartDrillDown(chart: {data?: Chart["data"]} | undefined) {
+export function useChartDrillDown(chart: {data?: Chart["data"]} | undefined, filters?: () => QueryFilter[]) {
     const route = useRoute()
     const router = useRouter()
 
@@ -230,6 +243,7 @@ export function useChartDrillDown(chart: {data?: Chart["data"]} | undefined) {
         const target = chartDrillDownTarget(chart, dimensions, {
             routeQuery: route.query,
             dateRange: options?.dateRange,
+            filters: filters?.(),
         })
         if (!target) return
 

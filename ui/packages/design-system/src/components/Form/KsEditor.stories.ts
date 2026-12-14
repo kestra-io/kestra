@@ -1,6 +1,11 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {ref, watchEffect} from "vue"
+import {themes} from "@kestra-io/plumage"
+import {expect, waitFor} from "storybook/test"
 import KsEditor from "./KsEditor.vue"
+import KsForm from "./KsForm/KsForm.vue"
+import KsFormItem from "./KsForm/KsFormItem.vue"
+import KsButton from "../Basic/KsButton/KsButton.vue"
 
 const meta: Meta<typeof KsEditor> = {
     title: "Components/Form/KsEditor",
@@ -9,7 +14,7 @@ const meta: Meta<typeof KsEditor> = {
     argTypes: {
         lang: {control: "select", options: ["yaml", "json", "python", "javascript", "typescript", "shell", "markdown", "plaintext", "yaml-pebble"]},
         schemaType: {control: "select", options: [undefined, "flow", "dashboard", "app", "testsuites", "section"]},
-        theme: {control: "select", options: ["dark", "light", "vs"]},
+        theme: {control: "select", options: themes.map(theme => theme.name)},
         inline: {control: "boolean"},
         readOnly: {control: "boolean"},
         navbar: {control: "boolean"},
@@ -30,6 +35,28 @@ tasks:
     message: "Hello, {{ flow.id }}!"
 `
 
+const PEBBLE_SAMPLE = `id: pebble
+namespace: company.team
+inputs:
+  - id: name
+    type: STRING
+    defaults: World
+variables:
+  greeting: "{{ 'Hello, ' ~ inputs.name | upper }}"
+  when: "{{ now() | date('yyyy-MM-dd', timeZone='Europe/Paris') }}"
+tasks:
+  - id: hello
+    type: io.kestra.plugin.core.log.Log
+    message: |
+      {% for row in outputs.fetch.rows %}
+      {{ loop.index }}: {{ row['id'] ?? 0 }} {{ row.value | json }}
+      {% endfor %}
+  - id: files
+    type: io.kestra.plugin.scripts.shell.Commands
+    commands:
+      - echo "{{ secret('API_KEY') }}" > {{ workingDir }}/key.txt
+`
+
 const JSON_SAMPLE = `{
   "name": "kestra",
   "version": "1.0.0",
@@ -46,16 +73,25 @@ export const Default: Story = {
         },
         template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" v-bind=\"args\" /></div>",
     }),
-    args: {lang: "yaml", theme: "dark"},
+    args: {
+        lang: "yaml",
+        theme: "dark",
+        path: "",
+        placeholder: "",
+        label: "",
+        readOnly: false,
+        inline: false,
+        navbar: true,
+    },
 }
 
 export const FlowSchema: Story = {
     render: () => ({
         components: {KsEditor},
-        setup() { return {value: ref(YAML_SAMPLE)} },
+        setup() { return {value: ref(PEBBLE_SAMPLE)} },
         template: "<div style=\"padding:24px;height:420px\"><ks-editor v-model=\"value\" lang=\"yaml\" schemaType=\"flow\" /></div>",
     }),
-    parameters: {docs: {description: {story: "With `schemaType=flow`, pebble `{{ }}` highlighting is auto-enabled and duplicate task-id markers are added on parse errors. Autocompletion is wired by the consumer via `configureLanguage` prop."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "With `schemaType=flow`, pebble `{{ }}` highlighting is auto-enabled, with keywords, strings, numbers, functions and filters inside a block in the theme's code colors, and duplicate task-id markers are added on parse errors. Autocompletion is wired by the consumer via `configureLanguage` prop."}}},
 }
 
 export const Inline: Story = {
@@ -64,7 +100,7 @@ export const Inline: Story = {
         setup() { return {value: ref("hello = {{ flow.id }}")} },
         template: "<div style=\"padding:24px;width:480px\"><ks-editor v-model=\"value\" lang=\"yaml-pebble\" :inline=\"true\" /></div>",
     }),
-    parameters: {docs: {description: {story: "Single-line variant — navbar suppressed, height clamped to one line, no minimap, no line numbers."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "Single-line variant — navbar suppressed, height clamped to one line, no minimap, no line numbers."}}},
 }
 
 export const Diff: Story = {
@@ -77,7 +113,7 @@ export const Diff: Story = {
         },
         template: "<div style=\"padding:24px;height:420px\"><ks-editor v-model=\"modified\" :original=\"original\" lang=\"yaml\" /></div>",
     }),
-    parameters: {docs: {description: {story: "Passing `original` mounts the diff editor. Toggle `options.diffSideBySide` for inline vs side-by-side."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "Passing `original` mounts the diff editor. Toggle `options.diffSideBySide` for inline vs side-by-side."}}},
 }
 
 export const Json: Story = {
@@ -86,10 +122,11 @@ export const Json: Story = {
         setup() { return {value: ref(JSON_SAMPLE)} },
         template: "<div style=\"padding:24px;height:360px\"><ks-editor v-model=\"value\" lang=\"json\" /></div>",
     }),
-    parameters: {docs: {description: {story: "JSON mode. Pebble highlighting is OFF by default (no flow-class schemaType)."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "JSON mode. Pebble highlighting is OFF by default (no flow-class schemaType)."}}},
 }
 
 export const ReadOnly: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsEditor},
         setup() { return {value: ref(YAML_SAMPLE)} },
@@ -98,10 +135,11 @@ export const ReadOnly: Story = {
 }
 
 export const LightTheme: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsEditor},
-        setup() { return {value: ref(YAML_SAMPLE)} },
-        template: "<div style=\"padding:24px;height:360px;background:#fff\"><ks-editor v-model=\"value\" lang=\"yaml\" theme=\"light\" /></div>",
+        setup() { return {value: ref(PEBBLE_SAMPLE)} },
+        template: "<div style=\"padding:24px;height:420px;background:#fff\"><ks-editor v-model=\"value\" lang=\"yaml\" theme=\"light\" schemaType=\"flow\" /></div>",
     }),
 }
 
@@ -111,10 +149,11 @@ export const Plaintext: Story = {
         setup() { return {value: ref("Plain text with {{ pebble }} that should NOT highlight (no schemaType).")} },
         template: "<div style=\"padding:24px;height:200px\"><ks-editor v-model=\"value\" lang=\"plaintext\" /></div>",
     }),
-    parameters: {docs: {description: {story: "Plaintext (e.g. file preview, audit log content). Pebble highlight off by default — flow-only feature."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "Plaintext (e.g. file preview, audit log content). Pebble highlight off by default — flow-only feature."}}},
 }
 
 export const WithPlaceholder: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsEditor},
         setup() { return {value: ref("")} },
@@ -123,6 +162,7 @@ export const WithPlaceholder: Story = {
 }
 
 export const WithLabel: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsEditor},
         setup() { return {value: ref(YAML_SAMPLE)} },
@@ -144,6 +184,7 @@ type EditorHandle = {
         getOriginalEditor?: () => unknown
         setPosition?: (position: {lineNumber: number; column: number}) => void
         setSelection?: (range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}) => void
+        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string}}[]) => unknown
     } | undefined
 }
 
@@ -189,6 +230,7 @@ async function toleratingMonacoCancelledOnDispose(run: () => void): Promise<void
 }
 
 export const ExposedApi: Story = {
+    parameters: {controls: {disable: true}},
     render: handleStory("api", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
     play: async () => {
         await settled("api")
@@ -206,6 +248,7 @@ export const ExposedApi: Story = {
 }
 
 export const HighlightsAndDestroy: Story = {
+    parameters: {controls: {disable: true}},
     render: handleStory("lifecycle", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
     play: async () => {
         await settled("lifecycle")
@@ -243,7 +286,7 @@ export const EmitsFocusEvent: Story = {
         const count = canvasElement.querySelector("[data-testid='focus-count']")?.textContent
         if (count !== "1") throw new Error("KsEditor did not emit 'focus' when the editor gained focus")
     },
-    parameters: {docs: {description: {story: "The 'focus' event fires whenever the Monaco editor gains focus — consumers (e.g. the block editor's Inputs chip panel) use it to know which expression field to insert a clicked chip into."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "The 'focus' event fires whenever the Monaco editor gains focus — consumers (e.g. the block editor's Inputs chip panel) use it to know which expression field to insert a clicked chip into."}}},
 }
 
 export const InsertTextAtCursor: Story = {
@@ -260,7 +303,7 @@ export const InsertTextAtCursor: Story = {
             throw new Error("insertTextAtCursor did not insert the text at the cursor position")
         }
     },
-    parameters: {docs: {description: {story: "insertTextAtCursor() inserts arbitrary text at the current cursor position — used to insert an Inputs-panel chip into a focused expression field via click, mirroring the existing drag-and-drop insertion."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "insertTextAtCursor() inserts arbitrary text at the current cursor position — used to insert an Inputs-panel chip into a focused expression field via click, mirroring the existing drag-and-drop insertion."}}},
 }
 
 export const InsertTextAtCursorReplacesSelection: Story = {
@@ -277,10 +320,11 @@ export const InsertTextAtCursorReplacesSelection: Story = {
             throw new Error("insertTextAtCursor did not replace the active selection")
         }
     },
-    parameters: {docs: {description: {story: "insertTextAtCursor() replaces an active selection instead of inserting at its collapsed position, matching the plain-field chip-insertion behavior (insertAtCaret)."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "insertTextAtCursor() replaces an active selection instead of inserting at its collapsed position, matching the plain-field chip-insertion behavior (insertAtCaret)."}}},
 }
 
 export const DiffResolvesDiffEditor: Story = {
+    parameters: {controls: {disable: true}},
     render: handleStory("diff", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" original=\"id: before\" lang=\"yaml\" /></div>"),
     play: async () => {
         await settled("diff")
@@ -290,6 +334,7 @@ export const DiffResolvesDiffEditor: Story = {
 }
 
 export const InstallsWindowHelpers: Story = {
+    parameters: {controls: {disable: true}},
     render: handleStory("helpers", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
     play: async () => {
         await settled("helpers")
@@ -298,4 +343,150 @@ export const InstallsWindowHelpers: Story = {
             if (typeof w[helper] !== "function") throw new Error(`window.${helper} is no longer installed on mount`)
         }
     },
+}
+
+/** Height: `--ks-editor-height` and `--ks-editor-max-height` size the editor area, set on the editor or an ancestor */
+export const Height: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() { return {value: ref("{\n  \"name\": \"kestra\"\n}")} },
+        template: "<div style=\"padding:24px;width:480px;--ks-editor-height:3.125rem;--ks-editor-max-height:7.5rem\"><ks-editor v-model=\"value\" lang=\"json\" :inline=\"true\" :navbar=\"false\" /></div>",
+    }),
+    parameters: {controls: {disable: true}},
+    async play({canvasElement}) {
+        const container = canvasElement.querySelector<HTMLElement>(".editor-container")!
+        await expect(getComputedStyle(container).height).toBe("50px")
+        await expect(getComputedStyle(container).maxHeight).toBe("120px")
+    },
+}
+
+export const RevalidatesFormItemOnEdit: Story = {
+    render: () => ({
+        components: {KsEditor, KsForm, KsFormItem, KsButton},
+        setup() {
+            const model = ref({reason: ""})
+            const form = ref<{validate: (callback: (valid: boolean) => void) => void}>()
+            const editor = ref<EditorHandle>()
+            watchEffect(() => { handles["form-item"] = editor.value })
+            const rules = {reason: [{required: true, message: "reason is required"}]}
+            return {model, form, editor, rules, validate: () => form.value?.validate(() => {})}
+        },
+        template: `<div style="padding:24px;height:200px">
+            <ks-form ref="form" :model="model" :rules="rules">
+                <ks-form-item prop="reason" label="Reason">
+                    <ks-editor ref="editor" v-model="model.reason" :inline="true" :navbar="false" lang="plaintext" />
+                </ks-form-item>
+            </ks-form>
+            <ks-button data-test="validate" @click="validate">validate</ks-button>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        await settled("form-item")
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='validate']")!.click()
+        await waitFor(() => expect(canvasElement.textContent).toContain("reason is required"))
+
+        handles["form-item"]!.insertTextAtCursor("because")
+        await waitFor(() => expect(canvasElement.textContent).not.toContain("reason is required"))
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "An edit re-runs the enclosing KsFormItem's change rules, like the Element Plus inputs do, so a required error clears as soon as a value is typed."}}},
+}
+
+export const SelectionVisibleOnReadOnlyLine: Story = {
+    render: handleStory("readonly-selection", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("readonly-selection")
+        const editor = handles["readonly-selection"]!.getEditor()!
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1},
+            options: {isWholeLine: true, className: "ks-readonly-yaml-line"},
+        }])
+        editor.setSelection?.({startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 16})
+
+        const selection = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".view-overlays .selected-text")
+            expect(element).toBeTruthy()
+            expect(canvasElement.querySelector(".view-overlays .ks-readonly-yaml-line")).toBeTruthy()
+            return element!
+        })
+
+        const box = selection.getBoundingClientRect()
+        const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const lockedLine = stack.findIndex(element => element.classList.contains("ks-readonly-yaml-line"))
+        const selected = stack.findIndex(element => element.classList.contains("selected-text"))
+        const editorBackground = stack.findIndex(element => element.classList.contains("monaco-editor-background"))
+
+        await expect(selected).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeGreaterThan(selected)
+        await expect(lockedLine).toBeLessThan(editorBackground)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A selection on a line locked by useReadOnlyYamlKeys paints above the locked-line background, so the id and namespace lines show their selection like any other line."}}},
+}
+
+export const CaretLineKeepsLockBackground: Story = {
+    render: handleStory("readonly-caret", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("readonly-caret")
+        const editor = handles["readonly-caret"]!.getEditor()!
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1},
+            options: {isWholeLine: true, className: "ks-readonly-yaml-line"},
+        }])
+        editor.setPosition?.({lineNumber: 1, column: 3})
+
+        const currentLine = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".view-overlays .current-line")
+            expect(element).toBeTruthy()
+            expect(canvasElement.querySelector(".view-overlays .ks-readonly-yaml-line")).toBeTruthy()
+            return element!
+        })
+
+        const box = currentLine.getBoundingClientRect()
+        const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const lockedLine = stack.findIndex(element => element.classList.contains("ks-readonly-yaml-line"))
+        const current = stack.findIndex(element => element.classList.contains("current-line"))
+
+        await expect(current).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeLessThan(current)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A caret parked on a line locked by useReadOnlyYamlKeys keeps the lock background visible: Monaco's current-line highlight sits beneath it."}}},
+}
+
+export const RunGlyphs: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const runs = ref<string[]>([])
+            const glyphs = [
+                {id: "hello", line: 4, label: "Run task"},
+                {id: "locked", line: 1, label: "Run task", disabled: true},
+            ]
+            const onRun = ({id, shiftKey}: {id: string, shiftKey: boolean}) => runs.value.push(`${id}${shiftKey ? "+shift" : ""}`)
+            return {value: ref(YAML_SAMPLE), glyphs, runs, onRun}
+        },
+        template: `<div style="padding:24px;height:300px">
+            <ks-editor v-model="value" lang="yaml" :runGlyphs="glyphs" @run-glyph="onRun" />
+            <span data-testid="runs">{{ runs.join(",") }}</span>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const buttons = await waitFor(() => {
+            const found = [...canvasElement.querySelectorAll<HTMLButtonElement>("[data-test='ks-editor-run-glyph']")]
+            expect(found).toHaveLength(2)
+            return found
+        }, {timeout: 15000})
+        const [enabled, disabled] = buttons.sort((a, b) => Number(a.disabled) - Number(b.disabled))
+        await expect(enabled).toHaveAccessibleName("Run task")
+        await expect(disabled).toBeDisabled()
+
+        enabled.click()
+        enabled.dispatchEvent(new MouseEvent("click", {bubbles: true, shiftKey: true}))
+        disabled.click()
+
+        const runs = canvasElement.querySelector("[data-testid='runs']")!
+        await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. Leaving the prop undefined hides the glyph margin."}}},
 }

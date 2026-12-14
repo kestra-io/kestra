@@ -4,7 +4,7 @@
         :disabled="!enabled"
         trigger="click"
         placement="bottom-start"
-        :width="400"
+        width="min(400px, 92vw)"
         :showArrow="false"
         :popperStyle="{padding: '0', overflow: 'hidden', borderRadius: '0.875rem', background: 'var(--ks-bg-elevated)', boxShadow: '0px 8px 24px 0px var(--ks-shadow-elevated)'}"
     >
@@ -33,7 +33,7 @@
             </div>
 
             <div class="set-labels__footer">
-                <i18n-t keypath="Set labels to execution" tag="p" class="set-labels__description">
+                <i18n-t keypath="Set labels to execution" tag="p" scope="global" class="set-labels__description">
                     <template #id><code>{{ execution.id }}</code></template>
                 </i18n-t>
                 <div class="set-labels__actions">
@@ -58,7 +58,7 @@
 
     import LabelInput from "../labels/LabelInput.vue"
     import {filterValidLabels} from "./utils"
-    import {hasInvalidLabelKeys} from "../../utils/executionLabels"
+    import {hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import action from "../../models/action"
     import resource from "../../models/resource"
     import {useExecutionsStore} from "../../stores/executions"
@@ -91,7 +91,7 @@
     const authStore = useAuthStore()
 
     const isOpen = ref(false)
-    const executionLabels = ref<Label[]>([])
+    const executionLabels = ref<ExecutionLabelInput[]>([])
     const isSaving = ref(false)
 
     const hasInvalidLabels = computed(() => hasInvalidLabelKeys(executionLabels.value))
@@ -127,7 +127,7 @@
             })
 
             if (response) {
-                executionsStore.execution = response as any
+                executionsStore.execution = response
             }
 
             toast.success(t("Set labels done"))

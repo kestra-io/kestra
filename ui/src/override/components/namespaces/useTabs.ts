@@ -22,7 +22,7 @@ export function useTabs() {
     const route = useRoute()
     const {t} = useI18n({useScope: "global"})
 
-    const namespace = route.params?.id as string
+    const namespace = computed(() => route.params?.id as string)
     const {tabs: baseTabs} = useHelpers()
 
     const tabs = computed<Tab[]>(() => {
@@ -37,6 +37,11 @@ export function useTabs() {
                 ...lockedProps("secrets"),
                 name: "secrets",
                 title: t("secret.names"),
+            },
+            {
+                ...lockedProps("credentials"),
+                name: "credentials",
+                title: t("demos.credentials.label"),
             },
             {
                 ...lockedProps("assets"),
@@ -57,8 +62,13 @@ export function useTabs() {
                 name: "kv",
                 title: t("kv.name"),
                 component: KVTable,
-                props: {namespace},
+                props: {namespace: namespace.value},
                 fullContainer: true,
+            },
+            {
+                ...lockedProps("reusable-inputs"),
+                name: "reusable-inputs",
+                title: t("demos.namespace.reusable-inputs.label"),
             },
             {
                 ...lockedProps("history"),

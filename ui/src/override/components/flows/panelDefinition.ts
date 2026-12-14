@@ -1,5 +1,4 @@
 import {h, markRaw} from "vue"
-import {storageKeys} from "../../../utils/constants"
 
 import CodeTagsIcon from "vue-material-design-icons/CodeTags.vue"
 import FolderOpenOutline from "vue-material-design-icons/FolderOpenOutline.vue"
@@ -7,6 +6,7 @@ import FileDocumentIcon from "vue-material-design-icons/FileDocument.vue"
 import MouseRightClickIcon from "vue-material-design-icons/MouseRightClick.vue"
 import FileTreeOutlineIcon from "vue-material-design-icons/FileTreeOutline.vue"
 import ShapePlusOutline from "vue-material-design-icons/ShapePlusOutline.vue"
+import FlaskOutline from "vue-material-design-icons/FlaskOutline.vue"
 
 import NoCode from "../../../components/no-code/NoCode.vue"
 import FlowFileEditorTab from "../../../components/inputs/FlowFileEditorTab.vue"
@@ -14,9 +14,8 @@ import PluginListWrapper from "../../../components/plugins/PluginListWrapper.vue
 import LowCodeEditorWrapper from "../../../components/inputs/LowCodeEditorWrapper.vue"
 import FileExplorerWrapper from "../../../components/inputs/FileExplorerWrapper.vue"
 import BlueprintsWrapper from "../../../components/flows/blueprints/BlueprintsWrapper.vue"
+import FlowPlayground from "../../../components/flows/FlowPlayground.vue"
 import {EditorElement} from "../../../utils/multiPanelTypes"
-
-export const DEFAULT_ACTIVE_TABS = localStorage.getItem(storageKeys.EDITOR_VIEW_TYPE) === "NO_CODE" ? ["nocode", "doc"] : ["code", "doc"]
 
 export const EDITOR_ELEMENTS: EditorElement[] = [
     {
@@ -25,6 +24,7 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
             label: "Flow Code",
         },
         uid: "code",
+        main: true,
         component: () => h(FlowFileEditorTab, {
             path: "Flow.yaml",
             name: "Flow.yaml",
@@ -39,6 +39,7 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
             label: "No Code",
         },
         uid: "nocode",
+        main: true,
         component: markRaw(NoCode),
     },
     {
@@ -74,6 +75,15 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
         },
         uid: "blueprints",
         component: markRaw(BlueprintsWrapper),
+    },
+    {
+        button: {
+            icon: markRaw(FlaskOutline),
+            label: "Playground",
+            divided: true,
+        },
+        uid: "playground",
+        component: markRaw(FlowPlayground),
     },
 ].map((e): EditorElement => ({
     // add a default deserializer

@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, beforeEach} from "vitest"
+import {describe, it, expect, vi, beforeEach, afterEach} from "vitest"
 
 // --- mocks (hoisted) ---
 const push = vi.fn()
@@ -28,6 +28,9 @@ vi.mock("@kestra-io/design-system", () => ({
         {confirm: (...a: unknown[]) => confirm(...a), alert: (...a: unknown[]) => alert(...a)},
     ),
 }))
+
+// The confirm body counts the changes with topology's diff, which needs the real design system.
+vi.mock("./ApplyFlowConfirm.vue", () => ({default: {}}))
 
 // The YAML goes through topology's real parser, so each test states its target in its own source.
 
@@ -82,10 +85,15 @@ vi.mock("override/components/ai/copilot/testSuiteDraftActions", () => ({
 
 import type {RouteLocationNormalizedLoaded, RouteParams} from "vue-router"
 import {useApplyDraft, isViewingFlow} from "./useApplyDraft"
+import {COPILOT_DRAFT_KEY} from "../../../utils/storageKeys"
 
 const draft = (over = {}) => ({draftId: "d1", kind: "FLOW" as const, yaml: "id: my-flow\nnamespace: company.team", valid: true, constraints: null, ...over})
 
 describe("useApplyDraft", () => {
+    afterEach(() => {
+        sessionStorage.removeItem(COPILOT_DRAFT_KEY)
+    })
+
     beforeEach(() => {
         vi.clearAllMocks()
         routeName = undefined
@@ -124,11 +132,12 @@ describe("useApplyDraft", () => {
         testSuiteSupported.value = false
     })
 
-    it("openInEditor pushes flows/create with the drafted YAML as blueprintSourceYaml", () => {
+    it("openInEditor hands the drafted YAML over via sessionStorage, keeping it out of the URL", () => {
         useApplyDraft().openInEditor(draft())
+        expect(sessionStorage.getItem(COPILOT_DRAFT_KEY)).toBe("id: my-flow\nnamespace: company.team")
         expect(push).toHaveBeenCalledWith(expect.objectContaining({
             name: "flows/create",
-            query: {blueprintId: "copilot-draft", blueprintSourceYaml: "id: my-flow\nnamespace: company.team"},
+            query: {copilotDraft: expect.stringMatching(/^\d+$/)},
             params: {tenant: "main"},
         }))
     })
@@ -296,7 +305,6 @@ describe("useApplyDraft", () => {
     })
 
     it("throws a non-404 error during the diff fetch instead of silently falling back to empty", async () => {
-        messageBox.mockResolvedValueOnce(undefined)
         loadFlow.mockRejectedValueOnce(Object.assign(new Error("server error"), {status: 500}))
         await useApplyDraft().apply(draft())
         expect(messageBox).not.toHaveBeenCalled()
@@ -338,10 +346,10 @@ describe("useApplyDraft", () => {
     it("apply UPDATES the dashboard when create reports it already exists", async () => {
         confirm.mockResolvedValueOnce(true)
         clientPost.mockRejectedValueOnce(dashboardExists)
-        await useApplyDraft().apply(dashboardDraft())
+        await useApplyDraft().apply(dashboardDraft({yaml: "id: \"ops?x\"\ntitle: My dash"}))
         expect(clientPut).toHaveBeenCalledWith(
-            "/api/v1/main/dashboards/my-dash",
-            "id: my-dash\ntitle: My dash",
+            "/api/v1/main/dashboards/ops%3Fx",
+            "id: \"ops?x\"\ntitle: My dash",
             expect.objectContaining({headers: {"Content-Type": "application/x-yaml"}}),
         )
     })

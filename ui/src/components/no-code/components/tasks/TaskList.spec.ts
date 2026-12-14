@@ -33,7 +33,7 @@ tasks:
 
 const dragEvent = () => ({preventDefault: () => {}, dataTransfer: {setData: () => {}, effectAllowed: "", dropEffect: ""}})
 
-function mountList() {
+function mountList(root = "then") {
     const updateYaml = vi.fn()
     const editTask = vi.fn()
     const wrapper = i18nMount(TaskList, {
@@ -42,7 +42,7 @@ function mountList() {
                 {id: "then_ok", type: "io.kestra.plugin.core.log.Log"},
                 {id: "then_bad", type: "io.kestra.plugin.core.log.Log"},
             ],
-            root: "then",
+            root,
         },
         global: {
             plugins: [KestraDesignSystem],

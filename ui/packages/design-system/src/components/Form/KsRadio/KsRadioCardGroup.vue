@@ -4,15 +4,15 @@
             v-for="option in options"
             :key="`${typeof option.value}:${option.value}`"
             class="card"
-            :class="{selected: model === option.value, disabled: option.disabled}"
+            :class="{selected: modelValue === option.value, disabled: option.disabled}"
         >
             <input
-                v-model="model"
+                :checked="modelValue === option.value"
                 type="radio"
                 :name="name"
                 :value="option.value"
                 :disabled="option.disabled"
-                @change="emit('change', option.value)"
+                @change="select(option.value)"
             >
             <span class="title">{{ option.label }}</span>
             <component
@@ -26,14 +26,13 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number | boolean = string">
     import {useId, type Component} from "vue"
 
-    const model = defineModel<string | number | boolean>()
-
     defineProps<{
+        modelValue?: T
         options: {
-            value: string | number | boolean
+            value: T
             label: string
             hint?: string
             disabled?: boolean
@@ -43,20 +42,26 @@
     }>()
 
     const emit = defineEmits<{
-        change: [value: string | number | boolean]
+        "update:modelValue": [value: T]
+        change: [value: T]
     }>()
+
+    function select(value: T) {
+        emit("update:modelValue", value)
+        emit("change", value)
+    }
 
     const name = useId()
 </script>
 
-<style scoped lang="scss">
+<style scoped>
     .ks-radio-card-group {
         display: flex;
         flex-direction: column;
         gap: var(--ks-spacing-2);
         width: 100%;
 
-        .card {
+        & .card {
             display: flex;
             align-items: center;
             gap: var(--ks-spacing-4);
@@ -66,9 +71,9 @@
             background: var(--ks-bg-inactive);
             color: var(--ks-text-primary);
             cursor: pointer;
-            transition: all 0.15s;
+            transition: border-color var(--ks-duration-fast) var(--ks-ease-standard), background-color var(--ks-duration-fast) var(--ks-ease-standard);
 
-            input[type="radio"] {
+            & input[type="radio"] {
                 appearance: none;
                 -webkit-appearance: none;
                 flex-shrink: 0;
@@ -107,7 +112,7 @@
                 }
             }
 
-            .title {
+            & .title {
                 display: inline-flex;
                 align-items: center;
                 gap: var(--ks-spacing-2);
@@ -115,11 +120,11 @@
                 color: var(--ks-text-primary);
             }
 
-            .icon {
+            & .icon {
                 flex-shrink: 0;
             }
 
-            .hint {
+            & .hint {
                 margin-left: auto;
                 font-size: var(--ks-font-size-sm);
                 color: var(--ks-text-secondary);
@@ -135,7 +140,7 @@
                 opacity: 0.4;
                 cursor: not-allowed;
 
-                input[type="radio"] {
+                & input[type="radio"] {
                     cursor: not-allowed;
                 }
             }

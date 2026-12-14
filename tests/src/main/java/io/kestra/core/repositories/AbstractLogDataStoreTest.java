@@ -1,5 +1,6 @@
 package io.kestra.core.repositories;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -564,6 +565,19 @@ public abstract class AbstractLogDataStoreTest {
     }
 
     @Test
+    void shouldReleaseTheConnectionWhenFindAsyncIsCancelled() {
+        // more cancelled streams than the test connection pools hold, cancelled from another thread mid-stream
+        for (int i = 0; i < 50; i++) {
+            LogEntry first = logDataStore.findAsync(pageTenant, List.of())
+                .delayElements(Duration.ofMillis(1))
+                .take(1)
+                .blockFirst(Duration.ofSeconds(10));
+
+            assertThat(first).isNotNull();
+        }
+    }
+
+    @Test
     void findAllAsync_returnsEveryKindForTenant() {
         // findAllAsync ignores the NORMAL-kind default (used for backups): every kind comes back.
         List<LogEntry> results = logDataStore.findAllAsync(kindTenant).collectList().block();
@@ -793,6 +807,28 @@ public abstract class AbstractLogDataStoreTest {
 
         logDataStore.deleteByQuery(tenant, "io.kestra.del", "del-flow", "del-trigger-id");
         assertRemaining(tenant, "del-trigger", 1);
+    }
+
+    @Test
+    void deleteByQuery_shouldKeepLogsOfNamespaceDifferingOnlyByCase() {
+        String tenant = randomTenant();
+        logDataStore.saveBatch(
+            List.of(
+                log(Level.INFO, "del-lower").tenantId(tenant).namespace("company.a").build(),
+                log(Level.INFO, "del-upper").tenantId(tenant).namespace("company.A").build()
+            )
+        );
+        awaitVisible(tenant, "del-upper");
+
+        int deleted = logDataStore.deleteByQuery(tenant, "company.a", null, null, null, null, ZonedDateTime.now().plusMinutes(1), true, true, null);
+
+        if (logDataStore.canPurge()) {
+            assertThat(deleted).isEqualTo(1);
+            assertThat(logDataStore.findByExecutionId(tenant, "del-lower", null)).isEmpty();
+            assertThat(logDataStore.findByExecutionId(tenant, "del-upper", null)).hasSize(1);
+        } else {
+            assertThat(deleted).isZero();
+        }
     }
 
     @Test

@@ -11,7 +11,7 @@ export const useGanttExecutionFilter = (): ComputedRef<FilterConfiguration> => {
     return computed(() => {
         return {
             title: t("filter.titles.execution_filters"),
-            searchPlaceholder: t("filter.search_placeholders.search_executions"),
+            searchPlaceholder: t("filter.search_placeholders.search_tasks"),
             keys: [
                 {
                     key: "level",
@@ -45,7 +45,6 @@ export const useGanttExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                         return VALUES.EXECUTION_STATES
                     },
                     showComparatorSelection: true,
-                    searchable: true,
                     colored: true,
                 },
                 {
@@ -61,7 +60,6 @@ export const useGanttExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                             value: taskRun.id,
                         }))
                     },
-                    searchable: true,
                 },
             ],
         }

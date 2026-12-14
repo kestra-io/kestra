@@ -35,7 +35,6 @@ import io.kestra.core.utils.GraphUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -71,15 +70,15 @@ import lombok.experimental.SuperBuilder;
                     values: ["value 1", "value 2", "value 3"]
                     tasks:
                       - id: before_if
-                        type: io.kestra.plugin.core.debug.Return
-                        format: "Before if {{ item.value }}"
+                        type: io.kestra.plugin.core.log.Log
+                        message: "Before if {{ item.value }}"
                       - id: if
                         type: io.kestra.plugin.core.flow.If
                         condition: '{{ item.value == "value 2" }}'
                         then:
                           - id: after_if
-                            type: io.kestra.plugin.core.debug.Return
-                            format: "After if {{ item.value }}"
+                            type: io.kestra.plugin.core.log.Log
+                            message: "After if {{ item.value }}"
                 """
         ),
         @Example(
@@ -105,8 +104,8 @@ import lombok.experimental.SuperBuilder;
                     concurrencyLimit: 2
                     tasks:
                       - id: return
-                        type: io.kestra.plugin.core.debug.Return
-                        format: "{{ task.id }} with value {{ item.value }}"
+                        type: io.kestra.plugin.core.log.Log
+                        message: "{{ task.id }} with value {{ item.value }}"
                 """
         ),
         @Example(
@@ -212,11 +211,12 @@ import lombok.experimental.SuperBuilder;
                     outputs:
                       - id: label
                         type: STRING
-                        value: "{{ outputs.process.value }}"
+                        value: "{{ outputs.process.values.result }}"
                     tasks:
                       - id: process
-                        type: io.kestra.plugin.core.debug.Return
-                        format: "processed {{ item.value }}"
+                        type: io.kestra.plugin.core.output.OutputValues
+                        values:
+                          result: "processed {{ item.value }}"
 
                   - id: read_outputs
                     type: io.kestra.plugin.core.log.Log
@@ -260,7 +260,6 @@ public class Loop extends AbstractBranch<Loop.Output> {
     )
     private Boolean parseValues = false;
 
-    @PositiveOrZero
     @NotNull
     @Builder.Default
     @Schema(
@@ -273,8 +272,7 @@ public class Loop extends AbstractBranch<Loop.Output> {
             A `concurrencyLimit` greater than 1 allows up to the specified number of task groups to run in parallel.
             """
     )
-    @PluginProperty
-    private Integer concurrencyLimit = 0;
+    private Property<Integer> concurrencyLimit = Property.ofValue(0);
 
     @Builder.Default
     @Schema(
@@ -285,7 +283,12 @@ public class Loop extends AbstractBranch<Loop.Output> {
 
     @Schema(
         title = "Output values available and exposed outside the loop.",
-        description = "They can be fetched from the execution context using the `outputs` output of the loop task run."
+        description = """
+            They can be fetched from the execution context using the `outputs` output of the loop task run.
+            The values are in the order in which iterations finished, not the order of `values`: with the default `concurrencyLimit` of 0, \
+            iterations run in parallel and the order can change between executions. To match a result to its input, use the iteration index \
+            rather than the value, since `values` can contain duplicates: read `item.iteration` from the same entry of the `outputs` output, \
+            or include `{{ item.index }}` in the output value."""
     )
     @PluginProperty(dynamic = true)
     @Valid
@@ -416,7 +419,7 @@ public class Loop extends AbstractBranch<Loop.Output> {
 
         @Schema(
             title = "The list of loop iteration (task runs) outputs, accessible outside of the loop for subsequent tasks",
-            description = "Outputs must first be defined using the `outputs` property."
+            description = "Outputs must first be defined using the `outputs` property. The list is in the order in which iterations finished, not the order of `values`."
         )
         private List<LoopOutput> outputs;
     }
@@ -458,10 +461,11 @@ public class Loop extends AbstractBranch<Loop.Output> {
      * @return a {@link UriInit} holding totalCount, active limit, first batch of values, and next byte offset
      */
     public UriInit initFromUri(RunContext runContext, String valuesUri) throws IOException, IllegalVariableEvaluationException {
-        int rawLimit = this.concurrencyLimit == 0 ? Integer.MAX_VALUE : this.concurrencyLimit;
+        int concurrencyLimit = renderConcurrencyLimit(runContext);
+        int rawLimit = concurrencyLimit == 0 ? Integer.MAX_VALUE : concurrencyLimit;
         var init = FlowableUtils.readAndCountLoopValuesFromUri(runContext, valuesUri, rawLimit);
         int size = init.totalCount();
-        int limit = Math.min(this.concurrencyLimit == 0 ? size : this.concurrencyLimit, size);
+        int limit = Math.min(concurrencyLimit == 0 ? size : concurrencyLimit, size);
         return new UriInit(size, limit, init.values(), init.nextOffset());
     }
 
@@ -475,8 +479,17 @@ public class Loop extends AbstractBranch<Loop.Output> {
     public ValuesInit initFromValues(RunContext runContext) throws IllegalVariableEvaluationException {
         var either = FlowableUtils.resolveValues(runContext, this.values);
         int size = either.isLeft() ? either.getLeft().size() : either.getRight().size();
-        int limit = this.concurrencyLimit == 0 ? size : Math.min(this.concurrencyLimit, size);
+        int concurrencyLimit = renderConcurrencyLimit(runContext);
+        int limit = concurrencyLimit == 0 ? size : Math.min(concurrencyLimit, size);
         return new ValuesInit(size, limit, either);
+    }
+
+    private int renderConcurrencyLimit(RunContext runContext) throws IllegalVariableEvaluationException {
+        int concurrencyLimit = runContext.render(this.concurrencyLimit).skipCache().as(Integer.class).orElse(0);
+        if (concurrencyLimit < 0) {
+            throw new IllegalVariableEvaluationException("The `concurrencyLimit` of the Loop task must be greater than or equal to 0, but was %d.".formatted(concurrencyLimit));
+        }
+        return concurrencyLimit;
     }
 
     /** Holds initialization data computed from a URI-backed ION file. */

@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
-import {ref} from "vue"
+import {ref, type ConcreteComponent} from "vue"
+import {expect} from "storybook/test"
 import KsAutocomplete from "./KsAutocomplete.vue"
 
 const SUGGESTIONS = [
@@ -13,7 +14,8 @@ const SUGGESTIONS = [
 
 const meta: Meta<typeof KsAutocomplete> = {
     title: "Components/Form/KsAutocomplete",
-    component: KsAutocomplete,
+    // A generic <script setup> component types as a bare function, which Storybook's component field does not accept.
+    component: KsAutocomplete as ConcreteComponent,
     tags: ["autodocs"],
     argTypes: {
         disabled: {control: "boolean"},
@@ -51,11 +53,12 @@ export const Default: Story = {
             </div>
         `,
     }),
-    args: {placeholder: "Search namespaces...", triggerOnFocus: true, clearable: true},
+    args: {placeholder: "Search namespaces...", disabled: false, clearable: true, triggerOnFocus: true, valueKey: "value"},
 }
 
 /** Disabled state */
 export const Disabled: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsAutocomplete},
         setup() {
@@ -72,6 +75,7 @@ export const Disabled: Story = {
 
 /** Remote search – suggestions fetched asynchronously */
 export const RemoteSearch: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsAutocomplete},
         setup() {
@@ -104,6 +108,7 @@ export const RemoteSearch: Story = {
 }
 
 export const WithCustomTemplate: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsAutocomplete},
         setup() {
@@ -136,4 +141,55 @@ export const WithCustomTemplate: Story = {
             </div>
         `,
     }),
+}
+
+/** Mobile – on touch screens (`pointer: coarse`) the field is 44px high with 16px text */
+export const Mobile: Story = {
+    parameters: {
+        controls: {disable: true},
+        viewport: {
+            options: {
+                mobile: {name: "Mobile", styles: {width: "390px", height: "844px"}},
+            },
+        },
+    },
+    globals: {
+        viewport: {value: "mobile", isRotated: false},
+    },
+    render: () => ({
+        components: {KsAutocomplete},
+        setup() {
+            const value = ref("")
+            const fetchSuggestions = (query: string, callback: (results: {value: string}[]) => void) => {
+                callback(SUGGESTIONS.filter((item) => item.includes(query)).map((item) => ({value: item})))
+            }
+            return {value, fetchSuggestions}
+        },
+        template: `
+            <div style="padding:16px">
+                <ks-autocomplete v-model="value" placeholder="Namespace" :fetch-suggestions="fetchSuggestions" trigger-on-focus />
+            </div>
+        `,
+    }),
+}
+
+/** Background: `--ks-input-bg-color` replaces the base background, set on the field or an ancestor */
+export const Background: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsAutocomplete},
+        setup() {
+            return {value: ref(""), fetchSuggestions: (_query: string, callback: (results: {value: string}[]) => void) => callback([])}
+        },
+        template: `
+            <div style="padding:24px;width:360px;--ks-input-bg-color:var(--ks-bg-input)">
+                <ks-autocomplete v-model="value" placeholder="Namespace" :fetch-suggestions="fetchSuggestions" />
+                <span data-test="reference" style="background:var(--ks-bg-input)">reference</span>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const reference = getComputedStyle(canvasElement.querySelector("[data-test=reference]")!).backgroundColor
+        await expect(getComputedStyle(canvasElement.querySelector(".kel-input__wrapper")!).backgroundColor).toBe(reference)
+    },
 }

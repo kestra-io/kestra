@@ -1,13 +1,17 @@
 package io.kestra.core.metrics;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -52,8 +56,12 @@ public class MetricRegistry {
     public static final String METRIC_WORKER_ENDED_COUNT_DESCRIPTION = "The total number of tasks ended by the Worker";
     public static final String METRIC_WORKER_TASKS_RATE = "worker.tasks.rate";
     public static final String METRIC_WORKER_TASKS_RATE_DESCRIPTION = "The smoothed rate of tasks completed by the Worker, in tasks per second";
+    public static final String METRIC_WORKER_TASKS_RUNNING_COUNT = "worker.tasks.running.count";
+    public static final String METRIC_WORKER_TASKS_RUNNING_COUNT_DESCRIPTION = "The number of tasks currently evaluating inside the Worker";
     public static final String METRIC_WORKER_ENDED_DURATION = "worker.ended.duration";
     public static final String METRIC_WORKER_ENDED_DURATION_DESCRIPTION = "Task run duration inside the Worker";
+    public static final String METRIC_WORKER_TASK_DURATION = "worker.task.duration";
+    public static final String METRIC_WORKER_TASK_DURATION_DESCRIPTION = "Time spent by the Worker processing a task attempt, from the moment it picks the task up, excluding queue time";
     public static final String METRIC_WORKER_TRIGGER_DURATION = "worker.trigger.duration";
     public static final String METRIC_WORKER_TRIGGER_DURATION_DESCRIPTION = "Trigger evaluation duration inside the Worker";
     public static final String METRIC_WORKER_TRIGGER_RUNNING_COUNT = "worker.trigger.running.count";
@@ -68,6 +76,8 @@ public class MetricRegistry {
     public static final String METRIC_WORKER_TRIGGER_EXECUTION_COUNT_DESCRIPTION = "The total number of triggers evaluated by the Worker";
     public static final String METRIC_WORKER_KILLED_COUNT = "worker.killed.count";
     public static final String METRIC_WORKER_KILLED_COUNT_DESCRIPTION = "The total number of executions killed events received the Worker";
+    public static final String METRIC_WORKER_STREAM_RECONNECT_COUNT = "worker.stream.reconnect.count";
+    public static final String METRIC_WORKER_STREAM_RECONNECT_COUNT_DESCRIPTION = "The total number of times the Worker opened a new job stream to the controller after losing the previous one";
 
     // Controller (WorkerJobDispatcher) metrics
     public static final String METRIC_CONTROLLER_WORKER_ACTIVE = "controller.worker.active";
@@ -88,6 +98,8 @@ public class MetricRegistry {
     public static final String METRIC_CONTROLLER_JOB_KILLED_TOTAL_DESCRIPTION = "The total number of jobs skipped because the execution was killed";
     public static final String METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL = "controller.job.dispatch.failed.total";
     public static final String METRIC_CONTROLLER_JOB_DISPATCH_FAILED_TOTAL_DESCRIPTION = "The total number of job dispatch failures";
+    public static final String METRIC_CONTROLLER_JOB_RESUBMITTED_TOTAL = "controller.job.resubmitted.total";
+    public static final String METRIC_CONTROLLER_JOB_RESUBMITTED_TOTAL_DESCRIPTION = "The total number of jobs resubmitted because the worker they were sent to never received them";
     public static final String METRIC_CONTROLLER_WORKER_REGISTERED_TOTAL = "controller.worker.registered.total";
     public static final String METRIC_CONTROLLER_WORKER_REGISTERED_TOTAL_DESCRIPTION = "The total number of (worker, worker queue) subscription registrations; a worker subscribed to N queues bumps this counter N times";
     public static final String METRIC_CONTROLLER_WORKER_UNREGISTERED_TOTAL = "controller.worker.unregistered.total";
@@ -125,12 +137,16 @@ public class MetricRegistry {
     public static final String METRIC_EXECUTOR_EXECUTION_DURATION_DESCRIPTION = "Execution duration inside the Executor";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION = "executor.execution.message.process";
     public static final String METRIC_EXECUTOR_EXECUTION_MESSAGE_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution message processed by the Executor";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY = "executor.execution.command.latency";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY_DESCRIPTION = "Time between an execution command being sent and the Executor starting to process it";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION = "executor.execution.command.process.duration";
+    public static final String METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION = "Duration of a single execution command processed by the Executor";
     public static final String METRIC_EXECUTOR_KILLED_COUNT = "executor.killed.count";
     public static final String METRIC_EXECUTOR_KILLED_COUNT_DESCRIPTION = "The total number of executions killed events received the Executor";
     public static final String METRIC_EXECUTOR_SLA_EXPIRED_COUNT = "executor.sla.expired.count";
-    public static final String METRIC_EXECUTOR_SLA_EXPIRED_COUNT_DESCRIPTION = "The total number of expired SLA (i.e. executions with SLA of type MAX_DURATION that took longer than the SLA) evaluated by the Executor";
+    public static final String METRIC_EXECUTOR_SLA_EXPIRED_COUNT_DESCRIPTION = "The total number of expired SLA (i.e. executions with SLA of type MAX_DURATION or AVG_DURATION that took longer than the SLA) evaluated by the Executor";
     public static final String METRIC_EXECUTOR_SLA_VIOLATION_COUNT = "executor.sla.violation.count";
-    public static final String METRIC_EXECUTOR_SLA_VIOLATION_COUNT_DESCRIPTION = "The total number of expired SLA (i.e. executions with SLA of type MAX_DURATION that took longer than the SLA) evaluated by the Executor";
+    public static final String METRIC_EXECUTOR_SLA_VIOLATION_COUNT_DESCRIPTION = "The total number of SLA violations evaluated by the Executor";
     public static final String METRIC_EXECUTOR_EXECUTION_DELAY_CREATED_COUNT = "executor.execution.delay.created.count";
     public static final String METRIC_EXECUTOR_EXECUTION_DELAY_CREATED_COUNT_DESCRIPTION = "The total number of execution delays created by the Executor";
     public static final String METRIC_EXECUTOR_EXECUTION_DELAY_ENDED_COUNT = "executor.execution.delay.ended.count";
@@ -177,6 +193,8 @@ public class MetricRegistry {
     public static final String METRIC_SCHEDULER_EXECUTION_LOCK_DURATION_DESCRIPTION = "Trigger lock duration waiting for an execution to be terminated";
     public static final String METRIC_SCHEDULER_EXECUTION_MISSING_DURATION = "scheduler.execution.missing.duration";
     public static final String METRIC_SCHEDULER_EXECUTION_MISSING_DURATION_DESCRIPTION = "Missing execution duration inside the Scheduler. A missing execution is an execution that was triggered by the Scheduler but not yet started by the Executor";
+    public static final String METRIC_SCHEDULER_EXECUTION_TERMINATED_RELEASED_COUNT = "scheduler.execution.terminated.released.count";
+    public static final String METRIC_SCHEDULER_EXECUTION_TERMINATED_RELEASED_COUNT_DESCRIPTION = "Total number of trigger locks released by the Scheduler because the locking execution terminated without the trigger being reset";
     public static final String METRIC_SCHEDULER_EVALUATION_LOOP_DURATION = "scheduler.evaluation.loop.duration";
     public static final String METRIC_SCHEDULER_EVALUATION_LOOP_DURATION_DESCRIPTION = "Trigger evaluation loop duration inside the Scheduler";
     public static final String METRIC_SCHEDULER_EVENTLOOP_THREAD_MAX = "scheduler.eventloop.thread.max";
@@ -202,6 +220,8 @@ public class MetricRegistry {
     public static final String METRIC_WEBSERVER_EXECUTION_RESUME_FROM_BREAKPOINT_TOTAL_DESCRIPTION = "The total number of execution resumed from a breakpoint from the API.";
     public static final String METRIC_WEBSERVER_EXECUTION_FORCE_RUN_TOTAL = "webserver.execution.forcerun.total";
     public static final String METRIC_WEBSERVER_EXECUTION_FORCE_RUN_TOTAL_DESCRIPTION = "The total number of execution force run from the API.";
+    public static final String METRIC_WEBSERVER_EXECUTION_RESCHEDULE_TOTAL = "webserver.execution.reschedule.total";
+    public static final String METRIC_WEBSERVER_EXECUTION_RESCHEDULE_TOTAL_DESCRIPTION = "The total number of execution rescheduled from the API.";
     public static final String METRIC_WEBSERVER_EXECUTION_KILL_TOTAL = "webserver.execution.kill.total";
     public static final String METRIC_WEBSERVER_EXECUTION_KILL_TOTAL_DESCRIPTION = "The total number of execution kill from the API.";
     public static final String METRIC_WEBSERVER_EXECUTION_CHANGE_STATUS_TOTAL = "webserver.execution.changestatus.total";
@@ -245,6 +265,28 @@ public class MetricRegistry {
     public static final String METRIC_SSE_CONNECTIONS_OPENED_TOTAL = "sse.connections.opened.total";
     public static final String METRIC_SSE_CONNECTIONS_OPENED_TOTAL_DESCRIPTION = "The total number of Server-Sent Events (SSE) follow connections opened";
 
+    // AI Copilot usage metrics
+    public static final String METRIC_AI_MODEL_CALL_TOTAL = "ai.model.call.total";
+    public static final String METRIC_AI_MODEL_CALL_TOTAL_DESCRIPTION = "The total number of AI model calls the Copilot made";
+    public static final String METRIC_AI_TOKEN_PROMPT_TOTAL = "ai.token.prompt.total";
+    public static final String METRIC_AI_TOKEN_PROMPT_TOTAL_DESCRIPTION = "The total number of prompt tokens the Copilot consumed, inclusive of the cached share";
+    public static final String METRIC_AI_TOKEN_PROMPT_CACHED_TOTAL = "ai.token.prompt.cached.total";
+    public static final String METRIC_AI_TOKEN_PROMPT_CACHED_TOTAL_DESCRIPTION = "The cached share of the prompt tokens the Copilot consumed, which bills at a fraction of the cold rate";
+    public static final String METRIC_AI_TOKEN_COMPLETION_TOTAL = "ai.token.completion.total";
+    public static final String METRIC_AI_TOKEN_COMPLETION_TOTAL_DESCRIPTION = "The total number of generated tokens produced for the Copilot, excluding thinking tokens";
+    public static final String METRIC_AI_TOKEN_THOUGHT_TOTAL = "ai.token.thought.total";
+    public static final String METRIC_AI_TOKEN_THOUGHT_TOTAL_DESCRIPTION = "The total number of thinking tokens produced for the Copilot, which bill at the output rate";
+    public static final String METRIC_AI_USAGE_RECORD_FAILED_TOTAL = "ai.usage.record.failed.total";
+    public static final String METRIC_AI_USAGE_RECORD_FAILED_TOTAL_DESCRIPTION = "The total number of AI model calls whose usage could not be stored, and which therefore undercount spend";
+    public static final String METRIC_AI_USAGE_REFUSED_TOTAL = "ai.usage.refused.total";
+    public static final String METRIC_AI_USAGE_REFUSED_TOTAL_DESCRIPTION = "The total number of Copilot turns stopped because an AI provider reached its usage limit";
+    public static final String METRIC_AI_USAGE_WEIGHT = "ai.usage.weight";
+    public static final String METRIC_AI_USAGE_WEIGHT_DESCRIPTION = "Weighted tokens spent installation-wide against an AI provider's ceiling in the current window";
+    public static final String METRIC_AI_USAGE_WEIGHT_LIMIT = "ai.usage.weight.limit";
+    public static final String METRIC_AI_USAGE_WEIGHT_LIMIT_DESCRIPTION = "The installation-wide ceiling, in weighted tokens, an AI provider is held to per window";
+    public static final String METRIC_AI_USAGE_REMAINING_RATIO = "ai.usage.remaining.ratio";
+    public static final String METRIC_AI_USAGE_REMAINING_RATIO_DESCRIPTION = "Share of an AI provider's allowance left on its tightest axis, as last observed";
+
     public static final String TAG_TASK_TYPE = "task_type";
     public static final String TAG_TRIGGER_TYPE = "trigger_type";
     public static final String TAG_FLOW_ID = "flow_id";
@@ -253,11 +295,16 @@ public class MetricRegistry {
     public static final String TAG_ATTEMPT_COUNT = "attempt_count";
     public static final String TAG_WORKER_GROUP = "worker_group";
     public static final String TAG_WORKER_QUEUE = "worker_queue";
+    public static final String TAG_REASON = "reason";
     public static final String TAG_QUEUE_NAME = "queue_name";
     public static final String TAG_SSE_TYPE = "sse_type";
+    public static final String TAG_AI_PROVIDER_ID = "ai_provider_id";
+    public static final String TAG_AI_MODEL = "ai_model";
+    public static final String TAG_AI_USAGE_AXIS = "ai_usage_axis";
     public static final String TAG_TENANT_ID = "tenant_id";
     public static final String TAG_CLASS_NAME = "class_name";
     public static final String TAG_EXECUTION_KILLED_TYPE = "execution_killed_type";
+    public static final String TAG_EXECUTION_COMMAND_TYPE = "execution_command_type";
     public static final String TAG_LABEL_PREFIX = "label";
     /**
      * Sentinel value representing logical absence of label.
@@ -271,6 +318,8 @@ public class MetricRegistry {
     private final MeterRegistry meterRegistry;
 
     private final MetricConfig metricConfig;
+
+    private final Map<GaugeKey, Map<Object, Supplier<? extends Number>>> summedGauges = new ConcurrentHashMap<>();
 
     public MetricRegistry(MeterRegistry meterRegistry, MetricConfig metricConfig) {
         this.meterRegistry = meterRegistry;
@@ -304,7 +353,7 @@ public class MetricRegistry {
      *         statement.
      */
     public <T extends Number> T gauge(String name, String description, T number, String... tags) {
-        gauge(name, description, (Supplier<T>) () -> number, tags);
+        register(name, description, number, (Supplier<T>) () -> number, tags);
         return number;
     }
 
@@ -320,10 +369,46 @@ public class MetricRegistry {
      *         statement.
      */
     public <T extends Number> Gauge gauge(String name, String description, Supplier<T> supplier, String... tags) {
-        return Gauge.builder(metricName(name), supplier)
+        return register(name, description, supplier, supplier, tags);
+    }
+
+    /**
+     * Gauges that become identical once the excluded tags are dropped would otherwise be silently ignored by
+     * Micrometer, so they are reported as the sum of their sources.
+     */
+    private <T extends Number> Gauge register(String name, String description, Object source, Supplier<T> supplier, String[] tags) {
+        String[] keptTags = withoutExcludedTags(metricName(name), tags);
+        if (keptTags.length == tags.length) {
+            return Gauge.builder(metricName(name), supplier)
+                .description(description)
+                .tags(tags)
+                .register(this.meterRegistry);
+        }
+
+        Map<Object, Supplier<? extends Number>> sources = summedGauges.computeIfAbsent(
+            new GaugeKey(metricName(name), Tags.of(keptTags)),
+            key -> new ConcurrentHashMap<>()
+        );
+        sources.put(source, supplier);
+
+        return Gauge.builder(metricName(name), () -> sources.values().stream().mapToDouble(s -> s.get().doubleValue()).sum())
             .description(description)
-            .tags(tags)
+            .tags(keptTags)
             .register(this.meterRegistry);
+    }
+
+    private String[] withoutExcludedTags(String meterName, String[] tags) {
+        List<String> kept = new ArrayList<>(tags.length);
+        for (int i = 0; i + 1 < tags.length; i += 2) {
+            if (!metricConfig.isTagExcluded(meterName, tags[i])) {
+                kept.add(tags[i]);
+                kept.add(tags[i + 1]);
+            }
+        }
+        return kept.size() == tags.length ? tags : kept.toArray(String[]::new);
+    }
+
+    private record GaugeKey(String name, Tags tags) {
     }
 
     /**
@@ -416,6 +501,7 @@ public class MetricRegistry {
      * @param meter The meter to remove
      */
     public void removeMeter(Meter meter) {
+        summedGauges.remove(new GaugeKey(meter.getId().getName(), Tags.of(meter.getId().getTags())));
         meterRegistry.remove(meter);
     }
 
@@ -444,7 +530,8 @@ public class MetricRegistry {
                 tags
             ),
             TAG_NAMESPACE_ID, workerTask.getTaskRun().getNamespace(),
-            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId()
+            TAG_FLOW_ID, workerTask.getTaskRun().getFlowId(),
+            TAG_ATTEMPT_COUNT, String.valueOf(workerTask.getTaskRun().attemptNumber() + 1)
         );
         baseTags = ArrayUtils.addAll(baseTags, TAG_WORKER_GROUP, WorkerGroups.normalize(workerGroupId));
         return workerTask.getTaskRun().getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, workerTask.getTaskRun().getTenantId());
@@ -543,7 +630,7 @@ public class MetricRegistry {
         var baseTags = new String[] {
             TAG_TRIGGER_TYPE, trigger.getType(),
         };
-        var labelTags = getLabelTags(trigger.getLabels() != null ? trigger.getLabels() : List.of());
+        var labelTags = getLabelTags(ListUtils.emptyOnNull(trigger.getLabels()));
         return ArrayUtils.addAll(baseTags, labelTags);
     }
 
@@ -610,6 +697,13 @@ public class MetricRegistry {
             TAG_EXECUTION_KILLED_TYPE, executionKilled.getType(),
         };
         return executionKilled.getTenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, executionKilled.getTenantId());
+    }
+
+    public String[] tags(ExecutionCommand command) {
+        var baseTags = new String[] {
+            TAG_EXECUTION_COMMAND_TYPE, command.type().name(),
+        };
+        return command.tenantId() == null ? baseTags : ArrayUtils.addAll(baseTags, TAG_TENANT_ID, command.tenantId());
     }
 
     /**

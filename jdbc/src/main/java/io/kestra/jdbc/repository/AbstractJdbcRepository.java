@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.jooq.*;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
+import org.jooq.impl.SQLDataType;
 import org.slf4j.event.Level;
 
 import io.kestra.core.contexts.configuration.SystemFlowsConfiguration;
@@ -33,6 +34,7 @@ import io.kestra.core.utils.Either;
 import io.kestra.core.utils.Enums;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.TypeConverter;
+import io.kestra.jdbc.JsonBytesBinding;
 import io.kestra.jdbc.services.JdbcFilterService;
 
 import io.micronaut.context.BeanProvider;
@@ -46,6 +48,14 @@ public abstract class AbstractJdbcRepository {
     public static final Field<String> TENANT_ID_FIELD = field("tenant_id", String.class);
     public static final Field<String> KEY_FIELD = field("key", String.class);
     public static final Field<Object> VALUE_FIELD = field("value", Object.class);
+    /**
+     * The value column read as UTF-8 bytes, for hot reads whose record goes through the repository's {@code map},
+     * on a repository without a custom deserializer.
+     */
+    public static final Field<byte[]> VALUE_BYTES_FIELD = DSL.field(
+        DSL.quotedName("value"),
+        SQLDataType.OTHER.asConvertedDataType(new JsonBytesBinding())
+    );
 
     protected static final int FETCH_SIZE = 100;
 
@@ -136,8 +146,8 @@ public abstract class AbstractJdbcRepository {
             case NAMESPACES -> {
                 List<Condition> ors = new ArrayList<>(scope.namespaces().size() * 2);
                 for (String namespace : scope.namespaces()) {
-                    ors.add(column.eq(namespace));
-                    ors.add(column.startsWith(namespace + "."));
+                    ors.add(CaseSensitiveMatch.eq(column, namespace));
+                    ors.add(CaseSensitiveMatch.startsWith(column, namespace + "."));
                 }
                 yield DSL.or(ors);
             }
@@ -437,7 +447,7 @@ public abstract class AbstractJdbcRepository {
         }
 
         if (field == QueryFilter.Field.EXPIRATION_DATE) {
-            return getDateCondition(value, operation, QueryFilter.Field.EXPIRATION_DATE.name().toLowerCase());
+            return getDateCondition(value, operation, QueryFilter.Field.EXPIRATION_DATE.name().toLowerCase(Locale.ROOT));
         }
 
         if (field == QueryFilter.Field.SCOPE) {
@@ -522,6 +532,7 @@ public abstract class AbstractJdbcRepository {
         Object value,
         QueryFilter.Op operation) {
         org.jooq.Field<Object> column = getColumn(field);
+        org.jooq.Field<Object> searchColumn = field == QueryFilter.Field.TAGS ? column : CaseInsensitiveSearch.of(column);
 
         // Default handling for other fields
         return switch (operation) {
@@ -559,15 +570,15 @@ public abstract class AbstractJdbcRepository {
             }
             case STARTS_WITH -> {
                 String s = requireStringValue(value, "STARTS_WITH");
-                yield column.startsWith(s);
+                yield searchColumn.startsWith(s);
             }
             case ENDS_WITH -> {
                 String s = requireStringValue(value, "ENDS_WITH");
-                yield column.endsWith(s);
+                yield searchColumn.endsWith(s);
             }
             case CONTAINS -> {
                 String s = requireStringValue(value, "CONTAINS");
-                yield column.contains(s);
+                yield searchColumn.contains(s);
             }
             case REGEX -> {
                 String s = requireStringValue(value, "REGEX");
@@ -614,7 +625,7 @@ public abstract class AbstractJdbcRepository {
     }
 
     protected Name getColumnName(QueryFilter.Field field) {
-        return DSL.quotedName(field.name().toLowerCase());
+        return DSL.quotedName(field.name().toLowerCase(Locale.ROOT));
     }
 
     protected org.jooq.Field<Object> getColumn(QueryFilter.Field field) {

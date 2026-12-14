@@ -54,7 +54,7 @@ final class SchedulableExecutionFactory {
             .scheduleDate(Optional.ofNullable(scheduleDate).map(ChronoZonedDateTime::toInstant).orElse(null))
             .build();
 
-        Map<String, Object> allInputs = getInputs(trigger, runContext, triggerContext.getBackfill());
+        Map<String, Object> allInputs = getInputs(trigger, runContext, triggerContext.getBackfill(), variables);
 
         Execution executionForRendering = execution.withLabels(
             LabelService.forExecution(conditionContext.getFlow(), executionLabels, execution.getId())
@@ -74,15 +74,22 @@ final class SchedulableExecutionFactory {
         );
     }
 
-    private static Map<String, Object> getInputs(Schedulable trigger, RunContext runContext, Backfill backfill) throws IllegalVariableEvaluationException {
+    // A failed evaluation has no trigger variables to render, but the labels and inputs still go through the renderer.
+    private static Map<String, Object> triggerVariables(Map<String, Object> variables) {
+        return variables == null ? Map.of() : Map.of("trigger", variables);
+    }
+
+    private static Map<String, Object> getInputs(Schedulable trigger, RunContext runContext, Backfill backfill, Map<String, Object> variables)
+        throws IllegalVariableEvaluationException {
         Map<String, Object> inputs = new HashMap<>();
+        Map<String, Object> triggerVariables = triggerVariables(variables);
 
         if (trigger.getInputs() != null) {
-            inputs.putAll(runContext.render(trigger.getInputs()));
+            inputs.putAll(runContext.render(trigger.getInputs(), triggerVariables));
         }
 
         if (backfill != null && backfill.getInputs() != null) {
-            inputs.putAll(runContext.render(backfill.getInputs()));
+            inputs.putAll(runContext.render(backfill.getInputs(), triggerVariables));
         }
 
         return inputs;
@@ -94,7 +101,7 @@ final class SchedulableExecutionFactory {
      */
     private static List<Label> getLabels(Schedulable trigger, RunContext runContext, Backfill backfill, Map<String, Object> variables)
         throws IllegalVariableEvaluationException {
-        List<Label> labels = LabelService.fromTrigger(runContext, (AbstractTrigger) trigger, Map.of("trigger", variables));
+        List<Label> labels = LabelService.fromTrigger(runContext, (AbstractTrigger) trigger, triggerVariables(variables));
 
         if (backfill != null) {
             // It is better to remove system labels before rendering

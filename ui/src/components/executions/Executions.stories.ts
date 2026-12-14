@@ -1,13 +1,3 @@
-import {vi} from "vitest"
-
-// executionsStore.findExecutions() calls ExecutionsAPI.searchExecutions() directly, which goes
-// through the SDK's own internal client rather than the axios instance setMockClient() swaps -
-// so it has to be intercepted at the submodule level.
-const mockState = vi.hoisted(() => ({data: {results: [], total: 0} as PagedResultsApiLightExecution}))
-vi.mock("@kestra-io/kestra-sdk/executions", () => ({
-    searchExecutions: async () => mockState.data,
-}))
-
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {vueRouter} from "storybook-vue3-router"
 import Executions from "./Executions.vue"
@@ -16,15 +6,18 @@ import {useAuthStore} from "override/stores/auth"
 import fixture from "../../../tests/storybook/components/executions/Executions.fixture.json"
 import fixtureS from "../../../tests/storybook/components/executions/Executions-s.fixture.json"
 import {setMockClient, type AxiosLikeClient, type PagedResultsApiLightExecution} from "@kestra-io/kestra-sdk"
-import {mockResponse} from "../../../.storybook/apiMock"
+import {mockResponse, mockStoryApiRoutes} from "../../../.storybook/apiMock"
+import {useFlowStore} from "../../stores/flow"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 
-function getDecorators(data: PagedResultsApiLightExecution) {
+function getDecorators(data: PagedResultsApiLightExecution, initialRoute = "/executions/123/645") {
     return [
         () => {
             return {
                 setup () {
                     const authStore = useAuthStore()
                     const miscStore = useMiscStore()
+                    const flowStore = useFlowStore()
 
                     authStore.user = {
                         id: "123",
@@ -32,12 +25,16 @@ function getDecorators(data: PagedResultsApiLightExecution) {
                         lastName: "Doe",
                         email: "john.doe@example.com",
                         isAllowed: () => true,
+                        hasAnyAction: () => true,
                         hasAnyActionOnAnyNamespace: () => true,
                     } as unknown as typeof authStore.user
+                    if (initialRoute.startsWith("/flows/update")) {
+                        flowStore.flow = {id: "airbyte-sync", namespace: "company.team", source: ""}
+                    }
                     miscStore.configs = {
                         hiddenLabelsPrefixes: ["system_"],
                     }
-                    mockState.data = data
+                    mockStoryApiRoutes({"GET /executions/search": data})
 
                     const axios: Partial<AxiosLikeClient> = {}
                     axios.get = async function<T>() {
@@ -74,7 +71,7 @@ function getDecorators(data: PagedResultsApiLightExecution) {
             component: {template: "<div>namespace</div>"},
           },
         ], {
-            initialRoute: "/executions/123/645",
+            initialRoute,
         }),
     ]
 }
@@ -105,6 +102,40 @@ export const SmallData: Story = {
     },
 }
 
+export const BulkActionEligibility: Story = {
+    decorators: getDecorators(fixtureS as unknown as PagedResultsApiLightExecution),
+    args: {
+        hidden: [],
+        statuses: [],
+        isReadOnly: false,
+        embed: true,
+        topbar: false,
+        filter: false,
+    },
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        const runningRow = (await canvas.findByText("Running", {exact: true})).closest<HTMLTableRowElement>("tr")
+        const failedRow = (await canvas.findByText("Failed", {exact: true})).closest<HTMLTableRowElement>("tr")
+
+        if (!runningRow || !failedRow) {
+            throw new Error("Expected execution rows were not rendered")
+        }
+
+        const runningCheckbox = within(runningRow).getByRole("checkbox")
+        await userEvent.click(runningCheckbox)
+        await userEvent.click(within(failedRow).getByRole("checkbox"))
+
+        const restart = await canvas.findByRole("button", {name: "Restart"})
+        await expect(restart).toBeDisabled()
+        await userEvent.hover(restart)
+        await waitFor(() => expect(within(document.body).getByText("1 of 2 selected executions are not in FAILED state.")).toBeVisible())
+        await userEvent.unhover(restart)
+
+        await userEvent.click(runningCheckbox)
+        await waitFor(() => expect(restart).toBeEnabled())
+    },
+}
+
 export const BiggerData: Story = {
     decorators: getDecorators(fixture as unknown as PagedResultsApiLightExecution),
     args: {
@@ -112,5 +143,22 @@ export const BiggerData: Story = {
         statuses: [],
         topbar: false,
         filter: false,
+    },
+}
+
+export const FlowExecutionsTab: Story = {
+    decorators: getDecorators(fixtureS as unknown as PagedResultsApiLightExecution, "/flows/update/company.team/airbyte-sync"),
+    args: {
+        hidden: [],
+        statuses: [],
+        topbar: false,
+        filter: false,
+        flowId: "airbyte-sync",
+        namespace: "company.team",
+    },
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        await expect((await canvas.findAllByText("airbyte-sync")).length).toBeGreaterThan(0)
+        await expect((await canvas.findAllByText("company.team")).length).toBeGreaterThan(0)
     },
 }

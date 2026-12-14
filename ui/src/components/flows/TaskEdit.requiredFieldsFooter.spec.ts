@@ -36,7 +36,7 @@ vi.mock("../../stores/flow", () => ({
 vi.mock("../../composables/playground/usePlaygroundRun", () => ({
     usePlaygroundRun: () => ({
         runTask: vi.fn(),
-        playgroundStore: {enabled: false},
+        playgroundStore: {available: false},
     }),
 }))
 
@@ -53,6 +53,11 @@ const FakeFormWithOneMissingRequiredField = {
         ])
     },
 }
+
+vi.mock("../../composables/useContextSections", async () => {
+    const {ref} = await import("vue")
+    return {useContextSections: () => ({sections: ref([])})}
+})
 
 vi.mock("./TaskEditData.vue", () => ({
     default: {name: "TaskEditData", props: ["kind", "title", "subtitle", "sections", "filterable", "collapsible", "isCollapsed", "side"], template: "<div />"},

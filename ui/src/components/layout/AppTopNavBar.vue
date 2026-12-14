@@ -1,12 +1,11 @@
 <template>
     <KsTopNavBar
         v-show="store.ownerId !== null"
-        :class="{playgroundMode: isPlaygroundActive}"
         :title="store.title"
         :description="store.description"
         :breadcrumb="store.breadcrumb"
         :titleSiblings="store.titleSiblings"
-        :mainIcon="store.hideMainIcon ? undefined : activeMenuIcon"
+        :mainIcon="activeMenuIcon"
         :beta="store.beta"
         :isBookmarked="bookmarked"
         :hideBookmark
@@ -34,20 +33,26 @@
         </template>
         <template #actions>
             <div id="topnav-actions-slot" />
+            <NavBarActionsDropdown v-if="isMobile && !actionsMenuCount && bookmarkAction" standalone />
         </template>
         <template #panel-toggle>
-            <KsIconButton
+            <KsTooltip
                 v-if="showCopilotButton"
-                class="copilot-button"
-                :class="{'is-open': isCopilotOpen}"
-                data-testid="topnav-copilot-button"
-                :tooltip="$t('ai.copilot.title')"
+                :content="$t('ai.copilot.title')"
                 placement="bottom"
-                :aria-pressed="isCopilotOpen"
-                @click="toggleCopilot"
+                :enterable="false"
             >
-                <AiMenuIcon />
-            </KsIconButton>
+                <KsIconButton
+                    class="copilot-button"
+                    :class="{'is-open': isCopilotOpen}"
+                    data-testid="topnav-copilot-button"
+                    :ariaLabel="$t('ai.copilot.title')"
+                    :aria-pressed="isCopilotOpen"
+                    @click="toggleCopilot"
+                >
+                    <AiMenuIcon />
+                </KsIconButton>
+            </KsTooltip>
             <NotificationBell v-if="miscStore.configs" />
             <slot name="panel-toggle" />
         </template>
@@ -55,19 +60,21 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch} from "vue"
+    import {computed, onBeforeUnmount, ref, watch, watchEffect} from "vue"
     import {useRoute, useRouter} from "vue-router"
-    import {KsIconButton} from "@kestra-io/design-system"
+    import {KsIconButton, KsTooltip} from "@kestra-io/design-system"
     import GlobalSearch from "./GlobalSearch.vue"
     import AiMenuIcon from "../ai/AiMenuIcon.vue"
     import NotificationBell from "./NotificationBell.vue"
+    import NavBarActionsDropdown from "./NavBarActionsDropdown.vue"
+    import {useBookmarkAction} from "../../composables/useBookmarkAction"
+    import {useIsMobile} from "../../composables/useIsMobile"
     import {useBookmarksStore} from "../../stores/bookmarks"
     import {useLayoutStore} from "../../stores/layout"
     import {useTopNavStore} from "../../stores/topNav"
     import {useRouteTabsStore} from "../../stores/routeTabs"
     import {useMiscStore} from "override/stores/misc"
     import {useLeftMenu, type MenuItem} from "override/components/useLeftMenu"
-    import {usePlaygroundStore} from "../../stores/playground"
 
     const route = useRoute()
     const router = useRouter()
@@ -76,10 +83,7 @@
     const store = useTopNavStore()
     const routeTabsStore = useRouteTabsStore()
     const miscStore = useMiscStore()
-    const playgroundStore = usePlaygroundStore()
     const {menu} = useLeftMenu()
-
-    const isPlaygroundActive = computed(() => playgroundStore.enabled)
 
     function togglePanel() {
         miscStore.contextInfoBarOpenTab = miscStore.contextInfoBarOpenTab ? "" : miscStore.lastContextTab
@@ -190,6 +194,9 @@
             : store.title),
     )
 
+    const isMobile = useIsMobile()
+    const {bookmarkAction, actionsMenuCount} = useBookmarkAction()
+
     const onStarClick = () => {
         if (bookmarked.value) {
             bookmarksStore.remove({path: currentFavURI.value})
@@ -200,6 +207,14 @@
             })
         }
     }
+
+    watchEffect(() => {
+        bookmarkAction.value = hideBookmark.value ? undefined : {bookmarked: bookmarked.value, toggle: onStarClick}
+    })
+
+    onBeforeUnmount(() => {
+        bookmarkAction.value = undefined
+    })
 
     // Which path the store's label was last written for. The store is filled by the visited page's
     // own TopNavBar, which lands a flush after the route — and on a route that mounts none, never:
@@ -229,9 +244,7 @@
 </script>
 
 <style scoped>
-    /* :deep because the tooltip wrapper renders a Fragment root, so this component's scope id */
-    /* reaches the nav ancestor but not the button itself. */
-    :deep(.copilot-button) {
+    .copilot-button {
         flex-shrink: 0;
         color: var(--ks-icon-muted);
 
@@ -252,22 +265,5 @@
         display: flex;
         gap: var(--ks-spacing-2);
         align-items: center;
-    }
-
-    .playgroundMode {
-        background:
-            linear-gradient(
-                to right,
-                color-mix(in srgb, var(--ks-toggle-playground) 22%, transparent) 0%,
-                color-mix(in srgb, var(--ks-toggle-playground) 8%, transparent) 45%,
-                transparent 80%
-            ),
-            var(--ks-bg-overlay);
-
-        .dark & {
-            background:
-                linear-gradient(color-mix(in srgb, var(--ks-toggle-playground) 15%, transparent), color-mix(in srgb, var(--ks-toggle-playground) 15%, transparent)),
-                var(--ks-bg-overlay);
-        }
     }
 </style>

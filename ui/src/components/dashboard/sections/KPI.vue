@@ -69,7 +69,7 @@
 
     defineExpose({refresh})
 
-    watch(() => route.params.filters, refresh, {deep: true})
+    watch(() => route.fullPath, refresh)
 </script>
 
 <style scoped>
@@ -101,10 +101,7 @@
         .progress {
             width: 100%;
             margin-top: var(--ks-spacing-3);
-
-            & :deep(.kel-progress-bar__outer) {
-                background-color: var(--ks-bg-base);
-            }
+            --ks-progress-track-color: var(--ks-bg-base);
         }
 
         .description {

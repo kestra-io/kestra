@@ -53,6 +53,19 @@ class ExecutionTest {
     }
 
     @Test
+    void shouldSetTheTaskRunStateWhenItsParentTaskRunIsNotInTheExecution() {
+        Execution execution = Execution.builder()
+            .id("executionId")
+            .taskRunList(List.of(TaskRun.builder().id("child").parentTaskRunId("inParentExecution").state(new State()).build()))
+            .state(new State())
+            .build();
+
+        Execution cascaded = execution.withTaskRunStateCascaded(execution.getTaskRunList().getFirst(), State.Type.CANCELLED);
+
+        assertThat(cascaded.getTaskRunList().getFirst().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+    }
+
+    @Test
     void hasTaskRunJoinableTrue() {
         Execution execution = Execution.builder()
             .taskRunList(
@@ -235,6 +248,40 @@ class ExecutionTest {
                     .build()
             )
         ).isTrue();
+    }
+
+    @Test
+    void hasTaskRunJoinableLateResultAfterTheExecutorEndedIt() {
+        Execution execution = Execution.builder()
+            .taskRunList(
+                Collections.singletonList(
+                    TaskRun.builder()
+                        .id("test")
+                        .state(
+                            new State(
+                                State.Type.FAILED, new State()
+                                    .withState(State.Type.SUBMITTED)
+                            )
+                        )
+                        .build()
+                )
+            )
+            .build();
+
+        assertThat(
+            execution.hasTaskRunJoinable(
+                TaskRun.builder()
+                    .id("test")
+                    .state(
+                        new State(
+                            State.Type.SUCCESS, new State()
+                                .withState(State.Type.SUBMITTED)
+                                .withState(State.Type.RUNNING)
+                        )
+                    )
+                    .build()
+            )
+        ).isFalse();
     }
 
     @Test

@@ -2,34 +2,39 @@
     <div class="editor-tab">
         <img
             v-if="['jpg', 'jpeg', 'png', 'gif', 'webp', 'webm', 'avif'].includes(extension)"
-            :src="`${apiUrl()}/namespaces/${namespace}/files?path=/${path}`"
+            :src="fileUrl"
             class="image-preview"
         >
-        <div v-else-if="bigFile" class="big-file-warning" data-test="big-file-warning">
+        <div v-else-if="bigFile || binaryFile" class="file-download-warning" data-test="file-download-warning">
             <KsAlert type="warning" :closable="false">
-                {{ $t("file_preview.big_file_download_only", {size: humanSize}) }}
+                {{ bigFile ? $t("file_preview.big_file_download_only", {size: humanSize}) : $t("file_preview.binary_file_warning") }}
             </KsAlert>
-            <KsButton
-                type="primary"
-                tag="a"
-                :href="fileUrl"
-                :download="name"
-                :icon="Download"
-                rel="noopener noreferrer"
-            >
-                {{ $t("download") }}
-            </KsButton>
+            <KsButtonGroup>
+                <KsButton v-if="!bigFile" data-test="binary-file-open-anyway" @click="openAnyway()">
+                    {{ $t("file_preview.open_anyway") }}
+                </KsButton>
+                <KsButton
+                    type="primary"
+                    tag="a"
+                    :href="fileUrl"
+                    :download="name"
+                    :icon="Download"
+                    rel="noopener noreferrer"
+                >
+                    {{ $t("download") }}
+                </KsButton>
+            </KsButtonGroup>
         </div>
         <template v-else>
-            <!-- The editor is forced read-only while a Copilot diff is mirrored in (below) — explain
+            <!-- The editor is forced read-only while a preview is mirrored in (below) — explain
                  why and offer a way out, so the lock never reads as a dead end (kestra-io/kestra#19330
                  review). -->
             <div v-if="previewSource !== undefined" class="preview-banner" data-test="flow-preview-banner">
                 <KsAlert type="info" :closable="false">
                     <div class="preview-banner-body">
-                        <span>{{ $t("ai.copilot.draft.previewBanner") }}</span>
-                        <KsButton size="small" data-test="flow-preview-dismiss" @click="flowStore.declinePreview?.()">
-                            {{ $t("ai.copilot.draft.dismiss") }}
+                        <span>{{ previewBanner.message }}</span>
+                        <KsButton size="small" data-test="flow-preview-dismiss" @click="previewBanner.onAction()">
+                            {{ previewBanner.actionLabel }}
                         </KsButton>
                     </div>
                 </KsAlert>
@@ -58,14 +63,12 @@
                 @editorMounted="onEditorMounted"
                 @save="flow ? saveFlowYaml(): saveFileContent()"
                 @execute="execute"
-                @mouse-move="(e) => highlightHoveredTask(e.target?.position?.lineNumber)"
-                @mouse-leave="() => highlightHoveredTask(-1)"
+                @editor-warnings="onKsEditorWarnings"
+                :runGlyphs="runGlyphs"
+                @run-glyph="onRunGlyph"
             >
                 <template #absolute>
                     <ContentSave v-if="!flow" data-test="file-save" :class="{'save-disabled': !isDirty || source === sendingContent}" @click="isDirty && saveFileContent()" />
-                </template>
-                <template v-if="playgroundStore.enabled" #widget-content>
-                    <PlaygroundRunTaskButton :taskId="highlightedLines?.taskId" />
                 </template>
             </KsEditor>
         </template>
@@ -87,11 +90,13 @@
         path: string;
         flow: boolean;
         dirty: boolean;
+        /** Unsaved edits carried over when the tab follows its file to a new path. */
+        content?: string;
     }
 </script>
 
 <script setup lang="ts">
-    import {computed, onActivated, onMounted, ref, shallowRef, provide, onBeforeUnmount, watch, InjectionKey, inject, type Ref} from "vue"
+    import {computed, onActivated, onDeactivated, onMounted, ref, shallowRef, provide, onBeforeUnmount, watch, InjectionKey, inject, type Ref} from "vue"
     import {useRoute} from "vue-router"
     import {useI18n} from "vue-i18n"
     import {apiUrl} from "override/utils/route"
@@ -99,15 +104,16 @@
 
     import {EDITOR_CURSOR_INJECTION_KEY, EDITOR_WRAPPER_INJECTION_KEY} from "../no-code/injectionKeys"
     import {usePluginsStore} from "../../stores/plugins"
-    import {useFlowStore} from "../../stores/flow"
+    import {useFlowStore, type FlowPreviewBanner} from "../../stores/flow"
     import {useFlowEditorActions} from "../flows/useFlowEditorActions"
-    import {useDocStore} from "../../stores/doc"
     import {useNamespacesStore} from "override/stores/namespaces"
     import {useMiscStore} from "override/stores/misc"
+    import {useAiEnabled} from "../../composables/useAiEnabled"
     import {useProductTourStore} from "../../stores/productTour"
-    import useFlowEditorRunTaskButton from "../../composables/playground/useFlowEditorRunTaskButton"
+    import useRunTaskGlyphs from "../../composables/playground/useRunTaskGlyphs"
     import {useReadOnlyYamlKeys} from "../../composables/useReadOnlyYamlKeys"
     import {useViolationMarkers} from "../../composables/useViolationMarkers"
+    import {safePath} from "../../composables/useBaseNamespaces"
 
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import {KsEditor} from "@kestra-io/design-system"
@@ -116,17 +122,14 @@
     import ContentSave from "vue-material-design-icons/ContentSave.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import {humanFileSize} from "../../utils/utils"
-    import {useToast} from "../../utils/toast"
-    import PlaygroundRunTaskButton from "./PlaygroundRunTaskButton.vue"
     import NamespaceFilesTip from "../flows/NamespaceFilesTip.vue"
     import {FILES_CLOSE_TAB_INJECTION_KEY} from "./FileExplorer.vue"
     import {authoringSurfaceAnswersKeyFor} from "../no-code/blocks/useAuthoringSurface"
 
     const route = useRoute()
     const {t} = useI18n()
-    const toast = useToast()
 
-    const {save} = useFlowEditorActions()
+    const {saveAsDraft} = useFlowEditorActions()
     const flowStore = useFlowStore()
     const editorBindings = useEditorBindings()
 
@@ -135,7 +138,7 @@
     // Ctrl/⌘+Alt+Shift+K opens the AI Copilot (the v2 context-dock tab). Suppressed during the
     // guided onboarding tour.
     const toggleAiShortcut = (event: KeyboardEvent) => {
-        if (tourStore.isGuidedActive) {
+        if (tourStore.isGuidedActive || !aiEnabled.value) {
             return
         }
         if (event.code === "KeyK" && (event.ctrlKey || event.metaKey) && event.altKey && event.shiftKey && props.flow) {
@@ -154,20 +157,36 @@
 
     const sourceNS = ref("")
     const savedSourceNS = ref("")
+    let pendingContent = props.content
+    /** Only a tab that has loaded once has a saved copy to keep text typed during a reload against. */
+    let fileLoaded = false
 
     const source = computed(() => props.flow ? flowStore.flowYaml : sourceNS.value)
     const savedSource = computed(() => props.flow ? flowStore.flowYamlOrigin : savedSourceNS.value)
 
     const previewSource = computed(() => props.flow ? flowStore.previewSource : undefined)
+    const previewBanner = computed<FlowPreviewBanner>(() => flowStore.previewBanner ?? {
+        message: t("ai.copilot.draft.previewBanner"),
+        actionLabel: t("ai.copilot.draft.dismiss"),
+        onAction: () => flowStore.declinePreview?.(),
+    })
 
-    /** 10MB */
-    const BIG_FILE_THRESHOLD = 10 * 1024 * 1024
+    /** 1MB */
+    const BIG_FILE_THRESHOLD = 1024 * 1024
+    const BINARY_EXTENSIONS = ["pdf", "zip", "gz", "tgz", "tar", "7z", "rar", "jar", "bin", "exe", "dll", "so", "class", "xls", "xlsx", "doc", "docx", "ppt", "pptx", "odt", "ods", "parquet", "avro", "orc", "ico", "bmp", "tif", "tiff", "mp3", "mp4", "mov", "wav", "woff", "woff2", "ttf"]
 
-    const bigFile = ref(false)
     const fileSize = ref<number>()
+    const forceOpen = ref(false)
+    const bigFile = computed(() => (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD)
+    const binaryFile = computed(() => !forceOpen.value && BINARY_EXTENSIONS.includes(props.extension?.toLowerCase()))
+
+    function openAnyway() {
+        forceOpen.value = true
+        loadFile()
+    }
 
     async function loadFile() {
-        if (props.dirty || props.flow) return
+        if (props.dirty || isDirty.value || props.flow) return
 
         if (!fileNamespace.value) return
 
@@ -181,8 +200,7 @@
             /** the size guard must not block the file when stats are unavailable */
             fileSize.value = undefined
         }
-        bigFile.value = (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD
-        if (bigFile.value) return
+        if (bigFile.value || binaryFile.value) return
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -200,10 +218,16 @@
             return
         }
 
+        if (fileLoaded && isDirty.value) return
+
         if (result.content) {
             sourceNS.value = result.content
             savedSourceNS.value = result.content
         }
+        if (pendingContent !== undefined) {
+            sourceNS.value = pendingContent
+        }
+        fileLoaded = true
     }
 
     const closeTab = inject(FILES_CLOSE_TAB_INJECTION_KEY, () => false)
@@ -226,12 +250,15 @@
             setDirty?.({path: props.path, dirty: newVal})
         }
     })
+    watch(() => props.flow,
+          () => {
+              if (props.flow) {
+                  flowStore.ksEditorWarnings = []
+              }
+          },
+    )
 
     onMounted(() => {
-        useDocStore().docId = "flowEditor"
-        if(props.flow){
-            pluginsStore.lazyLoadSchemaType({type: "flow"})
-        }
         loadFile()
         window.addEventListener("keydown", handleGlobalSave)
         window.addEventListener("keydown", toggleAiShortcut)
@@ -259,6 +286,9 @@
     })
 
     onBeforeUnmount(() => {
+        if(props.flow){
+            flowStore.ksEditorWarnings = []
+        }
         window.removeEventListener("keydown", handleGlobalSave)
         window.removeEventListener("keydown", toggleAiShortcut)
         pluginsStore.editorPlugin = undefined
@@ -269,12 +299,9 @@
     const namespace = computed(() => flowStore.flow?.namespace)
     const fileNamespace = computed(() => (namespace.value ?? route.params?.namespace)?.toString())
     const humanSize = computed(() => fileSize.value === undefined ? "" : humanFileSize(fileSize.value))
-    const fileUrl = computed(() => `${apiUrl()}/namespaces/${fileNamespace.value}/files?path=${encodeURI(`/${props.path}`)}`)
+    const fileUrl = computed(() => `${apiUrl()}/namespaces/${fileNamespace.value}/files?path=/${safePath(props.path)}`)
     const isCreating = computed(() => flowStore.isCreating)
 
-    // `id` and `namespace` are immutable once the flow exists. Monaco has no
-    // read-only ranges, so the guard below refuses those edits as they arrive
-    // rather than letting them land and undoing them on the next onEdit tick.
     // shallowRef, not ref: a deep reactive proxy around the editor breaks it.
     const monacoEditor = shallowRef<monaco.editor.IStandaloneCodeEditor>()
 
@@ -285,21 +312,41 @@
             : undefined
     }
 
-    // Gated on the editor too, not just on the flow being editable. This value
-    // does double duty: it enables the guard, and it tells the store to drop the
-    // read-only warning. Without a code editor the guard cannot attach, so
-    // suppressing the warning on the strength of the other conditions alone
-    // would leave an edit silently reverted with nothing said — which is the
-    // behaviour this change exists to remove.
     const metadataGuarded = computed(() => Boolean(monacoEditor.value)
         && props.flow
         && !flowStore.isCreating
         && !flowStore.isReadOnly
         && previewSource.value === undefined)
 
-    useViolationMarkers({
+    const {markers: violationMarkerList, revealNext: revealNextViolation} = useViolationMarkers({
         editor: monacoEditor,
         errors: computed(() => props.flow && previewSource.value === undefined ? flowStore.flowValidation?.errors : undefined),
+    })
+
+    // A parked tab keeps its editor alive in KeepAlive, but the badge must not point at an editor nobody can see.
+    let isTabActive = true
+
+    // Guard needed because keep-alive keeps a FlowFileEditorTab instance per namespace file alive alongside the flow tab's.
+    function syncErrorNavigation() {
+        if (!props.flow) return
+        const count = isTabActive ? violationMarkerList.value.length : 0
+        flowStore.errorNavigation = count ? {count, revealNext: revealNextViolation} : null
+    }
+
+    watch(violationMarkerList, syncErrorNavigation, {immediate: true})
+
+    onActivated(() => {
+        isTabActive = true
+        syncErrorNavigation()
+    })
+
+    onDeactivated(() => {
+        isTabActive = false
+        syncErrorNavigation()
+    })
+
+    onBeforeUnmount(() => {
+        if (props.flow) flowStore.errorNavigation = null
     })
 
     useReadOnlyYamlKeys({
@@ -309,13 +356,9 @@
             : {}),
         enabled: metadataGuarded,
         hoverMessage: computed(() => t("flow metadata locked")),
-        // Reverting the whole document is the one correction that discards what
-        // the user just did, and metadataGuarded has already told the store to
-        // drop its warning, so this is all that is left to say it happened.
-        onReverted: () => toast.warning(t("namespace and id readonly")),
     })
 
-    const timeout = ref<any>(null)
+    const timeout = ref<ReturnType<typeof setTimeout>>()
 
     const editorContent = computed(() => source.value)
 
@@ -323,6 +366,7 @@
     const namespacesStore = useNamespacesStore()
     const miscStore = useMiscStore()
     const tourStore = useProductTourStore()
+    const aiEnabled = useAiEnabled()
     const hash = computed<number>(() => miscStore.configs?.pluginsHash ?? 0)
 
     const editorScrollKey = computed(() => {
@@ -363,6 +407,7 @@
             flowStore.flowYaml = newValue
         }
         sourceNS.value = newValue
+        pendingContent = undefined
         if(props.path){
             updateContent?.({path: props.path, content: newValue})
         }
@@ -371,21 +416,23 @@
         if(!props.flow) return
 
         // throttle the trigger of the flow update
-        clearTimeout(timeout.value)
+        if (timeout.value) {
+            clearTimeout(timeout.value)
+        }
         timeout.value = setTimeout(() => {
             flowStore.onEdit({
                 source: newValue,
                 editorViewType: "YAML", // this is to be opposed to the no-code editor
                 topologyVisible: true,
-                // The id/namespace lines are locked in this editor, so a warning
-                // here would explain a change the user was never able to make.
                 metadataGuarded: metadataGuarded.value,
             })
         }, 1000)
     }
 
     onBeforeUnmount(() => {
-        clearTimeout(timeout.value)
+        if (timeout.value) {
+            clearTimeout(timeout.value)
+        }
     })
 
     function updatePluginDocumentation(event: {position: monaco.Position, model: monaco.editor.ITextModel}) {
@@ -393,21 +440,29 @@
         const version = YAML_UTILS.getVersionAtPosition(source.value, event.position)
         pluginsStore.updateDocumentation(cls ? {cls, version: version ?? undefined, hash: hash.value} : undefined)
     }
-
-    // Delegate to the shared save action so Ctrl+S / the editor's save event go through the same
-    // path as the Save button — including auto-install of missing plugins before persisting.
+    function onKsEditorWarnings(warnings: {line: number, message: string}[]) {
+        if(!props.flow) return
+        flowStore.ksEditorWarnings = warnings.map(w =>
+            t("schema warning", {line: w.line, message: w.message}),
+        )
+    }
+    // Delegate to the shared action so Ctrl+S goes through the same path as Save draft, auto-install of missing plugins included.
     const saveFlowYaml = async () => {
-        clearTimeout(timeout.value)
+        if (timeout.value) {
+            clearTimeout(timeout.value)
+        }
         if(!editorRefElement.value?.getEditor()) return
 
-        await save()
+        await saveAsDraft()
     }
 
     // The tab stays dirty until the request returns, so without this a click during a slow save sends the file again.
     const sendingContent = ref<string>()
 
     const saveFileContent = async () => {
-        clearTimeout(timeout.value)
+        if (timeout.value) {
+            clearTimeout(timeout.value)
+        }
         const content = source.value
         if(!namespace.value || !props.path || props.flow || content === sendingContent.value) return
         sendingContent.value = content
@@ -418,6 +473,7 @@
                 content: content || "",
             })
             savedSourceNS.value = content
+            pendingContent = undefined
         } finally {
             if (sendingContent.value === content) {
                 sendingContent.value = undefined
@@ -426,7 +482,7 @@
     }
 
     const handleGlobalSave = (event: KeyboardEvent) => {
-        if (!((event.ctrlKey || event.metaKey) && event.key === "s")) return
+        if (!((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key === "s")) return
         // Both listeners are on the window, so without standing down for what the authoring
         // surface answers, one chord would run two saves against the same flow.
         if (authoringSurfaceAnswersKeyFor(event.target as Node)) return
@@ -442,11 +498,10 @@
         flowStore.executeFlow = true
     }
 
-    const {
-        playgroundStore,
-        highlightHoveredTask,
-        highlightedLines,
-    } = useFlowEditorRunTaskButton(computed(() => props.flow), editorRefElement, source)
+    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+        computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
+        source,
+    )
 </script>
 
 <style scoped>
@@ -475,7 +530,7 @@
         flex: 1;
     }
 
-    .big-file-warning {
+    .file-download-warning {
         display: flex;
         flex-direction: column;
         align-items: end;

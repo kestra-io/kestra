@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent} from "storybook/test"
 import KsSideBar from "./KsSideBar.vue"
 import KsSideBarItem from "./KsSideBarItem.vue"
 import KsSideBarSection from "./KsSideBarSection.vue"
@@ -29,14 +30,14 @@ type Story = StoryObj<typeof KsSideBar>
 const wrapperStyle = "height:600px;width:240px;border:1px solid var(--ks-border-default);"
 
 export const Default: Story = {
-    render: () => ({
+    render: (args) => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, ChartLineVariant, FileTreeOutline, PlayOutline, FileDocumentOutline, FolderOpenOutline, PuzzleOutline},
         setup() {
-            return {ChartLineVariant, FileTreeOutline, PlayOutline, FileDocumentOutline, FolderOpenOutline, PuzzleOutline}
+            return {args, ChartLineVariant, FileTreeOutline, PlayOutline, FileDocumentOutline, FolderOpenOutline, PuzzleOutline}
         },
         template: `
             <div style="${wrapperStyle}">
-                <ks-side-bar>
+                <ks-side-bar v-bind="args">
                     <ks-side-bar-section title="Workspace" collapsible>
                         <ks-side-bar-item title="Dashboards" :icon="ChartLineVariant" href="/dashboards" active />
                         <ks-side-bar-item title="Flows" :icon="FileTreeOutline" href="/flows" />
@@ -51,9 +52,11 @@ export const Default: Story = {
             </div>
         `,
     }),
+    args: {ariaLabel: "Sidebar"},
 }
 
 export const CollapsedSection: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, ChartLineVariant, FileTreeOutline, FolderOpenOutline},
         setup() {
@@ -76,6 +79,7 @@ export const CollapsedSection: Story = {
 }
 
 export const WithHeaderAndFooter: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, ChartLineVariant, FileTreeOutline},
         setup() {
@@ -101,6 +105,7 @@ export const WithHeaderAndFooter: Story = {
 }
 
 export const States: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, FileTreeOutline},
         setup() {
@@ -121,7 +126,42 @@ export const States: Story = {
     }),
 }
 
+export const KeyboardFocus: Story = {
+    ...States,
+    play: async ({canvasElement}) => {
+        await userEvent.tab()
+
+        const item = canvasElement.querySelector<HTMLElement>("a[href]")!
+        await expect(item).toHaveFocus()
+        await expect(item.matches(":focus-visible")).toBe(true)
+
+        const {outlineStyle, outlineWidth, outlineOffset} = getComputedStyle(item)
+        await expect(outlineStyle).not.toBe("none")
+        const reach = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset))
+        const ring = item.getBoundingClientRect()
+        const clip = item.closest(".ks-sidebar-section__body-inner")!.getBoundingClientRect()
+        await expect(ring.left - reach).toBeGreaterThanOrEqual(clip.left)
+        await expect(ring.right + reach).toBeLessThanOrEqual(clip.right)
+    },
+}
+
+export const KeyboardFocusOnFirstSectionTitle: Story = {
+    ...CollapsedSection,
+    play: async ({canvasElement}) => {
+        await userEvent.tab()
+
+        const title = canvasElement.querySelector<HTMLElement>("button[aria-expanded]")!
+        await expect(title).toHaveFocus()
+
+        const {outlineWidth, outlineOffset} = getComputedStyle(title)
+        const reach = Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset))
+        const clip = title.closest(".ks-sidebar__body")!.getBoundingClientRect()
+        await expect(title.getBoundingClientRect().top - reach).toBeGreaterThanOrEqual(clip.top)
+    },
+}
+
 export const LongLabelTruncates: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, FileTreeOutline},
         setup() {
@@ -140,6 +180,7 @@ export const LongLabelTruncates: Story = {
 }
 
 export const NewFeatureSpotlight: Story = {
+    parameters: {controls: {disable: true}},
     render: () => ({
         components: {KsSideBar, KsSideBarSection, KsSideBarItem, KsNewBadge, ChartLineVariant, FileTreeOutline, FolderOpenOutline, PuzzleOutline},
         setup() {

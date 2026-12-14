@@ -29,7 +29,9 @@ function mountBasicNode(props: Record<string, unknown> = {}, slots: Record<strin
         global: {
             // KsTooltip wraps the title in an element-plus popper; render only its default slot.
             stubs: {KsTooltip: {template: "<span><slot /></span>"}},
-            provide: {[TASK_ICON_INJECTION_KEY as symbol]: TaskIconSpy},
+            provide: {
+                [TASK_ICON_INJECTION_KEY as symbol]: TaskIconSpy,
+            },
         },
         slots,
     })
@@ -99,40 +101,28 @@ describe("BasicNode layout", () => {
     })
 })
 
-describe("BasicNode levels of detail (kestra-io/kestra#19666)", () => {
-    const slots = {
-        subtitle: "<span class='subtitle-marker'>Log</span>",
-        "title-status": "<span class='status-marker'>status</span>",
-        "title-actions": "<span class='actions-marker'>actions</span>",
-        details: "<div class='details-marker'>details</div>",
-        footer: "<div class='footer-marker'>bar</div>",
-    }
+describe("BasicNode status row", () => {
+    const slots = {"status-row": "<span class='row-marker'>chip</span>", footer: "<div class='footer-marker'>bar</div>"}
 
-    it("should collapse to just the icon below the pill threshold", () => {
-        const wrapper = mountBasicNode({lod: "pill"}, slots)
+    it("should render the status row below the card, outside of it", () => {
+        const wrapper = mountBasicNode({}, slots)
 
-        expect(wrapper.find(".node-pill").exists()).toBe(true)
-        expect(wrapper.find(".subtitle-marker").exists()).toBe(false)
-        expect(wrapper.find(".status-marker").exists()).toBe(false)
-        expect(wrapper.find(".actions-marker").exists()).toBe(false)
-        expect(wrapper.find(".footer-marker").exists()).toBe(false)
+        expect(wrapper.find(".node-wrapper > .node-core + .node-status-row > .row-marker").exists()).toBe(true)
+        expect(wrapper.find(".node-core .row-marker").exists()).toBe(false)
+        expect(wrapper.find(".node-wrapper").classes()).toContain("node-wrapper--with-status-row")
     })
 
-    it("should render the full card at the default level, with no details overlay", () => {
-        const wrapper = mountBasicNode({lod: "default"}, slots)
+    it("should render no row when no status row is given", () => {
+        const wrapper = mountBasicNode({}, {footer: slots.footer})
 
-        expect(wrapper.find(".node-pill").exists()).toBe(false)
-        expect(wrapper.find(".status-marker").exists()).toBe(true)
-        expect(wrapper.find(".subtitle-marker").exists()).toBe(true)
-        expect(wrapper.find(".details-marker").exists()).toBe(false)
-        expect(wrapper.find(".node-footer .footer-marker").exists()).toBe(true)
+        expect(wrapper.find(".node-status-row").exists()).toBe(false)
     })
 
-    it("should additionally render the details overlay above the expanded threshold", () => {
-        const wrapper = mountBasicNode({lod: "expanded"}, slots)
+    it("should place the retry badge on the task icon and the runner above the title", () => {
+        const wrapper = mountBasicNode({}, {"icon-badge": "<i class='badge-marker' />", runner: "<b class='runner-marker' />"})
 
-        expect(wrapper.find(".status-marker").exists()).toBe(true)
-        expect(wrapper.find(".node-details-overlay .details-marker").exists()).toBe(true)
-        expect(wrapper.find(".node-footer .footer-marker").exists()).toBe(true)
+        expect(wrapper.find(".icon > .badge-marker").exists()).toBe(true)
+        expect(wrapper.find(".node-content > .node-runner + .node-title").exists()).toBe(true)
     })
 })
+

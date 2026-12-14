@@ -1,5 +1,7 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect} from "storybook/test"
 import KsLink from "./KsLink.vue"
+import KsText from "./KsText.vue"
 
 const meta: Meta<typeof KsLink> = {
     title: "Components/Basic/KsLink",
@@ -7,7 +9,7 @@ const meta: Meta<typeof KsLink> = {
     tags: ["autodocs"],
     argTypes: {
         type: {control: "select", options: ["", "default", "primary", "success", "warning", "danger", "info"]},
-        underline: {control: "boolean"},
+        underline: {control: "select", options: ["", "always", "hover", "never"]},
         disabled: {control: "boolean"},
     },
     parameters: {
@@ -23,7 +25,7 @@ export const Default: Story = {
         setup() { return {args} },
         template: "<div style=\"padding:24px\"><ks-link v-bind=\"args\">Click me</ks-link></div>",
     }),
-    args: {type: "primary", href: "#"},
+    args: {type: "primary", underline: "hover", disabled: false, href: "#", target: ""},
 }
 
 export const Types: Story = {
@@ -40,6 +42,7 @@ export const Types: Story = {
             </div>
         `,
     }),
+    parameters: {controls: {disable: true}},
 }
 
 /** Underline control */
@@ -54,6 +57,7 @@ export const Underline: Story = {
             </div>
         `,
     }),
+    parameters: {controls: {disable: true}},
 }
 
 /** With icon slot */
@@ -71,6 +75,7 @@ export const WithIcon: Story = {
             </div>
         `,
     }),
+    parameters: {controls: {disable: true}},
 }
 
 export const Disabled: Story = {
@@ -82,4 +87,72 @@ export const Disabled: Story = {
             </div>
         `,
     }),
+    parameters: {controls: {disable: true}},
+}
+
+const probeCssValue = (container: HTMLElement, property: "color" | "fontSize", token: string) => {
+    const probe = document.createElement("span")
+    probe.style[property] = `var(${token})`
+    container.appendChild(probe)
+    const value = getComputedStyle(probe)[property]
+    probe.remove()
+    return value
+}
+
+export const PrimaryStates: Story = {
+    render: () => ({
+        components: {KsLink},
+        template: `
+            <div style="padding:24px;display:flex;gap:16px">
+                <ks-link type="primary" href="#">Primary</ks-link>
+                <ks-link type="primary" disabled>Disabled Primary</ks-link>
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}) => {
+        const active = canvasElement.querySelector(".kel-link.kel-link--primary:not(.is-disabled)") as HTMLElement
+        const disabled = canvasElement.querySelector(".kel-link.kel-link--primary.is-disabled") as HTMLElement
+        const linkColor = probeCssValue(canvasElement, "color", "--ks-text-link")
+        const inactiveColor = probeCssValue(canvasElement, "color", "--ks-text-inactive")
+
+        await expect(getComputedStyle(active).color).toBe(linkColor)
+        await expect(getComputedStyle(disabled).color).toBe(inactiveColor)
+        await expect(getComputedStyle(disabled).color).not.toBe(getComputedStyle(active).color)
+    },
+    parameters: {controls: {disable: true}},
+}
+
+export const PrimaryStatesDark: Story = {
+    ...PrimaryStates,
+    globals: {theme: "dark"},
+}
+
+export const PrimaryStatesDark2: Story = {
+    ...PrimaryStates,
+    globals: {theme: "dark-2"},
+}
+
+export const InheritedFontSize: Story = {
+    render: () => ({
+        components: {KsLink, KsText},
+        template: `
+            <div style="padding:24px;display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                <ks-text size="small">
+                    Small sentence with <ks-link type="primary" href="#">primary link</ks-link>
+                </ks-text>
+                <ks-link type="primary" href="#" data-test="standalone-link">Standalone link</ks-link>
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}) => {
+        const smallText = canvasElement.querySelector(".kel-text--small") as HTMLElement
+        const inlineLink = smallText.querySelector(".kel-link") as HTMLElement
+        const standaloneLink = canvasElement.querySelector("[data-test='standalone-link']") as HTMLElement
+        const baseSize = probeCssValue(canvasElement, "fontSize", "--ks-font-size-base")
+
+        await expect(getComputedStyle(inlineLink).fontSize).toBe(getComputedStyle(smallText).fontSize)
+        await expect(getComputedStyle(inlineLink).fontSize).not.toBe(baseSize)
+        await expect(getComputedStyle(standaloneLink).fontSize).toBe(baseSize)
+    },
+    parameters: {controls: {disable: true}},
 }

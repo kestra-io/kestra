@@ -23,25 +23,28 @@ export const DEFAULT_EXECUTION_TAB = "gantt"
  * - `meta.title` is the i18n key resolved to the bar label.
  * - `meta.maximized` / `meta.noOverflow` / `meta.fullHeight` drive the content section layout.
  * - `meta.locked` flags an Enterprise-locked tab (lock badge in the bar).
+ * - `meta.reviewInBanner` flags a tab whose execution banner offers Review, so the top bar leaves it out.
  */
 const OSS_EXECUTION_TAB_ROUTES: RouteRecordRaw[] = [
     {
         name: `${EXECUTION_PARENT_ROUTE}/overview`,
         path: "overview",
         component: () => import("./overview/Overview.vue"),
-        meta: {tab: "overview", title: "overview", fullHeight: true},
+        meta: {tab: "overview", title: "overview", reviewInBanner: true, fullHeight: true},
     },
     {
         name: `${EXECUTION_PARENT_ROUTE}/gantt`,
         path: "gantt",
         component: () => import("./Gantt.vue"),
-        meta: {tab: "gantt", title: "gantt"},
+        props: {showBanner: true},
+        meta: {tab: "gantt", title: "gantt", reviewInBanner: true},
     },
     {
         name: `${EXECUTION_PARENT_ROUTE}/logs`,
         path: "logs",
         component: () => import("./Logs.vue"),
-        meta: {tab: "logs", title: "logs"},
+        props: {showBanner: true},
+        meta: {tab: "logs", title: "logs", reviewInBanner: true},
     },
     {
         name: `${EXECUTION_PARENT_ROUTE}/outputs`,
@@ -53,7 +56,13 @@ const OSS_EXECUTION_TAB_ROUTES: RouteRecordRaw[] = [
         name: `${EXECUTION_PARENT_ROUTE}/metrics`,
         path: "metrics",
         component: () => import("./ExecutionMetric.vue"),
-        meta: {tab: "metrics", title: "metrics"},
+        meta: {tab: "metrics", title: "metrics", fullContainer: true},
+    },
+    {
+        name: `${EXECUTION_PARENT_ROUTE}/artifacts`,
+        path: "artifacts",
+        component: () => import("./Artifacts.vue"),
+        meta: {tab: "artifacts", title: "execution_artifacts.title", maximized: true},
     },
     {
         name: `${EXECUTION_PARENT_ROUTE}/dependencies`,
@@ -66,14 +75,14 @@ const OSS_EXECUTION_TAB_ROUTES: RouteRecordRaw[] = [
         name: `${EXECUTION_PARENT_ROUTE}/audit-logs`,
         path: "audit-logs",
         component: () => import("../demo/AuditLogs.vue"),
-        meta: {tab: "audit-logs", title: "auditlogs", maximized: true, locked: true},
+        meta: {tab: "audit-logs", title: "auditlogs", maximized: true, locked: true, docId: "auditlogs"},
     },
     {
         name: `${EXECUTION_PARENT_ROUTE}/assets`,
         path: "assets",
         component: () => import("../demo/Assets.vue"),
         props: {topbar: false},
-        meta: {tab: "assets", title: "assets.title", maximized: true, locked: true},
+        meta: {tab: "assets", title: "assets.title", maximized: true, locked: true, docId: "asset"},
     },
 ]
 

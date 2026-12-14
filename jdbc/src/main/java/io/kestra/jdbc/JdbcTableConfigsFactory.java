@@ -2,6 +2,8 @@ package io.kestra.jdbc;
 
 import io.kestra.core.ai.agent.models.AgentMessage;
 import io.kestra.core.ai.agent.models.AgentThread;
+import io.kestra.core.checkpoint.Checkpoint;
+import io.kestra.core.ai.usage.models.AiUsage;
 import io.kestra.core.lock.Lock;
 import io.kestra.core.mcp.models.McpServer;
 import io.kestra.core.mcp.models.McpSession;
@@ -22,6 +24,7 @@ import io.kestra.core.notification.model.Notification;
 import io.kestra.core.notification.model.NotificationItem;
 import io.kestra.core.runners.*;
 import io.kestra.core.scheduler.model.TriggerState;
+import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.server.ServiceInstance;
 
 import io.micronaut.context.annotation.Bean;
@@ -155,6 +158,12 @@ public class JdbcTableConfigsFactory {
     }
 
     @Bean
+    @Named("checkpoints")
+    public InstantiableJdbcTableConfig checkpoints() {
+        return new InstantiableJdbcTableConfig("checkpoints", Checkpoint.class, "checkpoints");
+    }
+
+    @Bean
     @Named("executionoutputs")
     public InstantiableJdbcTableConfig executionOutputs() {
         return new InstantiableJdbcTableConfig("executionoutputs", ExecutionOutput.class, "execution_outputs");
@@ -170,6 +179,12 @@ public class JdbcTableConfigsFactory {
     @Named("mcpsession")
     public InstantiableJdbcTableConfig mcpSession() {
         return new InstantiableJdbcTableConfig("mcpsession", McpSession.class, "mcp_session");
+    }
+
+    @Bean
+    @Named("aiusage")
+    public InstantiableJdbcTableConfig aiUsage() {
+        return new InstantiableJdbcTableConfig("aiusage", AiUsage.class, "ai_usage");
     }
 
     @Bean
@@ -194,6 +209,12 @@ public class JdbcTableConfigsFactory {
     @Named("notification_items")
     public InstantiableJdbcTableConfig notificationItems() {
         return new InstantiableJdbcTableConfig("notification_items", NotificationItem.class, "notification_items");
+    }
+
+    @Bean
+    @Named("searchabledata")
+    public InstantiableJdbcTableConfig searchableOutputs() {
+        return new InstantiableJdbcTableConfig("searchabledata", SearchableData.class, "searchable_data");
     }
 
     public static class InstantiableJdbcTableConfig extends JdbcTableConfig {

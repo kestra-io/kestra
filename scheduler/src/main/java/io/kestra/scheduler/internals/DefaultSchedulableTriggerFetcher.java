@@ -26,6 +26,7 @@ import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.Schedulable;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
+import io.kestra.core.scheduler.model.Blocker;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.scheduler.store.TriggerStateStore;
 import io.kestra.core.services.FlowParsingService;
@@ -93,6 +94,7 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 final FlowWithSource rawFlow = maybeFlowTrigger.get();
 
                 final boolean disabledInDefinition = isDisabledInDefinition(rawFlow, triggerState.getTriggerId());
+                final boolean reEnabledInDefinition = triggerState.isSourceDisabled() && !disabledInDefinition;
 
                 // The mirror is only refreshed by a trigger event, so correct it here: it is what the search
                 // filter and the API report, and a state written before it existed carries the wrong value.
@@ -101,6 +103,7 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 }
 
                 if (disabledInDefinition) {
+                    clearBlock(clock, triggerState);
                     return null;
                 }
 
@@ -109,7 +112,7 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                     flow = TriggerFlowParser.parseForTrigger(flowParsingService, rawFlow, LOG);
                 } catch (FlowBlockedException e) {
                     // Skip the flow: it is blocked by governance and must not run.
-                    logBlockedByGovernance(rawFlow, triggerState, e);
+                    recordBlockedByGovernance(clock, rawFlow, triggerState, e);
                     return null;
                 } catch (FlowProcessingException e) {
                     disableUnparseable(clock, triggerState, e);
@@ -129,6 +132,12 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 // non-draft revision), so no draft check is needed here — a draft never reaches this point.
                 if (flow.isDisabled() || maybeTrigger.isEmpty() || maybeTrigger.get().isDisabled()) {
                     // Skip processing this trigger to avoid acting on stale or invalid trigger.
+                    // No event tells the scheduler that a flow is enabled again, so remember the skip:
+                    // the schedules missed meanwhile are recovered once the trigger is seen enabled.
+                    if (maybeTrigger.isPresent() && !triggerState.isSuspended()) {
+                        triggerState = triggerStateStore.save(triggerState.suspended(clock, true));
+                    }
+                    clearBlock(clock, triggerState);
                     return null;
                 }
 
@@ -138,6 +147,28 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                 ConditionContext conditionContext = ConditionContext.builder().flow(flow).runContext(runContext).build();
 
                 try {
+                    // The trigger or its flow is enabled again: the stored date still predates every schedule
+                    // missed while it was off, whether or not the trigger event was processed yet.
+                    if (reEnabledInDefinition || triggerState.isSuspended()) {
+                        TriggerState resumed = triggerState.suspended(clock, false);
+                        if (trigger instanceof Schedulable) {
+                            resumed = TriggerResumer.resume(clock, new TriggerEvaluationContext(flow, trigger, resumed, conditionContext));
+                        }
+                        resumed = triggerStateStore.save(resumed);
+                        if (resumed.getNextEvaluationDate() != null && resumed.getNextEvaluationDate().isAfter(now.toInstant())) {
+                            return null;
+                        }
+                        triggerState = resumed;
+                    }
+
+                    if (triggerState.getBlockedBy() != null) {
+                        TriggerState unblocked = unblock(clock, flow, triggerState, trigger, conditionContext);
+                        if (unblocked.getNextEvaluationDate() != null && unblocked.getNextEvaluationDate().isAfter(now.toInstant())) {
+                            return null;
+                        }
+                        triggerState = unblocked;
+                    }
+
                     if (triggerState.getNextEvaluationDate() == null) {
                         ZonedDateTime nextEvaluationDate = NextEvaluationDate.get(clock, trigger, triggerState.context(), conditionContext);
                         triggerState = triggerState.updateForNextEvaluationDate(clock, nextEvaluationDate);
@@ -178,6 +209,12 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
         }
     }
 
+    private void clearBlock(final Clock clock, final TriggerState triggerState) {
+        if (triggerState.getBlockedBy() != null) {
+            triggerStateStore.save(triggerState.blockedBy(clock, null));
+        }
+    }
+
     private static boolean isDisabledInDefinition(final FlowWithSource flow, final String triggerId) {
         return ListUtils.emptyOnNull(flow.getTriggers()).stream()
             .filter(it -> it.getId().equals(triggerId))
@@ -209,10 +246,27 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
     }
 
     /**
-     * Reports a governance block in the trigger's own logs. Skipping is otherwise invisible to the user: the
-     * trigger simply stops firing, and the only trace is a server-side log they cannot reach.
+     * Records the block and reports it in the trigger's own logs, only when it changed since the last loop: the
+     * trigger stays due while blocked, so it is rejected again on every loop.
      */
-    private void logBlockedByGovernance(final FlowWithSource flow, final TriggerState triggerState, final FlowBlockedException e) {
+    private void recordBlockedByGovernance(final Clock clock, final FlowWithSource flow, final TriggerState triggerState, final FlowBlockedException e) {
+        Blocker block = Blocker.from(e);
+        if (block.equals(triggerState.getBlockedBy())) {
+            return;
+        }
+
+        triggerStateStore.save(triggerState.blockedBy(clock, block));
+        if (e.getReason() == Blocker.Reason.POLICY_CHECK_FAILED) {
+            // The cause stays out of the flow logs, which users can read.
+            LOG.warn(
+                "Governance policies could not be checked for trigger '{}' of flow '{}.{}' on tenant {}",
+                triggerState.getTriggerId(),
+                flow.getNamespace(),
+                flow.getId(),
+                flow.getTenantId(),
+                e
+            );
+        }
         ListUtils.emptyOnNull(flow.getTriggers()).stream()
             .filter(it -> it.getId().equals(triggerState.getTriggerId()))
             .findFirst()
@@ -223,9 +277,28 @@ public class DefaultSchedulableTriggerFetcher implements SchedulableTriggerFetch
                     Level.WARN,
                     "[trigger: {}] Skipped: {}",
                     trigger.getId(),
-                    e.getMessage()
+                    block.message()
                 )
             );
+    }
+
+    /**
+     * Clears the block and lets a schedule catch up on the dates it missed as its {@code recoverMissedSchedules} says.
+     */
+    private TriggerState unblock(final Clock clock, final FlowWithSource flow, final TriggerState triggerState, final AbstractTrigger trigger, final ConditionContext conditionContext) {
+        TriggerState unblocked = triggerState.blockedBy(clock, null);
+        if (trigger instanceof Schedulable) {
+            unblocked = TriggerResumer.resume(clock, new TriggerEvaluationContext(flow, trigger, unblocked, conditionContext));
+        }
+        Logs.logExecution(
+            flow,
+            conditionContext.getRunContext().logger(),
+            Level.INFO,
+            "[trigger: {}] No longer blocked by governance, next evaluation on {}",
+            trigger.getId(),
+            unblocked.getNextEvaluationDate()
+        );
+        return triggerStateStore.save(unblocked);
     }
 
     private void logError(final ZonedDateTime now, ConditionContext conditionContext, FlowInterface flow, AbstractTrigger trigger, Throwable e) {

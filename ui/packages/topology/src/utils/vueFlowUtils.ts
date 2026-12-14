@@ -1,5 +1,5 @@
-import {MarkerType, Position, useVueFlow} from "@vue-flow/core"
-import type {GraphNode, GraphEdge, Elements} from "@vue-flow/core"
+import {MarkerType, Position} from "@xyflow/vue"
+import type {Node, Edge} from "@xyflow/vue"
 import * as dagre from "dagre"
 import * as Utils from "./utils"
 import {
@@ -14,7 +14,7 @@ import {
 } from "./constants"
 import {isDeepEqual} from "@kestra-io/design-system"
 
-const TRIGGERS_NODE_UID = "root.Triggers"
+export const TRIGGERS_NODE_UID = "root.Triggers"
 // Never a real backend uid — a flow-level `errors:` section has no cluster of its own (unlike
 // `Triggers`, which the backend already synthesizes), so the frontend synthesizes this one to
 // give it a labelled lane instead of a floating dashed line (kestra-io/kestra#19666).
@@ -43,7 +43,7 @@ export interface GraphTaskRun {
 /** Only what the graph reads off an execution; the package has no `@kestra-io/kestra-sdk` dependency. */
 export interface GraphExecution {
     id?: string;
-    state?: {current?: string};
+    state?: {current?: string; histories?: {date: string; state: string}[]};
     taskRunList?: GraphTaskRun[];
 }
 
@@ -62,6 +62,7 @@ export interface MinimalNode {
         flowId?: string;
         disabled?: boolean;
     };
+    triggerDeclaration?: {id?: string};
 }
 
 export interface Cluster {
@@ -91,7 +92,8 @@ interface FlowGraphEdge {
 
 export interface FlowGraph {
     nodes: MinimalNode[];
-    clusters: {
+    /** The blueprints API leaves it out. */
+    clusters?: {
         cluster: Cluster;
         nodes: string[];
         parents: string[];
@@ -101,7 +103,7 @@ export interface FlowGraph {
     edges: FlowGraphEdge[];
 }
 
-export type FlowGraphCluster = FlowGraph["clusters"][number];
+export type FlowGraphCluster = NonNullable<FlowGraph["clusters"]>[number];
 
 type EdgeReplacer = Record<string, string>;
 
@@ -112,76 +114,41 @@ export type NodeDimensionsFn = (
 ) => {width: number; height: number}
 
 // A loop's return edge closes a cycle, so these walks follow the flow's own direction only.
-function forwardEdges(vueFlowId: string): GraphEdge[] {
-    return useVueFlow(vueFlowId).getEdges.value.filter((edge) => !edge.data?.loopReturn)
+function forwardEdges(edges: readonly Edge[]): Edge[] {
+    return edges.filter((edge) => !edge.data?.loopReturn)
 }
 
-export function predecessorsEdge(vueFlowId: string, nodeUid: string): GraphEdge[] {
-    const nodes = []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.target === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = predecessorsEdge(vueFlowId, edge.source)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
+type EdgeEnd = "source" | "target"
+
+function reachableFrom(edges: Edge[], startUid: string, from: EdgeEnd, to: EdgeEnd) {
+    const edgesByUid = new Map<string, Edge[]>()
+    for (const edge of edges) {
+        const list = edgesByUid.get(edge[from]) ?? []
+        list.push(edge)
+        edgesByUid.set(edge[from], list)
+    }
+
+    const uids = new Set([startUid])
+    const reachedEdges = new Set<Edge>()
+    for (const uid of uids) {
+        for (const edge of edgesByUid.get(uid) ?? []) {
+            reachedEdges.add(edge)
+            uids.add(edge[to])
         }
     }
-    return nodes
+    return {uids, edges: reachedEdges}
 }
 
-export function successorsEdge(vueFlowId: string, nodeUid: string): GraphEdge[] {
-    const nodes = []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.source === nodeUid) {
-            nodes.push(edge)
-            const recursiveEdge = successorsEdge(vueFlowId, edge.target)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
+export function linkedElements(nodes: readonly Node[], edges: readonly Edge[], nodeUid: string): (Edge | Node)[] {
+    const forward = forwardEdges(edges)
+    const ancestors = reachableFrom(forward, nodeUid, "target", "source")
+    const descendants = reachableFrom(forward, nodeUid, "source", "target")
 
-export function predecessorsNode(vueFlowId: string, nodeUid: string): (GraphEdge | GraphNode)[] {
-    const {findNode} = useVueFlow(vueFlowId)
-    const foundNode = findNode(nodeUid)
-    const nodes: (GraphEdge | GraphNode)[] = foundNode ? [foundNode] : []
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.target === nodeUid) {
-            nodes.push(edge.sourceNode)
-            const recursiveEdge = predecessorsNode(vueFlowId, edge.source)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
-
-export function successorsNode(vueFlowId: string, nodeUid: string) {
-    const {findNode} = useVueFlow(vueFlowId)
-    const nodes = [findNode(nodeUid)]
-    for (const edge of forwardEdges(vueFlowId)) {
-        if (edge.source === nodeUid) {
-            nodes.push(edge.targetNode)
-            const recursiveEdge = successorsNode(vueFlowId, edge.target)
-            if (recursiveEdge.length > 0) {
-                nodes.push(...recursiveEdge)
-            }
-        }
-    }
-    return nodes
-}
-
-export function linkedElements(vueFlowId: string, nodeUid: string) {
-    return [
-        ...predecessorsEdge(vueFlowId, nodeUid),
-        ...predecessorsNode(vueFlowId, nodeUid),
-        ...successorsEdge(vueFlowId, nodeUid),
-        ...successorsNode(vueFlowId, nodeUid),
-    ]
+    const nodeByUid = new Map(nodes.map((node) => [node.id, node]))
+    const linkedNodes = [...new Set([...ancestors.uids, ...descendants.uids])]
+        .map((uid) => nodeByUid.get(uid))
+        .filter((node): node is Node => Boolean(node))
+    return [...ancestors.edges, ...descendants.edges, ...linkedNodes]
 }
 
 export function generateDagreGraph(
@@ -225,7 +192,13 @@ export function generateDagreGraph(
         const absorbedByParent = edgeReplacer[cluster.cluster.uid] && edgeReplacer[cluster.cluster.uid] !== nodeUid
 
         if (collapsed.has(nodeUid) && !absorbedByParent) {
-            const node = {uid: nodeUid, type: "collapsedcluster", isFlowableLane: isTrueFlowableCluster(cluster.cluster)}
+            const flowableNode = flowGraph.nodes.find((n) => n.uid === nodeUid)
+            const node = {
+                uid: nodeUid,
+                type: "collapsedcluster",
+                isFlowableLane: isTrueFlowableCluster(cluster.cluster),
+                executionId: flowableNode?.executionId,
+            }
             const dimensions = getNodeDimensions(node, getNodeWidth, getNodeHeight)
             dagreGraph.setNode(nodeUid, dimensions)
             clusterToNode.push(node)
@@ -344,7 +317,7 @@ export function buildEffectiveGetNodeDimensions(
         }
 
         if (hasExecution && (isTaskNode(node) || isCollapsedLane(node))) {
-            dimensions.height = NODE_SIZES.TASK_HEIGHT_EXECUTION
+            dimensions.height = NODE_SIZES.TASK_HEIGHT_EXECUTION + NODE_SIZES.TASK_STATUS_ROW_HEIGHT
         }
 
         return dimensions
@@ -409,14 +382,6 @@ export function replaceIfCollapsed(
         return null
     }
     return {target: newTarget, source: newSource}
-}
-
-export function cleanGraph(vueflowId: string) {
-    const {getEdges, getNodes, getElements, removeEdges, removeNodes, removeSelectedElements} =
-        useVueFlow(vueflowId)
-    removeEdges(getEdges.value)
-    removeNodes(getNodes.value)
-    removeSelectedElements(getElements.value)
 }
 
 export function flowHaveTasks(source: string): boolean {
@@ -490,7 +455,7 @@ export function isTrueFlowableCluster(cluster: Cluster): boolean {
  *  the lane header — stops rendering as a second blank dot in the same gap. A collapsed lane is
  *  excluded: there that uid is what the "collapsedcluster" placeholder renders as. */
 export function getFlowableGateAliases(
-    clusters: FlowGraph["clusters"],
+    clusters: FlowGraphCluster[],
     collapsed: Set<string> = new Set(),
     edgeReplacer: EdgeReplacer = {},
 ): Record<string, string> {
@@ -502,6 +467,32 @@ export function getFlowableGateAliases(
         aliases[gateUid] = entry.start
     }
     return aliases
+}
+
+export function getTriggersJoinAlias(
+    clusters: FlowGraphCluster[],
+    nodes: MinimalNode[],
+    edges: FlowGraphEdge[],
+    collapsed: Set<string> = new Set(),
+    edgeReplacer: EdgeReplacer = {},
+): Record<string, string> {
+    const triggers = clusters.find((entry) => entry.cluster.uid === CLUSTER_PREFIX + TRIGGERS_NODE_UID)
+    if (!triggers?.end || collapsed.has(TRIGGERS_NODE_UID)) return {}
+    if (edgeReplacer[triggers.cluster.uid] || edgeReplacer[triggers.end]) return {}
+
+    const flowRoot = edges.find(
+        (edge) =>
+            edge.source === triggers.end &&
+            nodes.find((node) => node.uid === edge.target)?.type.endsWith("GraphClusterRoot"),
+    )?.target
+    if (!flowRoot) return {}
+
+    // The lane's end feeds it and the first task leaves it; a third edge means something branches
+    // there, so the dot carries meaning and stays.
+    const touching = edges.filter((edge) => edge.source === flowRoot || edge.target === flowRoot)
+    if (touching.length > 2) return {}
+
+    return {[flowRoot]: triggers.end}
 }
 
 /** The task ids of a lane's direct children — real tasks and nested lanes alike, each counted
@@ -544,12 +535,7 @@ export function haveAdd(
         return undefined
     }
     if (clustersRootTaskUids.includes(edge.target)) return undefined
-    if (
-        edge.source.startsWith(TRIGGERS_NODE_UID) ||
-        edge.target.startsWith(TRIGGERS_NODE_UID)
-    ) {
-        return undefined
-    }
+    if (edge.target.startsWith(TRIGGERS_NODE_UID)) return undefined
 
     const dotSplitTarget = edge.target.split(".")
     dotSplitTarget.pop()
@@ -557,6 +543,13 @@ export function haveAdd(
     const clusterRootTaskId = Utils.afterLastDot(targetNodeClusterUid)
     const targetNode = nodeByUid[edge.target]
 
+    if (
+        edge.source.startsWith(TRIGGERS_NODE_UID) &&
+        targetNodeClusterUid === "root" &&
+        isClusterRootOrEnd(targetNode)
+    ) {
+        return undefined
+    }
     if (
         targetNode.type.endsWith("GraphClusterEnd") &&
         nodeByUid[targetNodeClusterUid]?.task?.type?.endsWith("Parallel")
@@ -585,6 +578,7 @@ export function haveAdd(
         return clusterRootTaskId ? {refId: clusterRootTaskId, position: "before"} : undefined
     }
     const sourceIsEndOfCluster = nodeByUid[edge.source].type.endsWith("GraphClusterEnd")
+        && !edge.source.startsWith(TRIGGERS_NODE_UID)
     if (!sourceIsEndOfCluster && targetNode.type.endsWith("GraphClusterEnd")) {
         const refId = Utils.afterLastDot(edge.source)
         return refId ? withDag({refId, position: "after"}) : undefined
@@ -627,7 +621,7 @@ export function getEdgeColor(
  *  branch, it hangs directly off the (invisible) root — so the frontend synthesizes one lane
  *  wrapping every such task, the same way the backend already synthesizes the `Triggers` cluster
  *  (kestra-io/kestra#19666). Returns `flowGraph.clusters` unchanged when there is nothing to wrap. */
-export function withSyntheticErrorsLane(flowGraph: {nodes: MinimalNode[]; clusters?: FlowGraph["clusters"]}): FlowGraph["clusters"] {
+export function withSyntheticErrorsLane(flowGraph: {nodes: MinimalNode[]; clusters?: FlowGraphCluster[]}): FlowGraphCluster[] {
     const clusters = flowGraph.clusters ?? []
     const clusteredUids = new Set(clusters.flatMap((c) => c.nodes))
     const rootErrorUids = flowGraph.nodes
@@ -636,7 +630,7 @@ export function withSyntheticErrorsLane(flowGraph: {nodes: MinimalNode[]; cluste
 
     if (!rootErrorUids.length) return clusters
 
-    const errorsLane: FlowGraph["clusters"][number] = {
+    const errorsLane: FlowGraphCluster = {
         cluster: {
             uid: CLUSTER_PREFIX + ERRORS_NODE_UID,
             type: "io.kestra.core.models.hierarchies.GraphCluster",
@@ -782,8 +776,8 @@ export function generateGraph(
         height: heightFn(node),
     }),
     animated: boolean = true,
-): Elements | undefined {
-    const elements: Elements = []
+): (Node | Edge)[] | undefined {
+    const elements: (Node | Edge)[] = []
 
     if (!flowGraph || (flowSource && !flowHaveTasks(flowSource))) {
         console.warn("No flow graph or tasks found")
@@ -794,8 +788,9 @@ export function generateGraph(
             style: {width: "5px", height: "5px"},
             sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             targetPosition: isHorizontal ? Position.Left : Position.Top,
-            parentNode: undefined,
+            parentId: undefined,
             draggable: false,
+            data: {},
         })
         elements.push({
             id: "end",
@@ -804,8 +799,9 @@ export function generateGraph(
             style: {width: "5px", height: "5px"},
             sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
             targetPosition: isHorizontal ? Position.Left : Position.Top,
-            parentNode: undefined,
+            parentId: undefined,
             draggable: false,
+            data: {},
         })
         elements.push({
             id: "start|end",
@@ -823,15 +819,18 @@ export function generateGraph(
     }
 
     const clusters = withSyntheticErrorsLane(flowGraph)
-    const gateAliases = getFlowableGateAliases(clusters, collapsed, edgeReplacer)
-    const hiddenOrAliased = Object.keys(gateAliases).length
-        ? hiddenNodes.concat(Object.keys(gateAliases))
+    const nodeAliases = {
+        ...getFlowableGateAliases(clusters, collapsed, edgeReplacer),
+        ...getTriggersJoinAlias(clusters, flowGraph.nodes, flowGraph.edges ?? [], collapsed, edgeReplacer),
+    }
+    const hiddenOrAliased = Object.keys(nodeAliases).length
+        ? hiddenNodes.concat(Object.keys(nodeAliases))
         : hiddenNodes
     const edges = (flowGraph.edges ?? [])
         .map((edge) => ({
             ...edge,
-            source: gateAliases[edge.source] ?? edge.source,
-            target: gateAliases[edge.target] ?? edge.target,
+            source: nodeAliases[edge.source] ?? edge.source,
+            target: nodeAliases[edge.target] ?? edge.target,
         }))
         .filter((edge) => edge.source !== edge.target)
 
@@ -904,7 +903,7 @@ export function generateGraph(
             elements.push({
                 id: clusterUid,
                 type: "cluster",
-                parentNode: parentNode,
+                parentId: parentNode,
                 // Without this the cluster falls back to vue-flow's global `nodesDraggable`, and
                 // dropping one on an edge emits a move for whatever its uid ends with.
                 draggable: false,
@@ -1011,7 +1010,7 @@ export function generateGraph(
                 },
                 sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
                 targetPosition: isHorizontal ? Position.Left : Position.Top,
-                parentNode: cluster ? cluster.uid : undefined,
+                parentId: cluster ? cluster.uid : undefined,
                 // The drag is the browser's own (HTML5), like the No-code block cards, so vue-flow
                 // must not also reposition the node under the pointer.
                 draggable: false,
@@ -1083,11 +1082,6 @@ export function generateGraph(
                 markerEnd: isClusterRootOrEnd(nodeByUid[newEdge.target])
                     ? ""
                     : {
-                          id:
-                              "marker-" +
-                              (nodeByUid[newEdge.target].branchType
-                                  ? nodeByUid[newEdge.target].branchType?.toLocaleLowerCase()
-                                  : "custom"),
                           type: MarkerType.ArrowClosed,
                           color: getEdgeColorToken(edgeColor),
                       },
@@ -1140,7 +1134,6 @@ export function generateGraph(
             target: cluster.start,
             type: "edge",
             markerEnd: {
-                id: "marker-custom",
                 type: MarkerType.ArrowClosed,
                 color: getEdgeColorToken(null),
             },

@@ -10,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -35,6 +36,13 @@ class ScriptServiceTest {
     public static final Pattern COMMAND_PATTERN_CAPTURE_LOCAL_PATH = Pattern.compile("my command with an internal storage file: (.*)");
     @Inject
     private TestRunContextFactory runContextFactory;
+
+    @Test
+    void shouldReplaceInvalidCharactersWhenBuildingCheckpointEnvName() {
+        assertThat(ScriptService.checkpointEnvName("loop")).isEqualTo("CHECKPOINTS_LOOP");
+        assertThat(ScriptService.checkpointEnvName("my-cursor")).isEqualTo("CHECKPOINTS_MY_CURSOR");
+        assertThat(ScriptService.checkpointEnvName("a.b c/d")).isEqualTo("CHECKPOINTS_A_B_C_D");
+    }
 
     @Test
     void replaceInternalStorage() throws IOException {
@@ -237,6 +245,19 @@ class ScriptServiceTest {
         assertThat(outputFiles.get("file.txt")).isEqualTo(URI.create("kestra:///file.txt"));
 
         path.toFile().delete();
+    }
+
+    @Test
+    void shouldNotUploadSymbolicLinkLeadingOutsideOutputDirectory(@TempDir Path tempDir) throws IOException {
+        var runContext = runContextFactory.of("id", "namespace", IdUtils.create());
+        Path outputDir = Files.createDirectories(tempDir.resolve("output"));
+        Path outside = Files.writeString(tempDir.resolve("outside.txt"), "secret");
+        Files.writeString(outputDir.resolve("file.txt"), "content");
+        Files.createSymbolicLink(outputDir.resolve("outside-link.txt"), outside);
+
+        var outputFiles = ScriptService.uploadOutputFiles(runContext, outputDir);
+
+        assertThat(outputFiles).containsOnlyKeys("file.txt");
     }
 
     @Test

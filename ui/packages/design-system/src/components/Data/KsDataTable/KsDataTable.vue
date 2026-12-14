@@ -401,8 +401,10 @@
         }
     }
 
+    let latestLoad = 0
     const callLoad = async () => {
         if (!props.loadData) return
+        const load = ++latestLoad
         isLoading.value = true
         loadError.value = undefined
         try {
@@ -412,18 +414,20 @@
                 sort: internalSort.value,
             })
         } catch (error) {
+            if (load !== latestLoad) return
             loadError.value = error ?? new Error("loadData failed")
             emit("load-error", error)
-        } finally {
-            isLoading.value = false
-            if (!isReady.value) {
-                isReady.value = true
-                emit("ready")
-            }
-            await nextTick()
-            if (!loadError.value) recoverPage()
-            emit("loaded")
         }
+        if (load !== latestLoad) return
+        isLoading.value = false
+        if (!isReady.value) {
+            isReady.value = true
+            emit("ready")
+        }
+        await nextTick()
+        if (load !== latestLoad) return
+        if (!loadError.value) recoverPage()
+        emit("loaded")
     }
 
     /** H2 and Postgres answer a page past the end with no total, so an empty page steps back once, then reads the total from page 1. */

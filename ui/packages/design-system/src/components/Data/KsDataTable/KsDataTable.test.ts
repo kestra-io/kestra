@@ -41,6 +41,33 @@ describe("KsDataTable", () => {
         expect(wrapper.find(".pending-table").exists()).toBe(false)
     })
 
+    test.each(["success", "failure"])("ignores an older %s while the next load is pending", async outcome => {
+        let finishFirst!: () => void
+        let finishLatest!: () => void
+        const first = new Promise<void>((resolve, reject) => {
+            finishFirst = () => outcome === "success" ? resolve() : reject(new Error("stale"))
+        })
+        const latest = new Promise<void>(resolve => { finishLatest = resolve })
+        const loadData = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(latest)
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, loadData, noDataText: "No flows found"},
+        })
+
+        const pending = wrapper.vm.reload()
+        finishFirst()
+        await flushPromises()
+        expect(wrapper.vm.isLoading).toBe(true)
+        expect(wrapper.emitted("loaded")).toBeUndefined()
+        expect(wrapper.emitted("load-error")).toBeUndefined()
+        expect(wrapper.text()).not.toContain("No flows found")
+
+        finishLatest()
+        await pending
+        expect(wrapper.vm.isLoading).toBe(false)
+        expect(wrapper.emitted("loaded")).toHaveLength(1)
+        expect(wrapper.text()).toContain("No flows found")
+    })
+
     test("keeps existing rows visible during refresh", () => {
         const wrapper = i18nMount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 3, loading: true},

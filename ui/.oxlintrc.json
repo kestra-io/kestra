@@ -64,6 +64,7 @@
     "coverage/**",
     "**/dist/**",
     "**/storybook-static/**",
-    "packages/kestra-sdk/src/openapi/**"
+    "packages/kestra-sdk/src/openapi/**",
+    "packages/kestra-sdk/src/orval-spike/**"
   ]
 }

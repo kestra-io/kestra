@@ -14,6 +14,14 @@ export const sdkEntries = Object.fromEntries(
         }),
 )
 
+// Orval spike: one entry per generated tag file under `./orval/<tag>`, beside the hey-api ones.
+const ORVAL_INTERNALS = new Set(["runtime.ts", "client-config.ts", "kestra.schemas.ts"])
+const orvalEntries = Object.fromEntries(
+    readdirSync(join(import.meta.dirname, "src/orval-spike"))
+        .filter(f => f.endsWith(".ts") && !ORVAL_INTERNALS.has(f))
+        .map(f => [`orval/${f.replace(/\.ts$/, "")}`, `src/orval-spike/${f}`]),
+)
+
 export default defineConfig({
     platform: "browser",
     entry: {
@@ -21,6 +29,8 @@ export default defineConfig({
         "all": "src/all.ts",
         "client": "src/openapi/client.gen.ts",
         ...sdkEntries,
+        "orval/client": "src/orval-client.ts",
+        ...orvalEntries,
     },
     format: ["esm"],
     // Bundle the shared runtime helper (createConfigureClient) into this package's dist so the SDK

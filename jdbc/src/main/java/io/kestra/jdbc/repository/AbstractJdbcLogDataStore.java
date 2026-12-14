@@ -228,7 +228,8 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // With a key, seek strictly after the (timestamp, key) row; without one (first run or a legacy date-only
         // offset), fall back to a strict timestamp lower bound (which matches the previous START_DATE behaviour).
         Field<OffsetDateTime> dateField = field(DATE_COLUMN, OffsetDateTime.class);
-        OffsetDateTime after = afterTimestamp.atOffset(ZoneOffset.UTC);
+        Field<String> keyField = keySeekField();
+        OffsetDateTime after = seekTimestamp(afterTimestamp);
         Condition seek = afterKey == null
             ? dateField.gt(after)
             : DSL.row(dateField, KEY_FIELD).gt(DSL.row(DSL.val(after), DSL.val(afterKey)));
@@ -246,6 +247,19 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
                 .fetch()
                 .map(record -> new KeyedLog(record.get(KEY_FIELD), this.jdbcRepository.map(record)))
         );
+    }
+
+    // The key column used to order and seek a keyset page. LogPosition picks the resume offset key (a FriendlyId,
+    // which is case-sensitive Base62) with String.compareTo, so the seek must order key case-sensitively too; a
+    // dialect whose default collation is case-insensitive overrides this, otherwise a same-timestamp boundary row
+    // whose key sorts differently under the two orders is re-shipped on the next run.
+    protected Field<String> keySeekField() {
+        return KEY_FIELD;
+    }
+
+    // A dialect whose timestamp column is less precise than the log overrides this, or the seek skips the rest of that unit.
+    protected OffsetDateTime seekTimestamp(Instant timestamp) {
+        return timestamp.atOffset(ZoneOffset.UTC);
     }
 
     @Override

@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {dropBinaryEncodingOfTextParts, dropContentlessRequestBody, fixYamlSourceRequestBodyContentType} from "./transforms"
+import {dropBinaryEncodingOfTextParts, dropContentlessRequestBody, dropMultipartVariantOfStringBody, fixYamlSourceRequestBodyContentType} from "./transforms"
 
 const stringSchema = {schema: {type: "string"}}
 
@@ -111,5 +111,23 @@ describe("dropBinaryEncodingOfTextParts", () => {
         dropBinaryEncodingOfTextParts({requestBody: {content: {"multipart/form-data": media}}})
 
         expect(media.encoding).toEqual({files: octetStream})
+    })
+})
+
+describe("dropMultipartVariantOfStringBody", () => {
+    it("should keep only the string variant when a string body also declares a multipart one", () => {
+        const operation = operationWith({"*/*": {...stringSchema}, "multipart/form-data": {schema: {type: "object"}}})
+
+        dropMultipartVariantOfStringBody("post", "/api/v1/{tenant}/executions/webhook/{namespace}/{id}/{key}", operation)
+
+        expect(Object.keys(operation.requestBody.content)).toEqual(["*/*"])
+    })
+
+    it("should leave a body that is only multipart alone", () => {
+        const operation = operationWith({"multipart/form-data": {schema: {type: "object"}}})
+
+        dropMultipartVariantOfStringBody("post", "/api/v1/{tenant}/executions/{namespace}/{id}", operation)
+
+        expect(Object.keys(operation.requestBody.content)).toEqual(["multipart/form-data"])
     })
 })

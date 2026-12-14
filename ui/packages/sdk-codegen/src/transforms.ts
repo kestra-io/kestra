@@ -7,6 +7,7 @@
 const YAML_MEDIA_TYPES = ["application/x-yaml", "application/yaml"] as const
 const CANONICAL_YAML_MEDIA_TYPE = "application/x-yaml"
 const JSON_MEDIA_TYPE = "application/json"
+const MULTIPART_MEDIA_TYPE = "multipart/form-data"
 const EVENT_STREAM_MEDIA_TYPE = "text/event-stream"
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -35,6 +36,14 @@ export function fixYamlSourceRequestBodyContentType(_method: string, _path: stri
     for (const mediaType of YAML_MEDIA_TYPES) delete content[mediaType]
 
     requestBody.content = {[CANONICAL_YAML_MEDIA_TYPE]: yamlBody, ...content}
+}
+
+/** A string body that also declares a multipart variant loses its content type in the generated call: keep the string one. */
+export function dropMultipartVariantOfStringBody(_method: string, _path: string, operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.requestBody) || !isRecord(operation.requestBody.content)) return
+    const content = operation.requestBody.content
+    const [first] = Object.values(content)
+    if (Object.keys(content).length > 1 && isRecord(first) && isPlainString(first.schema)) delete content[MULTIPART_MEDIA_TYPE]
 }
 
 /**
@@ -201,6 +210,7 @@ export function transformKestraSpec<Spec>(spec: Spec, customize?: (document: Rec
             const operation = item[method]
             if (!isRecord(operation)) continue
             fixYamlSourceRequestBodyContentType(method, route, operation)
+            dropMultipartVariantOfStringBody(method, route, operation)
             normalizeQueryFilterParams(method, route, operation)
             unwrapEventStreamArrayResponses(method, route, operation)
             typeEventStreamEnvelope(operation, schemas)

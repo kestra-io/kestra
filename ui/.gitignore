@@ -4,6 +4,7 @@ test-results
 tests/.env
 tests/data/
 generated/
+!packages/kestra-sdk/src/generated/
 packages/*/package-lock.json
 
 # module federation build files

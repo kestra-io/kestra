@@ -5,6 +5,7 @@ export type {KestraContractOptions} from "./contract"
 export {
     transformKestraSpec,
     fixYamlSourceRequestBodyContentType,
+    dropMultipartVariantOfStringBody,
     normalizeQueryFilterParams,
     unwrapEventStreamArrayResponses,
     widenQueryFilterValue,

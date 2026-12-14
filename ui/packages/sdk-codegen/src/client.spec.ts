@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest"
 
-import {createConfigureClient, toKestraError} from "./client"
+import {applyKestraHeaders, createConfigureClient, toKestraError} from "./client"
 import {EnterpriseFeatureError, SdkVersionMismatchError} from "./errors"
 
 const enterpriseFeature = {
@@ -63,5 +63,15 @@ describe("404 disambiguation", () => {
 
         expect(error).not.toBeInstanceOf(EnterpriseFeatureError)
         expect(error).not.toBeInstanceOf(SdkVersionMismatchError)
+    })
+})
+
+describe("content type of a write", () => {
+    it("is JSON when the caller sends no body, which Kestra requires", () => {
+        expect(applyKestraHeaders(new Headers(), {method: "POST"}).get("content-type")).toBe("application/json")
+    })
+
+    it("is left out on a multipart route called without parts, which rejects JSON", () => {
+        expect(applyKestraHeaders(new Headers(), {method: "POST", bodyType: "multipart/form-data"}).has("content-type")).toBe(false)
     })
 })

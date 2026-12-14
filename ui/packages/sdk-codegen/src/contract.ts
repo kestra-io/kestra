@@ -41,14 +41,16 @@ function bodySchema(verb: GeneratorVerbOptions): Schema | undefined {
     return content?.[verb.body.contentType]?.schema
 }
 
-/** The reader and Accept header an operation's success body needs beyond what its content type tells the runtime. */
-function responseHint(verb: GeneratorVerbOptions): string {
+/** What the runtime cannot read off a call: the reader and Accept header of the answer, and a multipart body left out. */
+function operationHint(verb: GeneratorVerbOptions): string {
     const {contentTypes, isBlob} = verb.response
+    const hint: Record<string, string> = {}
     // The server answers 406 to a YAML endpoint unless YAML is asked for.
-    if (contentTypes[0]?.includes("yaml")) return ", \"text\", \"application/yaml\""
+    if (contentTypes[0]?.includes("yaml")) Object.assign(hint, {parseAs: "text", accept: "application/yaml"})
     // Declared as octet-stream with a plain string schema: text, which the runtime would read as a Blob.
-    if (contentTypes.includes("application/octet-stream") && !isBlob) return ", \"text\""
-    return ""
+    else if (contentTypes.includes("application/octet-stream") && !isBlob) hint.parseAs = "text"
+    if (verb.body.contentType === "multipart/form-data") hint.bodyType = verb.body.contentType
+    return Object.keys(hint).length > 0 ? `, ${JSON.stringify(hint)}` : ""
 }
 
 /** The file Orval writes a tag to. */
@@ -114,7 +116,7 @@ function facade(verb: GeneratorVerbOptions, rawName: string, optionsType: string
         }
     }
 
-    const options = `operationOptions(options, ${JSON.stringify(verb.pathRoute)}${responseHint(verb)})`
+    const options = `operationOptions(options, ${JSON.stringify(verb.pathRoute)}${operationHint(verb)})`
     if (args.length === 0) return `export const ${name} = (options?: ${optionsType}) => ${rawName}(${options});\n`
     if (fields.length > 0) types.unshift(`{ ${fields.join("; ")} }`)
     const call = `${rawName}(${[...args, options].join(", ")})`

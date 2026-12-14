@@ -28,6 +28,8 @@ export type KestraRequestOptions = KestraCallOptions & {
     url: string
     /** The templated OpenAPI path of a generated operation, e.g. "/api/v1/{tenant}/flows/search". */
     route?: string
+    /** The content type of a generated operation's body when the call cannot show it: a multipart route called without parts. */
+    bodyType?: string
     [key: string]: unknown
 }
 
@@ -139,8 +141,9 @@ export function toKestraError(body: unknown, response: Response, request: Reques
 }
 
 /** Sets the headers Kestra expects and the caller left out: a JSON content type on writes, an Accept matching the reader. */
-export function applyKestraHeaders(headers: Headers, {method, body, parseAs}: {method: string; body?: unknown; parseAs?: string}): Headers {
-    const isFormData = typeof FormData !== "undefined" && body instanceof FormData
+export function applyKestraHeaders(headers: Headers, {method, body, parseAs, bodyType}: {method: string; body?: unknown; parseAs?: string; bodyType?: string}): Headers {
+    // A multipart route rejects a JSON content type, with or without parts.
+    const isFormData = bodyType === "multipart/form-data" || (typeof FormData !== "undefined" && body instanceof FormData)
     // Kestra requires a JSON content type on every POST/PUT/PATCH, even without a body.
     if (BODY_METHODS.has(method.toUpperCase()) && !headers.has("content-type") && !isFormData) headers.set("content-type", "application/json")
     if (headers.has("accept")) return headers
@@ -151,11 +154,11 @@ export function applyKestraHeaders(headers: Headers, {method, body, parseAs}: {m
 }
 
 async function send(options: KestraRequestOptions, eventStream: boolean): Promise<unknown> {
-    const {url, route, timeout, parseAs, fetch: callFetch, ...init} = options
+    const {url, route, timeout, parseAs, bodyType, fetch: callFetch, ...init} = options
     const headers = new Headers(config.headers)
     for (const [key, value] of Object.entries(sentHeaders(init.headers) ?? {})) headers.set(key, value)
     const method = (init.method ?? "GET").toUpperCase()
-    applyKestraHeaders(headers, {method, body: init.body, parseAs})
+    applyKestraHeaders(headers, {method, body: init.body, parseAs, bodyType})
 
     const signal = timeout === undefined ? init.signal : init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout)
     const hookOptions: KestraRequestOptions = {...options, url: route ?? url}
@@ -273,15 +276,20 @@ function sentHeaders(headers: KestraHeaders | undefined): Record<string, string>
     return Object.fromEntries(entries.filter((entry): entry is [string, string] => entry[1] != null))
 }
 
+export interface OperationHint {
+    parseAs?: KestraCallOptions["parseAs"]
+    accept?: string
+    bodyType?: string
+}
+
 export function operationOptions<Options extends KestraCallOptions>(
     options: Options | undefined,
     route: string,
-    parseAs?: KestraCallOptions["parseAs"],
-    accept?: string,
+    {parseAs, accept, bodyType}: OperationHint = {},
 ): Omit<Options, "headers"> & {headers?: HeadersInit} {
     const sent = sentHeaders(options?.headers)
     const headers = accept ? {Accept: accept, ...sent} : sent
-    return {...options, route, headers, ...(parseAs && !options?.parseAs ? {parseAs} : {})} as unknown as Omit<Options, "headers"> & {headers?: HeadersInit}
+    return {...options, route, headers, ...(bodyType ? {bodyType} : {}), ...(parseAs && !options?.parseAs ? {parseAs} : {})} as unknown as Omit<Options, "headers"> & {headers?: HeadersInit}
 }
 
 let selectedTenant = "main"

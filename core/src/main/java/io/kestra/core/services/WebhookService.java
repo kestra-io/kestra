@@ -11,6 +11,7 @@ import org.apache.hc.core5.net.URIBuilder;
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -20,7 +21,9 @@ import io.kestra.core.models.executions.ExecutionId;
 import io.kestra.core.models.executions.ExecutionTrigger;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.runners.FlowInputOutput;
@@ -31,6 +34,7 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.UriProvider;
 import io.kestra.plugin.core.trigger.AbstractWebhookTrigger;
 import io.kestra.plugin.core.trigger.WebhookContext;
@@ -92,6 +96,9 @@ public class WebhookService {
     @Inject
     private FlowMetaStoreInterface flowMetaStore;
 
+    @Inject
+    private FlowService flowService;
+
     /**
      * Parse query parameters from the webhook request URI.
      *
@@ -130,6 +137,7 @@ public class WebhookService {
      * @param output The trigger output to attach to the execution
      * @return The prepared execution, or empty if the trigger conditions are not met
      * @throws WebhookInputRenderException if the trigger inputs cannot be rendered or processed
+     * @throws FlowChecksFailedException if a failed check of the flow blocks the execution
      */
     public Optional<Execution> newExecution(WebhookContext context, Flow flow, AbstractWebhookTrigger trigger, io.kestra.core.models.tasks.Output output) {
         // the trigger is matched on the raw flow, but the execution is built from the flow the executor will run
@@ -186,7 +194,28 @@ public class WebhookService {
             }
         }
 
+        Flow checkedFlow = resolvedFlow instanceof Flow processed && !(processed instanceof FlowWithException) ? processed : flow;
+        List<Check> failedChecks = failedChecks(checkedFlow, execution);
+        Check.Behavior behavior = Check.resolveBehavior(failedChecks);
+        if (Check.Behavior.BLOCK_EXECUTION.equals(behavior)) {
+            deleteStoredFiles(runContext, execution);
+            throw new FlowChecksFailedException(failedChecks);
+        }
+        if (Check.Behavior.FAIL_EXECUTION.equals(behavior)) {
+            execution = execution.withState(State.Type.FAILED);
+        }
+
         return Optional.of(execution);
+    }
+
+    private List<Check> failedChecks(Flow flow, Execution execution) {
+        if (ListUtils.isEmpty(flow.getChecks())) {
+            return List.of();
+        }
+        Map<String, Object> inputs = execution.getInputs() != null
+            ? execution.getInputs()
+            : flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of());
+        return flowService.getFailedChecks(flow, inputs);
     }
 
     /**
@@ -216,6 +245,7 @@ public class WebhookService {
 
         Create command = Create.of(new ExecutionId(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), execution.getId(), execution.getFlowRevision()))
             .withKind(execution.getKind())
+            .withStateType(execution.getState().isFailed() ? State.Type.FAILED : null)
             .withTrigger(execution.getTrigger())
             .withLabels(execution.getLabels())
             .withInputs(execution.getInputs())

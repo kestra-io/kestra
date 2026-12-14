@@ -841,7 +841,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 fields.add(field("namespace"));
                 SelectConditionStep<Record> select = context
                     .select(fields)
-                    .from(fromLastRevision(false))
+                    .from(fromLastNonDraftRevision(false))
                     .join(jdbcRepository.getTable().as("ft"))
                     .on(
                         DSL.field(DSL.quotedName("ft", "key")).eq(DSL.field(DSL.field(DSL.quotedName("rev", "key"))))

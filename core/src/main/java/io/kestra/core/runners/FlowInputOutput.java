@@ -402,6 +402,22 @@ public class FlowInputOutput {
     }
 
     /**
+     * Resolves the typed inputs a new execution would carry, defaults included, without storing or indexing
+     * anything. Secrets are in plain text: never return the result to a client.
+     */
+    public Map<String, Object> resolveTypedInputs(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data) {
+        Map<String, Object> resolved = new HashMap<>();
+        resolveInputsWithPlainTextSecrets(inputs, flow, execution, data).stream()
+            .filter(InputAndValue::enabled)
+            .forEach(it -> resolved.put(it.input().getId(), it.value()));
+        return MapUtils.flattenToNestedMap(resolved);
+    }
+
+    /**
      * Resolves inputs with secrets MASKED: SAFE to return to a client (API, UI, MCP, logs).
      * Never use resolveInputsWithPlainTextSecrets for anything that leaves the server.
      */

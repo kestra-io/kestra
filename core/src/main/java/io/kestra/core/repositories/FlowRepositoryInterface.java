@@ -211,6 +211,10 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
      * Finds flows by trigger class without applying user-facing ACL restrictions.
      * Intended exclusively for internal authorization checks (e.g. MCP server access control) where
      * all flows referencing a given server must be visible regardless of the caller's permissions.
+     * <p>
+     * Each flow resolves to its most recent non-draft revision, the one an execution would start from, and
+     * the trigger class is matched against that revision. A flow whose latest revision is a draft therefore
+     * yields its last published revision, and a flow with only draft revisions yields nothing.
      *
      * @throws UnsupportedOperationException if the repository implementation does not support this operation
      */

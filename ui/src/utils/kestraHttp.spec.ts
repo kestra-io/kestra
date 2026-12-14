@@ -138,6 +138,18 @@ describe("setupKestraHttp router NProgress hooks", () => {
         expect(nprogressDone).not.toHaveBeenCalled()
     })
 
+    it("does not flash when parallel requests finish just before the threshold", () => {
+        setupFreshKestraHttp({})
+        const first = startRequest()
+        const second = startRequest()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS - 25)
+        first()
+        vi.advanceTimersByTime(15)
+        second()
+        vi.advanceTimersByTime(100)
+        expect(nprogressStart).not.toHaveBeenCalled()
+    })
+
     it("never shows the progress bar for a redirected navigation that settles before the delay", async () => {
         setupFreshKestraHttp({}, {router: router as unknown as Router})
 

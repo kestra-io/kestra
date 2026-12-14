@@ -54,20 +54,10 @@ function initProgress() {
     setProgress(requestsCompleted / requestsTotal)
 }
 
-function cancelPendingProgressIfLast() {
-    if (progressBar.state === "delayed" && requestsCompleted + 1 >= requestsTotal) {
-        clearTimeout(progressBar.timer)
-        progressBar = {state: "hidden"}
-    }
-}
-
 function increaseProgress() {
-    cancelPendingProgressIfLast()
-    setTimeout(() => {
-        requestsCompleted++
-        if (requestsCompleted >= requestsTotal) progressComplete()
-        else setProgress(requestsCompleted / requestsTotal - 0.1)
-    }, 50)
+    requestsCompleted++
+    if (requestsCompleted >= requestsTotal) progressComplete()
+    else setProgress(requestsCompleted / requestsTotal)
 }
 
 export interface KestraHttpError extends Error {

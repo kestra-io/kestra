@@ -1251,12 +1251,12 @@ public class ExecutionController {
 
         // maybe state
         StorageContext context = StorageContext.forFlow(flow.get());
-        String prefix = context.getStateStorePrefix(null, false, null);
+        String prefix = context.getStateStorePrefix(null, false, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
 
-        prefix = context.getStateStorePrefix(null, true, null);
+        prefix = context.getStateStorePrefix(null, true, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }

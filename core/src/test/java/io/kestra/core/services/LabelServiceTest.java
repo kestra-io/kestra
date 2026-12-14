@@ -253,7 +253,7 @@ class LabelServiceTest {
 
         assertThatThrownBy(() -> task.update(execution, runContext))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("System labels can only be set by Kestra itself, offending label: " + key + "=value");
+            .hasMessage("System labels can only be set by Kestra itself, offending label: " + key + "=value.");
     }
 
 }

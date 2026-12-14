@@ -2,19 +2,8 @@ import {describe, expect, it} from "vitest"
 import {parseQuery, stringifyQuery} from "vue-router"
 import {Comparators, encodeFilterGroupsToQuery, keyOfComparator} from "@kestra-io/design-system"
 import type {QueryFilter} from "@kestra-io/kestra-sdk"
-import {createConfigureClient, type ConfigurableFetchClient} from "../../packages/hey-api-plugin/src/runtime"
+import {serializeKestraQuery as serializeQuery} from "../../packages/sdk-codegen/src/query"
 import {routeQueryToQueryFilters} from "./queryFilters"
-
-const serializeQuery = (query: Record<string, unknown>) => {
-    let config: Parameters<ConfigurableFetchClient["setConfig"]>[0] = {}
-    const slot = {clear() {}, use() {}}
-    const client: ConfigurableFetchClient = {
-        setConfig(value) { config = value },
-        interceptors: {request: slot, response: slot, error: slot},
-    }
-    createConfigureClient(client, {bodySerializer() {}})()
-    return config.querySerializer?.(query)
-}
 
 const serializeQueryFilters = (filters: QueryFilter[]) => serializeQuery({filters})
 

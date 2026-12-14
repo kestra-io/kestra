@@ -946,7 +946,7 @@ function deleteFlowAndDependencies(router: Router) {
             }
         }
 
-        return FlowsAPI.validateFlows({body: options.flow}, {withCredentials: true})
+        return FlowsAPI.validateFlows({body: options.flow})
             .then(results => {
                 const validResults: FlowValidations = results[0] ?? {}
                 if (creationDenied) {
@@ -969,7 +969,7 @@ function deleteFlowAndDependencies(router: Router) {
                 // body type - an object schema - cannot express.
                 body: options.task as unknown as Parameters<typeof FlowsAPI.validateTask>[0]["body"],
             },
-            {withCredentials: true, headers: textYamlHeader.headers},
+            {headers: textYamlHeader.headers},
         ).then(result => {
             taskErrors.value = result.errors
             return result

@@ -6,13 +6,13 @@
 // this module the only stub was an axios adapter, which covered just the few files in src/ that
 // imported axios. Everything is fetch-based now:
 //
-//   * the generated SDK (packages/kestra-sdk/src/openapi/*) resolves
-//     `options.fetch ?? _config.fetch ?? globalThis.fetch` per request (openapi/client/client.gen.ts),
+//   * the generated SDK (packages/kestra-sdk/src/generated/*) resolves
+//     `options.fetch ?? config.fetch ?? globalThis.fetch` per request (packages/sdk-codegen/src/client.ts),
 //   * the axios-like facade (packages/kestra-sdk/src/client-facade.ts) calls bare global `fetch`.
 //
 // `setMockClient()` only swaps the FACADE's methods, so every generated-SDK call used to escape to
 // the Vitest browser dev server. That is where the storybook warnings came from: a GET came back 200
-// with a non-JSON body, hey-api's `parseAs: "auto"` handed the store the body as TEXT (hence
+// with a non-JSON body, the SDK's content-type based reader handed the store the body as TEXT (hence
 // `[Vue warn] Invalid prop "plugins". Expected Array, got String`), and a POST 404'd into a thrown
 // error that surfaced as `[FederatedModule] Failed to load plugin UI manifest` plus anonymous
 // `PromiseRejectionEvent`s, often after the story had already finished ("unknown test").
@@ -62,7 +62,7 @@ const PUBLIC_API_ORIGIN = "https://api.kestra.io"
  *
  * Empty-but-correctly-SHAPED payloads matter: an object where a store expects an array is what turns
  * a missing mock into a `TypeError: data.map is not a function` deep inside a component. Each shape
- * below is the endpoint's `200` type from packages/kestra-sdk/src/openapi/types.gen.ts.
+ * below is the endpoint's `200` type from packages/kestra-sdk/src/generated/kestra.schemas.ts.
  */
 const HANDLERS: ApiRouteHandlers = {
     // --- plugins ------------------------------------------------------------------------------
@@ -247,9 +247,8 @@ export function mockClientFallback<T>(method: string, uri: string, data?: unknow
 }
 
 function jsonResponse({status, data}: {status: number; data: unknown}): Response {
-    // Always a real JSON content-type with a non-empty body: with no content-type hey-api's
-    // `getParseAs(null)` returns "stream" and hands a ReadableStream to the store, and a 204 or an
-    // empty body is special-cased by both parsers into null/{}/response.body.
+    // Always a JSON content type with a non-empty body: the SDK reads a body by its content type, and
+    // an empty or 204 one as undefined.
     return new Response(JSON.stringify(data ?? {}), {
         status,
         statusText: status < 400 ? "OK" : "Error",

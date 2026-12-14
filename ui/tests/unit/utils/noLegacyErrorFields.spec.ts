@@ -28,10 +28,10 @@ const FORBIDDEN = [
 /** Paths where a match is expected and harmless. */
 const ALLOWED: Array<{file: string; reason: string}> = [
     // Generated SDK surface: mirrors the OpenAPI spec, not hand-written error handling.
-    {file: "packages/kestra-sdk/src/openapi", reason: "generated from the OpenAPI spec"},
+    {file: "packages/kestra-sdk/src/generated", reason: "generated from the OpenAPI spec"},
     // The comments that explain this very rule.
     {file: "src/utils/kestraHttp.ts", reason: "documents the removed fields"},
-    {file: "packages/hey-api-plugin/src/problem.ts", reason: "documents the removed fields"},
+    {file: "packages/sdk-codegen/src/problem.ts", reason: "documents the removed fields"},
 ]
 
 function sourceFiles(): string[] {

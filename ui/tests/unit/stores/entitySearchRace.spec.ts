@@ -1,8 +1,13 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
 
+const route = await vi.hoisted(async () => {
+    const {reactive} = await import("vue")
+    return reactive({query: {}, params: {tenant: "main"}})
+})
+
 vi.mock("vue-router", () => ({
-    useRoute: () => ({query: {}, params: {}}),
+    useRoute: () => route,
     useRouter: () => ({push: vi.fn(), replace: vi.fn(), beforeEach: vi.fn(), afterEach: vi.fn()}),
 }))
 
@@ -32,6 +37,7 @@ vi.mock("../../../src/utils/toast", () => ({
 
 // static imports: the store modules drag in heavy singletons (e.g. Monaco), which re-registering
 // through vi.resetModules() would throw on
+const {useAuthStore} = await import("override/stores/auth")
 const {useFlowStore} = await import("../../../src/stores/flow")
 const {useExecutionsStore} = await import("../../../src/stores/executions")
 
@@ -39,10 +45,31 @@ const page = (ids: string[]) => ({results: ids.map(id => ({id, namespace: "ns"})
 
 describe("list search ordering", () => {
     beforeEach(() => {
+        route.params.tenant = "main"
         setActivePinia(createPinia())
         latestExecutions.mockReset()
         flowSearch.mockReset()
         executionSearch.mockReset()
+    })
+
+    it.each(["tenant", "user"])("discards cached and pending executions when the %s changes", async context => {
+        const store = useFlowStore()
+        let finish!: (value: unknown) => void
+        const pending = new Promise(resolve => { finish = resolve })
+        flowSearch.mockResolvedValue(page(["same-id"]))
+        latestExecutions.mockResolvedValueOnce([{id: "cached"}]).mockReturnValueOnce(pending)
+        await store.findFlows({includeLatestExecutions: true})
+        await store.findFlows({includeLatestExecutions: true})
+        expect(store.flowsLatestExecutions).toEqual([{id: "cached"}])
+
+        if (context === "tenant") route.params.tenant = "other"
+        else useAuthStore().user = undefined
+        expect(store.flowsLatestExecutions).toEqual([])
+        expect(store.flows).toBeUndefined()
+        expect(store.total).toBe(0)
+        finish([{id: "late"}])
+        await pending
+        expect(store.flowsLatestExecutions).toEqual([])
     })
 
     it("keeps the newest execution status when the previous page responds last", async () => {

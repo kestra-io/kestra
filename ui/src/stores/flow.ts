@@ -1086,6 +1086,17 @@ function deleteFlowAndDependencies(router: Router) {
     }
 
     const authStore = useAuthStore()
+    const userIdentity = computed(() => {
+        const user = authStore.user
+        return user && "id" in user ? user.id : user
+    })
+
+    watch([() => route?.params?.tenant, userIdentity], () => {
+        startFlowSearch()
+        flows.value = undefined
+        flowsLatestExecutions.value = []
+        total.value = 0
+    }, {flush: "sync"})
 
     watch(() => authStore.user, () => {
         if (isCreating.value && flowYaml.value) {

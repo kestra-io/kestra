@@ -76,6 +76,13 @@ describe("ApprovalActions", () => {
         expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-b")
     })
 
+    it("leaves the store's flow alone while the host is still loading its own", async () => {
+        const wrapper = mountActions({execution, taskRun: {id: "tr-a"}, flow: null})
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='approval-review']").exists()).toBe(false)
+    })
+
     it("shows a plain Review button when no approval backs the request", async () => {
         const wrapper = mountActions()
         await flushPromises()

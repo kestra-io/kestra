@@ -76,7 +76,7 @@ public class AsyncOperationAggregator {
                         case FAILED -> NotificationItemOutcome.FAILED;
                     };
                     if (outcome != null) {
-                        notificationService.updateNotificationItemOutcome(event.operationId(), event.tenantId(), event.itemId(), outcome);
+                        notificationService.updateNotificationItemOutcome(event.operationId(), event.tenantId(), event.itemId(), outcome, event.error(), event.result());
                     }
                 } catch (Exception exception) {
                     log.error("Error while processing AsyncOperationProcessedEvent", exception);

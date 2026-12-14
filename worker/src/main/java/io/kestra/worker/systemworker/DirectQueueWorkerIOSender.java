@@ -8,7 +8,6 @@ import org.slf4j.LoggerFactory;
 
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
-import io.kestra.core.queues.event.DispatchEvent;
 import io.kestra.core.worker.models.WorkerContext;
 import io.kestra.worker.WorkerLoop;
 import io.kestra.worker.queues.WorkerQueue;
@@ -19,14 +18,14 @@ import io.kestra.worker.senders.WorkerIOSender;
  * Direct-queue analog of {@link io.kestra.worker.senders.GrpcWorkerIOSender}.
  * <p>
  * Polls a per-worker in-memory {@link WorkerQueue} produced by the
- * {@code WorkerJobProcessor} and dispatches each event to the corresponding
- * cross-process {@link DispatchQueueInterface}, bypassing the gRPC controller
+ * {@code WorkerJobProcessor} and emits each event to the corresponding
+ * cross-process queue, such as a {@link DispatchQueueInterface}, bypassing the gRPC controller
  * relay used by regular workers. Used by the {@code SystemWorker} hosted
  * inside the executor / standalone process, which has direct queue access.
  *
  * @param <T> the type of event drained from the in-memory queue.
  */
-public class DirectQueueWorkerIOSender<T extends DispatchEvent> extends WorkerLoop implements WorkerIOSender {
+public class DirectQueueWorkerIOSender<T> extends WorkerLoop implements WorkerIOSender {
 
     private static final Logger LOG = LoggerFactory.getLogger(DirectQueueWorkerIOSender.class);
 
@@ -34,19 +33,19 @@ public class DirectQueueWorkerIOSender<T extends DispatchEvent> extends WorkerLo
     private static final Duration POLL_TIMEOUT = Duration.ofSeconds(1);
 
     private final WorkerQueueRegistry workerQueueRegistry;
-    private final DispatchQueueInterface<T> dispatchQueue;
+    private final Emitter<T> emitter;
     private final Class<T> eventType;
 
     private WorkerQueue<T> queue;
 
     public DirectQueueWorkerIOSender(
         final WorkerQueueRegistry workerQueueRegistry,
-        final DispatchQueueInterface<T> dispatchQueue,
+        final Emitter<T> emitter,
         final String name,
         final Class<T> eventType) {
         super(name);
         this.workerQueueRegistry = workerQueueRegistry;
-        this.dispatchQueue = dispatchQueue;
+        this.emitter = emitter;
         this.eventType = eventType;
     }
 
@@ -91,7 +90,7 @@ public class DirectQueueWorkerIOSender<T extends DispatchEvent> extends WorkerLo
         }
         for (T event : events) {
             try {
-                dispatchQueue.emit(event);
+                emitter.emit(event);
             } catch (QueueException e) {
                 LOG.error(
                     "Error dispatching {} event to direct queue: {}",
@@ -99,5 +98,10 @@ public class DirectQueueWorkerIOSender<T extends DispatchEvent> extends WorkerLo
                 );
             }
         }
+    }
+
+    @FunctionalInterface
+    public interface Emitter<T> {
+        void emit(T event) throws QueueException;
     }
 }

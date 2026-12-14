@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.common.collect.ImmutableMap;
 
+import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -33,11 +34,16 @@ import io.kestra.core.models.executions.MetricEntry;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
+import io.kestra.core.models.operations.OperationError;
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.OperationScope;
 import io.kestra.core.models.tasks.FlowWorkerSelector;
 import io.kestra.core.models.tasks.ResolvedTask;
 import io.kestra.core.models.tasks.Task;
+import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
+import io.kestra.core.queues.QueueSubscriber;
 import io.kestra.core.queues.VNodeDispatchQueueInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.ServiceInstanceRepositoryInterface;
@@ -46,6 +52,7 @@ import io.kestra.core.runners.Worker;
 import io.kestra.core.runners.WorkerInstance;
 import io.kestra.core.runners.WorkerJob;
 import io.kestra.core.runners.WorkerJobEvent;
+import io.kestra.core.runners.WorkerOperationRunning;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskData;
 import io.kestra.core.runners.WorkerTaskResult;
@@ -130,6 +137,9 @@ public abstract class AbstractServiceLivenessCoordinatorTest {
 
     @Inject
     private ServiceInstanceRepositoryInterface serviceInstanceRepository;
+
+    @Inject
+    private BroadcastQueueInterface<AsyncOperationProcessedEvent> asyncOperationQueue;
 
     @BeforeAll
     void init() {
@@ -376,6 +386,46 @@ public abstract class AbstractServiceLivenessCoordinatorTest {
 
         // Then
         assertThat(resubmitted).doesNotContain(workerTask.uid());
+    }
+
+    @Test
+    void shouldFailOrphanedOperationWithWorkerLostInsteadOfResubmittingIt() throws Exception {
+        ServiceInstance inactive = saveWorkerInstance(Service.ServiceState.INACTIVE);
+        WorkerOperationRunning orphaned = WorkerOperationRunning.builder()
+            .operationId(IdUtils.create())
+            .scope(new OperationScope.Instance())
+            .workerInstance(new WorkerInstance(inactive.uid(), ORPHAN_WORKER_QUEUE_ID, 0L))
+            .build();
+        workerJobRunningStateStore.save(NoTransactionContext.INSTANCE, orphaned);
+
+        List<AsyncOperationProcessedEvent> events = Collections.synchronizedList(new ArrayList<>());
+        List<String> resubmitted = Collections.synchronizedList(new ArrayList<>());
+        workerJobEventQueue.addListener(event -> resubmitted.add(event.job().uid()));
+        QueueSubscriber<AsyncOperationProcessedEvent> subscriber = asyncOperationQueue.subscriber()
+            .subscribe(either -> {
+                if (either.isLeft() && orphaned.uid().equals(either.getLeft().operationId())) {
+                    events.add(either.getLeft());
+                }
+            });
+        try {
+            Await.until(
+                () ->
+                {
+                    jdbcServiceLivenessHandler.handleAllOrphanedWorkerJobs(afterTerminationGracePeriod());
+                    return !events.isEmpty();
+                },
+                Duration.ofMillis(200),
+                Duration.ofSeconds(30)
+            );
+        } finally {
+            subscriber.close();
+        }
+
+        assertThat(events.getFirst().result()).isInstanceOfSatisfying(OperationResult.Failed.class, failed ->
+            assertThat(failed.error().code()).isEqualTo(OperationError.Code.WORKER_LOST)
+        );
+        assertThat(workerJobRunningStateStore.existsByKeyAndWorker(orphaned.uid(), inactive.uid())).isFalse();
+        assertThat(resubmitted).doesNotContain(orphaned.uid());
     }
 
     @Test

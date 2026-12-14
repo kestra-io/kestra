@@ -6,9 +6,11 @@ import java.util.Optional;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.NoMatchingWorkerQueueException;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.operations.OperationScope;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.FlowWorkerSelector;
 import io.kestra.core.models.tasks.SystemTask;
+import io.kestra.core.models.tasks.WorkerSelector;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.WorkerJob;
 import io.kestra.core.runners.WorkerQueueRouting;
@@ -17,6 +19,7 @@ import io.kestra.core.worker.WorkerQueues;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.annotation.Secondary;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
@@ -49,6 +52,19 @@ public interface WorkerQueueService {
     default Optional<WorkerQueueRouting> resolveWorkerQueueForJob(FlowInterface flow, WorkerJob workerJob, RunContext runContext)
         throws NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
         return resolveWorkerQueueForJob(flow, workerJob);
+    }
+
+    /**
+     * Resolves the target Worker Queue routing for a worker operation, the way a task's is resolved: its own
+     * {@code workerSelector} first, then the defaults of its namespace and tenant.
+     *
+     * @param workerSelector the tags of the operation, or {@code null} to use the defaults of its scope
+     * @return the resolved {@link WorkerQueueRouting}, or {@link Optional#empty()} for the global default queue
+     * @throws NoMatchingWorkerQueueException when the tags match no existing Worker Queue
+     */
+    default Optional<WorkerQueueRouting> resolveWorkerQueueForOperation(OperationScope scope, @Nullable WorkerSelector workerSelector)
+        throws NoMatchingWorkerQueueException {
+        return Optional.empty();
     }
 
     /**

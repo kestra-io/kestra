@@ -2,6 +2,8 @@ package io.kestra.core.async;
 
 import java.time.Instant;
 
+import io.kestra.core.models.operations.OperationResult;
+import io.kestra.core.models.operations.UntypedOutput;
 import io.kestra.core.queues.event.BroadcastEvent;
 
 import jakarta.annotation.Nullable;
@@ -10,8 +12,9 @@ import jakarta.annotation.Nullable;
  * Broadcast event emitted by a domain consumer after processing a domain event
  * that implements {@link AsyncOperation}.
  * <p>
- * Carries the outcome and — when failed — a short error message. A {@link Outcome#RUNNING} event
- * reports the progress of an item still being processed and may be followed by others; only a
+ * Carries the outcome and — when failed — a short error message. An event produced by a worker operation also
+ * carries {@code partial}, the latest intermediate value while it runs, and {@code result}, how it ended.
+ * A {@link Outcome#RUNNING} event reports the progress of an item still being processed and may be followed by others; only a
  * terminal outcome ends the item.
  * The resource state after processing is the authoritative source of truth;
  * controllers read it back after observing this event.
@@ -23,10 +26,16 @@ public record AsyncOperationProcessedEvent(
     Outcome outcome,
     @Nullable String error,
     @Nullable Progress progress,
+    @Nullable UntypedOutput partial,
+    @Nullable OperationResult<UntypedOutput> result,
     Instant timestamp) implements BroadcastEvent {
 
     public AsyncOperationProcessedEvent(String operationId, @Nullable String tenantId, String itemId, Outcome outcome, @Nullable String error, Instant timestamp) {
         this(operationId, tenantId, itemId, outcome, error, null, timestamp);
+    }
+
+    public AsyncOperationProcessedEvent(String operationId, @Nullable String tenantId, String itemId, Outcome outcome, @Nullable String error, @Nullable Progress progress, Instant timestamp) {
+        this(operationId, tenantId, itemId, outcome, error, progress, null, null, timestamp);
     }
 
     public enum Outcome {

@@ -380,7 +380,26 @@
         },
         "processed": "{count} traitées",
         "rejected": "{count} rejetées",
-        "elapsed": "en cours depuis {duration}"
+        "elapsed": "en cours depuis {duration}",
+        "backToList": "Retour aux notifications",
+        "inProgress": "L'opération est en cours d'exécution. Cette vue se mettra à jour une fois celle-ci terminée.",
+        "failed": "L'opération a échoué.",
+        "timedOut": "L'opération n'a pas abouti à temps.",
+        "expired": "L'opération a expiré avant de pouvoir être exécutée.",
+        "noOutput": "L'opération a répondu sans aucune value.",
+        "readError": "Impossible de lire l'opération.",
+        "failedItems": "Échoué",
+        "moreItems": "et {count} de plus",
+        "showInList": "Afficher dans la liste",
+        "widen": "Élargir le panneau",
+        "narrow": "Réduire le panneau",
+        "formatted": "Formaté",
+        "raw": "JSON brut",
+        "details": {
+          "operation": "Opération",
+          "worker": "Worker",
+          "workerSelector": "Sélecteur de worker"
+        }
       },
       "markAllRead": "Tout marquer comme lu",
       "markUnread": "Marquer comme non lu",

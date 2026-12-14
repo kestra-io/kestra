@@ -3,8 +3,12 @@ package io.kestra.core.async;
 import java.time.Instant;
 import java.util.Objects;
 
+import io.kestra.core.models.operations.OperationError;
+import io.kestra.core.models.operations.OperationResult;
 import io.kestra.core.queues.BroadcastQueueInterface;
+import io.kestra.core.queues.MessageTooBigException;
 import io.kestra.core.queues.QueueException;
+import io.kestra.core.worker.models.WorkerOperationResult;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -61,6 +65,35 @@ public class AsyncOperationService {
             asyncOperationProcessedEventQueue.emit(event);
         } catch (QueueException e) {
             log.error("Failed to emit AsyncOperationProcessedEvent for op {} item {}. Ignored", event.operationId(), event.itemId(), e);
+        }
+    }
+
+    /**
+     * Emits what a worker reported for an operation. When a terminal result cannot be published, such as an answer
+     * over the queue message limit, a failure without the answer is published in its place so that the operation
+     * still ends.
+     *
+     * @return whether an event reached the queue.
+     */
+    public boolean emitOperationResult(WorkerOperationResult result) {
+        try {
+            asyncOperationProcessedEventQueue.emit(result.toEvent());
+            return true;
+        } catch (QueueException e) {
+            log.error("Unable to emit the result of operation '{}'.", result.operationId(), e);
+            return result.isTerminal() && emitUnpublishable(result, e);
+        }
+    }
+
+    private boolean emitUnpublishable(WorkerOperationResult result, QueueException cause) {
+        OperationError.Code code = cause instanceof MessageTooBigException ? OperationError.Code.PAYLOAD_TOO_LARGE : OperationError.Code.OPERATION_FAILED;
+        OperationError error = new OperationError(code, "The answer of the operation could not be published: %s".formatted(cause.getMessage()));
+        try {
+            asyncOperationProcessedEventQueue.emit(WorkerOperationResult.ended(result.operationId(), result.scope(), new OperationResult.Failed<>(error)).toEvent());
+            return true;
+        } catch (QueueException e) {
+            log.error("Unable to emit the failure of operation '{}'.", result.operationId(), e);
+            return false;
         }
     }
 }

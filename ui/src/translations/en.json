@@ -380,7 +380,26 @@
         },
         "processed": "{count} processed",
         "rejected": "{count} rejected",
-        "elapsed": "running for {duration}"
+        "elapsed": "running for {duration}",
+        "backToList": "Back to notifications",
+        "inProgress": "The operation is running. This view updates once it ends.",
+        "failed": "The operation failed.",
+        "timedOut": "The operation did not end in time.",
+        "expired": "The operation expired before it could run.",
+        "noOutput": "The operation answered without a value.",
+        "readError": "Could not read the operation.",
+        "failedItems": "Failed",
+        "moreItems": "and {count} more",
+        "showInList": "Show in list",
+        "widen": "Widen the panel",
+        "narrow": "Narrow the panel",
+        "formatted": "Formatted",
+        "raw": "Raw JSON",
+        "details": {
+          "operation": "Operation",
+          "worker": "Worker",
+          "workerSelector": "Worker selector"
+        }
       },
       "markAllRead": "Mark all as read",
       "markUnread": "Mark as unread",

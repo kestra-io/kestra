@@ -380,7 +380,26 @@
         },
         "processed": "{count} procesadas",
         "rejected": "{count} rechazadas",
-        "elapsed": "en curso desde hace {duration}"
+        "elapsed": "en curso desde hace {duration}",
+        "backToList": "Volver a notificaciones",
+        "inProgress": "La operación se está ejecutando. Esta vista se actualizará una vez que finalice.",
+        "failed": "La operación ha fallado.",
+        "timedOut": "La operación no finalizó a tiempo.",
+        "expired": "La operación expiró antes de que pudiera ejecutarse.",
+        "noOutput": "La operación respondió sin un valor.",
+        "readError": "No se pudo leer la operación.",
+        "failedItems": "Fallido",
+        "moreItems": "y {count} más",
+        "showInList": "Mostrar en la lista",
+        "widen": "Ensanchar el panel",
+        "narrow": "Reducir el panel",
+        "formatted": "Con formato",
+        "raw": "JSON sin procesar",
+        "details": {
+          "operation": "Operación",
+          "worker": "Worker",
+          "workerSelector": "Selector de worker"
+        }
       },
       "markAllRead": "Marcar todo como leído",
       "markUnread": "Marcar como no leído",

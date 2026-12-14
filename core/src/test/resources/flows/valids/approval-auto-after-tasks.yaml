@@ -1,0 +1,7 @@
+id: approval-auto-after-tasks
+namespace: io.kestra.tests
+
+tasks:
+  - id: approval
+    type: io.kestra.core.tasks.test.ApprovalAfterLoopTask
+    autoApprove: true

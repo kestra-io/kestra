@@ -134,6 +134,20 @@ export function useFlowRoot() {
         }
     }, {immediate: true})
 
+    // A flow with no published revision has nothing to read on the overview: a link that names no tab opens its editor.
+    const defaultLanding = ref<string>()
+    watch(() => route.redirectedFrom, (from) => {
+        if (from?.name === FLOW_PARENT_ROUTE) defaultLanding.value = flowKey()
+    }, {immediate: true})
+    watch(activeTabName, (tab) => {
+        if (tab !== "overview") defaultLanding.value = undefined
+    })
+    watch(() => activeTabName.value === "overview" && defaultLanding.value === flowKey() && isFlowLoaded() && flowStore.isDraftOnly, (isDraftLanding) => {
+        if (isDraftLanding) {
+            router.replace({name: `${FLOW_PARENT_ROUTE}/edit`, params: route.params, query: {}})
+        }
+    }, {immediate: true})
+
     // Debounced so a save's burst collapses into one refetch, once the backend has indexed (#10484).
     watchDebounced(
         () => [flowStore.flow?.namespace, flowStore.flow?.id, flowStore.flow?.revision] as const,

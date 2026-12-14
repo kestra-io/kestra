@@ -71,7 +71,6 @@ export const storageKeys = {
     EDITOR_PLAYGROUND: "editorPlayground",
     PLAYGROUND_FLOW_TRIGGERS_OPEN: "playgroundFlowTriggersOpen",
     EDITOR_OPEN_DOCS_TAB: "editorOpenDocsTab",
-    FLOW_DEFAULT_TAB: "flowDefaultTab",
     FLOW_OVERVIEW_DEFINITION_SIZE: "flowOverviewDefinitionSize",
     FLOW_OVERVIEW_DEFINITION_COLLAPSED: "flowOverviewDefinitionCollapsed",
     FLOW_OVERVIEW_DEFINITION_VIEW: "flowOverviewDefinitionView",

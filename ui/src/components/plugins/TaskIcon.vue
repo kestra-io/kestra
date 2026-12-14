@@ -130,7 +130,7 @@
         width: 100%;
         height: 100%;
         display: block;
-        border-radius: 3px;
+        border-radius: 0.1875rem;
         object-fit: contain;
         object-position: center center;
     }

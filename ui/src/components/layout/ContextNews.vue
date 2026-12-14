@@ -81,7 +81,7 @@
         margin: 0 1rem;
         padding: 0.75rem;
         border: 1px solid transparent;
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         color: inherit;
         text-decoration: none;
         transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -112,7 +112,7 @@
             width: 100px;
             aspect-ratio: 16 / 9;
             border: 1px solid var(--ks-border-default);
-            border-radius: 4px;
+            border-radius: var(--ks-radius-xs);
             object-fit: cover;
             flex-shrink: 0;
         }

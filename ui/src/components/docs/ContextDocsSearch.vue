@@ -159,17 +159,17 @@
         left: 0;
         right: 0;
         background-color: var(--ks-bg-surface);
-        border-radius: 6px;
-        margin-top: 4px;
+        border-radius: var(--ks-radius-sm);
+        margin-top: var(--ks-spacing-1);
         max-height: 400px;
         overflow-y: auto;
         z-index: calc(var(--ks-z-dropdown) + 1);
         box-shadow: 0 4px 12px var(--ks-shadow-elevated);
-        padding: 4px 0;
+        padding: var(--ks-spacing-1) 0;
     }
 
     .search-result {
-        padding: 6px 12px;
+        padding: 0.375rem var(--ks-spacing-3);
         cursor: pointer;
         display: block;
         text-decoration: none;
@@ -191,7 +191,7 @@
         .result-title {
             font-weight: 400;
             color: var(--ks-text-primary);
-            margin-bottom: 2px;
+            margin-bottom: 0.125rem;
             font-size: var(--ks-font-size-sm);
         }
 
@@ -207,7 +207,7 @@
         color: var(--ks-text-secondary);
         text-align: center;
         cursor: default;
-        padding: 6px 12px;
+        padding: 0.375rem var(--ks-spacing-3);
         font-size: var(--ks-font-size-sm);
 
         &:hover {

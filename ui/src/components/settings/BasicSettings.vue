@@ -905,7 +905,7 @@
     display: inline-block;
     padding: 0.1em 0.4em;
     border: 1px solid var(--ks-border-default);
-    border-radius: 3px;
+    border-radius: 0.1875rem;
     background: var(--ks-bg-surface);
     color: var(--ks-text-primary);
     font-family: inherit;

@@ -120,10 +120,10 @@
     .menuOpener {
         height: 32px;
         margin: 0;
-        gap: 4px;
-        padding: 4px 8px;
+        gap: var(--ks-spacing-1);
+        padding: var(--ks-spacing-1) var(--ks-spacing-2);
         white-space: nowrap;
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         border: 0.5px solid var(--ks-btn-secondary-border-default);
         background: var(--ks-btn-secondary-bg-default);
         box-shadow: 0px 1px 4px 0px var(--ks-shadow-element);
@@ -138,7 +138,7 @@
 
     .menuIcon {
         display: inline-flex;
-        margin-right: 4px;
+        margin-right: var(--ks-spacing-1);
         color: var(--ks-icon-muted);
         font-size: var(--ks-font-size-sm);
     }
@@ -151,10 +151,10 @@
         right: 28px;
         top: 100%;
         background-color: var(--ks-bg-surface);
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         border: 1px solid var(--ks-border-default);
         box-shadow: 0 10px 30px var(--ks-shadow-elevated);
-        margin-top: 4px;
+        margin-top: var(--ks-spacing-1);
     }
 
     .docsMenu {
@@ -192,7 +192,7 @@
             padding: 0.25rem 0.5rem;
             border-radius: var(--docs-menu-link-radius);
             transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
-            margin-bottom: 2px;
+            margin-bottom: 0.125rem;
             cursor: pointer;
             width: 100%;
         }
@@ -203,7 +203,7 @@
         }
 
         a.active-page.depth-0, & span[class*="depth-"].active-page.depth-0 {
-            padding-left: calc(0.5rem - 3px);
+            padding-left: calc(0.5rem - 0.1875rem);
         }
 
         a.depth-1, & span[class*="depth-"].depth-1 {
@@ -213,7 +213,7 @@
         }
 
         a.active-page.depth-1, & span[class*="depth-"].active-page.depth-1 {
-            padding-left: calc(1.5rem - 3px);
+            padding-left: calc(1.5rem - 0.1875rem);
         }
 
         a.depth-2, & span[class*="depth-"].depth-2 {
@@ -224,7 +224,7 @@
         }
 
         a.active-page.depth-2, & span[class*="depth-"].active-page.depth-2 {
-            padding-left: calc(2.5rem - 3px);
+            padding-left: calc(2.5rem - 0.1875rem);
         }
 
         a.depth-3, & span[class*="depth-"].depth-3 {
@@ -235,7 +235,7 @@
         }
 
         a.active-page.depth-3, & span[class*="depth-"].active-page.depth-3 {
-            padding-left: calc(3.5rem - 3px);
+            padding-left: calc(3.5rem - 0.1875rem);
         }
 
         a.depth-4, & span[class*="depth-"].depth-4 {
@@ -246,7 +246,7 @@
         }
 
         a.active-page.depth-4, & span[class*="depth-"].active-page.depth-4 {
-            padding-left: calc(4.5rem - 3px);
+            padding-left: calc(4.5rem - 0.1875rem);
         }
 
         a.depth-5, & span[class*="depth-"].depth-5 {
@@ -257,7 +257,7 @@
         }
 
         a.active-page.depth-5, & span[class*="depth-"].active-page.depth-5 {
-            padding-left: calc(5.5rem - 3px);
+            padding-left: calc(5.5rem - 0.1875rem);
         }
 
         & a:hover, & span[class*="depth-"]:hover {

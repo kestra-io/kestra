@@ -423,7 +423,7 @@
     .compact-req-dot {
         width: 6px;
         height: 6px;
-        border-radius: 999px;
+        border-radius: 50%;
         background: var(--ks-status-error);
         flex: none;
         display: inline-block;

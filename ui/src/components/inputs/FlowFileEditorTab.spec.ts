@@ -64,6 +64,8 @@ const i18n = createI18n({
             download: "Download",
             file_preview: {
                 big_file_download_only: "This file is {size}. It is too large to open in the editor, download it instead.",
+                binary_file_warning: "This file type cannot be shown in the editor.",
+                open_anyway: "Open anyway",
             },
         },
     },
@@ -97,23 +99,40 @@ describe("FlowFileEditorTab", () => {
         await flushPromises()
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(false)
         expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(true)
     })
 
-    it("should show a download-only warning instead of loading the content when the file exceeds the size threshold", async () => {
-        fileMetadata.mockResolvedValue({size: 11 * 1024 * 1024})
+    it("should offer only a download when the file reaches the size threshold", async () => {
+        fileMetadata.mockResolvedValue({size: 1024 * 1024})
 
         const wrapper = mountTab()
         await flushPromises()
 
         expect(readFile).not.toHaveBeenCalled()
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(true)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(true)
         expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"binary-file-open-anyway\"]").exists()).toBe(false)
 
         const downloadLink = wrapper.findAll("button").find((button) => button.attributes("href") !== undefined)
         expect(downloadLink?.attributes("href")).toBe("/api/v1/main/namespaces/io.kestra.test/files?path=/data.txt")
         expect(downloadLink?.attributes("download")).toBe("data.txt")
+    })
+
+    it("should not read a binary file until the user opens it anyway", async () => {
+        fileMetadata.mockResolvedValue({size: 1024})
+
+        const wrapper = mountTab({name: "report.PDF", extension: "PDF", path: "report.PDF"})
+        await flushPromises()
+
+        expect(readFile).not.toHaveBeenCalled()
+        expect(wrapper.text()).toContain("This file type cannot be shown in the editor.")
+
+        await wrapper.find("[data-test=\"binary-file-open-anyway\"]").trigger("click")
+        await flushPromises()
+
+        expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "report.PDF"})
+        expect(wrapper.find("[data-test=\"ks-editor\"]").exists()).toBe(true)
     })
 
     it("should address a file whose name holds characters reserved in a query string by its full path", async () => {
@@ -136,7 +155,7 @@ describe("FlowFileEditorTab", () => {
         await flushPromises()
 
         expect(readFile).toHaveBeenCalledWith({namespace: "io.kestra.test", path: "data.txt"})
-        expect(wrapper.find("[data-test=\"big-file-warning\"]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"file-download-warning\"]").exists()).toBe(false)
     })
 
     // The YAML worker fetches its own schema; a second copy parsed on the main thread only slows the editor down.

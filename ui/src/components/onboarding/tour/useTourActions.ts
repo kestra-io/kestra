@@ -6,6 +6,7 @@ import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import type {Flow} from "@kestra-io/kestra-sdk"
 import {State} from "@kestra-io/design-system"
 import {apiUrl} from "override/utils/route"
+import {storageKeys} from "../../../utils/constants"
 import {handledIf} from "../../../utils/kestraHttp"
 
 import {useMiscStore} from "override/stores/misc"
@@ -157,7 +158,7 @@ export function useTourActions() {
         miscStore.copilotTurnResult = null
         if (options?.newThread) {
             try {
-                localStorage.removeItem("kestra.copilot.activeThread")
+                localStorage.removeItem(storageKeys.COPILOT_ACTIVE_THREAD)
             } catch { /* ignore */ }
             miscStore.copilotNewThread = true
         }

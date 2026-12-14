@@ -1858,7 +1858,11 @@
           "copilot": {
             "title": "Flows can be drafted from a prompt",
             "body": "A prompt is prefilled in AI Copilot to create the <code>order_summary</code> flow in the <code>tutorial</code> namespace. Send it to generate the flow with <code>fetch_orders</code> and <code>summarize</code>.",
-            "next": "Generate flow"
+            "next": "Generate flow",
+            "fallback": {
+              "body": "The tour uses a ready-made example flow, so nothing has to be typed here.",
+              "next": "Use the example flow"
+            }
           },
           "flow_generated": {
             "title": "This is a flow",
@@ -1881,7 +1885,11 @@
             "title": "Flows are edited like code",
             "body": "A second prompt is prefilled in AI Copilot to add a <code>notify</code> task that posts the revenue to Slack. Send it to update the flow; the tour will then introduce a small typo (<code>vars.revenu</code>) so you can see how a task failure is debugged and replayed.",
             "next": "Add the notify task",
-            "callout": "A first draft from AI Copilot is only a starting point; the editor is where you iterate on it in a Code or No Code editor tab, which both produce the same YAML, so your flow stays as code however it was built."
+            "callout": "A first draft from AI Copilot is only a starting point; the editor is where you iterate on it in a Code or No Code editor tab, which both produce the same YAML, so your flow stays as code however it was built.",
+            "fallback": {
+              "body": "We added a <code>notify</code> task for you without the AI Copilot, so you can see what editing the YAML directly looks like. It posts the final result to Slack.",
+              "next": "See the task docs"
+            }
           },
           "editor_help": {
             "title": "The docs are next to the flow",

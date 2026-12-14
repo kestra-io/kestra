@@ -244,7 +244,8 @@ public class McpToolService implements McpToolSource {
         }
         return flowService.getFailedChecks(
             runtime.flow(),
-            flowInputOutput.resolveTypedInputs(runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input)
+            flowInputOutput.resolveTypedInputs(runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input),
+            false
         );
     }
 

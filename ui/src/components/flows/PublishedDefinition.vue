@@ -81,6 +81,7 @@
     import {useFlowStore, type FlowRevision} from "../../stores/flow"
     import {usePluginsStore} from "../../stores/plugins"
     import {useEditorBindings} from "../../composables/useEditorBindings"
+    import {storageKeys} from "../../utils/constants"
 
     const Topology = defineAsyncComponent(() => import("@kestra-io/topology").then(m => m.Topology))
 
@@ -95,9 +96,11 @@
 
     const props = defineProps<{side?: boolean}>()
 
-    const collapsed = useLocalStorage("flowOverviewDefinitionCollapsed", false)
+    const collapsed = useLocalStorage(storageKeys.FLOW_OVERVIEW_DEFINITION_COLLAPSED, false)
     const isCollapsed = computed(() => !props.side && collapsed.value)
-    const view = useLocalStorage<"topology" | "source">("flowOverviewDefinitionView", "topology")
+    // Until the reader picks a view here, it follows their editor preference: only an explicit YAML choice opens on the source.
+    const preferredView = localStorage.getItem(storageKeys.EDITOR_VIEW_TYPE) === "YAML" ? "source" : "topology"
+    const view = useLocalStorage<"topology" | "source">(storageKeys.FLOW_OVERVIEW_DEFINITION_VIEW, preferredView, {writeDefaults: false})
     const viewOptions = computed(() => [
         {label: t("topology"), value: "topology"},
         {label: t("source"), value: "source"},

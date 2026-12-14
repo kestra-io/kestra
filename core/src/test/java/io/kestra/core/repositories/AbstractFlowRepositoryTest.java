@@ -621,6 +621,24 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
+    void shouldFindLastNonDraftRevisionBeforeWhenDraftsSitInBetween() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowRepository.create(createTestingMcpToolFlow(tenant, flowId, true, false));
+        FlowWithSource draft = flowRepository.update(createTestingMcpToolFlow(tenant, flowId, false, true), published);
+        FlowWithSource republished = flowRepository.update(createTestingMcpToolFlow(tenant, flowId, false, false), draft);
+
+        try {
+            assertThat(flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(tenant, TEST_NAMESPACE, flowId, republished.getRevision()))
+                .map(Flow::getRevision)
+                .contains(published.getRevision());
+            assertThat(flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(tenant, TEST_NAMESPACE, flowId, published.getRevision())).isEmpty();
+        } finally {
+            flowRepository.delete(republished);
+        }
+    }
+
+    @Test
     void shouldResolveLastPublishedRevisionWhenFindingByTriggerClassWithNoAcl() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
         String draftOnlyId = IdUtils.create();

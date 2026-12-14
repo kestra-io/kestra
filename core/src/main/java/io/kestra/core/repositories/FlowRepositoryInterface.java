@@ -136,6 +136,12 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
     Optional<Flow> findByIdForExecutionWithoutAcl(String tenantId, String namespace, String id);
 
     /**
+     * Finds the most recent non-draft revision of a flow older than the given one, deleted ones included,
+     * bypassing ACL checks.
+     */
+    Optional<Flow> findLastNonDraftRevisionBeforeWithoutAcl(String tenantId, String namespace, String id, int revision);
+
+    /**
      * Same as {@link #findByIdForExecution(String, String, String)} but returns the source as well.
      */
     Optional<FlowWithSource> findByIdWithSourceForExecution(String tenantId, String namespace, String id);

@@ -318,6 +318,27 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return findByIdForExecution(tenantId, namespace, id, this.defaultFilterWithNoACL(tenantId));
     }
 
+    @Override
+    public Optional<Flow> findLastNonDraftRevisionBeforeWithoutAcl(String tenantId, String namespace, String id, int revision) {
+        return jdbcRepository
+            .getDslContextWrapper()
+            .transactionResult(configuration ->
+            {
+                var select = DSL.using(configuration)
+                    .select(VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
+                    .from(jdbcRepository.getTable())
+                    .where(this.defaultFilterWithNoACL(tenantId, true))
+                    .and(NAMESPACE_FIELD.eq(namespace))
+                    .and(field("id", String.class).eq(id))
+                    .and(REVISION_FIELD.lt(revision))
+                    .and(field("draft", Boolean.class).isFalse())
+                    .orderBy(REVISION_FIELD.desc())
+                    .limit(1);
+
+                return this.jdbcRepository.fetchOne(select).map(it -> (Flow) it);
+            });
+    }
+
     private Optional<Flow> findByIdForExecution(String tenantId, String namespace, String id, Condition tenantCondition) {
         return jdbcRepository
             .getDslContextWrapper()

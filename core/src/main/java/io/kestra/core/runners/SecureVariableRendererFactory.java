@@ -3,8 +3,14 @@ package io.kestra.core.runners;
 import java.util.List;
 
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.runners.pebble.functions.DataURLFunction;
+import io.kestra.core.runners.pebble.functions.FileExistsFunction;
+import io.kestra.core.runners.pebble.functions.FileSizeFunction;
+import io.kestra.core.runners.pebble.functions.FileURIFunction;
 import io.kestra.core.runners.pebble.functions.HttpFunction;
+import io.kestra.core.runners.pebble.functions.IsFileEmptyFunction;
 import io.kestra.core.runners.pebble.functions.KvFunction;
+import io.kestra.core.runners.pebble.functions.ReadFileFunction;
 import io.kestra.core.runners.pebble.functions.SecretFunction;
 import io.kestra.core.runners.pebble.functions.SubflowFunction;
 
@@ -53,9 +59,18 @@ public class SecureVariableRendererFactory {
     }
 
     /**
-     * Functions removed from the engine because they act or authenticate as the flow, which masking their result cannot prevent.
+     * Functions removed from the engine because they act, authenticate or access storage as the flow, which masking their result cannot prevent.
      */
     protected List<String> blockedFunctions() {
-        return List.of(HttpFunction.NAME, SubflowFunction.NAME);
+        return List.of(
+            HttpFunction.NAME,
+            SubflowFunction.NAME,
+            ReadFileFunction.NAME,
+            DataURLFunction.NAME,
+            FileURIFunction.NAME,
+            FileExistsFunction.NAME,
+            FileSizeFunction.NAME,
+            IsFileEmptyFunction.NAME
+        );
     }
 }

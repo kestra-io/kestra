@@ -27,7 +27,7 @@
                     <h5 class="plugin-card__title">{{ title }}</h5>
                     <slot name="title-badge" />
                 </div>
-                <KsTooltip v-if="description" :disabled="!descriptionClamped" placement="bottom">
+                <KsTooltip v-if="description" :disabled="!descriptionClamped" placement="top" :enterable="false">
                     <template #content>
                         <span class="plugin-card__description-full">{{ description }}</span>
                     </template>

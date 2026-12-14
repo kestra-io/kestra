@@ -22,6 +22,7 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.PathUtil;
 import io.kestra.core.utils.Slugify;
 
 import jakarta.annotation.Nullable;
@@ -134,6 +135,7 @@ public final class ScriptService {
         try (Stream<Path> walk = Files.walk(outputDir)) {
             walk
                 .filter(Files::isRegularFile)
+                .filter(path -> PathUtil.isInside(outputDir, path))
                 .filter(path -> !path.startsWith("."))
                 .forEach(throwConsumer(path ->
                 {

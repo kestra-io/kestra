@@ -11,6 +11,7 @@ import java.net.URISyntaxException;
 import java.net.http.HttpHeaders;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.List;
@@ -122,8 +123,9 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                         String name = runContext.render(((Map<String, String>) mapValue).get("name"));
                         String content = runContext.render(((Map<String, String>) mapValue).get("content"));
 
+                        Path fileName = multipartFileName(name);
                         File tempFile = runContext.workingDir().createTempFile().toFile();
-                        File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(name)).toUri());
+                        File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(fileName)).toUri());
                         copyFromStorage(runContext, content, renamedFile);
                         multipart.put(key, renamedFile);
                     } else {
@@ -173,6 +175,14 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
         }
 
         return request.build();
+    }
+
+    private static Path multipartFileName(String name) {
+        Path fileName = name == null || name.isBlank() ? null : Path.of(name).getFileName();
+        if (fileName == null || ".".equals(fileName.toString()) || "..".equals(fileName.toString())) {
+            throw new IllegalArgumentException("The multipart file name '%s' is not a valid file name.".formatted(name));
+        }
+        return fileName;
     }
 
     private static void copyFromStorage(RunContext runContext, String storageUri, File destination) throws IOException, URISyntaxException {

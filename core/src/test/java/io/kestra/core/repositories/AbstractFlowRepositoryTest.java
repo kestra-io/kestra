@@ -649,6 +649,14 @@ public abstract class AbstractFlowRepositoryTest {
                     tuple(draftHeadId, draftHeadPublished.getRevision(), false),
                     tuple(triggerDraftedOutId, draftedOutPublished.getRevision(), false)
                 );
+
+            ArrayListTotal<Flow> firstPage = flowRepository.findWithNoAcl(Pageable.from(1, 1), tenant, McpToolTrigger.class);
+            ArrayListTotal<Flow> secondPage = flowRepository.findWithNoAcl(Pageable.from(2, 1), tenant, McpToolTrigger.class);
+
+            assertThat(firstPage.getTotal()).isEqualTo(2);
+            assertThat(Stream.concat(firstPage.stream(), secondPage.stream()))
+                .extracting(Flow::getId)
+                .containsExactlyInAnyOrder(draftHeadId, triggerDraftedOutId);
         } finally {
             toDelete.forEach(this::deleteFlow);
         }

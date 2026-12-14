@@ -141,7 +141,7 @@ describe("notifications store", () => {
 
         await store.markRead("n1")
 
-        expect(api.markRead).toHaveBeenCalledWith("n1")
+        expect(api.markRead).toHaveBeenCalledWith({id: "n1"})
         expect(store.notifications[0].read).toBe(true)
         expect(store.unreadCount).toBe(0)
     })

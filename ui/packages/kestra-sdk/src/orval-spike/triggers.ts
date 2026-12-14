@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -38,20 +46,21 @@ import type {
 
 
 
-export const getCreateBackfillUrl = () => {
+export const getCreateBackfillUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/create`
+  return `/api/v1/${tenant}/triggers/backfill/create`
 }
 
 /**
  * @summary Create a backfill
  */
-export const createBackfill = (triggerControllerApiCreateBackfillRequest: TriggerControllerApiCreateBackfillRequest, options?: CallOptions) =>
+const createBackfillRaw = (tenant: string,
+    triggerControllerApiCreateBackfillRequest: TriggerControllerApiCreateBackfillRequest, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getCreateBackfillUrl(),
+    url: getCreateBackfillUrl(tenant),
     method: 'PUT',
     body: triggerControllerApiCreateBackfillRequest,
     contentType: 'application/json',
@@ -59,20 +68,24 @@ export const createBackfill = (triggerControllerApiCreateBackfillRequest: Trigge
   });
 
 
-export const getDeleteBackfillUrl = () => {
+export const createBackfill = (parameters: { tenant?: string } & TriggerControllerApiCreateBackfillRequest, options?: KestraCallOptions) =>
+  createBackfillRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getDeleteBackfillUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/delete`
+  return `/api/v1/${tenant}/triggers/backfill/delete`
 }
 
 /**
  * @summary Delete a backfill
  */
-export const deleteBackfill = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
+const deleteBackfillRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getDeleteBackfillUrl(),
+    url: getDeleteBackfillUrl(tenant),
     method: 'POST',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -80,39 +93,48 @@ export const deleteBackfill = (triggerControllerApiTriggerId: TriggerControllerA
   });
 
 
-export const getDeleteBackfillByQueryUrl = (params?: DeleteBackfillByQueryParams,) => {
+export const deleteBackfill = (parameters: { tenant?: string } & TriggerControllerApiTriggerId, options?: KestraCallOptions) =>
+  deleteBackfillRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getDeleteBackfillByQueryUrl = (tenant: string,
+    params?: DeleteBackfillByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/backfill/delete/by-query?${stringifiedParams}` : `/api/v1/__tenant__/triggers/backfill/delete/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/backfill/delete/by-query?${stringifiedParams}` : `/api/v1/${tenant}/triggers/backfill/delete/by-query`
 }
 
 /**
  * @summary Delete backfill for triggers matching query asynchronously
  */
-export const deleteBackfillByQuery = (params?: DeleteBackfillByQueryParams, options?: CallOptions) =>
+const deleteBackfillByQueryRaw = (tenant: string,
+    params?: DeleteBackfillByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDeleteBackfillByQueryUrl(params),
+    url: getDeleteBackfillByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteBackfillByIdsUrl = () => {
+export const deleteBackfillByQuery = (parameters?: { tenant?: string } & DeleteBackfillByQueryParams, options?: KestraCallOptions) =>
+  deleteBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getDeleteBackfillByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/delete/by-triggers`
+  return `/api/v1/${tenant}/triggers/backfill/delete/by-triggers`
 }
 
 /**
  * @summary Delete backfill for given triggers asynchronously
  */
-export const deleteBackfillByIds = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
+const deleteBackfillByIdsRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDeleteBackfillByIdsUrl(),
+    url: getDeleteBackfillByIdsUrl(tenant),
     method: 'POST',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -120,20 +142,24 @@ export const deleteBackfillByIds = (triggerControllerApiTriggerId: TriggerContro
   });
 
 
-export const getPauseBackfillUrl = () => {
+export const deleteBackfillByIds = (parameters: { tenant?: string; body: TriggerControllerApiTriggerId[] }, options?: KestraCallOptions) =>
+  deleteBackfillByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getPauseBackfillUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/pause`
+  return `/api/v1/${tenant}/triggers/backfill/pause`
 }
 
 /**
  * @summary Pause a backfill
  */
-export const pauseBackfill = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
+const pauseBackfillRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getPauseBackfillUrl(),
+    url: getPauseBackfillUrl(tenant),
     method: 'PUT',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -141,39 +167,48 @@ export const pauseBackfill = (triggerControllerApiTriggerId: TriggerControllerAp
   });
 
 
-export const getPauseBackfillByQueryUrl = (params?: PauseBackfillByQueryParams,) => {
+export const pauseBackfill = (parameters: { tenant?: string } & TriggerControllerApiTriggerId, options?: KestraCallOptions) =>
+  pauseBackfillRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getPauseBackfillByQueryUrl = (tenant: string,
+    params?: PauseBackfillByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/backfill/pause/by-query?${stringifiedParams}` : `/api/v1/__tenant__/triggers/backfill/pause/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/backfill/pause/by-query?${stringifiedParams}` : `/api/v1/${tenant}/triggers/backfill/pause/by-query`
 }
 
 /**
  * @summary Pause backfill for triggers matching query asynchronously
  */
-export const pauseBackfillByQuery = (params?: PauseBackfillByQueryParams, options?: CallOptions) =>
+const pauseBackfillByQueryRaw = (tenant: string,
+    params?: PauseBackfillByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getPauseBackfillByQueryUrl(params),
+    url: getPauseBackfillByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getPauseBackfillByIdsUrl = () => {
+export const pauseBackfillByQuery = (parameters?: { tenant?: string } & PauseBackfillByQueryParams, options?: KestraCallOptions) =>
+  pauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getPauseBackfillByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/pause/by-triggers`
+  return `/api/v1/${tenant}/triggers/backfill/pause/by-triggers`
 }
 
 /**
  * @summary Pause backfill for given triggers asynchronously
  */
-export const pauseBackfillByIds = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
+const pauseBackfillByIdsRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getPauseBackfillByIdsUrl(),
+    url: getPauseBackfillByIdsUrl(tenant),
     method: 'POST',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -181,20 +216,24 @@ export const pauseBackfillByIds = (triggerControllerApiTriggerId: TriggerControl
   });
 
 
-export const getUnpauseBackfillUrl = () => {
+export const pauseBackfillByIds = (parameters: { tenant?: string; body: TriggerControllerApiTriggerId[] }, options?: KestraCallOptions) =>
+  pauseBackfillByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getUnpauseBackfillUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/unpause`
+  return `/api/v1/${tenant}/triggers/backfill/unpause`
 }
 
 /**
  * @summary Unpause a backfill
  */
-export const unpauseBackfill = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
+const unpauseBackfillRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getUnpauseBackfillUrl(),
+    url: getUnpauseBackfillUrl(tenant),
     method: 'PUT',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -202,39 +241,48 @@ export const unpauseBackfill = (triggerControllerApiTriggerId: TriggerController
   });
 
 
-export const getUnpauseBackfillByQueryUrl = (params?: UnpauseBackfillByQueryParams,) => {
+export const unpauseBackfill = (parameters: { tenant?: string } & TriggerControllerApiTriggerId, options?: KestraCallOptions) =>
+  unpauseBackfillRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getUnpauseBackfillByQueryUrl = (tenant: string,
+    params?: UnpauseBackfillByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/backfill/unpause/by-query?${stringifiedParams}` : `/api/v1/__tenant__/triggers/backfill/unpause/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/backfill/unpause/by-query?${stringifiedParams}` : `/api/v1/${tenant}/triggers/backfill/unpause/by-query`
 }
 
 /**
  * @summary Unpause backfill for triggers matching query asynchronously
  */
-export const unpauseBackfillByQuery = (params?: UnpauseBackfillByQueryParams, options?: CallOptions) =>
+const unpauseBackfillByQueryRaw = (tenant: string,
+    params?: UnpauseBackfillByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnpauseBackfillByQueryUrl(params),
+    url: getUnpauseBackfillByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUnpauseBackfillByIdsUrl = () => {
+export const unpauseBackfillByQuery = (parameters?: { tenant?: string } & UnpauseBackfillByQueryParams, options?: KestraCallOptions) =>
+  unpauseBackfillByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getUnpauseBackfillByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/backfill/unpause/by-triggers`
+  return `/api/v1/${tenant}/triggers/backfill/unpause/by-triggers`
 }
 
 /**
  * @summary Unpause backfill for given triggers asynchronously
  */
-export const unpauseBackfillByIds = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
+const unpauseBackfillByIdsRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnpauseBackfillByIdsUrl(),
+    url: getUnpauseBackfillByIdsUrl(tenant),
     method: 'POST',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -242,20 +290,24 @@ export const unpauseBackfillByIds = (triggerControllerApiTriggerId: TriggerContr
   });
 
 
-export const getDeleteTriggersByQueryUrl = () => {
+export const unpauseBackfillByIds = (parameters: { tenant?: string; body: TriggerControllerApiTriggerId[] }, options?: KestraCallOptions) =>
+  unpauseBackfillByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getDeleteTriggersByQueryUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/delete/by-query`
+  return `/api/v1/${tenant}/triggers/delete/by-query`
 }
 
 /**
  * @summary Delete orphan trigger state matching the query
  */
-export const deleteTriggersByQuery = (deleteTriggersByQueryBody: DeleteTriggersByQueryBody, options?: CallOptions) =>
+const deleteTriggersByQueryRaw = (tenant: string,
+    deleteTriggersByQueryBody: DeleteTriggersByQueryBody, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDeleteTriggersByQueryUrl(),
+    url: getDeleteTriggersByQueryUrl(tenant),
     method: 'DELETE',
     body: deleteTriggersByQueryBody,
     contentType: 'application/json',
@@ -263,20 +315,24 @@ export const deleteTriggersByQuery = (deleteTriggersByQueryBody: DeleteTriggersB
   });
 
 
-export const getDeleteTriggersByIdsUrl = () => {
+export const deleteTriggersByQuery = (parameters: { tenant?: string } & DeleteTriggersByQueryBody, options?: KestraCallOptions) =>
+  deleteTriggersByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getDeleteTriggersByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/delete/by-triggers`
+  return `/api/v1/${tenant}/triggers/delete/by-triggers`
 }
 
 /**
  * @summary Delete orphan trigger state for the given triggers
  */
-export const deleteTriggersByIds = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
+const deleteTriggersByIdsRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDeleteTriggersByIdsUrl(),
+    url: getDeleteTriggersByIdsUrl(tenant),
     method: 'DELETE',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -284,59 +340,73 @@ export const deleteTriggersByIds = (triggerControllerApiTriggerId: TriggerContro
   });
 
 
-export const getExportTriggersUrl = (params?: ExportTriggersParams,) => {
+export const deleteTriggersByIds = (parameters: { tenant?: string; body: TriggerControllerApiTriggerId[] }, options?: KestraCallOptions) =>
+  deleteTriggersByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getExportTriggersUrl = (tenant: string,
+    params?: ExportTriggersParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/export/by-query/csv?${stringifiedParams}` : `/api/v1/__tenant__/triggers/export/by-query/csv`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/export/by-query/csv?${stringifiedParams}` : `/api/v1/${tenant}/triggers/export/by-query/csv`
 }
 
 /**
  * @summary Export all triggers as a streamed CSV file
  */
-export const exportTriggers = (params?: ExportTriggersParams, options?: CallOptions) =>
+const exportTriggersRaw = (tenant: string,
+    params?: ExportTriggersParams, options?: CallOptions) =>
   execute<string>({
-    url: getExportTriggersUrl(params),
+    url: getExportTriggersUrl(tenant,params),
     method: 'GET',
     responseType: 'auto',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSearchTriggersUrl = (params?: SearchTriggersParams,) => {
+export const exportTriggers = (parameters?: { tenant?: string } & ExportTriggersParams, options?: KestraCallOptions) =>
+  exportTriggersRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getSearchTriggersUrl = (tenant: string,
+    params?: SearchTriggersParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/search?${stringifiedParams}` : `/api/v1/__tenant__/triggers/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/search?${stringifiedParams}` : `/api/v1/${tenant}/triggers/search`
 }
 
 /**
  * @summary Search for triggers
  */
-export const searchTriggers = (params?: SearchTriggersParams, options?: CallOptions) =>
+const searchTriggersRaw = (tenant: string,
+    params?: SearchTriggersParams, options?: CallOptions) =>
   execute<PagedResultsApiTriggerAndState>({
-    url: getSearchTriggersUrl(params),
+    url: getSearchTriggersUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDisableTriggerByIdUrl = () => {
+export const searchTriggers = (parameters?: { tenant?: string } & SearchTriggersParams, options?: KestraCallOptions) =>
+  searchTriggersRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters", "dateFilter"]), options);
+
+export const getDisableTriggerByIdUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/set-disabled`
+  return `/api/v1/${tenant}/triggers/set-disabled`
 }
 
 /**
  * @summary Disable/enable a trigger
  */
-export const disableTriggerById = (triggerControllerApiDisableTriggerRequest: TriggerControllerApiDisableTriggerRequest, options?: CallOptions) =>
+const disableTriggerByIdRaw = (tenant: string,
+    triggerControllerApiDisableTriggerRequest: TriggerControllerApiDisableTriggerRequest, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getDisableTriggerByIdUrl(),
+    url: getDisableTriggerByIdUrl(tenant),
     method: 'PUT',
     body: triggerControllerApiDisableTriggerRequest,
     contentType: 'application/json',
@@ -344,39 +414,48 @@ export const disableTriggerById = (triggerControllerApiDisableTriggerRequest: Tr
   });
 
 
-export const getDisabledTriggersByQueryUrl = (params?: DisabledTriggersByQueryParams,) => {
+export const disableTriggerById = (parameters: { tenant?: string } & TriggerControllerApiDisableTriggerRequest, options?: KestraCallOptions) =>
+  disableTriggerByIdRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getDisabledTriggersByQueryUrl = (tenant: string,
+    params?: DisabledTriggersByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/set-disabled/by-query?${stringifiedParams}` : `/api/v1/__tenant__/triggers/set-disabled/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/set-disabled/by-query?${stringifiedParams}` : `/api/v1/${tenant}/triggers/set-disabled/by-query`
 }
 
 /**
  * @summary Disable/enable triggers by query parameters asynchronously
  */
-export const disabledTriggersByQuery = (params?: DisabledTriggersByQueryParams, options?: CallOptions) =>
+const disabledTriggersByQueryRaw = (tenant: string,
+    params?: DisabledTriggersByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDisabledTriggersByQueryUrl(params),
+    url: getDisabledTriggersByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDisabledTriggersByIdsUrl = () => {
+export const disabledTriggersByQuery = (parameters?: { tenant?: string } & DisabledTriggersByQueryParams, options?: KestraCallOptions) =>
+  disabledTriggersByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "disabled", "recoverMissedSchedules"]), options);
+
+export const getDisabledTriggersByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/set-disabled/by-triggers`
+  return `/api/v1/${tenant}/triggers/set-disabled/by-triggers`
 }
 
 /**
  * @summary Disable/enable given triggers asynchronously
  */
-export const disabledTriggersByIds = (triggerControllerSetDisabledRequest: TriggerControllerSetDisabledRequest, options?: CallOptions) =>
+const disabledTriggersByIdsRaw = (tenant: string,
+    triggerControllerSetDisabledRequest: TriggerControllerSetDisabledRequest, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getDisabledTriggersByIdsUrl(),
+    url: getDisabledTriggersByIdsUrl(tenant),
     method: 'POST',
     body: triggerControllerSetDisabledRequest,
     contentType: 'application/json',
@@ -384,39 +463,48 @@ export const disabledTriggersByIds = (triggerControllerSetDisabledRequest: Trigg
   });
 
 
-export const getUnlockTriggersByQueryUrl = (params?: UnlockTriggersByQueryParams,) => {
+export const disabledTriggersByIds = (parameters: { tenant?: string } & TriggerControllerSetDisabledRequest, options?: KestraCallOptions) =>
+  disabledTriggersByIdsRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getUnlockTriggersByQueryUrl = (tenant: string,
+    params?: UnlockTriggersByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/unlock/by-query?${stringifiedParams}` : `/api/v1/__tenant__/triggers/unlock/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/unlock/by-query?${stringifiedParams}` : `/api/v1/${tenant}/triggers/unlock/by-query`
 }
 
 /**
  * @summary Unlock triggers by query parameters asynchronously
  */
-export const unlockTriggersByQuery = (params?: UnlockTriggersByQueryParams, options?: CallOptions) =>
+const unlockTriggersByQueryRaw = (tenant: string,
+    params?: UnlockTriggersByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnlockTriggersByQueryUrl(params),
+    url: getUnlockTriggersByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUnlockTriggersByIdsUrl = () => {
+export const unlockTriggersByQuery = (parameters?: { tenant?: string } & UnlockTriggersByQueryParams, options?: KestraCallOptions) =>
+  unlockTriggersByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getUnlockTriggersByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/unlock/by-triggers`
+  return `/api/v1/${tenant}/triggers/unlock/by-triggers`
 }
 
 /**
  * @summary Unlock given triggers asynchronously
  */
-export const unlockTriggersByIds = (triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
+const unlockTriggersByIdsRaw = (tenant: string,
+    triggerControllerApiTriggerId: TriggerControllerApiTriggerId[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnlockTriggersByIdsUrl(),
+    url: getUnlockTriggersByIdsUrl(tenant),
     method: 'POST',
     body: triggerControllerApiTriggerId,
     contentType: 'application/json',
@@ -424,95 +512,118 @@ export const unlockTriggersByIds = (triggerControllerApiTriggerId: TriggerContro
   });
 
 
-export const getSearchTriggersForFlowUrl = (namespace: string,
+export const unlockTriggersByIds = (parameters: { tenant?: string; body: TriggerControllerApiTriggerId[] }, options?: KestraCallOptions) =>
+  unlockTriggersByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getSearchTriggersForFlowUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: SearchTriggersForFlowParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/triggers/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/__tenant__/triggers/${namespace}/${flowId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/triggers/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/${tenant}/triggers/${namespace}/${flowId}`
 }
 
 /**
  * @summary Get all triggers for a flow
  */
-export const searchTriggersForFlow = (namespace: string,
+const searchTriggersForFlowRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: SearchTriggersForFlowParams, options?: CallOptions) =>
   execute<PagedResultsApiTriggerState>({
-    url: getSearchTriggersForFlowUrl(namespace,flowId,params),
+    url: getSearchTriggersForFlowUrl(tenant,namespace,flowId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteTriggerUrl = (namespace: string,
+export const searchTriggersForFlow = (parameters: { tenant?: string; namespace: string; flowId: string } & SearchTriggersForFlowParams, options?: KestraCallOptions) =>
+  searchTriggersForFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["page", "size", "sort", "q"]), options);
+
+export const getDeleteTriggerUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/${namespace}/${flowId}/${triggerId}`
+  return `/api/v1/${tenant}/triggers/${namespace}/${flowId}/${triggerId}`
 }
 
 /**
  * @summary Delete orphan trigger state
  */
-export const deleteTrigger = (namespace: string,
+const deleteTriggerRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteTriggerUrl(namespace,flowId,triggerId),
+    url: getDeleteTriggerUrl(tenant,namespace,flowId,triggerId),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getRestartTriggerUrl = (namespace: string,
+export const deleteTrigger = (parameters: { tenant?: string; namespace: string; flowId: string; triggerId: string }, options?: KestraCallOptions) =>
+  deleteTriggerRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.triggerId, options);
+
+export const getRestartTriggerUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/${namespace}/${flowId}/${triggerId}/restart`
+  return `/api/v1/${tenant}/triggers/${namespace}/${flowId}/${triggerId}/restart`
 }
 
 /**
  * @summary Restart a trigger
  */
-export const restartTrigger = (namespace: string,
+const restartTriggerRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getRestartTriggerUrl(namespace,flowId,triggerId),
+    url: getRestartTriggerUrl(tenant,namespace,flowId,triggerId),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUnlockTriggerUrl = (namespace: string,
+export const restartTrigger = (parameters: { tenant?: string; namespace: string; flowId: string; triggerId: string }, options?: KestraCallOptions) =>
+  restartTriggerRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.triggerId, options);
+
+export const getUnlockTriggerUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/triggers/${namespace}/${flowId}/${triggerId}/unlock`
+  return `/api/v1/${tenant}/triggers/${namespace}/${flowId}/${triggerId}/unlock`
 }
 
 /**
  * @summary Unlock a trigger
  */
-export const unlockTrigger = (namespace: string,
+const unlockTriggerRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     triggerId: string, options?: CallOptions) =>
   execute<ApiTriggerState>({
-    url: getUnlockTriggerUrl(namespace,flowId,triggerId),
+    url: getUnlockTriggerUrl(tenant,namespace,flowId,triggerId),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const unlockTrigger = (parameters: { tenant?: string; namespace: string; flowId: string; triggerId: string }, options?: KestraCallOptions) =>
+  unlockTriggerRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.triggerId, options);

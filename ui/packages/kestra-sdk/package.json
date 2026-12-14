@@ -32,6 +32,7 @@
     "./orval/client": "./dist/orval/client.js",
     "./orval/dashboards": "./dist/orval/dashboards.js",
     "./orval/default": "./dist/orval/default.js",
+    "./orval/default-admin": "./dist/orval/default-admin.js",
     "./orval/executions": "./dist/orval/executions.js",
     "./orval/expressions": "./dist/orval/expressions.js",
     "./orval/files": "./dist/orval/files.js",

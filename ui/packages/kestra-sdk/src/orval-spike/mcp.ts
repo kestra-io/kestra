@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -68,39 +76,45 @@ type NonReadonly<T> = T extends string | number | boolean | bigint | symbol | nu
 } : DistributeReadOnlyOverUnions<T> : T;
 
 
-export const getListMcpsUrl = (params?: ListMcpsParams,) => {
+export const getListMcpsUrl = (tenant: string,
+    params?: ListMcpsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/mcp-servers?${stringifiedParams}` : `/api/v1/__tenant__/mcp-servers`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/mcp-servers?${stringifiedParams}` : `/api/v1/${tenant}/mcp-servers`
 }
 
 /**
  * @summary List MCP servers
  */
-export const listMcps = (params?: ListMcpsParams, options?: CallOptions) =>
+const listMcpsRaw = (tenant: string,
+    params?: ListMcpsParams, options?: CallOptions) =>
   execute<PagedResultsApiMcpServer>({
-    url: getListMcpsUrl(params),
+    url: getListMcpsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCreateMcpUrl = () => {
+export const listMcps = (parameters?: { tenant?: string } & ListMcpsParams, options?: KestraCallOptions) =>
+  listMcpsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort"]), options);
+
+export const getCreateMcpUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers`
+  return `/api/v1/${tenant}/mcp-servers`
 }
 
 /**
  * @summary Create an MCP server
  */
-export const createMcp = (apiMcpServer: NonReadonly<ApiMcpServer>, options?: CallOptions) =>
+const createMcpRaw = (tenant: string,
+    apiMcpServer: NonReadonly<ApiMcpServer>, options?: CallOptions) =>
   execute<ApiMcpServer>({
-    url: getCreateMcpUrl(),
+    url: getCreateMcpUrl(tenant),
     method: 'POST',
     body: apiMcpServer,
     contentType: 'application/json',
@@ -108,40 +122,50 @@ export const createMcp = (apiMcpServer: NonReadonly<ApiMcpServer>, options?: Cal
   });
 
 
-export const getGetMcpUrl = (id: string,) => {
+export const createMcp = (parameters: { tenant?: string } & NonReadonly<ApiMcpServer>, options?: KestraCallOptions) =>
+  createMcpRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getGetMcpUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers/${id}`
+  return `/api/v1/${tenant}/mcp-servers/${id}`
 }
 
 /**
  * @summary Get an MCP server
  */
-export const getMcp = (id: string, options?: CallOptions) =>
+const getMcpRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<ApiMcpServer>({
-    url: getGetMcpUrl(id),
+    url: getGetMcpUrl(tenant,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUpdateMcpUrl = (id: string,) => {
+export const mcp = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  getMcpRaw(resolveTenant(parameters?.tenant), parameters.id, options);
+
+export const getUpdateMcpUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers/${id}`
+  return `/api/v1/${tenant}/mcp-servers/${id}`
 }
 
 /**
  * @summary Update an MCP server
  */
-export const updateMcp = (id: string,
+const updateMcpRaw = (tenant: string,
+    id: string,
     apiMcpServer: NonReadonly<ApiMcpServer>, options?: CallOptions) =>
   execute<ApiMcpServer>({
-    url: getUpdateMcpUrl(id),
+    url: getUpdateMcpUrl(tenant,id),
     method: 'PUT',
     body: apiMcpServer,
     contentType: 'application/json',
@@ -149,60 +173,78 @@ export const updateMcp = (id: string,
   });
 
 
-export const getDeleteMcpUrl = (id: string,) => {
+export const updateMcp = (parameters: { tenant?: string; id: string } & NonReadonly<ApiMcpServer>, options?: KestraCallOptions) =>
+  updateMcpRaw(resolveTenant(parameters?.tenant), parameters.id, parameters, options);
+
+export const getDeleteMcpUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers/${id}`
+  return `/api/v1/${tenant}/mcp-servers/${id}`
 }
 
 /**
  * @summary Delete an MCP server
  */
-export const deleteMcp = (id: string, options?: CallOptions) =>
+const deleteMcpRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteMcpUrl(id),
+    url: getDeleteMcpUrl(tenant,id),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getToggleMcpUrl = (id: string,) => {
+export const deleteMcp = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  deleteMcpRaw(resolveTenant(parameters?.tenant), parameters.id, options);
+
+export const getToggleMcpUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers/${id}/toggle`
+  return `/api/v1/${tenant}/mcp-servers/${id}/toggle`
 }
 
 /**
  * @summary Toggle an MCP server's enabled state
  */
-export const toggleMcp = (id: string, options?: CallOptions) =>
+const toggleMcpRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<ApiMcpServer>({
-    url: getToggleMcpUrl(id),
+    url: getToggleMcpUrl(tenant,id),
     method: 'PATCH',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListToolsUrl = (id: string,) => {
+export const toggleMcp = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  toggleMcpRaw(resolveTenant(parameters?.tenant), parameters.id, options);
+
+export const getListToolsUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/mcp-servers/${id}/tools`
+  return `/api/v1/${tenant}/mcp-servers/${id}/tools`
 }
 
 /**
  * @summary List tools exposed by an MCP server
  */
-export const listTools = (id: string, options?: CallOptions) =>
+const listToolsRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<McpServerControllerApiMcpTool[]>({
-    url: getListToolsUrl(id),
+    url: getListToolsUrl(tenant,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listTools = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  listToolsRaw(resolveTenant(parameters?.tenant), parameters.id, options);

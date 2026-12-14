@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -31,40 +39,47 @@ import type {
 
 
 
-export const getSearchDashboardsUrl = (params?: SearchDashboardsParams,) => {
+export const getSearchDashboardsUrl = (tenant: string,
+    params?: SearchDashboardsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/dashboards?${stringifiedParams}` : `/api/v1/__tenant__/dashboards`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/dashboards?${stringifiedParams}` : `/api/v1/${tenant}/dashboards`
 }
 
 /**
  * @summary Search for dashboards
  */
-export const searchDashboards = (params?: SearchDashboardsParams, options?: CallOptions) =>
+const searchDashboardsRaw = (tenant: string,
+    params?: SearchDashboardsParams, options?: CallOptions) =>
   execute<PagedResultsDashboardControllerDashboardResponse>({
-    url: getSearchDashboardsUrl(params),
+    url: getSearchDashboardsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportChartUrl = (params?: ExportChartParams,) => {
+export const searchDashboards = (parameters?: { tenant?: string } & SearchDashboardsParams, options?: KestraCallOptions) =>
+  searchDashboardsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "q"]), options);
+
+export const getExportChartUrl = (tenant: string,
+    params?: ExportChartParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/dashboards/charts/export?${stringifiedParams}` : `/api/v1/__tenant__/dashboards/charts/export`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/dashboards/charts/export?${stringifiedParams}` : `/api/v1/${tenant}/dashboards/charts/export`
 }
 
 /**
  * @summary Export a chart data
  */
-export const exportChart = (dashboardControllerPreviewRequest: DashboardControllerPreviewRequest,
+const exportChartRaw = (tenant: string,
+    dashboardControllerPreviewRequest: DashboardControllerPreviewRequest,
     params?: ExportChartParams, options?: CallOptions) =>
   execute<Blob>({
-    url: getExportChartUrl(params),
+    url: getExportChartUrl(tenant,params),
     method: 'POST',
     body: dashboardControllerPreviewRequest,
     contentType: 'application/json',
@@ -73,20 +88,24 @@ export const exportChart = (dashboardControllerPreviewRequest: DashboardControll
   });
 
 
-export const getPreviewChartUrl = () => {
+export const exportChart = (parameters: { tenant?: string } & DashboardControllerPreviewRequest & ExportChartParams, options?: KestraCallOptions) =>
+  exportChartRaw(resolveTenant(parameters?.tenant), parameters, pick(parameters, ["format"]), options);
+
+export const getPreviewChartUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/dashboards/charts/preview`
+  return `/api/v1/${tenant}/dashboards/charts/preview`
 }
 
 /**
  * @summary Preview a chart data
  */
-export const previewChart = (dashboardControllerPreviewRequest: DashboardControllerPreviewRequest, options?: CallOptions) =>
+const previewChartRaw = (tenant: string,
+    dashboardControllerPreviewRequest: DashboardControllerPreviewRequest, options?: CallOptions) =>
   execute<DashboardControllerChartData>({
-    url: getPreviewChartUrl(),
+    url: getPreviewChartUrl(tenant),
     method: 'POST',
     body: dashboardControllerPreviewRequest,
     contentType: 'application/json',
@@ -94,20 +113,24 @@ export const previewChart = (dashboardControllerPreviewRequest: DashboardControl
   });
 
 
-export const getPreviewChartStateCountsUrl = () => {
+export const previewChart = (parameters: { tenant?: string } & DashboardControllerPreviewRequest, options?: KestraCallOptions) =>
+  previewChartRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getPreviewChartStateCountsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/dashboards/charts/state-counts`
+  return `/api/v1/${tenant}/dashboards/charts/state-counts`
 }
 
 /**
  * @summary Count the executions of a chart by state
  */
-export const previewChartStateCounts = (dashboardControllerPreviewRequest: DashboardControllerPreviewRequest, options?: CallOptions) =>
+const previewChartStateCountsRaw = (tenant: string,
+    dashboardControllerPreviewRequest: DashboardControllerPreviewRequest, options?: CallOptions) =>
   execute<DashboardControllerChartStateCounts>({
-    url: getPreviewChartStateCountsUrl(),
+    url: getPreviewChartStateCountsUrl(tenant),
     method: 'POST',
     body: dashboardControllerPreviewRequest,
     contentType: 'application/json',
@@ -115,63 +138,76 @@ export const previewChartStateCounts = (dashboardControllerPreviewRequest: Dashb
   });
 
 
-export const getGetDefaultDashboardDefinitionsUrl = () => {
+export const previewChartStateCounts = (parameters: { tenant?: string } & DashboardControllerPreviewRequest, options?: KestraCallOptions) =>
+  previewChartStateCountsRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getGetDefaultDashboardDefinitionsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/dashboards/defaults/definitions`
+  return `/api/v1/${tenant}/dashboards/defaults/definitions`
 }
 
 /**
  * @summary Get the built-in default dashboard definitions
  */
-export const getDefaultDashboardDefinitions = ( options?: CallOptions) =>
+const getDefaultDashboardDefinitionsRaw = (tenant: string, options?: CallOptions) =>
   execute<GetDefaultDashboardDefinitions200>({
-    url: getGetDefaultDashboardDefinitionsUrl(),
+    url: getGetDefaultDashboardDefinitionsUrl(tenant),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetDashboardUrl = (id: string,) => {
+export const defaultDashboardDefinitions = (parameters?: { tenant?: string }, options?: KestraCallOptions) =>
+  getDefaultDashboardDefinitionsRaw(resolveTenant(parameters?.tenant), options);
+
+export const getGetDashboardUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/dashboards/${id}`
+  return `/api/v1/${tenant}/dashboards/${id}`
 }
 
 /**
  * @summary Get a dashboard
  */
-export const getDashboard = (id: string, options?: CallOptions) =>
+const getDashboardRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<DashboardControllerDashboardResponse>({
-    url: getGetDashboardUrl(id),
+    url: getGetDashboardUrl(tenant,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportDashboardChartUrl = (id: string,
+export const dashboard = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  getDashboardRaw(resolveTenant(parameters?.tenant), parameters.id, options);
+
+export const getExportDashboardChartUrl = (tenant: string,
+    id: string,
     chartId: string,
     params?: ExportDashboardChartParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/dashboards/${id}/charts/${chartId}/export?${stringifiedParams}` : `/api/v1/__tenant__/dashboards/${id}/charts/${chartId}/export`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/dashboards/${id}/charts/${chartId}/export?${stringifiedParams}` : `/api/v1/${tenant}/dashboards/${id}/charts/${chartId}/export`
 }
 
 /**
  * @summary Export a dashboard chart data
  */
-export const exportDashboardChart = (id: string,
+const exportDashboardChartRaw = (tenant: string,
+    id: string,
     chartId: string,
     chartFiltersOverrides: ChartFiltersOverrides,
     params?: ExportDashboardChartParams, options?: CallOptions) =>
   execute<Blob>({
-    url: getExportDashboardChartUrl(id,chartId,params),
+    url: getExportDashboardChartUrl(tenant,id,chartId,params),
     method: 'POST',
     body: chartFiltersOverrides,
     contentType: 'application/json',
@@ -179,3 +215,6 @@ export const exportDashboardChart = (id: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const exportDashboardChart = (parameters: { tenant?: string; id: string; chartId: string } & ChartFiltersOverrides & ExportDashboardChartParams, options?: KestraCallOptions) =>
+  exportDashboardChartRaw(resolveTenant(parameters?.tenant), parameters.id, parameters.chartId, parameters, pick(parameters, ["format"]), options);

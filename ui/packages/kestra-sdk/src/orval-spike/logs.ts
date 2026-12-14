@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -31,107 +39,129 @@ import type {
 
 
 
-export const getSearchLogsUrl = (params?: SearchLogsParams,) => {
+export const getSearchLogsUrl = (tenant: string,
+    params?: SearchLogsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/search?${stringifiedParams}` : `/api/v1/__tenant__/logs/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/search?${stringifiedParams}` : `/api/v1/${tenant}/logs/search`
 }
 
 /**
  * @summary Search for logs
  */
-export const searchLogs = (params?: SearchLogsParams, options?: CallOptions) =>
+const searchLogsRaw = (tenant: string,
+    params?: SearchLogsParams, options?: CallOptions) =>
   execute<CursorOrOffsetPagedResultsLogEntry>({
-    url: getSearchLogsUrl(params),
+    url: getSearchLogsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListLogsFromExecutionUrl = (executionId: string,
+export const searchLogs = (parameters?: { tenant?: string } & SearchLogsParams, options?: KestraCallOptions) =>
+  searchLogsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "cursor", "filters"]), options);
+
+export const getListLogsFromExecutionUrl = (tenant: string,
+    executionId: string,
     params?: ListLogsFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/${executionId}?${stringifiedParams}` : `/api/v1/__tenant__/logs/${executionId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/${executionId}?${stringifiedParams}` : `/api/v1/${tenant}/logs/${executionId}`
 }
 
 /**
  * All logs are returned unless `page` or `size` is set.
  * @summary Get logs for a specific execution, taskrun or task
  */
-export const listLogsFromExecution = (executionId: string,
+const listLogsFromExecutionRaw = (tenant: string,
+    executionId: string,
     params?: ListLogsFromExecutionParams, options?: CallOptions) =>
   execute<LogEntry[]>({
-    url: getListLogsFromExecutionUrl(executionId,params),
+    url: getListLogsFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteLogsFromExecutionUrl = (executionId: string,
+export const listLogsFromExecution = (parameters: { tenant?: string; executionId: string } & ListLogsFromExecutionParams, options?: KestraCallOptions) =>
+  listLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size", "sort", "filters"]), options);
+
+export const getDeleteLogsFromExecutionUrl = (tenant: string,
+    executionId: string,
     params?: DeleteLogsFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/${executionId}?${stringifiedParams}` : `/api/v1/__tenant__/logs/${executionId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/${executionId}?${stringifiedParams}` : `/api/v1/${tenant}/logs/${executionId}`
 }
 
 /**
  * @summary Delete logs for a specific execution, taskrun or task
  */
-export const deleteLogsFromExecution = (executionId: string,
+const deleteLogsFromExecutionRaw = (tenant: string,
+    executionId: string,
     params?: DeleteLogsFromExecutionParams, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteLogsFromExecutionUrl(executionId,params),
+    url: getDeleteLogsFromExecutionUrl(tenant,executionId,params),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDownloadLogsFromExecutionUrl = (executionId: string,
+export const deleteLogsFromExecution = (parameters: { tenant?: string; executionId: string } & DeleteLogsFromExecutionParams, options?: KestraCallOptions) =>
+  deleteLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["minLevel", "taskRunId", "taskId", "attempt"]), options);
+
+export const getDownloadLogsFromExecutionUrl = (tenant: string,
+    executionId: string,
     params?: DownloadLogsFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/${executionId}/download?${stringifiedParams}` : `/api/v1/__tenant__/logs/${executionId}/download`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/${executionId}/download?${stringifiedParams}` : `/api/v1/${tenant}/logs/${executionId}/download`
 }
 
 /**
  * @summary Download logs for a specific execution, taskrun or task
  */
-export const downloadLogsFromExecution = (executionId: string,
+const downloadLogsFromExecutionRaw = (tenant: string,
+    executionId: string,
     params?: DownloadLogsFromExecutionParams, options?: CallOptions) =>
   execute<Blob>({
-    url: getDownloadLogsFromExecutionUrl(executionId,params),
+    url: getDownloadLogsFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     responseType: 'blob',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getFollowLogsFromExecutionUrl = (executionId: string,
+export const downloadLogsFromExecution = (parameters: { tenant?: string; executionId: string } & DownloadLogsFromExecutionParams, options?: KestraCallOptions) =>
+  downloadLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["filters"]), options);
+
+export const getFollowLogsFromExecutionUrl = (tenant: string,
+    executionId: string,
     params?: FollowLogsFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/${executionId}/follow?${stringifiedParams}` : `/api/v1/__tenant__/logs/${executionId}/follow`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/${executionId}/follow?${stringifiedParams}` : `/api/v1/${tenant}/logs/${executionId}/follow`
 }
 
 /**
  * @summary Follow logs for a specific execution
  */
-export const followLogsFromExecution = (executionId: string,
+const followLogsFromExecutionRaw = (tenant: string,
+    executionId: string,
     params?: FollowLogsFromExecutionParams, options?: SseCallOptions) =>
   execute<AsyncIterable<FollowLogEvent>>({
-    url: getFollowLogsFromExecutionUrl(executionId,params),
+    url: getFollowLogsFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     accept: 'text/event-stream',
     responseType: 'sse',
@@ -140,26 +170,34 @@ export const followLogsFromExecution = (executionId: string,
   });
 
 
-export const getDeleteLogsFromFlowUrl = (namespace: string,
+export const followLogsFromExecution = (parameters: { tenant?: string; executionId: string } & FollowLogsFromExecutionParams, options?: KestraCallOptions & SseCallOptions) =>
+  followLogsFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["filters"]), options);
+
+export const getDeleteLogsFromFlowUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: DeleteLogsFromFlowParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/logs/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/__tenant__/logs/${namespace}/${flowId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/logs/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/${tenant}/logs/${namespace}/${flowId}`
 }
 
 /**
  * @summary Delete logs for a specific execution, taskrun or task
  */
-export const deleteLogsFromFlow = (namespace: string,
+const deleteLogsFromFlowRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: DeleteLogsFromFlowParams, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteLogsFromFlowUrl(namespace,flowId,params),
+    url: getDeleteLogsFromFlowUrl(tenant,namespace,flowId,params),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const deleteLogsFromFlow = (parameters: { tenant?: string; namespace: string; flowId: string } & DeleteLogsFromFlowParams, options?: KestraCallOptions) =>
+  deleteLogsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["triggerId"]), options);

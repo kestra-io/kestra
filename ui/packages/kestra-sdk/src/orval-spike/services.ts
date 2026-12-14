@@ -5,6 +5,13 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -19,21 +26,26 @@ import type {
 
 
 
-export const getGetServiceUrl = (id: string,) => {
+export const getGetServiceUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/cluster/services/${id}`
+  return `/api/v1/${tenant}/cluster/services/${id}`
 }
 
 /**
  * @summary Get details about a service
  */
-export const getService = (id: string, options?: CallOptions) =>
+const getServiceRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<ServiceInstance>({
-    url: getGetServiceUrl(id),
+    url: getGetServiceUrl(tenant,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const service = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  getServiceRaw(resolveTenant(parameters?.tenant), parameters.id, options);

@@ -5,6 +5,13 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -55,13 +62,16 @@ export const getListPluginsUrl = (params?: ListPluginsParams,) => {
 /**
  * @summary Get list of plugins
  */
-export const listPlugins = (params?: ListPluginsParams, options?: CallOptions) =>
+const listPluginsRaw = (params?: ListPluginsParams, options?: CallOptions) =>
   execute<PagedResultsPlugin>({
     url: getListPluginsUrl(params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listPlugins = (parameters?: ListPluginsParams, options?: KestraCallOptions) =>
+  listPluginsRaw(pick(parameters, ["page", "size", "sort", "filters"]), options);
 
 export const getDetectMissingPluginsUrl = () => {
 
@@ -75,7 +85,7 @@ export const getDetectMissingPluginsUrl = () => {
  * Parses the provided flow YAML, identifies task and trigger types that are not yet registered, and maps them to their Maven artifacts via the plugin catalog. Returns 403 when the auto-install feature is disabled on this instance.
  * @summary Detect missing plugins in a flow
  */
-export const detectMissingPlugins = (detectMissingPluginsBody: string, options?: CallOptions) =>
+const detectMissingPluginsRaw = (detectMissingPluginsBody: string, options?: CallOptions) =>
   execute<DetectMissingPlugins200>({
     url: getDetectMissingPluginsUrl(),
     method: 'POST',
@@ -84,6 +94,9 @@ export const detectMissingPlugins = (detectMissingPluginsBody: string, options?:
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const detectMissingPlugins = (parameters: { body: string }, options?: KestraCallOptions) =>
+  detectMissingPluginsRaw(parameters?.body, options);
 
 export const getGetPluginBySubgroupsUrl = () => {
 
@@ -96,13 +109,15 @@ export const getGetPluginBySubgroupsUrl = () => {
 /**
  * @summary Get plugins group by subgroups
  */
-export const getPluginBySubgroups = ( options?: CallOptions) =>
+const getPluginBySubgroupsRaw = ( options?: CallOptions) =>
   execute<Plugin[]>({
     url: getGetPluginBySubgroupsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginBySubgroups = (options?: KestraCallOptions) => getPluginBySubgroupsRaw(options);
 
 export const getGetPluginIconsUrl = () => {
 
@@ -116,13 +131,15 @@ export const getGetPluginIconsUrl = () => {
  * Answers the icon metadata of every registered class. The `icon` field is always null here: icon bytes are served per class, and cached by the browser, by `GET /plugins/icons/{cls}/icon.svg`. `hash` is non-null exactly when the class has an icon, so callers can still tell which classes to render an icon for.
  * @summary Get plugins icons
  */
-export const getPluginIcons = ( options?: CallOptions) =>
+const getPluginIconsRaw = ( options?: CallOptions) =>
   execute<GetPluginIcons200>({
     url: getGetPluginIconsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginIcons = (options?: KestraCallOptions) => getPluginIconsRaw(options);
 
 export const getGetPluginGroupIconsUrl = () => {
 
@@ -136,13 +153,15 @@ export const getGetPluginGroupIconsUrl = () => {
  * Answers the icon metadata of every plugin group and subgroup. As on `GET /plugins/icons` the `icon` field is always null; the bytes come from `GET /plugins/icons/{cls}/icon.svg`.
  * @summary Get plugin group and subgroup icons
  */
-export const getPluginGroupIcons = ( options?: CallOptions) =>
+const getPluginGroupIconsRaw = ( options?: CallOptions) =>
   execute<GetPluginGroupIcons200>({
     url: getGetPluginGroupIconsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginGroupIcons = (options?: KestraCallOptions) => getPluginGroupIconsRaw(options);
 
 export const getGetPluginIconUrl = (cls: string,) => {
 
@@ -156,13 +175,16 @@ export const getGetPluginIconUrl = (cls: string,) => {
  * Lightweight alternative to `GET /plugins/icons` for resolving one icon at a time, so callers don't have to download the whole plugin catalog just to render one task icon. Not every class has an icon, which is a normal outcome (not every plugin ships one), so this always answers 200 with `icon: null` rather than 404 — a bare 404 here would be indistinguishable, to the frontend's shared HTTP client, from a genuine routing error and trip its global error page.
  * @summary Get a single plugin icon
  */
-export const getPluginIcon = (cls: string, options?: CallOptions) =>
+const getPluginIconRaw = (cls: string, options?: CallOptions) =>
   execute<PluginControllerPluginIconResponse>({
     url: getGetPluginIconUrl(cls),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginIcon = (parameters: { cls: string }, options?: KestraCallOptions) =>
+  getPluginIconRaw(parameters.cls, options);
 
 export const getGetPluginIconSvgUrl = (cls: string,) => {
 
@@ -176,7 +198,7 @@ export const getGetPluginIconSvgUrl = (cls: string,) => {
  * Serves the plugin icon as a real, browser-cacheable `image/svg+xml` resource so it can be referenced directly from an `<img src>` or CSS `mask-image` instead of being inlined as a data URI. Falls back to the Kestra plugin catalog when the class or group isn't locally registered, or is registered but ships no bundled icon. Cached indefinitely by the browser — callers append `PluginIcon#hash` as a query param so the URL changes whenever the icon's bytes do.
  * @summary Get a single plugin icon as a raw SVG
  */
-export const getPluginIconSvg = (cls: string, options?: CallOptions) =>
+const getPluginIconSvgRaw = (cls: string, options?: CallOptions) =>
   execute<Blob>({
     url: getGetPluginIconSvgUrl(cls),
     method: 'GET',
@@ -184,6 +206,9 @@ export const getPluginIconSvg = (cls: string, options?: CallOptions) =>
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginIconSvg = (parameters: { cls: string }, options?: KestraCallOptions) =>
+  getPluginIconSvgRaw(parameters.cls, options);
 
 export const getGetAllInputTypesUrl = () => {
 
@@ -196,13 +221,15 @@ export const getGetAllInputTypesUrl = () => {
 /**
  * @summary Get all types for an inputs
  */
-export const getAllInputTypes = ( options?: CallOptions) =>
+const getAllInputTypesRaw = ( options?: CallOptions) =>
   execute<InputType[]>({
     url: getGetAllInputTypesUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const allInputTypes = (options?: KestraCallOptions) => getAllInputTypesRaw(options);
 
 export const getGetSchemaFromInputTypeUrl = (type: Type,) => {
 
@@ -216,13 +243,16 @@ export const getGetSchemaFromInputTypeUrl = (type: Type,) => {
  * The schema will be a [JSON Schema Draft 7](http://json-schema.org/draft-07/schema)
  * @summary Get the JSON schema for an input type
  */
-export const getSchemaFromInputType = (type: Type, options?: CallOptions) =>
+const getSchemaFromInputTypeRaw = (type: Type, options?: CallOptions) =>
   execute<DocumentationWithSchema>({
     url: getGetSchemaFromInputTypeUrl(type),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const schemaFromInputType = (parameters: { type: Type }, options?: KestraCallOptions) =>
+  getSchemaFromInputTypeRaw(parameters.type, options);
 
 export const getInstallPluginsUrl = () => {
 
@@ -236,7 +266,7 @@ export const getInstallPluginsUrl = () => {
  * Enqueues installation of the specified plugin artifacts and returns a job id immediately (HTTP 202). Poll GET /plugins/install/{jobId} for status and per-artifact byte-level progress. Only artifacts provided by the plugin catalog (as returned by POST /plugins/auto-install/detect) are accepted. In distributed (EE) deployments the installation is propagated cluster-wide after the job succeeds. Returns 403 when the auto-install feature is disabled on this instance.
  * @summary Start async plugin installation
  */
-export const installPlugins = (pluginArtifact: PluginArtifact[], options?: CallOptions) =>
+const installPluginsRaw = (pluginArtifact: PluginArtifact[], options?: CallOptions) =>
   execute<void>({
     url: getInstallPluginsUrl(),
     method: 'POST',
@@ -246,6 +276,9 @@ export const installPlugins = (pluginArtifact: PluginArtifact[], options?: CallO
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const installPlugins = (parameters: { body: PluginArtifact[] }, options?: KestraCallOptions) =>
+  installPluginsRaw(parameters?.body, options);
 
 export const getGetInstallJobUrl = (jobId: string,) => {
 
@@ -259,13 +292,16 @@ export const getGetInstallJobUrl = (jobId: string,) => {
  * Returns the current state of an async plugin installation job, including per-artifact byte-level transfer progress. Returns 404 when the job is unknown or has been evicted (jobs are kept for one hour after completion).
  * @summary Get plugin installation job status
  */
-export const getInstallJob = (jobId: string, options?: CallOptions) =>
+const getInstallJobRaw = (jobId: string, options?: CallOptions) =>
   execute<PluginInstallJob>({
     url: getGetInstallJobUrl(jobId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const installJob = (parameters: { jobId: string }, options?: KestraCallOptions) =>
+  getInstallJobRaw(parameters.jobId, options);
 
 export const getGetPluginUiManifestUrl = () => {
 
@@ -278,7 +314,7 @@ export const getGetPluginUiManifestUrl = () => {
 /**
  * @summary Get plugins group by subgroups
  */
-export const getPluginUiManifest = (taskWithVersion: TaskWithVersion[], options?: CallOptions) =>
+const getPluginUiManifestRaw = (taskWithVersion: TaskWithVersion[], options?: CallOptions) =>
   execute<PluginUiManifest>({
     url: getGetPluginUiManifestUrl(),
     method: 'POST',
@@ -287,6 +323,9 @@ export const getPluginUiManifest = (taskWithVersion: TaskWithVersion[], options?
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginUiManifest = (parameters: { body: TaskWithVersion[] }, options?: KestraCallOptions) =>
+  getPluginUiManifestRaw(parameters?.body, options);
 
 export const getGetPropertiesFromTypeUrl = (type: SchemaType,) => {
 
@@ -300,13 +339,16 @@ export const getGetPropertiesFromTypeUrl = (type: SchemaType,) => {
  * The schema will be a [JSON Schema Draft 7](http://json-schema.org/draft-07/schema)
  * @summary Get the properties part of the JSON schema for a type
  */
-export const getPropertiesFromType = (type: SchemaType, options?: CallOptions) =>
+const getPropertiesFromTypeRaw = (type: SchemaType, options?: CallOptions) =>
   execute<GetPropertiesFromType200>({
     url: getGetPropertiesFromTypeUrl(type),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const propertiesFromType = (parameters: { type: SchemaType }, options?: KestraCallOptions) =>
+  getPropertiesFromTypeRaw(parameters.type, options);
 
 export const getGetSchemasFromTypeUrl = (type: SchemaType,
     params?: GetSchemasFromTypeParams,) => {
@@ -321,7 +363,7 @@ export const getGetSchemasFromTypeUrl = (type: SchemaType,
  * The schema will be a [JSON Schema Draft 7](http://json-schema.org/draft-07/schema)
  * @summary Get the JSON schema for a type
  */
-export const getSchemasFromType = (type: SchemaType,
+const getSchemasFromTypeRaw = (type: SchemaType,
     params?: GetSchemasFromTypeParams, options?: CallOptions) =>
   execute<GetSchemasFromType200>({
     url: getGetSchemasFromTypeUrl(type,params),
@@ -329,6 +371,9 @@ export const getSchemasFromType = (type: SchemaType,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const schemasFromType = (parameters: { type: SchemaType } & GetSchemasFromTypeParams, options?: KestraCallOptions) =>
+  getSchemasFromTypeRaw(parameters.type, pick(parameters, ["arrayOf", "includeCatalog"]), options);
 
 export const getListTicketingSystemsUrl = () => {
 
@@ -342,13 +387,15 @@ export const getListTicketingSystemsUrl = () => {
  * Feeds the ticketing-system picker on a Case. Returns one entry per installed plugin that exposes at least one task implementing TicketingTaskInterface, named after the plugin manifest's X-Kestra-Title.
  * @summary Get the list of installed ticketing systems
  */
-export const listTicketingSystems = ( options?: CallOptions) =>
+const listTicketingSystemsRaw = ( options?: CallOptions) =>
   execute<PagedResultsPluginControllerApiTicketingSystem>({
     url: getListTicketingSystemsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listTicketingSystems = (options?: KestraCallOptions) => listTicketingSystemsRaw(options);
 
 export const getListTriggerPluginsUrl = () => {
 
@@ -362,13 +409,15 @@ export const getListTriggerPluginsUrl = () => {
  * Feeds the 'Add Trigger' catalog UI. Returns one entry per non-internal, non-deprecated trigger class, classified as core (bundled with Kestra Core), realtime (implements RealtimeTriggerInterface) or app (implements PollingTriggerInterface).
  * @summary Get list of trigger plugins grouped by category
  */
-export const listTriggerPlugins = ( options?: CallOptions) =>
+const listTriggerPluginsRaw = ( options?: CallOptions) =>
   execute<PagedResultsPluginControllerApiTriggerPlugin>({
     url: getListTriggerPluginsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listTriggerPlugins = (options?: KestraCallOptions) => listTriggerPluginsRaw(options);
 
 export const getGetPluginDocumentationUrl = (cls: string,
     params?: GetPluginDocumentationParams,) => {
@@ -382,7 +431,7 @@ export const getGetPluginDocumentationUrl = (cls: string,
 /**
  * @summary Get plugin documentation
  */
-export const getPluginDocumentation = (cls: string,
+const getPluginDocumentationRaw = (cls: string,
     params?: GetPluginDocumentationParams, options?: CallOptions) =>
   execute<DocumentationWithSchema>({
     url: getGetPluginDocumentationUrl(cls,params),
@@ -390,6 +439,9 @@ export const getPluginDocumentation = (cls: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginDocumentation = (parameters: { cls: string } & GetPluginDocumentationParams, options?: KestraCallOptions) =>
+  getPluginDocumentationRaw(parameters.cls, pick(parameters, ["all"]), options);
 
 export const getGetPluginVersionsUrl = (cls: string,) => {
 
@@ -402,13 +454,16 @@ export const getGetPluginVersionsUrl = (cls: string,) => {
 /**
  * @summary Get all versions for a plugin
  */
-export const getPluginVersions = (cls: string, options?: CallOptions) =>
+const getPluginVersionsRaw = (cls: string, options?: CallOptions) =>
   execute<PluginControllerApiPluginVersions>({
     url: getGetPluginVersionsUrl(cls),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginVersions = (parameters: { cls: string }, options?: KestraCallOptions) =>
+  getPluginVersionsRaw(parameters.cls, options);
 
 export const getGetPluginDocumentationFromVersionUrl = (cls: string,
     version: string,
@@ -423,7 +478,7 @@ export const getGetPluginDocumentationFromVersionUrl = (cls: string,
 /**
  * @summary Get plugin documentation
  */
-export const getPluginDocumentationFromVersion = (cls: string,
+const getPluginDocumentationFromVersionRaw = (cls: string,
     version: string,
     params?: GetPluginDocumentationFromVersionParams, options?: CallOptions) =>
   execute<DocumentationWithSchema>({
@@ -432,6 +487,9 @@ export const getPluginDocumentationFromVersion = (cls: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginDocumentationFromVersion = (parameters: { cls: string; version: string } & GetPluginDocumentationFromVersionParams, options?: KestraCallOptions) =>
+  getPluginDocumentationFromVersionRaw(parameters.cls, parameters.version, pick(parameters, ["all"]), options);
 
 export const getGetPluginUiUrl = (group: string,
     path: string,) => {
@@ -445,7 +503,7 @@ export const getGetPluginUiUrl = (group: string,
 /**
  * @summary Get plugins group by subgroups
  */
-export const getPluginUi = (group: string,
+const getPluginUiRaw = (group: string,
     path: string, options?: CallOptions) =>
   execute<Blob>({
     url: getGetPluginUiUrl(group,path),
@@ -454,3 +512,6 @@ export const getPluginUi = (group: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pluginUi = (parameters: { group: string; path: string }, options?: KestraCallOptions) =>
+  getPluginUiRaw(parameters.group, parameters.path, options);

@@ -1,11 +1,25 @@
 import {KestraProblemError, isProblemDetail, type ProblemDetail} from "@kestra-io/hey-api-plugin/runtime"
 import {resolveTenant} from "./openapi/sdk/shared.gen"
 
-/** Stands in for `{tenant}` in the generated URLs, see `orval.config.ts`. */
-export const TENANT_PLACEHOLDER = "__tenant__"
-
 const EVENT_STREAM = "text/event-stream"
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH"])
+
+/** The entries of `source` under `keys`, which is how a flat parameter object is split by location. */
+export function pick<T extends object, K extends keyof T>(source: T | undefined, keys: readonly K[]): Pick<T, K> {
+    const picked = {} as Pick<T, K>
+    for (const key of keys) if (source?.[key] !== undefined) picked[key] = source[key]
+    return picked
+}
+
+export {resolveTenant}
+
+/** Per-call options of the SDK contract: `fetch` options plus the two the hey-api client understood and the app passes. */
+export type KestraCallOptions = RequestInit & {
+    /** Aborts the request after this many milliseconds. */
+    timeout?: number
+    /** Reads the response this way whatever its content type. */
+    parseAs?: "json" | "text" | "blob"
+}
 
 export interface OrvalRequestContext {
     /** True for a `text/event-stream` request, which stays open and should not drive a page loader. */
@@ -58,12 +72,13 @@ function isEventStreamRequest(headers: Headers): boolean {
 }
 
 function resolveUrl(url: string): string {
-    const withTenant = url.replace(`/${TENANT_PLACEHOLDER}/`, `/${encodeURIComponent(resolveTenant())}/`)
-    return `${config.baseUrl ?? ""}${withTenant}`
+    return `${config.baseUrl ?? ""}${url}`
 }
 
-async function readBody(response: Response): Promise<unknown> {
+async function readBody(response: Response, parseAs?: KestraCallOptions["parseAs"]): Promise<unknown> {
     if (response.status === 204 || response.status === 205) return undefined
+    if (parseAs === "text") return response.text()
+    if (parseAs === "blob") return response.blob()
     const contentType = response.headers.get("content-type") ?? ""
     if (contentType.includes("json")) {
         const text = await response.text()
@@ -94,14 +109,15 @@ async function reject(error: unknown, response: Response | undefined, request: R
  * Orval mutator: the Kestra base URL, tenant, headers and error shape on top of `fetch`.
  * A `text/event-stream` request resolves to the unread `Response`, which the generated stream parses itself.
  */
-export function kestraFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+export function kestraFetch<T>(url: string, options: KestraCallOptions = {}): Promise<T> {
     const headers = new Headers(options.headers)
     const context: OrvalRequestContext = {eventStream: isEventStreamRequest(headers)}
     const send = () => sendRequest<T>(url, options, headers, context)
     return config.retry && !context.eventStream ? config.retry(send) : send()
 }
 
-async function sendRequest<T>(url: string, options: RequestInit, headers: Headers, context: OrvalRequestContext): Promise<T> {
+async function sendRequest<T>(url: string, {timeout, parseAs, ...init}: KestraCallOptions, headers: Headers, context: OrvalRequestContext): Promise<T> {
+    const options: RequestInit = timeout === undefined ? init : {...init, signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout)}
     const method = (options.method ?? "GET").toUpperCase()
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData
     // Kestra requires a JSON content type on every POST/PUT/PATCH, even without a body.
@@ -121,5 +137,5 @@ async function sendRequest<T>(url: string, options: RequestInit, headers: Header
     // Returned unread whatever its status: the generated stream owns its body, its errors and its reconnects.
     if (context.eventStream) return response as T
     if (!response.ok) return reject(toError(await readBody(response).catch(() => undefined), response), response, request, context)
-    return await readBody(response) as T
+    return await readBody(response, parseAs) as T
 }

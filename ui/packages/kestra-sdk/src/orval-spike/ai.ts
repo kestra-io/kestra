@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -46,7 +54,7 @@ export const getGenerateFlowUrl = () => {
  * @deprecated
  * @summary Generate or regenerate a flow based on a prompt (deprecated)
  */
-export const generateFlow = (aiControllerFlowGenerationPrompt: AiControllerFlowGenerationPrompt, options?: CallOptions) =>
+const generateFlowRaw = (aiControllerFlowGenerationPrompt: AiControllerFlowGenerationPrompt, options?: CallOptions) =>
   execute<string>({
     url: getGenerateFlowUrl(),
     method: 'POST',
@@ -56,6 +64,9 @@ export const generateFlow = (aiControllerFlowGenerationPrompt: AiControllerFlowG
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const generateFlow = (parameters: AiControllerFlowGenerationPrompt, options?: KestraCallOptions) =>
+  generateFlowRaw(parameters, options);
 
 export const getGetProvidersUrl = () => {
 
@@ -68,7 +79,7 @@ export const getGetProvidersUrl = () => {
 /**
  * @summary List available AI providers
  */
-export const getProviders = ( options?: CallOptions) =>
+const getProvidersRaw = ( options?: CallOptions) =>
   execute<AiControllerAiProviderResponse[]>({
     url: getGetProvidersUrl(),
     method: 'GET',
@@ -76,20 +87,23 @@ export const getProviders = ( options?: CallOptions) =>
   });
 
 
-export const getCreateUrl = () => {
+export const providers = (options?: KestraCallOptions) => getProvidersRaw(options);
+
+export const getCreateUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/ai/threads`
+  return `/api/v1/${tenant}/ai/threads`
 }
 
 /**
  * @summary Create a Copilot conversation thread
  */
-export const create = (apiCreateThreadRequest: ApiCreateThreadRequest, options?: CallOptions) =>
+const createRaw = (tenant: string,
+    apiCreateThreadRequest: ApiCreateThreadRequest, options?: CallOptions) =>
   execute<ApiThreadSummary>({
-    url: getCreateUrl(),
+    url: getCreateUrl(tenant),
     method: 'POST',
     body: apiCreateThreadRequest,
     contentType: 'application/json',
@@ -97,40 +111,50 @@ export const create = (apiCreateThreadRequest: ApiCreateThreadRequest, options?:
   });
 
 
-export const getGetUrl = (threadId: string,) => {
+export const create = (parameters: { tenant?: string } & ApiCreateThreadRequest, options?: KestraCallOptions) =>
+  createRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getGetUrl = (tenant: string,
+    threadId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/ai/threads/${threadId}`
+  return `/api/v1/${tenant}/ai/threads/${threadId}`
 }
 
 /**
  * @summary Fetch a Copilot thread with its full message history
  */
-export const get = (threadId: string, options?: CallOptions) =>
+const getRaw = (tenant: string,
+    threadId: string, options?: CallOptions) =>
   execute<ApiThreadDetail>({
-    url: getGetUrl(threadId),
+    url: getGetUrl(tenant,threadId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getChatUrl = (threadId: string,) => {
+export const get = (parameters: { tenant?: string; threadId: string }, options?: KestraCallOptions) =>
+  getRaw(resolveTenant(parameters?.tenant), parameters.threadId, options);
+
+export const getChatUrl = (tenant: string,
+    threadId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/ai/threads/${threadId}/chat`
+  return `/api/v1/${tenant}/ai/threads/${threadId}/chat`
 }
 
 /**
  * @summary Open a streaming agent chat turn (SSE)
  */
-export const chat = (threadId: string,
+const chatRaw = (tenant: string,
+    threadId: string,
     apiChatTurnRequest: ApiChatTurnRequest, options?: SseCallOptions) =>
   execute<AsyncIterable<Chat200>>({
-    url: getChatUrl(threadId),
+    url: getChatUrl(tenant,threadId),
     method: 'POST',
     body: apiChatTurnRequest,
     contentType: 'application/json',
@@ -141,21 +165,26 @@ export const chat = (threadId: string,
   });
 
 
-export const getConfirmUrl = (threadId: string,) => {
+export const chat = (parameters: { tenant?: string; threadId: string } & ApiChatTurnRequest, options?: KestraCallOptions & SseCallOptions) =>
+  chatRaw(resolveTenant(parameters?.tenant), parameters.threadId, parameters, options);
+
+export const getConfirmUrl = (tenant: string,
+    threadId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/ai/threads/${threadId}/confirm`
+  return `/api/v1/${tenant}/ai/threads/${threadId}/confirm`
 }
 
 /**
  * @summary Confirm a proposed action and stream the resumed turn (SSE)
  */
-export const confirm = (threadId: string,
+const confirmRaw = (tenant: string,
+    threadId: string,
     apiConfirmActionRequest: ApiConfirmActionRequest, options?: SseCallOptions) =>
   execute<AsyncIterable<Confirm200>>({
-    url: getConfirmUrl(threadId),
+    url: getConfirmUrl(tenant,threadId),
     method: 'POST',
     body: apiConfirmActionRequest,
     contentType: 'application/json',
@@ -166,22 +195,30 @@ export const confirm = (threadId: string,
   });
 
 
-export const getUsageUrl = (params?: UsageParams,) => {
+export const confirm = (parameters: { tenant?: string; threadId: string } & ApiConfirmActionRequest, options?: KestraCallOptions & SseCallOptions) =>
+  confirmRaw(resolveTenant(parameters?.tenant), parameters.threadId, parameters, options);
+
+export const getUsageUrl = (tenant: string,
+    params?: UsageParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/ai/usage?${stringifiedParams}` : `/api/v1/__tenant__/ai/usage`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/ai/usage?${stringifiedParams}` : `/api/v1/${tenant}/ai/usage`
 }
 
 /**
  * Where the caller stands against a provider's ceiling. Answers `enabled: false` when the provider declares no limit, which is the default; usage is recorded either way.
  * @summary Get AI usage against the configured limit
  */
-export const usage = (params?: UsageParams, options?: CallOptions) =>
+const usageRaw = (tenant: string,
+    params?: UsageParams, options?: CallOptions) =>
   execute<AiUsageStatus>({
-    url: getUsageUrl(params),
+    url: getUsageUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const usage = (parameters?: { tenant?: string } & UsageParams, options?: KestraCallOptions) =>
+  usageRaw(resolveTenant(parameters?.tenant), pick(parameters, ["providerId"]), options);

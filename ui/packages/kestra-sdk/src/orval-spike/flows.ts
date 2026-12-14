@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -74,21 +82,22 @@ import { kestraFormData } from '../orval-client';
 
 
 
-export const getUpdateConcurrencyLimitUrl = () => {
+export const getUpdateConcurrencyLimitUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/concurrency-limit`
+  return `/api/v1/${tenant}/concurrency-limit`
 }
 
 /**
  * Leave the namespace and the flow empty to target the tenant limit, and the flow empty to target a namespace limit.
  * @summary Update a flow, namespace or tenant concurrency limit
  */
-export const updateConcurrencyLimit = (concurrencyLimitControllerConcurrencyLimitUpdateRequest: ConcurrencyLimitControllerConcurrencyLimitUpdateRequest, options?: CallOptions) =>
+const updateConcurrencyLimitRaw = (tenant: string,
+    concurrencyLimitControllerConcurrencyLimitUpdateRequest: ConcurrencyLimitControllerConcurrencyLimitUpdateRequest, options?: CallOptions) =>
   execute<ConcurrencyLimit>({
-    url: getUpdateConcurrencyLimitUrl(),
+    url: getUpdateConcurrencyLimitUrl(tenant),
     method: 'PUT',
     body: concurrencyLimitControllerConcurrencyLimitUpdateRequest,
     contentType: 'application/json',
@@ -96,61 +105,76 @@ export const updateConcurrencyLimit = (concurrencyLimitControllerConcurrencyLimi
   });
 
 
-export const getSearchConcurrencyLimitsUrl = (params?: SearchConcurrencyLimitsParams,) => {
+export const updateConcurrencyLimit = (parameters: { tenant?: string } & ConcurrencyLimitControllerConcurrencyLimitUpdateRequest, options?: KestraCallOptions) =>
+  updateConcurrencyLimitRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getSearchConcurrencyLimitsUrl = (tenant: string,
+    params?: SearchConcurrencyLimitsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/concurrency-limit/search?${stringifiedParams}` : `/api/v1/__tenant__/concurrency-limit/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/concurrency-limit/search?${stringifiedParams}` : `/api/v1/${tenant}/concurrency-limit/search`
 }
 
 /**
  * @summary Search for flow, namespace and tenant concurrency limits
  */
-export const searchConcurrencyLimits = (params?: SearchConcurrencyLimitsParams, options?: CallOptions) =>
+const searchConcurrencyLimitsRaw = (tenant: string,
+    params?: SearchConcurrencyLimitsParams, options?: CallOptions) =>
   execute<PagedResultsConcurrencyLimitControllerConcurrencyLimitSearchResult>({
-    url: getSearchConcurrencyLimitsUrl(params),
+    url: getSearchConcurrencyLimitsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetConcurrencyLimitUrl = (namespace: string,
+export const searchConcurrencyLimits = (parameters?: { tenant?: string } & SearchConcurrencyLimitsParams, options?: KestraCallOptions) =>
+  searchConcurrencyLimitsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size"]), options);
+
+export const getGetConcurrencyLimitUrl = (tenant: string,
+    namespace: string,
     flowId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/concurrency-limit/${namespace}/${flowId}`
+  return `/api/v1/${tenant}/concurrency-limit/${namespace}/${flowId}`
 }
 
 /**
  * @summary Get the concurrency limit of a flow
  */
-export const getConcurrencyLimit = (namespace: string,
+const getConcurrencyLimitRaw = (tenant: string,
+    namespace: string,
     flowId: string, options?: CallOptions) =>
   execute<ConcurrencyLimit>({
-    url: getGetConcurrencyLimitUrl(namespace,flowId),
+    url: getGetConcurrencyLimitUrl(tenant,namespace,flowId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCreateFlowUrl = (params?: CreateFlowParams,) => {
+export const concurrencyLimit = (parameters: { tenant?: string; namespace: string; flowId: string }, options?: KestraCallOptions) =>
+  getConcurrencyLimitRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, options);
+
+export const getCreateFlowUrl = (tenant: string,
+    params?: CreateFlowParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows?${stringifiedParams}` : `/api/v1/__tenant__/flows`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows?${stringifiedParams}` : `/api/v1/${tenant}/flows`
 }
 
 /**
  * @summary Create a flow from yaml source
  */
-export const createFlow = (createFlowBody: string,
+const createFlowRaw = (tenant: string,
+    createFlowBody: string,
     params?: CreateFlowParams, options?: CallOptions) =>
   execute<FlowWithSource>({
-    url: getCreateFlowUrl(params),
+    url: getCreateFlowUrl(tenant,params),
     method: 'POST',
     body: createFlowBody,
     contentType: 'application/x-yaml',
@@ -158,12 +182,16 @@ export const createFlow = (createFlowBody: string,
   });
 
 
-export const getBulkUpdateFlowsUrl = (params?: BulkUpdateFlowsParams,) => {
+export const createFlow = (parameters: { tenant?: string; body: string } & CreateFlowParams, options?: KestraCallOptions) =>
+  createFlowRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["draft"]), options);
+
+export const getBulkUpdateFlowsUrl = (tenant: string,
+    params?: BulkUpdateFlowsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/bulk?${stringifiedParams}` : `/api/v1/__tenant__/flows/bulk`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/bulk?${stringifiedParams}` : `/api/v1/${tenant}/flows/bulk`
 }
 
 /**
@@ -171,10 +199,11 @@ export const getBulkUpdateFlowsUrl = (params?: BulkUpdateFlowsParams,) => {
  * Flow that already created but not in `flows` will be deleted if the query delete is `true`
  * @summary Update from multiples yaml sources
  */
-export const bulkUpdateFlows = (stringNull?: string | null,
+const bulkUpdateFlowsRaw = (tenant: string,
+    stringNull?: string | null,
     params?: BulkUpdateFlowsParams, options?: CallOptions) =>
   execute<FlowInterface[]>({
-    url: getBulkUpdateFlowsUrl(params),
+    url: getBulkUpdateFlowsUrl(tenant,params),
     method: 'POST',
     body: stringNull,
     contentType: 'application/x-yaml',
@@ -182,20 +211,24 @@ export const bulkUpdateFlows = (stringNull?: string | null,
   });
 
 
-export const getDeleteFlowsByIdsUrl = () => {
+export const bulkUpdateFlows = (parameters?: { tenant?: string; body?: string | null } & BulkUpdateFlowsParams, options?: KestraCallOptions) =>
+  bulkUpdateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["delete", "namespace", "allowNamespaceChild"]), options);
+
+export const getDeleteFlowsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/delete/by-ids`
+  return `/api/v1/${tenant}/flows/delete/by-ids`
 }
 
 /**
  * @summary Delete flows by their IDs.
  */
-export const deleteFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
+const deleteFlowsByIdsRaw = (tenant: string,
+    idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getDeleteFlowsByIdsUrl(),
+    url: getDeleteFlowsByIdsUrl(tenant),
     method: 'DELETE',
     body: idWithNamespace,
     contentType: 'application/json',
@@ -203,58 +236,72 @@ export const deleteFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: C
   });
 
 
-export const getDeleteFlowsByQueryUrl = (params?: DeleteFlowsByQueryParams,) => {
+export const deleteFlowsByIds = (parameters: { tenant?: string; body: IdWithNamespace[] }, options?: KestraCallOptions) =>
+  deleteFlowsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getDeleteFlowsByQueryUrl = (tenant: string,
+    params?: DeleteFlowsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/delete/by-query?${stringifiedParams}` : `/api/v1/__tenant__/flows/delete/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/delete/by-query?${stringifiedParams}` : `/api/v1/${tenant}/flows/delete/by-query`
 }
 
 /**
  * @summary Delete flows returned by the query parameters.
  */
-export const deleteFlowsByQuery = (params?: DeleteFlowsByQueryParams, options?: CallOptions) =>
+const deleteFlowsByQueryRaw = (tenant: string,
+    params?: DeleteFlowsByQueryParams, options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getDeleteFlowsByQueryUrl(params),
+    url: getDeleteFlowsByQueryUrl(tenant,params),
     method: 'DELETE',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListDeprecatedUrl = (params?: ListDeprecatedParams,) => {
+export const deleteFlowsByQuery = (parameters?: { tenant?: string } & DeleteFlowsByQueryParams, options?: KestraCallOptions) =>
+  deleteFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getListDeprecatedUrl = (tenant: string,
+    params?: ListDeprecatedParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/deprecated?${stringifiedParams}` : `/api/v1/__tenant__/flows/deprecated`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/deprecated?${stringifiedParams}` : `/api/v1/${tenant}/flows/deprecated`
 }
 
 /**
  * @summary List flows containing deprecated tasks
  */
-export const listDeprecated = (params?: ListDeprecatedParams, options?: CallOptions) =>
+const listDeprecatedRaw = (tenant: string,
+    params?: ListDeprecatedParams, options?: CallOptions) =>
   execute<FlowControllerFlowWithDeprecatedTasks[]>({
-    url: getListDeprecatedUrl(params),
+    url: getListDeprecatedUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDisableFlowsByIdsUrl = () => {
+export const listDeprecated = (parameters?: { tenant?: string } & ListDeprecatedParams, options?: KestraCallOptions) =>
+  listDeprecatedRaw(resolveTenant(parameters?.tenant), pick(parameters, ["namespace"]), options);
+
+export const getDisableFlowsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/disable/by-ids`
+  return `/api/v1/${tenant}/flows/disable/by-ids`
 }
 
 /**
  * @summary Disable flows by their IDs.
  */
-export const disableFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
+const disableFlowsByIdsRaw = (tenant: string,
+    idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getDisableFlowsByIdsUrl(),
+    url: getDisableFlowsByIdsUrl(tenant),
     method: 'POST',
     body: idWithNamespace,
     contentType: 'application/json',
@@ -262,58 +309,72 @@ export const disableFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: 
   });
 
 
-export const getDisableFlowsByQueryUrl = (params?: DisableFlowsByQueryParams,) => {
+export const disableFlowsByIds = (parameters: { tenant?: string; body: IdWithNamespace[] }, options?: KestraCallOptions) =>
+  disableFlowsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getDisableFlowsByQueryUrl = (tenant: string,
+    params?: DisableFlowsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/disable/by-query?${stringifiedParams}` : `/api/v1/__tenant__/flows/disable/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/disable/by-query?${stringifiedParams}` : `/api/v1/${tenant}/flows/disable/by-query`
 }
 
 /**
  * @summary Disable flows returned by the query parameters.
  */
-export const disableFlowsByQuery = (params?: DisableFlowsByQueryParams, options?: CallOptions) =>
+const disableFlowsByQueryRaw = (tenant: string,
+    params?: DisableFlowsByQueryParams, options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getDisableFlowsByQueryUrl(params),
+    url: getDisableFlowsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListDistinctNamespacesUrl = (params?: ListDistinctNamespacesParams,) => {
+export const disableFlowsByQuery = (parameters?: { tenant?: string } & DisableFlowsByQueryParams, options?: KestraCallOptions) =>
+  disableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getListDistinctNamespacesUrl = (tenant: string,
+    params?: ListDistinctNamespacesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/distinct-namespaces?${stringifiedParams}` : `/api/v1/__tenant__/flows/distinct-namespaces`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/distinct-namespaces?${stringifiedParams}` : `/api/v1/${tenant}/flows/distinct-namespaces`
 }
 
 /**
  * @summary List all distinct namespaces
  */
-export const listDistinctNamespaces = (params?: ListDistinctNamespacesParams, options?: CallOptions) =>
+const listDistinctNamespacesRaw = (tenant: string,
+    params?: ListDistinctNamespacesParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getListDistinctNamespacesUrl(params),
+    url: getListDistinctNamespacesUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getEnableFlowsByIdsUrl = () => {
+export const listDistinctNamespaces = (parameters?: { tenant?: string } & ListDistinctNamespacesParams, options?: KestraCallOptions) =>
+  listDistinctNamespacesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["q"]), options);
+
+export const getEnableFlowsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/enable/by-ids`
+  return `/api/v1/${tenant}/flows/enable/by-ids`
 }
 
 /**
  * @summary Enable flows by their IDs.
  */
-export const enableFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
+const enableFlowsByIdsRaw = (tenant: string,
+    idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getEnableFlowsByIdsUrl(),
+    url: getEnableFlowsByIdsUrl(tenant),
     method: 'POST',
     body: idWithNamespace,
     contentType: 'application/json',
@@ -321,39 +382,48 @@ export const enableFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: C
   });
 
 
-export const getEnableFlowsByQueryUrl = (params?: EnableFlowsByQueryParams,) => {
+export const enableFlowsByIds = (parameters: { tenant?: string; body: IdWithNamespace[] }, options?: KestraCallOptions) =>
+  enableFlowsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getEnableFlowsByQueryUrl = (tenant: string,
+    params?: EnableFlowsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/enable/by-query?${stringifiedParams}` : `/api/v1/__tenant__/flows/enable/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/enable/by-query?${stringifiedParams}` : `/api/v1/${tenant}/flows/enable/by-query`
 }
 
 /**
  * @summary Enable flows returned by the query parameters.
  */
-export const enableFlowsByQuery = (params?: EnableFlowsByQueryParams, options?: CallOptions) =>
+const enableFlowsByQueryRaw = (tenant: string,
+    params?: EnableFlowsByQueryParams, options?: CallOptions) =>
   execute<BulkResponse>({
-    url: getEnableFlowsByQueryUrl(params),
+    url: getEnableFlowsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportFlowsByIdsUrl = () => {
+export const enableFlowsByQuery = (parameters?: { tenant?: string } & EnableFlowsByQueryParams, options?: KestraCallOptions) =>
+  enableFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getExportFlowsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/export/by-ids`
+  return `/api/v1/${tenant}/flows/export/by-ids`
 }
 
 /**
  * @summary Export flows as a ZIP archive of yaml sources.
  */
-export const exportFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
+const exportFlowsByIdsRaw = (tenant: string,
+    idWithNamespace: IdWithNamespace[], options?: CallOptions) =>
   execute<Blob>({
-    url: getExportFlowsByIdsUrl(),
+    url: getExportFlowsByIdsUrl(tenant),
     method: 'POST',
     body: idWithNamespace,
     contentType: 'application/json',
@@ -362,62 +432,77 @@ export const exportFlowsByIds = (idWithNamespace: IdWithNamespace[], options?: C
   });
 
 
-export const getExportFlowsByQueryUrl = (params?: ExportFlowsByQueryParams,) => {
+export const exportFlowsByIds = (parameters: { tenant?: string; body: IdWithNamespace[] }, options?: KestraCallOptions) =>
+  exportFlowsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getExportFlowsByQueryUrl = (tenant: string,
+    params?: ExportFlowsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/export/by-query?${stringifiedParams}` : `/api/v1/__tenant__/flows/export/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/export/by-query?${stringifiedParams}` : `/api/v1/${tenant}/flows/export/by-query`
 }
 
 /**
  * @summary Export flows as a ZIP archive of yaml sources.
  */
-export const exportFlowsByQuery = (params?: ExportFlowsByQueryParams, options?: CallOptions) =>
+const exportFlowsByQueryRaw = (tenant: string,
+    params?: ExportFlowsByQueryParams, options?: CallOptions) =>
   execute<Blob>({
-    url: getExportFlowsByQueryUrl(params),
+    url: getExportFlowsByQueryUrl(tenant,params),
     method: 'GET',
     responseType: 'blob',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportFlowsUrl = (params?: ExportFlowsParams,) => {
+export const exportFlowsByQuery = (parameters?: { tenant?: string } & ExportFlowsByQueryParams, options?: KestraCallOptions) =>
+  exportFlowsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getExportFlowsUrl = (tenant: string,
+    params?: ExportFlowsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/export/by-query/csv?${stringifiedParams}` : `/api/v1/__tenant__/flows/export/by-query/csv`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/export/by-query/csv?${stringifiedParams}` : `/api/v1/${tenant}/flows/export/by-query/csv`
 }
 
 /**
  * @summary Export all flows as a streamed CSV file
  */
-export const exportFlows = (params?: ExportFlowsParams, options?: CallOptions) =>
+const exportFlowsRaw = (tenant: string,
+    params?: ExportFlowsParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getExportFlowsUrl(params),
+    url: getExportFlowsUrl(tenant,params),
     method: 'GET',
     responseType: 'auto',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExpressionsUrl = (params?: ExpressionsParams,) => {
+export const exportFlows = (parameters?: { tenant?: string } & ExportFlowsParams, options?: KestraCallOptions) =>
+  exportFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getExpressionsUrl = (tenant: string,
+    params?: ExpressionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/expressions?${stringifiedParams}` : `/api/v1/__tenant__/flows/expressions`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/expressions?${stringifiedParams}` : `/api/v1/${tenant}/flows/expressions`
 }
 
 /**
  * Returns a categorized map of expression strings available for autocompletion in the No-Code editor.
  * @summary Get available Pebble expressions for a flow
  */
-export const expressions = (expressionsBody: string,
+const expressionsRaw = (tenant: string,
+    expressionsBody: string,
     params?: ExpressionsParams, options?: CallOptions) =>
   execute<ExpressionContext>({
-    url: getExpressionsUrl(params),
+    url: getExpressionsUrl(tenant,params),
     method: 'POST',
     body: expressionsBody,
     contentType: 'application/x-yaml',
@@ -425,21 +510,26 @@ export const expressions = (expressionsBody: string,
   });
 
 
-export const getGenerateFlowGraphFromSourceUrl = (params?: GenerateFlowGraphFromSourceParams,) => {
+export const expressions = (parameters: { tenant?: string; body: string } & ExpressionsParams, options?: KestraCallOptions) =>
+  expressionsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["taskId"]), options);
+
+export const getGenerateFlowGraphFromSourceUrl = (tenant: string,
+    params?: GenerateFlowGraphFromSourceParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/graph?${stringifiedParams}` : `/api/v1/__tenant__/flows/graph`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/graph?${stringifiedParams}` : `/api/v1/${tenant}/flows/graph`
 }
 
 /**
  * @summary Generate a graph for a flow source
  */
-export const generateFlowGraphFromSource = (generateFlowGraphFromSourceBody: string,
+const generateFlowGraphFromSourceRaw = (tenant: string,
+    generateFlowGraphFromSourceBody: string,
     params?: GenerateFlowGraphFromSourceParams, options?: CallOptions) =>
   execute<FlowGraph>({
-    url: getGenerateFlowGraphFromSourceUrl(params),
+    url: getGenerateFlowGraphFromSourceUrl(tenant,params),
     method: 'POST',
     body: generateFlowGraphFromSourceBody,
     contentType: 'application/x-yaml',
@@ -447,12 +537,16 @@ export const generateFlowGraphFromSource = (generateFlowGraphFromSourceBody: str
   });
 
 
-export const getImportFlowsUrl = (params?: ImportFlowsParams,) => {
+export const generateFlowGraphFromSource = (parameters: { tenant?: string; body: string } & GenerateFlowGraphFromSourceParams, options?: KestraCallOptions) =>
+  generateFlowGraphFromSourceRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["subflows"]), options);
+
+export const getImportFlowsUrl = (tenant: string,
+    params?: ImportFlowsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/import?${stringifiedParams}` : `/api/v1/__tenant__/flows/import`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/import?${stringifiedParams}` : `/api/v1/${tenant}/flows/import`
 }
 
 const importFlowsEncodeBody = (importFlowsBody: ImportFlowsBody) => {
@@ -467,10 +561,11 @@ const importFlowsEncodeBody = (importFlowsBody: ImportFlowsBody) => {
     When a flow targets a namespace the user cannot import into, the allowed flows are still imported and a 403 is returned instead of the list.
 
  */
-export const importFlows = (importFlowsBody: ImportFlowsBody,
+const importFlowsRaw = (tenant: string,
+    importFlowsBody: ImportFlowsBody,
     params?: ImportFlowsParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getImportFlowsUrl(params),
+    url: getImportFlowsUrl(tenant,params),
     method: 'POST',
     body: importFlowsBody,
     contentType: 'multipart/form-data',
@@ -479,59 +574,73 @@ export const importFlows = (importFlowsBody: ImportFlowsBody,
   });
 
 
-export const getSearchFlowsUrl = (params?: SearchFlowsParams,) => {
+export const importFlows = (parameters: { tenant?: string } & ImportFlowsBody & ImportFlowsParams, options?: KestraCallOptions) =>
+  importFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["fileUpload"]), pick(parameters, ["failOnError"]), options);
+
+export const getSearchFlowsUrl = (tenant: string,
+    params?: SearchFlowsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/search?${stringifiedParams}` : `/api/v1/__tenant__/flows/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/search?${stringifiedParams}` : `/api/v1/${tenant}/flows/search`
 }
 
 /**
  * @summary Search for flows
  */
-export const searchFlows = (params?: SearchFlowsParams, options?: CallOptions) =>
+const searchFlowsRaw = (tenant: string,
+    params?: SearchFlowsParams, options?: CallOptions) =>
   execute<PagedResultsFlow>({
-    url: getSearchFlowsUrl(params),
+    url: getSearchFlowsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSearchFlowsBySourceCodeUrl = (params?: SearchFlowsBySourceCodeParams,) => {
+export const searchFlows = (parameters?: { tenant?: string } & SearchFlowsParams, options?: KestraCallOptions) =>
+  searchFlowsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), options);
+
+export const getSearchFlowsBySourceCodeUrl = (tenant: string,
+    params?: SearchFlowsBySourceCodeParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/source?${stringifiedParams}` : `/api/v1/__tenant__/flows/source`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/source?${stringifiedParams}` : `/api/v1/${tenant}/flows/source`
 }
 
 /**
  * @summary Search for flows source code
  */
-export const searchFlowsBySourceCode = (params?: SearchFlowsBySourceCodeParams, options?: CallOptions) =>
+const searchFlowsBySourceCodeRaw = (tenant: string,
+    params?: SearchFlowsBySourceCodeParams, options?: CallOptions) =>
   execute<PagedResultsSourceSearchResult>({
-    url: getSearchFlowsBySourceCodeUrl(params),
+    url: getSearchFlowsBySourceCodeUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getApplyReplaceBySourceCodeUrl = () => {
+export const searchFlowsBySourceCode = (parameters?: { tenant?: string } & SearchFlowsBySourceCodeParams, options?: KestraCallOptions) =>
+  searchFlowsBySourceCodeRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "q", "namespace", "caseSensitive", "wholeWord", "regex", "scope"]), options);
+
+export const getApplyReplaceBySourceCodeUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/source/replace/apply`
+  return `/api/v1/${tenant}/flows/source/replace/apply`
 }
 
 /**
  * Replaces every match in the given flows and persists the new revisions. Flows the caller is not allowed to edit are skipped.
  * @summary Apply a Source Search replace-all operation
  */
-export const applyReplaceBySourceCode = (sourceSearchReplaceApplyRequest: SourceSearchReplaceApplyRequest, options?: CallOptions) =>
+const applyReplaceBySourceCodeRaw = (tenant: string,
+    sourceSearchReplaceApplyRequest: SourceSearchReplaceApplyRequest, options?: CallOptions) =>
   execute<SourceSearchReplaceApplyResponse>({
-    url: getApplyReplaceBySourceCodeUrl(),
+    url: getApplyReplaceBySourceCodeUrl(tenant),
     method: 'POST',
     body: sourceSearchReplaceApplyRequest,
     contentType: 'application/json',
@@ -539,21 +648,25 @@ export const applyReplaceBySourceCode = (sourceSearchReplaceApplyRequest: Source
   });
 
 
-export const getReplaceLineBySourceCodeUrl = () => {
+export const applyReplaceBySourceCode = (parameters: { tenant?: string } & SourceSearchReplaceApplyRequest, options?: KestraCallOptions) =>
+  applyReplaceBySourceCodeRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getReplaceLineBySourceCodeUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/source/replace/line`
+  return `/api/v1/${tenant}/flows/source/replace/line`
 }
 
 /**
  * Replaces the matches on one line of one flow and persists the new revision. Returns the flow as skipped if it is not editable or fails validation.
  * @summary Apply a Source Search replace on a single match line
  */
-export const replaceLineBySourceCode = (sourceSearchReplaceLineRequest: SourceSearchReplaceLineRequest, options?: CallOptions) =>
+const replaceLineBySourceCodeRaw = (tenant: string,
+    sourceSearchReplaceLineRequest: SourceSearchReplaceLineRequest, options?: CallOptions) =>
   execute<SourceSearchReplaceApplyResponse>({
-    url: getReplaceLineBySourceCodeUrl(),
+    url: getReplaceLineBySourceCodeUrl(tenant),
     method: 'POST',
     body: sourceSearchReplaceLineRequest,
     contentType: 'application/json',
@@ -561,21 +674,25 @@ export const replaceLineBySourceCode = (sourceSearchReplaceLineRequest: SourceSe
   });
 
 
-export const getPreviewReplaceBySourceCodeUrl = () => {
+export const replaceLineBySourceCode = (parameters: { tenant?: string } & SourceSearchReplaceLineRequest, options?: KestraCallOptions) =>
+  replaceLineBySourceCodeRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getPreviewReplaceBySourceCodeUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/source/replace/preview`
+  return `/api/v1/${tenant}/flows/source/replace/preview`
 }
 
 /**
  * Computes the matched lines and their proposed replacement for every matching flow, without persisting anything.
  * @summary Preview a Source Search replace-all operation
  */
-export const previewReplaceBySourceCode = (sourceSearchReplacePreviewRequest: SourceSearchReplacePreviewRequest, options?: CallOptions) =>
+const previewReplaceBySourceCodeRaw = (tenant: string,
+    sourceSearchReplacePreviewRequest: SourceSearchReplacePreviewRequest, options?: CallOptions) =>
   execute<SourceSearchReplacePreviewResponse>({
-    url: getPreviewReplaceBySourceCodeUrl(),
+    url: getPreviewReplaceBySourceCodeUrl(tenant),
     method: 'POST',
     body: sourceSearchReplacePreviewRequest,
     contentType: 'application/json',
@@ -583,61 +700,74 @@ export const previewReplaceBySourceCode = (sourceSearchReplacePreviewRequest: So
   });
 
 
-export const getValidateFlowsUrl = () => {
+export const previewReplaceBySourceCode = (parameters: { tenant?: string } & SourceSearchReplacePreviewRequest, options?: KestraCallOptions) =>
+  previewReplaceBySourceCodeRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getValidateFlowsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/validate`
+  return `/api/v1/${tenant}/flows/validate`
 }
 
 /**
  * @summary Validate a list of flows
  */
-export const validateFlows = (validateFlowsBody: string | ValidateFlowsBodyTwo, options?: CallOptions) =>
+const validateFlowsRaw = (tenant: string,
+    validateFlowsBody: string | ValidateFlowsBodyTwo, options?: CallOptions) =>
   execute<ValidateConstraintViolation[]>({
-    url: getValidateFlowsUrl(),
+    url: getValidateFlowsUrl(tenant),
     method: 'POST',
     body: validateFlowsBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getValidateTaskUrl = (params: ValidateTaskParams,) => {
+export const validateFlows = (parameters: { tenant?: string; body: string | ValidateFlowsBodyTwo }, options?: KestraCallOptions) =>
+  validateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getValidateTaskUrl = (tenant: string,
+    params: ValidateTaskParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/validate/task?${stringifiedParams}` : `/api/v1/__tenant__/flows/validate/task`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/validate/task?${stringifiedParams}` : `/api/v1/${tenant}/flows/validate/task`
 }
 
 /**
  * @summary Validate a task
  */
-export const validateTask = (validateTaskBody: ValidateTaskBodyOne | ValidateTaskBodyTwo | ValidateTaskBodyThree,
+const validateTaskRaw = (tenant: string,
+    validateTaskBody: ValidateTaskBodyOne | ValidateTaskBodyTwo | ValidateTaskBodyThree,
     params: ValidateTaskParams, options?: CallOptions) =>
   execute<ValidateConstraintViolation>({
-    url: getValidateTaskUrl(params),
+    url: getValidateTaskUrl(tenant,params),
     method: 'POST',
     body: validateTaskBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getValidateTriggerUrl = () => {
+export const validateTask = (parameters: { tenant?: string; body: ValidateTaskBodyOne | ValidateTaskBodyTwo | ValidateTaskBodyThree } & ValidateTaskParams, options?: KestraCallOptions) =>
+  validateTaskRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["section"]), options);
+
+export const getValidateTriggerUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/validate/trigger`
+  return `/api/v1/${tenant}/flows/validate/trigger`
 }
 
 /**
  * @summary Validate trigger
  */
-export const validateTrigger = (validateTriggerBody: ValidateTriggerBody, options?: CallOptions) =>
+const validateTriggerRaw = (tenant: string,
+    validateTriggerBody: ValidateTriggerBody, options?: CallOptions) =>
   execute<ValidateConstraintViolation>({
-    url: getValidateTriggerUrl(),
+    url: getValidateTriggerUrl(tenant),
     method: 'POST',
     body: validateTriggerBody,
     contentType: 'application/json',
@@ -645,32 +775,41 @@ export const validateTrigger = (validateTriggerBody: ValidateTriggerBody, option
   });
 
 
-export const getListFlowsByNamespaceUrl = (namespace: string,) => {
+export const validateTrigger = (parameters: { tenant?: string; body: ValidateTriggerBody }, options?: KestraCallOptions) =>
+  validateTriggerRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getListFlowsByNamespaceUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/${namespace}`
+  return `/api/v1/${tenant}/flows/${namespace}`
 }
 
 /**
  * @summary Retrieve all flows from a given namespace
  */
-export const listFlowsByNamespace = (namespace: string, options?: CallOptions) =>
+const listFlowsByNamespaceRaw = (tenant: string,
+    namespace: string, options?: CallOptions) =>
   execute<Flow[]>({
-    url: getListFlowsByNamespaceUrl(namespace),
+    url: getListFlowsByNamespaceUrl(tenant,namespace),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUpdateFlowsInNamespaceUrl = (namespace: string,
+export const listFlowsByNamespace = (parameters: { tenant?: string; namespace: string }, options?: KestraCallOptions) =>
+  listFlowsByNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, options);
+
+export const getUpdateFlowsInNamespaceUrl = (tenant: string,
+    namespace: string,
     params?: UpdateFlowsInNamespaceParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}`
 }
 
 /**
@@ -678,11 +817,12 @@ export const getUpdateFlowsInNamespaceUrl = (namespace: string,
  * Existing flows missing from `flows` will be deleted if the query delete is `true`
  * @summary Update a complete namespace from yaml source
  */
-export const updateFlowsInNamespace = (namespace: string,
+const updateFlowsInNamespaceRaw = (tenant: string,
+    namespace: string,
     stringNull?: string | null,
     params?: UpdateFlowsInNamespaceParams, options?: CallOptions) =>
   execute<FlowInterface[]>({
-    url: getUpdateFlowsInNamespaceUrl(namespace,params),
+    url: getUpdateFlowsInNamespaceUrl(tenant,namespace,params),
     method: 'POST',
     body: stringNull,
     contentType: 'application/x-yaml',
@@ -690,48 +830,58 @@ export const updateFlowsInNamespace = (namespace: string,
   });
 
 
-export const getGetFlowUrl = (namespace: string,
+export const updateFlowsInNamespace = (parameters: { tenant?: string; namespace: string; body?: string | null } & UpdateFlowsInNamespaceParams, options?: KestraCallOptions) =>
+  updateFlowsInNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters?.body, pick(parameters, ["delete", "override"]), options);
+
+export const getGetFlowUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: GetFlowParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}`
 }
 
 /**
  * @summary Get a flow
  */
-export const getFlow = (namespace: string,
+const getFlowRaw = (tenant: string,
+    namespace: string,
     id: string,
     params?: GetFlowParams, options?: CallOptions) =>
   execute<FlowWithSource>({
-    url: getGetFlowUrl(namespace,id,params),
+    url: getGetFlowUrl(tenant,namespace,id,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUpdateFlowUrl = (namespace: string,
+export const flow = (parameters: { tenant?: string; namespace: string; id: string } & GetFlowParams, options?: KestraCallOptions) =>
+  getFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["source", "revision", "allowDeleted"]), options);
+
+export const getUpdateFlowUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: UpdateFlowParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}`
 }
 
 /**
  * @summary Update a flow
  */
-export const updateFlow = (namespace: string,
+const updateFlowRaw = (tenant: string,
+    namespace: string,
     id: string,
     updateFlowBody: string,
     params?: UpdateFlowParams, options?: CallOptions) =>
   execute<FlowWithSource>({
-    url: getUpdateFlowUrl(namespace,id,params),
+    url: getUpdateFlowUrl(tenant,namespace,id,params),
     method: 'PUT',
     body: updateFlowBody,
     contentType: 'application/x-yaml',
@@ -739,122 +889,151 @@ export const updateFlow = (namespace: string,
   });
 
 
-export const getDeleteFlowUrl = (namespace: string,
+export const updateFlow = (parameters: { tenant?: string; namespace: string; id: string; body: string } & UpdateFlowParams, options?: KestraCallOptions) =>
+  updateFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["draft"]), options);
+
+export const getDeleteFlowUrl = (tenant: string,
+    namespace: string,
     id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/flows/${namespace}/${id}`
+  return `/api/v1/${tenant}/flows/${namespace}/${id}`
 }
 
 /**
  * @summary Delete a flow
  */
-export const deleteFlow = (namespace: string,
+const deleteFlowRaw = (tenant: string,
+    namespace: string,
     id: string, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteFlowUrl(namespace,id),
+    url: getDeleteFlowUrl(tenant,namespace,id),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFlowDependenciesUrl = (namespace: string,
+export const deleteFlow = (parameters: { tenant?: string; namespace: string; id: string }, options?: KestraCallOptions) =>
+  deleteFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, options);
+
+export const getGetFlowDependenciesUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: GetFlowDependenciesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}/dependencies?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}/dependencies`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}/dependencies?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}/dependencies`
 }
 
 /**
  * @summary Get flow dependencies
  */
-export const getFlowDependencies = (namespace: string,
+const getFlowDependenciesRaw = (tenant: string,
+    namespace: string,
     id: string,
     params?: GetFlowDependenciesParams, options?: CallOptions) =>
   execute<FlowTopologyGraph>({
-    url: getGetFlowDependenciesUrl(namespace,id,params),
+    url: getGetFlowDependenciesUrl(tenant,namespace,id,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGenerateFlowGraphUrl = (namespace: string,
+export const flowDependencies = (parameters: { tenant?: string; namespace: string; id: string } & GetFlowDependenciesParams, options?: KestraCallOptions) =>
+  getFlowDependenciesRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["destinationOnly", "expandAll"]), options);
+
+export const getGenerateFlowGraphUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: GenerateFlowGraphParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}/graph?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}/graph`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}/graph?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}/graph`
 }
 
 /**
  * @summary Generate a graph for a flow
  */
-export const generateFlowGraph = (namespace: string,
+const generateFlowGraphRaw = (tenant: string,
+    namespace: string,
     id: string,
     params?: GenerateFlowGraphParams, options?: CallOptions) =>
   execute<FlowGraph>({
-    url: getGenerateFlowGraphUrl(namespace,id,params),
+    url: getGenerateFlowGraphUrl(tenant,namespace,id,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListFlowRevisionsUrl = (namespace: string,
+export const generateFlowGraph = (parameters: { tenant?: string; namespace: string; id: string } & GenerateFlowGraphParams, options?: KestraCallOptions) =>
+  generateFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["revision", "subflows"]), options);
+
+export const getListFlowRevisionsUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: ListFlowRevisionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}/revisions?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}/revisions`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}/revisions?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}/revisions`
 }
 
 /**
  * @summary Get revisions for a flow
  */
-export const listFlowRevisions = (namespace: string,
+const listFlowRevisionsRaw = (tenant: string,
+    namespace: string,
     id: string,
     params?: ListFlowRevisionsParams, options?: CallOptions) =>
   execute<FlowWithSource[]>({
-    url: getListFlowRevisionsUrl(namespace,id,params),
+    url: getListFlowRevisionsUrl(tenant,namespace,id,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteRevisionsUrl = (namespace: string,
+export const listFlowRevisions = (parameters: { tenant?: string; namespace: string; id: string } & ListFlowRevisionsParams, options?: KestraCallOptions) =>
+  listFlowRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["allowDelete"]), options);
+
+export const getDeleteRevisionsUrl = (tenant: string,
+    namespace: string,
     id: string,
     params: DeleteRevisionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}/revisions?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}/revisions`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}/revisions?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}/revisions`
 }
 
 /**
  * @summary Delete revisions for a flow
  */
-export const deleteRevisions = (namespace: string,
+const deleteRevisionsRaw = (tenant: string,
+    namespace: string,
     id: string,
     params: DeleteRevisionsParams, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteRevisionsUrl(namespace,id,params),
+    url: getDeleteRevisionsUrl(tenant,namespace,id,params),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetTaskFromFlowUrl = (namespace: string,
+export const deleteRevisions = (parameters: { tenant?: string; namespace: string; id: string } & DeleteRevisionsParams, options?: KestraCallOptions) =>
+  deleteRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, pick(parameters, ["revisions"]), options);
+
+export const getGetTaskFromFlowUrl = (tenant: string,
+    namespace: string,
     id: string,
     taskId: string,
     params?: GetTaskFromFlowParams,) => {
@@ -862,40 +1041,49 @@ export const getGetTaskFromFlowUrl = (namespace: string,
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/flows/${namespace}/${id}/tasks/${taskId}?${stringifiedParams}` : `/api/v1/__tenant__/flows/${namespace}/${id}/tasks/${taskId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/flows/${namespace}/${id}/tasks/${taskId}?${stringifiedParams}` : `/api/v1/${tenant}/flows/${namespace}/${id}/tasks/${taskId}`
 }
 
 /**
  * @summary Get a flow task
  */
-export const getTaskFromFlow = (namespace: string,
+const getTaskFromFlowRaw = (tenant: string,
+    namespace: string,
     id: string,
     taskId: string,
     params?: GetTaskFromFlowParams, options?: CallOptions) =>
   execute<Task>({
-    url: getGetTaskFromFlowUrl(namespace,id,taskId,params),
+    url: getGetTaskFromFlowUrl(tenant,namespace,id,taskId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFlowDependenciesFromNamespaceUrl = (namespace: string,
+export const taskFromFlow = (parameters: { tenant?: string; namespace: string; id: string; taskId: string } & GetTaskFromFlowParams, options?: KestraCallOptions) =>
+  getTaskFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.taskId, pick(parameters, ["revision"]), options);
+
+export const getGetFlowDependenciesFromNamespaceUrl = (tenant: string,
+    namespace: string,
     params?: GetFlowDependenciesFromNamespaceParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/dependencies?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/dependencies`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/dependencies?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/dependencies`
 }
 
 /**
  * @summary Get flow dependencies
  */
-export const getFlowDependenciesFromNamespace = (namespace: string,
+const getFlowDependenciesFromNamespaceRaw = (tenant: string,
+    namespace: string,
     params?: GetFlowDependenciesFromNamespaceParams, options?: CallOptions) =>
   execute<FlowTopologyGraph>({
-    url: getGetFlowDependenciesFromNamespaceUrl(namespace,params),
+    url: getGetFlowDependenciesFromNamespaceUrl(tenant,namespace,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const flowDependenciesFromNamespace = (parameters: { tenant?: string; namespace: string } & GetFlowDependenciesFromNamespaceParams, options?: KestraCallOptions) =>
+  getFlowDependenciesFromNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["destinationOnly"]), options);

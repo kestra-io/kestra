@@ -5,18 +5,20 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
 import type {
-  HandleDeleteRequest1200One,
-  HandleDeleteRequest1200Two,
   HandleDeleteRequest200One,
   HandleDeleteRequest200Two,
-  HandleGetRequest1200,
   HandleGetRequest200,
-  HandleRequest1200One,
-  HandleRequest1200Two,
   HandleRequest200One,
   HandleRequest200Two,
   PostBody
@@ -38,7 +40,7 @@ export const getHandleGetRequestUrl = () => {
   return `/api/v1/mcp`
 }
 
-export const handleGetRequest = ( options?: SseCallOptions) =>
+const handleGetRequestRaw = ( options?: SseCallOptions) =>
   execute<AsyncIterable<HandleGetRequest200>>({
     url: getHandleGetRequestUrl(),
     method: 'GET',
@@ -49,6 +51,8 @@ export const handleGetRequest = ( options?: SseCallOptions) =>
   });
 
 
+export const handleGetRequest = (options?: KestraCallOptions & SseCallOptions) => handleGetRequestRaw(options);
+
 export const getHandleRequestUrl = () => {
 
 
@@ -57,7 +61,7 @@ export const getHandleRequestUrl = () => {
   return `/api/v1/mcp`
 }
 
-export const handleRequest = ( options?: CallOptions) =>
+const handleRequestRaw = ( options?: CallOptions) =>
   execute<HandleRequest200One | HandleRequest200Two>({
     url: getHandleRequestUrl(),
     method: 'POST',
@@ -65,6 +69,8 @@ export const handleRequest = ( options?: CallOptions) =>
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const handleRequest = (options?: KestraCallOptions) => handleRequestRaw(options);
 
 export const getHandleDeleteRequestUrl = () => {
 
@@ -74,7 +80,7 @@ export const getHandleDeleteRequestUrl = () => {
   return `/api/v1/mcp`
 }
 
-export const handleDeleteRequest = ( options?: CallOptions) =>
+const handleDeleteRequestRaw = ( options?: CallOptions) =>
   execute<HandleDeleteRequest200One | HandleDeleteRequest200Two>({
     url: getHandleDeleteRequestUrl(),
     method: 'DELETE',
@@ -83,60 +89,10 @@ export const handleDeleteRequest = ( options?: CallOptions) =>
   });
 
 
-export const getHandleGetRequest1Url = (id: string,) => {
+export const handleDeleteRequest = (options?: KestraCallOptions) => handleDeleteRequestRaw(options);
 
-
-
-
-  return `/api/v1/__tenant__/mcp/${id}`
-}
-
-export const handleGetRequest1 = (id: string, options?: SseCallOptions) =>
-  execute<AsyncIterable<HandleGetRequest1200>>({
-    url: getHandleGetRequest1Url(id),
-    method: 'GET',
-    accept: 'text/event-stream',
-    responseType: 'sse',
-    returnData: true,
-    ...(options !== undefined ? { options } : {}),
-  });
-
-
-export const getHandleRequest1Url = (id: string,) => {
-
-
-
-
-  return `/api/v1/__tenant__/mcp/${id}`
-}
-
-export const handleRequest1 = (id: string, options?: CallOptions) =>
-  execute<HandleRequest1200One | HandleRequest1200Two>({
-    url: getHandleRequest1Url(id),
-    method: 'POST',
-    responseType: 'auto',
-    ...(options !== undefined ? { options } : {}),
-  });
-
-
-export const getHandleDeleteRequest1Url = (id: string,) => {
-
-
-
-
-  return `/api/v1/__tenant__/mcp/${id}`
-}
-
-export const handleDeleteRequest1 = (id: string, options?: CallOptions) =>
-  execute<HandleDeleteRequest1200One | HandleDeleteRequest1200Two>({
-    url: getHandleDeleteRequest1Url(id),
-    method: 'DELETE',
-    responseType: 'auto',
-    ...(options !== undefined ? { options } : {}),
-  });
-
-
-export const getGet1Url = (cls: string,
+export const getPostUrl = (tenant: string,
+    cls: string,
     name: string,
     executionId: string,
     taskRunId: string,) => {
@@ -144,39 +100,17 @@ export const getGet1Url = (cls: string,
 
 
 
-  return `/api/v1/__tenant__/plugins/${cls}/endpoints/${name}/${executionId}/${taskRunId}`
+  return `/api/v1/${tenant}/plugins/${cls}/endpoints/${name}/${executionId}/${taskRunId}`
 }
 
-export const get1 = (cls: string,
-    name: string,
-    executionId: string,
-    taskRunId: string, options?: CallOptions) =>
-  execute<Blob>({
-    url: getGet1Url(cls,name,executionId,taskRunId),
-    method: 'GET',
-    responseType: 'blob',
-    ...(options !== undefined ? { options } : {}),
-  });
-
-
-export const getPostUrl = (cls: string,
-    name: string,
-    executionId: string,
-    taskRunId: string,) => {
-
-
-
-
-  return `/api/v1/__tenant__/plugins/${cls}/endpoints/${name}/${executionId}/${taskRunId}`
-}
-
-export const post = (cls: string,
+const postRaw = (tenant: string,
+    cls: string,
     name: string,
     executionId: string,
     taskRunId: string,
     postBody?: PostBody, options?: CallOptions) =>
   execute<Blob>({
-    url: getPostUrl(cls,name,executionId,taskRunId),
+    url: getPostUrl(tenant,cls,name,executionId,taskRunId),
     method: 'POST',
     body: postBody,
     contentType: 'application/json',
@@ -184,3 +118,6 @@ export const post = (cls: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const post = (parameters: { tenant?: string; cls: string; name: string; executionId: string; taskRunId: string; body?: PostBody }, options?: KestraCallOptions) =>
+  postRaw(resolveTenant(parameters?.tenant), parameters.cls, parameters.name, parameters.executionId, parameters.taskRunId, parameters?.body, options);

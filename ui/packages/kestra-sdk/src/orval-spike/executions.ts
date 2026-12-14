@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -92,40 +100,47 @@ import { kestraFormData } from '../orval-client';
 
 
 
-export const getSearchExecutionsByFlowIdUrl = (params: SearchExecutionsByFlowIdParams,) => {
+export const getSearchExecutionsByFlowIdUrl = (tenant: string,
+    params: SearchExecutionsByFlowIdParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions?${stringifiedParams}` : `/api/v1/__tenant__/executions`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions?${stringifiedParams}` : `/api/v1/${tenant}/executions`
 }
 
 /**
  * @summary Search for executions for a flow
  */
-export const searchExecutionsByFlowId = (params: SearchExecutionsByFlowIdParams, options?: CallOptions) =>
+const searchExecutionsByFlowIdRaw = (tenant: string,
+    params: SearchExecutionsByFlowIdParams, options?: CallOptions) =>
   execute<PagedResultsApiLightExecution>({
-    url: getSearchExecutionsByFlowIdUrl(params),
+    url: getSearchExecutionsByFlowIdUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteExecutionsByIdsUrl = (params?: DeleteExecutionsByIdsParams,) => {
+export const searchExecutionsByFlowId = (parameters: { tenant?: string } & SearchExecutionsByFlowIdParams, options?: KestraCallOptions) =>
+  searchExecutionsByFlowIdRaw(resolveTenant(parameters?.tenant), pick(parameters, ["namespace", "flowId", "page", "size"]), options);
+
+export const getDeleteExecutionsByIdsUrl = (tenant: string,
+    params?: DeleteExecutionsByIdsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/by-ids?${stringifiedParams}` : `/api/v1/__tenant__/executions/by-ids`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/by-ids?${stringifiedParams}` : `/api/v1/${tenant}/executions/by-ids`
 }
 
 /**
  * @summary Delete a list of executions
  */
-export const deleteExecutionsByIds = (deleteExecutionsByIdsBody: string[],
+const deleteExecutionsByIdsRaw = (tenant: string,
+    deleteExecutionsByIdsBody: string[],
     params?: DeleteExecutionsByIdsParams, options?: CallOptions) =>
   execute<BulkResponse | ApiAsyncOperationResponse>({
-    url: getDeleteExecutionsByIdsUrl(params),
+    url: getDeleteExecutionsByIdsUrl(tenant,params),
     method: 'DELETE',
     body: deleteExecutionsByIdsBody,
     contentType: 'application/json',
@@ -133,40 +148,50 @@ export const deleteExecutionsByIds = (deleteExecutionsByIdsBody: string[],
   });
 
 
-export const getDeleteExecutionsByQueryUrl = (params?: DeleteExecutionsByQueryParams,) => {
+export const deleteExecutionsByIds = (parameters: { tenant?: string; body: string[] } & DeleteExecutionsByIdsParams, options?: KestraCallOptions) =>
+  deleteExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), options);
+
+export const getDeleteExecutionsByQueryUrl = (tenant: string,
+    params?: DeleteExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/by-query`
 }
 
 /**
  * @summary Delete executions filter by query parameters
  */
-export const deleteExecutionsByQuery = (params?: DeleteExecutionsByQueryParams, options?: CallOptions) =>
+const deleteExecutionsByQueryRaw = (tenant: string,
+    params?: DeleteExecutionsByQueryParams, options?: CallOptions) =>
   execute<BulkResponse | ApiAsyncOperationResponse>({
-    url: getDeleteExecutionsByQueryUrl(params),
+    url: getDeleteExecutionsByQueryUrl(tenant,params),
     method: 'DELETE',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUpdateExecutionsStatusByIdsUrl = (params: UpdateExecutionsStatusByIdsParams,) => {
+export const deleteExecutionsByQuery = (parameters?: { tenant?: string } & DeleteExecutionsByQueryParams, options?: KestraCallOptions) =>
+  deleteExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "includeNonTerminated", "deleteLogs", "deleteMetrics", "deleteStorage", "async"]), options);
+
+export const getUpdateExecutionsStatusByIdsUrl = (tenant: string,
+    params: UpdateExecutionsStatusByIdsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/change-status/by-ids?${stringifiedParams}` : `/api/v1/__tenant__/executions/change-status/by-ids`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/change-status/by-ids?${stringifiedParams}` : `/api/v1/${tenant}/executions/change-status/by-ids`
 }
 
 /**
  * @summary Change executions state by id asynchronously
  */
-export const updateExecutionsStatusByIds = (updateExecutionsStatusByIdsBody: string[],
+const updateExecutionsStatusByIdsRaw = (tenant: string,
+    updateExecutionsStatusByIdsBody: string[],
     params: UpdateExecutionsStatusByIdsParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUpdateExecutionsStatusByIdsUrl(params),
+    url: getUpdateExecutionsStatusByIdsUrl(tenant,params),
     method: 'POST',
     body: updateExecutionsStatusByIdsBody,
     contentType: 'application/json',
@@ -174,101 +199,125 @@ export const updateExecutionsStatusByIds = (updateExecutionsStatusByIdsBody: str
   });
 
 
-export const getUpdateExecutionsStatusByQueryUrl = (params: UpdateExecutionsStatusByQueryParams,) => {
+export const updateExecutionsStatusByIds = (parameters: { tenant?: string; body: string[] } & UpdateExecutionsStatusByIdsParams, options?: KestraCallOptions) =>
+  updateExecutionsStatusByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["newStatus"]), options);
+
+export const getUpdateExecutionsStatusByQueryUrl = (tenant: string,
+    params: UpdateExecutionsStatusByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/change-status/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/change-status/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/change-status/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/change-status/by-query`
 }
 
 /**
  * @summary Change executions state by query parameters asynchronously
  */
-export const updateExecutionsStatusByQuery = (params: UpdateExecutionsStatusByQueryParams, options?: CallOptions) =>
+const updateExecutionsStatusByQueryRaw = (tenant: string,
+    params: UpdateExecutionsStatusByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUpdateExecutionsStatusByQueryUrl(params),
+    url: getUpdateExecutionsStatusByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getFindDistinctFieldValuesUrl = (params: FindDistinctFieldValuesParams,) => {
+export const updateExecutionsStatusByQuery = (parameters: { tenant?: string } & UpdateExecutionsStatusByQueryParams, options?: KestraCallOptions) =>
+  updateExecutionsStatusByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "newStatus"]), options);
+
+export const getFindDistinctFieldValuesUrl = (tenant: string,
+    params: FindDistinctFieldValuesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/distinct-field-values?${stringifiedParams}` : `/api/v1/__tenant__/executions/distinct-field-values`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/distinct-field-values?${stringifiedParams}` : `/api/v1/${tenant}/executions/distinct-field-values`
 }
 
 /**
  * @summary List distinct values for one of the executions filter fields, optionally narrowed by additional query filters
  */
-export const findDistinctFieldValues = (params: FindDistinctFieldValuesParams, options?: CallOptions) =>
+const findDistinctFieldValuesRaw = (tenant: string,
+    params: FindDistinctFieldValuesParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getFindDistinctFieldValuesUrl(params),
+    url: getFindDistinctFieldValuesUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportExecutionsUrl = (params?: ExportExecutionsParams,) => {
+export const findDistinctFieldValues = (parameters: { tenant?: string } & FindDistinctFieldValuesParams, options?: KestraCallOptions) =>
+  findDistinctFieldValuesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["field", "filters", "size"]), options);
+
+export const getExportExecutionsUrl = (tenant: string,
+    params?: ExportExecutionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/export/by-query/csv?${stringifiedParams}` : `/api/v1/__tenant__/executions/export/by-query/csv`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/export/by-query/csv?${stringifiedParams}` : `/api/v1/${tenant}/executions/export/by-query/csv`
 }
 
 /**
  * @summary Export all executions as a streamed CSV file
  */
-export const exportExecutions = (params?: ExportExecutionsParams, options?: CallOptions) =>
+const exportExecutionsRaw = (tenant: string,
+    params?: ExportExecutionsParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getExportExecutionsUrl(params),
+    url: getExportExecutionsUrl(tenant,params),
     method: 'GET',
     responseType: 'auto',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFlowFromExecutionUrl = (namespace: string,
+export const exportExecutions = (parameters?: { tenant?: string } & ExportExecutionsParams, options?: KestraCallOptions) =>
+  exportExecutionsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getGetFlowFromExecutionUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: GetFlowFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/flows/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/__tenant__/executions/flows/${namespace}/${flowId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/flows/${namespace}/${flowId}?${stringifiedParams}` : `/api/v1/${tenant}/executions/flows/${namespace}/${flowId}`
 }
 
 /**
  * @summary Get flow information's for an execution
  */
-export const getFlowFromExecution = (namespace: string,
+const getFlowFromExecutionRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     params?: GetFlowFromExecutionParams, options?: CallOptions) =>
   execute<FlowForExecution>({
-    url: getGetFlowFromExecutionUrl(namespace,flowId,params),
+    url: getGetFlowFromExecutionUrl(tenant,namespace,flowId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getForceRunByIdsUrl = () => {
+export const flowFromExecution = (parameters: { tenant?: string; namespace: string; flowId: string } & GetFlowFromExecutionParams, options?: KestraCallOptions) =>
+  getFlowFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, pick(parameters, ["revision"]), options);
+
+export const getForceRunByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/force-run/by-ids`
+  return `/api/v1/${tenant}/executions/force-run/by-ids`
 }
 
 /**
  * @summary Force run a list of executions asynchronously
  */
-export const forceRunByIds = (forceRunByIdsBody: string[], options?: CallOptions) =>
+const forceRunByIdsRaw = (tenant: string,
+    forceRunByIdsBody: string[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getForceRunByIdsUrl(),
+    url: getForceRunByIdsUrl(tenant),
     method: 'POST',
     body: forceRunByIdsBody,
     contentType: 'application/json',
@@ -276,39 +325,48 @@ export const forceRunByIds = (forceRunByIdsBody: string[], options?: CallOptions
   });
 
 
-export const getForceRunExecutionsByQueryUrl = (params?: ForceRunExecutionsByQueryParams,) => {
+export const forceRunByIds = (parameters: { tenant?: string; body: string[] }, options?: KestraCallOptions) =>
+  forceRunByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getForceRunExecutionsByQueryUrl = (tenant: string,
+    params?: ForceRunExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/force-run/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/force-run/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/force-run/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/force-run/by-query`
 }
 
 /**
  * @summary Force run executions filter by query parameters asynchronously
  */
-export const forceRunExecutionsByQuery = (params?: ForceRunExecutionsByQueryParams, options?: CallOptions) =>
+const forceRunExecutionsByQueryRaw = (tenant: string,
+    params?: ForceRunExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getForceRunExecutionsByQueryUrl(params),
+    url: getForceRunExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getKillExecutionsByIdsUrl = () => {
+export const forceRunExecutionsByQuery = (parameters?: { tenant?: string } & ForceRunExecutionsByQueryParams, options?: KestraCallOptions) =>
+  forceRunExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getKillExecutionsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/kill/by-ids`
+  return `/api/v1/${tenant}/executions/kill/by-ids`
 }
 
 /**
  * @summary Kill a list of executions asynchronously
  */
-export const killExecutionsByIds = (killExecutionsByIdsBody: string[], options?: CallOptions) =>
+const killExecutionsByIdsRaw = (tenant: string,
+    killExecutionsByIdsBody: string[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getKillExecutionsByIdsUrl(),
+    url: getKillExecutionsByIdsUrl(tenant),
     method: 'DELETE',
     body: killExecutionsByIdsBody,
     contentType: 'application/json',
@@ -316,39 +374,48 @@ export const killExecutionsByIds = (killExecutionsByIdsBody: string[], options?:
   });
 
 
-export const getKillExecutionsByQueryUrl = (params?: KillExecutionsByQueryParams,) => {
+export const killExecutionsByIds = (parameters: { tenant?: string; body: string[] }, options?: KestraCallOptions) =>
+  killExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getKillExecutionsByQueryUrl = (tenant: string,
+    params?: KillExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/kill/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/kill/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/kill/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/kill/by-query`
 }
 
 /**
  * @summary Kill executions filter by query parameters
  */
-export const killExecutionsByQuery = (params?: KillExecutionsByQueryParams, options?: CallOptions) =>
+const killExecutionsByQueryRaw = (tenant: string,
+    params?: KillExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getKillExecutionsByQueryUrl(params),
+    url: getKillExecutionsByQueryUrl(tenant,params),
     method: 'DELETE',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSetLabelsOnTerminatedExecutionsByIdsUrl = () => {
+export const killExecutionsByQuery = (parameters?: { tenant?: string } & KillExecutionsByQueryParams, options?: KestraCallOptions) =>
+  killExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getSetLabelsOnTerminatedExecutionsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/labels/by-ids`
+  return `/api/v1/${tenant}/executions/labels/by-ids`
 }
 
 /**
  * @summary Set labels on a list of executions asynchronously
  */
-export const setLabelsOnTerminatedExecutionsByIds = (executionControllerSetLabelsByIdsRequest: ExecutionControllerSetLabelsByIdsRequest, options?: CallOptions) =>
+const setLabelsOnTerminatedExecutionsByIdsRaw = (tenant: string,
+    executionControllerSetLabelsByIdsRequest: ExecutionControllerSetLabelsByIdsRequest, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getSetLabelsOnTerminatedExecutionsByIdsUrl(),
+    url: getSetLabelsOnTerminatedExecutionsByIdsUrl(tenant),
     method: 'POST',
     body: executionControllerSetLabelsByIdsRequest,
     contentType: 'application/json',
@@ -356,21 +423,26 @@ export const setLabelsOnTerminatedExecutionsByIds = (executionControllerSetLabel
   });
 
 
-export const getSetLabelsOnTerminatedExecutionsByQueryUrl = (params?: SetLabelsOnTerminatedExecutionsByQueryParams,) => {
+export const setLabelsOnTerminatedExecutionsByIds = (parameters: { tenant?: string } & ExecutionControllerSetLabelsByIdsRequest, options?: KestraCallOptions) =>
+  setLabelsOnTerminatedExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getSetLabelsOnTerminatedExecutionsByQueryUrl = (tenant: string,
+    params?: SetLabelsOnTerminatedExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/labels/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/labels/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/labels/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/labels/by-query`
 }
 
 /**
  * @summary Set label on executions filter by query parameters asynchronously
  */
-export const setLabelsOnTerminatedExecutionsByQuery = (label: Label[],
+const setLabelsOnTerminatedExecutionsByQueryRaw = (tenant: string,
+    label: Label[],
     params?: SetLabelsOnTerminatedExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getSetLabelsOnTerminatedExecutionsByQueryUrl(params),
+    url: getSetLabelsOnTerminatedExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     body: label,
     contentType: 'application/json',
@@ -378,20 +450,24 @@ export const setLabelsOnTerminatedExecutionsByQuery = (label: Label[],
   });
 
 
-export const getGetLatestExecutionsUrl = () => {
+export const setLabelsOnTerminatedExecutionsByQuery = (parameters: { tenant?: string; body: Label[] } & SetLabelsOnTerminatedExecutionsByQueryParams, options?: KestraCallOptions) =>
+  setLabelsOnTerminatedExecutionsByQueryRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["filters"]), options);
+
+export const getGetLatestExecutionsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/latest`
+  return `/api/v1/${tenant}/executions/latest`
 }
 
 /**
  * @summary Get the latest execution for given flows
  */
-export const getLatestExecutions = (executionRepositoryInterfaceFlowFilter: ExecutionRepositoryInterfaceFlowFilter[], options?: CallOptions) =>
+const getLatestExecutionsRaw = (tenant: string,
+    executionRepositoryInterfaceFlowFilter: ExecutionRepositoryInterfaceFlowFilter[], options?: CallOptions) =>
   execute<ExecutionControllerLastExecutionResponse[]>({
-    url: getGetLatestExecutionsUrl(),
+    url: getGetLatestExecutionsUrl(tenant),
     method: 'POST',
     body: executionRepositoryInterfaceFlowFilter,
     contentType: 'application/json',
@@ -399,79 +475,96 @@ export const getLatestExecutions = (executionRepositoryInterfaceFlowFilter: Exec
   });
 
 
-export const getListExecutableDistinctNamespacesUrl = () => {
+export const latestExecutions = (parameters: { tenant?: string; body: ExecutionRepositoryInterfaceFlowFilter[] }, options?: KestraCallOptions) =>
+  getLatestExecutionsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getListExecutableDistinctNamespacesUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/namespaces`
+  return `/api/v1/${tenant}/executions/namespaces`
 }
 
 /**
  * @summary Get all namespaces that have executable flows
  */
-export const listExecutableDistinctNamespaces = ( options?: CallOptions) =>
+const listExecutableDistinctNamespacesRaw = (tenant: string, options?: CallOptions) =>
   execute<string[]>({
-    url: getListExecutableDistinctNamespacesUrl(),
+    url: getListExecutableDistinctNamespacesUrl(tenant),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListFlowExecutionsByNamespaceUrl = (namespace: string,) => {
+export const listExecutableDistinctNamespaces = (parameters?: { tenant?: string }, options?: KestraCallOptions) =>
+  listExecutableDistinctNamespacesRaw(resolveTenant(parameters?.tenant), options);
+
+export const getListFlowExecutionsByNamespaceUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/namespaces/${namespace}/flows`
+  return `/api/v1/${tenant}/executions/namespaces/${namespace}/flows`
 }
 
 /**
  * @summary Get all flow ids for a namespace. Data returned are FlowForExecution containing minimal information about a Flow for when you are allowed to executing but not reading.
  */
-export const listFlowExecutionsByNamespace = (namespace: string, options?: CallOptions) =>
+const listFlowExecutionsByNamespaceRaw = (tenant: string,
+    namespace: string, options?: CallOptions) =>
   execute<FlowForExecution[]>({
-    url: getListFlowExecutionsByNamespaceUrl(namespace),
+    url: getListFlowExecutionsByNamespaceUrl(tenant,namespace),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetExecutionAverageDurationUrl = (namespace: string,
+export const listFlowExecutionsByNamespace = (parameters: { tenant?: string; namespace: string }, options?: KestraCallOptions) =>
+  listFlowExecutionsByNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, options);
+
+export const getGetExecutionAverageDurationUrl = (tenant: string,
+    namespace: string,
     flowId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/namespaces/${namespace}/flows/${flowId}/average-duration`
+  return `/api/v1/${tenant}/executions/namespaces/${namespace}/flows/${flowId}/average-duration`
 }
 
 /**
  * @summary Get the average duration of the recent executions of a flow, used to estimate the progress of a running execution.
  */
-export const getExecutionAverageDuration = (namespace: string,
+const getExecutionAverageDurationRaw = (tenant: string,
+    namespace: string,
     flowId: string, options?: CallOptions) =>
   execute<ExecutionControllerExecutionAverageDuration>({
-    url: getGetExecutionAverageDurationUrl(namespace,flowId),
+    url: getGetExecutionAverageDurationUrl(tenant,namespace,flowId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getPauseExecutionsByIdsUrl = () => {
+export const executionAverageDuration = (parameters: { tenant?: string; namespace: string; flowId: string }, options?: KestraCallOptions) =>
+  getExecutionAverageDurationRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, options);
+
+export const getPauseExecutionsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/pause/by-ids`
+  return `/api/v1/${tenant}/executions/pause/by-ids`
 }
 
 /**
  * @summary Pause a list of running executions asynchronously
  */
-export const pauseExecutionsByIds = (pauseExecutionsByIdsBody: string[], options?: CallOptions) =>
+const pauseExecutionsByIdsRaw = (tenant: string,
+    pauseExecutionsByIdsBody: string[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getPauseExecutionsByIdsUrl(),
+    url: getPauseExecutionsByIdsUrl(tenant),
     method: 'POST',
     body: pauseExecutionsByIdsBody,
     contentType: 'application/json',
@@ -479,40 +572,50 @@ export const pauseExecutionsByIds = (pauseExecutionsByIdsBody: string[], options
   });
 
 
-export const getPauseExecutionsByQueryUrl = (params?: PauseExecutionsByQueryParams,) => {
+export const pauseExecutionsByIds = (parameters: { tenant?: string; body: string[] }, options?: KestraCallOptions) =>
+  pauseExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getPauseExecutionsByQueryUrl = (tenant: string,
+    params?: PauseExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/pause/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/pause/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/pause/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/pause/by-query`
 }
 
 /**
  * @summary Pause executions filter by query parameters asynchronously
  */
-export const pauseExecutionsByQuery = (params?: PauseExecutionsByQueryParams, options?: CallOptions) =>
+const pauseExecutionsByQueryRaw = (tenant: string,
+    params?: PauseExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getPauseExecutionsByQueryUrl(params),
+    url: getPauseExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getReplayExecutionsByIdsUrl = (params?: ReplayExecutionsByIdsParams,) => {
+export const pauseExecutionsByQuery = (parameters?: { tenant?: string } & PauseExecutionsByQueryParams, options?: KestraCallOptions) =>
+  pauseExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getReplayExecutionsByIdsUrl = (tenant: string,
+    params?: ReplayExecutionsByIdsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/replay/by-ids?${stringifiedParams}` : `/api/v1/__tenant__/executions/replay/by-ids`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/replay/by-ids?${stringifiedParams}` : `/api/v1/${tenant}/executions/replay/by-ids`
 }
 
 /**
  * @summary Create new executions from old ones asynchronously. Keep the flow revision
  */
-export const replayExecutionsByIds = (replayExecutionsByIdsBody: string[],
+const replayExecutionsByIdsRaw = (tenant: string,
+    replayExecutionsByIdsBody: string[],
     params?: ReplayExecutionsByIdsParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getReplayExecutionsByIdsUrl(params),
+    url: getReplayExecutionsByIdsUrl(tenant,params),
     method: 'POST',
     body: replayExecutionsByIdsBody,
     contentType: 'application/json',
@@ -520,40 +623,50 @@ export const replayExecutionsByIds = (replayExecutionsByIdsBody: string[],
   });
 
 
-export const getReplayExecutionsByQueryUrl = (params?: ReplayExecutionsByQueryParams,) => {
+export const replayExecutionsByIds = (parameters: { tenant?: string; body: string[] } & ReplayExecutionsByIdsParams, options?: KestraCallOptions) =>
+  replayExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["latestRevision"]), options);
+
+export const getReplayExecutionsByQueryUrl = (tenant: string,
+    params?: ReplayExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/replay/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/replay/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/replay/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/replay/by-query`
 }
 
 /**
  * @summary Create new executions from old ones filter by query parameters asynchronously. Keep the flow revision
  */
-export const replayExecutionsByQuery = (params?: ReplayExecutionsByQueryParams, options?: CallOptions) =>
+const replayExecutionsByQueryRaw = (tenant: string,
+    params?: ReplayExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getReplayExecutionsByQueryUrl(params),
+    url: getReplayExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getRestartExecutionsByIdsUrl = (params?: RestartExecutionsByIdsParams,) => {
+export const replayExecutionsByQuery = (parameters?: { tenant?: string } & ReplayExecutionsByQueryParams, options?: KestraCallOptions) =>
+  replayExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "latestRevision"]), options);
+
+export const getRestartExecutionsByIdsUrl = (tenant: string,
+    params?: RestartExecutionsByIdsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/restart/by-ids?${stringifiedParams}` : `/api/v1/__tenant__/executions/restart/by-ids`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/restart/by-ids?${stringifiedParams}` : `/api/v1/${tenant}/executions/restart/by-ids`
 }
 
 /**
  * @summary Restart a list of executions asynchronously
  */
-export const restartExecutionsByIds = (restartExecutionsByIdsBody: string[],
+const restartExecutionsByIdsRaw = (tenant: string,
+    restartExecutionsByIdsBody: string[],
     params?: RestartExecutionsByIdsParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getRestartExecutionsByIdsUrl(params),
+    url: getRestartExecutionsByIdsUrl(tenant,params),
     method: 'POST',
     body: restartExecutionsByIdsBody,
     contentType: 'application/json',
@@ -561,40 +674,49 @@ export const restartExecutionsByIds = (restartExecutionsByIdsBody: string[],
   });
 
 
-export const getRestartExecutionsByQueryUrl = (params?: RestartExecutionsByQueryParams,) => {
+export const restartExecutionsByIds = (parameters: { tenant?: string; body: string[] } & RestartExecutionsByIdsParams, options?: KestraCallOptions) =>
+  restartExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["latestRevision"]), options);
+
+export const getRestartExecutionsByQueryUrl = (tenant: string,
+    params?: RestartExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/restart/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/restart/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/restart/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/restart/by-query`
 }
 
 /**
  * @summary Restart executions filter by query parameters asynchronously
  */
-export const restartExecutionsByQuery = (params?: RestartExecutionsByQueryParams, options?: CallOptions) =>
+const restartExecutionsByQueryRaw = (tenant: string,
+    params?: RestartExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getRestartExecutionsByQueryUrl(params),
+    url: getRestartExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getResumeExecutionsByIdsUrl = () => {
+export const restartExecutionsByQuery = (parameters?: { tenant?: string } & RestartExecutionsByQueryParams, options?: KestraCallOptions) =>
+  restartExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "latestRevision"]), options);
+
+export const getResumeExecutionsByIdsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/resume/by-ids`
+  return `/api/v1/${tenant}/executions/resume/by-ids`
 }
 
 /**
  * Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end
  * @summary Resume a list of paused or breakpoint-suspended executions asynchronously
  */
-export const resumeExecutionsByIds = (resumeExecutionsByIdsBody: string[], options?: CallOptions) =>
+const resumeExecutionsByIdsRaw = (tenant: string,
+    resumeExecutionsByIdsBody: string[], options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getResumeExecutionsByIdsUrl(),
+    url: getResumeExecutionsByIdsUrl(tenant),
     method: 'POST',
     body: resumeExecutionsByIdsBody,
     contentType: 'application/json',
@@ -602,60 +724,75 @@ export const resumeExecutionsByIds = (resumeExecutionsByIdsBody: string[], optio
   });
 
 
-export const getResumeExecutionsByQueryUrl = (params?: ResumeExecutionsByQueryParams,) => {
+export const resumeExecutionsByIds = (parameters: { tenant?: string; body: string[] }, options?: KestraCallOptions) =>
+  resumeExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, options);
+
+export const getResumeExecutionsByQueryUrl = (tenant: string,
+    params?: ResumeExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/resume/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/resume/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/resume/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/resume/by-query`
 }
 
 /**
  * Executions in the BREAKPOINT state are resumed from their breakpoints; executions in the PAUSED state are resumed normally. Any remaining breakpoints are cleared, so a bulk-resumed BREAKPOINT execution runs to the end
  * @summary Resume paused or breakpoint-suspended executions filtered by query parameters asynchronously
  */
-export const resumeExecutionsByQuery = (params?: ResumeExecutionsByQueryParams, options?: CallOptions) =>
+const resumeExecutionsByQueryRaw = (tenant: string,
+    params?: ResumeExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getResumeExecutionsByQueryUrl(params),
+    url: getResumeExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSearchExecutionsUrl = (params?: SearchExecutionsParams,) => {
+export const resumeExecutionsByQuery = (parameters?: { tenant?: string } & ResumeExecutionsByQueryParams, options?: KestraCallOptions) =>
+  resumeExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters"]), options);
+
+export const getSearchExecutionsUrl = (tenant: string,
+    params?: SearchExecutionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/search?${stringifiedParams}` : `/api/v1/__tenant__/executions/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/search?${stringifiedParams}` : `/api/v1/${tenant}/executions/search`
 }
 
 /**
  * @summary Search for executions
  */
-export const searchExecutions = (params?: SearchExecutionsParams, options?: CallOptions) =>
+const searchExecutionsRaw = (tenant: string,
+    params?: SearchExecutionsParams, options?: CallOptions) =>
   execute<PagedResultsApiLightExecution>({
-    url: getSearchExecutionsUrl(params),
+    url: getSearchExecutionsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUnqueueExecutionsByIdsUrl = (params?: UnqueueExecutionsByIdsParams,) => {
+export const searchExecutions = (parameters?: { tenant?: string } & SearchExecutionsParams, options?: KestraCallOptions) =>
+  searchExecutionsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters", "dateFilter"]), options);
+
+export const getUnqueueExecutionsByIdsUrl = (tenant: string,
+    params?: UnqueueExecutionsByIdsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/unqueue/by-ids?${stringifiedParams}` : `/api/v1/__tenant__/executions/unqueue/by-ids`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/unqueue/by-ids?${stringifiedParams}` : `/api/v1/${tenant}/executions/unqueue/by-ids`
 }
 
 /**
  * @summary Unqueue a list of executions asynchronously
  */
-export const unqueueExecutionsByIds = (unqueueExecutionsByIdsBody: string[],
+const unqueueExecutionsByIdsRaw = (tenant: string,
+    unqueueExecutionsByIdsBody: string[],
     params?: UnqueueExecutionsByIdsParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnqueueExecutionsByIdsUrl(params),
+    url: getUnqueueExecutionsByIdsUrl(tenant,params),
     method: 'POST',
     body: unqueueExecutionsByIdsBody,
     contentType: 'application/json',
@@ -663,99 +800,123 @@ export const unqueueExecutionsByIds = (unqueueExecutionsByIdsBody: string[],
   });
 
 
-export const getUnqueueExecutionsByQueryUrl = (params?: UnqueueExecutionsByQueryParams,) => {
+export const unqueueExecutionsByIds = (parameters: { tenant?: string; body: string[] } & UnqueueExecutionsByIdsParams, options?: KestraCallOptions) =>
+  unqueueExecutionsByIdsRaw(resolveTenant(parameters?.tenant), parameters?.body, pick(parameters, ["state"]), options);
+
+export const getUnqueueExecutionsByQueryUrl = (tenant: string,
+    params?: UnqueueExecutionsByQueryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/unqueue/by-query?${stringifiedParams}` : `/api/v1/__tenant__/executions/unqueue/by-query`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/unqueue/by-query?${stringifiedParams}` : `/api/v1/${tenant}/executions/unqueue/by-query`
 }
 
 /**
  * @summary Unqueue executions filter by query parameters asynchronously
  */
-export const unqueueExecutionsByQuery = (params?: UnqueueExecutionsByQueryParams, options?: CallOptions) =>
+const unqueueExecutionsByQueryRaw = (tenant: string,
+    params?: UnqueueExecutionsByQueryParams, options?: CallOptions) =>
   execute<ApiAsyncOperationResponse>({
-    url: getUnqueueExecutionsByQueryUrl(params),
+    url: getUnqueueExecutionsByQueryUrl(tenant,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByGetWebhookUrl = (namespace: string,
+export const unqueueExecutionsByQuery = (parameters?: { tenant?: string } & UnqueueExecutionsByQueryParams, options?: KestraCallOptions) =>
+  unqueueExecutionsByQueryRaw(resolveTenant(parameters?.tenant), pick(parameters, ["filters", "newState"]), options);
+
+export const getTriggerExecutionByGetWebhookUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}`
 }
 
 /**
  * @summary Trigger a new execution by GET webhook trigger
  */
-export const triggerExecutionByGetWebhook = (namespace: string,
+const triggerExecutionByGetWebhookRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByGetWebhookUrl(namespace,id,key),
+    url: getTriggerExecutionByGetWebhookUrl(tenant,namespace,id,key),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByPutWebhookUrl = (namespace: string,
+export const triggerExecutionByGetWebhook = (parameters: { tenant?: string; namespace: string; id: string; key: string }, options?: KestraCallOptions) =>
+  triggerExecutionByGetWebhookRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, options);
+
+export const getTriggerExecutionByPutWebhookUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}`
 }
 
 /**
  * @summary Trigger a new execution by PUT webhook trigger
  */
-export const triggerExecutionByPutWebhook = (namespace: string,
+const triggerExecutionByPutWebhookRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     triggerExecutionByPutWebhookBody?: string | TriggerExecutionByPutWebhookBodyTwo, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByPutWebhookUrl(namespace,id,key),
+    url: getTriggerExecutionByPutWebhookUrl(tenant,namespace,id,key),
     method: 'PUT',
     body: triggerExecutionByPutWebhookBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByPostWebhookUrl = (namespace: string,
+export const triggerExecutionByPutWebhook = (parameters: { tenant?: string; namespace: string; id: string; key: string; body?: string | TriggerExecutionByPutWebhookBodyTwo }, options?: KestraCallOptions) =>
+  triggerExecutionByPutWebhookRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, parameters?.body, options);
+
+export const getTriggerExecutionByPostWebhookUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}`
 }
 
 /**
  * @summary Trigger a new execution by POST webhook trigger
  */
-export const triggerExecutionByPostWebhook = (namespace: string,
+const triggerExecutionByPostWebhookRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     triggerExecutionByPostWebhookBody?: string | TriggerExecutionByPostWebhookBodyTwo, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByPostWebhookUrl(namespace,id,key),
+    url: getTriggerExecutionByPostWebhookUrl(tenant,namespace,id,key),
     method: 'POST',
     body: triggerExecutionByPostWebhookBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByGetWebhookWithPathUrl = (namespace: string,
+export const triggerExecutionByPostWebhook = (parameters: { tenant?: string; namespace: string; id: string; key: string; body?: string | TriggerExecutionByPostWebhookBodyTwo }, options?: KestraCallOptions) =>
+  triggerExecutionByPostWebhookRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, parameters?.body, options);
+
+export const getTriggerExecutionByGetWebhookWithPathUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null,) => {
@@ -763,24 +924,29 @@ export const getTriggerExecutionByGetWebhookWithPathUrl = (namespace: string,
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}/${path}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}/${path}`
 }
 
 /**
  * @summary Trigger a new execution by GET webhook trigger
  */
-export const triggerExecutionByGetWebhookWithPath = (namespace: string,
+const triggerExecutionByGetWebhookWithPathRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByGetWebhookWithPathUrl(namespace,id,key,path),
+    url: getTriggerExecutionByGetWebhookWithPathUrl(tenant,namespace,id,key,path),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByPutWebhookWithPathUrl = (namespace: string,
+export const triggerExecutionByGetWebhookWithPath = (parameters: { tenant?: string; namespace: string; id: string; key: string; path: string | null }, options?: KestraCallOptions) =>
+  triggerExecutionByGetWebhookWithPathRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, parameters.path, options);
+
+export const getTriggerExecutionByPutWebhookWithPathUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null,) => {
@@ -788,26 +954,31 @@ export const getTriggerExecutionByPutWebhookWithPathUrl = (namespace: string,
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}/${path}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}/${path}`
 }
 
 /**
  * @summary Trigger a new execution by PUT webhook trigger
  */
-export const triggerExecutionByPutWebhookWithPath = (namespace: string,
+const triggerExecutionByPutWebhookWithPathRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null,
     triggerExecutionByPutWebhookWithPathBody?: string | TriggerExecutionByPutWebhookWithPathBodyTwo, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByPutWebhookWithPathUrl(namespace,id,key,path),
+    url: getTriggerExecutionByPutWebhookWithPathUrl(tenant,namespace,id,key,path),
     method: 'PUT',
     body: triggerExecutionByPutWebhookWithPathBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getTriggerExecutionByPostWebhookWithPathUrl = (namespace: string,
+export const triggerExecutionByPutWebhookWithPath = (parameters: { tenant?: string; namespace: string; id: string; key: string; path: string | null; body?: string | TriggerExecutionByPutWebhookWithPathBodyTwo }, options?: KestraCallOptions) =>
+  triggerExecutionByPutWebhookWithPathRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, parameters.path, parameters?.body, options);
+
+export const getTriggerExecutionByPostWebhookWithPathUrl = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null,) => {
@@ -815,123 +986,149 @@ export const getTriggerExecutionByPostWebhookWithPathUrl = (namespace: string,
 
 
 
-  return `/api/v1/__tenant__/executions/webhook/${namespace}/${id}/${key}/${path}`
+  return `/api/v1/${tenant}/executions/webhook/${namespace}/${id}/${key}/${path}`
 }
 
 /**
  * @summary Trigger a new execution by POST webhook trigger
  */
-export const triggerExecutionByPostWebhookWithPath = (namespace: string,
+const triggerExecutionByPostWebhookWithPathRaw = (tenant: string,
+    namespace: string,
     id: string,
     key: string,
     path: string | null,
     triggerExecutionByPostWebhookWithPathBody?: string | TriggerExecutionByPostWebhookWithPathBodyTwo, options?: CallOptions) =>
   execute<WebhookResponse>({
-    url: getTriggerExecutionByPostWebhookWithPathUrl(namespace,id,key,path),
+    url: getTriggerExecutionByPostWebhookWithPathUrl(tenant,namespace,id,key,path),
     method: 'POST',
     body: triggerExecutionByPostWebhookWithPathBody,
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetExecutionUrl = (executionId: string,) => {
+export const triggerExecutionByPostWebhookWithPath = (parameters: { tenant?: string; namespace: string; id: string; key: string; path: string | null; body?: string | TriggerExecutionByPostWebhookWithPathBodyTwo }, options?: KestraCallOptions) =>
+  triggerExecutionByPostWebhookWithPathRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters.key, parameters.path, parameters?.body, options);
+
+export const getGetExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}`
+  return `/api/v1/${tenant}/executions/${executionId}`
 }
 
 /**
  * @summary Get an execution
  */
-export const getExecution = (executionId: string, options?: CallOptions) =>
+const getExecutionRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<ApiExecution>({
-    url: getGetExecutionUrl(executionId),
+    url: getGetExecutionUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteExecutionUrl = (executionId: string,
+export const execution = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  getExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getDeleteExecutionUrl = (tenant: string,
+    executionId: string,
     params?: DeleteExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}`
 }
 
 /**
  * @summary Delete an execution
  */
-export const deleteExecution = (executionId: string,
+const deleteExecutionRaw = (tenant: string,
+    executionId: string,
     params?: DeleteExecutionParams, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteExecutionUrl(executionId,params),
+    url: getDeleteExecutionUrl(tenant,executionId,params),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCancelApprovalUrl = (executionId: string,
+export const deleteExecution = (parameters: { tenant?: string; executionId: string } & DeleteExecutionParams, options?: KestraCallOptions) =>
+  deleteExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["deleteLogs", "deleteMetrics", "deleteStorage"]), options);
+
+export const getCancelApprovalUrl = (tenant: string,
+    executionId: string,
     params: CancelApprovalParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/cancel-approval?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/cancel-approval`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/cancel-approval?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/cancel-approval`
 }
 
 /**
  * @summary Cancel an Approval request without a decision.
  */
-export const cancelApproval = (executionId: string,
+const cancelApprovalRaw = (tenant: string,
+    executionId: string,
     params: CancelApprovalParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getCancelApprovalUrl(executionId,params),
+    url: getCancelApprovalUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getUpdateExecutionStatusUrl = (executionId: string,
+export const cancelApproval = (parameters: { tenant?: string; executionId: string } & CancelApprovalParams, options?: KestraCallOptions) =>
+  cancelApprovalRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId"]), options);
+
+export const getUpdateExecutionStatusUrl = (tenant: string,
+    executionId: string,
     params: UpdateExecutionStatusParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/change-status?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/change-status`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/change-status?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/change-status`
 }
 
 /**
  * @summary Change the state of an execution
  */
-export const updateExecutionStatus = (executionId: string,
+const updateExecutionStatusRaw = (tenant: string,
+    executionId: string,
     params: UpdateExecutionStatusParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getUpdateExecutionStatusUrl(executionId,params),
+    url: getUpdateExecutionStatusUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getEvalExpressionUrl = (executionId: string,) => {
+export const updateExecutionStatus = (parameters: { tenant?: string; executionId: string } & UpdateExecutionStatusParams, options?: KestraCallOptions) =>
+  updateExecutionStatusRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["status"]), options);
+
+export const getEvalExpressionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/eval`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/eval`
 }
 
 /**
  * @summary Evaluate a variable expression for this execution
  */
-export const evalExpression = (executionId: string,
+const evalExpressionRaw = (tenant: string,
+    executionId: string,
     evalExpressionBody: string, options?: CallOptions) =>
   execute<ExecutionControllerEvalResult>({
-    url: getEvalExpressionUrl(executionId),
+    url: getEvalExpressionUrl(tenant,executionId),
     method: 'POST',
     body: evalExpressionBody,
     contentType: 'text/plain',
@@ -939,23 +1136,28 @@ export const evalExpression = (executionId: string,
   });
 
 
-export const getEvalTaskRunExpressionUrl = (executionId: string,
+export const evalExpression = (parameters: { tenant?: string; executionId: string; body: string }, options?: KestraCallOptions) =>
+  evalExpressionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, options);
+
+export const getEvalTaskRunExpressionUrl = (tenant: string,
+    executionId: string,
     taskRunId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/eval/${taskRunId}`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/eval/${taskRunId}`
 }
 
 /**
  * @summary Evaluate a variable expression for this taskrun
  */
-export const evalTaskRunExpression = (executionId: string,
+const evalTaskRunExpressionRaw = (tenant: string,
+    executionId: string,
     taskRunId: string,
     evalTaskRunExpressionBody: string, options?: CallOptions) =>
   execute<ExecutionControllerEvalResult>({
-    url: getEvalTaskRunExpressionUrl(executionId,taskRunId),
+    url: getEvalTaskRunExpressionUrl(tenant,executionId,taskRunId),
     method: 'POST',
     body: evalTaskRunExpressionBody,
     contentType: 'text/plain',
@@ -963,40 +1165,50 @@ export const evalTaskRunExpression = (executionId: string,
   });
 
 
-export const getForceRunExecutionUrl = (executionId: string,) => {
+export const evalTaskRunExpression = (parameters: { tenant?: string; executionId: string; taskRunId: string; body: string }, options?: KestraCallOptions) =>
+  evalTaskRunExpressionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters.taskRunId, parameters?.body, options);
+
+export const getForceRunExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/force-run`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/force-run`
 }
 
 /**
  * @summary Force run an execution
  */
-export const forceRunExecution = (executionId: string, options?: CallOptions) =>
+const forceRunExecutionRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<Execution>({
-    url: getForceRunExecutionUrl(executionId),
+    url: getForceRunExecutionUrl(tenant,executionId),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getInterruptTaskRunUrl = (executionId: string,) => {
+export const forceRunExecution = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  forceRunExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getInterruptTaskRunUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/interrupt`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/interrupt`
 }
 
 /**
  * @summary Interrupt a running task run
  */
-export const interruptTaskRun = (executionId: string,
+const interruptTaskRunRaw = (tenant: string,
+    executionId: string,
     executionControllerStateRequest: ExecutionControllerStateRequest, options?: CallOptions) =>
   execute<void>({
-    url: getInterruptTaskRunUrl(executionId),
+    url: getInterruptTaskRunUrl(tenant,executionId),
     method: 'POST',
     body: executionControllerStateRequest,
     contentType: 'application/json',
@@ -1005,42 +1217,52 @@ export const interruptTaskRun = (executionId: string,
   });
 
 
-export const getKillExecutionUrl = (executionId: string,
+export const interruptTaskRun = (parameters: { tenant?: string; executionId: string } & ExecutionControllerStateRequest, options?: KestraCallOptions) =>
+  interruptTaskRunRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, options);
+
+export const getKillExecutionUrl = (tenant: string,
+    executionId: string,
     params?: KillExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/kill?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/kill`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/kill?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/kill`
 }
 
 /**
  * @summary Kill an execution
  */
-export const killExecution = (executionId: string,
+const killExecutionRaw = (tenant: string,
+    executionId: string,
     params?: KillExecutionParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getKillExecutionUrl(executionId,params),
+    url: getKillExecutionUrl(tenant,executionId,params),
     method: 'DELETE',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSetLabelsOnTerminatedExecutionUrl = (executionId: string,) => {
+export const killExecution = (parameters: { tenant?: string; executionId: string } & KillExecutionParams, options?: KestraCallOptions) =>
+  killExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["isOnKillCascade"]), options);
+
+export const getSetLabelsOnTerminatedExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/labels`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/labels`
 }
 
 /**
  * @summary Add or update labels of a terminated execution
  */
-export const setLabelsOnTerminatedExecution = (executionId: string,
+const setLabelsOnTerminatedExecutionRaw = (tenant: string,
+    executionId: string,
     label: Label[], options?: CallOptions) =>
   execute<Execution>({
-    url: getSetLabelsOnTerminatedExecutionUrl(executionId),
+    url: getSetLabelsOnTerminatedExecutionUrl(tenant,executionId),
     method: 'POST',
     body: label,
     contentType: 'application/json',
@@ -1048,42 +1270,52 @@ export const setLabelsOnTerminatedExecution = (executionId: string,
   });
 
 
-export const getPauseExecutionUrl = (executionId: string,) => {
+export const setLabelsOnTerminatedExecution = (parameters: { tenant?: string; executionId: string; body: Label[] }, options?: KestraCallOptions) =>
+  setLabelsOnTerminatedExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, options);
+
+export const getPauseExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/pause`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/pause`
 }
 
 /**
  * @summary Pause a running execution.
  */
-export const pauseExecution = (executionId: string, options?: CallOptions) =>
+const pauseExecutionRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<Execution>({
-    url: getPauseExecutionUrl(executionId),
+    url: getPauseExecutionUrl(tenant,executionId),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getReplayExecutionUrl = (executionId: string,
+export const pauseExecution = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  pauseExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getReplayExecutionUrl = (tenant: string,
+    executionId: string,
     params?: ReplayExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/replay?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/replay`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/replay?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/replay`
 }
 
 /**
  * @summary Create a new execution from an old one and start it from a specified task run id
  */
-export const replayExecution = (executionId: string,
+const replayExecutionRaw = (tenant: string,
+    executionId: string,
     executionControllerReplayWithOverridesRequest?: ExecutionControllerReplayWithOverridesRequest,
     params?: ReplayExecutionParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getReplayExecutionUrl(executionId,params),
+    url: getReplayExecutionUrl(tenant,executionId,params),
     method: 'POST',
     body: executionControllerReplayWithOverridesRequest,
     contentType: 'application/json',
@@ -1091,13 +1323,17 @@ export const replayExecution = (executionId: string,
   });
 
 
-export const getReplayExecutionWithinputsUrl = (executionId: string,
+export const replayExecution = (parameters: { tenant?: string; executionId: string } & ExecutionControllerReplayWithOverridesRequest & ReplayExecutionParams, options?: KestraCallOptions) =>
+  replayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, pick(parameters, ["taskRunId", "revision", "breakpoints"]), options);
+
+export const getReplayExecutionWithinputsUrl = (tenant: string,
+    executionId: string,
     params?: ReplayExecutionWithinputsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/replay-with-inputs?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/replay-with-inputs`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/replay-with-inputs?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/replay-with-inputs`
 }
 
 const replayExecutionWithinputsEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1108,11 +1344,12 @@ const replayExecutionWithinputsEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Create a new execution from an old one and start it from a specified task run id
  */
-export const replayExecutionWithinputs = (executionId: string,
+const replayExecutionWithinputsRaw = (tenant: string,
+    executionId: string,
     blobFile: (Blob | File)[],
     params?: ReplayExecutionWithinputsParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getReplayExecutionWithinputsUrl(executionId,params),
+    url: getReplayExecutionWithinputsUrl(tenant,executionId,params),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1121,77 +1358,96 @@ export const replayExecutionWithinputs = (executionId: string,
   });
 
 
-export const getValidateReplayExecutionUrl = (executionId: string,
+export const replayExecutionWithinputs = (parameters: { tenant?: string; executionId: string; body: (Blob | File)[] } & ReplayExecutionWithinputsParams, options?: KestraCallOptions) =>
+  replayExecutionWithinputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, pick(parameters, ["taskRunId", "revision", "breakpoints"]), options);
+
+export const getValidateReplayExecutionUrl = (tenant: string,
+    executionId: string,
     params?: ValidateReplayExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/replay/validate?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/replay/validate`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/replay/validate?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/replay/validate`
 }
 
 /**
  * @summary Validate that a replay is possible. If a taskRunId and a revision are set, it validate that the modification done on the flow is compatible with a relay (no structural changes before the taskRunId)
  */
-export const validateReplayExecution = (executionId: string,
+const validateReplayExecutionRaw = (tenant: string,
+    executionId: string,
     params?: ValidateReplayExecutionParams, options?: CallOptions) =>
   execute<void>({
-    url: getValidateReplayExecutionUrl(executionId,params),
+    url: getValidateReplayExecutionUrl(tenant,executionId,params),
     method: 'POST',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getRescheduleExecutionUrl = (executionId: string,
+export const validateReplayExecution = (parameters: { tenant?: string; executionId: string } & ValidateReplayExecutionParams, options?: KestraCallOptions) =>
+  validateReplayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "revision"]), options);
+
+export const getRescheduleExecutionUrl = (tenant: string,
+    executionId: string,
     params: RescheduleExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/reschedule?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/reschedule`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/reschedule?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/reschedule`
 }
 
 /**
  * @summary Reschedule a scheduled execution that has not started yet
  */
-export const rescheduleExecution = (executionId: string,
+const rescheduleExecutionRaw = (tenant: string,
+    executionId: string,
     params: RescheduleExecutionParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getRescheduleExecutionUrl(executionId,params),
+    url: getRescheduleExecutionUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getRestartExecutionUrl = (executionId: string,
+export const rescheduleExecution = (parameters: { tenant?: string; executionId: string } & RescheduleExecutionParams, options?: KestraCallOptions) =>
+  rescheduleExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["scheduleDate"]), options);
+
+export const getRestartExecutionUrl = (tenant: string,
+    executionId: string,
     params?: RestartExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/restart?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/restart`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/restart?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/restart`
 }
 
 /**
  * Restarts the execution from its failed task runs, on the revision it already ran on. Passing a revision creates a new execution instead, which is deprecated: use the replay action for that.
  * @summary Restart an execution
  */
-export const restartExecution = (executionId: string,
+const restartExecutionRaw = (tenant: string,
+    executionId: string,
     params?: RestartExecutionParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getRestartExecutionUrl(executionId,params),
+    url: getRestartExecutionUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getResumeExecutionUrl = (executionId: string,) => {
+export const restartExecution = (parameters: { tenant?: string; executionId: string } & RestartExecutionParams, options?: KestraCallOptions) =>
+  restartExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["revision"]), options);
+
+export const getResumeExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/resume`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/resume`
 }
 
 const resumeExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1202,10 +1458,11 @@ const resumeExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Resume a paused execution.
  */
-export const resumeExecution = (executionId: string,
+const resumeExecutionRaw = (tenant: string,
+    executionId: string,
     blobFile?: (Blob | File)[], options?: CallOptions) =>
   execute<Execution>({
-    url: getResumeExecutionUrl(executionId),
+    url: getResumeExecutionUrl(tenant,executionId),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1214,52 +1471,66 @@ export const resumeExecution = (executionId: string,
   });
 
 
-export const getResumeExecutionFromBreakpointUrl = (executionId: string,
+export const resumeExecution = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] }, options?: KestraCallOptions) =>
+  resumeExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, options);
+
+export const getResumeExecutionFromBreakpointUrl = (tenant: string,
+    executionId: string,
     params?: ResumeExecutionFromBreakpointParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/resume-from-breakpoint?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/resume-from-breakpoint`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/resume-from-breakpoint?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/resume-from-breakpoint`
 }
 
 /**
  * @summary Resume an execution from a breakpoint (in the 'BREAKPOINT' state).
  */
-export const resumeExecutionFromBreakpoint = (executionId: string,
+const resumeExecutionFromBreakpointRaw = (tenant: string,
+    executionId: string,
     params?: ResumeExecutionFromBreakpointParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getResumeExecutionFromBreakpointUrl(executionId,params),
+    url: getResumeExecutionFromBreakpointUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getIsResumeAllowedUrl = (executionId: string,) => {
+export const resumeExecutionFromBreakpoint = (parameters: { tenant?: string; executionId: string } & ResumeExecutionFromBreakpointParams, options?: KestraCallOptions) =>
+  resumeExecutionFromBreakpointRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["breakpoints"]), options);
+
+export const getIsResumeAllowedUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/resume/allowed`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/resume/allowed`
 }
 
 /**
  * @summary Tell whether the current user may resume a paused execution
  */
-export const isResumeAllowed = (executionId: string, options?: CallOptions) =>
+const isResumeAllowedRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<ExecutionControllerApiResumeAllowed>({
-    url: getIsResumeAllowedUrl(executionId),
+    url: getIsResumeAllowedUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getValidateResumeExecutionInputsUrl = (executionId: string,) => {
+export const isResumeAllowed = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  isResumeAllowedRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getValidateResumeExecutionInputsUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/resume/validate`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/resume/validate`
 }
 
 const validateResumeExecutionInputsEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1270,10 +1541,11 @@ const validateResumeExecutionInputsEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Validate inputs to resume a paused execution.
  */
-export const validateResumeExecutionInputs = (executionId: string,
+const validateResumeExecutionInputsRaw = (tenant: string,
+    executionId: string,
     blobFile?: (Blob | File)[], options?: CallOptions) =>
   execute<void>({
-    url: getValidateResumeExecutionInputsUrl(executionId),
+    url: getValidateResumeExecutionInputsUrl(tenant,executionId),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1283,13 +1555,17 @@ export const validateResumeExecutionInputs = (executionId: string,
   });
 
 
-export const getReviewExecutionUrl = (executionId: string,
+export const validateResumeExecutionInputs = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] }, options?: KestraCallOptions) =>
+  validateResumeExecutionInputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, options);
+
+export const getReviewExecutionUrl = (tenant: string,
+    executionId: string,
     params: ReviewExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/review?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/review`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/review?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/review`
 }
 
 const reviewExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1300,11 +1576,12 @@ const reviewExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Approve or deny an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task.
  */
-export const reviewExecution = (executionId: string,
+const reviewExecutionRaw = (tenant: string,
+    executionId: string,
     params: ReviewExecutionParams,
     blobFile?: (Blob | File)[], options?: CallOptions) =>
   execute<Execution>({
-    url: getReviewExecutionUrl(executionId,params),
+    url: getReviewExecutionUrl(tenant,executionId,params),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1313,34 +1590,43 @@ export const reviewExecution = (executionId: string,
   });
 
 
-export const getIsReviewAllowedUrl = (executionId: string,
+export const reviewExecution = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] } & ReviewExecutionParams, options?: KestraCallOptions) =>
+  reviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "decision"]), parameters?.body, options);
+
+export const getIsReviewAllowedUrl = (tenant: string,
+    executionId: string,
     params: IsReviewAllowedParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/review/allowed?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/review/allowed`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/review/allowed?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/review/allowed`
 }
 
 /**
  * @summary Tell whether the current user may review or cancel an Approval task run
  */
-export const isReviewAllowed = (executionId: string,
+const isReviewAllowedRaw = (tenant: string,
+    executionId: string,
     params: IsReviewAllowedParams, options?: CallOptions) =>
   execute<ExecutionControllerApiReviewAllowed>({
-    url: getIsReviewAllowedUrl(executionId,params),
+    url: getIsReviewAllowedUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getValidateReviewExecutionUrl = (executionId: string,
+export const isReviewAllowed = (parameters: { tenant?: string; executionId: string } & IsReviewAllowedParams, options?: KestraCallOptions) =>
+  isReviewAllowedRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId"]), options);
+
+export const getValidateReviewExecutionUrl = (tenant: string,
+    executionId: string,
     params: ValidateReviewExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/review/validate?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/review/validate`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/review/validate?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/review/validate`
 }
 
 const validateReviewExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1351,11 +1637,12 @@ const validateReviewExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Validate a review of an Approval task run. The reviewer comment is the multipart part named `kestra_review_comment`, any other part is an input of the Approval task.
  */
-export const validateReviewExecution = (executionId: string,
+const validateReviewExecutionRaw = (tenant: string,
+    executionId: string,
     params: ValidateReviewExecutionParams,
     blobFile?: (Blob | File)[], options?: CallOptions) =>
   execute<ExecutionControllerApiValidateExecutionInputsResponse[]>({
-    url: getValidateReviewExecutionUrl(executionId,params),
+    url: getValidateReviewExecutionUrl(tenant,executionId,params),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1364,21 +1651,26 @@ export const validateReviewExecution = (executionId: string,
   });
 
 
-export const getUpdateTaskRunStateUrl = (executionId: string,) => {
+export const validateReviewExecution = (parameters: { tenant?: string; executionId: string; body?: (Blob | File)[] } & ValidateReviewExecutionParams, options?: KestraCallOptions) =>
+  validateReviewExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["taskRunId", "decision"]), parameters?.body, options);
+
+export const getUpdateTaskRunStateUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/actions/state`
+  return `/api/v1/${tenant}/executions/${executionId}/actions/state`
 }
 
 /**
  * @summary Change state for a taskrun in an execution
  */
-export const updateTaskRunState = (executionId: string,
+const updateTaskRunStateRaw = (tenant: string,
+    executionId: string,
     executionControllerStateRequest: ExecutionControllerStateRequest, options?: CallOptions) =>
   execute<Execution>({
-    url: getUpdateTaskRunStateUrl(executionId),
+    url: getUpdateTaskRunStateUrl(tenant,executionId),
     method: 'POST',
     body: executionControllerStateRequest,
     contentType: 'application/json',
@@ -1386,144 +1678,179 @@ export const updateTaskRunState = (executionId: string,
   });
 
 
-export const getUnqueueExecutionUrl = (executionId: string,
+export const updateTaskRunState = (parameters: { tenant?: string; executionId: string } & ExecutionControllerStateRequest, options?: KestraCallOptions) =>
+  updateTaskRunStateRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, options);
+
+export const getUnqueueExecutionUrl = (tenant: string,
+    executionId: string,
     params?: UnqueueExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/actions/unqueue?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/actions/unqueue`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/actions/unqueue?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/actions/unqueue`
 }
 
 /**
  * @summary Unqueue an execution
  */
-export const unqueueExecution = (executionId: string,
+const unqueueExecutionRaw = (tenant: string,
+    executionId: string,
     params?: UnqueueExecutionParams, options?: CallOptions) =>
   execute<Execution>({
-    url: getUnqueueExecutionUrl(executionId,params),
+    url: getUnqueueExecutionUrl(tenant,executionId,params),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDownloadFileFromExecutionUrl = (executionId: string,
+export const unqueueExecution = (parameters: { tenant?: string; executionId: string } & UnqueueExecutionParams, options?: KestraCallOptions) =>
+  unqueueExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["state"]), options);
+
+export const getDownloadFileFromExecutionUrl = (tenant: string,
+    executionId: string,
     params: DownloadFileFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/file?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/file`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/file?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/file`
 }
 
 /**
  * @summary Download file for an execution
  */
-export const downloadFileFromExecution = (executionId: string,
+const downloadFileFromExecutionRaw = (tenant: string,
+    executionId: string,
     params: DownloadFileFromExecutionParams, options?: CallOptions) =>
   execute<Response>({
-    url: getDownloadFileFromExecutionUrl(executionId,params),
+    url: getDownloadFileFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     responseType: 'stream',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFileMetadatasFromExecutionUrl = (executionId: string,
+export const downloadFileFromExecution = (parameters: { tenant?: string; executionId: string } & DownloadFileFromExecutionParams, options?: KestraCallOptions) =>
+  downloadFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path", "format"]), options);
+
+export const getGetFileMetadatasFromExecutionUrl = (tenant: string,
+    executionId: string,
     params: GetFileMetadatasFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/file/metas?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/file/metas`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/file/metas?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/file/metas`
 }
 
 /**
  * @summary Get file meta information for an execution
  */
-export const getFileMetadatasFromExecution = (executionId: string,
+const getFileMetadatasFromExecutionRaw = (tenant: string,
+    executionId: string,
     params: GetFileMetadatasFromExecutionParams, options?: CallOptions) =>
   execute<FileMetas>({
-    url: getGetFileMetadatasFromExecutionUrl(executionId,params),
+    url: getGetFileMetadatasFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getPreviewFileFromExecutionUrl = (executionId: string,
+export const fileMetadatasFromExecution = (parameters: { tenant?: string; executionId: string } & GetFileMetadatasFromExecutionParams, options?: KestraCallOptions) =>
+  getFileMetadatasFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path"]), options);
+
+export const getPreviewFileFromExecutionUrl = (tenant: string,
+    executionId: string,
     params: PreviewFileFromExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/file/preview?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/file/preview`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/file/preview?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/file/preview`
 }
 
 /**
  * @summary Get file preview for an execution
  */
-export const previewFileFromExecution = (executionId: string,
+const previewFileFromExecutionRaw = (tenant: string,
+    executionId: string,
     params: PreviewFileFromExecutionParams, options?: CallOptions) =>
   execute<PreviewFileFromExecution200>({
-    url: getPreviewFileFromExecutionUrl(executionId,params),
+    url: getPreviewFileFromExecutionUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFlowFromExecutionByIdUrl = (executionId: string,) => {
+export const previewFileFromExecution = (parameters: { tenant?: string; executionId: string } & PreviewFileFromExecutionParams, options?: KestraCallOptions) =>
+  previewFileFromExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["path", "maxRows", "encoding"]), options);
+
+export const getGetFlowFromExecutionByIdUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/flow`
+  return `/api/v1/${tenant}/executions/${executionId}/flow`
 }
 
 /**
  * @summary Get flow information's for an execution
  */
-export const getFlowFromExecutionById = (executionId: string, options?: CallOptions) =>
+const getFlowFromExecutionByIdRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<FlowForExecution>({
-    url: getGetFlowFromExecutionByIdUrl(executionId),
+    url: getGetFlowFromExecutionByIdUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getPreviewFlowTriggersUrl = (executionId: string,) => {
+export const flowFromExecutionById = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  getFlowFromExecutionByIdRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getPreviewFlowTriggersUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/flow-triggers`
+  return `/api/v1/${tenant}/executions/${executionId}/flow-triggers`
 }
 
 /**
  * A Playground execution starts no Flow trigger. This lists the flows a normal execution with the same result would have started, with the inputs they would have received, and starts none of them. Only the flows the caller can read are listed.
  * @summary List the flows a Playground execution would have started
  */
-export const previewFlowTriggers = (executionId: string, options?: CallOptions) =>
+const previewFlowTriggersRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<ExecutionControllerApiFlowTriggerPreview>({
-    url: getPreviewFlowTriggersUrl(executionId),
+    url: getPreviewFlowTriggersUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getFollowExecutionUrl = (executionId: string,) => {
+export const previewFlowTriggers = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  previewFlowTriggersRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getFollowExecutionUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/executions/${executionId}/follow`
+  return `/api/v1/${tenant}/executions/${executionId}/follow`
 }
 
 /**
  * @summary Follow an execution
  */
-export const followExecution = (executionId: string, options?: SseCallOptions) =>
+const followExecutionRaw = (tenant: string,
+    executionId: string, options?: SseCallOptions) =>
   execute<AsyncIterable<Execution>>({
-    url: getFollowExecutionUrl(executionId),
+    url: getFollowExecutionUrl(tenant,executionId),
     method: 'GET',
     accept: 'text/event-stream',
     responseType: 'sse',
@@ -1532,22 +1859,27 @@ export const followExecution = (executionId: string, options?: SseCallOptions) =
   });
 
 
-export const getFollowDependenciesExecutionsUrl = (executionId: string,
+export const followExecution = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions & SseCallOptions) =>
+  followExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getFollowDependenciesExecutionsUrl = (tenant: string,
+    executionId: string,
     params?: FollowDependenciesExecutionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/follow-dependencies?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/follow-dependencies`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/follow-dependencies?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/follow-dependencies`
 }
 
 /**
  * @summary Follow all execution dependencies executions
  */
-export const followDependenciesExecutions = (executionId: string,
+const followDependenciesExecutionsRaw = (tenant: string,
+    executionId: string,
     params?: FollowDependenciesExecutionsParams, options?: SseCallOptions) =>
   execute<AsyncIterable<ExecutionStatusEvent>>({
-    url: getFollowDependenciesExecutionsUrl(executionId,params),
+    url: getFollowDependenciesExecutionsUrl(tenant,executionId,params),
     method: 'GET',
     accept: 'text/event-stream',
     responseType: 'sse',
@@ -1556,35 +1888,44 @@ export const followDependenciesExecutions = (executionId: string,
   });
 
 
-export const getGetExecutionFlowGraphUrl = (executionId: string,
+export const followDependenciesExecutions = (parameters: { tenant?: string; executionId: string } & FollowDependenciesExecutionsParams, options?: KestraCallOptions & SseCallOptions) =>
+  followDependenciesExecutionsRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["destinationOnly", "expandAll"]), options);
+
+export const getGetExecutionFlowGraphUrl = (tenant: string,
+    executionId: string,
     params?: GetExecutionFlowGraphParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${executionId}/graph?${stringifiedParams}` : `/api/v1/__tenant__/executions/${executionId}/graph`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${executionId}/graph?${stringifiedParams}` : `/api/v1/${tenant}/executions/${executionId}/graph`
 }
 
 /**
  * @summary Generate a graph for an execution
  */
-export const getExecutionFlowGraph = (executionId: string,
+const getExecutionFlowGraphRaw = (tenant: string,
+    executionId: string,
     params?: GetExecutionFlowGraphParams, options?: CallOptions) =>
   execute<FlowGraph>({
-    url: getGetExecutionFlowGraphUrl(executionId,params),
+    url: getGetExecutionFlowGraphUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCreateExecutionUrl = (namespace: string,
+export const executionFlowGraph = (parameters: { tenant?: string; executionId: string } & GetExecutionFlowGraphParams, options?: KestraCallOptions) =>
+  getExecutionFlowGraphRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["subflows"]), options);
+
+export const getCreateExecutionUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: CreateExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${namespace}/${id}?${stringifiedParams}` : `/api/v1/__tenant__/executions/${namespace}/${id}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${namespace}/${id}?${stringifiedParams}` : `/api/v1/${tenant}/executions/${namespace}/${id}`
 }
 
 const createExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1595,12 +1936,13 @@ const createExecutionEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Create a new execution for a flow
  */
-export const createExecution = (namespace: string,
+const createExecutionRaw = (tenant: string,
+    namespace: string,
     id: string,
     blobFile?: (Blob | File)[],
     params?: CreateExecutionParams, options?: CallOptions) =>
   execute<ExecutionControllerExecutionResponse>({
-    url: getCreateExecutionUrl(namespace,id,params),
+    url: getCreateExecutionUrl(tenant,namespace,id,params),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1609,14 +1951,18 @@ export const createExecution = (namespace: string,
   });
 
 
-export const getValidateNewExecutionInputsUrl = (namespace: string,
+export const createExecution = (parameters: { tenant?: string; namespace: string; id: string; body?: (Blob | File)[] } & CreateExecutionParams, options?: KestraCallOptions) =>
+  createExecutionRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["labels", "wait", "revision", "scheduleDate", "breakpoints", "kind"]), options);
+
+export const getValidateNewExecutionInputsUrl = (tenant: string,
+    namespace: string,
     id: string,
     params?: ValidateNewExecutionInputsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/executions/${namespace}/${id}/validate?${stringifiedParams}` : `/api/v1/__tenant__/executions/${namespace}/${id}/validate`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/executions/${namespace}/${id}/validate?${stringifiedParams}` : `/api/v1/${tenant}/executions/${namespace}/${id}/validate`
 }
 
 const validateNewExecutionInputsEncodeBody = (blobFile: (Blob | File)[]) => {
@@ -1627,12 +1973,13 @@ const validateNewExecutionInputsEncodeBody = (blobFile: (Blob | File)[]) => {
 /**
  * @summary Validate the creation of a new execution for a flow
  */
-export const validateNewExecutionInputs = (namespace: string,
+const validateNewExecutionInputsRaw = (tenant: string,
+    namespace: string,
     id: string,
     blobFile?: (Blob | File)[],
     params?: ValidateNewExecutionInputsParams, options?: CallOptions) =>
   execute<ExecutionControllerApiValidateExecutionInputsResponse[]>({
-    url: getValidateNewExecutionInputsUrl(namespace,id,params),
+    url: getValidateNewExecutionInputsUrl(tenant,namespace,id,params),
     method: 'POST',
     body: blobFile,
     contentType: 'multipart/form-data',
@@ -1640,3 +1987,6 @@ export const validateNewExecutionInputs = (namespace: string,
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const validateNewExecutionInputs = (parameters: { tenant?: string; namespace: string; id: string; body?: (Blob | File)[] } & ValidateNewExecutionInputsParams, options?: KestraCallOptions) =>
+  validateNewExecutionInputsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pick(parameters, ["labels", "revision"]), options);

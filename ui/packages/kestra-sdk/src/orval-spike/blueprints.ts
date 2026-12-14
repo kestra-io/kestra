@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -26,88 +34,108 @@ import type {
 
 
 
-export const getSearchBlueprintsUrl = (kind: BlueprintControllerKind,
+export const getSearchBlueprintsUrl = (tenant: string,
+    kind: BlueprintControllerKind,
     params?: SearchBlueprintsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/blueprints/community/${kind}?${stringifiedParams}` : `/api/v1/__tenant__/blueprints/community/${kind}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/blueprints/community/${kind}?${stringifiedParams}` : `/api/v1/${tenant}/blueprints/community/${kind}`
 }
 
 /**
  * Community blueprints are served by an external API, so complex query filters are not supported. Only top-level `QUERY` and `TAGS` conditions are honored; logical (AND/OR) and nested filter groups are rejected with a 400.
  * @summary List all blueprints
  */
-export const searchBlueprints = (kind: BlueprintControllerKind,
+const searchBlueprintsRaw = (tenant: string,
+    kind: BlueprintControllerKind,
     params?: SearchBlueprintsParams, options?: CallOptions) =>
   execute<PagedResultsBlueprintControllerApiBlueprintItem>({
-    url: getSearchBlueprintsUrl(kind,params),
+    url: getSearchBlueprintsUrl(tenant,kind,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetBlueprintUrl = (kind: BlueprintControllerKind,
+export const searchBlueprints = (parameters: { tenant?: string; kind: BlueprintControllerKind } & SearchBlueprintsParams, options?: KestraCallOptions) =>
+  searchBlueprintsRaw(resolveTenant(parameters?.tenant), parameters.kind, pick(parameters, ["page", "size", "sort", "filters"]), options);
+
+export const getGetBlueprintUrl = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/blueprints/community/${kind}/${id}`
+  return `/api/v1/${tenant}/blueprints/community/${kind}/${id}`
 }
 
 /**
  * @summary Get a blueprint
  */
-export const getBlueprint = (kind: BlueprintControllerKind,
+const getBlueprintRaw = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string, options?: CallOptions) =>
   execute<BlueprintControllerApiBlueprintItemWithSource>({
-    url: getGetBlueprintUrl(kind,id),
+    url: getGetBlueprintUrl(tenant,kind,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetBlueprintGraphUrl = (kind: BlueprintControllerKind,
+export const blueprint = (parameters: { tenant?: string; kind: BlueprintControllerKind; id: string }, options?: KestraCallOptions) =>
+  getBlueprintRaw(resolveTenant(parameters?.tenant), parameters.kind, parameters.id, options);
+
+export const getGetBlueprintGraphUrl = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/blueprints/community/${kind}/${id}/graph`
+  return `/api/v1/${tenant}/blueprints/community/${kind}/${id}/graph`
 }
 
 /**
  * @summary Get a blueprint graph
  */
-export const getBlueprintGraph = (kind: BlueprintControllerKind,
+const getBlueprintGraphRaw = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string, options?: CallOptions) =>
   execute<GetBlueprintGraph200>({
-    url: getGetBlueprintGraphUrl(kind,id),
+    url: getGetBlueprintGraphUrl(tenant,kind,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetBlueprintSourceUrl = (kind: BlueprintControllerKind,
+export const blueprintGraph = (parameters: { tenant?: string; kind: BlueprintControllerKind; id: string }, options?: KestraCallOptions) =>
+  getBlueprintGraphRaw(resolveTenant(parameters?.tenant), parameters.kind, parameters.id, options);
+
+export const getGetBlueprintSourceUrl = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/blueprints/community/${kind}/${id}/source`
+  return `/api/v1/${tenant}/blueprints/community/${kind}/${id}/source`
 }
 
 /**
  * @summary Get a blueprint flow
  */
-export const getBlueprintSource = (kind: BlueprintControllerKind,
+const getBlueprintSourceRaw = (tenant: string,
+    kind: BlueprintControllerKind,
     id: string, options?: CallOptions) =>
   execute<string>({
-    url: getGetBlueprintSourceUrl(kind,id),
+    url: getGetBlueprintSourceUrl(tenant,kind,id),
     method: 'GET',
     responseType: 'auto',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const blueprintSource = (parameters: { tenant?: string; kind: BlueprintControllerKind; id: string }, options?: KestraCallOptions) =>
+  getBlueprintSourceRaw(resolveTenant(parameters?.tenant), parameters.kind, parameters.id, options);

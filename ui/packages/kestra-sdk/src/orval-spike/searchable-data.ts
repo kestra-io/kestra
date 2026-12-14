@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -23,23 +31,28 @@ import type {
 
 
 
-export const getListSearchableDataUrl = (executionId: string,
+export const getListSearchableDataUrl = (tenant: string,
+    executionId: string,
     params?: ListSearchableDataParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/searchable_data/${executionId}?${stringifiedParams}` : `/api/v1/__tenant__/searchable_data/${executionId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/searchable_data/${executionId}?${stringifiedParams}` : `/api/v1/${tenant}/searchable_data/${executionId}`
 }
 
 /**
  * @summary List the searchable data of an execution
  */
-export const listSearchableData = (executionId: string,
+const listSearchableDataRaw = (tenant: string,
+    executionId: string,
     params?: ListSearchableDataParams, options?: CallOptions) =>
   execute<PagedResultsSearchableDataControllerSearchableDataInformation>({
-    url: getListSearchableDataUrl(executionId,params),
+    url: getListSearchableDataUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listSearchableData = (parameters: { tenant?: string; executionId: string } & ListSearchableDataParams, options?: KestraCallOptions) =>
+  listSearchableDataRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size"]), options);

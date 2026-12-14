@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -24,24 +32,29 @@ import type {
 
 
 
-export const getListBlueprintTagsUrl = (kind: BlueprintControllerKind,
+export const getListBlueprintTagsUrl = (tenant: string,
+    kind: BlueprintControllerKind,
     params?: ListBlueprintTagsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/blueprints/community/${kind}/tags?${stringifiedParams}` : `/api/v1/__tenant__/blueprints/community/${kind}/tags`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/blueprints/community/${kind}/tags?${stringifiedParams}` : `/api/v1/${tenant}/blueprints/community/${kind}/tags`
 }
 
 /**
  * Community blueprints are served by an external API, so complex query filters are not supported. Only top-level `QUERY` and `TAGS` conditions are honored; logical (AND/OR) and nested filter groups are rejected with a 400.
  * @summary List blueprint tags matching the filter
  */
-export const listBlueprintTags = (kind: BlueprintControllerKind,
+const listBlueprintTagsRaw = (tenant: string,
+    kind: BlueprintControllerKind,
     params?: ListBlueprintTagsParams, options?: CallOptions) =>
   execute<BlueprintControllerApiBlueprintTagItem[]>({
-    url: getListBlueprintTagsUrl(kind,params),
+    url: getListBlueprintTagsUrl(tenant,kind,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listBlueprintTags = (parameters: { tenant?: string; kind: BlueprintControllerKind } & ListBlueprintTagsParams, options?: KestraCallOptions) =>
+  listBlueprintTagsRaw(resolveTenant(parameters?.tenant), parameters.kind, pick(parameters, ["filters"]), options);

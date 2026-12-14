@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -26,7 +34,8 @@ import type {
 
 
 
-export const getAggregateMetricsFromFlowUrl = (namespace: string,
+export const getAggregateMetricsFromFlowUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     metric: string,
     params?: AggregateMetricsFromFlowParams,) => {
@@ -34,24 +43,29 @@ export const getAggregateMetricsFromFlowUrl = (namespace: string,
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/metrics/aggregates/${namespace}/${flowId}/${metric}?${stringifiedParams}` : `/api/v1/__tenant__/metrics/aggregates/${namespace}/${flowId}/${metric}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/metrics/aggregates/${namespace}/${flowId}/${metric}?${stringifiedParams}` : `/api/v1/${tenant}/metrics/aggregates/${namespace}/${flowId}/${metric}`
 }
 
 /**
  * @summary Get metrics aggregations for a specific flow
  */
-export const aggregateMetricsFromFlow = (namespace: string,
+const aggregateMetricsFromFlowRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     metric: string,
     params?: AggregateMetricsFromFlowParams, options?: CallOptions) =>
   execute<MetricAggregations>({
-    url: getAggregateMetricsFromFlowUrl(namespace,flowId,metric,params),
+    url: getAggregateMetricsFromFlowUrl(tenant,namespace,flowId,metric,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getAggregateMetricsFromTaskUrl = (namespace: string,
+export const aggregateMetricsFromFlow = (parameters: { tenant?: string; namespace: string; flowId: string; metric: string } & AggregateMetricsFromFlowParams, options?: KestraCallOptions) =>
+  aggregateMetricsFromFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.metric, pick(parameters, ["startDate", "endDate", "aggregation"]), options);
+
+export const getAggregateMetricsFromTaskUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     taskId: string,
     metric: string,
@@ -60,106 +74,130 @@ export const getAggregateMetricsFromTaskUrl = (namespace: string,
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/metrics/aggregates/${namespace}/${flowId}/${taskId}/${metric}?${stringifiedParams}` : `/api/v1/__tenant__/metrics/aggregates/${namespace}/${flowId}/${taskId}/${metric}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/metrics/aggregates/${namespace}/${flowId}/${taskId}/${metric}?${stringifiedParams}` : `/api/v1/${tenant}/metrics/aggregates/${namespace}/${flowId}/${taskId}/${metric}`
 }
 
 /**
  * @summary Get metrics aggregations for a specific flow
  */
-export const aggregateMetricsFromTask = (namespace: string,
+const aggregateMetricsFromTaskRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     taskId: string,
     metric: string,
     params?: AggregateMetricsFromTaskParams, options?: CallOptions) =>
   execute<MetricAggregations>({
-    url: getAggregateMetricsFromTaskUrl(namespace,flowId,taskId,metric,params),
+    url: getAggregateMetricsFromTaskUrl(tenant,namespace,flowId,taskId,metric,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListFlowMetricsUrl = (namespace: string,
+export const aggregateMetricsFromTask = (parameters: { tenant?: string; namespace: string; flowId: string; taskId: string; metric: string } & AggregateMetricsFromTaskParams, options?: KestraCallOptions) =>
+  aggregateMetricsFromTaskRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.taskId, parameters.metric, pick(parameters, ["startDate", "endDate", "aggregation"]), options);
+
+export const getListFlowMetricsUrl = (tenant: string,
+    namespace: string,
     flowId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/metrics/names/${namespace}/${flowId}`
+  return `/api/v1/${tenant}/metrics/names/${namespace}/${flowId}`
 }
 
 /**
  * @summary Get metrics names for a specific flow
  */
-export const listFlowMetrics = (namespace: string,
+const listFlowMetricsRaw = (tenant: string,
+    namespace: string,
     flowId: string, options?: CallOptions) =>
   execute<string[]>({
-    url: getListFlowMetricsUrl(namespace,flowId),
+    url: getListFlowMetricsUrl(tenant,namespace,flowId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListTaskMetricsUrl = (namespace: string,
+export const listFlowMetrics = (parameters: { tenant?: string; namespace: string; flowId: string }, options?: KestraCallOptions) =>
+  listFlowMetricsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, options);
+
+export const getListTaskMetricsUrl = (tenant: string,
+    namespace: string,
     flowId: string,
     taskId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/metrics/names/${namespace}/${flowId}/${taskId}`
+  return `/api/v1/${tenant}/metrics/names/${namespace}/${flowId}/${taskId}`
 }
 
 /**
  * @summary Get metrics names for a specific task in a flow
  */
-export const listTaskMetrics = (namespace: string,
+const listTaskMetricsRaw = (tenant: string,
+    namespace: string,
     flowId: string,
     taskId: string, options?: CallOptions) =>
   execute<string[]>({
-    url: getListTaskMetricsUrl(namespace,flowId,taskId),
+    url: getListTaskMetricsUrl(tenant,namespace,flowId,taskId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListTasksWithMetricsUrl = (namespace: string,
+export const listTaskMetrics = (parameters: { tenant?: string; namespace: string; flowId: string; taskId: string }, options?: KestraCallOptions) =>
+  listTaskMetricsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, parameters.taskId, options);
+
+export const getListTasksWithMetricsUrl = (tenant: string,
+    namespace: string,
     flowId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/metrics/tasks/${namespace}/${flowId}`
+  return `/api/v1/${tenant}/metrics/tasks/${namespace}/${flowId}`
 }
 
 /**
  * @summary Get tasks id that have metrics for a specific flow, include deleted or renamed tasks
  */
-export const listTasksWithMetrics = (namespace: string,
+const listTasksWithMetricsRaw = (tenant: string,
+    namespace: string,
     flowId: string, options?: CallOptions) =>
   execute<string[]>({
-    url: getListTasksWithMetricsUrl(namespace,flowId),
+    url: getListTasksWithMetricsUrl(tenant,namespace,flowId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSearchByExecutionUrl = (executionId: string,
+export const listTasksWithMetrics = (parameters: { tenant?: string; namespace: string; flowId: string }, options?: KestraCallOptions) =>
+  listTasksWithMetricsRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.flowId, options);
+
+export const getSearchByExecutionUrl = (tenant: string,
+    executionId: string,
     params?: SearchByExecutionParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/metrics/${executionId}?${stringifiedParams}` : `/api/v1/__tenant__/metrics/${executionId}`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/metrics/${executionId}?${stringifiedParams}` : `/api/v1/${tenant}/metrics/${executionId}`
 }
 
 /**
  * @summary Get metrics for a specific execution
  */
-export const searchByExecution = (executionId: string,
+const searchByExecutionRaw = (tenant: string,
+    executionId: string,
     params?: SearchByExecutionParams, options?: CallOptions) =>
   execute<PagedResultsMetricEntry>({
-    url: getSearchByExecutionUrl(executionId,params),
+    url: getSearchByExecutionUrl(tenant,executionId,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const searchByExecution = (parameters: { tenant?: string; executionId: string } & SearchByExecutionParams, options?: KestraCallOptions) =>
+  searchByExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pick(parameters, ["page", "size", "sort", "taskRunId", "taskId"]), options);

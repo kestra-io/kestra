@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -26,21 +34,22 @@ import type {
 
 
 
-export const getAutocompleteNamespacesUrl = () => {
+export const getAutocompleteNamespacesUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/autocomplete`
+  return `/api/v1/${tenant}/namespaces/autocomplete`
 }
 
 /**
  * Returns a list of namespaces for use in autocomplete fields, optionally allowing to filter by query and ids. Used especially for binding creation.
  * @summary List namespaces for autocomplete
  */
-export const autocompleteNamespaces = (apiAutocomplete: ApiAutocomplete, options?: CallOptions) =>
+const autocompleteNamespacesRaw = (tenant: string,
+    apiAutocomplete: ApiAutocomplete, options?: CallOptions) =>
   execute<string[]>({
-    url: getAutocompleteNamespacesUrl(),
+    url: getAutocompleteNamespacesUrl(tenant),
     method: 'POST',
     body: apiAutocomplete,
     contentType: 'application/json',
@@ -48,59 +57,77 @@ export const autocompleteNamespaces = (apiAutocomplete: ApiAutocomplete, options
   });
 
 
-export const getSearchNamespacesUrl = (params?: SearchNamespacesParams,) => {
+export const autocompleteNamespaces = (parameters: { tenant?: string } & ApiAutocomplete, options?: KestraCallOptions) =>
+  autocompleteNamespacesRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getSearchNamespacesUrl = (tenant: string,
+    params?: SearchNamespacesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/search?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/search?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/search`
 }
 
 /**
  * @summary Search for namespaces
  */
-export const searchNamespaces = (params?: SearchNamespacesParams, options?: CallOptions) =>
+const searchNamespacesRaw = (tenant: string,
+    params?: SearchNamespacesParams, options?: CallOptions) =>
   execute<PagedResultsNamespace>({
-    url: getSearchNamespacesUrl(params),
+    url: getSearchNamespacesUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetNamespaceUrl = (id: string,) => {
+export const searchNamespaces = (parameters?: { tenant?: string } & SearchNamespacesParams, options?: KestraCallOptions) =>
+  searchNamespacesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "existing", "filters"]), options);
+
+export const getGetNamespaceUrl = (tenant: string,
+    id: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${id}`
+  return `/api/v1/${tenant}/namespaces/${id}`
 }
 
 /**
  * @summary Get a namespace
  */
-export const getNamespace = (id: string, options?: CallOptions) =>
+const getNamespaceRaw = (tenant: string,
+    id: string, options?: CallOptions) =>
   execute<NamespaceLight>({
-    url: getGetNamespaceUrl(id),
+    url: getGetNamespaceUrl(tenant,id),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetInheritedSecretsUrl = (namespace: string,) => {
+export const loadNamespace = (parameters: { tenant?: string; id: string }, options?: KestraCallOptions) =>
+  getNamespaceRaw(resolveTenant(parameters?.tenant), parameters.id, options);
+
+export const getGetInheritedSecretsUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/inherited-secrets`
+  return `/api/v1/${tenant}/namespaces/${namespace}/inherited-secrets`
 }
 
 /**
  * @summary List inherited secrets
  */
-export const getInheritedSecrets = (namespace: string, options?: CallOptions) =>
+const getInheritedSecretsRaw = (tenant: string,
+    namespace: string, options?: CallOptions) =>
   execute<GetInheritedSecrets200>({
-    url: getGetInheritedSecretsUrl(namespace),
+    url: getGetInheritedSecretsUrl(tenant,namespace),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const inheritedSecrets = (parameters: { tenant?: string; namespace: string }, options?: KestraCallOptions) =>
+  getInheritedSecretsRaw(resolveTenant(parameters?.tenant), parameters.namespace, options);

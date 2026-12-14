@@ -5,16 +5,25 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
 import type {
-  KVControllerApiDeleteBulkRequest,
-  KVControllerApiDeleteBulkResponse,
-  KVControllerKvDetail,
-  KVEntry,
+  KvControllerApiDeleteBulkRequest,
+  KvControllerApiDeleteBulkResponse,
+  KvControllerKvDetail,
+  KvEntry,
   ListAllKeysParams,
-  PagedResultsKVEntry
+  PagedResultsKvEntry,
+  SetKeyValueHeaders
 } from './kestra.schemas';
 
 import {
@@ -27,129 +36,161 @@ import type {
 
 
 
-export const getListAllKeysUrl = (params?: ListAllKeysParams,) => {
+export const getListAllKeysUrl = (tenant: string,
+    params?: ListAllKeysParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/kv?${stringifiedParams}` : `/api/v1/__tenant__/kv`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/kv?${stringifiedParams}` : `/api/v1/${tenant}/kv`
 }
 
 /**
  * @summary List all keys
  */
-export const listAllKeys = (params?: ListAllKeysParams, options?: CallOptions) =>
-  execute<PagedResultsKVEntry>({
-    url: getListAllKeysUrl(params),
+const listAllKeysRaw = (tenant: string,
+    params?: ListAllKeysParams, options?: CallOptions) =>
+  execute<PagedResultsKvEntry>({
+    url: getListAllKeysUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteKeyValuesUrl = (namespace: string,) => {
+export const listAllKeys = (parameters?: { tenant?: string } & ListAllKeysParams, options?: KestraCallOptions) =>
+  listAllKeysRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), options);
+
+export const getDeleteKeyValuesUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/kv`
+  return `/api/v1/${tenant}/namespaces/${namespace}/kv`
 }
 
 /**
  * @summary Bulk-delete multiple key/value pairs from the given namespace.
  */
-export const deleteKeyValues = (namespace: string,
-    kVControllerApiDeleteBulkRequest: KVControllerApiDeleteBulkRequest, options?: CallOptions) =>
-  execute<KVControllerApiDeleteBulkResponse>({
-    url: getDeleteKeyValuesUrl(namespace),
+const deleteKeyValuesRaw = (tenant: string,
+    namespace: string,
+    kvControllerApiDeleteBulkRequest: KvControllerApiDeleteBulkRequest, options?: CallOptions) =>
+  execute<KvControllerApiDeleteBulkResponse>({
+    url: getDeleteKeyValuesUrl(tenant,namespace),
     method: 'DELETE',
-    body: kVControllerApiDeleteBulkRequest,
+    body: kvControllerApiDeleteBulkRequest,
     contentType: 'application/json',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListKeysWithInheritenceUrl = (namespace: string,) => {
+export const deleteKeyValues = (parameters: { tenant?: string; namespace: string } & KvControllerApiDeleteBulkRequest, options?: KestraCallOptions) =>
+  deleteKeyValuesRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters, options);
+
+export const getListKeysWithInheritenceUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/kv/inheritance`
+  return `/api/v1/${tenant}/namespaces/${namespace}/kv/inheritance`
 }
 
 /**
  * @summary List all keys for inherited namespaces
  */
-export const listKeysWithInheritence = (namespace: string, options?: CallOptions) =>
-  execute<KVEntry[]>({
-    url: getListKeysWithInheritenceUrl(namespace),
+const listKeysWithInheritenceRaw = (tenant: string,
+    namespace: string, options?: CallOptions) =>
+  execute<KvEntry[]>({
+    url: getListKeysWithInheritenceUrl(tenant,namespace),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetKeyValueUrl = (namespace: string,
+export const listKeysWithInheritence = (parameters: { tenant?: string; namespace: string }, options?: KestraCallOptions) =>
+  listKeysWithInheritenceRaw(resolveTenant(parameters?.tenant), parameters.namespace, options);
+
+export const getGetKeyValueUrl = (tenant: string,
+    namespace: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/kv/${key}`
+  return `/api/v1/${tenant}/namespaces/${namespace}/kv/${key}`
 }
 
 /**
  * @summary Get value for a key
  */
-export const getKeyValue = (namespace: string,
+const getKeyValueRaw = (tenant: string,
+    namespace: string,
     key: string, options?: CallOptions) =>
-  execute<KVControllerKvDetail>({
-    url: getGetKeyValueUrl(namespace,key),
+  execute<KvControllerKvDetail>({
+    url: getGetKeyValueUrl(tenant,namespace,key),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSetKeyValueUrl = (namespace: string,
+export const keyValue = (parameters: { tenant?: string; namespace: string; key: string }, options?: KestraCallOptions) =>
+  getKeyValueRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.key, options);
+
+export const getSetKeyValueUrl = (tenant: string,
+    namespace: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/kv/${key}`
+  return `/api/v1/${tenant}/namespaces/${namespace}/kv/${key}`
 }
 
 /**
  * @summary Puts a key-value pair in store
  */
-export const setKeyValue = (namespace: string,
+const setKeyValueRaw = (tenant: string,
+    namespace: string,
     key: string,
-    setKeyValueBody: string, options?: CallOptions) =>
+    setKeyValueBody: string,
+    headers?: SetKeyValueHeaders, options?: CallOptions) =>
   execute<void>({
-    url: getSetKeyValueUrl(namespace,key),
+    url: getSetKeyValueUrl(tenant,namespace,key),
     method: 'PUT',
     body: setKeyValueBody,
     contentType: 'text/plain',
+    headers,
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getDeleteKeyValueUrl = (namespace: string,
+export const setKeyValue = (parameters: { tenant?: string; namespace: string; key: string; body: string } & SetKeyValueHeaders, options?: KestraCallOptions) =>
+  setKeyValueRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.key, parameters?.body, pick(parameters, ["ttl", "description"]), options);
+
+export const getDeleteKeyValueUrl = (tenant: string,
+    namespace: string,
     key: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/kv/${key}`
+  return `/api/v1/${tenant}/namespaces/${namespace}/kv/${key}`
 }
 
 /**
  * @summary Delete a key-value pair
  */
-export const deleteKeyValue = (namespace: string,
+const deleteKeyValueRaw = (tenant: string,
+    namespace: string,
     key: string, options?: CallOptions) =>
   execute<boolean>({
-    url: getDeleteKeyValueUrl(namespace,key),
+    url: getDeleteKeyValueUrl(tenant,namespace,key),
     method: 'DELETE',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const deleteKeyValue = (parameters: { tenant?: string; namespace: string; key: string }, options?: KestraCallOptions) =>
+  deleteKeyValueRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.key, options);

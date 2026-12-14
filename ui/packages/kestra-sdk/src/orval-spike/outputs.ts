@@ -5,6 +5,13 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -21,61 +28,76 @@ import type {
 
 
 
-export const getGetExecutionOutputsUrl = (executionId: string,) => {
+export const getGetExecutionOutputsUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/outputs/executions/${executionId}`
+  return `/api/v1/${tenant}/outputs/executions/${executionId}`
 }
 
 /**
  * @summary Get the flow-level outputs of an execution
  */
-export const getExecutionOutputs = (executionId: string, options?: CallOptions) =>
+const getExecutionOutputsRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<GetExecutionOutputs200>({
-    url: getGetExecutionOutputsUrl(executionId),
+    url: getGetExecutionOutputsUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetTaskOutputsInformationUrl = (executionId: string,) => {
+export const executionOutputs = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  getExecutionOutputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getGetTaskOutputsInformationUrl = (tenant: string,
+    executionId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/outputs/tasks/${executionId}`
+  return `/api/v1/${tenant}/outputs/tasks/${executionId}`
 }
 
 /**
  * @summary List the task runs of an execution having outputs
  */
-export const getTaskOutputsInformation = (executionId: string, options?: CallOptions) =>
+const getTaskOutputsInformationRaw = (tenant: string,
+    executionId: string, options?: CallOptions) =>
   execute<OutputControllerTaskOutputInformation[]>({
-    url: getGetTaskOutputsInformationUrl(executionId),
+    url: getGetTaskOutputsInformationUrl(tenant,executionId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetTaskRunOutputsUrl = (executionId: string,
+export const taskOutputsInformation = (parameters: { tenant?: string; executionId: string }, options?: KestraCallOptions) =>
+  getTaskOutputsInformationRaw(resolveTenant(parameters?.tenant), parameters.executionId, options);
+
+export const getGetTaskRunOutputsUrl = (tenant: string,
+    executionId: string,
     taskRunId: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/outputs/tasks/${executionId}/${taskRunId}`
+  return `/api/v1/${tenant}/outputs/tasks/${executionId}/${taskRunId}`
 }
 
 /**
  * @summary Get task run outputs
  */
-export const getTaskRunOutputs = (executionId: string,
+const getTaskRunOutputsRaw = (tenant: string,
+    executionId: string,
     taskRunId: string, options?: CallOptions) =>
   execute<GetTaskRunOutputs200>({
-    url: getGetTaskRunOutputsUrl(executionId,taskRunId),
+    url: getGetTaskRunOutputsUrl(tenant,executionId,taskRunId),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const taskRunOutputs = (parameters: { tenant?: string; executionId: string; taskRunId: string }, options?: KestraCallOptions) =>
+  getTaskRunOutputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters.taskRunId, options);

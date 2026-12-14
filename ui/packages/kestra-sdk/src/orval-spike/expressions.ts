@@ -5,6 +5,13 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -20,24 +27,28 @@ import type {
 
 
 
-export const getRenderExpressionsUrl = () => {
+export const getRenderExpressionsUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/expressions/render`
+  return `/api/v1/${tenant}/expressions/render`
 }
 
 /**
  * Renders a list of Pebble expressions for display purposes only, using a restricted engine: secret() is masked as [secret: KEY], env() is kept raw, only a safe allowlist of pure functions is invoked, and anything else is kept raw. Resolution is all-or-nothing per expression: an expression that references anything unresolvable is returned unchanged. Provide an executionId to resolve against an execution context, or a flow source to resolve against a flow context; otherwise only globals are available.
  * @summary Render Pebble expressions for display
  */
-export const renderExpressions = (expressionControllerRenderExpressionRequest: ExpressionControllerRenderExpressionRequest, options?: CallOptions) =>
+const renderExpressionsRaw = (tenant: string,
+    expressionControllerRenderExpressionRequest: ExpressionControllerRenderExpressionRequest, options?: CallOptions) =>
   execute<ExpressionControllerRenderedExpressions>({
-    url: getRenderExpressionsUrl(),
+    url: getRenderExpressionsUrl(tenant),
     method: 'POST',
     body: expressionControllerRenderExpressionRequest,
     contentType: 'application/json',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const renderExpressions = (parameters: { tenant?: string } & ExpressionControllerRenderExpressionRequest, options?: KestraCallOptions) =>
+  renderExpressionsRaw(resolveTenant(parameters?.tenant), parameters, options);

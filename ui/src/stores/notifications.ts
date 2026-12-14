@@ -75,7 +75,7 @@ export const useNotificationsStore = defineStore("notifications", () => {
         notification.read = true
         unreadCount.value = Math.max(0, unreadCount.value - 1)
         try {
-            await NotificationsOrval.markRead(id)
+            await NotificationsOrval.markRead({id})
         } catch (error) {
             notification.read = false
             await fetchUnreadCount()

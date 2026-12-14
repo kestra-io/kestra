@@ -5,6 +5,13 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -40,7 +47,7 @@ export const getListenUserNotificationsUrl = () => {
  * Server-Sent Events stream: pushes every notification created or updated for the current user, restricted to their currently accessible tenants. The SSE event id is `created` or `updated`.
  * @summary Follow live notification updates for the authenticated user
  */
-export const listenUserNotifications = ( options?: SseCallOptions) =>
+const listenUserNotificationsRaw = ( options?: SseCallOptions) =>
   execute<AsyncIterable<Notification>>({
     url: getListenUserNotificationsUrl(),
     method: 'GET',
@@ -50,6 +57,8 @@ export const listenUserNotifications = ( options?: SseCallOptions) =>
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listenUserNotifications = (options?: KestraCallOptions & SseCallOptions) => listenUserNotificationsRaw(options);
 
 export const getHistoryUrl = (params?: HistoryParams,) => {
 
@@ -63,13 +72,16 @@ export const getHistoryUrl = (params?: HistoryParams,) => {
  * Cursor-based (not offset-based): returns up to `limit` notifications older than `before`, most recent first, plus a `nextCursor` for the following page. Offset pagination is unsafe here because rows are purged on a rolling TTL while the user scrolls.
  * @summary Browse notification history
  */
-export const history = (params?: HistoryParams, options?: CallOptions) =>
+const historyRaw = (params?: HistoryParams, options?: CallOptions) =>
   execute<NotificationControllerApiNotificationHistory>({
     url: getHistoryUrl(params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const history_ = (parameters?: HistoryParams, options?: KestraCallOptions) =>
+  historyRaw(pick(parameters, ["before", "limit"]), options);
 
 export const getMarkAllReadUrl = () => {
 
@@ -83,13 +95,15 @@ export const getMarkAllReadUrl = () => {
  * Only affects notifications for tenants the user currently has access to.
  * @summary Mark all of the authenticated user's notifications as read
  */
-export const markAllRead = ( options?: CallOptions) =>
+const markAllReadRaw = ( options?: CallOptions) =>
   execute<NotificationControllerApiMarkAllRead>({
     url: getMarkAllReadUrl(),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const markAllRead = (options?: KestraCallOptions) => markAllReadRaw(options);
 
 export const getPollSinceUrl = (params: PollSinceParams,) => {
 
@@ -103,13 +117,16 @@ export const getPollSinceUrl = (params: PollSinceParams,) => {
  * Interval-polling delta endpoint: returns notifications updated strictly after `since`, plus a fresh server timestamp to pass as `since` on the next poll.
  * @summary Poll for notifications updated since a given instant
  */
-export const pollSince = (params: PollSinceParams, options?: CallOptions) =>
+const pollSinceRaw = (params: PollSinceParams, options?: CallOptions) =>
   execute<NotificationControllerApiNotificationsSince>({
     url: getPollSinceUrl(params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const pollSince = (parameters: PollSinceParams, options?: KestraCallOptions) =>
+  pollSinceRaw(pick(parameters, ["since"]), options);
 
 export const getUnreadCountUrl = () => {
 
@@ -122,13 +139,15 @@ export const getUnreadCountUrl = () => {
 /**
  * @summary Count unread notifications for the authenticated user
  */
-export const unreadCount = ( options?: CallOptions) =>
+const unreadCountRaw = ( options?: CallOptions) =>
   execute<number>({
     url: getUnreadCountUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const unreadCount = (options?: KestraCallOptions) => unreadCountRaw(options);
 
 export const getMarkReadUrl = (id: string,) => {
 
@@ -142,7 +161,7 @@ export const getMarkReadUrl = (id: string,) => {
  * Idempotent: a missing/already-read/foreign id is a no-op, not an error — the frontend never needs to special-case a 'not found' response for this action, and the global 404 handler never gets a chance to blow up the routed UI over what is functionally a success.
  * @summary Mark a single notification as read
  */
-export const markRead = (id: string, options?: CallOptions) =>
+const markReadRaw = (id: string, options?: CallOptions) =>
   execute<void>({
     url: getMarkReadUrl(id),
     method: 'POST',
@@ -150,6 +169,9 @@ export const markRead = (id: string, options?: CallOptions) =>
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const markRead = (parameters: { id: string }, options?: KestraCallOptions) =>
+  markReadRaw(parameters.id, options);
 
 export const getMarkUnreadUrl = (id: string,) => {
 
@@ -163,7 +185,7 @@ export const getMarkUnreadUrl = (id: string,) => {
  * Idempotent: a missing/already-unread/foreign id is a no-op, not an error — same rationale as POST /{id}/read.
  * @summary Mark a single notification as unread
  */
-export const markUnread = (id: string, options?: CallOptions) =>
+const markUnreadRaw = (id: string, options?: CallOptions) =>
   execute<void>({
     url: getMarkUnreadUrl(id),
     method: 'POST',
@@ -171,3 +193,6 @@ export const markUnread = (id: string, options?: CallOptions) =>
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const markUnread = (parameters: { id: string }, options?: KestraCallOptions) =>
+  markUnreadRaw(parameters.id, options);

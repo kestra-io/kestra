@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -23,21 +31,26 @@ import type {
 
 
 
-export const getListSecretsUrl = (params?: ListSecretsParams,) => {
+export const getListSecretsUrl = (tenant: string,
+    params?: ListSecretsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/secrets?${stringifiedParams}` : `/api/v1/__tenant__/secrets`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/secrets?${stringifiedParams}` : `/api/v1/${tenant}/secrets`
 }
 
 /**
  * @summary Search secrets of all namespaces
  */
-export const listSecrets = (params?: ListSecretsParams, options?: CallOptions) =>
+const listSecretsRaw = (tenant: string,
+    params?: ListSecretsParams, options?: CallOptions) =>
   execute<ApiSecretListResponseApiSecretMeta>({
-    url: getListSecretsUrl(params),
+    url: getListSecretsUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const listSecrets = (parameters?: { tenant?: string } & ListSecretsParams, options?: KestraCallOptions) =>
+  listSecretsRaw(resolveTenant(parameters?.tenant), pick(parameters, ["page", "size", "sort", "filters"]), options);

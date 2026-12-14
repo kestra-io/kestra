@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import {createServer, type IncomingMessage, type Server, type ServerResponse} from "node:http"
 import type {AddressInfo} from "node:net"
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
@@ -52,7 +53,7 @@ describe("orval SSE client against a mock server", () => {
 
         const controller = new AbortController()
         const states: (string | undefined)[] = []
-        for await (const execution of await followExecution("exec-1", {signal: controller.signal, retryDelay: 10})) {
+        for await (const execution of await followExecution({executionId: "exec-1"}, {signal: controller.signal, retryDelay: 10})) {
             // `execution` is the generated `Execution` type, so `state.current` is checked by the compiler
             states.push(execution.state?.current)
             if (states.length === 2) controller.abort()
@@ -74,7 +75,7 @@ describe("orval SSE client against a mock server", () => {
 
         const controller = new AbortController()
         let received = 0
-        for await (const execution of await followExecution("exec-1", {signal: controller.signal, retryDelay: 10})) {
+        for await (const execution of await followExecution({executionId: "exec-1"}, {signal: controller.signal, retryDelay: 10})) {
             expect(execution.id).toBe("exec-1")
             received++
             controller.abort()
@@ -92,7 +93,7 @@ describe("orval SSE client against a mock server", () => {
             response.end(JSON.stringify({type: "about:blank", title: "Not Found", status: 404}))
         }
 
-        await expect(followExecution("exec-1")).rejects.toMatchObject({status: 404, info: {title: "Not Found"}})
+        await expect(followExecution({executionId: "exec-1"})).rejects.toMatchObject({status: 404, info: {title: "Not Found"}})
         expect(requests).toHaveLength(1)
     })
 

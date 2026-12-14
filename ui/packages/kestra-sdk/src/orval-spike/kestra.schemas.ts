@@ -67,12 +67,12 @@ export const DescriptionDisplayMode = {
   TOOLTIP: 'TOOLTIP',
 } as const;
 
-export interface DependsOn {
+export type DependsOn = {
   /** @nullable */
   inputs?: string[] | null;
   /** @nullable */
   condition?: string | null;
-}
+};
 
 export type PropertyObjectValue = { [key: string]: unknown };
 
@@ -84,7 +84,7 @@ export type PropertyObject = ({ [key: string]: unknown } & {
   value?: PropertyObjectValue;
 });
 
-export interface InputObject {
+export type InputObject = {
   /**
      * @minLength 1
      * @pattern ^[a-zA-Z0-9][.a-zA-Z0-9_-]*
@@ -105,12 +105,12 @@ export interface InputObject {
   /** Optional UI hint for pre-filling the input. Cannot be used together with a default value. */
   prefill?: PropertyObject;
   displayName?: string;
-}
+};
 
 /**
  * A key/value pair that can be attached to a Flow or Execution. Labels are often used to organize and categorize objects.
  */
-export interface Label {
+export type Label = {
   /**
      * @minLength 1
      * @pattern ^[\p{Ll}][\p{L}0-9._-]*$
@@ -118,7 +118,7 @@ export interface Label {
   key: string;
   /** @minLength 1 */
   value: string;
-}
+};
 
 /**
  * Required tags used to route to a matching Worker Queue. Each tag is an RFC 1123 label: lowercase alphanumerics and hyphens, must start and end with alphanumeric, max 63 chars per tag, max 20 tags. The list, or any of its tags, can be a Pebble expression, rendered when the job is routed; a tag rendering to an empty value is ignored, and when no tag is left the selector is treated as unset.
@@ -155,16 +155,16 @@ export const WorkerQueueFallback = {
   IGNORE: 'IGNORE',
 } as const;
 
-export interface FlowWorkerSelector {
+export type FlowWorkerSelector = {
   /** Required tags used to route to a matching Worker Queue. Each tag is an RFC 1123 label: lowercase alphanumerics and hyphens, must start and end with alphanumeric, max 63 chars per tag, max 20 tags. The list, or any of its tags, can be a Pebble expression, rendered when the job is routed; a tag rendering to an empty value is ignored, and when no tag is left the selector is treated as unset. */
   tags?: PropertyListString;
   /** How selector tags are matched against a Worker Queue's tag set. ALL: queue tags must be a superset of the selector tags. ANY: queue tags must intersect the selector tags. Defaults to ALL when null. */
   match?: WorkerSelectorMatch;
   /** Strategy when no worker is available. Defaults to FAIL when null. */
   fallback?: WorkerQueueFallback;
-}
+};
 
-export interface AbstractFlow {
+export type AbstractFlow = {
   /**
      * @minLength 1
      * @maxLength 100
@@ -192,7 +192,7 @@ export interface AbstractFlow {
   /** Routing requirements (tags + fallback) for this flow. */
   workerSelector?: FlowWorkerSelector;
   deleted: boolean;
-}
+};
 
 export type AbstractGraphBranchType = typeof AbstractGraphBranchType[keyof typeof AbstractGraphBranchType];
 
@@ -203,11 +203,11 @@ export const AbstractGraphBranchType = {
   AFTER_EXECUTION: 'AFTER_EXECUTION',
 } as const;
 
-export interface AbstractGraph {
+export type AbstractGraph = {
   uid?: string;
   type?: string;
   branchType?: AbstractGraphBranchType;
-}
+};
 
 export type Level = typeof Level[keyof typeof Level];
 
@@ -220,9 +220,9 @@ export const Level = {
   TRACE: 'TRACE',
 } as const;
 
-export interface MapObjectObject {
+export type MapObjectObject = {
   empty?: boolean;
-}
+};
 
 export type StateType = typeof StateType[keyof typeof StateType];
 
@@ -256,11 +256,11 @@ export type PropertyBoolean = ({ [key: string]: unknown } & {
   value?: boolean;
 });
 
-export interface AssetIdentifier {
+export type AssetIdentifier = {
   /** @minLength 1 */
   id: string;
   type?: string;
-}
+};
 
 export type PropertyListAssetIdentifier = ({ [key: string]: unknown } & {
   expression?: string;
@@ -270,7 +270,7 @@ export type PropertyListAssetIdentifier = ({ [key: string]: unknown } & {
   value?: AssetIdentifier[];
 });
 
-export interface AssetRelationRef {
+export type AssetRelationRef = {
   /**
      * @minLength 1
      * @maxLength 150
@@ -289,17 +289,17 @@ export interface AssetRelationRef {
      * @nullable
      */
   role?: string | null;
-}
+};
 
-export interface FieldCondition {
+export type FieldCondition = {
   /** @minLength 1 */
   field: string;
   operator: AbstractFilterFilterType;
   /** A list for `IN` and `NOT_IN`, ignored by `IS_NULL` and `IS_NOT_NULL`. */
   value?: string | number | boolean | unknown[] | null;
-}
+};
 
-export interface FlowAction {
+export type FlowAction = {
   /** @minLength 1 */
   namespace: string;
   /** @minLength 1 */
@@ -312,11 +312,11 @@ export interface FlowAction {
      * @nullable
      */
   when?: FieldCondition[] | null;
-}
+};
 
 export type AssetMetadata = {[key: string]: { [key: string]: unknown }};
 
-export interface Asset {
+export type Asset = {
   status?: string;
   /** @pattern (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)? */
   ttl?: string;
@@ -351,7 +351,7 @@ export interface Asset {
      * @maxItems 100
      */
   assetActions?: FlowAction[];
-}
+};
 
 export type PropertyListAsset = ({ [key: string]: unknown } & {
   expression?: string;
@@ -361,16 +361,16 @@ export type PropertyListAsset = ({ [key: string]: unknown } & {
   value?: Asset[];
 });
 
-export interface TriggerAssetsDeclaration {
+export type TriggerAssetsDeclaration = {
   /** Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs. */
   enableAuto?: PropertyBoolean;
   /** The assets consumed as inputs. */
   inputs?: PropertyListAssetIdentifier;
   /** The assets produced as outputs. */
   outputs?: PropertyListAsset;
-}
+};
 
-export interface AbstractTrigger {
+export type AbstractTrigger = {
   /**
      * @minLength 1
      * @maxLength 256
@@ -408,9 +408,9 @@ export interface AbstractTrigger {
   failOnTriggerError?: boolean;
   allowConcurrent?: boolean;
   assets?: TriggerAssetsDeclaration;
-}
+};
 
-export interface AbstractTriggerForExecution {
+export type AbstractTriggerForExecution = {
   /**
      * @minLength 1
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9_-]*
@@ -431,7 +431,7 @@ export interface AbstractTriggerForExecution {
      *     (e.g., `1.1.2`, `1.1.0-SNAPSHOT`).
      */
   version?: string;
-}
+};
 
 export type AgentMessageRole = typeof AgentMessageRole[keyof typeof AgentMessageRole];
 
@@ -464,14 +464,14 @@ export const AgentMode = {
   EDIT: 'EDIT',
 } as const;
 
-export interface AgentThinking {
+export type AgentThinking = {
   /** @nullable */
   text?: string | null;
   /** @nullable */
   signature?: string | null;
   /** @nullable */
   redacted?: string[] | null;
-}
+};
 
 export type AgentThreadStatus = typeof AgentThreadStatus[keyof typeof AgentThreadStatus];
 
@@ -501,7 +501,7 @@ export const AgentToolFamily = {
   ACT: 'ACT',
 } as const;
 
-export interface AgentToolCall {
+export type AgentToolCall = {
   /** @nullable */
   id?: string | null;
   kind?: AgentToolCallKind;
@@ -509,20 +509,20 @@ export interface AgentToolCall {
   family?: AgentToolFamily | null;
   arguments?: AgentToolCallArguments;
   thinking?: AgentThinking | null;
-}
+};
 
-export interface AiControllerAiProviderResponse {
+export type AiControllerAiProviderResponse = {
   id?: string;
   displayName?: string;
   isDefault?: boolean;
-}
+};
 
-export interface FlowGenerationPrompt {
+export type FlowGenerationPrompt = {
   conversationId: string;
   userPrompt: string;
   yaml?: string;
   namespace?: string;
-}
+};
 
 export type AiControllerFlowGenerationPrompt = FlowGenerationPrompt & {
   providerId?: string;
@@ -531,18 +531,18 @@ export type AiControllerFlowGenerationPrompt = FlowGenerationPrompt & {
 /**
  * One ceiling and what has been spent against it.
  */
-export interface AiUsageStatusAxis {
+export type AiUsageStatusAxis = {
   weight?: number;
   /** the ceiling, or zero when this axis has none configured --- reported for information and never exceeded */
   maxWeight?: number;
   remainingPercent?: number;
   exceeded?: boolean;
-}
+};
 
 /**
  * Where a provider stands against its ceiling --- one type for both what the API answers and what the orchestrator enforces, so the figure shown and the figure enforced cannot drift apart.
  */
-export interface AiUsageStatus {
+export type AiUsageStatus = {
   /**
      * the provider these figures are for, resolved from the default when the caller named none
      * @nullable
@@ -568,25 +568,25 @@ export interface AiUsageStatus {
   /** True once either axis is inside its warning threshold, so a client has one flag rather than two sums to compare. */
   warning?: boolean;
   remainingPercent?: number;
-}
+};
 
 /**
  * Response body returned by batch mutating endpoints that accept the request and schedule processing asynchronously. The caller uses `operationId` to correlate logs and progress indicators; `totalItems` is the count of domain events submitted.
  */
-export interface ApiAsyncOperationResponse {
+export type ApiAsyncOperationResponse = {
   /** The operation identifier used to correlate logs and progress indicators */
   operationId?: string;
   /** The number of domain events submitted for asynchronous processing */
   totalItems?: number;
-}
+};
 
-export interface ApiAutocomplete {
+export type ApiAutocomplete = {
   /** @nullable */
   q?: string | null;
   /** @nullable */
   ids?: string[] | null;
   existingOnly?: boolean;
-}
+};
 
 /**
  * @nullable
@@ -601,14 +601,14 @@ export type ApiChatTurnRequestAdditionalContext = {[key: string]: { [key: string
  * looking at) that is rendered into the conversation for this turn only: it is appended at the end of
  * the model input and is *not* persisted in the thread's message history.
  */
-export interface ApiChatTurnRequest {
+export type ApiChatTurnRequest = {
   prompt?: string;
   mode?: AgentMode | null;
   /** @nullable */
   additionalContext?: ApiChatTurnRequestAdditionalContext;
   /** @nullable */
   providerId?: string | null;
-}
+};
 
 export type ApiDecision = typeof ApiDecision[keyof typeof ApiDecision];
 
@@ -618,31 +618,31 @@ export const ApiDecision = {
   REJECT: 'REJECT',
 } as const;
 
-export interface ApiConfirmActionRequest {
+export type ApiConfirmActionRequest = {
   confirmationId?: string;
   decision?: ApiDecision;
   /** @nullable */
   reason?: string | null;
   /** @nullable */
   providerId?: string | null;
-}
+};
 
-export interface ApiCreateThreadRequest {
+export type ApiCreateThreadRequest = {
   mode?: AgentMode | null;
   /** @nullable */
   title?: string | null;
-}
+};
 
 export type ApiExecutionInputs = {[key: string]: { [key: string]: unknown }};
 
 export type ApiExecutionVariables = {[key: string]: { [key: string]: unknown }};
 
-export interface StateHistory {
+export type StateHistory = {
   state: StateType;
   date: string;
-}
+};
 
-export interface State {
+export type State = {
   /** @nullable */
   readonly duration?: string | null;
   readonly startDate?: string;
@@ -650,17 +650,17 @@ export interface State {
   readonly endDate?: string | null;
   current: StateType;
   histories: StateHistory[];
-}
+};
 
-export interface TaskRunAttempt {
+export type TaskRunAttempt = {
   state: State;
   /** @nullable */
   workerId?: string | null;
   /** @nullable */
   logFile?: string | null;
-}
+};
 
-export interface ApiTaskRun {
+export type ApiTaskRun = {
   id: string;
   taskId: string;
   parentTaskRunId?: string;
@@ -670,33 +670,33 @@ export interface ApiTaskRun {
   iteration?: number;
   dynamic?: boolean;
   forceExecution?: boolean;
-}
+};
 
 export type ExecutionTriggerVariables = { [key: string]: unknown };
 
-export interface ExecutionTrigger {
+export type ExecutionTrigger = {
   id: string;
   type: string;
   variables?: ExecutionTriggerVariables;
   logFile?: string;
-}
+};
 
-export interface TaskRunStatistic {
+export type TaskRunStatistic = {
   count?: number;
   durationSumMs?: number;
   /** @nullable */
   durationMinMs?: number | null;
   /** @nullable */
   durationMaxMs?: number | null;
-}
+};
 
-export interface ExecutionMetadata {
+export type ExecutionMetadata = {
   attemptNumber?: number;
   originalCreatedDate: string;
   concurrencyScopes?: string[];
   executionDepth?: number;
   taskRunStatistic?: TaskRunStatistic;
-}
+};
 
 export type PropertyString = ({ [key: string]: unknown } & {
   expression?: string;
@@ -708,7 +708,7 @@ export type PropertyString = ({ [key: string]: unknown } & {
 
 export type TaskFixtureOutputs = {[key: string]: { [key: string]: unknown }};
 
-export interface TaskFixture {
+export type TaskFixture = {
   id: string;
   value?: string;
   state?: StateType;
@@ -716,7 +716,7 @@ export interface TaskFixture {
   /** @deprecated */
   assets?: Asset[];
   description?: PropertyString;
-}
+};
 
 export type ExecutionKind = typeof ExecutionKind[keyof typeof ExecutionKind];
 
@@ -728,23 +728,23 @@ export const ExecutionKind = {
   LOOP: 'LOOP',
 } as const;
 
-export interface Breakpoint {
+export type Breakpoint = {
   id: string;
   /** @nullable */
   value?: string | null;
-}
+};
 
-export interface ApiLoopRunParent {
+export type ApiLoopRunParent = {
   index?: number;
   /** @nullable */
   key?: string | null;
   value: string;
-}
+};
 
 /**
  * Slim projection of LoopRun, without the parent `Execution` it carries for internal use. Used wherever a loop iteration's identity needs to reach the API or the UI, so a list of iterations doesn't each embed a copy of the execution that contains the loop.
  */
-export interface ApiLoopRun {
+export type ApiLoopRun = {
   taskId: string;
   taskRunId: string;
   index?: number;
@@ -752,9 +752,9 @@ export interface ApiLoopRun {
   key?: string | null;
   value: string;
   parents?: ApiLoopRunParent[];
-}
+};
 
-export interface ApiExecution {
+export type ApiExecution = {
   tenantId: string;
   id: string;
   namespace: string;
@@ -775,11 +775,11 @@ export interface ApiExecution {
   kind?: ExecutionKind;
   breakpoints?: Breakpoint[];
   loopRun?: ApiLoopRun;
-}
+};
 
 export type ApiLightExecutionInputs = {[key: string]: { [key: string]: unknown }};
 
-export interface ApiLightExecution {
+export type ApiLightExecution = {
   tenantId: string;
   id: string;
   namespace: string;
@@ -794,7 +794,7 @@ export interface ApiLightExecution {
   scheduleDate?: string;
   kind?: ExecutionKind;
   loopRun?: ApiLoopRun;
-}
+};
 
 /**
  * Visibility of the server.
@@ -827,7 +827,7 @@ export const McpServerAuthType = {
  * Read-only fields (`isDefault`, `created`, `updated`) are
  * populated in responses and ignored in request bodies.
  */
-export interface ApiMcpServer {
+export type ApiMcpServer = {
   /**
      * Unique identifier of the MCP server.
      * @minLength 1
@@ -854,7 +854,7 @@ export interface ApiMcpServer {
   readonly created?: string;
   /** Timestamp when the server was last updated. */
   readonly updated?: string;
-}
+};
 
 /**
  * @nullable
@@ -871,16 +871,16 @@ export const ArtefactKind = {
   TEST_SUITE: 'TEST_SUITE',
 } as const;
 
-export interface ArtefactDraft {
+export type ArtefactDraft = {
   draftId?: string;
   kind?: ArtefactKind;
   yaml?: string;
   valid?: boolean;
   /** @nullable */
   constraints?: string | null;
-}
+};
 
-export interface ApiMessageView {
+export type ApiMessageView = {
   uid?: string;
   role?: AgentMessageRole;
   type?: AgentMessageType;
@@ -891,19 +891,19 @@ export interface ApiMessageView {
   toolResult?: ApiMessageViewToolResult;
   draft?: ArtefactDraft | null;
   createdAt?: string;
-}
+};
 
-export interface ApiSecretMeta {
+export type ApiSecretMeta = {
   key: string;
-}
+};
 
-export interface ApiSecretListResponseApiSecretMeta {
+export type ApiSecretListResponseApiSecretMeta = {
   readOnly: boolean;
   results: ApiSecretMeta[];
   total?: number;
-}
+};
 
-export interface ApiThreadDetail {
+export type ApiThreadDetail = {
   uid?: string;
   /** @nullable */
   title?: string | null;
@@ -912,9 +912,9 @@ export interface ApiThreadDetail {
   /** @nullable */
   pendingConfirmationId?: string | null;
   messages?: ApiMessageView[];
-}
+};
 
-export interface ApiThreadSummary {
+export type ApiThreadSummary = {
   uid?: string;
   /** @nullable */
   title?: string | null;
@@ -924,11 +924,11 @@ export interface ApiThreadSummary {
   updatedAt?: string;
   /** @nullable */
   lastTurnAt?: string | null;
-}
+};
 
 export type BackfillInputs = {[key: string]: { [key: string]: unknown }};
 
-export interface Backfill {
+export type Backfill = {
   start: string;
   end?: string;
   currentDate?: string;
@@ -936,7 +936,7 @@ export interface Backfill {
   inputs?: BackfillInputs;
   labels?: Label[];
   previousNextExecutionDate?: string;
-}
+};
 
 export type TriggerType = typeof TriggerType[keyof typeof TriggerType];
 
@@ -958,11 +958,11 @@ export const BlockerReason = {
   POLICY_CHECK_FAILED: 'POLICY_CHECK_FAILED',
 } as const;
 
-export interface Blocker {
+export type Blocker = {
   reason?: BlockerReason;
   ids?: string[];
   message?: string;
-}
+};
 
 /**
  * API DTO for exposing trigger state to the UI.
@@ -976,7 +976,7 @@ export interface Blocker {
  * `disabled` is the runtime disable alone; a consumer deciding whether a trigger will fire has
  * to read `sourceDisabled` as well, which mirrors the flow definition's own flag.
  */
-export interface ApiTriggerState {
+export type ApiTriggerState = {
   namespace: string;
   flowId: string;
   triggerId: string;
@@ -993,15 +993,15 @@ export interface ApiTriggerState {
   executionId?: string;
   kind?: TriggerType;
   blockedBy?: Blocker;
-}
+};
 
 /**
  * API DTO combining a trigger definition with its runtime state.
  */
-export interface ApiTriggerAndState {
+export type ApiTriggerAndState = {
   trigger: AbstractTrigger;
   state: ApiTriggerState;
-}
+};
 
 export type ApprovalCommentRequired = typeof ApprovalCommentRequired[keyof typeof ApprovalCommentRequired];
 
@@ -1013,10 +1013,10 @@ export const ApprovalCommentRequired = {
   ON_APPROVE: 'ON_APPROVE',
 } as const;
 
-export interface ApprovalDecisions {
+export type ApprovalDecisions = {
   approve?: PropertyString;
   deny?: PropertyString;
-}
+};
 
 export type AssetFailureBehavior = typeof AssetFailureBehavior[keyof typeof AssetFailureBehavior];
 
@@ -1035,7 +1035,7 @@ export type PropertyAssetFailureBehavior = ({ [key: string]: unknown } & {
   value?: AssetFailureBehavior;
 });
 
-export interface AssetsDeclaration {
+export type AssetsDeclaration = {
   /** Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs. */
   enableAuto?: PropertyBoolean;
   /** The assets consumed as inputs. */
@@ -1044,7 +1044,7 @@ export interface AssetsDeclaration {
   outputs?: PropertyListAsset;
   /** Behavior applied to the task state when a declared asset fails to render, emit, or be persisted (e.g. a lock conflict): FAIL escalates it to FAILED, WARN (default) warns it if it would otherwise succeed, IGNORE leaves the state untouched. */
   assetFailureBehavior?: PropertyAssetFailureBehavior;
-}
+};
 
 export type AsyncOperationTypeResourceType = typeof AsyncOperationTypeResourceType[keyof typeof AsyncOperationTypeResourceType];
 
@@ -1055,21 +1055,21 @@ export const AsyncOperationTypeResourceType = {
   PLUGIN: 'PLUGIN',
 } as const;
 
-export interface BasicAuthCredentials {
+export type BasicAuthCredentials = {
   uid?: string;
   username?: string;
   password?: string;
   currentPassword?: string;
-}
+};
 
-export interface BlueprintControllerApiBlueprintItem {
+export type BlueprintControllerApiBlueprintItem = {
   id?: string;
   title?: string;
   description?: string;
   includedTasks?: string[];
   tags?: string[];
   publishedAt?: string;
-}
+};
 
 export type BlueprintControllerKind = typeof BlueprintControllerKind[keyof typeof BlueprintControllerKind];
 
@@ -1085,21 +1085,21 @@ export type BlueprintControllerApiBlueprintItemWithSource = BlueprintControllerA
   kind?: BlueprintControllerKind;
 };
 
-export interface BlueprintControllerApiBlueprintTagItem {
+export type BlueprintControllerApiBlueprintTagItem = {
   id?: string;
   name?: string;
   publishedAt?: string;
-}
+};
 
-export interface BulkResponse {
+export type BulkResponse = {
   /** The number of items successfully processed */
   count?: number;
-}
+};
 
-export interface Cache {
+export type Cache = {
   enabled: boolean;
   ttl?: string;
-}
+};
 
 export type ChartFiltersOverridesLabels = {[key: string]: string};
 
@@ -1207,15 +1207,15 @@ export const QueryFilterLogical = {
   or: 'or',
 } as const;
 
-export interface QueryFilter {
+export type QueryFilter = {
   field?: QueryFilterField;
   operation?: QueryFilterOp;
   value?: unknown;
   logical?: QueryFilterLogical;
   children?: QueryFilter[];
-}
+};
 
-export interface ChartFiltersOverrides {
+export type ChartFiltersOverrides = {
   startDate?: string;
   endDate?: string;
   pageSize?: number;
@@ -1223,19 +1223,19 @@ export interface ChartFiltersOverrides {
   namespace?: string;
   labels?: ChartFiltersOverridesLabels;
   filters?: QueryFilter[];
-}
+};
 
-export interface ChartMetadata {
+export type ChartMetadata = {
   executionId: string;
   date: string;
   state: string;
   rowsRead?: number;
   truncated?: boolean;
-}
+};
 
 export type ChartChartOptionChartOptions = { [key: string]: unknown };
 
-export interface ChartChartOption {
+export type ChartChartOption = {
   /**
      * @minLength 1
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9_-]*
@@ -1247,7 +1247,7 @@ export interface ChartChartOption {
      */
   type: string;
   chartOptions?: ChartChartOptionChartOptions;
-}
+};
 
 export type CheckStyle = typeof CheckStyle[keyof typeof CheckStyle];
 
@@ -1268,7 +1268,7 @@ export const CheckBehavior = {
   CREATE_EXECUTION: 'CREATE_EXECUTION',
 } as const;
 
-export interface Check {
+export type Check = {
   /** @deprecated */
   condition?: string;
   /** @minLength 1 */
@@ -1277,7 +1277,7 @@ export interface Check {
   message: string;
   style?: CheckStyle;
   behavior?: CheckBehavior;
-}
+};
 
 export type ConcurrencyBehavior = typeof ConcurrencyBehavior[keyof typeof ConcurrencyBehavior];
 
@@ -1288,40 +1288,40 @@ export const ConcurrencyBehavior = {
   FAIL: 'FAIL',
 } as const;
 
-export interface Concurrency {
+export type Concurrency = {
   /** @minimum 1 */
   limit: number;
   behavior: ConcurrencyBehavior;
   /** @minimum 1 */
   queueLimit?: number;
-}
+};
 
-export interface ConcurrencyLimit {
+export type ConcurrencyLimit = {
   tenantId: string;
   namespace: string;
   flowId: string;
   /** @minimum 0 */
   running?: number;
-}
+};
 
-export interface ConcurrencyLimitControllerConcurrencyLimitSearchResult {
+export type ConcurrencyLimitControllerConcurrencyLimitSearchResult = {
   tenantId?: string;
   namespace?: string;
   flowId?: string;
   running?: number;
   queued?: number;
-}
+};
 
-export interface ConcurrencyLimitControllerConcurrencyLimitUpdateRequest {
+export type ConcurrencyLimitControllerConcurrencyLimitUpdateRequest = {
   /** @nullable */
   namespace?: string | null;
   /** @nullable */
   flowId?: string | null;
   /** @minimum 0 */
   running: number;
-}
+};
 
-export interface LogEntry {
+export type LogEntry = {
   namespace: string;
   flowId: string;
   /** @nullable */
@@ -1341,7 +1341,7 @@ export interface LogEntry {
   executionKind?: ExecutionKind | null;
   /** @nullable */
   progress?: string | null;
-}
+};
 
 export type PaginationType = typeof PaginationType[keyof typeof PaginationType];
 
@@ -1354,7 +1354,7 @@ export const PaginationType = {
 /**
  * Paged response for stores that may not know their exact row count (e.g. an external log store): `total` is only present when the backing store can compute it. Kept as a separate type from PagedResults rather than a shared `total` field: only this path can legitimately omit `total`, so the OpenAPI schema (and generated SDK types) can still mark `total` as required on every other, always-countable, endpoint. When `total` is absent, pagination falls back to an opaque cursor (`type`/`nextCursor`) since there is no page count to offset from.
  */
-export interface CursorOrOffsetPagedResultsLogEntry {
+export type CursorOrOffsetPagedResultsLogEntry = {
   results: LogEntry[];
   /** Exact total row count --- present when the store can compute it (offset mode), omitted when it can't (cursor mode). */
   total?: number;
@@ -1362,7 +1362,7 @@ export interface CursorOrOffsetPagedResultsLogEntry {
   type: PaginationType;
   /** Opaque token to fetch the page that continues after this one; only present in cursor mode. Cursor pagination is forward-only (there is no "previous" --- external log stores don't offer one). A non-empty page always carries a `nextCursor`, so the client keeps paging until it gets back an empty page (not until `nextCursor` is null). */
   nextCursor?: string;
-}
+};
 
 export type DailyExecutionStatisticsExecutionCounts = {
   CREATED?: number;
@@ -1385,51 +1385,51 @@ export type DailyExecutionStatisticsExecutionCounts = {
   RESUBMITTED?: number;
 };
 
-export interface DailyExecutionStatisticsDuration {
+export type DailyExecutionStatisticsDuration = {
   min: string;
   avg: string;
   max: string;
   sum: string;
   count: number;
-}
+};
 
-export interface DailyExecutionStatistics {
+export type DailyExecutionStatistics = {
   startDate: string;
   duration: DailyExecutionStatisticsDuration;
   taskRunsDuration?: DailyExecutionStatisticsDuration;
   executionCounts?: DailyExecutionStatisticsExecutionCounts;
   groupBy?: string;
-}
+};
 
 export type DashboardControllerChartDataResultsItem = {[key: string]: { [key: string]: unknown }};
 
 /**
  * A page of chart rows.
  */
-export interface DashboardControllerChartData {
+export type DashboardControllerChartData = {
   results: DashboardControllerChartDataResultsItem[];
   total: number;
   /** the requested dashboard filters the chart's data source cannot narrow on, so its rows are not filtered by them */
   ignoredFilters?: QueryFilterField[];
   metadata?: ChartMetadata | null;
-}
+};
 
 /**
  * the number of executions per state name, without an entry for a state that has none
  */
 export type DashboardControllerChartStateCountsCounts = {[key: string]: number};
 
-export interface DashboardControllerChartStateCounts {
+export type DashboardControllerChartStateCounts = {
   /** the number of executions per state name, without an entry for a state that has none */
   counts: DashboardControllerChartStateCountsCounts;
-}
+};
 
-export interface TimeWindow {
+export type TimeWindow = {
   default?: string;
   max?: string;
-}
+};
 
-export interface DashboardControllerDashboardResponse {
+export type DashboardControllerDashboardResponse = {
   tenantId?: string;
   /** @minLength 1 */
   id: string;
@@ -1443,13 +1443,13 @@ export interface DashboardControllerDashboardResponse {
   created?: string;
   updated?: string;
   sourceCode?: string;
-}
+};
 
-export interface DashboardControllerPreviewRequest {
+export type DashboardControllerPreviewRequest = {
   /** @minLength 1 */
   chart: string;
   globalFilter?: ChartFiltersOverrides | null;
-}
+};
 
 export type PluginSchemaProperties = {[key: string]: { [key: string]: unknown }};
 
@@ -1457,16 +1457,16 @@ export type PluginSchemaOutputs = {[key: string]: { [key: string]: unknown }};
 
 export type PluginSchemaDefinitions = {[key: string]: { [key: string]: unknown }};
 
-export interface PluginSchema {
+export type PluginSchema = {
   properties?: PluginSchemaProperties;
   outputs?: PluginSchemaOutputs;
   definitions?: PluginSchemaDefinitions;
-}
+};
 
-export interface DocumentationWithSchema {
+export type DocumentationWithSchema = {
   markdown?: string;
   schema?: PluginSchema;
-}
+};
 
 export type EditionProviderEdition = typeof EditionProviderEdition[keyof typeof EditionProviderEdition];
 
@@ -1476,15 +1476,15 @@ export const EditionProviderEdition = {
   EE: 'EE',
 } as const;
 
-export interface ExecutionStatusEvent {
+export type ExecutionStatusEvent = {
   executionId: string;
   tenantId: string;
   namespace: string;
   flowId: string;
   state: State;
-}
+};
 
-export interface EventExecutionStatusEvent {
+export type EventExecutionStatusEvent = {
   data: ExecutionStatusEvent;
   /** @nullable */
   id?: string | null;
@@ -1494,9 +1494,9 @@ export interface EventExecutionStatusEvent {
   comment?: string | null;
   /** @nullable */
   retry?: string | null;
-}
+};
 
-export interface TaskRun {
+export type TaskRun = {
   id: string;
   executionId: string;
   namespace: string;
@@ -1509,17 +1509,17 @@ export interface TaskRun {
   iteration?: number;
   dynamic?: boolean;
   forceExecution?: boolean;
-}
+};
 
-export interface LoopRunParent {
+export type LoopRunParent = {
   index?: number;
   /** @nullable */
   key?: string | null;
   value?: string;
   parseValues?: boolean;
-}
+};
 
-export interface LoopRun {
+export type LoopRun = {
   parent?: Execution;
   taskId?: string;
   taskRunId?: string;
@@ -1529,13 +1529,13 @@ export interface LoopRun {
   value?: string;
   parents?: LoopRunParent[];
   parseValues?: boolean;
-}
+};
 
 export type ExecutionInputs = { [key: string]: unknown };
 
 export type ExecutionVariables = { [key: string]: unknown };
 
-export interface Execution {
+export type Execution = {
   labels?: Label[];
   id: string;
   namespace: string;
@@ -1559,9 +1559,9 @@ export interface Execution {
   /** @nullable */
   breakpoints?: Breakpoint[] | null;
   loopRun?: LoopRun | null;
-}
+};
 
-export interface EventExecution {
+export type EventExecution = {
   data: Execution;
   /** @nullable */
   id?: string | null;
@@ -1571,9 +1571,9 @@ export interface EventExecution {
   comment?: string | null;
   /** @nullable */
   retry?: string | null;
-}
+};
 
-export interface FollowLogEvent {
+export type FollowLogEvent = {
   tenantId?: string;
   namespace?: string;
   flowId?: string;
@@ -1588,9 +1588,9 @@ export interface FollowLogEvent {
   message?: string;
   executionKind?: ExecutionKind;
   progress?: string;
-}
+};
 
-export interface EventFollowLogEvent {
+export type EventFollowLogEvent = {
   data: FollowLogEvent;
   /** @nullable */
   id?: string | null;
@@ -1600,7 +1600,7 @@ export interface EventFollowLogEvent {
   comment?: string | null;
   /** @nullable */
   retry?: string | null;
-}
+};
 
 export type NotificationOutcome = typeof NotificationOutcome[keyof typeof NotificationOutcome];
 
@@ -1611,7 +1611,7 @@ export const NotificationOutcome = {
   FAILED: 'FAILED',
 } as const;
 
-export interface Notification {
+export type Notification = {
   outcome?: NotificationOutcome | null;
   ongoing?: boolean;
   id?: string;
@@ -1637,9 +1637,9 @@ export interface Notification {
   read?: boolean;
   createdDate: string;
   updatedDate: string;
-}
+};
 
-export interface EventNotification {
+export type EventNotification = {
   data: Notification;
   /** @nullable */
   id?: string | null;
@@ -1649,11 +1649,11 @@ export interface EventNotification {
   comment?: string | null;
   /** @nullable */
   retry?: string | null;
-}
+};
 
 export type EventObjectData = { [key: string]: unknown };
 
-export interface EventObject {
+export type EventObject = {
   data: EventObjectData;
   /** @nullable */
   id?: string | null;
@@ -1663,14 +1663,14 @@ export interface EventObject {
   comment?: string | null;
   /** @nullable */
   retry?: string | null;
-}
+};
 
-export interface ExecutableTaskSubflowId {
+export type ExecutableTaskSubflowId = {
   namespace?: string;
   flowId?: string;
   /** @nullable */
   revision?: number | null;
-}
+};
 
 /**
  * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
@@ -1696,10 +1696,10 @@ export const FlowTriggerPreviewServiceUncertainty = {
   TIME_WINDOW: 'TIME_WINDOW',
 } as const;
 
-export interface ExecutionControllerApiFlowTriggerPreviewApiWaitsFor {
+export type ExecutionControllerApiFlowTriggerPreviewApiWaitsFor = {
   namespace?: string;
   flowId?: string;
-}
+};
 
 /**
  * Where the value comes from: the trigger, the default of the flow, or nowhere
@@ -1718,7 +1718,7 @@ export const FlowTriggerPreviewServiceInputSource = {
  */
 export type ExecutionControllerApiFlowTriggerPreviewApiInputValue = { [key: string]: unknown };
 
-export interface ExecutionControllerApiFlowTriggerPreviewApiInput {
+export type ExecutionControllerApiFlowTriggerPreviewApiInput = {
   id: string;
   /** Null for an input the trigger sets and the flow does not declare */
   type?: Type;
@@ -1730,9 +1730,9 @@ export interface ExecutionControllerApiFlowTriggerPreviewApiInput {
   expression?: string;
   /** Why the value cannot be resolved */
   error?: string;
-}
+};
 
-export interface ExecutionControllerApiFlowTriggerPreviewApiFlow {
+export type ExecutionControllerApiFlowTriggerPreviewApiFlow = {
   namespace: string;
   flowId: string;
   /** The id of the Flow trigger */
@@ -1745,66 +1745,66 @@ export interface ExecutionControllerApiFlowTriggerPreviewApiFlow {
   waitsFor: ExecutionControllerApiFlowTriggerPreviewApiWaitsFor[];
   /** The inputs the execution would have received */
   inputs: ExecutionControllerApiFlowTriggerPreviewApiInput[];
-}
+};
 
-export interface ExecutionControllerApiFlowTriggerPreview {
+export type ExecutionControllerApiFlowTriggerPreview = {
   /** False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty */
   evaluated?: boolean;
   /** The number of flows whose Flow trigger listens to the flow of the execution */
   listeners?: number;
   /** The flows a normal execution with the same result would have started */
   flows: ExecutionControllerApiFlowTriggerPreviewApiFlow[];
-}
+};
 
-export interface ExecutionControllerApiResumeAllowed {
+export type ExecutionControllerApiResumeAllowed = {
   /** Whether the current user may resume the paused execution */
   allowed?: boolean;
-}
+};
 
-export interface ExecutionControllerApiReviewAllowed {
+export type ExecutionControllerApiReviewAllowed = {
   /** Whether the current user may review or cancel the Approval task run */
   allowed?: boolean;
-}
+};
 
-export interface ExecutionControllerApiValidateExecutionInputsResponseApiInputError {
+export type ExecutionControllerApiValidateExecutionInputsResponseApiInputError = {
   message: string;
   renderError?: boolean;
   path?: string;
   detail?: string;
-}
+};
 
 export type ExecutionControllerApiValidateExecutionInputsResponseApiInputAndValueValue = { [key: string]: unknown };
 
-export interface ExecutionControllerApiValidateExecutionInputsResponseApiInputAndValue {
+export type ExecutionControllerApiValidateExecutionInputsResponseApiInputAndValue = {
   input: InputObject;
   value?: ExecutionControllerApiValidateExecutionInputsResponseApiInputAndValueValue;
   enabled?: boolean;
   isDefault?: boolean;
   errors: ExecutionControllerApiValidateExecutionInputsResponseApiInputError[];
-}
+};
 
-export interface ExecutionControllerApiValidateExecutionInputsResponseApiCheckFailure {
+export type ExecutionControllerApiValidateExecutionInputsResponseApiCheckFailure = {
   message: string;
   style: CheckStyle;
   behavior: CheckBehavior;
-}
+};
 
-export interface ExecutionControllerApiValidateExecutionInputsResponse {
+export type ExecutionControllerApiValidateExecutionInputsResponse = {
   id: string;
   namespace: string;
   inputs: ExecutionControllerApiValidateExecutionInputsResponseApiInputAndValue[];
   checks: ExecutionControllerApiValidateExecutionInputsResponseApiCheckFailure[];
-}
+};
 
-export interface ExecutionControllerEvalResult {
+export type ExecutionControllerEvalResult = {
   result?: string;
   error?: string;
-}
+};
 
 /**
  * The average duration of the recent executions of a flow.
  */
-export interface ExecutionControllerExecutionAverageDuration {
+export type ExecutionControllerExecutionAverageDuration = {
   /**
      * the average duration in milliseconds, or `null` when the flow has no terminated execution in the lookback window.
      * @nullable
@@ -1812,30 +1812,30 @@ export interface ExecutionControllerExecutionAverageDuration {
   avgDurationMs?: number | null;
   /** the number of executions the average was computed from. */
   count?: number;
-}
+};
 
 export type ExecutionControllerExecutionResponse = Execution & {
   deleted: boolean;
   url?: string;
 };
 
-export interface ExecutionControllerLastExecutionResponse {
+export type ExecutionControllerLastExecutionResponse = {
   id: string;
   flowId: string;
   namespace: string;
   startDate: string;
   status: StateType;
-}
+};
 
 /**
  * @nullable
  */
 export type ExecutionControllerReplayWithOverridesRequestOutputs = {[key: string]: {[key: string]: { [key: string]: unknown }}} | null;
 
-export interface ExecutionControllerReplayWithOverridesRequest {
+export type ExecutionControllerReplayWithOverridesRequest = {
   /** @nullable */
   outputs?: ExecutionControllerReplayWithOverridesRequestOutputs;
-}
+};
 
 export type ExecutionControllerReviewDecision = typeof ExecutionControllerReviewDecision[keyof typeof ExecutionControllerReviewDecision];
 
@@ -1845,15 +1845,15 @@ export const ExecutionControllerReviewDecision = {
   DENY: 'DENY',
 } as const;
 
-export interface ExecutionControllerSetLabelsByIdsRequest {
+export type ExecutionControllerSetLabelsByIdsRequest = {
   executionsId: string[];
   executionLabels: Label[];
-}
+};
 
-export interface ExecutionControllerStateRequest {
+export type ExecutionControllerStateRequest = {
   taskRunId: string;
   state: StateType;
-}
+};
 
 export type ExecutionRepositoryInterfaceDateFilter = typeof ExecutionRepositoryInterfaceDateFilter[keyof typeof ExecutionRepositoryInterfaceDateFilter];
 
@@ -1864,14 +1864,14 @@ export const ExecutionRepositoryInterfaceDateFilter = {
   START_OR_END_DATE: 'START_OR_END_DATE',
 } as const;
 
-export interface ExecutionRepositoryInterfaceFlowFilter {
+export type ExecutionRepositoryInterfaceFlowFilter = {
   namespace: string;
   id: string;
-}
+};
 
-export interface ExecutionUsage {
+export type ExecutionUsage = {
   dailyExecutionsCount?: DailyExecutionStatistics[];
-}
+};
 
 export type ExportFormat = typeof ExportFormat[keyof typeof ExportFormat];
 
@@ -1894,11 +1894,11 @@ export type ExpressionContextCategories = {
   appContext?: unknown[];
 };
 
-export interface ExpressionContext {
+export type ExpressionContext = {
   categories?: ExpressionContextCategories;
-}
+};
 
-export interface ExpressionControllerRenderExpressionRequest {
+export type ExpressionControllerRenderExpressionRequest = {
   /**
      * The raw Pebble expressions to render
      * @minItems 1
@@ -1925,17 +1925,17 @@ export interface ExpressionControllerRenderExpressionRequest {
      * @nullable
      */
   flow?: string | null;
-}
+};
 
 /**
  * Rendered values keyed by their raw expression
  */
 export type ExpressionControllerRenderedExpressionsRendered = {[key: string]: string};
 
-export interface ExpressionControllerRenderedExpressions {
+export type ExpressionControllerRenderedExpressions = {
   /** Rendered values keyed by their raw expression */
   rendered?: ExpressionControllerRenderedExpressionsRendered;
-}
+};
 
 export type FileAttributesMetadata = {[key: string]: string};
 
@@ -1947,14 +1947,14 @@ export const FileAttributesFileType = {
   Directory: 'Directory',
 } as const;
 
-export interface FileAttributes {
+export type FileAttributes = {
   fileName?: string;
   lastModifiedTime?: number;
   creationTime?: number;
   type?: FileAttributesFileType;
   size?: number;
   metadata?: FileAttributesMetadata;
-}
+};
 
 /**
  * Requested format for a file download from execution outputs.
@@ -1969,9 +1969,9 @@ export const FileFormat = {
   JSONL: 'JSONL',
 } as const;
 
-export interface FileMetas {
+export type FileMetas = {
   size: number;
-}
+};
 
 export type FlowVariables = { [key: string]: unknown };
 
@@ -1993,7 +1993,7 @@ export type PropertyDuration = ({ [key: string]: unknown } & {
  */
 export type TaskRetry = { [key: string]: unknown };
 
-export interface Task {
+export type Task = {
   /**
      * @minLength 1
      * @maxLength 256
@@ -2032,7 +2032,7 @@ export interface Task {
   taskCache?: Cache;
   /** Assets this task consumes as inputs or produces as outputs, for lineage tracking and the asset graph (Enterprise Edition). A flow declaring this property on a task is rejected in the open-source edition. */
   assets?: AssetsDeclaration | null;
-}
+};
 
 export type OutputType = typeof OutputType[keyof typeof OutputType];
 
@@ -2059,7 +2059,7 @@ export const OutputType = {
 
 export type OutputValue = { [key: string]: unknown } | string;
 
-export interface Output {
+export type Output = {
   /**
      * @minLength 1
      * @pattern ^[a-zA-Z0-9][.a-zA-Z0-9_-]*
@@ -2071,33 +2071,33 @@ export interface Output {
   displayName?: string;
   required?: boolean;
   searchable?: boolean;
-}
+};
 
-export type SLAType = typeof SLAType[keyof typeof SLAType];
+export type SlaType = typeof SlaType[keyof typeof SlaType];
 
 
-export const SLAType = {
+export const SlaType = {
   MAX_DURATION: 'MAX_DURATION',
   AVG_DURATION: 'AVG_DURATION',
   EXECUTION_ASSERTION: 'EXECUTION_ASSERTION',
 } as const;
 
-export type SLABehavior = typeof SLABehavior[keyof typeof SLABehavior];
+export type SlaBehavior = typeof SlaBehavior[keyof typeof SlaBehavior];
 
 
-export const SLABehavior = {
+export const SlaBehavior = {
   FAIL: 'FAIL',
   CANCEL: 'CANCEL',
   NONE: 'NONE',
 } as const;
 
-export interface Sla {
+export type Sla = {
   /** @minLength 1 */
   id: string;
-  type: SLAType;
-  behavior: SLABehavior;
+  type: SlaType;
+  behavior: SlaBehavior;
   labels?: unknown[] | MapObjectObject;
-}
+};
 
 export type QuotaBehavior = typeof QuotaBehavior[keyof typeof QuotaBehavior];
 
@@ -2107,12 +2107,12 @@ export const QuotaBehavior = {
   CANCEL: 'CANCEL',
 } as const;
 
-export interface Quota {
+export type Quota = {
   duration: string;
   /** @exclusiveMinimum 0 */
   limit: number;
   behavior: QuotaBehavior;
-}
+};
 
 export type Flow = AbstractFlow & {
   /**
@@ -2164,30 +2164,30 @@ export type Flow = AbstractFlow & {
   quotas?: Quota[];
 };
 
-export interface FlowServiceTaskDeprecation {
+export type FlowServiceTaskDeprecation = {
   taskId?: string;
   taskType?: string;
   /** @nullable */
   replacement?: string | null;
-}
+};
 
-export interface FlowControllerFlowWithDeprecatedTasks {
+export type FlowControllerFlowWithDeprecatedTasks = {
   namespace?: string;
   flowId?: string;
   revision?: number;
   deprecatedTasks?: FlowServiceTaskDeprecation[];
-}
+};
 
 export type FlowForExecutionVariables = { [key: string]: unknown };
 
-export interface OutputForExecution {
+export type OutputForExecution = {
   id: string;
   description?: string;
   type: OutputType;
   displayName?: string;
   required?: boolean;
   searchable?: boolean;
-}
+};
 
 export type PropertyApprovalCommentRequired = ({ [key: string]: unknown } & {
   expression?: string;
@@ -2197,7 +2197,7 @@ export type PropertyApprovalCommentRequired = ({ [key: string]: unknown } & {
   value?: ApprovalCommentRequired;
 });
 
-export interface TaskForExecution {
+export type TaskForExecution = {
   /**
      * @minLength 1
      * @pattern ^[a-zA-Z0-9][a-zA-Z0-9_-]*
@@ -2223,7 +2223,7 @@ export interface TaskForExecution {
   subflowId?: ExecutableTaskSubflowId;
   decisions?: ApprovalDecisions;
   commentRequired?: PropertyApprovalCommentRequired;
-}
+};
 
 export type FlowForExecution = AbstractFlow & {
   /**
@@ -2275,48 +2275,48 @@ export const RelationType = {
   DYNAMIC: 'DYNAMIC',
 } as const;
 
-export interface Relation {
+export type Relation = {
   relationType?: RelationType;
   value?: string;
-}
+};
 
-export interface FlowGraphEdge {
+export type FlowGraphEdge = {
   source?: string;
   target?: string;
   relation?: Relation;
-}
+};
 
-export interface FlowGraphCluster {
+export type FlowGraphCluster = {
   cluster?: AbstractGraph;
   nodes?: string[];
   parents?: string[];
   start?: string;
   end?: string;
-}
+};
 
-export interface FlowGraph {
+export type FlowGraph = {
   nodes?: AbstractGraph[];
   edges?: FlowGraphEdge[];
   clusters?: FlowGraphCluster[];
   flowables?: string[];
-}
+};
 
-export interface FlowId {
+export type FlowId = {
   id?: string;
   namespace?: string;
   revision?: number;
   tenantId?: string;
-}
+};
 
 export type FlowInterfaceVariables = {[key: string]: { [key: string]: unknown }};
 
-export interface SoftDeletableFlowInterface {
+export type SoftDeletableFlowInterface = {
   deleted?: boolean;
-}
+};
 
-export interface TenantInterface {
+export type TenantInterface = {
   tenantId?: string;
-}
+};
 
 export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterface & {
   description?: string;
@@ -2334,11 +2334,11 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
   source?: string;
 };
 
-export interface FlowNode {
+export type FlowNode = {
   uid: string;
   namespace?: string;
   id?: string;
-}
+};
 
 export type FlowRelation = typeof FlowRelation[keyof typeof FlowRelation];
 
@@ -2349,16 +2349,16 @@ export const FlowRelation = {
   SUBFLOW_FUNCTION: 'SUBFLOW_FUNCTION',
 } as const;
 
-export interface FlowTopologyGraphEdge {
+export type FlowTopologyGraphEdge = {
   source?: string;
   target?: string;
   relation?: FlowRelation;
-}
+};
 
-export interface FlowTopologyGraph {
+export type FlowTopologyGraph = {
   nodes?: FlowNode[];
   edges?: FlowTopologyGraphEdge[];
-}
+};
 
 export type FlowUsageTaskTypeCount = {[key: string]: number};
 
@@ -2368,7 +2368,7 @@ export type FlowUsageTaskRunnerTypeCount = {[key: string]: number};
 
 export type FlowUsageInputTypeCount = {[key: string]: number};
 
-export interface FlowUsageTaskUsage {
+export type FlowUsageTaskUsage = {
   hasRetryCount?: number;
   hasTimeoutCount?: number;
   hasWorkerSelectorCount?: number;
@@ -2380,9 +2380,9 @@ export interface FlowUsageTaskUsage {
   hasAssetsCount?: number;
   hasErrorsCount?: number;
   hasFinallyCount?: number;
-}
+};
 
-export interface FlowUsageTriggerUsage {
+export type FlowUsageTriggerUsage = {
   hasWhenCount?: number;
   hasWorkerSelectorCount?: number;
   hasLabelsCount?: number;
@@ -2391,9 +2391,9 @@ export interface FlowUsageTriggerUsage {
   hasFailOnErrorCount?: number;
   hasAllowConcurrentCount?: number;
   hasAssetsCount?: number;
-}
+};
 
-export interface FlowUsage {
+export type FlowUsage = {
   count?: number;
   namespacesCount?: number;
   taskTypeCount?: FlowUsageTaskTypeCount;
@@ -2416,7 +2416,7 @@ export interface FlowUsage {
   hasQuotasCount?: number;
   tasks?: FlowUsageTaskUsage;
   triggers?: FlowUsageTriggerUsage;
-}
+};
 
 export type FlowWithSourceVariables = { [key: string]: unknown };
 
@@ -2496,36 +2496,36 @@ export type FlowWithSource = Flow & AbstractFlow & {
   source?: string;
 }, 'tasks'>>;
 
-export interface IdWithNamespace {
+export type IdWithNamespace = {
   namespace?: string;
   id?: string;
-}
+};
 
-export interface InputType {
+export type InputType = {
   type?: string;
   cls?: string;
-}
+};
 
 /**
  * API Request for the bulk-delete operation.
  */
-export interface KVControllerApiDeleteBulkRequest {
+export type KvControllerApiDeleteBulkRequest = {
   keys?: string[];
-}
+};
 
 /**
  * API Response for the bulk-delete operation.
  */
-export interface KVControllerApiDeleteBulkResponse {
+export type KvControllerApiDeleteBulkResponse = {
   keys?: string[];
-}
+};
 
-export type KVControllerKvDetailValue = { [key: string]: unknown };
+export type KvControllerKvDetailValue = { [key: string]: unknown };
 
-export type KVType = typeof KVType[keyof typeof KVType];
+export type KvType = typeof KvType[keyof typeof KvType];
 
 
-export const KVType = {
+export const KvType = {
   STRING: 'STRING',
   NUMBER: 'NUMBER',
   BOOLEAN: 'BOOLEAN',
@@ -2535,14 +2535,14 @@ export const KVType = {
   JSON: 'JSON',
 } as const;
 
-export interface KVControllerKvDetail {
-  type?: KVType;
-  value?: KVControllerKvDetailValue;
+export type KvControllerKvDetail = {
+  type?: KvType;
+  value?: KvControllerKvDetailValue;
   revision?: number;
   updated?: string;
-}
+};
 
-export interface KVEntry {
+export type KvEntry = {
   namespace?: string;
   key?: string;
   revision?: number;
@@ -2552,23 +2552,23 @@ export interface KVEntry {
   updateDate?: string;
   /** @nullable */
   expirationDate?: string | null;
-}
+};
 
 /**
  * MCP tool behavioural annotations.
  */
-export interface McpServerControllerApiMcpToolAnnotations {
+export type McpServerControllerApiMcpToolAnnotations = {
   readOnly?: boolean;
   openWorld?: boolean;
   destructive?: boolean;
   idempotent?: boolean;
   returnDirect?: boolean;
-}
+};
 
 /**
  * API DTO for a single tool exposed by an MCP server. A tool is the projection of an McpToolTrigger on a flow: one trigger emits one tool. Carries the MCP-facing identifiers/metadata plus the originating flow location so the admin UI can cross-link to the flow that defines it.
  */
-export interface McpServerControllerApiMcpTool {
+export type McpServerControllerApiMcpTool = {
   /** Unique MCP tool identifier (the trigger's `toolName`). This is the name AI agents use to invoke the tool. */
   toolName?: string;
   /** Trigger id within the flow (the `id` field of the McpToolTrigger). Distinct from `toolName`. */
@@ -2587,39 +2587,39 @@ export interface McpServerControllerApiMcpTool {
   flowRevision?: number;
   /** Whether this tool is currently disabled (trigger disabled or flow disabled). */
   disabled?: boolean;
-}
+};
 
-export interface MetricTag {
+export type MetricTag = {
   key?: string;
   value?: string;
-}
+};
 
-export interface Metric {
+export type Metric = {
   name?: string;
   type?: string;
   description?: string;
   baseUnit?: string;
   tags?: MetricTag[];
   value?: number;
-}
+};
 
-export interface MetricAggregation {
+export type MetricAggregation = {
   name: string;
   value?: number;
   date: string;
-}
+};
 
-export interface MetricAggregations {
+export type MetricAggregations = {
   groupBy: string;
   aggregations: MetricAggregation[];
-}
+};
 
 /**
  * @nullable
  */
 export type MetricEntryTags = {[key: string]: string} | null;
 
-export interface MetricEntry {
+export type MetricEntry = {
   namespace: string;
   flowId: string;
   /** @nullable */
@@ -2635,30 +2635,30 @@ export interface MetricEntry {
   /** @nullable */
   tags?: MetricEntryTags;
   executionKind?: ExecutionKind | null;
-}
+};
 
-export interface MiscControllerApiUsage {
+export type MiscControllerApiUsage = {
   flows?: FlowUsage;
   executions?: ExecutionUsage;
-}
+};
 
-export interface VersionServiceVersionUpgrade {
+export type VersionServiceVersionUpgrade = {
   from?: string;
   to?: string;
   at?: string;
-}
+};
 
-export interface MiscControllerEnvironment {
+export type MiscControllerEnvironment = {
   name?: string;
   color?: string;
-}
+};
 
-export interface MiscControllerPreview {
+export type MiscControllerPreview = {
   initial?: number;
   max?: number;
-}
+};
 
-export interface MiscControllerConfiguration {
+export type MiscControllerConfiguration = {
   uuid?: string;
   version?: string;
   edition?: EditionProviderEdition;
@@ -2683,158 +2683,158 @@ export interface MiscControllerConfiguration {
   isPluginAutoInstallEnabled?: boolean;
   isPluginEndpointsEnabled?: boolean;
   isMcpServerEnabled?: boolean;
-}
+};
 
 /**
  * Minimal configuration exposed to unauthenticated callers for the login/setup UI.
  */
-export interface MiscControllerLoginConfiguration {
+export type MiscControllerLoginConfiguration = {
   isBasicAuthInitialized?: boolean;
-}
+};
 
-export interface MiscControllerLoginRequest {
+export type MiscControllerLoginRequest = {
   username?: string;
   password?: string;
-}
+};
 
-export interface NamespaceFileRevision {
+export type NamespaceFileRevision = {
   revision?: number;
-}
+};
 
-export interface NamespaceLight {
+export type NamespaceLight = {
   /** @pattern ^[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)* */
   id: string;
-}
+};
 
-export interface NotificationControllerApiMarkAllRead {
+export type NotificationControllerApiMarkAllRead = {
   updated?: number;
-}
+};
 
-export interface NotificationControllerApiNotificationHistory {
+export type NotificationControllerApiNotificationHistory = {
   notifications?: Notification[];
   serverTime?: string;
   /** @nullable */
   nextCursor?: string | null;
-}
+};
 
-export interface NotificationControllerApiNotificationsSince {
+export type NotificationControllerApiNotificationsSince = {
   notifications?: Notification[];
   serverTime?: string;
-}
+};
 
-export interface OutputControllerTaskOutputInformation {
+export type OutputControllerTaskOutputInformation = {
   taskId?: string;
   taskRunId?: string;
   value?: string;
   iteration?: number;
   inline?: boolean;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsApiLightExecution {
+export type PagedResultsApiLightExecution = {
   results: ApiLightExecution[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsApiMcpServer {
+export type PagedResultsApiMcpServer = {
   results: ApiMcpServer[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsApiTriggerAndState {
+export type PagedResultsApiTriggerAndState = {
   results: ApiTriggerAndState[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsApiTriggerState {
+export type PagedResultsApiTriggerState = {
   results: ApiTriggerState[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsBlueprintControllerApiBlueprintItem {
+export type PagedResultsBlueprintControllerApiBlueprintItem = {
   results: BlueprintControllerApiBlueprintItem[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsConcurrencyLimitControllerConcurrencyLimitSearchResult {
+export type PagedResultsConcurrencyLimitControllerConcurrencyLimitSearchResult = {
   results: ConcurrencyLimitControllerConcurrencyLimitSearchResult[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsDashboardControllerDashboardResponse {
+export type PagedResultsDashboardControllerDashboardResponse = {
   results: DashboardControllerDashboardResponse[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsFlow {
+export type PagedResultsFlow = {
   results: Flow[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsKVEntry {
-  results: KVEntry[];
+export type PagedResultsKvEntry = {
+  results: KvEntry[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsMetricEntry {
+export type PagedResultsMetricEntry = {
   results: MetricEntry[];
   total: number;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsNamespace {
+export type PagedResultsNamespace = {
   results: NamespaceLight[];
   total: number;
-}
+};
 
 /**
  * A ticketing system offered by an installed plugin.
  */
-export interface PluginControllerApiTicketingSystem {
+export type PluginControllerApiTicketingSystem = {
   /** the plugin manifest's declared title (`X-Kestra-Title`), stored verbatim on a case when a user picks it */
   name?: string;
   /** icon key resolvable via `GET /api/v1/plugins/icons` --- the class of one task in this plugin that opens a ticket */
   icon?: string;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsPluginControllerApiTicketingSystem {
+export type PagedResultsPluginControllerApiTicketingSystem = {
   results: PluginControllerApiTicketingSystem[];
   total: number;
-}
+};
 
 /**
  * Category bucket for the "Add Trigger" catalog in the UI.
@@ -2860,7 +2860,7 @@ export const TriggerPluginCategory = {
 /**
  * Lightweight descriptor of a trigger plugin class for the "Add Trigger" catalog UI.
  */
-export interface PluginControllerApiTriggerPlugin {
+export type PluginControllerApiTriggerPlugin = {
   /** fully qualified class name (for example `io.kestra.plugin.core.trigger.Schedule`) */
   type?: string;
   /** human-readable name (Schema#title if set, otherwise simple class name) */
@@ -2878,23 +2878,23 @@ export interface PluginControllerApiTriggerPlugin {
   icon?: string;
   /** whether the trigger is deprecated */
   deprecated?: boolean;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsPluginControllerApiTriggerPlugin {
+export type PagedResultsPluginControllerApiTriggerPlugin = {
   results: PluginControllerApiTriggerPlugin[];
   total: number;
-}
+};
 
-export interface PluginPluginElementMetadata {
+export type PluginPluginElementMetadata = {
   cls?: string;
   deprecated?: boolean;
   title?: string;
   description?: string;
   aliases?: string[];
-}
+};
 
 export type PluginSubGroupPluginCategory = typeof PluginSubGroupPluginCategory[keyof typeof PluginSubGroupPluginCategory];
 
@@ -2921,7 +2921,7 @@ export const PluginSubGroupPluginCategory = {
 
 export type PluginManifest = {[key: string]: string};
 
-export interface Plugin {
+export type Plugin = {
   name?: string;
   title?: string;
   description?: string;
@@ -2948,92 +2948,92 @@ export interface Plugin {
   additionalPlugins?: PluginPluginElementMetadata[];
   categories?: PluginSubGroupPluginCategory[];
   subGroup?: string;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsPlugin {
+export type PagedResultsPlugin = {
   results: Plugin[];
   total: number;
-}
+};
 
-export interface SearchableDataControllerSearchableDataInformation {
+export type SearchableDataControllerSearchableDataInformation = {
   dataId?: string;
   value?: string;
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsSearchableDataControllerSearchableDataInformation {
+export type PagedResultsSearchableDataControllerSearchableDataInformation = {
   results: SearchableDataControllerSearchableDataInformation[];
   total: number;
-}
+};
 
-export interface SourceMatch {
+export type SourceMatch = {
   line?: number;
   column?: number;
   snippet?: string;
-}
+};
 
-export interface SourceSearchResult {
+export type SourceSearchResult = {
   namespace?: string;
   id?: string;
   editable?: boolean;
   matches?: SourceMatch[];
-}
+};
 
 /**
  * Paged response for the offset-pagination endpoints (the vast majority of list APIs): a store that always knows its row count, so both `results` and `total` are always present. A store that may not know its total (e.g. an external log store) uses CursorOrOffsetPagedResults --- see that class for why the two are kept apart.
  */
-export interface PagedResultsSourceSearchResult {
+export type PagedResultsSourceSearchResult = {
   results: SourceSearchResult[];
   total: number;
-}
+};
 
-export interface PebbleFunctionArgument {
+export type PebbleFunctionArgument = {
   name?: string;
   /** @nullable */
   defaultValue?: string | null;
-}
+};
 
-export interface PebbleFunction {
+export type PebbleFunction = {
   name?: string;
   arguments?: PebbleFunctionArgument[];
   deprecated?: boolean;
   /** @nullable */
   replacement?: string | null;
-}
+};
 
-export interface PluginArtifact {
+export type PluginArtifact = {
   groupId?: string;
   artifactId?: string;
   extension?: string;
   classifier?: string;
   version?: string;
   uri?: string;
-}
+};
 
-export interface PluginControllerApiPluginVersions {
+export type PluginControllerApiPluginVersions = {
   type?: string;
   versions?: string[];
-}
+};
 
-export interface PluginIcon {
+export type PluginIcon = {
   name?: string;
   icon?: string;
   flowable?: boolean;
   monochrome?: boolean;
   hash?: string;
-}
+};
 
 /**
  * Always-present wrapper around a possibly-absent PluginIcon, so the response body itself is never null. Micronaut treats a null response body as a 404, which would defeat the purpose of #getPluginIcon always answering 200.
  */
-export interface PluginControllerPluginIconResponse {
+export type PluginControllerPluginIconResponse = {
   icon?: PluginIcon | null;
-}
+};
 
 export type PluginDistribution = typeof PluginDistribution[keyof typeof PluginDistribution];
 
@@ -3053,12 +3053,12 @@ export const PluginInstallJobArtifactState = {
   FAILED: 'FAILED',
 } as const;
 
-export interface PluginInstallJobArtifactProgress {
+export type PluginInstallJobArtifactProgress = {
   resource?: string;
   transferred?: number;
   total?: number;
   state?: PluginInstallJobArtifactState;
-}
+};
 
 export type PluginInstallJobProgress = {[key: string]: PluginInstallJobArtifactProgress};
 
@@ -3072,7 +3072,7 @@ export const PluginInstallJobStatus = {
   FAILED: 'FAILED',
 } as const;
 
-export interface PluginInstallJob {
+export type PluginInstallJob = {
   id?: string;
   status?: PluginInstallJobStatus;
   artifacts?: PluginArtifact[];
@@ -3080,29 +3080,29 @@ export interface PluginInstallJob {
   startedAt?: string;
   finishedAt?: string;
   error?: string;
-}
+};
 
 export type PluginUiModuleWithGroupStaticInfo = {[key: string]: { [key: string]: unknown }};
 
-export interface PluginUiModuleWithGroup {
+export type PluginUiModuleWithGroup = {
   uiModule?: string;
   group?: string;
   staticInfo?: PluginUiModuleWithGroupStaticInfo;
   styles?: string[];
   sourceHash?: string;
   distribution?: PluginDistribution;
-}
+};
 
 export type PluginUiManifestManifest = {[key: string]: PluginUiModuleWithGroup[]};
 
-export interface PluginUiManifest {
+export type PluginUiManifest = {
   manifest?: PluginUiManifestManifest;
-}
+};
 
 /**
  * A single field-level error inside a problem details document.
  */
-export interface ProblemError {
+export type ProblemError = {
   /** What is wrong with this field. */
   detail?: string;
   /** RFC 6901 JSON Pointer locating the field in the submitted document. */
@@ -3111,12 +3111,12 @@ export interface ProblemError {
   path?: string;
   /** Problem type of this individual error, when it differs per item. Follows the same URI scheme as the enclosing document. */
   type?: string;
-}
+};
 
 /**
  * An RFC 9457 problem details document describing a failed request.
  */
-export interface ProblemDetail {
+export type ProblemDetail = {
   /** Stable, machine-readable identifier of the problem kind, resolving to its documentation. This is what clients branch on. */
   type?: string;
   /** Short, human-readable summary of the problem kind. Stable for a given type and never parameterised. */
@@ -3131,7 +3131,7 @@ export interface ProblemDetail {
   errors?: ProblemError[];
   /** Correlation identifier for the matching server-side log entry. Present on server errors only. */
   traceId?: string;
-}
+};
 
 export type SchemaType = typeof SchemaType[keyof typeof SchemaType];
 
@@ -3157,14 +3157,14 @@ export const ServerInstanceType = {
   STANDALONE: 'STANDALONE',
 } as const;
 
-export interface ServerInstance {
+export type ServerInstance = {
   id: string;
   type: ServerInstanceType;
   version: string;
   hostname: string;
   props: ServerInstanceProps;
   metrics: Metric[];
-}
+};
 
 export type ServiceServiceState = typeof ServiceServiceState[keyof typeof ServiceServiceState];
 
@@ -3198,14 +3198,14 @@ export const ServiceType = {
   INVALID: 'INVALID',
 } as const;
 
-export interface ServiceInstanceTimestampedEvent {
+export type ServiceInstanceTimestampedEvent = {
   ts?: string;
   value?: string;
   type?: string;
   state?: ServiceServiceState;
-}
+};
 
-export interface ServiceInstance {
+export type ServiceInstance = {
   id?: string;
   type?: ServiceType;
   state?: ServiceServiceState;
@@ -3216,7 +3216,7 @@ export interface ServiceInstance {
   props?: ServiceInstanceProps;
   metrics?: Metric[];
   seqId?: number;
-}
+};
 
 export type SourceSearchScope = typeof SourceSearchScope[keyof typeof SourceSearchScope];
 
@@ -3228,7 +3228,7 @@ export const SourceSearchScope = {
   INPUTS: 'INPUTS',
 } as const;
 
-export interface SourceSearchReplaceApplyRequest {
+export type SourceSearchReplaceApplyRequest = {
   /** @minLength 1 */
   query: string;
   caseSensitive?: boolean;
@@ -3241,7 +3241,7 @@ export interface SourceSearchReplaceApplyRequest {
      * @maxItems 1000
      */
   flows: IdWithNamespace[];
-}
+};
 
 export type SourceSearchReplaceApplyResponseSkipReason = typeof SourceSearchReplaceApplyResponseSkipReason[keyof typeof SourceSearchReplaceApplyResponseSkipReason];
 
@@ -3263,7 +3263,7 @@ export const SourceSearchReplaceApplyResponseSkipReason = {
 /**
  * A flow that the replace operation did not modify, and why.
  */
-export interface SourceSearchReplaceApplyResponseSkippedFlow {
+export type SourceSearchReplaceApplyResponseSkippedFlow = {
   namespace?: string;
   id?: string;
   reason?: SourceSearchReplaceApplyResponseSkipReason;
@@ -3272,16 +3272,16 @@ export interface SourceSearchReplaceApplyResponseSkippedFlow {
      * @nullable
      */
   message?: string | null;
-}
+};
 
-export interface SourceSearchReplaceApplyResponse {
+export type SourceSearchReplaceApplyResponse = {
   /** The flows that were rewritten, with their new revision. */
   updated?: FlowWithSource[];
   /** The flows that were left untouched, each with the reason it was skipped. */
   skipped?: SourceSearchReplaceApplyResponseSkippedFlow[];
-}
+};
 
-export interface SourceSearchReplaceLineRequest {
+export type SourceSearchReplaceLineRequest = {
   /** @minLength 1 */
   query: string;
   caseSensitive?: boolean;
@@ -3296,9 +3296,9 @@ export interface SourceSearchReplaceLineRequest {
   line?: number;
   /** @minimum 0 */
   column?: number;
-}
+};
 
-export interface SourceSearchReplacePreviewRequest {
+export type SourceSearchReplacePreviewRequest = {
   /** @minLength 1 */
   query: string;
   caseSensitive?: boolean;
@@ -3308,43 +3308,43 @@ export interface SourceSearchReplacePreviewRequest {
   namespace?: string | null;
   scope?: SourceSearchScope | null;
   replacement: string;
-}
+};
 
-export interface SourceSearchReplacePreviewResponseMatch {
+export type SourceSearchReplacePreviewResponseMatch = {
   line?: number;
   before?: string;
   after?: string;
-}
+};
 
-export interface SourceSearchReplacePreviewResponseFlowMatches {
+export type SourceSearchReplacePreviewResponseFlowMatches = {
   namespace?: string;
   id?: string;
   editable?: boolean;
   matches?: SourceSearchReplacePreviewResponseMatch[];
-}
+};
 
-export interface SourceSearchReplacePreviewResponse {
+export type SourceSearchReplacePreviewResponse = {
   totalMatches?: number;
   totalFlows?: number;
   editableFlowCount?: number;
   flows?: SourceSearchReplacePreviewResponseFlowMatches[];
-}
+};
 
-export interface TaskWithVersion {
+export type TaskWithVersion = {
   cls?: string;
   version?: string;
-}
+};
 
 export type TriggerControllerApiCreateBackfillRequestBackfillInputs = {[key: string]: { [key: string]: unknown }};
 
-export interface TriggerControllerApiCreateBackfillRequestBackfill {
+export type TriggerControllerApiCreateBackfillRequestBackfill = {
   start: string;
   end?: string;
   inputs?: TriggerControllerApiCreateBackfillRequestBackfillInputs;
   labels?: Label[];
-}
+};
 
-export interface TriggerControllerApiCreateBackfillRequest {
+export type TriggerControllerApiCreateBackfillRequest = {
   /** @minLength 1 */
   namespace: string;
   /** @minLength 1 */
@@ -3352,44 +3352,44 @@ export interface TriggerControllerApiCreateBackfillRequest {
   /** @minLength 1 */
   triggerId: string;
   backfill: TriggerControllerApiCreateBackfillRequestBackfill;
-}
+};
 
-export interface TriggerControllerApiDisableTriggerRequest {
+export type TriggerControllerApiDisableTriggerRequest = {
   namespace?: string;
   flowId?: string;
   triggerId?: string;
   disabled?: boolean;
   /** @nullable */
   recoverMissedSchedules?: boolean | null;
-}
+};
 
-export interface TriggerControllerApiTriggerId {
+export type TriggerControllerApiTriggerId = {
   namespace?: string;
   flowId?: string;
   triggerId?: string;
-}
+};
 
-export interface TriggerControllerSetDisabledRequest {
+export type TriggerControllerSetDisabledRequest = {
   /** @minItems 1 */
   triggers: TriggerControllerApiTriggerId[];
   disabled: boolean;
   /** @nullable */
   recoverMissedSchedules?: boolean | null;
-}
+};
 
 /**
  * A single validation error, located in the submitted source.
  */
-export interface ValidationError {
+export type ValidationError = {
   /** What is wrong. */
   detail?: string;
   /** RFC 6901 JSON Pointer locating the error in the submitted document. */
   pointer?: string;
   /** Human-friendly path locating the error, naming tasks and inputs by id. Not a JSON Pointer. */
   path?: string;
-}
+};
 
-export interface ValidateConstraintViolation {
+export type ValidateConstraintViolation = {
   errors?: ValidationError[];
   /** @deprecated */
   constraints?: string;
@@ -3401,11 +3401,11 @@ export interface ValidateConstraintViolation {
   deprecationPaths?: string[];
   warnings?: string[];
   infos?: string[];
-}
+};
 
 export type WebhookResponseOutputs = {[key: string]: { [key: string]: unknown }};
 
-export interface WebhookResponse {
+export type WebhookResponse = {
   tenantId?: string;
   id?: string;
   namespace?: string;
@@ -3416,7 +3416,7 @@ export interface WebhookResponse {
   labels?: Label[];
   state?: State;
   url?: string;
-}
+};
 
 export type Login200 = { [key: string]: unknown };
 
@@ -4593,6 +4593,13 @@ export type GetFileMetadatasParams = {
 };
 
 export type GetInheritedSecrets200 = {[key: string]: string[]};
+
+export type SetKeyValueHeaders = {
+  /** The time-to-live of the key, as an ISO-8601 duration (e.g. PT1H) */
+  ttl?: string;
+  /** The description of the key */
+  description?: string;
+};
 
 export type GetExecutionOutputs200 = { [key: string]: unknown };
 

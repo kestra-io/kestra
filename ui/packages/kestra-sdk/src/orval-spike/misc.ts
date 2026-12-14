@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -43,13 +51,15 @@ export const getGetBasicAuthConfigErrorsUrl = () => {
  * Global endpoint available to all users.
  * @summary Retrieve the instance configuration.
  */
-export const getBasicAuthConfigErrors = ( options?: CallOptions) =>
+const getBasicAuthConfigErrorsRaw = ( options?: CallOptions) =>
   execute<string[]>({
     url: getGetBasicAuthConfigErrorsUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const basicAuthConfigErrors = (options?: KestraCallOptions) => getBasicAuthConfigErrorsRaw(options);
 
 export const getGetConfigurationUrl = () => {
 
@@ -63,13 +73,15 @@ export const getGetConfigurationUrl = () => {
  * Requires authentication; see /configs/login for the public, unauthenticated subset used by the login page.
  * @summary Retrieve the instance configuration.
  */
-export const getConfiguration = ( options?: CallOptions) =>
+const getConfigurationRaw = ( options?: CallOptions) =>
   execute<MiscControllerConfiguration>({
     url: getGetConfigurationUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const configuration = (options?: KestraCallOptions) => getConfigurationRaw(options);
 
 export const getGetLoginConfigurationUrl = () => {
 
@@ -83,13 +95,15 @@ export const getGetLoginConfigurationUrl = () => {
  * Public endpoint available to unauthenticated users; exposes only what the login/setup UI needs.
  * @summary Retrieve the configuration required by the login page.
  */
-export const getLoginConfiguration = ( options?: CallOptions) =>
+const getLoginConfigurationRaw = ( options?: CallOptions) =>
   execute<MiscControllerLoginConfiguration>({
     url: getGetLoginConfigurationUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const loginConfiguration = (options?: KestraCallOptions) => getLoginConfigurationRaw(options);
 
 export const getLoginUrl = () => {
 
@@ -103,7 +117,7 @@ export const getLoginUrl = () => {
  * On success, issues an HttpOnly session cookie holding the credentials, plus a non-HttpOnly flag cookie the UI reads to know it is logged in.
  * @summary Authenticate with basic auth credentials.
  */
-export const login = (miscControllerLoginRequest: MiscControllerLoginRequest, options?: CallOptions) =>
+const loginRaw = (miscControllerLoginRequest: MiscControllerLoginRequest, options?: CallOptions) =>
   execute<Login200>({
     url: getLoginUrl(),
     method: 'POST',
@@ -112,6 +126,9 @@ export const login = (miscControllerLoginRequest: MiscControllerLoginRequest, op
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const login = (parameters: MiscControllerLoginRequest, options?: KestraCallOptions) =>
+  loginRaw(parameters, options);
 
 export const getLogoutUrl = () => {
 
@@ -124,13 +141,15 @@ export const getLogoutUrl = () => {
 /**
  * @summary Clear the basic auth session cookie.
  */
-export const logout = ( options?: CallOptions) =>
+const logoutRaw = ( options?: CallOptions) =>
   execute<Logout200>({
     url: getLogoutUrl(),
     method: 'POST',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const logout = (options?: KestraCallOptions) => logoutRaw(options);
 
 export const getGetExpressionFiltersUrl = () => {
 
@@ -143,13 +162,15 @@ export const getGetExpressionFiltersUrl = () => {
 /**
  * @summary Retrieve the list of available Pebble expression filters.
  */
-export const getExpressionFilters = ( options?: CallOptions) =>
+const getExpressionFiltersRaw = ( options?: CallOptions) =>
   execute<string[]>({
     url: getGetExpressionFiltersUrl(),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const expressionFilters = (options?: KestraCallOptions) => getExpressionFiltersRaw(options);
 
 export const getGetExpressionFunctionsUrl = () => {
 
@@ -162,7 +183,7 @@ export const getGetExpressionFunctionsUrl = () => {
 /**
  * @summary Retrieve the available Pebble expression functions with their arguments and defaults.
  */
-export const getExpressionFunctions = ( options?: CallOptions) =>
+const getExpressionFunctionsRaw = ( options?: CallOptions) =>
   execute<PebbleFunction[]>({
     url: getGetExpressionFunctionsUrl(),
     method: 'GET',
@@ -170,21 +191,24 @@ export const getExpressionFunctions = ( options?: CallOptions) =>
   });
 
 
-export const getCreateBasicAuthUrl = () => {
+export const expressionFunctions = (options?: KestraCallOptions) => getExpressionFunctionsRaw(options);
+
+export const getCreateBasicAuthUrl = (tenant: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/basicAuth`
+  return `/api/v1/${tenant}/basicAuth`
 }
 
 /**
  * Sets up basic authentication credentials. Once credentials already exist, the request must also carry the current password. Rejected when the credentials are set in the configuration file.
  * @summary Configure basic authentication for the instance.
  */
-export const createBasicAuth = (basicAuthCredentials: BasicAuthCredentials, options?: CallOptions) =>
+const createBasicAuthRaw = (tenant: string,
+    basicAuthCredentials: BasicAuthCredentials, options?: CallOptions) =>
   execute<CreateBasicAuth200>({
-    url: getCreateBasicAuthUrl(),
+    url: getCreateBasicAuthUrl(tenant),
     method: 'POST',
     body: basicAuthCredentials,
     contentType: 'application/json',
@@ -192,21 +216,29 @@ export const createBasicAuth = (basicAuthCredentials: BasicAuthCredentials, opti
   });
 
 
-export const getGetUsagesUrl = (params?: GetUsagesParams,) => {
+export const createBasicAuth = (parameters: { tenant?: string } & BasicAuthCredentials, options?: KestraCallOptions) =>
+  createBasicAuthRaw(resolveTenant(parameters?.tenant), parameters, options);
+
+export const getGetUsagesUrl = (tenant: string,
+    params?: GetUsagesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/usages/all?${stringifiedParams}` : `/api/v1/__tenant__/usages/all`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/usages/all?${stringifiedParams}` : `/api/v1/${tenant}/usages/all`
 }
 
 /**
  * @summary Retrieve instance usage information
  */
-export const getUsages = (params?: GetUsagesParams, options?: CallOptions) =>
+const getUsagesRaw = (tenant: string,
+    params?: GetUsagesParams, options?: CallOptions) =>
   execute<MiscControllerApiUsage>({
-    url: getGetUsagesUrl(params),
+    url: getGetUsagesUrl(tenant,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const usages = (parameters?: { tenant?: string } & GetUsagesParams, options?: KestraCallOptions) =>
+  getUsagesRaw(resolveTenant(parameters?.tenant), pick(parameters, ["days"]), options);

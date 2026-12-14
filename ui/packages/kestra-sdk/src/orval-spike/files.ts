@@ -5,6 +5,14 @@
  * OpenAPI spec version: 2.2.0-SNAPSHOT
  */
 import {
+  pick,
+  resolveTenant
+} from '../orval-client';
+import type {
+  KestraCallOptions
+} from '../orval-client';
+
+import {
   execute
 } from './client-config';
 
@@ -34,57 +42,68 @@ import { kestraFormData } from '../orval-client';
 
 
 
-export const getGetFileContentUrl = (namespace: string,
+export const getGetFileContentUrl = (tenant: string,
+    namespace: string,
     params: GetFileContentParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files`
 }
 
 /**
  * @summary Get namespace file content
  */
-export const getFileContent = (namespace: string,
+const getFileContentRaw = (tenant: string,
+    namespace: string,
     params: GetFileContentParams, options?: CallOptions) =>
   execute<Blob>({
-    url: getGetFileContentUrl(namespace,params),
+    url: getGetFileContentUrl(tenant,namespace,params),
     method: 'GET',
     responseType: 'blob',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getMoveFileDirectoryUrl = (namespace: string,
+export const fileContent = (parameters: { tenant?: string; namespace: string } & GetFileContentParams, options?: KestraCallOptions) =>
+  getFileContentRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path", "revision"]), options);
+
+export const getMoveFileDirectoryUrl = (tenant: string,
+    namespace: string,
     params: MoveFileDirectoryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files`
 }
 
 /**
  * @summary Move a file or directory
  */
-export const moveFileDirectory = (namespace: string,
+const moveFileDirectoryRaw = (tenant: string,
+    namespace: string,
     params: MoveFileDirectoryParams, options?: CallOptions) =>
   execute<void>({
-    url: getMoveFileDirectoryUrl(namespace,params),
+    url: getMoveFileDirectoryUrl(tenant,namespace,params),
     method: 'PUT',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCreateNamespaceFileUrl = (namespace: string,
+export const moveFileDirectory = (parameters: { tenant?: string; namespace: string } & MoveFileDirectoryParams, options?: KestraCallOptions) =>
+  moveFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["from", "to"]), options);
+
+export const getCreateNamespaceFileUrl = (tenant: string,
+    namespace: string,
     params: CreateNamespaceFileParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files`
 }
 
 const createNamespaceFileEncodeBody = (createNamespaceFileBody: CreateNamespaceFileBody) => {
@@ -95,11 +114,12 @@ const createNamespaceFileEncodeBody = (createNamespaceFileBody: CreateNamespaceF
 /**
  * @summary Create a file
  */
-export const createNamespaceFile = (namespace: string,
+const createNamespaceFileRaw = (tenant: string,
+    namespace: string,
     createNamespaceFileBody: CreateNamespaceFileBody,
     params: CreateNamespaceFileParams, options?: CallOptions) =>
   execute<void>({
-    url: getCreateNamespaceFileUrl(namespace,params),
+    url: getCreateNamespaceFileUrl(tenant,namespace,params),
     method: 'POST',
     body: createNamespaceFileBody,
     contentType: 'multipart/form-data',
@@ -109,150 +129,188 @@ export const createNamespaceFile = (namespace: string,
   });
 
 
-export const getDeleteFileDirectoryUrl = (namespace: string,
+export const createNamespaceFile = (parameters: { tenant?: string; namespace: string } & CreateNamespaceFileBody & CreateNamespaceFileParams, options?: KestraCallOptions) =>
+  createNamespaceFileRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["fileContent"]), pick(parameters, ["path"]), options);
+
+export const getDeleteFileDirectoryUrl = (tenant: string,
+    namespace: string,
     params: DeleteFileDirectoryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files`
 }
 
 /**
  * @summary Delete a file or directory
  */
-export const deleteFileDirectory = (namespace: string,
+const deleteFileDirectoryRaw = (tenant: string,
+    namespace: string,
     params: DeleteFileDirectoryParams, options?: CallOptions) =>
   execute<void>({
-    url: getDeleteFileDirectoryUrl(namespace,params),
+    url: getDeleteFileDirectoryUrl(tenant,namespace,params),
     method: 'DELETE',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getListNamespaceDirectoryFilesUrl = (namespace: string,
+export const deleteFileDirectory = (parameters: { tenant?: string; namespace: string } & DeleteFileDirectoryParams, options?: KestraCallOptions) =>
+  deleteFileDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), options);
+
+export const getListNamespaceDirectoryFilesUrl = (tenant: string,
+    namespace: string,
     params?: ListNamespaceDirectoryFilesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files/directory?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files/directory`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files/directory?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files/directory`
 }
 
 /**
  * @summary List directory content
  */
-export const listNamespaceDirectoryFiles = (namespace: string,
+const listNamespaceDirectoryFilesRaw = (tenant: string,
+    namespace: string,
     params?: ListNamespaceDirectoryFilesParams, options?: CallOptions) =>
   execute<FileAttributes[]>({
-    url: getListNamespaceDirectoryFilesUrl(namespace,params),
+    url: getListNamespaceDirectoryFilesUrl(tenant,namespace,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getCreateNamespaceDirectoryUrl = (namespace: string,
+export const listNamespaceDirectoryFiles = (parameters: { tenant?: string; namespace: string } & ListNamespaceDirectoryFilesParams, options?: KestraCallOptions) =>
+  listNamespaceDirectoryFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), options);
+
+export const getCreateNamespaceDirectoryUrl = (tenant: string,
+    namespace: string,
     params?: CreateNamespaceDirectoryParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files/directory?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files/directory`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files/directory?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files/directory`
 }
 
 /**
  * @summary Create a directory
  */
-export const createNamespaceDirectory = (namespace: string,
+const createNamespaceDirectoryRaw = (tenant: string,
+    namespace: string,
     params?: CreateNamespaceDirectoryParams, options?: CallOptions) =>
   execute<void>({
-    url: getCreateNamespaceDirectoryUrl(namespace,params),
+    url: getCreateNamespaceDirectoryUrl(tenant,namespace,params),
     method: 'POST',
     responseType: 'void',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getExportNamespaceFilesUrl = (namespace: string,) => {
+export const createNamespaceDirectory = (parameters: { tenant?: string; namespace: string } & CreateNamespaceDirectoryParams, options?: KestraCallOptions) =>
+  createNamespaceDirectoryRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), options);
+
+export const getExportNamespaceFilesUrl = (tenant: string,
+    namespace: string,) => {
 
 
 
 
-  return `/api/v1/__tenant__/namespaces/${namespace}/files/export`
+  return `/api/v1/${tenant}/namespaces/${namespace}/files/export`
 }
 
 /**
  * @summary Export namespace files as a ZIP
  */
-export const exportNamespaceFiles = (namespace: string, options?: CallOptions) =>
+const exportNamespaceFilesRaw = (tenant: string,
+    namespace: string, options?: CallOptions) =>
   execute<Blob>({
-    url: getExportNamespaceFilesUrl(namespace),
+    url: getExportNamespaceFilesUrl(tenant,namespace),
     method: 'GET',
     responseType: 'blob',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFileRevisionsUrl = (namespace: string,
+export const exportNamespaceFiles = (parameters: { tenant?: string; namespace: string }, options?: KestraCallOptions) =>
+  exportNamespaceFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, options);
+
+export const getGetFileRevisionsUrl = (tenant: string,
+    namespace: string,
     params?: GetFileRevisionsParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files/revisions?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files/revisions`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files/revisions?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files/revisions`
 }
 
 /**
  * @summary Get namespace file revisions
  */
-export const getFileRevisions = (namespace: string,
+const getFileRevisionsRaw = (tenant: string,
+    namespace: string,
     params?: GetFileRevisionsParams, options?: CallOptions) =>
   execute<NamespaceFileRevision[]>({
-    url: getGetFileRevisionsUrl(namespace,params),
+    url: getGetFileRevisionsUrl(tenant,namespace,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getSearchNamespaceFilesUrl = (namespace: string,
+export const fileRevisions = (parameters: { tenant?: string; namespace: string } & GetFileRevisionsParams, options?: KestraCallOptions) =>
+  getFileRevisionsRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), options);
+
+export const getSearchNamespaceFilesUrl = (tenant: string,
+    namespace: string,
     params: SearchNamespaceFilesParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files/search?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files/search`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files/search?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files/search`
 }
 
 /**
  * @summary Find files which path contain the given string in their URI
  */
-export const searchNamespaceFiles = (namespace: string,
+const searchNamespaceFilesRaw = (tenant: string,
+    namespace: string,
     params: SearchNamespaceFilesParams, options?: CallOptions) =>
   execute<string[]>({
-    url: getSearchNamespaceFilesUrl(namespace,params),
+    url: getSearchNamespaceFilesUrl(tenant,namespace,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
 
-export const getGetFileMetadatasUrl = (namespace: string,
+export const searchNamespaceFiles = (parameters: { tenant?: string; namespace: string } & SearchNamespaceFilesParams, options?: KestraCallOptions) =>
+  searchNamespaceFilesRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["q"]), options);
+
+export const getGetFileMetadatasUrl = (tenant: string,
+    namespace: string,
     params?: GetFileMetadatasParams,) => {
 
 
   const stringifiedParams = serializeQuery(params);
 
-  return stringifiedParams.length > 0 ? `/api/v1/__tenant__/namespaces/${namespace}/files/stats?${stringifiedParams}` : `/api/v1/__tenant__/namespaces/${namespace}/files/stats`
+  return stringifiedParams.length > 0 ? `/api/v1/${tenant}/namespaces/${namespace}/files/stats?${stringifiedParams}` : `/api/v1/${tenant}/namespaces/${namespace}/files/stats`
 }
 
 /**
  * @summary Get namespace file stats such as size, creation & modification dates and type
  */
-export const getFileMetadatas = (namespace: string,
+const getFileMetadatasRaw = (tenant: string,
+    namespace: string,
     params?: GetFileMetadatasParams, options?: CallOptions) =>
   execute<FileAttributes>({
-    url: getGetFileMetadatasUrl(namespace,params),
+    url: getGetFileMetadatasUrl(tenant,namespace,params),
     method: 'GET',
     ...(options !== undefined ? { options } : {}),
   });
 
+
+export const fileMetadatas = (parameters: { tenant?: string; namespace: string } & GetFileMetadatasParams, options?: KestraCallOptions) =>
+  getFileMetadatasRaw(resolveTenant(parameters?.tenant), parameters.namespace, pick(parameters, ["path"]), options);

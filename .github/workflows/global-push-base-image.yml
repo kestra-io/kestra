@@ -115,4 +115,3 @@ jobs:
         uses: kestra-io/actions/composite/slack-status@main
         with:
           webhook-url: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
-          channel: 'C09FF36GKE1'

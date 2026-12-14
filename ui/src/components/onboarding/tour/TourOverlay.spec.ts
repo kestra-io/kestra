@@ -420,7 +420,7 @@ describe("TourOverlay", () => {
     })
 
     describe("copilot scenes", () => {
-        const mountOnScene = async (stepId: "copilot" | "add_task") => {
+        const mountOnScene = async (stepId: "copilot" | "flow_generated" | "add_task") => {
             const store = useProductTourStore()
             store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
             store.setTourState({introSeen: true})

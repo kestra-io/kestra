@@ -1,6 +1,7 @@
 package io.kestra.core.storages;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,7 +68,7 @@ class InternalStorageTest {
             storage.putFile(new ByteArrayInputStream(new byte[0]), URI.create("kestra:///company/team/_files/a.txt"));
         }).doesNotThrowAnyException();
 
-        verify(namespaceService, never()).isAllowedNamespace(any(), any(), any(), any());
+        verify(namespaceService, never()).checkAllowedNamespace(any(), any(), any(), any());
     }
 
     @Test
@@ -149,9 +151,65 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldCheckChildNamespacesWhenTheOwnFlowStorageMayHoldTheirStorage() throws IOException {
+        InternalStorage parentFlow = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class),
+            StorageContext.forTask(TENANT, "company", "team", "exec1", "task", "taskrun", null),
+            storageInterface,
+            namespaceService,
+            mock(NamespaceFactory.class)
+        );
+        when(namespaceService.isNamespaceExists(TENANT, "company.team")).thenReturn(true);
+        doThrow(new ResourceAccessDeniedException("Namespace company.team is not allowed."))
+            .when(namespaceService).checkAllowedNamespace(eq(TENANT), eq("company.team"), eq(TENANT), eq("company"));
+
+        for (String uri : List.of(
+            "kestra:///company/team/executions/",
+            "kestra:///company/team/executions/executions/4Tnd2zrWGoHGrufwyt738j/tasks/task/2FOeylkRr5tktwIQqFh56w/out.ion",
+            "kestra:///company/team/states/key"
+        )) {
+            assertThatThrownBy(() -> parentFlow.deleteFile(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+        }
+        assertThatThrownBy(() -> parentFlow.getFile(URI.create("kestra:///company/team/executions/deleted-flow/executions/4Tnd2zrWGoHGrufwyt738j/out.ion")))
+            .as("storage left by a flow of a child namespace that no longer exists")
+            .isInstanceOf(ResourceAccessDeniedException.class);
+        verify(storageInterface, never()).delete(any(), any(), any());
+
+        clearInvocations(namespaceService);
+        assertThatCode(() -> parentFlow.getFile(URI.create("kestra:///company/team/executions/4Tnd2zrWGoHGrufwyt738j/tasks/task/2FOeylkRr5tktwIQqFh56w/out.ion")))
+            .doesNotThrowAnyException();
+        verify(namespaceService, never()).isAllowedNamespace(any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldCheckParentNamespacesWhenTheOwnFlowCacheMayHoldTheirFlowStorage() {
+        InternalStorage storage = storage(null);
+        denyNamespace("company");
+
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team/my-flow/cache/cache/cache.zip")))
+            .isInstanceOf(ResourceAccessDeniedException.class);
+    }
+
+    @Test
+    void shouldRejectParentTraversalInTheNameOfAStoredFile() throws IOException {
+        InternalStorage storage = storage(null);
+        File file = File.createTempFile("internal-storage", ".txt");
+        file.deleteOnExit();
+
+        for (String name : List.of("../../../../../../victim/flow/executions/e/out.ion", "..\\..\\victim\\out.ion", "..", "..:/..:/victim/out.ion")) {
+            assertThatThrownBy(() -> storage.putFile(new ByteArrayInputStream(new byte[0]), name)).as(name).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> storage.putFile(file, name)).as(name).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(storageInterface, never()).put(any(), any(), any(), any(InputStream.class));
+    }
+
+    @Test
     void shouldRejectParentTraversalOutOfTheOwnFlowStorage() {
         URI traversal = URI.create("kestra:///company/team/my-flow/executions/../../../victim/flow/executions/e/out.ion");
         InternalStorage storage = storage(null);
+
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team/my-flow/executions/..:/..:/..:/victim/flow/executions/e/out.ion")))
+            .isInstanceOf(IllegalArgumentException.class);
 
         assertThatThrownBy(() -> storage.getFile(traversal)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> storage.list(traversal)).isInstanceOf(IllegalArgumentException.class);

@@ -405,7 +405,7 @@
         --ks-form-item-label-font-weight: var(--ks-font-weight-semibold);
         max-width: 653px;
         border: 1px solid var(--ks-border-default);
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         box-shadow: 0px 2px 8px 0px var(--ks-shadow-surface);
         background: var(--ks-bg-surface);
         padding: var(--ks-spacing-4);

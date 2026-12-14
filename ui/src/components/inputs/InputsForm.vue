@@ -1225,7 +1225,7 @@
 
 .wizard-recap-section {
     border: 1px solid var(--ks-border-default);
-    border-radius: 8px;
+    border-radius: var(--ks-radius-base);
     padding: 0.75rem 1rem;
     background: var(--ks-bg-tag);
 
@@ -1325,25 +1325,25 @@
 .preview {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 0.625rem;
 
     .tags {
         flex: 1;
         background: var(--ks-bg-input);
         border: 1px solid var(--ks-border-default);
-        border-radius: 4px;
+        border-radius: var(--ks-radius-xs);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        padding: 5px;
+        padding: 0.3125rem;
         min-height: 32px;
         box-sizing: border-box;
-        gap: 4px;
+        gap: var(--ks-spacing-1);
 
         & .tag {
             display: inline-flex;
             align-items: center;
-            border-radius: 4px;
+            border-radius: var(--ks-radius-xs);
             background-color: var(--ks-bg-tag);
             color: var(--ks-text-primary);
         }
@@ -1388,7 +1388,7 @@
 
     .add-new {
         margin-top: var(--ks-spacing-1);
-        padding: 5px 8px;
+        padding: 0.3125rem var(--ks-spacing-2);
         border: 0;
         color: var(--ks-text-dim);
         font-size: var(--ks-font-size-sm);
@@ -1409,7 +1409,7 @@
 .kel-form-item {
     &:has(.edit_input) {
         padding: 1rem;
-        border-radius: 8px;
+        border-radius: var(--ks-radius-base);
         border: 1px solid var(--ks-border-default);
         background-color: var(--ks-bg-active);
     }
@@ -1433,7 +1433,7 @@
   .kel-input__wrapper {
     display: flex;
     align-items: center;
-    padding: 4px 0 4px 0;
+    padding: var(--ks-spacing-1) 0 var(--ks-spacing-1) 0;
     position: relative;
     max-width: 100%;
   }
@@ -1446,7 +1446,7 @@
   }
 
   .file-placeholder {
-    margin-left: 8px;
+    margin-left: var(--ks-spacing-2);
     color: var(--ks-text-secondary) !important;
     font-size: var(--ks-font-size-sm);
     flex: 1;
@@ -1456,7 +1456,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding-right: 16px;
+    padding-right: var(--ks-spacing-4);
   }
 }
 </style>

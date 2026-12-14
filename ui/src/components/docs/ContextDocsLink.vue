@@ -56,7 +56,7 @@
             padding-left: var(--ks-font-size-lg);
         }
         .depth-2 {
-            padding-left: 30px;
+            padding-left: 1.875rem;
         }
     }
 </style>

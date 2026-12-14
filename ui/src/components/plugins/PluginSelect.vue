@@ -178,7 +178,7 @@
     .kel-select-dropdown__item {
         height: fit-content;
         line-height: normal;
-        padding: 8px 12px;
+        padding: var(--ks-spacing-2) var(--ks-spacing-3);
     }
 
     .options {

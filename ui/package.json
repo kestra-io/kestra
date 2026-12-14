@@ -13,7 +13,7 @@
     ],
     "scripts": {
         "predev": "node scripts/ensure-sdk.mjs",
-        "dev": "vite --host",
+        "dev": "vite",
         "prebuild": "node scripts/ensure-sdk.mjs",
         "plugin-count:update": "node --experimental-strip-types ./scripts/update_plugin_catalog_count.ts",
         "build": "vite build --emptyOutDir",

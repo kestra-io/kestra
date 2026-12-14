@@ -1587,6 +1587,44 @@ class FlowControllerTest {
     }
 
     @Test
+    void shouldDisablePublishedRevisionAndKeepDraftWhenDraftIsAlreadyDisabled() {
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: %s
+            """;
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", source.formatted(flowId, TEST_NAMESPACE, "published")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        client.toBlocking().retrieve(
+            PUT(
+                "/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flowId + "?draft=true",
+                source.formatted(flowId, TEST_NAMESPACE, "unpublished") + "disabled: true\n"
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+
+        HttpResponse<BulkResponse> response = client.toBlocking()
+            .exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(new IdWithNamespace(TEST_NAMESPACE, flowId))), BulkResponse.class);
+
+        assertThat(response.getBody().get().getCount()).isEqualTo(1);
+        List<FlowWithSource> revisions = client.toBlocking().retrieve(
+            GET("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flowId + "/revisions"),
+            Argument.listOf(FlowWithSource.class)
+        );
+        FlowWithSource published = revisions.get(revisions.size() - 2);
+        assertThat(published.isDraft()).isFalse();
+        assertThat(published.isDisabled()).isTrue();
+        assertThat(published.getSource()).contains("published").doesNotContain("unpublished");
+        FlowWithSource draft = revisions.getLast();
+        assertThat(draft.isDraft()).isTrue();
+        assertThat(draft.isDisabled()).isTrue();
+        assertThat(draft.getSource()).contains("unpublished");
+    }
+
+    @Test
     void disableEnableFlowsByIds() {
         List<IdWithNamespace> ids = List.of(
             new IdWithNamespace("io.kestra.tests", "loop-object"),

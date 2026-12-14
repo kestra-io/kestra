@@ -782,10 +782,6 @@
     align-items: center;
 }
 
-.flows-table .kel-table__cell {
-    vertical-align: middle;
-}
-
 .flows {
     --ks-table-action-header-padding-right: var(--ks-spacing-4);
 }

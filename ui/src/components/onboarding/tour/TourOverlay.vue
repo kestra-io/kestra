@@ -635,7 +635,7 @@
             return
         }
         const target = event.target as HTMLElement | null
-        if (target?.closest("button, a, input, textarea, select, [role='button'], .kel-button")) {
+        if (target?.closest("button, a, input, textarea, select, [role='button']")) {
             return
         }
         if (target?.closest(SELECTABLE_TEXT)) {

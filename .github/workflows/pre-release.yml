@@ -111,7 +111,7 @@ jobs:
       output-path: oss.json
       gcs-destination: kestra-api-storage_prd/configuration-schema/${{ github.ref_name }}/
     secrets:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_ENGINEERING_WEBHOOK_URL: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
 
   publish-github:
     name: Github Release

@@ -99,6 +99,7 @@ export interface TourScene<A = TourActions> {
     callout?: boolean;
     confetti?: boolean;
     offersExit?: boolean;
+    hasFallbackCopy?: boolean;
     enter?(context: TourSceneContext<A>): Promise<void> | void;
     action?(context: TourSceneContext<A>): Promise<void> | void;
     completedByUser?(context: TourSceneBase<A> & {route: TourRoute}): boolean;
@@ -218,6 +219,7 @@ export const TOUR_SCENES: TourScene[] = [
     {
         id: "copilot",
         step: 1,
+        hasFallbackCopy: true,
         enter: async ({actions}) => {
             await actions.removeReportFlow()
             actions.clearCopilotPromptLock()
@@ -226,10 +228,13 @@ export const TOUR_SCENES: TourScene[] = [
                 actions.prepareCopilotPrompt(TOUR_COPILOT_PROMPT_CREATE, {newThread: true})
             }
         },
-        action: async ({actions}) => {
+        action: async ({actions, signal}) => {
             if (await actions.canUseCopilot()) {
                 const result = await actions.sendAndAwaitCopilotTurn(TOUR_COPILOT_PROMPT_CREATE)
                 actions.clearCopilotPromptLock()
+                if (signal.aborted) {
+                    return
+                }
                 const yaml = !result?.error && result?.draftYaml && isValidTourBaseFlow(result.draftYaml)
                     ? result.draftYaml
                     : undefined
@@ -237,6 +242,9 @@ export const TOUR_SCENES: TourScene[] = [
                 return
             }
             actions.clearCopilotPromptLock()
+            if (signal.aborted) {
+                return
+            }
             await actions.generateFlow()
         },
         completedByUser: ({route}) => route.name === "flows/create" || isFlowEditor(route),
@@ -294,6 +302,7 @@ export const TOUR_SCENES: TourScene[] = [
         targetSelector: EDITOR,
         placement: "left",
         callout: true,
+        hasFallbackCopy: true,
         enter: async ({actions, store}) => {
             actions.clearCopilotPromptLock()
             await actions.openEditorWith(
@@ -303,10 +312,13 @@ export const TOUR_SCENES: TourScene[] = [
                 actions.prepareCopilotPrompt(TOUR_COPILOT_PROMPT_ADD_NOTIFY)
             }
         },
-        action: async ({actions, store}) => {
+        action: async ({actions, store, signal}) => {
             if (await actions.canUseCopilot()) {
                 const result = await actions.sendAndAwaitCopilotTurn(TOUR_COPILOT_PROMPT_ADD_NOTIFY)
                 actions.clearCopilotPromptLock()
+                if (signal.aborted) {
+                    return
+                }
                 const broken = !result?.error && result?.draftYaml ? injectTourTypo(result.draftYaml) : null
                 const nextSource = broken ?? tourFlowSource.withBrokenNotify(store.state.tour.taskRunner)
                 store.setTourState({generatedFlowYaml: nextSource})
@@ -314,6 +326,9 @@ export const TOUR_SCENES: TourScene[] = [
                 return
             }
             actions.clearCopilotPromptLock()
+            if (signal.aborted) {
+                return
+            }
             const fallback = tourFlowSource.withBrokenNotify(store.state.tour.taskRunner)
             store.setTourState({generatedFlowYaml: fallback})
             await actions.openEditorWith(fallback)

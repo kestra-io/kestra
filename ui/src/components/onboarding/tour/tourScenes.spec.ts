@@ -127,6 +127,12 @@ describe("product tour scenes", () => {
                 expect(copy.callout, `missing callout for ${scene.id}`).toBeTruthy()
             }
         }
+
+        for (const id of ["copilot", "add_task"]) {
+            const fallback = (translations.scenes[id] as unknown as {fallback?: Record<string, string>}).fallback
+            expect(fallback?.body, `missing fallback body for ${id}`).toBeTruthy()
+            expect(fallback?.next, `missing fallback next for ${id}`).toBeTruthy()
+        }
     })
 
     it("shows every callout it has copy for", () => {
@@ -155,7 +161,7 @@ describe("product tour scenes", () => {
 
     it("keeps markup to the strings that are rendered as HTML", () => {
         const rendersHtml = [
-            /^scenes\.[a-z_]+\.(body|callout)$/,
+            /^scenes\.[a-z_]+(?:\.fallback)?\.(body|callout)$/,
             /^finale\.takeaways\.[a-z_]+\.body$/,
             /^errors\.[a-z_]+$/,
         ]

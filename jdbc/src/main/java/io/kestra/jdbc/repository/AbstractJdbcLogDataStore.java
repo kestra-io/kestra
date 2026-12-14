@@ -229,7 +229,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // offset), fall back to a strict timestamp lower bound (which matches the previous START_DATE behaviour).
         Field<OffsetDateTime> dateField = field(DATE_COLUMN, OffsetDateTime.class);
         Field<String> keyField = keySeekField();
-        OffsetDateTime after = afterTimestamp.atOffset(ZoneOffset.UTC);
+        OffsetDateTime after = seekTimestamp(afterTimestamp);
         Condition seek = afterKey == null
             ? dateField.gt(after)
             : DSL.row(dateField, keyField).gt(DSL.row(DSL.val(after), DSL.val(afterKey)));
@@ -255,6 +255,11 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     // whose key sorts differently under the two orders is re-shipped on the next run.
     protected Field<String> keySeekField() {
         return KEY_FIELD;
+    }
+
+    // A dialect whose timestamp column is less precise than the log overrides this, or the seek skips the rest of that unit.
+    protected OffsetDateTime seekTimestamp(Instant timestamp) {
+        return timestamp.atOffset(ZoneOffset.UTC);
     }
 
     @Override

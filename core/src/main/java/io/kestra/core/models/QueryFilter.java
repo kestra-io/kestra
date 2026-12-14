@@ -956,6 +956,17 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.IN);
             }
         },
+        SYNC_BRANCH {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAME);
+            }
+
+            @Override
+            public List<Op> supportedOp(Field field) {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN, Op.STARTS_WITH, Op.ENDS_WITH, Op.CONTAINS);
+            }
+        },
         CASE {
             @Override
             public List<Field> supportedField() {

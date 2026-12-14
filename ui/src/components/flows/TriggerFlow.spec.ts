@@ -152,9 +152,9 @@ describe("TriggerFlow — execution-started feedback", () => {
 
 describe("TriggerFlow — execution requested before it mounted", () => {
     it.each([
-        {when: "a request", disabled: false, opens: true, pending: false},
-        {when: "a request on a disabled button", disabled: true, opens: false, pending: true},
-    ])("handles $when", async ({disabled, opens, pending}) => {
+        {when: "a request", disabled: false, opens: true},
+        {when: "a request on a disabled button", disabled: true, opens: false},
+    ])("consumes $when, so the next one is not swallowed", async ({disabled, opens}) => {
         posthogEvents.mockClear()
         flowStore.executeFlow = true
 
@@ -162,7 +162,7 @@ describe("TriggerFlow — execution requested before it mounted", () => {
         await flushPromises()
 
         expect(posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")).toBe(opens)
-        expect(flowStore.executeFlow).toBe(pending)
+        expect(flowStore.executeFlow).toBe(false)
     })
 })
 

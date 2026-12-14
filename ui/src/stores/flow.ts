@@ -921,7 +921,10 @@ function deleteFlowAndDependencies(router: Router) {
         setHasPublishedRevision(undefined)
         const flowRevisions = await loadRevisions({namespace: target.namespace, id: target.id, store: false})
         if (isLatest()) {
-            const published = flowRevisions.filter(revision => !revision.draft).map(revision => revision.revision ?? 0)
+            const published = flowRevisions
+                .filter(revision => !revision.draft)
+                .map(revision => revision.revision)
+                .filter((revision): revision is number => revision !== undefined)
             setHasPublishedRevision(published.length > 0, published.length > 0 ? Math.max(...published) : undefined)
         }
     }

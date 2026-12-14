@@ -14,6 +14,11 @@ const flowStore: {
     saveAll: typeof saveAll,
 } = reactive({flow: {}, isDraftOnly: false, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
 
+const toastWarning = vi.fn()
+vi.mock("../../utils/toast", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../utils/toast")>(),
+    useToast: () => ({warning: toastWarning, error: vi.fn(), requestError: vi.fn()}),
+}))
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
     useRouter: () => ({push: vi.fn()}),
@@ -36,6 +41,7 @@ describe("useFlowEditorActions: executing a draft", () => {
             flowStore.haveChange = false
             return "saved"
         })
+        toastWarning.mockReset()
         Object.assign(flowStore, {flow: {}, isDraftOnly: false, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
@@ -61,6 +67,17 @@ describe("useFlowEditorActions: executing a draft", () => {
 
         expect(await useFlowEditorActions().saveDraftForExecution()).toBe(ready)
         expect(saveAll.mock.calls).toEqual(saved)
+        expect(toastWarning).toHaveBeenCalledTimes(ready ? 0 : 1)
+    })
+
+    it("tells why Ctrl/Cmd+E does nothing on a never-published draft with errors", async () => {
+        Object.assign(flowStore, {flow: {draft: true}, isDraftOnly: true, flowErrors: ["Unknown task type"]})
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+
+        useFlowEditorActions().executeShortcut()
+
+        expect(flowStore.executeFlow).toBe(false)
+        expect(toastWarning).toHaveBeenCalledWith("publish_and_execute_blocked")
     })
 
     it.each([

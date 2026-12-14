@@ -3,8 +3,7 @@ import {useRoute, useRouter} from "vue-router"
 import {useI18n} from "vue-i18n"
 
 import * as localUtils from "../../utils/utils"
-import {isSuccessfulFlowSaveOutcome, useFlowStore} from "../../stores/flow"
-import {useExecutionsStore} from "../../stores/executions"
+import {useFlowStore} from "../../stores/flow"
 import {usePluginsStore} from "../../stores/plugins"
 import {useMiscStore} from "override/stores/misc"
 import {useCoreStore} from "../../stores/core"
@@ -16,7 +15,6 @@ import PluginInstallToast from "../plugins/PluginInstallToast.vue"
 
 export function useFlowEditorActions() {
     const flowStore = useFlowStore()
-    const executionsStore = useExecutionsStore()
     const pluginsStore = usePluginsStore()
     const router = useRouter()
     const route = useRoute()
@@ -202,85 +200,22 @@ export function useFlowEditorActions() {
         }
     }
 
-    async function saveAndExecute() {
-        try {
-            const installOutcome = await triggerPluginInstallIfNeeded()
-            if (installOutcome === "failed" || installOutcome === "timeout") return
-
-            const isCreating = flowStore.isCreating
-            const outcome = await flowStore.saveAll(false)
-            const hasInputs = Array.isArray(flowStore.flowParsed?.inputs)
-                && flowStore.flowParsed.inputs.length > 0
-
-            if (
-                isSuccessfulFlowSaveOutcome(outcome)
-                && !hasInputs
-                && flowStore.flow?.id
-                && flowStore.flow?.namespace
-            ) {
-                const response = await executionsStore.triggerExecution({
-                    namespace: flowStore.flow.namespace,
-                    id: flowStore.flow.id,
-                    revision: flowStore.flow.revision,
-                    formData: undefined,
-                    kind: "NORMAL",
-                    labels: ["system.from:ui"],
-                })
-
-                executionsStore.execution = response
-
-                await router.push({
-                    name: "executions/update/gantt",
-                    params: {
-                        namespace: response.namespace,
-                        flowId: response.flowId,
-                        id: response.id,
-                        tenant: tenant.value,
-                    },
-                    query: {
-                        autoExpandGantt: "true",
-                    },
-                })
-
-                await flushDirtyFiles()
-                return
-            }
-
-            if (isCreating && outcome === "redirect_to_update") {
-                await router.push({
-                    name: "flows/update/edit",
-                    params: {
-                        id: flowStore.flow?.id,
-                        namespace: flowStore.flow?.namespace,
-                        tenant: tenant.value,
-                    },
-                    query: route.query,
-                })
-            }
-
-            if (isSuccessfulFlowSaveOutcome(outcome)) {
-                window.setTimeout(() => {
-                    flowStore.executeFlow = true
-                }, 300)
-            }
-
-            await flushDirtyFiles()
-        } catch (error) {
-            reportSaveError(error)
-        }
-    }
-
     function publishAndExecute() {
         flowStore.executeFlow = "publish"
     }
 
+    function isBlockedByErrors() {
+        if (hasErrors.value) toast.warning(t("publish_and_execute_blocked"))
+        return hasErrors.value
+    }
+
     function executeShortcut() {
-        if (flowStore.isDraftOnly) publishAndExecute()
-        else flowStore.executeFlow = true
+        if (!flowStore.isDraftOnly) flowStore.executeFlow = true
+        else if (!isBlockedByErrors()) publishAndExecute()
     }
 
     async function saveDraftForExecution(): Promise<boolean> {
-        if (hasErrors.value) return false
+        if (isBlockedByErrors()) return false
         if (haveChange.value) await saveAsDraft()
         return !haveChange.value
     }
@@ -335,7 +270,6 @@ export function useFlowEditorActions() {
         save: publish,
         saveAsDraft,
         publishDraft,
-        saveAndExecute,
         executeShortcut,
         publishAndExecute,
         saveDraftForExecution,

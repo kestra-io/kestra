@@ -28,6 +28,7 @@ vi.mock("../../../stores/flow", () => ({
         isCreating: flowState.isCreating,
         isDraftOnly: flowState.isDraftOnly,
         publishedRevision: flowState.publishedRevision,
+        isAllowedExecute: true,
         createFlow: vi.fn(),
     }),
 }))

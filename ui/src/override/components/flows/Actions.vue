@@ -128,9 +128,7 @@
         !isMobile.value && tab.value === "overview" && ALLOWED_CREATION_ROUTES.includes(routeFamily(route.name)),
     )
 
-    const canExecute = computed(() =>
-        flow.value && authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value.namespace),
-    )
+    const canExecute = computed(() => flowStore.isAllowedExecute)
 
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false

@@ -266,10 +266,9 @@
     watch(
         () => flowStore.executeFlow,
         (value) => {
-            if (value && !isDisabled()) {
-                flowStore.executeFlow = false
-                onClick(value === "publish" || props.publishFirst)
-            }
+            if (!value) return
+            flowStore.executeFlow = false
+            if (!isDisabled()) onClick(value === "publish" || props.publishFirst)
         },
         {immediate: true},
     )

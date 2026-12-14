@@ -365,7 +365,7 @@
     import FileDocumentRemoveOutline from "vue-material-design-icons/FileDocumentRemoveOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
 
-    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText, deepMerge} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
     import TriggerAvatar from "./TriggerAvatar.vue"
 
@@ -549,24 +549,14 @@
 
     async function loadData({page, size, sort}: {page: number; size: number; sort?: string}) {
         if (!loadInit.value) return
-        await flowStore
-            .findFlows(
-                deepMerge({
-                    size,
-                    page,
-                    sort: sort ?? String(route.query.sort ?? "id:asc"),
-                }, loadQuery()),
-            )
-            .then((data) => {
-                if (user.value?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.LIST)) {
-                    executionsStore.loadLatestExecutions({
-                        flowFilters: data.results.map((flow) => ({id: flow.id, namespace: flow.namespace})),
-                    }).then((latestExecs) => {
-                        flowStore.flowsLatestExecutions = latestExecs
-                    })
-                }
-                loadExtensionData(data.results)
-            })
+        const data = await flowStore.findFlows({
+            ...loadQuery(),
+            size,
+            page,
+            sort: sort ?? String(route.query.sort ?? "id:asc"),
+            includeLatestExecutions: user.value?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.LIST),
+        })
+        loadExtensionData(data.results)
     }
 
     const onRowClick = (item: Flow, column: {type?: string} | null | undefined, event: Event) => {

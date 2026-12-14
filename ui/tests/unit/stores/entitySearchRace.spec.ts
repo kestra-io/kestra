@@ -10,6 +10,7 @@ vi.mock("@kestra-io/kestra-sdk", () => ({
     useClient: () => ({get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn()}),
 }))
 
+const latestExecutions = vi.hoisted(() => vi.fn())
 const {flowSearch, executionSearch} = vi.hoisted(() => ({flowSearch: vi.fn(), executionSearch: vi.fn()}))
 
 vi.mock("@kestra-io/kestra-sdk/flows", () => ({
@@ -19,6 +20,7 @@ vi.mock("@kestra-io/kestra-sdk/flows", () => ({
 }))
 
 vi.mock("@kestra-io/kestra-sdk/executions", () => ({
+    latestExecutions,
     searchExecutions: (params?: unknown) => executionSearch(params),
     execution: vi.fn(),
 }))
@@ -38,8 +40,35 @@ const page = (ids: string[]) => ({results: ids.map(id => ({id, namespace: "ns"})
 describe("list search ordering", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
+        latestExecutions.mockReset()
         flowSearch.mockReset()
         executionSearch.mockReset()
+    })
+
+    it("keeps the newest execution status when the previous page responds last", async () => {
+        const store = useFlowStore()
+        let finish!: (value: unknown) => void
+        const stale = new Promise(resolve => { finish = resolve })
+        flowSearch.mockResolvedValue(page(["flow"]))
+        latestExecutions.mockReturnValueOnce(stale).mockResolvedValueOnce([{id: "new"}])
+
+        await store.findFlows({includeLatestExecutions: true})
+        await store.findFlows({includeLatestExecutions: true})
+        finish([{id: "old"}])
+        await stale
+
+        expect(store.flowsLatestExecutions).toEqual([{id: "new"}])
+    })
+
+    it("does not invalidate the visible page when counting flows", async () => {
+        const store = useFlowStore()
+        let finish!: (value: unknown) => void
+        flowSearch.mockReturnValueOnce(new Promise(resolve => { finish = resolve })).mockResolvedValueOnce(page(["other"]))
+        const pending = store.findFlows({page: 1})
+        await store.findFlows({onlyTotal: true})
+        finish(page(["visible"]))
+        await pending
+        expect(store.flows?.[0].id).toBe("visible")
     })
 
     it("drops an executions search that answers after a newer one", async () => {

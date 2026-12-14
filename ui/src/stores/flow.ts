@@ -4,6 +4,7 @@ import {routeQueryToQueryFilters} from "../utils/queryFilters"
 import resource from "../models/resource"
 import action from "../models/action"
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
+import {useExecutionsStore} from "./executions"
 import {useCoreStore} from "./core"
 import {useUnsavedChangesStore} from "./unsavedChanges"
 import {defineStore} from "pinia"
@@ -93,6 +94,7 @@ type FlowSearchOptions = Record<string, unknown> & {
     /** `false` returns the page without replacing the store's `flows`/`total`. */
     commit?: boolean;
     onlyTotal?: boolean;
+    includeLatestExecutions?: boolean;
 }
 
 /**
@@ -524,7 +526,7 @@ export const useFlowStore = defineStore("flow", () => {
     function findFlows(options: FlowSearchOptions & { onlyTotal: true }): Promise<number>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow | number> {
-        const isLatestSearch = options.commit === false ? undefined : startFlowSearch()
+        const isLatestSearch = options.commit === false || options.onlyTotal ? undefined : startFlowSearch()
         return FlowsAPI.searchFlows(toFlowSearchParams(options)).then(response => {
             if (options.onlyTotal) {
                 return response.total
@@ -534,6 +536,19 @@ export const useFlowStore = defineStore("flow", () => {
                 if (isLatestSearch?.()) {
                     flows.value = response.results
                     total.value = response.total ?? 0
+                    if (options.includeLatestExecutions && response.results.length) {
+                        const flowFilters = response.results.map(({id, namespace}) => ({id, namespace}))
+                        useExecutionsStore().loadLatestExecutions({flowFilters}).then(
+                            executions => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = executions
+                            },
+                            () => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = []
+                            },
+                        )
+                    } else {
+                        flowsLatestExecutions.value = []
+                    }
                 }
 
                 return response

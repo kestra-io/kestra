@@ -138,6 +138,33 @@ describe("setupKestraHttp router NProgress hooks", () => {
         expect(nprogressDone).not.toHaveBeenCalled()
     })
 
+    it("tracks a chain of short calls as one load", () => {
+        setupFreshKestraHttp({})
+        for (let i = 0; i < 4; i++) {
+            const finish = startRequest()
+            vi.advanceTimersByTime(120)
+            finish()
+            vi.advanceTimersByTime(5)
+        }
+        vi.advanceTimersByTime(60)
+        expect(nprogressStart).toHaveBeenCalledOnce()
+        expect(nprogressDone).toHaveBeenCalledOnce()
+    })
+
+    it("waits for the next request when the delay expires during a short gap", () => {
+        setupFreshKestraHttp({})
+        const first = startRequest()
+        vi.advanceTimersByTime(PROGRESS_DELAY_MS - 10)
+        first()
+        vi.advanceTimersByTime(20)
+        expect(nprogressStart).not.toHaveBeenCalled()
+        const second = startRequest()
+        expect(nprogressStart).toHaveBeenCalledOnce()
+        second()
+        vi.advanceTimersByTime(60)
+        expect(nprogressDone).toHaveBeenCalledOnce()
+    })
+
     it("does not flash when parallel requests finish just before the threshold", () => {
         setupFreshKestraHttp({})
         const first = startRequest()

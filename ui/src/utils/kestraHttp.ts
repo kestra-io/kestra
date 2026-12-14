@@ -6,8 +6,10 @@ import {isReauthOpen, recheckReauth} from "../composables/useReauthDialog"
 
 export const PROGRESS_DELAY_MS = 300
 
-type ProgressBar = {state: "hidden"} | {state: "delayed", timer: ReturnType<typeof setTimeout>} | {state: "shown"}
+type ProgressBar = {state: "hidden"} | {state: "waiting"} | {state: "delayed", timer: ReturnType<typeof setTimeout>} | {state: "shown"}
 
+const PROGRESS_IDLE_MS = 50
+let idleTimer: ReturnType<typeof setTimeout> | undefined
 let pendingRoute = false
 let requestsTotal = 0
 let requestsCompleted = 0
@@ -34,7 +36,7 @@ function setProgress(value: number) {
 }
 
 function progressComplete() {
-    pendingRoute = false
+    idleTimer = undefined
     requestsTotal = 0
     requestsCompleted = 0
     if (progressBar.state === "delayed") clearTimeout(progressBar.timer)
@@ -43,20 +45,26 @@ function progressComplete() {
 }
 
 function showProgress() {
+    if (requestsCompleted >= requestsTotal) {
+        progressBar = {state: "waiting"}
+        return
+    }
     progressBar = {state: "shown"}
     NProgress.start()
     NProgress.set(requestsCompleted / requestsTotal)
 }
 
 function initProgress() {
+    clearTimeout(idleTimer)
     requestsTotal++
+    if (progressBar.state === "waiting") return showProgress()
     if (progressBar.state === "hidden") progressBar = {state: "delayed", timer: setTimeout(showProgress, PROGRESS_DELAY_MS)}
     setProgress(requestsCompleted / requestsTotal)
 }
 
 function increaseProgress() {
     requestsCompleted++
-    if (requestsCompleted >= requestsTotal) progressComplete()
+    if (requestsCompleted >= requestsTotal) idleTimer = setTimeout(progressComplete, PROGRESS_IDLE_MS)
     else setProgress(requestsCompleted / requestsTotal)
 }
 

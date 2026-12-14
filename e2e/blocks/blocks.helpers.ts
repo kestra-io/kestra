@@ -152,7 +152,7 @@ export async function goToSectionViaPalette(page: Page, section: string) {
 // picker overlay, which looks "visible" to Playwright but is a different
 // element entirely.
 export async function pickTask(page: Page, search: string, optionTitle: string) {
-    const input = page.getByPlaceholder("Search or describe a task…")
+    const input = page.getByPlaceholder("Search or describe a task")
     await expect(input).toBeVisible()
     await input.fill(search)
     const listbox = page.locator("#block-editor-picker-listbox")

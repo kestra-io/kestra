@@ -116,10 +116,10 @@
     "error detected": "Error(s) detected.",
     "expand": "Expand",
     "expand all": "Expand all",
-    "export_as": "Export as .{format}",
+    "export_as": "Export to {format}",
     "flow_editor_stats": {
         "errors": {
-            "label": "{count} Error(s)"
+            "label": "{count} error(s)"
         }
     },
     "more actions": "More actions",

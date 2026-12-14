@@ -26,6 +26,7 @@
     import NoExecutions from "../flows/NoExecutions.vue"
     import PublishedDefinition from "./PublishedDefinition.vue"
     import {useFlowStore} from "../../stores/flow"
+    import {storageKeys} from "../../utils/constants"
 
     const flowStore = useFlowStore()
     const flow = computed(() => flowStore.flow)
@@ -35,7 +36,7 @@
     const isWide = useMediaQuery("(min-width: 1600px)")
     const split = computed(() => isWide.value && hasDefinition.value)
 
-    const definitionSize = useLocalStorage("flowOverviewDefinitionSize", "30%")
+    const definitionSize = useLocalStorage(storageKeys.FLOW_OVERVIEW_DEFINITION_SIZE, "30%")
     const onResizeEnd = (_index: number, sizes: number[]) => {
         definitionSize.value = `${Math.round(sizes[0] / (sizes[0] + sizes[1]) * 100)}%`
     }

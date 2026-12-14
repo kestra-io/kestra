@@ -9,12 +9,12 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.slf4j.event.Level;
 
 import io.kestra.core.contexts.configuration.KestraConfiguration;
 import io.kestra.core.debug.Breakpoint;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.ExecutionId;
@@ -156,7 +156,7 @@ public class ExecutionCreationService {
      * Evaluates the flow's condition checks against the typed inputs and builds the create command.
      *
      * @param otelContext the trace context to propagate to the execution, captured on the caller's thread
-     * @throws IllegalArgumentException if a failed condition check blocks the execution
+     * @throws FlowChecksFailedException if a failed condition check blocks the execution
      */
     public Create createCommand(
         final ExecutableFlow executable,
@@ -171,10 +171,7 @@ public class ExecutionCreationService {
         List<Check> failed = flowService.getFailedChecks(executable.runtimeFlow(), executionInputs);
         Check.Behavior behavior = Check.resolveBehavior(failed);
         if (Check.Behavior.BLOCK_EXECUTION.equals(behavior)) {
-            throw new IllegalArgumentException(
-                "Flow execution blocked: one or more condition checks evaluated to false."
-                    + "\nFailed checks: " + failed.stream().map(Check::getMessage).collect(Collectors.joining(", "))
-            );
+            throw new FlowChecksFailedException(failed);
         }
 
         Create createCommand = Create.of(new ExecutionId(flow.getTenantId(), flow.getNamespace(), flow.getId(), executionId, flow.getRevision()))

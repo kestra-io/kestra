@@ -593,7 +593,14 @@ public class FlowService {
     }
 
     public FlowWithSource importFlow(String tenantId, String source, boolean dryRun) throws FlowProcessingException {
-        final GenericFlow flow = GenericFlow.fromYaml(tenantId, source);
+        return this.importFlow(tenantId, source, dryRun, null);
+    }
+
+    /**
+     * @param git where the source comes from in Git, recorded on the revision this import creates. Only Git Sync passes it: a source written by a user never carries it.
+     */
+    public FlowWithSource importFlow(String tenantId, String source, boolean dryRun, @Nullable RevisionGit git) throws FlowProcessingException {
+        final GenericFlow flow = GenericFlow.fromYaml(tenantId, source).toBuilder().git(git).build();
 
         // Best-effort, actual imports only: a dry run must keep reporting a missing plugin type as
         // a validation failure without side effects.

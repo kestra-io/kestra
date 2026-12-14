@@ -421,6 +421,17 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return findRevisions(namespace, id, revisions, this.defaultFilterWithNoACL(tenantId, Boolean.TRUE.equals(allowDeleted)));
     }
 
+    // The revision carries where it comes from in Git inside its stored value. The flow model itself does not read it
+    @Nullable
+    private static RevisionGit gitOf(String value) {
+        try {
+            JsonNode git = MAPPER.readTree(value).get("git");
+            return git == null || git.isNull() ? null : MAPPER.treeToValue(git, RevisionGit.class);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     private List<FlowWithSource> findRevisions(String namespace, String id, List<Integer> revisions, Condition baseFilter) {
         return jdbcRepository
             .getDslContextWrapper()
@@ -440,7 +451,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     .orderBy(REVISION_FIELD.asc());
 
                 return select.fetch()
-                    .map(record -> FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)));
+                    .map(record -> FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)).toBuilder().git(gitOf(record.get(VALUE_FIELD, String.class))).build());
             });
     }
 
@@ -1049,6 +1060,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return flowWithSource.toBuilder()
             .revision(revision)
             .draft(flow.isDraft())
+            .git(flow.getGit())
             .build();
     }
 

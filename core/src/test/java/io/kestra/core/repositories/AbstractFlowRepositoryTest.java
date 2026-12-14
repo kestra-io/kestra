@@ -1,6 +1,7 @@
 package io.kestra.core.repositories;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -59,6 +60,7 @@ import lombok.experimental.SuperBuilder;
 import static io.kestra.core.models.flows.FlowScope.SYSTEM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 
 @MicronautTest(transactional = false)
@@ -1054,6 +1056,24 @@ public abstract class AbstractFlowRepositoryTest {
         } finally {
             toDelete.forEach(this::deleteFlow);
         }
+    }
+
+    @Test
+    protected void shouldKeepWhereARevisionComesFromInGitOnThatRevisionOnly() {
+        // Given
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        final String flowId = IdUtils.create();
+        RevisionGit git = new RevisionGit("sales", "main", "flows/company/daily.yaml", "4be03a1", "https://github.com/acme/flows/commit/4be03a1", "9f2c1d0", "Ada", "feat: add daily", Instant.parse("2026-12-14T10:00:00Z"), true, Instant.parse("2026-12-14T10:01:00Z"));
+
+        // When
+        FlowWithSource created = flowRepository.create(createTestingLogFlow(tenant, flowId, "first").toBuilder().git(git).build());
+        FlowWithSource updated = flowRepository.update(createTestingLogFlow(tenant, flowId, "second"), created);
+        flowRepository.delete(updated);
+
+        // Then
+        assertThat(created.getGit()).isEqualTo(git);
+        assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true)).extracting(FlowWithSource::getRevision, FlowWithSource::getGit)
+            .containsExactly(tuple(1, git), tuple(2, null), tuple(3, null));
     }
 
     @Test

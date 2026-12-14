@@ -7,6 +7,8 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import io.kestra.core.exceptions.DeserializationException;
@@ -18,6 +20,7 @@ import io.kestra.core.models.triggers.GenericTrigger;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.ListUtils;
 
+import jakarta.annotation.Nullable;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -48,6 +51,12 @@ public class GenericFlow extends AbstractFlow implements HasUID {
 
     private List<GenericTrigger> triggers;
 
+    // Set by Git Sync only: serialized with the revision, never read from a YAML source
+    @Nullable
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private RevisionGit git;
+
     @JsonIgnore
     @Builder.Default
     private Map<String, Object> additionalProperties = new HashMap<>();
@@ -72,6 +81,7 @@ public class GenericFlow extends AbstractFlow implements HasUID {
      */
     public static GenericFlow fromYaml(final String tenantId, final String source) throws DeserializationException {
         GenericFlow parsed = YamlParser.parse(source, GenericFlow.class);
+        parsed.getAdditionalProperties().remove("git");
         return parsed.toBuilder()
             .tenantId(tenantId)
             .source(source)

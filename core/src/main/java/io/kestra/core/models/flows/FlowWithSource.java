@@ -1,6 +1,9 @@
 package io.kestra.core.models.flows;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -13,6 +16,13 @@ import lombok.experimental.SuperBuilder;
 public class FlowWithSource extends Flow {
 
     String source;
+
+    // Output only: a flow written in YAML cannot claim a commit
+    @Nullable
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Where this revision comes from in Git. Only in the revisions a Git Sync applied or pushed, and only in the Enterprise Edition")
+    RevisionGit git;
 
     public Flow toFlow() {
         return Flow.builder()
@@ -55,6 +65,7 @@ public class FlowWithSource extends Flow {
             .revision(this.revision + 1)
             .deleted(true)
             .draft(false) // switch to false to avoid resurrecting the previous revision
+            .git(null)
             .build();
     }
 

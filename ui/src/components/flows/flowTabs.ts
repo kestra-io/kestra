@@ -155,7 +155,7 @@ export const FLOW_ROUTE: RouteRecordRaw = {
     // `/:id` URLs to the matching child route, preserving params and query.
     redirect: (to) => {
         const requested = (to.params.tab as string) || localStorage.getItem(storageKeys.FLOW_DEFAULT_TAB)
-        const tab = resolveDefaultTab(FLOW_TAB_ROUTES, requested, "edit")
+        const tab = resolveDefaultTab(FLOW_TAB_ROUTES, requested, "overview")
         return {name: `${FLOW_PARENT_ROUTE}/${tab}`, params: to.params, query: to.query}
     },
     children: FLOW_TAB_ROUTES,

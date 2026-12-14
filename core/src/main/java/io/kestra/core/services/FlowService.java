@@ -198,6 +198,38 @@ public class FlowService {
     }
 
     /**
+     * Sets the {@code disabled} flag of the flow whose latest revision is {@code latest}. When that revision is a draft,
+     * the latest published revision, the one that executes, is updated as well, then the draft is saved again on top of
+     * it, still as a draft.
+     *
+     * @return false when every revision involved was already in the requested state, so nothing was saved
+     */
+    public boolean setDisabled(FlowWithSource latest, boolean disabled) throws FlowProcessingException, QueueException {
+        if (!latest.isDraft()) {
+            if (disabled == latest.isDisabled()) {
+                return false;
+            }
+            update(withDisabled(latest, disabled), latest);
+            return true;
+        }
+
+        Optional<FlowWithSource> published = flowRepository.findByIdWithSourceForExecutionWithoutAcl(latest.getTenantId(), latest.getNamespace(), latest.getId())
+            .filter(flow -> disabled != flow.isDisabled());
+        // an unparsable draft always reads as enabled, so its source is kept as is rather than edited
+        boolean draftChanged = isParsable(latest) && disabled != latest.isDisabled();
+        if (published.isEmpty() && !draftChanged) {
+            return false;
+        }
+
+        FlowInterface previous = latest;
+        if (published.isPresent()) {
+            previous = update(withDisabled(published.get(), disabled), latest);
+        }
+        update(draftChanged ? withDisabled(latest, disabled) : toGenericFlow(latest, latest.getSource()), previous);
+        return true;
+    }
+
+    /**
      * Validates the given flow the way {@link #create(GenericFlow)} and {@link #update(GenericFlow, FlowInterface)} do,
      * without writing it. A draft is only checked for a non-blank source. Missing plugins may be installed as a side effect.
      */
@@ -1159,6 +1191,37 @@ public class FlowService {
         }
 
         return source + String.format("\ndisabled: %s", disabled);
+    }
+
+    private static GenericFlow withDisabled(FlowWithSource flow, boolean disabled) {
+        return toGenericFlow(flow, disabled == flow.isDisabled() ? flow.getSource() : injectDisabled(flow.getSource(), disabled));
+    }
+
+    private static boolean isParsable(FlowWithSource flow) {
+        try {
+            GenericFlow.fromYaml(flow.getTenantId(), flow.getSource());
+            return true;
+        } catch (ConstraintViolationException e) {
+            return false;
+        }
+    }
+
+    // A draft whose YAML does not parse is saved with only its identity, as the flow API saves it.
+    private static GenericFlow toGenericFlow(FlowWithSource flow, String source) {
+        try {
+            return GenericFlow.fromYaml(flow.getTenantId(), source).toBuilder().draft(flow.isDraft()).build();
+        } catch (ConstraintViolationException e) {
+            if (!flow.isDraft()) {
+                throw e;
+            }
+            return GenericFlow.builder()
+                .tenantId(flow.getTenantId())
+                .namespace(flow.getNamespace())
+                .id(flow.getId())
+                .source(source)
+                .draft(true)
+                .build();
+        }
     }
 
     // Used in Git plugin

@@ -402,19 +402,32 @@ public class FlowInputOutput {
     }
 
     /**
-     * Resolves the typed inputs a new execution would carry, defaults included, without storing or indexing
-     * anything. Secrets are in plain text: never return the result to a client.
+     * Resolves, in one pass and without indexing anything, the typed inputs a new execution would carry, defaults
+     * included, and what makes them invalid.
      */
-    public Map<String, Object> resolveTypedInputs(
+    public TypedInputs resolveTypedInputs(
         final List<Input<?>> inputs,
         final FlowInterface flow,
         final Execution execution,
         final Map<String, ?> data) {
-        Map<String, Object> resolved = new HashMap<>();
-        resolveInputsWithPlainTextSecrets(inputs, flow, execution, data).stream()
+        Resolution resolution = resolve(inputs, flow, execution, data, false, false, null);
+        Map<String, Object> values = new HashMap<>();
+        resolution.plain().stream()
             .filter(InputAndValue::enabled)
-            .forEach(it -> resolved.put(it.input().getId(), it.value()));
-        return MapUtils.flattenToNestedMap(resolved);
+            .forEach(it -> values.put(it.input().getId(), it.value()));
+        List<String> errors = resolution.masked().stream()
+            .filter(it -> it.exceptions() != null)
+            .flatMap(it -> it.exceptions().stream())
+            .map(Throwable::getMessage)
+            .toList();
+        return new TypedInputs(MapUtils.flattenToNestedMap(values), errors);
+    }
+
+    /**
+     * @param values the typed inputs, secrets in plain text: never return them to a client
+     * @param errors why the given inputs are invalid, secrets masked
+     */
+    public record TypedInputs(Map<String, Object> values, List<String> errors) {
     }
 
     /**
@@ -479,8 +492,29 @@ public class FlowInputOutput {
         final boolean renderDescriptions,
         final boolean forExecution,
         final @Nullable VariableRenderer renderer) {
+        Resolution resolution = resolve(inputs, flow, execution, data, renderDescriptions, forExecution, renderer);
+        return decryptSecrets ? resolution.plain() : resolution.masked();
+    }
+
+    private record Resolution(List<InputAndValue> plain, @Nullable DefaultRunContext runContext) {
+        private List<InputAndValue> masked() {
+            if (runContext == null || !runContext.hasSecrets()) {
+                return plain;
+            }
+            return plain.stream().map(it -> maskSecrets(it, runContext::maskSecrets)).toList();
+        }
+    }
+
+    private Resolution resolve(
+        final List<Input<?>> inputs,
+        final FlowInterface flow,
+        final Execution execution,
+        final Map<String, ?> data,
+        final boolean renderDescriptions,
+        final boolean forExecution,
+        final @Nullable VariableRenderer renderer) {
         if (inputs == null) {
-            return Collections.emptyList();
+            return new Resolution(Collections.emptyList(), null);
         }
 
         // Inline reusable-inputs references, then flatten FORMs into dotted-id leaves so resolution runs on a flat
@@ -504,11 +538,7 @@ public class FlowInputOutput {
 
         resolvableInputMap.values().forEach(input -> resolveInputValue(input, flow, execution, resolvableInputMap, rendering, renderDescriptions, forExecution));
 
-        List<InputAndValue> resolved = resolvableInputMap.values().stream().map(ResolvableInput::get).toList();
-        if (decryptSecrets || !runContext.hasSecrets()) {
-            return resolved;
-        }
-        return resolved.stream().map(it -> maskSecrets(it, runContext::maskSecrets)).toList();
+        return new Resolution(resolvableInputMap.values().stream().map(ResolvableInput::get).toList(), runContext);
     }
 
     /**

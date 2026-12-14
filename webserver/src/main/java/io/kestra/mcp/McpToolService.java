@@ -1,5 +1,6 @@
 package io.kestra.mcp;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
@@ -31,11 +32,11 @@ import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.FlowMetaStores;
 import io.kestra.core.runners.ProcessedFlow;
+import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionStreamingService;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.services.LabelService;
-import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
 import io.kestra.plugin.core.trigger.McpToolTrigger;
 
@@ -70,6 +71,7 @@ public class McpToolService implements McpToolSource {
     private final ExecutionOutputService executionOutputService;
     private final McpFlowToolAccessControl accessControl;
     private final FlowService flowService;
+    private final RunContextFactory runContextFactory;
     private final Cache<ToolHandlerCacheKey, McpServerFeatures.AsyncToolSpecification> asyncToolSpecificationCache;
 
     private static final McpSchema.CallToolResult FLOW_ERROR_CALL_TOOL_RESULT = McpSchema.CallToolResult.builder()
@@ -92,7 +94,8 @@ public class McpToolService implements McpToolSource {
         FlowMetaStoreInterface flowMetaStore,
         ExecutionOutputService executionOutputService,
         McpFlowToolAccessControl accessControl,
-        FlowService flowService) {
+        FlowService flowService,
+        RunContextFactory runContextFactory) {
         this.executionCommandQueue = executionCommandQueue;
         this.flowRepositoryInterface = flowRepositoryInterface;
         this.flowToolSchemaMapper = flowToolSchemaMapper;
@@ -104,6 +107,7 @@ public class McpToolService implements McpToolSource {
         this.executionOutputService = executionOutputService;
         this.accessControl = accessControl;
         this.flowService = flowService;
+        this.runContextFactory = runContextFactory;
         asyncToolSpecificationCache = Caffeine.newBuilder()
             .maximumSize(mcpConfig.toolCacheConfig().maximumSize())
             .expireAfterAccess(mcpConfig.toolCacheConfig().expireAfterAccess())
@@ -192,8 +196,13 @@ public class McpToolService implements McpToolSource {
 
             Execution execution = toolTrigger.evaluate(flow, input, additionalInputs, McpExecutionLabels.of(context));
 
-            List<String> validationErrors = collectInputValidationErrors(flow, execution, input);
+            RuntimeView runtime = runtimeView(flow, execution);
+            FlowInputOutput.TypedInputs resolvedInputs = flowInputOutput.resolveTypedInputs(
+                runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input
+            );
+            List<String> validationErrors = resolvedInputs.errors();
             if (!validationErrors.isEmpty()) {
+                deleteStoredFiles(runtime);
                 log.debug(
                     "Rejecting MCP tool '{}' call for flow {}/{}/{} (execution {}): {} invalid input(s): {}",
                     toolTrigger.getToolName(), flow.getTenantId(), flow.getNamespace(), flow.getId(),
@@ -202,9 +211,10 @@ public class McpToolService implements McpToolSource {
                 return Mono.just(invalidInputResult(validationErrors));
             }
 
-            List<Check> failedChecks = failedChecks(flow, execution, input);
+            List<Check> failedChecks = flowService.getFailedChecks(runtime.flow(), resolvedInputs.values(), false);
             Check.Behavior behavior = Check.resolveBehavior(failedChecks);
             if (Check.Behavior.BLOCK_EXECUTION.equals(behavior)) {
+                deleteStoredFiles(runtime);
                 return Mono.just(errorResult(new FlowChecksFailedException(failedChecks).getMessage()));
             }
             Execution toRun = Check.Behavior.FAIL_EXECUTION.equals(behavior) ? execution.withState(State.Type.FAILED) : execution;
@@ -230,23 +240,15 @@ public class McpToolService implements McpToolSource {
 
     List<String> collectInputValidationErrors(Flow flow, Execution execution, Map<String, Object> input) {
         RuntimeView runtime = runtimeView(flow, execution);
-        return flowInputOutput.resolveInputsMasked(runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input).stream()
-            .filter(resolved -> resolved.exceptions() != null && !resolved.exceptions().isEmpty())
-            .flatMap(resolved -> resolved.exceptions().stream())
-            .map(Throwable::getMessage)
-            .toList();
+        return flowInputOutput.resolveTypedInputs(runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input).errors();
     }
 
-    private List<Check> failedChecks(Flow flow, Execution execution, Map<String, Object> input) {
-        RuntimeView runtime = runtimeView(flow, execution);
-        if (ListUtils.isEmpty(runtime.flow().getChecks())) {
-            return List.of();
+    private void deleteStoredFiles(RuntimeView runtime) {
+        try {
+            runContextFactory.of(runtime.flow(), runtime.execution()).storage().deleteExecutionFiles();
+        } catch (IOException e) {
+            log.warn("Unable to delete the files stored for the rejected MCP tool execution {}", runtime.execution().getId(), e);
         }
-        return flowService.getFailedChecks(
-            runtime.flow(),
-            flowInputOutput.resolveTypedInputs(runtime.flow().getInputs(), runtime.flow(), runtime.execution(), input),
-            false
-        );
     }
 
     private RuntimeView runtimeView(Flow flow, Execution execution) {

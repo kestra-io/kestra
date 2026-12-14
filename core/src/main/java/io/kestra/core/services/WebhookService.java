@@ -214,7 +214,7 @@ public class WebhookService {
         }
         Map<String, Object> inputs = execution.getInputs() != null
             ? execution.getInputs()
-            : flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of());
+            : flowInputOutput.resolveTypedInputs(flow.getInputs(), flow, execution, Map.of()).values();
         return flowService.getFailedChecks(flow, inputs, false);
     }
 

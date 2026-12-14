@@ -57,7 +57,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
                 position: "bottom-right",
                 type: "error",
                 duration: 0,
-                customClass: "kel-notification__large",
+                large: true,
             ...options,
         })
     }

@@ -46,7 +46,7 @@
                                     </KsInput>
                                 </KsFormItem>
                                 <div class="username-requirements">
-                                    <KsText>
+                                    <KsText class="username-hint">
                                         {{ $t('setup.form.username_hint') }}
                                     </KsText>
                                 </div>

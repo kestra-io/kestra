@@ -1,5 +1,5 @@
 <template>
-    <span ref="rootContainer">
+    <span>
         <!-- Valid -->
         <KsCodeStatus
             v-if="!errors && !warnings && !infos"
@@ -18,13 +18,13 @@
         >
             <template #content>
                 <KsContainer class="validation-tooltip">
-                    <KsHeader>
+                    <KsHeader class="validation-header">
                         <AlertCircle class="validation-error-icon error" />
                         <span class="validation-error-label">
                             {{ $t("error detected") }}
                         </span>
                     </KsHeader>
-                    <KsMain v-for="error in errors" :key="error">{{ error }}</KsMain>
+                    <KsMain class="validation-main" v-for="error in errors" :key="error">{{ error }}</KsMain>
                 </KsContainer>
             </template>
             <button
@@ -59,13 +59,13 @@
         >
             <template #content>
                 <KsContainer class="validation-tooltip">
-                    <KsHeader>
+                    <KsHeader class="validation-header">
                         <Alert class="validation-error-icon warning" />
                         <span class="validation-error-label">
                             {{ $t("warning detected") }}
                         </span>
                     </KsHeader>
-                    <KsMain>
+                    <KsMain class="validation-main">
                         <span v-for="(warning, index) in warnings" :key="index">
                             {{ warning }}<br v-if="index < warnings.length - 1">
                         </span>
@@ -93,13 +93,13 @@
         >
             <template #content>
                 <KsContainer class="validation-tooltip">
-                    <KsHeader>
+                    <KsHeader class="validation-header">
                         <Alert class="validation-error-icon info" />
                         <span class="validation-error-label">
                             {{ $t("informative notice") }}
                         </span>
                     </KsHeader>
-                    <KsMain>{{ infos.join("<\n") }}</KsMain>
+                    <KsMain class="validation-main">{{ infos.join("<\n") }}</KsMain>
                 </KsContainer>
             </template>
             <KsCodeStatus
@@ -112,7 +112,6 @@
 </template>
 
 <script setup lang="ts">
-    import {nextTick, ref} from "vue"
     import type {KsTooltipProps} from "@kestra-io/design-system"
     import AlertCircle from "vue-material-design-icons/AlertCircle.vue"
     import Alert from "vue-material-design-icons/Alert.vue"
@@ -135,26 +134,6 @@
     defineEmits<{
         activate: [];
     }>()
-
-    const rootContainer = ref<HTMLSpanElement>()
-
-    function onResize(maxWidth: number) {
-        if(rootContainer.value === undefined) {
-            return
-        }
-        const buttonLabels = rootContainer.value.querySelectorAll(".kel-button span.label")
-
-        buttonLabels.forEach(el => el.classList.remove("validation-error-label-hidden"))
-        nextTick(() => {
-            if(rootContainer.value && rootContainer.value.offsetLeft + rootContainer.value.offsetWidth > maxWidth) {
-                buttonLabels.forEach(el => el.classList.add("validation-error-label-hidden"))
-            }
-        })
-    }
-
-    defineExpose({
-        onResize,
-    })
 </script>
 
 <style scoped>
@@ -175,7 +154,7 @@
             margin: 0;
         }
 
-        .kel-header {
+        .validation-header {
             padding: 1rem;
             background-color: var(--ks-bg-surface);
             border-radius: 0.5rem 0.5rem 0 0;
@@ -188,7 +167,7 @@
             }
         }
 
-        .kel-main {
+        .validation-main {
             padding: 1.5rem 1rem !important;
             font-family: "JetBrains Mono", monospace;
             background-color: var(--ks-bg-surface);
@@ -236,8 +215,5 @@
     :global(.validation-error-tooltip-popper) {
         padding: 0 !important;
         background-color: transparent !important;
-    }
-    :global(.validation-error-label-hidden) {
-        display: none;
     }
 </style>

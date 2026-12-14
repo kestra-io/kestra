@@ -680,7 +680,7 @@
         flex-direction: column;
     }
 
-    .kel-card {
+    .gantt-card {
         --gantt-offset-width: 5rem;
         --gantt-bar-width: 12rem;
         --gantt-duration-width: 9rem;

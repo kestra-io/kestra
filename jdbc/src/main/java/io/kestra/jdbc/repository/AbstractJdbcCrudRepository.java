@@ -277,11 +277,11 @@ public abstract class AbstractJdbcCrudRepository<T> extends AbstractJdbcReposito
                     }
 
                     try (var stream = select.fetchSize(FETCH_SIZE).stream()) {
-                        stream.map((Record record) -> jdbcRepository.map(record))
+                        stream.takeWhile(record -> !emitter.isCancelled())
+                            .map((Record record) -> jdbcRepository.map(record))
                             .forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );
@@ -397,11 +397,11 @@ public abstract class AbstractJdbcCrudRepository<T> extends AbstractJdbcReposito
                         .where(defaultFilter);
 
                     try (var stream = select.fetchSize(FETCH_SIZE).stream()) {
-                        stream.map((Record record) -> jdbcRepository.map(record))
+                        stream.takeWhile(record -> !emitter.isCancelled())
+                            .map((Record record) -> jdbcRepository.map(record))
                             .forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );

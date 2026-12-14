@@ -33,6 +33,7 @@ export type {
     KestraCallOptions,
     KestraRequestOptions,
     KestraClientConfig,
+    KestraHeaders,
     KestraClient,
     Interceptors,
     RequestInterceptor,

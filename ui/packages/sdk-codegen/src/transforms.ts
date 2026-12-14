@@ -144,6 +144,22 @@ export function dropNullableHeaders(operation: unknown): void {
     }
 }
 
+/** A request body declared without `content` describes no body at all, and fails OpenAPI validation. */
+export function dropContentlessRequestBody(operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.requestBody)) return
+    if (!("$ref" in operation.requestBody) && !isRecord(operation.requestBody.content)) delete operation.requestBody
+}
+
+/** A multipart part whose schema is a plain string is text, whatever binary `encoding` the spec declares for it. */
+export function dropBinaryEncodingOfTextParts(operation: unknown): void {
+    if (!isRecord(operation) || !isRecord(operation.requestBody) || !isRecord(operation.requestBody.content)) return
+    const media = operation.requestBody.content["multipart/form-data"]
+    if (!isRecord(media) || !isRecord(media.encoding) || !isRecord(media.schema) || !isRecord(media.schema.properties)) return
+    for (const [name, property] of Object.entries(media.schema.properties)) {
+        if (isRecord(property) && property.type === "string" && property.format === undefined) delete media.encoding[name]
+    }
+}
+
 /** `KVEntry` to `KvEntry`: the casing the published type names already have. */
 export function contractTypeName(name: string): string {
     return name.replace(/([A-Z])([A-Z]+)(?=[A-Z][a-z]|[^a-zA-Z]|$)/g, (_, first: string, rest: string) => first + rest.toLowerCase())
@@ -189,6 +205,8 @@ export function transformKestraSpec<Spec>(spec: Spec, customize?: (document: Rec
             unwrapEventStreamArrayResponses(method, route, operation)
             typeEventStreamEnvelope(operation, schemas)
             dropNullableHeaders(operation)
+            dropContentlessRequestBody(operation)
+            dropBinaryEncodingOfTextParts(operation)
             contractTag(operation)
         }
     }

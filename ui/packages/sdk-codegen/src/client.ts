@@ -11,7 +11,11 @@ const EVENT_STREAM = "text/event-stream"
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH"])
 
 /** Per-call options of every SDK operation: `fetch` options plus a timeout and a forced response reader. */
-export type KestraCallOptions = RequestInit & {
+/** Headers of one call. A header set to null or undefined is not sent. */
+export type KestraHeaders = HeadersInit | Record<string, string | null | undefined>
+
+export type KestraCallOptions = Omit<RequestInit, "headers"> & {
+    headers?: KestraHeaders
     /** Aborts the request after this many milliseconds. */
     timeout?: number
     /** Reads the response this way whatever its content type. */
@@ -149,7 +153,7 @@ export function applyKestraHeaders(headers: Headers, {method, body, parseAs}: {m
 async function send(options: KestraRequestOptions, eventStream: boolean): Promise<unknown> {
     const {url, route, timeout, parseAs, fetch: callFetch, ...init} = options
     const headers = new Headers(config.headers)
-    new Headers(init.headers).forEach((value, key) => headers.set(key, value))
+    for (const [key, value] of Object.entries(sentHeaders(init.headers) ?? {})) headers.set(key, value)
     const method = (init.method ?? "GET").toUpperCase()
     applyKestraHeaders(headers, {method, body: init.body, parseAs})
 
@@ -228,8 +232,8 @@ export function createConfigureClient(enterprise?: EnterpriseFeatureConfig) {
     }
 }
 
-function isEventStream(headers: HeadersInit | undefined): boolean {
-    return new Headers(headers).get("accept")?.split(";", 1)[0]?.trim().toLowerCase() === EVENT_STREAM
+function isEventStream(headers: KestraHeaders | undefined): boolean {
+    return new Headers(sentHeaders(headers)).get("accept")?.split(";", 1)[0]?.trim().toLowerCase() === EVENT_STREAM
 }
 
 /** Orval mutator: every generated operation calls it, and it hands the call to the configured client. */
@@ -263,9 +267,21 @@ export function pick<T extends object, K extends keyof T>(source: T | undefined,
 }
 
 /** The call options of a generated operation, with its route template and the reader its response needs. */
-export function operationOptions<Options extends KestraCallOptions>(options: Options | undefined, route: string, parseAs?: KestraCallOptions["parseAs"], accept?: string): Options {
-    const headers = accept ? {Accept: accept, ...Object.fromEntries(new Headers(options?.headers))} : options?.headers
-    return {...options, route, ...(headers ? {headers} : {}), ...(parseAs && !options?.parseAs ? {parseAs} : {})} as unknown as Options
+function sentHeaders(headers: KestraHeaders | undefined): Record<string, string> | undefined {
+    if (!headers) return undefined
+    const entries = headers instanceof Headers || Array.isArray(headers) ? [...new Headers(headers)] : Object.entries(headers)
+    return Object.fromEntries(entries.filter((entry): entry is [string, string] => entry[1] != null))
+}
+
+export function operationOptions<Options extends KestraCallOptions>(
+    options: Options | undefined,
+    route: string,
+    parseAs?: KestraCallOptions["parseAs"],
+    accept?: string,
+): Omit<Options, "headers"> & {headers?: HeadersInit} {
+    const sent = sentHeaders(options?.headers)
+    const headers = accept ? {Accept: accept, ...sent} : sent
+    return {...options, route, headers, ...(parseAs && !options?.parseAs ? {parseAs} : {})} as unknown as Omit<Options, "headers"> & {headers?: HeadersInit}
 }
 
 let selectedTenant = "main"

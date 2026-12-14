@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 
-import {fixYamlSourceRequestBodyContentType} from "./transforms"
+import {dropBinaryEncodingOfTextParts, dropContentlessRequestBody, fixYamlSourceRequestBodyContentType} from "./transforms"
 
 const stringSchema = {schema: {type: "string"}}
 
@@ -76,5 +76,40 @@ describe("fixYamlSourceRequestBodyContentType", () => {
 
     it("should not throw on an operation without a request body", () => {
         expect(() => apply({responses: {}})).not.toThrow()
+    })
+})
+
+describe("dropContentlessRequestBody", () => {
+    it("should drop a request body that declares no content", () => {
+        const operation: Record<string, unknown> = {requestBody: {description: "A list of flow files"}}
+
+        dropContentlessRequestBody(operation)
+
+        expect(operation).toEqual({})
+    })
+
+    it("should keep a request body that declares content or references one", () => {
+        const withContent = {requestBody: {content: {"application/json": {}}}}
+        const reference = {requestBody: {$ref: "#/components/requestBodies/Flows"}}
+
+        dropContentlessRequestBody(withContent)
+        dropContentlessRequestBody(reference)
+
+        expect(withContent.requestBody).toBeDefined()
+        expect(reference.requestBody).toBeDefined()
+    })
+})
+
+describe("dropBinaryEncodingOfTextParts", () => {
+    it("should keep the binary encoding of file parts only", () => {
+        const octetStream = {contentType: "application/octet-stream"}
+        const media = {
+            schema: {type: "object", properties: {body: {type: "string"}, files: {type: "array", items: {type: "string", format: "binary"}}}},
+            encoding: {body: {...octetStream}, files: {...octetStream}},
+        }
+
+        dropBinaryEncodingOfTextParts({requestBody: {content: {"multipart/form-data": media}}})
+
+        expect(media.encoding).toEqual({files: octetStream})
     })
 })

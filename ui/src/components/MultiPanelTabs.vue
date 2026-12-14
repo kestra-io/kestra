@@ -1088,15 +1088,6 @@
         justify-content: center;
     }
 
-    .kel-splitter-panel{
-        transition: none;
-        &.dragging {
-            opacity: 0.5;
-            background-color: var(--ks-bg-hover-elevated);
-            transition: opacity 0.2s ease;
-        }
-    }
-
     .panel-dragover {
         background-color: var(--ks-bg-hover-elevated);
         transition: background-color 0.2s ease;

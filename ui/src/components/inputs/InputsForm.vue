@@ -28,6 +28,7 @@
             <KsFormItem
                 data-test="inputs-form-no-file-choosen-field"
                 v-else
+                class="input-form-item"
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -1448,7 +1449,7 @@
     }
 }
 
-.kel-form-item {
+.input-form-item {
     &:has(.edit_input) {
         padding: 1rem;
         border-radius: 8px;

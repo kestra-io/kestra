@@ -5,7 +5,7 @@
                 <MenuIcon />
             </KsButton>
         </div>
-        <KsForm :inline="true" @submit.prevent :class="{open: isNavbarVisible}">
+        <KsForm class="collapse-form" :inline="true" @submit.prevent :class="{open: isNavbarVisible}">
             <slot />
         </KsForm>
     </div>
@@ -44,12 +44,12 @@
         }
 
         @media only screen and (max-width: 767px) {
-            .kel-form--inline {
+            .collapse-form {
                 display: none;
             }
         }
 
-        .kel-form--inline.open {
+        .collapse-form.open {
             display: block;
         }
     }

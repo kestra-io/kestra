@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -40,5 +41,17 @@ class PluginUtilsServiceTest {
         assertThatThrownBy(() -> PluginUtilsService.createInputFiles(runContext, workingDirectory, Map.of("sub/../../" + fileName, "content"), Map.of()))
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(Files.exists(workingDirectory.getParent().resolve(fileName))).isFalse();
+    }
+
+    @Test
+    void shouldRejectInputFileWhenSymbolicLinkLeadsOutsideWorkingDirectory(@TempDir Path tempDir) throws Exception {
+        RunContext runContext = runContextFactory.of("id", "namespace", IdUtils.create());
+        Path workingDirectory = Files.createDirectories(tempDir.resolve("working-dir"));
+        Path outside = Files.createDirectories(tempDir.resolve("outside"));
+        Files.createSymbolicLink(workingDirectory.resolve("link"), outside);
+
+        assertThatThrownBy(() -> PluginUtilsService.createInputFiles(runContext, workingDirectory, Map.of("link/file.txt", "content"), Map.of()))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(outside.resolve("file.txt")).doesNotExist();
     }
 }

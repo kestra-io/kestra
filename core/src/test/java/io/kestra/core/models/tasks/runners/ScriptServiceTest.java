@@ -10,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -244,6 +245,19 @@ class ScriptServiceTest {
         assertThat(outputFiles.get("file.txt")).isEqualTo(URI.create("kestra:///file.txt"));
 
         path.toFile().delete();
+    }
+
+    @Test
+    void shouldNotUploadSymbolicLinkLeadingOutsideOutputDirectory(@TempDir Path tempDir) throws IOException {
+        var runContext = runContextFactory.of("id", "namespace", IdUtils.create());
+        Path outputDir = Files.createDirectories(tempDir.resolve("output"));
+        Path outside = Files.writeString(tempDir.resolve("outside.txt"), "secret");
+        Files.writeString(outputDir.resolve("file.txt"), "content");
+        Files.createSymbolicLink(outputDir.resolve("outside-link.txt"), outside);
+
+        var outputFiles = ScriptService.uploadOutputFiles(runContext, outputDir);
+
+        assertThat(outputFiles).containsOnlyKeys("file.txt");
     }
 
     @Test

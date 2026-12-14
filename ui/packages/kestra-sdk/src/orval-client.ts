@@ -19,6 +19,8 @@ export type OrvalErrorHook = (error: unknown, response: Response | undefined, re
 export interface OrvalClientConfig {
     baseUrl?: string
     fetch?: typeof globalThis.fetch
+    /** Wraps every non-streaming call, so the app can replay one after signing in again. */
+    retry?: <T>(send: () => Promise<T>) => Promise<T>
 }
 
 const config: OrvalClientConfig = {}
@@ -33,6 +35,7 @@ export const orvalInterceptors = {
 export function configureOrvalClient(clientConfig: OrvalClientConfig = {}): typeof orvalInterceptors {
     config.baseUrl = clientConfig.baseUrl
     config.fetch = clientConfig.fetch
+    config.retry = clientConfig.retry
     orvalInterceptors.request.length = 0
     orvalInterceptors.response.length = 0
     orvalInterceptors.error.length = 0
@@ -91,9 +94,14 @@ async function reject(error: unknown, response: Response | undefined, request: R
  * Orval mutator: the Kestra base URL, tenant, headers and error shape on top of `fetch`.
  * A `text/event-stream` request resolves to the unread `Response`, which the generated stream parses itself.
  */
-export async function kestraFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+export function kestraFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
     const headers = new Headers(options.headers)
     const context: OrvalRequestContext = {eventStream: isEventStreamRequest(headers)}
+    const send = () => sendRequest<T>(url, options, headers, context)
+    return config.retry && !context.eventStream ? config.retry(send) : send()
+}
+
+async function sendRequest<T>(url: string, options: RequestInit, headers: Headers, context: OrvalRequestContext): Promise<T> {
     const method = (options.method ?? "GET").toUpperCase()
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData
     // Kestra requires a JSON content type on every POST/PUT/PATCH, even without a body.

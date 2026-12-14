@@ -10,6 +10,7 @@ import App from "./App.vue"
 import initApp from "./utils/init"
 import {setupKestraHttp} from "./utils/kestraHttp"
 import {useClient} from "@kestra-io/kestra-sdk"
+import {orvalInterceptors} from "@kestra-io/kestra-sdk/orval/client"
 import routes from "./routes/routes"
 import en from "./translations/en.json"
 import {setupTenantRouter, tenantGuard} from "./composables/useTenant"
@@ -94,13 +95,15 @@ function setupAxios(router: Router) {
 
     // Add CSRF token to every request - covers both generated-endpoint calls and
     // useClient() ad-hoc calls, since they share client.interceptors under the hood.
-    httpClient.interceptors.request.use((request) => {
+    const withCsrfToken = (request: Request) => {
         const csrfToken = getCsrfToken()
         if (!csrfToken) return request
         const headers = new Headers(request.headers)
         headers.set("X-CSRF-TOKEN", csrfToken)
         return new Request(request, {headers})
-    })
+    }
+    httpClient.interceptors.request.use(withCsrfToken)
+    orvalInterceptors.request.push(withCsrfToken)
 
     return useClient()
 }

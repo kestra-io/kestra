@@ -1,6 +1,7 @@
 import NProgress from "nprogress"
 import type {Router} from "vue-router"
 import {configureClient, useClient, asProblem, type ProblemDetail} from "@kestra-io/kestra-sdk"
+import {configureOrvalClient} from "@kestra-io/kestra-sdk/orval/client"
 import {markServerReachable, markServerUnreachable} from "../composables/useServerReachability"
 import {isReauthOpen, recheckReauth} from "../composables/useReauthDialog"
 
@@ -221,24 +222,24 @@ export function setupKestraHttp(
         }
     }
 
-    client.interceptors.request.use((request, opts: unknown) => {
+    const interceptRequest = (request: Request, opts: unknown) => {
         if (typeof document !== "undefined" && !skipProgress(opts)) initProgress()
         if (!isSameOrigin(request)) return request
         const headers = new Headers(request.headers)
         headers.set("X-Requested-With", "XMLHttpRequest")
         return new Request(request, {headers})
-    })
+    }
 
-    client.interceptors.response.use((response, request, opts) => {
+    const interceptResponse = (response: Response, request: Request | undefined, opts: unknown) => {
         if (isKestraApiRequest(request)) {
             markServerReachable()
             if (isReauthOpen()) void recheckReauth()
         }
         if (!skipProgress(opts)) increaseProgress()
         return response
-    })
+    }
 
-    client.interceptors.error.use((error, response, request, opts) => {
+    const interceptError = (error: unknown, response: Response | undefined, request: Request | undefined, opts: unknown) => {
         const kestraError = error as KestraHttpError
         if (!response) {
             const aborted = request?.signal?.aborted || kestraError.name === "AbortError"
@@ -280,7 +281,20 @@ export function setupKestraHttp(
         // A 400 rejects like any other error, so `instanceof Error`, `.status` and `.response` all hold on
         // the status the bulk endpoints use. handleErrorCentrally still keeps it out of the global toast.
         return handleErrorCentrally(kestraError)
+    }
+
+    client.interceptors.request.use(interceptRequest)
+    client.interceptors.response.use(interceptResponse)
+    client.interceptors.error.use(interceptError)
+
+    // Orval spike: its client gets the same three handlers, so both generated clients behave alike while they coexist.
+    const orval = configureOrvalClient({
+        baseUrl: typeof clientConfig.baseUrl === "string" ? clientConfig.baseUrl : undefined,
+        retry: (send) => withAuthRetry(send)(),
     })
+    orval.request.push((request, context) => interceptRequest(request, {[SKIP_PROGRESS]: context.eventStream}))
+    orval.response.push((response, request, context) => interceptResponse(response, request, {[SKIP_PROGRESS]: context.eventStream}))
+    orval.error.push((error, response, request, context) => interceptError(error, response, request, {[SKIP_PROGRESS]: context.eventStream}))
 
     for (const target of [client, useClient()]) {
         for (const method of ["get", "post", "put", "patch", "delete", "request", "stream"]) {

@@ -318,6 +318,27 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return findByIdForExecution(tenantId, namespace, id, this.defaultFilterWithNoACL(tenantId));
     }
 
+    @Override
+    public Optional<Flow> findLastNonDraftRevisionBeforeWithoutAcl(String tenantId, String namespace, String id, int revision) {
+        return jdbcRepository
+            .getDslContextWrapper()
+            .transactionResult(configuration ->
+            {
+                var select = DSL.using(configuration)
+                    .select(VALUE_FIELD, NAMESPACE_FIELD, TENANT_ID_FIELD)
+                    .from(jdbcRepository.getTable())
+                    .where(this.defaultFilterWithNoACL(tenantId, true))
+                    .and(NAMESPACE_FIELD.eq(namespace))
+                    .and(field("id", String.class).eq(id))
+                    .and(REVISION_FIELD.lt(revision))
+                    .and(field("draft", Boolean.class).isFalse())
+                    .orderBy(REVISION_FIELD.desc())
+                    .limit(1);
+
+                return this.jdbcRepository.fetchOne(select).map(it -> (Flow) it);
+            });
+    }
+
     private Optional<Flow> findByIdForExecution(String tenantId, String namespace, String id, Condition tenantCondition) {
         return jdbcRepository
             .getDslContextWrapper()
@@ -841,7 +862,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 fields.add(field("namespace"));
                 SelectConditionStep<Record> select = context
                     .select(fields)
-                    .from(fromLastRevision(false))
+                    .from(fromLastNonDraftRevision(false))
                     .join(jdbcRepository.getTable().as("ft"))
                     .on(
                         DSL.field(DSL.quotedName("ft", "key")).eq(DSL.field(DSL.field(DSL.quotedName("rev", "key"))))
@@ -1229,12 +1250,11 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                         : select.fetchSize(FETCH_SIZE);
 
                     try (var stream = fetchQuery.stream()) {
-                        stream
+                        stream.takeWhile(record -> !emitter.isCancelled())
                             .map(record -> (Flow) jdbcRepository.map(record))
                             .forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );

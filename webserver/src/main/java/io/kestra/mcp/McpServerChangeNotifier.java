@@ -1,7 +1,6 @@
 package io.kestra.mcp;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -91,7 +90,7 @@ public class McpServerChangeNotifier {
     @VisibleForTesting
     public void handleFlowChange(FlowInterface flow) {
         Set<String> newServerIds = extractMcpServerIds(flow);
-        Set<String> previousServerIds = extractPreviousRevisionServerIds(flow);
+        Set<String> previousServerIds = extractLastPublishedRevisionServerIds(flow);
 
         // Refresh the union: new servers get updated tools, removed servers lose stale tools
         Set<String> serverIdsToRefresh = new HashSet<>(newServerIds);
@@ -112,14 +111,13 @@ public class McpServerChangeNotifier {
         }
     }
 
-    private Set<String> extractPreviousRevisionServerIds(FlowInterface flow) {
+    private Set<String> extractLastPublishedRevisionServerIds(FlowInterface flow) {
         Integer revision = flow.getRevision();
         if (revision == null || revision <= 1) {
             return Set.of();
         }
-        return flowRepository.findRevisions(flow.getTenantId(), flow.getNamespace(), flow.getId(), true, List.of(revision - 1))
-            .stream()
-            .findFirst()
+        // A server holds the tools of the last published revision, which is not the previous one when drafts sit in between.
+        return flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(flow.getTenantId(), flow.getNamespace(), flow.getId(), revision)
             .map(
                 previous -> ListUtils.emptyOnNull(previous.getTriggers()).stream()
                     .filter(t -> t instanceof McpToolTrigger && !t.isDisabled())

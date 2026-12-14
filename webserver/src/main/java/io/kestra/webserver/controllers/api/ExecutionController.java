@@ -38,6 +38,7 @@ import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
@@ -896,6 +897,9 @@ public class ExecutionController {
         // Call evaluate and create a failed execution if exception occurs
         try {
             return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+        } catch (FlowChecksFailedException e) {
+            // A blocking check refuses the call: no execution is created, not even a failed one.
+            throw e;
         } catch (Exception e) {
             // The failed execution takes the identifier the call was given, so that anything already stored for it
             // is attached to it, and purged with it.
@@ -1253,12 +1257,12 @@ public class ExecutionController {
 
         // maybe state
         StorageContext context = StorageContext.forFlow(flow.get());
-        String prefix = context.getStateStorePrefix(null, false, null);
+        String prefix = context.getStateStorePrefix(null, false, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
 
-        prefix = context.getStateStorePrefix(null, true, null);
+        prefix = context.getStateStorePrefix(null, true, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }

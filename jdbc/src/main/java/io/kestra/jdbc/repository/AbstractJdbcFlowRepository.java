@@ -220,7 +220,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * outside the aggregation. In particular {@code deleted} looks like an easy win but silently
      * brings deleted flows back, because the tombstone row is itself the latest revision.
      */
-    protected Condition latestRevisionFilter(@Nullable String tenantId, @Nullable String namespace, @Nullable String id) {
+    private Condition latestRevisionFilter(@Nullable String tenantId, @Nullable String namespace, @Nullable String id) {
         Condition condition = this.buildTenantCondition(tenantId);
         if (namespace != null) {
             condition = condition.and(NAMESPACE_FIELD.eq(namespace));
@@ -235,7 +235,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * Same as {@link #latestRevisionFilter(String, String, String)} for a namespace prefix lookup: the
      * namespace itself or any of its children.
      */
-    protected Condition latestRevisionPrefixFilter(@Nullable String tenantId, String namespacePrefix) {
+    private Condition latestRevisionPrefixFilter(@Nullable String tenantId, String namespacePrefix) {
         return namespacePrefixCondition(namespacePrefix).and(this.buildTenantCondition(tenantId));
     }
 
@@ -249,7 +249,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
      * so restating them as a plain comparison would be narrower than the outer filter and would drop
      * rows the caller expects. Nested groups are skipped for the same reason.
      */
-    protected Condition latestRevisionFilter(@Nullable String tenantId, @Nullable List<QueryFilter> filters) {
+    private Condition latestRevisionFilter(@Nullable String tenantId, @Nullable List<QueryFilter> filters) {
         Condition condition = this.buildTenantCondition(tenantId);
         if (filters == null) {
             return condition;
@@ -948,7 +948,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 fields.add(field("namespace"));
                 SelectConditionStep<Record> select = context
                     .select(fields)
-                    .from(fromLastNonDraftRevision(false))
+                    .from(fromLastNonDraftRevision(false, this.buildTenantCondition(tenantId)))
                     .join(jdbcRepository.getTable().as("ft"))
                     .on(
                         DSL.field(DSL.quotedName("ft", "key")).eq(DSL.field(DSL.field(DSL.quotedName("rev", "key"))))

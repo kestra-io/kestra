@@ -610,6 +610,23 @@ public class LoopCaseTest {
         assertThat(endTaskOutputs).containsEntry("value", "[]");
     }
 
+    public void loopOutputsFailedIterations(Execution execution) throws InternalException {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.getTaskRunList()).hasSize(2);
+
+        TaskRun loopTaskRun = execution.getTaskRunList().getFirst();
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.OUTPUTS_OUTPUT, List.of())
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 2));
+        assertThat(execution.getTaskRunList().getLast().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+        {
+            var logs = logRepositoryInterface.findByExecutionId(execution.getTenantId(), execution.getId(), Level.INFO);
+            assertThat(logs).anyMatch(log -> "[]".equals(log.getMessage()));
+        });
+    }
+
     public void loopWithNull(Execution execution) {
         assertThat(execution.getTaskRunList()).hasSize(1);
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);

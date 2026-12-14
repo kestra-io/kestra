@@ -11,6 +11,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import io.kestra.core.models.property.Property;
+import io.kestra.core.utils.PathUtil;
 
 /**
  * Interface for the commands passed to a TaskRunner.
@@ -59,7 +60,8 @@ public interface TaskCommands {
         }
 
         try (Stream<Path> walk = Files.walk(workingDirectory)) {
-            Stream<Path> filtered = includeDirectories ? walk : walk.filter(path -> !Files.isDirectory(path));
+            Stream<Path> filtered = (includeDirectories ? walk : walk.filter(path -> !Files.isDirectory(path)))
+                .filter(path -> PathUtil.isInside(workingDirectory, path));
             Path outputDirectory = this.getOutputDirectory();
             if (outputDirectory != null) {
                 filtered = filtered.filter(Predicate.not(path -> path.startsWith(outputDirectory)));

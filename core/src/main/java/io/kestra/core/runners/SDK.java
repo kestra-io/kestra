@@ -32,7 +32,8 @@ public interface SDK {
 
     /**
      * @return the message of the {@link MissingSdkCredentialsException} thrown by {@link #requireDefaultAuthentication()},
-     *         naming where this edition reads default SDK credentials from
+     *         naming where this edition reads default SDK credentials from.
+     *         Edition extension point: plugins call {@link #requireDefaultAuthentication()} instead.
      */
     default String missingCredentialsMessage() {
         return "No Kestra API credentials found for this task. Set the `auth` property of the task, or set default SDK credentials with the "

@@ -473,7 +473,7 @@ public class FlowService {
                     falseConditions.add(
                         Check
                             .builder()
-                            .message("Failed to evaluate check condition. Cause: " + e.getMessage())
+                            .message("Failed to evaluate check condition.")
                             .behavior(Check.Behavior.BLOCK_EXECUTION)
                             .style(Check.Style.ERROR)
                             .build()

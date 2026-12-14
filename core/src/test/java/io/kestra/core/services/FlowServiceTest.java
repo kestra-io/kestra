@@ -545,7 +545,7 @@ class FlowServiceTest {
         Check errorCheck = result.getFirst();
         assertThat(errorCheck.getBehavior()).isEqualTo(Check.Behavior.BLOCK_EXECUTION);
         assertThat(errorCheck.getStyle()).isEqualTo(Check.Style.ERROR);
-        assertThat(errorCheck.getMessage()).contains("Failed to evaluate check condition. Cause:");
+        assertThat(errorCheck.getMessage()).isEqualTo("Failed to evaluate check condition.");
     }
 
     @Test

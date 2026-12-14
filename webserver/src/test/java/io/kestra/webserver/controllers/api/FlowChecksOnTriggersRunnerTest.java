@@ -111,6 +111,21 @@ class FlowChecksOnTriggersRunnerTest {
         assertFailedWithoutRunningTasks(flowId);
     }
 
+    @Test
+    void shouldReturnFailedExecutionWhenFailingCheckFailsOnWaitingWebhookCall() {
+        String flowId = saveFlowWithFailingCheck(saveServer(), Check.Behavior.FAIL_EXECUTION, true);
+
+        long started = System.currentTimeMillis();
+        try {
+            client.toBlocking().exchange(webhookPost(flowId), String.class);
+        } catch (HttpClientResponseException _) {
+            // whatever status a failed execution maps to, the call must return
+        }
+
+        assertThat(System.currentTimeMillis() - started).isLessThan(4000);
+        assertFailedWithoutRunningTasks(flowId);
+    }
+
     private void assertFailedWithoutRunningTasks(String flowId) {
         List<Execution> executions = executionsSettledFor(flowId);
         assertThat(executions).hasSize(1);
@@ -172,6 +187,10 @@ class FlowChecksOnTriggersRunnerTest {
     }
 
     private String saveFlowWithFailingCheck(String serverId, Check.Behavior behavior) {
+        return saveFlowWithFailingCheck(serverId, behavior, false);
+    }
+
+    private String saveFlowWithFailingCheck(String serverId, Check.Behavior behavior, boolean waitingWebhook) {
         String flowId = IdUtils.create();
         flowRepository.create(
             GenericFlow.of(
@@ -183,7 +202,7 @@ class FlowChecksOnTriggersRunnerTest {
                     .tasks(List.of(Return.builder().id("return").type(Return.class.getName()).format(Property.ofValue("ran")).build()))
                     .triggers(
                         List.of(
-                            Webhook.builder().id("webhook").type(Webhook.class.getName()).key(WEBHOOK_KEY).build(),
+                            Webhook.builder().id("webhook").type(Webhook.class.getName()).key(WEBHOOK_KEY).wait(waitingWebhook).build(),
                             McpToolTrigger.builder()
                                 .id("mcp")
                                 .type(McpToolTrigger.class.getName())

@@ -3,6 +3,7 @@ package io.kestra.mcp;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -10,6 +11,7 @@ import com.google.common.annotations.VisibleForTesting;
 
 import io.kestra.core.mcp.models.McpServerClusterEventPayload;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.QueueSubscriber;
@@ -91,7 +93,7 @@ public class McpServerChangeNotifier {
     @VisibleForTesting
     public void handleFlowChange(FlowInterface flow) {
         Set<String> newServerIds = extractMcpServerIds(flow);
-        Set<String> previousServerIds = extractPreviousRevisionServerIds(flow);
+        Set<String> previousServerIds = extractPreviousRevisionsServerIds(flow);
 
         // Refresh the union: new servers get updated tools, removed servers lose stale tools
         Set<String> serverIdsToRefresh = new HashSet<>(newServerIds);
@@ -112,21 +114,30 @@ public class McpServerChangeNotifier {
         }
     }
 
-    private Set<String> extractPreviousRevisionServerIds(FlowInterface flow) {
+    private Set<String> extractPreviousRevisionsServerIds(FlowInterface flow) {
         Integer revision = flow.getRevision();
         if (revision == null || revision <= 1) {
             return Set.of();
         }
-        return flowRepository.findRevisions(flow.getTenantId(), flow.getNamespace(), flow.getId(), true, List.of(revision - 1))
-            .stream()
-            .findFirst()
-            .map(
-                previous -> ListUtils.emptyOnNull(previous.getTriggers()).stream()
-                    .filter(t -> t instanceof McpToolTrigger && !t.isDisabled())
-                    .map(t -> Objects.requireNonNullElse(((McpToolTrigger) t).getMcpServer(), DEFAULT_SERVER_ID))
-                    .collect(Collectors.toSet())
-            )
-            .orElse(Set.of());
+        // A server holds the tools of the last published revision, so the lookup walks back through drafts until it reaches one.
+        Set<String> serverIds = new HashSet<>();
+        for (int previousRevision = revision - 1; previousRevision >= 1; previousRevision--) {
+            Optional<FlowWithSource> previous = flowRepository
+                .findRevisions(flow.getTenantId(), flow.getNamespace(), flow.getId(), true, List.of(previousRevision))
+                .stream()
+                .findFirst();
+            if (previous.isEmpty()) {
+                continue;
+            }
+            ListUtils.emptyOnNull(previous.get().getTriggers()).stream()
+                .filter(t -> t instanceof McpToolTrigger && !t.isDisabled())
+                .map(t -> Objects.requireNonNullElse(((McpToolTrigger) t).getMcpServer(), DEFAULT_SERVER_ID))
+                .forEach(serverIds::add);
+            if (!previous.get().isDraft()) {
+                break;
+            }
+        }
+        return serverIds;
     }
 
     @VisibleForTesting

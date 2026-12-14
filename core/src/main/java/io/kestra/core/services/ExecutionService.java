@@ -1210,6 +1210,14 @@ public class ExecutionService {
     }
 
     /**
+     * Delete every file stored under an execution, which may not exist: a caller can store files for it before it is created.
+     */
+    public void deleteExecutionFiles(String tenantId, String namespace, String flowId, String executionId) throws IOException {
+        URI uri = StorageContext.forExecution(tenantId, namespace, flowId, executionId).getExecutionStorageURI(StorageContext.KESTRA_SCHEME);
+        storageInterface.deleteByPrefix(tenantId, namespace, uri);
+    }
+
+    /**
      * Resume a paused execution to a new state.
      * The execution must be paused or this call will be a no-op.
      *

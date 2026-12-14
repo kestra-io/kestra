@@ -5,10 +5,13 @@ import {findApprovalTask, findApprovalTaskRun} from "../utils/approval"
 import {useExecutionsStore, type Execution} from "../stores/executions"
 import {useAuthStore} from "override/stores/auth"
 
-/** @param flow the flow of the execution, for a screen that shows it without loading it into the store; the store's flow while it gives none */
+/** @param flow the flow of the execution, for a screen that shows it without loading it into the store: `null` while that screen is still loading it, `undefined` to read the store's flow */
 export function useApprovalReviewer(execution: () => Execution | undefined, taskRunId?: () => string | undefined, flow?: () => unknown) {
     const executionsStore = useExecutionsStore()
-    const currentFlow = () => flow?.() ?? executionsStore.flow
+    const currentFlow = () => {
+        const hosted = flow?.()
+        return hosted === undefined ? executionsStore.flow : hosted
+    }
     const authStore = useAuthStore()
 
     const approval = computed(() => {

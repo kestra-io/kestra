@@ -1189,6 +1189,7 @@ function deleteFlowAndDependencies(router: Router) {
         revisions,
         revisionsCount,
         hasPublishedRevision,
+        publishedRevisionFlowKey,
         isDraftOnly,
         dependenciesCount,
         filesSaveAll,

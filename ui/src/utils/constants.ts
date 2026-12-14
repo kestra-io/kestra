@@ -70,7 +70,6 @@ export const storageKeys = {
     PEBBLE_HOVER: "pebbleHover",
     EDITOR_PLAYGROUND: "editorPlayground",
     EDITOR_OPEN_DOCS_TAB: "editorOpenDocsTab",
-    FLOW_DEFAULT_TAB: "flowDefaultTab",
     FLOW_OVERVIEW_DEFINITION_SIZE: "flowOverviewDefinitionSize",
     FLOW_OVERVIEW_DEFINITION_COLLAPSED: "flowOverviewDefinitionCollapsed",
     FLOW_OVERVIEW_DEFINITION_VIEW: "flowOverviewDefinitionView",

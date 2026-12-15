@@ -612,6 +612,8 @@
         if (meta) {
             meta.isDefault = false
         }
+        // A value equal to the default leaves inputsValues unchanged, so the values watcher never re-emits.
+        emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
     }
 
     function onFileChange(input: InputMetaData, e: Event): void {

@@ -258,6 +258,7 @@
 
     const findFlowsItem = (items: MenuItem[]): MenuItem | undefined => {
         for (const item of items) {
+            if (item.hidden) continue
             if (item.id === "flows") return item
             if (item.child) {
                 const found = findFlowsItem(item.child)
@@ -267,15 +268,35 @@
         return undefined
     }
 
+    const canListFlows = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.FLOW, action.LIST))
+    const canListNamespaces = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.NAMESPACE, action.LIST))
+
+    const currentRoot = computed(() =>
+        scopeStack.value.length > 0 ? scopeStack.value[scopeStack.value.length - 1].items : menu.value,
+    )
+
+    const flowsItem = computed(() => findFlowsItem(currentRoot.value))
+
     const navItems = computed(() => {
         if (!isOpen.value) {
             return []
         }
 
-        const root = scopeStack.value.length > 0 ? scopeStack.value[scopeStack.value.length - 1].items : menu.value
         const order = {value: 0}
         // When scoped, we treat the scope root as depth 0 for ordering.
-        return buildEntries(root, [], 0, order)
+        const entries = buildEntries(currentRoot.value, [], 0, order)
+        if (flowsItem.value && canListFlows.value) {
+            entries.push({
+                kind: "link",
+                title: t("source search"),
+                parentTitle: flowsItem.value.title,
+                href: {name: "flows/search"},
+                icon: {element: TextBoxSearch},
+                depth: 1,
+                order: order.value++,
+            })
+        }
+        return entries
     })
 
     const menuResults = computed(() => {
@@ -305,9 +326,6 @@
 
     const showEntityHints = computed(() => query.value.trim().length > 0 && scopeStack.value.length === 0)
 
-    const canListFlows = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.FLOW, action.LIST))
-    const canListNamespaces = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.NAMESPACE, action.LIST))
-
     const sourcesKey = computed(() => {
         if (canListFlows.value && canListNamespaces.value) return "global_search.sources"
         if (canListFlows.value) return "global_search.sources_flows"
@@ -322,26 +340,23 @@
         const rows = showEntityHints.value ? [...entityResults.value, ...menuRows] : [...menuRows]
 
         const trimmed = query.value.trim()
-        if (trimmed) {
-            const root = scopeStack.value.length > 0 ? scopeStack.value[scopeStack.value.length - 1].items : menu.value
-            const flowsItem = findFlowsItem(root)
-            if (flowsItem) {
-                rows.push({
-                    kind: "link",
-                    destination: "menu",
-                    title: t("search_in_flow_source", {query: trimmed}),
-                    parentTitle: flowsItem.title,
-                    href: {
-                        name: "flows/search",
-                        query: {q: trimmed},
-                    },
-                    icon: {
-                        element: TextBoxSearch,
-                    },
-                    depth: 1,
-                    order: Number.MAX_SAFE_INTEGER,
-                })
-            }
+        const matchesSourceSearch = t("source search").toLowerCase().includes(trimmed.toLowerCase())
+        if (trimmed && flowsItem.value && canListFlows.value && !matchesSourceSearch) {
+            rows.push({
+                kind: "link",
+                destination: "menu",
+                title: t("search_in_flow_source", {query: trimmed}),
+                parentTitle: flowsItem.value.title,
+                href: {
+                    name: "flows/search",
+                    query: {q: trimmed},
+                },
+                icon: {
+                    element: TextBoxSearch,
+                },
+                depth: 1,
+                order: Number.MAX_SAFE_INTEGER,
+            })
         }
 
         return rows

@@ -124,8 +124,9 @@ public class TimeWindow {
                 }
 
                 ZonedDateTime startWindow = windowAdvance == null ? now : now.plus(windowAdvance).truncatedTo(ChronoUnit.MILLIS);
-                while (startWindow.isAfter(reference)) {
-                    startWindow = startWindow.minus(windowDuration);
+                if (windowDuration.isPositive() && startWindow.isAfter(reference)) {
+                    long windowsAhead = Math.ceilDiv(Duration.between(reference, startWindow).toNanos(), windowDuration.toNanos());
+                    startWindow = startWindow.minus(windowDuration.multipliedBy(windowsAhead));
                 }
                 yield Pair.of(
                     startWindow,

@@ -335,7 +335,7 @@
     const notice = ref<string | null>(null)
     const showFinale = ref(false)
 
-    const isWorking = computed(() => isBusy.value || !isReady.value)
+    const isWorking = computed(() => isBusy.value || !isReady.value || Boolean(miscStore.copilotTurnRunning))
 
     const sceneIndex = computed(() => sceneIndexOf(scenes, tourStore.state.currentStepId))
     const scene = computed(() => scenes[sceneIndex.value])
@@ -381,7 +381,12 @@
             ?.focus()
     }
 
-    const sceneKey = (suffix: string) => translationKey(`scenes.${scene.value.id}.${suffix}`)
+    const sceneKey = (suffix: string) => {
+        if (scene.value.hasFallbackCopy && isReady.value && !miscStore.copilotPromptReadonly && (suffix === "body" || suffix === "next")) {
+            return translationKey(`scenes.${scene.value.id}.fallback.${suffix}`)
+        }
+        return translationKey(`scenes.${scene.value.id}.${suffix}`)
+    }
     const sceneTasks = computed(() => Object.keys(tm(sceneKey("tasks"))))
 
     const isTickFilled = (step: number, tickIndex: number) => {
@@ -755,6 +760,9 @@
         const {signal} = controller
         try {
             await scene.value?.action?.(sceneContext())
+            if (signal.aborted) {
+                return
+            }
             if (sceneIndex.value + 1 < scenes.length) {
                 await goTo(sceneIndex.value + 1)
             } else {
@@ -881,6 +889,16 @@
         [() => route.fullPath, () => tourStore.state.tour, () => tourStore.state.data],
         () => void followUserStep(),
         {deep: true},
+    )
+
+    watch(
+        () => miscStore.copilotTurnResult,
+        (result) => {
+            if (!result || !miscStore.copilotPromptReadonly || isBusy.value || showIntro.value || !tourStore.isGuidedActive) {
+                return
+            }
+            void next()
+        },
     )
 
     let pollTimer: number | null = null

@@ -16,12 +16,12 @@
                         :class="`depth-${depth}`"
                     >
                         <span :class="`depth-${depth}`">
-                            {{ child.title.capitalize() }}
+                            {{ capitalize(child.title) }}
                         </span>
                     </slot>
                     <slot v-else v-bind="child" :class="`depth-${depth}`">
                         <RouterLink :to="docRoute(child.path)" :class="`depth-${depth}`">
-                            {{ child.title.capitalize() }}
+                            {{ capitalize(child.title) }}
                         </RouterLink>
                     </slot>
                 </template>
@@ -42,7 +42,7 @@
             <div v-else>
                 <slot v-bind="child" :class="`depth-${depth}`">
                     <RouterLink :to="docRoute(child.path)" :class="`depth-${depth}`">
-                        {{ child.title.capitalize() }}
+                        {{ capitalize(child.title) }}
                     </RouterLink>
                 </slot>
             </div>
@@ -54,6 +54,7 @@
     import {computed, ref, watch, type VNode} from "vue"
     import {useRoute} from "vue-router"
     import {DISABLED_PAGES} from "./docsUtils"
+    import {capitalize} from "../../utils/global"
 
     defineOptions({
         name: "RecursiveToc",

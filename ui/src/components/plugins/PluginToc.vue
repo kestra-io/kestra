@@ -41,6 +41,7 @@
     import {KsSearch} from "@kestra-io/design-system"
     import {isEntryAPluginElementPredicate, type Plugin, type PluginElement} from "../../utils/pluginUtils"
     import {usePluginsStore} from "../../stores/plugins"
+    import {capitalize} from "../../utils/global"
     import PluginTocItems from "./PluginTocItems.vue"
 
     const props = defineProps<{
@@ -118,7 +119,7 @@
     )
 
     const sectionTitle = (sub: Plugin): string => {
-        const base = sub.title?.capitalize() ?? ""
+        const base = capitalize(sub.title ?? "")
         const count = elementsCount(sub)
         return count > 0 ? `${base} (${count})` : base
     }

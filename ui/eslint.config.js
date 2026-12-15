@@ -10,6 +10,17 @@ import kestraI18n from "./scripts/translations/eslintPlugin.mjs"
 import {vueWithStyles} from "./scripts/css-lint/vueStyleProcessor.mjs"
 import {NATIVE_CONTROL_FILES, NATIVE_CONTROL_RESTRICTIONS, NATIVE_CONTROLS_ALLOWED} from "./scripts/native-controls/nativeControls.mjs"
 
+const TYPED_VIRTUAL_SCROLLER = "src/utils/virtualScroller.ts"
+
+const RESTRICTED_IMPORTS = [{
+    name: "axios",
+    message: "Call the Kestra API through the SDK or useClient(), and api.kestra.io through src/utils/publicApi.",
+}, {
+    name: "@kestra-io/design-system",
+    importNames: ["KsEmpty"],
+    message: "KsEmpty is deprecated: use KsNoData, or KsEmptyState when the empty state has its own illustration.",
+}]
+
 export default defineConfig([
     globalIgnores(["**/node_modules/*", "node/*", "playwright-report/*", "test-results/*", "coverage/*", "**/dist/*", "**/storybook-static/*", "packages/kestra-sdk/src/openapi/*", "packages/topology/src/standalone.css"]),
     ...pluginVue.configs["flat/base"],
@@ -109,18 +120,12 @@ export default defineConfig([
     },
     {
         files: ["src/**/*.{ts,vue}", "packages/**/*.{ts,vue}"],
+        ignores: [TYPED_VIRTUAL_SCROLLER],
         rules: {
-            "no-restricted-imports": ["error", {paths: [{
-                name: "axios",
-                message: "Call the Kestra API through the SDK or useClient(), and api.kestra.io through src/utils/publicApi.",
-            }, {
-                name: "@kestra-io/design-system",
-                importNames: ["KsEmpty"],
-                message: "KsEmpty is deprecated: use KsNoData, or KsEmptyState when the empty state has its own illustration.",
-            }, {
+            "no-restricted-imports": ["error", {paths: [...RESTRICTED_IMPORTS, {
                 name: "vue-virtual-scroller",
                 importNames: ["DynamicScroller"],
-                message: "Import DynamicScroller from src/utils/virtualScroller.ts, which types the props it forwards to RecycleScroller.",
+                message: `Import DynamicScroller from ${TYPED_VIRTUAL_SCROLLER}, which types the props it forwards to RecycleScroller.`,
             }]}],
         },
     },
@@ -128,6 +133,12 @@ export default defineConfig([
         files: NATIVE_CONTROL_FILES,
         ignores: Object.keys(NATIVE_CONTROLS_ALLOWED),
         rules: {"vue/no-restricted-syntax": ["error", ...NATIVE_CONTROL_RESTRICTIONS]},
+    },
+    {
+        files: [TYPED_VIRTUAL_SCROLLER],
+        rules: {
+            "no-restricted-imports": ["error", {paths: RESTRICTED_IMPORTS}],
+        },
     },
     {
         files: ["**/*.stories.{ts,tsx}"],

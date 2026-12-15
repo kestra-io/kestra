@@ -50,28 +50,7 @@ public interface MultipleConditionStorageInterface {
 
         TimeWindow.Type type = timeWindow.getType() != null ? timeWindow.getType() : DURATION_WINDOW;
         var startAndEnd = switch (type) {
-            case DURATION_WINDOW -> {
-                Duration window = timeWindow.getWindow() == null ? Duration.ofDays(1) : timeWindow.getWindow();
-                if (window.toDays() > 0) {
-                    now = now.withHour(0);
-                }
-
-                if (window.toHours() > 0) {
-                    now = now.withMinute(0);
-                }
-
-                if (window.toMinutes() > 0) {
-                    now = now.withSecond(0)
-                        .withMinute(0)
-                        .plusMinutes(window.toMinutes() * (now.getMinute() / window.toMinutes()));
-                }
-
-                ZonedDateTime startWindow = timeWindow.getWindowAdvance() == null ? now : now.plus(timeWindow.getWindowAdvance()).truncatedTo(ChronoUnit.MILLIS);
-                yield Pair.of(
-                    startWindow,
-                    startWindow.plus(window).minus(Duration.ofMillis(1)).truncatedTo(ChronoUnit.MILLIS)
-                );
-            }
+            case DURATION_WINDOW -> durationWindowBoundaries(now, timeWindow.getWindow(), timeWindow.getWindowAdvance());
             case SLIDING_WINDOW -> Pair.of(
                 now.truncatedTo(ChronoUnit.MILLIS),
                 now.truncatedTo(ChronoUnit.MILLIS).plus(timeWindow.getWindow() == null ? Duration.ofDays(1) : timeWindow.getWindow())
@@ -96,6 +75,28 @@ public interface MultipleConditionStorageInterface {
             .results(new HashMap<>())
             .outputs(outputs)
             .build();
+    }
+
+    static Pair<ZonedDateTime, ZonedDateTime> durationWindowBoundaries(ZonedDateTime now, Duration window, Duration windowAdvance) {
+        Duration windowDuration = window == null ? Duration.ofDays(1) : window;
+        ZonedDateTime reference = now;
+        if (windowDuration.toDays() > 0) {
+            now = now.withHour(0).withMinute(0).withSecond(0);
+        } else if (windowDuration.toMinutes() > 0) {
+            ZonedDateTime startOfDay = now.truncatedTo(ChronoUnit.DAYS);
+            long elapsedMinutes = Duration.between(startOfDay, now).toMinutes();
+            now = startOfDay.plusMinutes(elapsedMinutes - elapsedMinutes % windowDuration.toMinutes());
+        }
+
+        ZonedDateTime startWindow = windowAdvance == null ? now : now.plus(windowAdvance).truncatedTo(ChronoUnit.MILLIS);
+        if (windowDuration.isPositive() && startWindow.isAfter(reference)) {
+            long windowsAhead = Math.ceilDiv(Duration.between(reference, startWindow).toNanos(), windowDuration.toNanos());
+            startWindow = startWindow.minus(windowDuration.multipliedBy(windowsAhead));
+        }
+        return Pair.of(
+            startWindow,
+            startWindow.plus(windowDuration).minus(Duration.ofMillis(1)).truncatedTo(ChronoUnit.MILLIS)
+        );
     }
 
     void save(List<MultipleConditionWindow> multipleConditionWindows);

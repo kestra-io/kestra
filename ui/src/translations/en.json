@@ -2799,7 +2799,7 @@
         "reuses_last_run": "reuses the previous playground run",
         "reuses_execution": "reuses execution {id} ({state})",
         "change": "Change",
-        "done": "Done"
+        "set": "Set"
       },
       "last_run": {
         "title": "Last run",

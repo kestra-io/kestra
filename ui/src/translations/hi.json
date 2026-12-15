@@ -2798,8 +2798,7 @@
         "inputs_edited": "input संपादित किए गए, कोई पुन: उपयोग नहीं",
         "reuses_last_run": "पिछले Playground रन का पुनः उपयोग करता है",
         "reuses_execution": "execution {id} ({state}) का पुनः उपयोग करता है",
-        "change": "बदलें",
-        "done": "हो गया"
+        "change": "बदलें"
       },
       "last_run": {
         "title": "अंतिम रन",

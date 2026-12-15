@@ -6,15 +6,15 @@
                 <KsText v-for="part in summary" :key="part" size="small" type="secondary" class="next-run-part">{{ part }}</KsText>
             </span>
             <KsButton
+                v-if="!expanded"
                 link
                 type="primary"
                 size="small"
                 class="next-run-fixed"
-                :aria-expanded="expanded"
                 data-test="playground-next-run-toggle"
-                @click="toggle"
+                @click="open"
             >
-                {{ expanded ? $t("playground.next_run.done") : $t("playground.next_run.change") }}
+                {{ $t("playground.next_run.change") }}
             </KsButton>
             <KsButton
                 size="small"
@@ -31,6 +31,9 @@
         <div v-if="opened" v-show="expanded" class="next-run-settings">
             <PlaygroundReuseSource />
             <PlaygroundInputs />
+            <KsButton type="primary" size="small" class="next-run-set" data-test="playground-next-run-set" @click="expanded = false">
+                {{ $t("playground.next_run.set") }}
+            </KsButton>
         </div>
     </div>
 </template>
@@ -54,8 +57,8 @@
     const expanded = ref(false)
     const opened = ref(false)
 
-    function toggle() {
-        expanded.value = !expanded.value
+    function open() {
+        expanded.value = true
         opened.value = true
     }
 
@@ -111,6 +114,11 @@
     .next-run-fixed {
         flex-shrink: 0;
         white-space: nowrap;
+    }
+
+    .next-run-set {
+        grid-column: 1 / -1;
+        justify-self: end;
     }
 
     .run-whole-flow {

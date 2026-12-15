@@ -65,7 +65,7 @@ export const Collapsed: Story = {
     },
 }
 
-export const ChangeThenDone: Story = {
+export const ChangeThenSet: Story = {
     async play({canvasElement}) {
         const canvas = within(canvasElement)
 
@@ -80,8 +80,9 @@ export const ChangeThenDone: Story = {
         const rows = await canvas.findByRole("spinbutton")
         await waitFor(() => expect(centre(reuseSelect(canvasElement)!)).toBe(centre(rows)))
 
-        await userEvent.click(canvas.getByRole("button", {name: "Done"}))
+        await userEvent.click(canvas.getByRole("button", {name: "Set"}))
         await waitFor(() => expect(reuseSelect(canvasElement)).not.toBeVisible())
+        expect(canvas.getByRole("button", {name: "Change"})).toBeVisible()
     },
 }
 

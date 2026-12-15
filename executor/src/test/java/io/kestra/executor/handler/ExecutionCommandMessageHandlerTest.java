@@ -826,7 +826,7 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
-    void shouldResubmitTaskRunAndReturnUpdatedExecutionWithSucceededOutcome() throws Exception {
+    void shouldEmitWorkerJobBeforeCommitAndReportSuccessAfterCommit() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.RUNNING);
         var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var flow = mock(FlowWithSource.class);
@@ -844,15 +844,23 @@ class ExecutionCommandMessageHandlerTest {
             return Optional.ofNullable(ctx);
         });
         var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
+        var workerJobEmitted = new AtomicBoolean(false);
         when(prepared.execution()).thenReturn(updated);
         when(executionService.hasProcessedTaskRunResubmit(existing, "tr-1", command.eventId())).thenReturn(false);
         when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId())).thenReturn(prepared);
         when(executionService.markTaskRunResubmitted(existing, updated)).thenReturn(updated);
         doAnswer(invocation ->
         {
-            assertThat(lockCommitted.get()).isTrue();
+            assertThat(lockCommitted.get()).isFalse();
+            workerJobEmitted.set(true);
             return null;
         }).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
+        doAnswer(invocation ->
+        {
+            assertThat(lockCommitted.get()).isTrue();
+            assertThat(workerJobEmitted.get()).isTrue();
+            return null;
+        }).when(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
 
         Optional<ExecutorContext> result = handler.handle(command);
 
@@ -897,10 +905,19 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
-    void shouldNotPersistResubmittedFlagWhenWorkerJobEmitFails() throws Exception {
+    void shouldNotCommitResubmitMarkerWhenWorkerJobEmitFails() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.RUNNING);
         var flow = mock(FlowWithSource.class);
-        stubLock(existing, flow);
+        when(killSwitchService.evaluate(any(ExecutionCommand.class))).thenReturn(EvaluationType.PASS);
+        when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        var lockResult = new AtomicReference<ExecutorContext>();
+        when(executionStateStore.lock(any(), any())).thenAnswer(invocation ->
+        {
+            Function<Execution, ExecutorContext> function = invocation.getArgument(1);
+            var context = function.apply(existing);
+            lockResult.set(context);
+            return Optional.ofNullable(context);
+        });
         var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
         var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
@@ -912,8 +929,37 @@ class ExecutionCommandMessageHandlerTest {
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isEmpty();
+        assertThat(lockResult.get()).isNull();
         verify(executionService).markTaskRunResubmitted(existing, updated);
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("queue unavailable"));
+    }
+
+    @Test
+    void shouldEmitAsyncOutcomeWhenResubmitIsStoppedByKillSwitch() {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        when(killSwitchService.evaluate(command)).thenReturn(EvaluationType.KILL);
+        when(executionStateStore.findByIdWithoutAcl("exec-1")).thenReturn(existing);
+        when(killSwitchActionService.handle(EvaluationType.KILL, "tenant", "exec-1")).thenReturn(Optional.empty());
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionStateStore, never()).lock(any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void shouldEmitFailedAsyncOutcomeWhenExecutionCannotBeLocked() {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        when(killSwitchService.evaluate(command)).thenReturn(EvaluationType.PASS);
+        when(executionStateStore.lock(eq("exec-1"), any())).thenReturn(Optional.empty());
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("was not found"));
     }
 
     // ---- helpers ----

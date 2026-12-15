@@ -104,6 +104,23 @@ public class TaskRun implements TenantInterface {
         Integer iteration,
         Boolean dynamic,
         Boolean forceExecution,
+        Map<String, Object> outputs) {
+        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, null, null, outputs);
+    }
+
+    public TaskRun(String tenantId,
+        String id,
+        String executionId,
+        String namespace,
+        String flowId,
+        String taskId,
+        String parentTaskRunId,
+        String value,
+        List<TaskRunAttempt> attempts,
+        State state,
+        Integer iteration,
+        Boolean dynamic,
+        Boolean forceExecution,
         Boolean resubmitted,
         Map<String, Object> outputs) {
         this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, resubmitted, null, outputs);

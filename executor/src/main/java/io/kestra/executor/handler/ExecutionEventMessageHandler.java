@@ -517,7 +517,11 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
 
     public void emitResubmittedWorkerTask(PreparedWorkerTaskResubmit prepared) throws QueueException {
         emitWorkerTask(prepared.workerTask(), prepared.workerQueueId(), prepared.stickyWorkerId());
-        prepared.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", prepared.taskRun().getId());
+        try {
+            prepared.runContext().logger().warn("Task run '{}' was manually re-submitted to the Worker.", prepared.taskRun().getId());
+        } catch (RuntimeException e) {
+            log.warn("Unable to log the resubmission of task run {} after its worker job was dispatched", prepared.taskRun().getId(), e);
+        }
     }
 
     private Optional<String> resolveStickyWorkerId(Execution execution, WorkerTask workerTask) {

@@ -107,128 +107,135 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         EvaluationType evaluationType = killSwitchService.evaluate(message);
         if (evaluationType != EvaluationType.PASS) {
             var execution = executionStateStore.findByIdWithoutAcl(message.executionId());
-            if (execution != null && evaluationType.isKillSwitched(execution)) {
-                return killSwitchActionService.handle(evaluationType, execution.getTenantId(), execution.getId());
+            if (execution != null) {
+                try {
+                    Optional<ExecutorContext> result = evaluationType.isKillSwitched(execution)
+                        ? killSwitchActionService.handle(evaluationType, execution.getTenantId(), execution.getId())
+                        : Optional.empty();
+                    asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), AsyncOperationProcessedEvent.Outcome.SUCCEEDED, null);
+                    return result;
+                } catch (RuntimeException e) {
+                    asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), AsyncOperationProcessedEvent.Outcome.FAILED, e.getMessage());
+                    throw e;
+                }
             }
         }
 
         boolean isResubmit = message instanceof ResubmitTaskRun;
         AtomicBoolean lockCallbackInvoked = new AtomicBoolean();
+        AtomicBoolean workerJobEmitted = new AtomicBoolean();
         AtomicReference<ExecutionEventMessageHandler.PreparedWorkerTaskResubmit> preparedResubmit = new AtomicReference<>();
         AtomicReference<AsyncOperationProcessedEvent.Outcome> outcome = new AtomicReference<>(AsyncOperationProcessedEvent.Outcome.SUCCEEDED);
         AtomicReference<String> error = new AtomicReference<>();
-        var result = executionStateStore.lock(message.executionId(), execution ->
-        {
-            lockCallbackInvoked.set(true);
-            try (PropagatedContext.Scope _ = Actor.propagate(message.actor())) {
-                var flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
-                var executorContext = new ExecutorContext(execution, flow);
-                var newExecution = switch (message) {
-                    case ResubmitTaskRun resubmitCommand -> {
-                        if (executionService.hasProcessedTaskRunResubmit(execution, resubmitCommand.taskRunId(), resubmitCommand.eventId())) {
-                            yield execution;
-                        }
+        Optional<ExecutorContext> result;
+        try {
+            result = executionStateStore.lock(message.executionId(), execution ->
+            {
+                lockCallbackInvoked.set(true);
+                try (PropagatedContext.Scope _ = Actor.propagate(message.actor())) {
+                    var flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    var executorContext = new ExecutorContext(execution, flow);
+                    var newExecution = switch (message) {
+                        case ResubmitTaskRun resubmitCommand -> {
+                            if (executionService.hasProcessedTaskRunResubmit(execution, resubmitCommand.taskRunId(), resubmitCommand.eventId())) {
+                                yield execution;
+                            }
 
-                        var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, resubmitCommand.taskRunId(), resubmitCommand.eventId());
-                        preparedResubmit.set(prepared);
-                        yield executionService.markTaskRunResubmitted(execution, prepared.execution());
-                    }
-                    case Restart restartCommand -> {
-                        // an existing execution cannot be created as failed, so any failing check refuses the restart
-                        List<Check> failed = failedChecks(flow, execution);
-                        if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
-                            throw checksFailure(failed);
+                            var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, resubmitCommand.taskRunId(), resubmitCommand.eventId());
+                            preparedResubmit.set(prepared);
+                            yield executionService.markTaskRunResubmitted(execution, prepared.execution());
                         }
-                        yield executionService.restart(execution, executorContext.getFlow(), restartCommand.revision(), true);
+                        case Restart restartCommand -> {
+                            // an existing execution cannot be created as failed, so any failing check refuses the restart
+                            List<Check> failed = failedChecks(flow, execution);
+                            if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
+                                throw checksFailure(failed);
+                            }
+                            yield executionService.restart(execution, executorContext.getFlow(), restartCommand.revision(), true);
+                        }
+                        case Pause ignored ->
+                            executionService.pause(execution);
+                        case Unqueue unqueueCommand ->
+                            executionService.unqueue(execution, unqueueCommand.state());
+                        case Reschedule rescheduleCommand ->
+                            reschedule(execution, rescheduleCommand);
+                        case ForceRun ignored ->
+                            executionService.forceRun(execution, executorContext.getFlow());
+                        case RestartWorkingDirectory restartWorkingDirectoryCommand ->
+                            executionService
+                                .restartWorkingDirectory(execution, flow, restartWorkingDirectoryCommand.workingDirectoryTaskRunId(), restartWorkingDirectoryCommand.lostTaskRunId())
+                                .orElse(null);
+                        case ChangeTaskRunState changeTaskRunStateCommand ->
+                            executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                        case UpdateLabels updateLabels ->
+                            executionService.updateLabels(execution, updateLabels.labels());
+                        case UpdateStatus updateStatusCommand ->
+                            executionService.changeState(execution, updateStatusCommand.state());
+                        case ResumeFromBreakpoint resumeFromBreakpointCommand ->
+                            executionService.resumeFromBreakpoint(execution, resumeFromBreakpointCommand.breakpoints());
+                        case Resume resumeCommand when resumeCommand.decision() != null ->
+                            executionService.decide(execution, flow, resumeCommand.taskRunId(), resumeCommand.decision(), resumeCommand.resumeInputs(), resumeCommand.resumed(), true);
+                        case Resume resumeCommand when resumeCommand.taskRunId() != null ->
+                            executionService.cancelApproval(execution, flow, resumeCommand.taskRunId(), resumeCommand.resumed(), resumeCommand.bulk());
+                        case Resume resumeCommand ->
+                            executionService.resume(execution, flow, State.Type.RUNNING, resumeCommand.resumeInputs(), resumeCommand.resumed());
+                        case ExecutionCommand.Invalid ignored -> {
+                            log.error("Invalid command for execution {}: ignoring command with eventId {}", message.executionId(), message.eventId());
+                            yield null;
+                        }
+                        default -> throw new IllegalStateException("Unexpected value: " + message); // should never happen, would be a bug
+                    };
+                    if (newExecution == null) {
+                        return null;
                     }
-                    case Pause ignored ->
-                        executionService.pause(execution);
-                    case Unqueue unqueueCommand ->
-                        executionService.unqueue(execution, unqueueCommand.state());
-                    case Reschedule rescheduleCommand ->
-                        reschedule(execution, rescheduleCommand);
-                    case ForceRun ignored ->
-                        executionService.forceRun(execution, executorContext.getFlow());
-                    case RestartWorkingDirectory restartWorkingDirectoryCommand ->
-                        executionService.restartWorkingDirectory(execution, flow, restartWorkingDirectoryCommand.workingDirectoryTaskRunId(), restartWorkingDirectoryCommand.lostTaskRunId())
-                            .orElse(null);
-                    case ChangeTaskRunState changeTaskRunStateCommand ->
-                        executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
-                    case UpdateLabels updateLabels ->
-                        executionService.updateLabels(execution, updateLabels.labels());
-                    case UpdateStatus updateStatusCommand ->
-                        executionService.changeState(execution, updateStatusCommand.state());
-                    case ResumeFromBreakpoint resumeFromBreakpointCommand ->
-                        executionService.resumeFromBreakpoint(execution, resumeFromBreakpointCommand.breakpoints());
-                    case Resume resumeCommand when resumeCommand.decision() != null ->
-                        executionService.decide(execution, flow, resumeCommand.taskRunId(), resumeCommand.decision(), resumeCommand.resumeInputs(), resumeCommand.resumed(), true);
-                    case Resume resumeCommand when resumeCommand.taskRunId() != null ->
-                        executionService.cancelApproval(execution, flow, resumeCommand.taskRunId(), resumeCommand.resumed(), resumeCommand.bulk());
-                    case Resume resumeCommand ->
-                        executionService.resume(execution, flow, State.Type.RUNNING, resumeCommand.resumeInputs(), resumeCommand.resumed());
-                    case ExecutionCommand.Invalid ignored -> {
-                        log.error("Invalid command for execution {}: ignoring command with eventId {}", message.executionId(), message.eventId());
-                        yield null;
+
+                    var updatedContext = executorContext.withExecution(migrateOutputs(flow, newExecution), "ExecutionCommandMessageHandler");
+                    if (preparedResubmit.get() != null) {
+                        executionEventMessageHandler.emitResubmittedWorkerTask(preparedResubmit.get());
+                        workerJobEmitted.set(true);
                     }
-                    default -> throw new IllegalStateException("Unexpected value: " + message); // should never happen, would be a bug
-                };
-                return newExecution != null ? executorContext.withExecution(migrateOutputs(flow, newExecution), "ExecutionCommandMessageHandler") : null;
-            } catch (Exception e) {
-                log.error("Unable to process event for execution {}: ignoring {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);
+                    return updatedContext;
+                } catch (Exception e) {
+                    log.error("Unable to process event for execution {}: ignoring {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);
+                    outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
+                    error.set(e.getMessage());
+                    return null;
+                } finally {
+                    if (!isResubmit) {
+                        asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            if (!isResubmit || !workerJobEmitted.get()) {
                 outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
                 error.set(e.getMessage());
-                return null;
-            } finally {
-                if (!isResubmit) {
-                    asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
-                }
             }
-        });
+            log.error("Unable to lock execution {} while processing {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);
+            result = Optional.empty();
+        }
 
-        if (isResubmit && lockCallbackInvoked.get()) {
-            try {
-                if (result.isPresent() && preparedResubmit.get() != null) {
-                    executionEventMessageHandler.emitResubmittedWorkerTask(preparedResubmit.get());
-                }
-            } catch (Exception e) {
-                log.error("Unable to emit resubmitted worker task for execution {} and eventId {}", message.executionId(), message.eventId(), e);
+        if (isResubmit) {
+            if (!lockCallbackInvoked.get()) {
                 outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
-                error.set(e.getMessage());
-                rollbackResubmitMarker((ResubmitTaskRun) message, preparedResubmit.get());
-                result = Optional.empty();
-            } finally {
-                asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
+                error.set("Execution '%s' was not found.".formatted(message.executionId()));
             }
+            if (workerJobEmitted.get()) {
+                outcome.set(AsyncOperationProcessedEvent.Outcome.SUCCEEDED);
+                error.set(null);
+            }
+            asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
+        } else if (!lockCallbackInvoked.get()) {
+            asyncOperationService.emitProcessedIfAsync(
+                message,
+                message.tenantId(),
+                message.executionId(),
+                AsyncOperationProcessedEvent.Outcome.FAILED,
+                "Execution '%s' was not found.".formatted(message.executionId())
+            );
         }
 
         return result;
-    }
-
-    private void rollbackResubmitMarker(ResubmitTaskRun command, ExecutionEventMessageHandler.PreparedWorkerTaskResubmit prepared) {
-        if (prepared == null) {
-            return;
-        }
-
-        executionStateStore.lock(command.executionId(), execution ->
-        {
-            var taskRun = execution.findTaskRunByTaskRunIdIfPresent(command.taskRunId()).orElse(null);
-            if (taskRun == null || !command.eventId().equals(taskRun.getLastResubmitEventId())) {
-                return new ExecutorContext(execution);
-            }
-
-            var originalTaskRun = prepared.taskRun();
-            var restoredTaskRun = taskRun
-                .withResubmitted(originalTaskRun.getResubmitted())
-                .withLastResubmitEventId(originalTaskRun.getLastResubmitEventId());
-            try {
-                var restored = execution.withTaskRun(restoredTaskRun);
-                executionService.markTaskRunResubmitted(execution, restored);
-                return new ExecutorContext(restored);
-            } catch (InternalException e) {
-                log.error("Unable to roll back the resubmit marker for execution {} and task run {}", command.executionId(), command.taskRunId(), e);
-                return new ExecutorContext(execution);
-            }
-        });
     }
 
     private List<Check> failedChecks(Flow flow, Execution execution) {

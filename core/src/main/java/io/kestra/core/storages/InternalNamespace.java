@@ -3,6 +3,10 @@ package io.kestra.core.storages;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -426,6 +430,19 @@ public class InternalNamespace implements Namespace {
         return findByPath(normalizedPath).isPresent();
     }
 
+    // The hash is read once the backend has consumed the stream, so the content is read a single time whatever its size
+    private static DigestInputStream digest(InputStream content) {
+        try {
+            return new DigestInputStream(content, MessageDigest.getInstance("SHA-256"));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String hex(DigestInputStream digested) {
+        return HexFormat.of().formatHex(digested.getMessageDigest().digest());
+    }
+
     /**
      * {@inheritDoc}
      **/
@@ -442,7 +459,8 @@ public class InternalNamespace implements Namespace {
 
         List<NamespaceFile> createdFiles = new ArrayList<>();
         if (inRepository.isEmpty()) {
-            long size = backend.put(tenant, namespaceFile, content);
+            DigestInputStream digested = digest(content);
+            long size = backend.put(tenant, namespaceFile, digested);
 
             createdFiles.addAll(mkDirs(normalizedPath.toString()));
 
@@ -452,6 +470,7 @@ public class InternalNamespace implements Namespace {
                     .namespace(namespace)
                     .path(normalizedPath.toString())
                     .size(size)
+                    .hash(hex(digested))
                     .build()
             );
 
@@ -465,12 +484,13 @@ public class InternalNamespace implements Namespace {
 
             createdFiles.add(namespaceFile);
         } else if (onAlreadyExist == Conflicts.OVERWRITE || inRepository.get().isDeleted()) {
-            long size = backend.put(tenant, namespaceFile, content);
+            DigestInputStream digested = digest(content);
+            long size = backend.put(tenant, namespaceFile, digested);
 
             createdFiles.addAll(mkDirs(normalizedPath.toString()));
 
             stateStore.save(
-                inRepository.get().toBuilder().size(size).deleted(false).build()
+                inRepository.get().toBuilder().size(size).hash(hex(digested)).deleted(false).build()
             );
 
             if (inRepository.get().isDeleted()) {

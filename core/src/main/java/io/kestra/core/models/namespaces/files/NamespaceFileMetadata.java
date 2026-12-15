@@ -16,6 +16,7 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.core.validations.TenantId;
 
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -62,10 +63,14 @@ public class NamespaceFileMetadata implements SoftDeletable<NamespaceFileMetadat
 
     private boolean deleted;
 
+    @Nullable
+    @Schema(description = "SHA-256 of the content of this revision, as stored. Null for revisions stored before the hash was kept")
+    private String hash;
+
     @JsonCreator
     public NamespaceFileMetadata(String tenantId, String namespace, String path, String parentPath, @JsonProperty("version") Integer revision, boolean last, Long size, Instant created,
         @Nullable Instant updated,
-        boolean deleted) {
+        boolean deleted, @Nullable String hash) {
         this.tenantId = tenantId;
         this.namespace = namespace;
         this.path = path;
@@ -76,6 +81,7 @@ public class NamespaceFileMetadata implements SoftDeletable<NamespaceFileMetadat
         this.created = created;
         this.updated = updated;
         this.deleted = deleted;
+        this.hash = hash;
     }
 
     public static String path(String path, boolean trailingSlash) {

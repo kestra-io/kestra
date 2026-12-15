@@ -684,4 +684,21 @@ class InternalNamespaceTest {
     private URI collidingFileUri(String namespaceId, int revision) {
         return NamespaceFile.of(namespaceId, COLLIDING_FILE, revision).storagePath().toUri();
     }
+
+    @Test
+    void shouldKeepTheHashOfTheContentNextToTheMetadataOfEachRevision() throws IOException, URISyntaxException {
+        // Given
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+
+        // When
+        namespace.putFile(Path.of("/hashed.txt"), new ByteArrayInputStream("first".getBytes()));
+        String first = namespaceFileMetadataStateStore.findByPath(MAIN_TENANT, namespaceId, "/hashed.txt", null, false).orElseThrow().getHash();
+        namespace.putFile(Path.of("/hashed.txt"), new ByteArrayInputStream("second".getBytes()), Namespace.Conflicts.OVERWRITE);
+        NamespaceFileMetadata second = namespaceFileMetadataStateStore.findByPath(MAIN_TENANT, namespaceId, "/hashed.txt", null, false).orElseThrow();
+
+        // Then
+        assertThat(first).isEqualTo("a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e");
+        assertThat(second.getHash()).isEqualTo("16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4");
+    }
 }

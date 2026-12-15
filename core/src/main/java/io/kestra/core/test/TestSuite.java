@@ -89,6 +89,11 @@ public class TestSuite implements HasUID, TenantInterface, SoftDeletable<TestSui
     @Schema(description = "The username of the user or service account that saved this revision.", accessMode = Schema.AccessMode.READ_ONLY)
     private String updatedBy;
 
+    @Nullable
+    @ServerOwned
+    @Schema(description = "SHA-256 of the source of this revision, as saved. Null for revisions saved before the hash was kept.", accessMode = Schema.AccessMode.READ_ONLY)
+    private String hash;
+
     /** The current revision keeps the key it had before revisions existed, so stores need no key migration. */
     @Override
     @JsonIgnore

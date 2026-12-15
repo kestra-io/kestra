@@ -24,6 +24,13 @@ public class FlowWithSource extends Flow {
     @Schema(description = "Where this revision comes from in Git. Only in the revisions a Git Sync applied or pushed, and only in the Enterprise Edition")
     RevisionGit git;
 
+    // Output only: computed when the revision is saved
+    @Nullable
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "SHA-256 of the source of this revision, as saved. Null for revisions saved before the hash was kept")
+    String hash;
+
     public Flow toFlow() {
         return Flow.builder()
             .tenantId(this.tenantId)
@@ -66,6 +73,7 @@ public class FlowWithSource extends Flow {
             .deleted(true)
             .draft(false) // switch to false to avoid resurrecting the previous revision
             .git(null)
+            .hash(null)
             .build();
     }
 

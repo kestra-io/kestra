@@ -57,6 +57,12 @@ public class GenericFlow extends AbstractFlow implements HasUID {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private RevisionGit git;
 
+    // Set when the revision is saved: serialized with the revision, never read from a YAML source
+    @Nullable
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String hash;
+
     @JsonIgnore
     @Builder.Default
     private Map<String, Object> additionalProperties = new HashMap<>();
@@ -82,6 +88,7 @@ public class GenericFlow extends AbstractFlow implements HasUID {
     public static GenericFlow fromYaml(final String tenantId, final String source) throws DeserializationException {
         GenericFlow parsed = YamlParser.parse(source, GenericFlow.class);
         parsed.getAdditionalProperties().remove("git");
+        parsed.getAdditionalProperties().remove("hash");
         return parsed.toBuilder()
             .tenantId(tenantId)
             .source(source)

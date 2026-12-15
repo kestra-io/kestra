@@ -41,6 +41,7 @@ import io.kestra.core.models.triggers.TriggerContext;
 import io.kestra.core.repositories.ExecutionRepositoryInterface.ChildFilter;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.utils.Await;
+import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.data.Flows;
@@ -1074,6 +1075,24 @@ public abstract class AbstractFlowRepositoryTest {
         assertThat(created.getGit()).isEqualTo(git);
         assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true)).extracting(FlowWithSource::getRevision, FlowWithSource::getGit)
             .containsExactly(tuple(1, git), tuple(2, null), tuple(3, null));
+    }
+
+    @Test
+    protected void shouldKeepTheHashOfTheSourceOnEachSavedRevision() {
+        // Given
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        final String flowId = IdUtils.create();
+
+        // When
+        FlowWithSource created = flowRepository.create(createTestingLogFlow(tenant, flowId, "first"));
+        FlowWithSource updated = flowRepository.update(createTestingLogFlow(tenant, flowId, "second"), created);
+
+        // Then
+        assertThat(created.getHash()).isEqualTo(Hashing.sha256Hex(created.getSource()));
+        assertThat(updated.getHash()).isEqualTo(Hashing.sha256Hex(updated.getSource())).isNotEqualTo(created.getHash());
+        assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true)).extracting(FlowWithSource::getRevision, FlowWithSource::getHash)
+            .containsExactly(tuple(1, created.getHash()), tuple(2, updated.getHash()));
+        assertThat(flowRepository.findByIdWithSource(tenant, TEST_NAMESPACE, flowId).orElseThrow().getHash()).isEqualTo(updated.getHash());
     }
 
     @Test

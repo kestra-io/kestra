@@ -37,6 +37,7 @@ import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.FlowParsingService;
+import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.Either;
 import io.kestra.core.serializers.JacksonMapper;
@@ -264,7 +265,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 if (flow instanceof FlowWithException fwe) {
                     return Optional.of(fwe.toBuilder().source(source).build());
                 }
-                return Optional.of(FlowWithSource.of(flow, source));
+                return Optional.of(FlowWithSource.of(flow, source).toBuilder().hash(hashOf(fetched.get(VALUE_FIELD, String.class))).build());
             });
     }
 
@@ -432,6 +433,16 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         }
     }
 
+    @Nullable
+    private static String hashOf(String value) {
+        try {
+            JsonNode hash = MAPPER.readTree(value).get("hash");
+            return hash == null || hash.isNull() ? null : hash.asText();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     private List<FlowWithSource> findRevisions(String namespace, String id, List<Integer> revisions, Condition baseFilter) {
         return jdbcRepository
             .getDslContextWrapper()
@@ -451,7 +462,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     .orderBy(REVISION_FIELD.asc());
 
                 return select.fetch()
-                    .map(record -> FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)).toBuilder().git(gitOf(record.get(VALUE_FIELD, String.class))).build());
+                    .map(record -> FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)).toBuilder().git(gitOf(record.get(VALUE_FIELD, String.class))).hash(hashOf(record.get(VALUE_FIELD, String.class))).build());
             });
     }
 
@@ -1043,7 +1054,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         }
         final int revision = last == null ? 1 : last.getRevision() + 1;
 
-        flow = flow.toBuilder().revision(revision).updated(Instant.now()).build();
+        flow = flow.toBuilder().revision(revision).updated(Instant.now()).hash(Hashing.sha256Hex(flow.getSource())).build();
 
         Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(flow);
         fields.put(field("source_code"), flow.getSource());
@@ -1061,6 +1072,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             .revision(revision)
             .draft(flow.isDraft())
             .git(flow.getGit())
+            .hash(flow.getHash())
             .build();
     }
 

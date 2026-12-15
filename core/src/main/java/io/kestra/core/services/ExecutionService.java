@@ -1584,19 +1584,20 @@ public class ExecutionService {
     }
 
     /**
-     * Finds the last failing loop sub-execution associated with the given loop task run.
-     * Used when restarting an execution to identify which sub-execution needs to be restarted.
+     * Finds the failed loop sub-executions of the given loop task run, in iteration order.
+     * Used when restarting an execution to identify which sub-executions need to be restarted.
      *
      * @param execution the parent execution
      * @param loopTaskRun the Loop task run in the parent execution
-     * @return the last restartable sub-execution for that loop task run, if any
+     * @return the restartable sub-executions of that loop task run, empty if there are none
      */
-    public Optional<Execution> findLastFailingLoopSubExecution(Execution execution, TaskRun loopTaskRun) {
+    public List<Execution> findFailedLoopSubExecutions(Execution execution, TaskRun loopTaskRun) {
         return executionRepository.findLoopSubExecutions(execution.getTenantId(), execution.getId(), loopTaskRun.getTaskId())
             .stream()
             .filter(sub -> sub.getLoopRun() != null && sub.getLoopRun().taskRunId().equals(loopTaskRun.getId()))
             .filter(sub -> sub.getState().canBeRestarted())
-            .max(Comparator.comparingInt(sub -> sub.getLoopRun().index()));
+            .sorted(Comparator.comparingInt(sub -> sub.getLoopRun().index()))
+            .toList();
     }
 
     /**

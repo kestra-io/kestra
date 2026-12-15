@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "base": "develop",
+  "checks": {
+    "typecheck": "./gradlew :core:compileJava :core:compileTestJava :executor:compileJava --offline -q",
+    "test": "./gradlew :core:test --tests ExecutionServiceTest --offline"
+  },
+  "timeoutMs": 600000
+}

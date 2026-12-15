@@ -1000,7 +1000,7 @@
     }
     .editor-tabs::-webkit-scrollbar-thumb {
         background-color: var(--ks-border-default);
-        border-radius: 3px;
+        border-radius: 0.1875rem;
     }
 
     .potential-container{
@@ -1014,7 +1014,7 @@
         opacity: .6;
         left: -.5px;
         bottom: 0;
-        border-radius: 2px 2px 0 0;
+        border-radius: 0.125rem 0.125rem 0 0;
         width: 4px;
         transform: translateX(-50%);
         height: 85%;
@@ -1075,8 +1075,8 @@
         background-color: color-mix(in srgb, var(--ks-border-focus) 15%, transparent);
         transition: background-color var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
         border: 2px dashed var(--ks-border-default);
-        border-radius: 4px;
-        margin: 8px;
+        border-radius: var(--ks-radius-xs);
+        margin: var(--ks-spacing-2);
         pointer-events: auto;
         height: calc(100% - 16px);
     }

@@ -309,6 +309,6 @@
         width: 100%;
         min-height: 480px;
         border: 1px solid var(--ks-border-subtle);
-        border-radius: 4px;
+        border-radius: var(--ks-radius-xs);
     }
 </style>

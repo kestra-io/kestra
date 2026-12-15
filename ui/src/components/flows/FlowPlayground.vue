@@ -173,7 +173,7 @@
 
     .tab-icon{
         color: var(--ks-text-inactive);
-        margin-right: 4px;
+        margin-right: var(--ks-spacing-1);
     }
 
     .small-text {
@@ -195,7 +195,7 @@
         align-items: center;
         justify-content: flex-end;
         border-bottom: 1px solid var(--ks-border-default);
-        padding: 8px;
+        padding: var(--ks-spacing-2);
         position: sticky;
         background-color: var(--ks-bg-surface);
         top: 0;
@@ -217,7 +217,7 @@
 
 .extra-options{
         display: flex;
-        gap: 8px;
+        gap: var(--ks-spacing-2);
         align-items: center;
         .tab-icon{
             color: var(--ks-text-inactive);
@@ -230,7 +230,7 @@
         right: 12px;
         background-color: var(--ks-bg-surface);
         border: none;
-        padding: 8px;
+        padding: var(--ks-spacing-2);
         border-radius: 50%;
         display: flex;
         z-index: calc(var(--ks-z-sticky) - 1);
@@ -280,18 +280,18 @@
 
     .pillTabs {
         display: flex;
-        padding: 4px;
+        padding: var(--ks-spacing-1);
         background-color:var(--ks-bg-surface) ;
         margin: 1rem;
-        border-radius: 6px;
-        gap: 2px;
+        border-radius: var(--ks-radius-sm);
+        gap: 0.125rem;
         button{
             padding: 0.2rem .5rem;
             font-size: var(--ks-font-size-sm);
             color: var(--ks-text-dim);
             background-color: transparent;
             border: none;
-            border-radius: 4px;
+            border-radius: var(--ks-radius-xs);
             &.activeTab {
                 color: var(--ks-btn-primary-text);
                 background-color: var(--ks-btn-primary-bg-default);

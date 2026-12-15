@@ -250,7 +250,7 @@ div.line {
         position: relative;
         flex: none;
         width: 3.5rem;
-        padding-top: 1px;
+        padding-top: var(--ks-spacing-px);
         font-family: var(--ks-font-family-sans);
         font-weight: 700;
         letter-spacing: 0.04em;
@@ -363,12 +363,12 @@ div.line {
         background: var(--ks-bg-tag-active);
         color: var(--ks-text-primary);
         border-radius: var(--ks-radius-xs);
-        padding: 0 2px;
+        padding: 0 0.125rem;
     }
 
     .log-json {
         display: block;
-        margin-top: 2px;
+        margin-top: 0.125rem;
     }
 
     & .log-copy {

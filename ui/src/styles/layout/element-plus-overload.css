@@ -17,7 +17,7 @@
     & label {
         display: flex;
         cursor: pointer;
-        margin-left: 10px;
+        margin-left: 0.625rem;
         gap: .5rem;
     }
 
@@ -41,9 +41,9 @@
 
     &.kel-input--large {
         & label {
-            margin-left: 19px;
+            margin-left: 1.1875rem;
             line-height: 38px;
-            margin-right: 10px;
+            margin-right: 0.625rem;
             font-size: var(--ks-font-size-base);
         }
     }
@@ -63,7 +63,7 @@
         background: var(--ks-btn-primary-bg-default);
         color: var(--ks-btn-primary-text);
         border: 0;
-        margin: 2px 10px 0 4px;
+        margin: 0.125rem 0.625rem 0 var(--ks-spacing-1);
         border-radius: var(--kel-border-radius-base);
     }
 
@@ -80,7 +80,7 @@
         & label {
             display: flex;
             cursor: pointer;
-            margin-left: 10px;
+            margin-left: 0.625rem;
             gap: .5rem;
         }
 
@@ -104,9 +104,9 @@
 
         &.kel-input--large {
             & label {
-                margin-left: 19px;
+                margin-left: 1.1875rem;
                 line-height: 38px;
-                margin-right: 10px;
+                margin-right: 0.625rem;
                 font-size: var(--ks-font-size-base);
             }
         }

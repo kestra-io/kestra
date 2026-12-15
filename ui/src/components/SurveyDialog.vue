@@ -171,13 +171,13 @@
     padding: 1rem;
 
     .question-section {
-        margin-bottom: 32px;
+        margin-bottom: var(--ks-spacing-6);
 
         h4 {
             color: var(--ks-text-primary);
             font-size: var(--ks-font-size-base);
             font-weight: 700;
-            margin: 0 0 16px 0;
+            margin: 0 0 var(--ks-spacing-4) 0;
         }
     }
 
@@ -185,7 +185,7 @@
         & :deep(.kel-radio-group) {
             display: flex;
             flex-wrap: wrap;
-            gap: 16px;
+            gap: var(--ks-spacing-4);
 
             .kel-radio {
                 margin-right: 0;
@@ -226,7 +226,7 @@
 
                 .kel-radio__label {
                     color: var(--ks-text-primary);
-                    padding-left: 8px;
+                    padding-left: var(--ks-spacing-2);
                     font-size: var(--ks-font-size-sm);
                 }
             }
@@ -237,7 +237,7 @@
         & :deep(.kel-checkbox-group) {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px 24px;
+            gap: var(--ks-spacing-3) var(--ks-spacing-5);
 
             .kel-checkbox {
                 margin-right: 0;
@@ -249,7 +249,7 @@
                         border-color: var(--ks-icon-muted);
                         width: 18px;
                         height: 18px;
-                        border-radius: 2px;
+                        border-radius: 0.125rem;
 
                         &::after {
                             border-color: var(--ks-btn-primary-text);
@@ -268,7 +268,7 @@
 
                 .kel-checkbox__label {
                     color: var(--ks-text-primary);
-                    padding-left: 10px;
+                    padding-left: 0.625rem;
                     font-size: var(--ks-font-size-sm);
                     line-height: 22px;
                 }
@@ -277,7 +277,7 @@
     }
 
     .newsletter-section {
-        padding-top: 4px;
+        padding-top: var(--ks-spacing-1);
 
         & :deep(.kel-checkbox) {
             .kel-checkbox__input {
@@ -286,7 +286,7 @@
                     border-color: var(--ks-icon-muted);
                     width: 18px;
                     height: 18px;
-                    border-radius: 2px;
+                    border-radius: 0.125rem;
 
                     &::after {
                         border-color: var(--ks-btn-primary-text);
@@ -307,7 +307,7 @@
                 color: var(--ks-text-secondary);
                 font-size: var(--ks-font-size-sm);
                 line-height: 22px;
-                padding-left: 10px;
+                padding-left: 0.625rem;
             }
         }
     }
@@ -316,7 +316,7 @@
 .dialog-footer {
     padding: 1rem;
     display: flex;
-    gap: 12px;
+    gap: var(--ks-spacing-3);
     justify-content: flex-end;
 }
 </style>

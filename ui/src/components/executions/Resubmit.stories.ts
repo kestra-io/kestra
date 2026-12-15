@@ -32,7 +32,6 @@ const meta: Meta<typeof Resubmit> = {
     beforeEach() {
         resubmitCalls = []
         followEmitted = 0
-        useAuthStore().user = new Me()
         mockStoryApiRoutes({
             "POST /executions/:executionId/actions/resubmit": ({query}: ApiRouteContext) => {
                 resubmitCalls.push({taskRunId: query.get("taskRunId")})
@@ -43,7 +42,10 @@ const meta: Meta<typeof Resubmit> = {
     decorators: [
         (story) => ({
             components: {story},
-            template: "<div style=\"padding:24px\"><story /></div>",
+            setup() {
+                useAuthStore().user = new Me()
+            },
+            template: "<story />",
         }),
     ],
 }
@@ -71,7 +73,13 @@ export const AlreadyResubmitted: Story = {
     },
     async play({canvasElement}) {
         const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
-        await expect(button).toBeDisabled()
+        await expect(button).toBeEnabled()
+        await userEvent.click(button)
+        const body = within(document.body)
+        await waitFor(() => expect(body.getByText(/Task run has been re-submitted/i)).toBeVisible())
+        await userEvent.click(body.getByRole("button", {name: /^Cancel$/i}))
+        await waitFor(() => expect(button).toBeEnabled())
+        await expect(resubmitCalls).toHaveLength(0)
     },
 }
 

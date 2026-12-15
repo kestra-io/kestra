@@ -2,8 +2,10 @@ package io.kestra.core.models.executions;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -79,7 +81,12 @@ public class TaskRun implements TenantInterface {
     @With
     @Nullable
     @Hidden
-    EventId lastResubmitEventId;
+    EventId pendingResubmitEventId;
+
+    @With
+    @Nullable
+    @Hidden
+    Set<EventId> dispatchedResubmitEventIds;
 
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
@@ -105,7 +112,7 @@ public class TaskRun implements TenantInterface {
         Boolean dynamic,
         Boolean forceExecution,
         Map<String, Object> outputs) {
-        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, null, null, outputs);
+        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, null, outputs);
     }
 
     public TaskRun(String tenantId,
@@ -123,7 +130,7 @@ public class TaskRun implements TenantInterface {
         Boolean forceExecution,
         Boolean resubmitted,
         Map<String, Object> outputs) {
-        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, resubmitted, null, outputs);
+        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, resubmitted, null, null, outputs);
     }
 
     /**
@@ -151,7 +158,8 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(state),
-            this.lastResubmitEventIdForState(state),
+            this.pendingResubmitEventIdForState(state),
+            this.dispatchedResubmitEventIds,
             this.outputs
         );
     }
@@ -181,7 +189,8 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(state),
-            this.lastResubmitEventIdForState(state),
+            this.pendingResubmitEventIdForState(state),
+            this.dispatchedResubmitEventIds,
             this.outputs
         );
     }
@@ -230,7 +239,8 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(newState),
-            this.lastResubmitEventIdForState(newState),
+            this.pendingResubmitEventIdForState(newState),
+            this.dispatchedResubmitEventIds,
             this.outputs
         );
     }
@@ -239,8 +249,34 @@ public class TaskRun implements TenantInterface {
         return state == State.Type.SUBMITTED ? this.resubmitted : null;
     }
 
-    private EventId lastResubmitEventIdForState(State.Type state) {
-        return state == State.Type.SUBMITTED ? this.lastResubmitEventId : null;
+    private EventId pendingResubmitEventIdForState(State.Type state) {
+        return state == State.Type.SUBMITTED ? this.pendingResubmitEventId : null;
+    }
+
+    public boolean hasDispatchedResubmit(EventId eventId) {
+        return dispatchedResubmitEventIds != null && dispatchedResubmitEventIds.contains(eventId);
+    }
+
+    public TaskRun withDispatchedResubmit(EventId eventId) {
+        var dispatched = dispatchedResubmitEventIds == null ? new HashSet<EventId>() : new HashSet<>(dispatchedResubmitEventIds);
+        dispatched.add(eventId);
+        return toBuilder()
+            .pendingResubmitEventId(eventId.equals(pendingResubmitEventId) ? null : pendingResubmitEventId)
+            .dispatchedResubmitEventIds(Set.copyOf(dispatched))
+            .build();
+    }
+
+    TaskRun withResubmitHistoryFrom(TaskRun previous) {
+        var history = previous.dispatchedResubmitEventIds;
+        if (history == null || (dispatchedResubmitEventIds != null && dispatchedResubmitEventIds.containsAll(history))) {
+            return this;
+        }
+        if (dispatchedResubmitEventIds == null) {
+            return withDispatchedResubmitEventIds(history);
+        }
+        var merged = new HashSet<>(history);
+        merged.addAll(dispatchedResubmitEventIds);
+        return withDispatchedResubmitEventIds(Set.copyOf(merged));
     }
 
     /**

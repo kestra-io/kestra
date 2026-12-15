@@ -347,7 +347,8 @@ class ExecutionEventMessageHandlerTest {
             var eventId = EventId.create();
             var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId(), eventId);
             assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
-            assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getLastResubmitEventId()).isEqualTo(eventId);
+            assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getPendingResubmitEventId()).isEqualTo(eventId);
+            assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).hasDispatchedResubmit(eventId)).isFalse();
             assertThat(latch.getCount()).isEqualTo(1);
 
             executionEventMessageHandler.emitResubmittedWorkerTask(prepared);
@@ -356,6 +357,7 @@ class ExecutionEventMessageHandlerTest {
             assertThat(emitted.get().getTaskRun().getId()).isEqualTo(taskRun.getId());
             assertThat(emitted.get().getTaskRun().getState().getCurrent()).isEqualTo(State.Type.SUBMITTED);
             assertThat(emitted.get().getTaskRun().getResubmitted()).isTrue();
+            assertThat(emitted.get().getTaskRun().hasDispatchedResubmit(eventId)).isTrue();
             assertThat(emitted.get().getTask().getId()).isEqualTo("log");
 
             var resubmittedAgain = executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId(), EventId.create());

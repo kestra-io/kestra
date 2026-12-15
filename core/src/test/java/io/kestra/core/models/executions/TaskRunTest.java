@@ -110,11 +110,11 @@ class TaskRunTest {
         TaskRun submitted = TaskRun.builder()
             .state(new State().withState(State.Type.SUBMITTED))
             .resubmitted(true)
-            .lastResubmitEventId(eventId)
+            .pendingResubmitEventId(eventId)
             .build();
 
         assertThat(submitted.withState(State.Type.RUNNING).getResubmitted()).isNull();
-        assertThat(submitted.withState(State.Type.RUNNING).getLastResubmitEventId()).isNull();
+        assertThat(submitted.withState(State.Type.RUNNING).getPendingResubmitEventId()).isNull();
         assertThat(submitted.withState(State.Type.SUBMITTED).getResubmitted()).isTrue();
 
         TaskRun neverResubmitted = submitted.withResubmitted(null);
@@ -122,7 +122,23 @@ class TaskRunTest {
         assertThat(MAPPER.valueToTree(neverResubmitted).has("resubmitted")).isFalse();
 
         TaskRun restored = MAPPER.convertValue(submitted, TaskRun.class);
-        assertThat(restored.getLastResubmitEventId()).isEqualTo(eventId);
+        assertThat(restored.hasDispatchedResubmit(eventId)).isFalse();
+        assertThat(restored.getPendingResubmitEventId()).isEqualTo(eventId);
+    }
+
+    @Test
+    void shouldRetainDispatchedResubmitsWhenAnEarlierWorkerResultArrives() throws Exception {
+        var first = EventId.create();
+        var second = EventId.create();
+        var submitted = TaskRun.builder().id("tr").state(new State(State.Type.SUBMITTED)).build();
+        var execution = Execution.builder().taskRunList(List.of(submitted.withDispatchedResubmit(first).withDispatchedResubmit(second))).build();
+
+        var running = execution.withTaskRun(submitted.withState(State.Type.RUNNING)).findTaskRunByTaskRunId("tr");
+        var restored = MAPPER.convertValue(running, TaskRun.class);
+
+        assertThat(restored.hasDispatchedResubmit(first)).isTrue();
+        assertThat(restored.hasDispatchedResubmit(second)).isTrue();
+        assertThat(restored.getResubmitted()).isNull();
     }
 
     @Test
@@ -144,6 +160,6 @@ class TaskRunTest {
             null
         );
 
-        assertThat(taskRun.getLastResubmitEventId()).isNull();
+        assertThat(taskRun.getPendingResubmitEventId()).isNull();
     }
 }

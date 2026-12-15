@@ -481,6 +481,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     }
 
     public record PreparedWorkerTaskResubmit(
+        Execution original,
         Execution execution,
         TaskRun taskRun,
         WorkerTask workerTask,
@@ -492,9 +493,9 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
     public PreparedWorkerTaskResubmit prepareResubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId, EventId eventId)
         throws InternalException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
         TaskRun taskRun = executionService.validateResubmitTaskRun(execution, taskRunId, flow);
-        TaskRun resubmittedTaskRun = taskRun.withResubmitted(true);
+        TaskRun resubmittedTaskRun = taskRun.withResubmitted(true).withPendingResubmitEventId(eventId);
 
-        ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, resubmittedTaskRun);
+        ExecutorContext.ExecutorWorkerTask executorTask = executorService.buildWorkerTask(flow, execution, resubmittedTaskRun.withDispatchedResubmit(eventId));
         WorkerTask workerTask = executorTask.workerTask();
 
         Optional<WorkerQueueRouting> routing = executorService.resolveWorkerQueueAndLog(flow, execution, executorTask);
@@ -511,8 +512,8 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
             .orElse(null);
 
         Optional<String> stickyWorkerId = resolveStickyWorkerId(execution, workerTask);
-        Execution updated = execution.withTaskRun(resubmittedTaskRun.withLastResubmitEventId(eventId));
-        return new PreparedWorkerTaskResubmit(updated, taskRun, workerTask, workerQueueId, stickyWorkerId, executorTask.runContext());
+        Execution updated = execution.withTaskRun(resubmittedTaskRun);
+        return new PreparedWorkerTaskResubmit(execution, updated, taskRun, workerTask, workerQueueId, stickyWorkerId, executorTask.runContext());
     }
 
     public void emitResubmittedWorkerTask(PreparedWorkerTaskResubmit prepared) throws QueueException {

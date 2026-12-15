@@ -26,7 +26,7 @@
         component?: string
         labeled?: boolean
         execution: Execution
-        taskRun: ExecutionTaskRun
+        taskRun: ExecutionTaskRun & {resubmitted?: boolean}
     }>(), {
         component: "KsButton",
         labeled: false,
@@ -50,7 +50,6 @@
         return !State.isTerminated(props.execution.state.current)
             && props.execution.state.current !== State.KILLING
             && props.taskRun.state.current === State.SUBMITTED
-            && props.taskRun.resubmitted !== true
     })
 
     async function confirmResubmit() {
@@ -59,17 +58,22 @@
         }
 
         resubmitting.value = true
-        const message = () => h(I18nT, {keypath: "resubmit confirm", tag: "span", scope: "global"}, {
+        const executionId = props.execution.id
+        const taskRunId = props.taskRun.id
+        const confirmation = () => h(I18nT, {keypath: "resubmit confirm", tag: "span", scope: "global"}, {
             task: () => h("code", props.taskRun.taskId),
-            id: () => h("code", props.execution.id),
+            id: () => h("code", executionId),
         })
+        const message = () => props.taskRun.resubmitted
+            ? h("div", [h("p", t("resubmit done")), confirmation()])
+            : confirmation()
 
         try {
             await toast.confirm(message, async () => {
-                await executionsStore.resubmit({
-                    executionId: props.execution.id,
-                    taskRunId: props.taskRun.id,
-                })
+                if (!enabled.value || executionId !== props.execution.id || taskRunId !== props.taskRun.id) {
+                    return
+                }
+                await executionsStore.resubmit({executionId, taskRunId})
                 emit("follow")
                 toast.success(t("resubmit done"))
             })

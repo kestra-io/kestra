@@ -38,6 +38,7 @@ import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
@@ -896,6 +897,9 @@ public class ExecutionController {
         // Call evaluate and create a failed execution if exception occurs
         try {
             return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+        } catch (FlowChecksFailedException e) {
+            // A blocking check refuses the call: no execution is created, not even a failed one.
+            throw e;
         } catch (Exception e) {
             // The failed execution takes the identifier the call was given, so that anything already stored for it
             // is attached to it, and purged with it.
@@ -1253,12 +1257,12 @@ public class ExecutionController {
 
         // maybe state
         StorageContext context = StorageContext.forFlow(flow.get());
-        String prefix = context.getStateStorePrefix(null, false, null);
+        String prefix = context.getStateStorePrefix(null, false, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
 
-        prefix = context.getStateStorePrefix(null, true, null);
+        prefix = context.getStateStorePrefix(null, true, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
@@ -1301,10 +1305,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -1343,9 +1344,12 @@ public class ExecutionController {
         ).header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400");
     }
 
-    private URI nsFileToInternalStorageURI(URI path, Execution execution) throws IOException {
+    /**
+     * Reads a namespace file through its metadata, so a storage object no live file points to is not served.
+     */
+    private InputStream nsFileContent(URI path, Execution execution) throws IOException {
         Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        return namespace.get(Path.of(path.getPath())).uri();
+        return namespace.getFileContent(Path.of(path.getPath()));
     }
 
     /**
@@ -1389,10 +1393,9 @@ public class ExecutionController {
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().getAttributes(path).size();
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), uri).getSize();
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace())
+                .getFileMetadata(Path.of(path.getPath()))
+                .getSize();
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -1487,7 +1490,7 @@ public class ExecutionController {
                 {
                     // resolved at emit time, once the read stream is closed, so that no second connection is needed while it is open
                     Restart restart = Boolean.TRUE.equals(latestRevision)
-                        ? command.withRevision(flowRepository.findById(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).orElseThrow().getRevision())
+                        ? command.withRevision(flowService.getFlowIfExecutableOrThrow(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).getRevision())
                         : command;
                     executionCommandQueue.emit(restart.withOperationId(opId).withActor(actor));
                 });
@@ -2424,9 +2427,7 @@ public class ExecutionController {
                     // When latestRevision is true the replay starts as a new execution against the
                     // latest non-draft revision; otherwise it stays bound to the execution's original
                     // revision (which may itself be a draft - the user explicitly ran it).
-                    Flow flow = (latestRevision
-                        ? flowRepository.findByIdForExecution(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId())
-                        : flowRepository.findById(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.ofNullable(toReplay.getFlowRevision()))).orElseThrow();
+                    Flow flow = flowService.getFlowIfExecutableOrThrow(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.empty());
                     try {
                         innerReplayBatch(toReplay, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
                     } catch (QueueException e) {
@@ -2568,10 +2569,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 

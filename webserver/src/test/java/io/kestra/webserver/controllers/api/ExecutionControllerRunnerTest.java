@@ -84,6 +84,7 @@ import io.kestra.plugin.core.flow.PausableTask;
 import io.kestra.plugin.core.trigger.Webhook;
 import io.kestra.plugin.core.trigger.WebhookResponse;
 import io.kestra.webserver.controllers.api.ExecutionController.StateRequest;
+import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.errors.ProblemDetail;
 import io.kestra.webserver.errors.ProblemError;
 import io.kestra.webserver.errors.ProblemTypes;
@@ -3859,6 +3860,37 @@ class ExecutionControllerRunnerTest {
 
     @Test
     @ExecuteFlow("flows/valids/minimal.yaml")
+    void shouldNotReadFilesOfOtherExecutionsWhenEvalExpression(Execution execution) throws IOException {
+        URI otherExecutionFile = storageInterface.put(
+            MAIN_TENANT,
+            "io.kestra.other",
+            URI.create("/io/kestra/other/other-flow/executions/other-execution/tasks/task/taskrun/output.txt"),
+            new ByteArrayInputStream("other-execution-content".getBytes(StandardCharsets.UTF_8))
+        );
+
+        ExecutionController.EvalResult evalResult = client.toBlocking().retrieve(
+            HttpRequest
+                .POST("/api/v1/main/executions/" + execution.getId() + "/actions/eval", "{{ read('" + otherExecutionFile + "') }}")
+                .contentType(MediaType.TEXT_PLAIN),
+            ExecutionController.EvalResult.class
+        );
+        assertThat(evalResult.getResult()).isNull();
+        assertThat(evalResult.getError())
+            .contains("Function or Macro [read] does not exist")
+            .doesNotContain("other-execution-content");
+
+        evalResult = client.toBlocking().retrieve(
+            HttpRequest
+                .POST("/api/v1/main/executions/" + execution.getId() + "/actions/eval", "{{ render('{{ r'~'ead(\"" + otherExecutionFile + "\") }}') }}")
+                .contentType(MediaType.TEXT_PLAIN),
+            ExecutionController.EvalResult.class
+        );
+        assertThat(evalResult.getResult()).isNull();
+        assertThat(evalResult.getError()).doesNotContain("other-execution-content");
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/minimal.yaml")
     void shouldEvalExpressionWithExecutionContext(Execution execution) {
         ExecutionController.EvalResult evalResult = client.toBlocking().retrieve(
             HttpRequest
@@ -4456,6 +4488,72 @@ class ExecutionControllerRunnerTest {
         assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.ACCEPTED.getCode());
         assertThat(response.body().operationId()).isNotBlank();
         assertThat(response.body().totalItems()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRestartOnLatestPublishedRevisionWhenLatestRevisionIsDraft() {
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: fail
+                type: io.kestra.plugin.core.execution.Fail
+                errorMessage: %s
+            """;
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", source.formatted(flowId, TESTS_FLOW_NS, "published")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        awaitExecution(execution.getId());
+        client.toBlocking().retrieve(
+            PUT("/api/v1/main/flows/" + TESTS_FLOW_NS + "/" + flowId + "?draft=true", source.formatted(flowId, TESTS_FLOW_NS, "unpublished")).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+
+        client.toBlocking().exchange(
+            POST("/api/v1/main/executions/restart/by-ids?latestRevision=true", List.of(execution.getId())),
+            ApiAsyncOperationResponse.class
+        );
+
+        Execution restarted = await().atMost(Duration.ofSeconds(10)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).stream()
+                .filter(it -> !it.getId().equals(execution.getId()))
+                .findFirst(),
+            Optional::isPresent
+        ).orElseThrow();
+        assertThat(restarted.getFlowRevision()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRefuseToReplayExecutionsByIdsWhenFlowIsDisabled() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/flows",
+                """
+                    id: %s
+                    namespace: %s
+                    tasks:
+                      - id: log
+                        type: io.kestra.plugin.core.log.Log
+                        message: hello
+                    """.formatted(flowId, TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        awaitExecution(execution.getId());
+        client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(new IdWithNamespace(TESTS_FLOW_NS, flowId))));
+
+        assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/replay/by-ids", List.of(execution.getId())),
+                ApiAsyncOperationResponse.class
+            )
+        );
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).size() == 1
+        );
     }
 
     @Test

@@ -14,7 +14,19 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
+            <KsFormItem v-if="isLocked(input)" :class="{centered}" :error="inputError(input.id)" :inlineMessage="true" data-testid="locked-input">
+                <template #label>
+                    <KsMarkdown :content="inputLabel(input)" class="md-label" />
+                </template>
+                <KsMarkdown v-if="input.description" class="text-description" :content="input.description" />
+                <KsInput
+                    :data-testid="`input-form-${input.id}`"
+                    :modelValue="lockedValue(input)"
+                    disabled
+                />
+            </KsFormItem>
             <KsFormItem
+                v-else
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -430,6 +442,8 @@
         centered?: boolean;
         /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
         validate?: (formData?: FormData) => Promise<ValidationResponse>;
+        /** Ids of the inputs a caller fixed: shown read-only, and never required of the user. */
+        lockedInputs?: string[];
     }>(), {
         submitAttempted: false,
         initialInputs: () => [],
@@ -442,6 +456,7 @@
         renderLabels: undefined,
         centered: false,
         validate: undefined,
+        lockedInputs: undefined,
     })
 
     const emit = defineEmits<{
@@ -679,7 +694,7 @@
         return []
     }
 
-    function prefillInputValue(input: PrefillInput, value: unknown): void {
+    function setPrefilledValue(input: PrefillInput, value: unknown): void {
         // A replayed SECRET arrives as the serialised EncryptedString ({value, type}), never plaintext.
         // There is nothing safe to prefill: submitting it would re-encrypt "[object Object]" as the
         // new secret. Leave the field empty so the user re-enters it.
@@ -699,6 +714,11 @@
         if (meta) {
             meta.isDefault = false
         }
+    }
+
+    function prefillInputValue(input: PrefillInput, value: unknown): void {
+        setPrefilledValue(input, value)
+        emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
     }
 
     function onFileChange(input: InputMetaData, e: Event): void {
@@ -936,6 +956,16 @@
         return formData ? formDataSignature(formData) : ""
     }
 
+    function isLocked(input: InputMetaData): boolean {
+        return props.lockedInputs?.includes(input.id) ?? false
+    }
+
+    function lockedValue(input: InputMetaData): string {
+        const value = inputsValues[input.id] ?? input.value
+        if (value === undefined || value === null) return ""
+        return typeof value === "object" ? JSON.stringify(value) : String(value)
+    }
+
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
         if (input.required === false) {
             return undefined
@@ -1072,11 +1102,11 @@
     inputsMetaData.value = JSON.parse(JSON.stringify(flattenInputs(props.initialInputs)))
         .filter((input: InputMetaData) => (input.type as string) !== "REUSABLE_INPUTS")
 
-    // Routed through prefillInputValue rather than assigned raw: a trigger's MULTISELECT value is an
+    // Routed through setPrefilledValue rather than assigned raw: a trigger's MULTISELECT value is an
     // array, which the select needs as-is but the submission needs JSON-encoded.
     if (props.selectedTrigger?.inputs) {
         for (const [id, value] of Object.entries(toRaw(props.selectedTrigger.inputs))) {
-            prefillInputValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
+            setPrefilledValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
         }
     }
 

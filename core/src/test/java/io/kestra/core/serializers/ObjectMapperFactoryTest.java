@@ -169,7 +169,7 @@ class ObjectMapperFactoryTest {
         assertThat(json).contains("\"flowId\":\"a-flow\"");
     }
 
-    // AbstractGraph uses @JsonTypeInfo(Id.CLASS) and none of its subclasses has a no-arg constructor, so each
+    // None of AbstractGraph's subclasses has a no-arg constructor, so each
     // concrete one needs a creator now that the Jackson bean-introspection module is gone. GraphTask got an
     // explicit @JsonCreator; these two are its siblings, reached whenever a FlowGraph carries a subflow or a
     // trigger node.

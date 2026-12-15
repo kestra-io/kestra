@@ -66,13 +66,15 @@ class RunVariablesTest {
             TaskRun.builder().id("first-loop").taskId("first-loop").executionId(rootExecution.getId()).state(new State()).build(),
             0,
             null,
-            "first"
+            "first",
+            false
         );
         Execution nestedLoopExecution = firstLoopExecution.loopExecution(
             TaskRun.builder().id("nested-loop").taskId("nested-loop").executionId(firstLoopExecution.getId()).state(new State()).build(),
             0,
             null,
-            "nested"
+            "nested",
+            false
         );
 
         Map<String, Object> variables = new RunVariables.DefaultBuilder()

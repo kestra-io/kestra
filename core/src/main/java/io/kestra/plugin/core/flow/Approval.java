@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -40,6 +41,7 @@ import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.utils.DateUtils;
 import io.kestra.core.utils.GraphUtils;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.utils.UriProvider;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -562,11 +564,73 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
     @Getter
     @ToString
     public static class Assignment {
-        @Schema(title = "Users allowed to review the request.")
-        private List<String> users;
+        @Schema(
+            title = "Users allowed to review the request.",
+            description = "Each item of the list can be a Pebble expression, such as `[\"{{ inputs.reviewer }}\"]`; an item rendering to an empty value is ignored. "
+                + "A single expression for the whole list, such as `{{ inputs.reviewers }}` on an `ARRAY` input, must render to a JSON array: "
+                + "a plain string such as `alice` or `alice,bob` fails the task, so put a single name inside a list instead."
+        )
+        private Property<List<String>> users;
 
-        @Schema(title = "Groups allowed to review the request.")
-        private List<String> groups;
+        @Schema(
+            title = "Groups allowed to review the request.",
+            description = "Each item of the list can be a Pebble expression, such as `[\"{{ inputs.group }}\"]`; an item rendering to an empty value is ignored. "
+                + "A single expression for the whole list, such as `{{ inputs.groups }}` on an `ARRAY` input, must render to a JSON array: "
+                + "a plain string such as `ops` or `ops,dba` fails the task, so put a single name inside a list instead."
+        )
+        private Property<List<String>> groups;
+
+        /** Renders the users and groups, dropping the ones that render to a blank value. */
+        public Assignees render(RunContext runContext) throws IllegalVariableEvaluationException {
+            return new Assignees(renderItems(runContext, this.users), renderItems(runContext, this.groups));
+        }
+
+        /** The users and groups written literally, leaving out a list or an item that is a Pebble expression, since who it names is only known once rendered. */
+        public Assignees literal() {
+            return new Assignees(literalItems(this.users), literalItems(this.groups));
+        }
+
+        /** False when both lists are unset or literally empty; an expression may still render to someone, so it counts as assigned. */
+        public boolean hasAssignees() {
+            return mayHaveItems(this.users) || mayHaveItems(this.groups);
+        }
+
+        private static List<String> renderItems(RunContext runContext, @Nullable Property<List<String>> items) throws IllegalVariableEvaluationException {
+            // asList hands back a YAML item that is not a string, such as 2024, as it was parsed.
+            List<?> rendered = runContext.render(items).asList(String.class);
+            return rendered.stream()
+                .filter(Objects::nonNull)
+                .map(item -> String.valueOf(item).strip())
+                .filter(item -> !item.isEmpty())
+                .toList();
+        }
+
+        private static List<String> literalItems(@Nullable Property<List<String>> items) {
+            if (items == null) {
+                return List.of();
+            }
+            try {
+                return Property.asStaticList(items, String.class).orElse(List.of()).stream()
+                    .filter(item -> item != null && !PebbleUtil.containsOpeningBlockDelimiter(item))
+                    .toList();
+            } catch (IllegalVariableEvaluationException e) {
+                return List.of();
+            }
+        }
+
+        private static boolean mayHaveItems(@Nullable Property<List<String>> items) {
+            if (items == null) {
+                return false;
+            }
+            try {
+                return Property.asStaticList(items, String.class).map(list -> !list.isEmpty()).orElse(true);
+            } catch (IllegalVariableEvaluationException e) {
+                return true;
+            }
+        }
+    }
+
+    public record Assignees(List<String> users, List<String> groups) {
     }
 
     @Builder

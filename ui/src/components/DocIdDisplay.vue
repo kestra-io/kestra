@@ -1,5 +1,5 @@
 <template>
-    <button data-test="doc-id-display-copy" v-if="showDocId" @click="Utils.copy(text);clipboardSuccess()" class="app-id-display-box">
+    <KsButton v-if="showDocId" type="primary" class="app-id-display-box" @click="Utils.copy(text);clipboardSuccess()" data-test="doc-id-display-copy">
         {{ text }}
         <CheckCircle
             v-if="copied"
@@ -8,7 +8,7 @@
             v-else
             class="copy-button"
         />
-    </button>
+    </KsButton>
 </template>
 
 <script setup lang="ts">
@@ -41,17 +41,6 @@
     position: fixed;
     top: 0;
     left: 0;
-    padding: .5rem 1rem;
-    background-color: var(--ks-btn-primary-bg-default);
-    color: var(--ks-btn-primary-text);
     z-index: 2000;
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    border: none;
-    border-bottom-right-radius: .5rem;
-    &:hover {
-        background-color: var(--ks-btn-primary-bg-hover);
-    }
 }
 </style>

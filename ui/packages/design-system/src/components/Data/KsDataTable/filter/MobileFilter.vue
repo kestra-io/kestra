@@ -200,11 +200,7 @@
         () => (filter.appliedFilters?.value ?? []).filter((f) => hasValue(f.value)).length,
     )
 
-    const canReset = computed(
-        () => !!filter.hasAppliedFilters?.value
-            || !!filter.hasDismissedDefaultVisibleKeys?.value
-            || !!filter.searchQuery?.value,
-    )
+    const canReset = computed(() => !!filter.canClear?.value)
 
     const collapseField = () => {
         expandedKey.value = null

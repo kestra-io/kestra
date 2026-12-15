@@ -278,6 +278,16 @@ public abstract class AbstractTaskRunnerTest {
     }
 
     protected RunContext runContext(RunContextFactory runContextFactory, Map<String, Object> additionalVars, String taskRunId) {
+        return this.runContext(runContextFactory, additionalVars, taskRun(taskRunId));
+    }
+
+    protected TaskRun taskRun(String taskRunId) {
+        return TaskRun.builder().id(taskRunId).taskId("task").flowId("flow").namespace("namespace").executionId("execution")
+            .state(new State().withState(State.Type.RUNNING))
+            .build();
+    }
+
+    protected RunContext runContext(RunContextFactory runContextFactory, Map<String, Object> additionalVars, TaskRun taskRun) {
         // create a fake flow and execution
         Task task = new Task() {
             @Override
@@ -290,9 +300,6 @@ public abstract class AbstractTaskRunnerTest {
                 return "Task";
             }
         };
-        TaskRun taskRun = TaskRun.builder().id(taskRunId).taskId("task").flowId("flow").namespace("namespace").executionId("execution")
-            .state(new State().withState(State.Type.RUNNING))
-            .build();
         Flow flow = Flow.builder().id("flow").namespace("namespace").revision(1)
             .tasks(List.of(task))
             .build();

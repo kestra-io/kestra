@@ -190,6 +190,7 @@
     "publish_draft": "发布草稿",
     "draft": "草稿",
     "draft_flow_warning": "此 flow 的最新修订版本为草稿。执行将改为基于最新已发布的修订版本运行——发布草稿（或在 Playground 中运行）以执行您的最新更改。",
+    "draft_flow_publish_warning": "此 flow 的最新版本为草稿。“发布并执行”会将其发布为新版本，然后执行该版本。",
     "save_draft": "保存草稿",
     "flow_publish": {
       "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
@@ -433,7 +434,7 @@
     "restart": "重新开始",
     "restart tooltip": "从 <code>{state}</code> 任务重新开始执行",
     "restarted": "执行已重启",
-    "restart confirm": "您确定要重启执行 {id} 吗？",
+    "restart confirm": "您确定要重启执行 {id} 吗？失败的 task 将在修订版 {revision}（即此执行运行时所用的修订版）上重新运行。",
     "restart subflow warning": "此执行由父执行创建，应从父执行处重新启动。单独重新启动此执行将使父执行处于 FAILED 状态，并且其后续任务将不会运行。请前往 {parent} 重新启动。",
     "restart subflow warning link": "父级 Execution",
     "replay": "重放",
@@ -441,6 +442,17 @@
     "replay from beginning tooltip": "从头开始创建相似的执行",
     "replay latest revision": "使用最新修订版重放",
     "replayed": "执行已重放",
+    "replayOverrides": {
+      "action": "使用覆盖重放",
+      "dialog_title": "从 {taskId} 重放并覆盖",
+      "note": "在修订版 {revision} 上运行。之前的 Task 不会再次运行。你更改的值将在此 Task 及其之后的所有 Task 的新 Execution 中替换其 output。",
+      "load_error": "无法加载此 task 读取的 output。",
+      "empty_title": "无内容可覆盖",
+      "empty": "{taskId} 未通过固定路径读取上一个 Task 的 output。",
+      "invalid_number": "输入一个数字。",
+      "invalid_boolean": "输入 true 或 false。",
+      "invalid_json": "请输入有效的 JSON。"
+    },
     "reused_task_run": {
       "label": "已复用",
       "tooltip": "此 execution 不会再次运行。它已于 {date} 运行，其 logs 和 outputs 来自该次运行。"
@@ -801,7 +813,9 @@
     "file_preview": {
       "big_file_warning": "此文件大小为{size}。加载可能需要一些时间，并可能阻塞您的浏览器。您是否仍然要加载它？",
       "big_file_download_only": "此文件大小为{size}。它太大，无法在编辑器中打开，请改为下载。",
+      "binary_file_warning": "此类型的文件无法在编辑器中显示。请下载，或仍以文本方式打开。",
       "load_anyway": "仍然加载",
+      "open_anyway": "仍然打开",
       "load_error": "无法加载文件预览。这可能是临时问题或权限问题。",
       "image_alt": "图片 output 预览",
       "retry": "重试",
@@ -1010,6 +1024,7 @@
     "Total": "总计",
     "sub flow": "子流程",
     "execute": "执行",
+    "execute_revision": "执行版本 {revision}",
     "execute flow behaviour": "执行流程",
     "open in same tab": "在同一标签页打开",
     "open in new tab": "在新标签页打开",
@@ -2739,6 +2754,9 @@
       "run_whole_flow": "运行整个 Flow",
       "history": "最近10次运行",
       "clear_history": "清除历史记录",
+      "context": "上下文",
+      "context_error": "无法加载此运行的上下文。",
+      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",
@@ -2865,7 +2883,8 @@
     "delete revision error": "删除修订版 {revision} 时出错，错误信息 {error}",
     "no_history": "无可用历史记录",
     "export_as": "导出为.{format}",
-    "save_and_execute": "保存并执行",
+    "publish_and_execute": "发布并执行",
+    "publish_and_execute_blocked": "在发布和执行之前修复错误。",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",
@@ -3252,6 +3271,7 @@
         "paste": "粘贴",
         "redo": "重做",
         "reorder": "上移 / 下移",
+        "publish": "发布",
         "save": "保存草稿",
         "step_into": "展开/进入组",
         "step_out": "收起 / 退出到父级",

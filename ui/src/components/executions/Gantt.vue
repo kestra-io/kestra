@@ -31,7 +31,7 @@
                     :class="{'has-panel': hasPanel}"
                     data-test="gantt-stage"
                 >
-                    <KsSplitter :layout="verticalLayout ? 'vertical' : 'horizontal'" class="gantt-splitter">
+                    <KsSplitter :layout="verticalLayout && hasPanel ? 'vertical' : 'horizontal'" class="gantt-splitter">
                         <KsSplitterPanel :min="verticalLayout ? undefined : '35%'">
                             <KsCard
                                 id="gantt"
@@ -853,5 +853,17 @@
     .gantt-run-panel-slot {
         height: 100%;
         padding-left: var(--ks-spacing-2);
+    }
+
+    @media (max-width: 767px) {
+        .gantt-stage.has-panel .gantt-card {
+            margin-right: 0;
+            margin-bottom: var(--ks-spacing-2);
+        }
+
+        .gantt-run-panel-slot {
+            padding-left: 0;
+            padding-top: var(--ks-spacing-2);
+        }
     }
 </style>

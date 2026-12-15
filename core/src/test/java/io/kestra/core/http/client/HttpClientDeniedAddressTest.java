@@ -42,9 +42,7 @@ class HttpClientDeniedAddressTest {
                 HttpRequest.of(URI.create("http://localhost:1/")),
                 String.class
             ));
-            assertThat(exception.getMessage())
-                .startsWith("The host 'localhost' resolves to the address '")
-                .endsWith("', which is in the configured denied list (kestra.tasks.http.denied-list).");
+            assertThat(exception.getMessage()).isEqualTo("The host 'localhost' resolves to an address that is in the configured denied list (kestra.tasks.http.denied-list).");
         }
     }
 
@@ -65,7 +63,7 @@ class HttpClientDeniedAddressTest {
                 HttpRequest.of(URI.create("http://localhost:1/")),
                 String.class
             ));
-            assertThat(exception.getMessage()).startsWith("The host 'localhost' resolves to the address '");
+            assertThat(exception.getMessage()).isEqualTo("The host 'localhost' resolves to an address that is in the configured denied list (kestra.tasks.http.denied-list).");
         }
     }
 
@@ -104,7 +102,7 @@ class HttpClientDeniedAddressTest {
                 HttpRequest.of(URI.create("http://external.example.invalid/")),
                 String.class
             ));
-            assertThat(exception.getMessage()).startsWith("The host 'localhost' resolves to the address '");
+            assertThat(exception.getMessage()).isEqualTo("The host 'localhost' resolves to an address that is in the configured denied list (kestra.tasks.http.denied-list).");
         }
     }
 

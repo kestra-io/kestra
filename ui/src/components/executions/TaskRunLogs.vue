@@ -57,10 +57,9 @@
     const EXCLUDED_METAS: ("namespace" | "flowId" | "taskId" | "executionId")[] = ["namespace", "flowId", "taskId", "executionId"]
 
     const logFilter = ref("")
-    const logLevel = defineModel<LevelKey | undefined>("level", {default: undefined})
-    if (logLevel.value === undefined) logLevel.value = defaultTaskRunLogLevel()
+    const logLevel = defineModel<LevelKey>("level", {default: () => defaultTaskRunLogLevel()})
 
-    const logLevelFilter = computed<LevelFilterValue>(() => ({value: logLevel.value as LevelKey, direction: "min"}))
+    const logLevelFilter = computed<LevelFilterValue>(() => ({value: logLevel.value, direction: "min"}))
 </script>
 
 <style scoped>

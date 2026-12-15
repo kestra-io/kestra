@@ -23,6 +23,7 @@ import io.kestra.core.runners.pebble.functions.IsWeekendFunction;
 import io.kestra.core.runners.pebble.functions.MonthOfYearFunction;
 import io.kestra.core.runners.pebble.functions.RenderingFunctionInterface;
 import io.kestra.core.runners.pebble.functions.SecretFunction;
+import io.kestra.core.runners.pebble.functions.TasksWithStateFunction;
 import io.kestra.core.runners.pebble.functions.YamlFunction;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -87,7 +88,8 @@ public class PebbleEngineFactory {
         IsDateBetweenFunction.NAME,
         IsDayWeekInMonthFunction.NAME,
         IsLastWorkingDayFunction.NAME,
-        IsPublicHolidayFunction.NAME
+        IsPublicHolidayFunction.NAME,
+        TasksWithStateFunction.NAME
     );
 
     /**

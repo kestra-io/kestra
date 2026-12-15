@@ -73,6 +73,7 @@ import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.LoopUntil;
 import io.kestra.plugin.core.flow.Pause;
 import io.kestra.plugin.core.flow.PausableTask;
+import io.kestra.plugin.core.flow.StatefulTask;
 import io.kestra.plugin.core.flow.WorkingDirectory;
 
 import io.micronaut.context.event.ApplicationEventPublisher;
@@ -547,6 +548,13 @@ public class ExecutionService {
         ListUtils.emptyOnNull(flow.getAfterExecution())
             .forEach(task -> newTaskRuns.removeIf(taskRun -> taskRun.getTaskId().equals(task.getId())));
 
+        execution.getTaskRunList().stream()
+            .filter(taskRun -> taskRun.getState().isFailed())
+            .filter(taskRun -> this.startsOverOnRestart(flow, execution, taskRun))
+            .flatMap(taskRun -> this.taskRunIdsToStartOver(flow, execution, taskRun).stream())
+            .map(mappingTaskRunId::get)
+            .forEach(id -> newTaskRuns.removeIf(taskRun -> taskRun.getId().equals(id)));
+
         // Build and launch new execution
         Execution newExecution = execution
             .childExecution(
@@ -567,6 +575,21 @@ public class ExecutionService {
             eventPublisher.publishEvent(CrudEvent.create(newExecution));
         }
         return newExecution;
+    }
+
+    private boolean startsOverOnRestart(Flow flow, Execution execution, TaskRun taskRun) {
+        return flow.findTaskByTaskIdOrNull(taskRun.getTaskId()) instanceof StatefulTask task && task.startsOverOnRestart(execution, taskRun);
+    }
+
+    /** Ids of a task run that starts over and of everything under it, children being also found by task id as an onPause task run may have no parent. */
+    private Set<String> taskRunIdsToStartOver(Flow flow, Execution execution, TaskRun taskRun) {
+        Set<String> taskIds = flow.allTasksWithChilds(flow.findTaskByTaskIdOrNull(taskRun.getTaskId())).map(Task::getId).collect(Collectors.toSet());
+        return Stream.concat(
+            execution.findAllChildren(taskRun).stream(),
+            execution.getTaskRunList().stream().filter(candidate -> taskIds.contains(candidate.getTaskId()))
+        )
+            .map(TaskRun::getId)
+            .collect(Collectors.toSet());
     }
 
     // Non-terminated task runs (e.g., running in parallel) will never complete in the source execution, so they must be
@@ -697,6 +720,17 @@ public class ExecutionService {
                 .filter(taskRun -> handlerTaskIds.contains(taskRun.getTaskId()))
                 .map(TaskRun::getId)
                 .forEach(originalTaskRunToRemove::add);
+
+            if (flow.findTaskByTaskIdOrNull(replayedTaskRun.getTaskId()) instanceof StatefulTask) {
+                originalTaskRunToRemove.addAll(this.taskRunIdsToStartOver(flow, execution, replayedTaskRun));
+            }
+            // a parent that failed by itself would fail again at once after its replayed child, unless it is replayed from its errors or finally tasks
+            execution.findParents(replayedTaskRun).stream()
+                .filter(parent -> this.startsOverOnRestart(flow, execution, parent))
+                .filter(parent -> flow.findTaskByTaskIdOrNull(parent.getTaskId()) instanceof StatefulTask task
+                    && (parent.getState().isFailed() || task instanceof PausableTask && parent.getState().getCurrent().isTerminatedInError())
+                    && !this.handlerTaskIds(flow, task.getErrors(), task.getFinally(), null).contains(replayedTaskRun.getTaskId()))
+                .forEach(parent -> originalTaskRunToRemove.addAll(this.taskRunIdsToStartOver(flow, execution, parent)));
 
             List<String> notReused = outputOverrides.keySet().stream()
                 .filter(id -> taskRunToRestart.contains(id) || originalTaskRunToRemove.contains(id) || execution.findTaskRunByTaskRunIdIfPresent(id).isEmpty())
@@ -1825,6 +1859,10 @@ public class ExecutionService {
             if (!task.isFlowable() || task instanceof WorkingDirectory || task instanceof LoopUntil || task instanceof Loop) {
                 // The current task run is the reference task run, its default state will be newState.
                 alterState = originalTaskRun.withState(newStateType).getState();
+            } else if (task instanceof PausableTask && Boolean.TRUE.equals(toRestart)) {
+                // a new attempt, as StatefulTask reads from the last one how the task run failed
+                originalTaskRun = originalTaskRun.run();
+                alterState = originalTaskRun.getState();
             } else {
                 // The current task run is an ascendant of the reference task run
                 alterState = originalTaskRun.withState(State.Type.RUNNING).getState();

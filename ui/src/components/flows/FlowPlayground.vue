@@ -1,21 +1,23 @@
 <template>
     <section class="playground">
         <div class="playground-header">
-            <PlaygroundReuseSource />
+            <KsText size="small" tag="strong">{{ $t("playground.last_run.title") }}</KsText>
+            <KsText size="small" type="secondary" truncated data-test="playground-run-summary">
+                {{ summary ?? $t("playground.last_run.none") }}
+            </KsText>
             <div class="extra-options">
-                <KsButton
-                    size="small"
-                    :icon="Play"
-                    :disabled="!playgroundStore.available || !playgroundStore.readyToStart"
-                    data-test="playground-run-all"
-                    @click="playgroundStore.runUntilTask()"
-                >
-                    {{ $t("playground.run_whole_flow") }}
-                </KsButton>
                 <Kill
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
                 />
+                <KsIconButton
+                    :aria-label="$t('playground.history')"
+                    :aria-pressed="historyVisible"
+                    data-test="flow-playground-toggle-history"
+                    @click="historyVisible = !historyVisible"
+                >
+                    <KsIcon><CloseIcon v-if="historyVisible" /><HistoryIcon v-else /></KsIcon>
+                </KsIconButton>
                 <KsDropdown data-test="flow-playground-clear-history-dropdown" trigger="click" placement="bottom-end">
                     <KsButton data-test="flow-playground-actions" :icon="DotsVertical" link class="tab-icon" :aria-label="$t('playground actions')" />
                     <template #dropdown>
@@ -28,27 +30,23 @@
                 </KsDropdown>
             </div>
         </div>
-        <div class="playground-details">
-            <KsText v-if="summary" size="small" data-test="playground-run-summary">
-                {{ summary }}
-            </KsText>
-            <KsAlert
-                v-if="playgroundStore.reuseBlocked"
-                type="warning"
-                showIcon
-                :title="$t('playground.reuse.blocked_title', {task: playgroundStore.reuseBlocked.taskId})"
-                :description="$t(`playground.reuse.blocker.${playgroundStore.reuseBlocked.blocker}`, {id: playgroundStore.reuseBlocked.sourceId, task: playgroundStore.reuseBlocked.taskId})"
-                data-test="playground-reuse-blocked"
-                @close="playgroundStore.reuseBlocked = undefined"
-            >
-                <template #action>
-                    <KsButton size="small" data-test="playground-run-every-task" @click="runEveryTask">
-                        {{ $t("playground.reuse.run_every_task") }}
-                    </KsButton>
-                </template>
-            </KsAlert>
-            <PlaygroundInputs />
-        </div>
+        <PlaygroundNextRun />
+        <KsAlert
+            v-if="playgroundStore.reuseBlocked"
+            type="warning"
+            showIcon
+            class="reuse-blocked"
+            :title="$t('playground.reuse.blocked_title', {task: playgroundStore.reuseBlocked.taskId})"
+            :description="$t(`playground.reuse.blocker.${playgroundStore.reuseBlocked.blocker}`, {id: playgroundStore.reuseBlocked.sourceId, task: playgroundStore.reuseBlocked.taskId})"
+            data-test="playground-reuse-blocked"
+            @close="playgroundStore.reuseBlocked = undefined"
+        >
+            <template #action>
+                <KsButton size="small" data-test="playground-run-every-task" @click="runEveryTask">
+                    {{ $t("playground.reuse.run_every_task") }}
+                </KsButton>
+            </template>
+        </KsAlert>
         <div class="content">
             <div class="current-run">
                 <div class="current-run-header">
@@ -83,10 +81,6 @@
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
-            <button data-test="flow-playground-toggle-history" class="toggle-history" @click="historyVisible = !historyVisible">
-                <CloseIcon v-if="historyVisible" />
-                <HistoryIcon v-else />
-            </button>
         </div>
         <KsDialog
             data-test="flow-playground-show-input-prompt-dialog"
@@ -121,7 +115,6 @@
 <script setup lang="ts">
     import {computed, ref, markRaw, watch, onUnmounted} from "vue"
     import {useI18n} from "vue-i18n"
-    import Play from "vue-material-design-icons/Play.vue"
     import HistoryIcon from "vue-material-design-icons/History.vue"
     import Backspace from "vue-material-design-icons/Backspace.vue"
     import CloseIcon from "vue-material-design-icons/Close.vue"
@@ -139,8 +132,7 @@
     import Kill from "../executions/overview/components/actions/Kill.vue"
     import FlowRun from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
-    import PlaygroundReuseSource from "./playground/PlaygroundReuseSource.vue"
-    import PlaygroundInputs from "./playground/PlaygroundInputs.vue"
+    import PlaygroundNextRun from "./playground/PlaygroundNextRun.vue"
     import {runSummary} from "../../stores/playgroundReuse"
     import {State} from "@kestra-io/design-system"
 
@@ -235,28 +227,18 @@
 
     .playground-header {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        justify-content: flex-end;
+        gap: var(--ks-spacing-2);
         border-bottom: 1px solid var(--ks-border-default);
-        padding: 8px;
+        padding: var(--ks-spacing-2) var(--ks-spacing-3);
         position: sticky;
         background-color: var(--ks-bg-surface);
         top: 0;
         z-index: var(--ks-z-sticky);
-        gap: 1rem;
     }
 
-    .playground-details {
-        display: grid;
-        justify-items: start;
-        gap: var(--ks-spacing-2);
-        padding: var(--ks-spacing-2);
-        border-bottom: 1px solid var(--ks-border-default);
-    }
-
-    .playground-details:empty {
-        display: none;
+    .reuse-blocked {
+        margin: var(--ks-spacing-2) var(--ks-spacing-3);
     }
 
     .content{
@@ -278,21 +260,6 @@
         align-items: center;
         .tab-icon{
             color: var(--ks-text-inactive);
-        }
-    }
-
-    .toggle-history{
-        position: absolute;
-        top: 56px;
-        right: 12px;
-        background-color: var(--ks-bg-surface);
-        border: none;
-        padding: 8px;
-        border-radius: 50%;
-        display: flex;
-        z-index: calc(var(--ks-z-sticky) - 1);
-        &:hover {
-            background-color: var(--ks-bg-hover-elevated);
         }
     }
 

@@ -1,38 +1,43 @@
 <template>
-    <div class="reuse-source">
-        <KsText size="small" type="secondary">
-            {{ $t("playground.reuse.label") }}
-        </KsText>
-        <KsSelect
-            :modelValue="playgroundStore.reuseMode"
-            :aria-label="$t('playground.reuse.label')"
-            size="small"
-            class="reuse-mode"
-            data-test="playground-reuse-mode"
-            @update:model-value="onModeChange"
-        >
-            <KsOption :value="ReuseMode.NONE" :label="$t('playground.reuse.none')" />
-            <KsOption :value="ReuseMode.LAST_RUN" :label="$t('playground.reuse.last_run')" />
-            <KsOption :value="ReuseMode.EXECUTION" :label="$t('playground.reuse.execution')" />
-        </KsSelect>
-        <KsButton
-            v-if="playgroundStore.reuseMode === ReuseMode.EXECUTION"
-            link
-            size="small"
-            data-test="playground-reuse-execution"
-            :title="playgroundStore.reuseExecution?.id"
-            @click="pickerOpen = true"
-        >
-            {{ playgroundStore.reuseExecution ? executionLabel(playgroundStore.reuseExecution) : $t("playground.reuse.choose_execution") }}
-        </KsButton>
-        <KsText
-            v-else-if="playgroundStore.reuseMode === ReuseMode.LAST_RUN && !playgroundStore.latestExecution"
-            size="small"
-            type="secondary"
-            data-test="playground-reuse-no-last-run"
-        >
-            {{ $t("playground.reuse.no_last_run") }}
-        </KsText>
+    <KsForm labelPosition="top" class="reuse-source" @submit.prevent>
+        <KsFormItem>
+            <template #label>
+                <span class="reuse-label-row">{{ $t("playground.reuse.label") }}</span>
+            </template>
+            <KsSelect
+                :aria-label="$t('playground.reuse.label')"
+                :modelValue="selected"
+                :placeholder="$t('playground.reuse.choose_execution')"
+                data-test="playground-reuse-mode"
+                @update:model-value="onSelect"
+                @visible-change="onVisibleChange"
+            >
+                <KsOptionGroup :label="$t('playground.reuse.group_playground')">
+                    <KsOption :value="ReuseMode.LAST_RUN" :label="$t('playground.reuse.last_run')" />
+                </KsOptionGroup>
+                <KsOptionGroup :label="$t('playground.reuse.group_executions')">
+                    <KsOption
+                        v-for="execution in listed"
+                        :key="execution.id"
+                        :value="executionValue(execution.id)"
+                        :label="executionLabel(execution)"
+                        data-test="playground-reuse-recent"
+                    />
+                    <KsOption :value="BROWSE" :label="$t('playground.reuse.browse_all')" data-test="playground-reuse-browse" />
+                </KsOptionGroup>
+                <KsOptionGroup :label="$t('playground.reuse.group_none')">
+                    <KsOption :value="ReuseMode.NONE" :label="$t('playground.reuse.none')" />
+                </KsOptionGroup>
+            </KsSelect>
+            <KsText
+                v-if="playgroundStore.reuseMode === ReuseMode.LAST_RUN && !playgroundStore.latestExecution"
+                size="small"
+                type="secondary"
+                data-test="playground-reuse-no-last-run"
+            >
+                {{ $t("playground.reuse.no_last_run") }}
+            </KsText>
+        </KsFormItem>
 
         <KsDialog
             v-if="pickerOpen"
@@ -100,11 +105,11 @@
                 </KsTableColumn>
             </KsDataTable>
         </KsDialog>
-    </div>
+    </KsForm>
 </template>
 
 <script setup lang="ts">
-    import {ref, watch} from "vue"
+    import {computed, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import {dateUtils} from "@kestra-io/design-system"
     import {usePlaygroundStore} from "../../../stores/playground"
@@ -123,28 +128,52 @@
     const executionsStore = useExecutionsStore()
     const flowStore = useFlowStore()
 
+    const BROWSE = "browse"
+    const RECENT_COUNT = 5
+    const executionValue = (id: string) => `execution:${id}`
+
     const pickerOpen = ref(false)
+    const recent = ref<Execution[]>([])
+
+    const selected = computed(() => {
+        if (playgroundStore.reuseMode !== ReuseMode.EXECUTION) return playgroundStore.reuseMode
+        return playgroundStore.reuseExecution ? executionValue(playgroundStore.reuseExecution.id) : undefined
+    })
+
+    /** The recent reusable executions, plus the chosen one when it is older than those. */
+    const listed = computed(() => {
+        const chosen = playgroundStore.reuseExecution
+        return !chosen || recent.value.some(execution => execution.id === chosen.id) ? recent.value : [chosen, ...recent.value]
+    })
     const currentPage = ref(1)
     const pageSize = ref(10)
     const rows = ref<Row[]>([])
     const total = ref(0)
 
-    function onModeChange(mode: ReuseMode) {
-        if (mode === ReuseMode.EXECUTION && !playgroundStore.reuseExecution) {
+    async function onSelect(value: string) {
+        if (value === BROWSE) {
             pickerOpen.value = true
-            return
+        } else if (value === ReuseMode.NONE || value === ReuseMode.LAST_RUN) {
+            playgroundStore.reuseMode = value
+            playgroundStore.reuseBlocked = undefined
+        } else {
+            await playgroundStore.chooseReuseExecution(value.slice(executionValue("").length))
         }
-        playgroundStore.reuseMode = mode
-        playgroundStore.reuseBlocked = undefined
+    }
+
+    async function onVisibleChange(visible: boolean) {
+        if (!visible) return
+        const {rows: candidates} = await loadRows(1, 10)
+        recent.value = candidates.filter(row => !row.blocker).slice(0, RECENT_COUNT).map(row => row.execution)
     }
 
     watch(pickerOpen, (open) => {
         if (open) currentPage.value = 1
     })
 
-    async function loadData({page, size}: {page: number; size: number}) {
+    async function loadRows(page: number, size: number): Promise<{rows: Row[]; total: number}> {
         const flow = flowStore.flow
-        if (!flow) return
+        if (!flow) return {rows: [], total: 0}
         const results = await executionsStore.findExecutions({
             "filters[namespace][EQUALS]": flow.namespace,
             "filters[flowId][EQUALS]": flow.id,
@@ -158,12 +187,18 @@
             Promise.all(results.results.map(light => executionsStore.loadExecution({id: light.id, store: false}))),
             playgroundStore.lastTaskId ? flowStore.loadGraph({flow}) : Promise.resolve(undefined),
         ])
-        rows.value = await Promise.all(executions.map(async execution => ({
-            id: execution.id,
-            execution,
-            blocker: await playgroundStore.checkExecution(execution, playgroundStore.lastTaskId, graph),
-        })))
-        total.value = results.total ?? 0
+        return {
+            rows: await Promise.all(executions.map(async execution => ({
+                id: execution.id,
+                execution,
+                blocker: await playgroundStore.checkExecution(execution, playgroundStore.lastTaskId, graph),
+            }))),
+            total: results.total ?? 0,
+        }
+    }
+
+    async function loadData({page, size}: {page: number; size: number}) {
+        ({rows: rows.value, total: total.value} = await loadRows(page, size))
     }
 
     async function use(executionId: string) {
@@ -191,14 +226,14 @@
 
 <style scoped>
     .reuse-source {
-        display: flex;
-        align-items: center;
-        gap: var(--ks-spacing-2);
         min-width: 0;
+        --ks-select-height: 2rem;
     }
 
-    .reuse-mode {
-        width: 15rem;
+    /* An input's label is taller than a plain one (required mark, copy button): this keeps the two controls on one line. */
+    .reuse-label-row {
+        display: inline-flex;
+        padding-bottom: var(--ks-spacing-1);
     }
 
     .picker-hint {

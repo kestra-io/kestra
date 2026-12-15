@@ -2798,7 +2798,8 @@
         "inputs_edited": "inputs modifiés, aucune réutilisation",
         "reuses_last_run": "réutilise la précédente exécution playground",
         "reuses_execution": "réutilise l'exécution {id} ({state})",
-        "change": "Modifier"
+        "change": "Modifier",
+        "set": "Définir"
       },
       "last_run": {
         "title": "Dernière exécution",

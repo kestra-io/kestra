@@ -8,6 +8,7 @@ import {defineConfig, globalIgnores} from "eslint/config"
 import kestraTokens from "./scripts/tokens/eslintPlugin.mjs"
 import kestraI18n from "./scripts/translations/eslintPlugin.mjs"
 import {vueWithStyles} from "./scripts/css-lint/vueStyleProcessor.mjs"
+import {NATIVE_CONTROL_FILES, NATIVE_CONTROL_RESTRICTIONS, NATIVE_CONTROLS_ALLOWED} from "./scripts/native-controls/nativeControls.mjs"
 
 export default defineConfig([
     globalIgnores(["**/node_modules/*", "node/*", "playwright-report/*", "test-results/*", "coverage/*", "**/dist/*", "**/storybook-static/*", "packages/kestra-sdk/src/openapi/*", "packages/topology/src/standalone.css"]),
@@ -122,6 +123,11 @@ export default defineConfig([
                 message: "Import DynamicScroller from src/utils/virtualScroller.ts, which types the props it forwards to RecycleScroller.",
             }]}],
         },
+    },
+    {
+        files: NATIVE_CONTROL_FILES,
+        ignores: Object.keys(NATIVE_CONTROLS_ALLOWED),
+        rules: {"vue/no-restricted-syntax": ["error", ...NATIVE_CONTROL_RESTRICTIONS]},
     },
     {
         files: ["**/*.stories.{ts,tsx}"],

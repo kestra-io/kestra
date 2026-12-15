@@ -2791,6 +2791,20 @@
           "pending": "Resolvido quando o trigger inicia"
         }
       },
+      "next_run": {
+        "title": "Próxima execução",
+        "revision": "revisão {revision}",
+        "no_reuse": "sem reutilização",
+        "inputs_edited": "inputs editados, sem reutilização",
+        "reuses_last_run": "reutiliza a execução anterior do playground",
+        "reuses_execution": "reutiliza a execução {id} ({state})",
+        "change": "Alterar",
+        "done": "Concluído"
+      },
+      "last_run": {
+        "title": "Última execução",
+        "none": "Nenhuma execução ainda"
+      },
       "reuse": {
         "label": "Reutilizar dados de",
         "none": "Nada, executar toda task",
@@ -2819,7 +2833,11 @@
         "summary_failed": "Falhou em {task}, {ran} executadas, {reused} reutilizadas",
         "summary_other": "{state}, {ran} executados, {reused} reutilizados",
         "outputs_reused_from": "Outputs reutilizados da execução {id} ({state})",
-        "mark_ran": "Executado na última execução do playground"
+        "mark_ran": "Executado na última execução do playground",
+        "group_playground": "Este playground",
+        "group_executions": "Execuções concluídas deste flow",
+        "group_none": "Ou",
+        "browse_all": "Navegar por todas as execuções..."
       }
     },
     "submit": "Enviar",

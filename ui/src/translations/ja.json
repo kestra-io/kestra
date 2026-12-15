@@ -2791,6 +2791,20 @@
           "pending": "トリガー開始時に解決済み"
         }
       },
+      "next_run": {
+        "title": "次回実行",
+        "revision": "リビジョン {revision}",
+        "no_reuse": "再利用なし",
+        "inputs_edited": "input が編集されました。再利用されません",
+        "reuses_last_run": "前回のPlayground実行を再利用します",
+        "reuses_execution": "実行 {id} ({state}) を再利用します",
+        "change": "変更",
+        "done": "完了"
+      },
+      "last_run": {
+        "title": "最終実行",
+        "none": "実行履歴がまだありません"
+      },
       "reuse": {
         "label": "次からデータを再利用:",
         "none": "何もしない、すべての task を実行",
@@ -2819,7 +2833,11 @@
         "summary_failed": "{task} で失敗、{ran} 件実行済み、{reused} 件再利用済み",
         "summary_other": "{state}、実行済み: {ran}、再利用: {reused}",
         "outputs_reused_from": "実行 {id} ({state}) から再利用された output",
-        "mark_ran": "前回のPlayground実行で実行されました"
+        "mark_ran": "前回のPlayground実行で実行されました",
+        "group_playground": "このPlayground",
+        "group_executions": "このflowの完了した実行",
+        "group_none": "または",
+        "browse_all": "すべての実行を参照..."
       }
     },
     "submit": "送信",

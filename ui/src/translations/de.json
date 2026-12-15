@@ -2791,6 +2791,20 @@
           "pending": "Aufgelöst, wenn der Trigger startet"
         }
       },
+      "next_run": {
+        "title": "Nächster Run",
+        "revision": "Revision {revision}",
+        "no_reuse": "Keine Wiederverwendung",
+        "inputs_edited": "Inputs bearbeitet, keine Wiederverwendung",
+        "reuses_last_run": "verwendet den vorherigen Playground-Run wieder",
+        "reuses_execution": "verwendet Execution {id} ({state}) wieder",
+        "change": "Ändern",
+        "done": "Fertig"
+      },
+      "last_run": {
+        "title": "Letzter Run",
+        "none": "Noch kein Durchlauf"
+      },
       "reuse": {
         "label": "Daten wiederverwenden aus",
         "none": "Nichts, jeden Task ausführen",
@@ -2819,7 +2833,11 @@
         "summary_failed": "Fehlgeschlagen bei {task}, {ran} ausgeführt, {reused} wiederverwendet",
         "summary_other": "{state}, {ran} ausgeführt, {reused} wiederverwendet",
         "outputs_reused_from": "Wiederverwendete Outputs aus Execution {id} ({state})",
-        "mark_ran": "Im letzten Playground-Run ausgeführt"
+        "mark_ran": "Im letzten Playground-Run ausgeführt",
+        "group_playground": "Dieser Playground",
+        "group_executions": "Abgeschlossene Executions dieses Flows",
+        "group_none": "Oder",
+        "browse_all": "Alle Executions durchsuchen..."
       }
     },
     "submit": "Absenden",

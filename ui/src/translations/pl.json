@@ -2791,6 +2791,20 @@
           "pending": "Rozwiązano, gdy Trigger się uruchamia"
         }
       },
+      "next_run": {
+        "title": "Następne uruchomienie",
+        "revision": "wersja {revision}",
+        "no_reuse": "brak ponownego użycia",
+        "inputs_edited": "Inputy edytowane, brak ponownego użycia",
+        "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
+        "reuses_execution": "ponownie używa egzekucji {id} ({state})",
+        "change": "Zmień",
+        "done": "Gotowe"
+      },
+      "last_run": {
+        "title": "Ostatnie uruchomienie",
+        "none": "Brak uruchomień"
+      },
       "reuse": {
         "label": "Użyj ponownie danych z",
         "none": "Nic, uruchom każdy Task",
@@ -2819,7 +2833,11 @@
         "summary_failed": "Błąd na Tasku {task}, uruchomiono: {ran}, użyto ponownie: {reused}",
         "summary_other": "{state}, {ran} wykonanych, {reused} użytych ponownie",
         "outputs_reused_from": "Outputy użyte ponownie z egzekucji {id} ({state})",
-        "mark_ran": "Uruchomiono w ostatnim uruchomieniu w Playground"
+        "mark_ran": "Uruchomiono w ostatnim uruchomieniu w Playground",
+        "group_playground": "Ten Playground",
+        "group_executions": "Zakończone egzekucje tego Flow",
+        "group_none": "Lub",
+        "browse_all": "Przeglądaj wszystkie egzekucje..."
       }
     },
     "submit": "Wyślij",

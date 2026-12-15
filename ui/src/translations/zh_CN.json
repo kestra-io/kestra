@@ -2791,6 +2791,20 @@
           "pending": "当 trigger 启动时解决"
         }
       },
+      "next_run": {
+        "title": "下次运行",
+        "revision": "版本 {revision}",
+        "no_reuse": "不复用",
+        "inputs_edited": "input 已编辑，不复用",
+        "reuses_last_run": "复用上一次 Playground 运行结果",
+        "reuses_execution": "复用 execution {id} ({state})",
+        "change": "更改",
+        "done": "完成"
+      },
+      "last_run": {
+        "title": "上次运行",
+        "none": "尚未运行"
+      },
       "reuse": {
         "label": "复用以下数据：",
         "none": "无，运行每个 task",
@@ -2819,7 +2833,11 @@
         "summary_failed": "失败于 {task}，已运行 {ran}，已复用 {reused}",
         "summary_other": "{state}，已运行 {ran} 个，已复用 {reused} 个",
         "outputs_reused_from": "复用自 execution {id} ({state}) 的 output",
-        "mark_ran": "在最近一次 Playground 运行中执行过"
+        "mark_ran": "在最近一次 Playground 运行中执行过",
+        "group_playground": "此 playground",
+        "group_executions": "此 flow 已完成的 execution",
+        "group_none": "或",
+        "browse_all": "浏览所有 execution..."
       }
     },
     "submit": "提交",

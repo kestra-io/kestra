@@ -46,6 +46,16 @@ class HttpClientAllowedListPathTest {
         assertConnects("http://localhost:1/v1/reports/private-public");
     }
 
+    @Test
+    void shouldKeepPathParametersWhenMatchingAllowedEntryPath() throws IllegalVariableEvaluationException, IOException {
+        assertNotAllowed("http://localhost:1/v1/reports/..;x=1/admin");
+        assertNotAllowed("http://localhost:1/v1/reports;x=1");
+        assertNotAllowed("http://localhost:1/v1/reports;/admin");
+        assertNotAllowed("http://localhost:1/v1/reports/a;%5c..%5cadmin");
+        assertNotAllowed("http://localhost:1/v1/reports/a;%252f..%252fadmin");
+        assertConnects("http://localhost:1/v1/reports/daily;x=1");
+    }
+
     private void assertNotAllowed(String uri) throws IllegalVariableEvaluationException, IOException {
         try (HttpClient client = HttpClient.builder().runContext(runContextFactory.of()).build()) {
             var exception = assertThrows(IllegalArgumentException.class, () -> client.request(HttpRequest.of(URI.create(uri)), String.class));

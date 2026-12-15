@@ -25,9 +25,20 @@ class HttpClientDeniedListPathTest {
 
     @Test
     void shouldRejectDotSegmentsWhenDeniedEntryHasPath() throws IllegalVariableEvaluationException, IOException {
+        assertDenied("http://localhost:1/x/../admin");
+    }
+
+    @Test
+    void shouldIgnorePathParametersWhenMatchingDeniedEntryPath() throws IllegalVariableEvaluationException, IOException {
+        assertDenied("http://localhost:1/admin;x=1");
+        assertDenied("http://localhost:1/x;%5c..%5cadmin");
+        assertDenied("http://localhost:1/x;%252f..%252fadmin");
+    }
+
+    private void assertDenied(String uri) throws IllegalVariableEvaluationException, IOException {
         try (HttpClient client = HttpClient.builder().runContext(runContextFactory.of()).build()) {
-            var exception = assertThrows(IllegalArgumentException.class, () -> client.request(HttpRequest.of(URI.create("http://localhost:1/x/../admin")), String.class));
-            assertThat(exception.getMessage()).isEqualTo("The URI http://localhost:1/x/../admin is in the configured denied list (kestra.tasks.http.denied-list).");
+            var exception = assertThrows(IllegalArgumentException.class, () -> client.request(HttpRequest.of(URI.create(uri)), String.class));
+            assertThat(exception.getMessage()).isEqualTo("The URI %s is in the configured denied list (kestra.tasks.http.denied-list).".formatted(uri));
         }
     }
 }

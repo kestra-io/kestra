@@ -592,7 +592,7 @@
         return []
     }
 
-    function prefillInputValue(input: PrefillInput, value: unknown): void {
+    function setPrefilledValue(input: PrefillInput, value: unknown): void {
         // A replayed SECRET arrives as the serialised EncryptedString ({value, type}), never plaintext.
         // There is nothing safe to prefill: submitting it would re-encrypt "[object Object]" as the
         // new secret. Leave the field empty so the user re-enters it.
@@ -612,6 +612,11 @@
         if (meta) {
             meta.isDefault = false
         }
+    }
+
+    function prefillInputValue(input: PrefillInput, value: unknown): void {
+        setPrefilledValue(input, value)
+        emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
     }
 
     function onFileChange(input: InputMetaData, e: Event): void {
@@ -927,11 +932,11 @@
     inputsMetaData.value = JSON.parse(JSON.stringify(flattenInputs(props.initialInputs)))
         .filter((input: InputMetaData) => (input.type as string) !== "REUSABLE_INPUTS")
 
-    // Routed through prefillInputValue rather than assigned raw: a trigger's MULTISELECT value is an
+    // Routed through setPrefilledValue rather than assigned raw: a trigger's MULTISELECT value is an
     // array, which the select needs as-is but the submission needs JSON-encoded.
     if (props.selectedTrigger?.inputs) {
         for (const [id, value] of Object.entries(toRaw(props.selectedTrigger.inputs))) {
-            prefillInputValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
+            setPrefilledValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
         }
     }
 

@@ -6,8 +6,8 @@
         </KsAlert>
         <KsAlert v-if="flow.draft" type="warning" showIcon :closable="false">
             <strong>{{ $t('draft') }}</strong><br>
-            {{ $t('draft_flow_warning') }}
-            <div v-if="canPublishDraft" class="draft-publish-action">
+            {{ beforeExecute ? $t('draft_flow_publish_warning') : $t('draft_flow_warning') }}
+            <div v-if="canPublishDraft && !beforeExecute" class="draft-publish-action">
                 <KsButton type="primary" size="small" :loading="publishing" data-test="publish-draft" @click="onPublishDraft">
                     {{ $t('publish_draft') }}
                 </KsButton>
@@ -105,6 +105,7 @@
                             <KsButton
                                 :icon="buttonIcon"
                                 :disabled="!flowCanBeExecuted || hasBlockingChecks"
+                                :loading="submitting"
                                 :data-test="buttonTestId"
                                 class="flow-run-trigger-button"
                                 type="primary"
@@ -185,6 +186,7 @@
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
         validate?: (formData?: FormData) => Promise<ValidationResponse>
+        beforeExecute?: () => Promise<boolean>
     }>(), {
         replay: undefined,
         redirect: true,
@@ -229,6 +231,7 @@
     })
     const newTab = ref(localStorage.getItem(storageKeys.EXECUTE_FLOW_BEHAVIOUR) === executeFlowBehaviours.NEW_TAB)
     const executeClicked = ref(false)
+    const submitting = ref(false)
     const checks = ref<Check[]>([])
     // wizard recap state: the footer Execute button only appears once every step is filled
     const inputsOnRecap = ref(false)
@@ -348,6 +351,7 @@
         hasBlockingChecks,
         blockingChecksCount,
         showExecuteButton,
+        submitting,
         validationMessages,
         buttonText: props.buttonText,
         buttonIcon: props.buttonIcon,
@@ -417,12 +421,14 @@
     function onSubmit() {
         validationClock.value = Date.now()
 
-        if (form.value && flowCanBeExecuted.value) {
+        if (form.value && flowCanBeExecuted.value && !submitting.value) {
             checks.value = []
             executeClicked.value = false
             coreStore.message = undefined
+            submitting.value = true
             form.value.validate(async (valid: boolean) => {
                 if (!valid) {
+                    submitting.value = false
                     return
                 }
 
@@ -463,6 +469,7 @@
                                 playgroundStore.showInputPrompt = false
                                 playgroundStore.actionOptions = undefined
                             } else {
+                                if (props.beforeExecute && !(await props.beforeExecute())) return
                                 await executeTask(submitor, flow.value, mergedInputs, {
                                     redirect: props.redirect,
                                     newTab: newTab.value,
@@ -485,6 +492,8 @@
                     emit("executionTrigger")
                 } catch {
                     // API errors are surfaced by the global axios error handler
+                } finally {
+                    submitting.value = false
                 }
             })
         }

@@ -39,21 +39,32 @@ vi.mock("../../../../src/stores/executions", async (importOriginal) => {
     }
 })
 
+function mountForm(selectedTrigger?: {inputs: Record<string, unknown>}) {
+    return mount(InputsForm, {
+        shallow: true,
+        global: {plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false}), KestraDesignSystem]},
+        props: {flow: {namespace: "company.team", id: "replay"} as Flow, initialInputs: [input], selectedTrigger},
+    })
+}
+
 describe("InputsForm prefill of a value equal to the default", () => {
     beforeEach(() => setActivePinia(createPinia()))
     afterEach(() => {document.body.innerHTML = ""})
 
     test("emits the prefilled value as a non-default input", async () => {
-        const wrapper = mount(InputsForm, {
-            shallow: true,
-            global: {plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false}), KestraDesignSystem]},
-            props: {flow: {namespace: "company.team", id: "replay"} as Flow, initialInputs: [input]},
-        })
+        const wrapper = mountForm()
         await flushPromises()
 
         wrapper.vm.prefillInputValue(input, "test")
         await flushPromises()
 
         expect(wrapper.emitted("update:modelValueNoDefault")?.at(-1)?.[0]).toEqual({someKey: "test"})
+    })
+
+    test("leaves the parent's no-default state untouched when prefilling trigger inputs on mount", async () => {
+        const wrapper = mountForm({inputs: {someKey: "test"}})
+        await flushPromises()
+
+        expect(wrapper.emitted("update:modelValueNoDefault")).toBeUndefined()
     })
 })

@@ -7,12 +7,13 @@ const saveAll = vi.fn()
 const flowStore: {
     flow: Partial<Flow>,
     isDraftOnly: boolean,
+    isPublishedRevisionKnown: boolean,
     isCreating: boolean,
     haveChange: boolean,
     flowErrors: string[],
     executeFlow: boolean | "publish",
     saveAll: typeof saveAll,
-} = reactive({flow: {}, isDraftOnly: false, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
+} = reactive({flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
 
 const toastWarning = vi.fn()
 vi.mock("../../utils/toast", async (importOriginal) => ({
@@ -42,7 +43,7 @@ describe("useFlowEditorActions: executing a draft", () => {
             return "saved"
         })
         toastWarning.mockReset()
-        Object.assign(flowStore, {flow: {}, isDraftOnly: false, haveChange: false, flowErrors: [], executeFlow: false})
+        Object.assign(flowStore, {flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
     it.each([
@@ -56,6 +57,16 @@ describe("useFlowEditorActions: executing a draft", () => {
         useFlowEditorActions().executeShortcut()
 
         expect(flowStore.executeFlow).toBe(request)
+    })
+
+    it("does nothing on a draft until it is known whether a revision was published", async () => {
+        Object.assign(flowStore, {flow: {draft: true}, isPublishedRevisionKnown: false})
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+
+        useFlowEditorActions().executeShortcut()
+
+        expect(flowStore.executeFlow).toBe(false)
+        expect(saveAll).not.toHaveBeenCalled()
     })
 
     it.each([

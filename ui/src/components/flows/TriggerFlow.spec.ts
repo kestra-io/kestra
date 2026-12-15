@@ -158,11 +158,22 @@ describe("TriggerFlow — execution requested before it mounted", () => {
         posthogEvents.mockClear()
         flowStore.executeFlow = true
 
-        mountTriggerFlow({disabled})
+        mountTriggerFlow({disabled, answersExecuteRequest: true})
         await flushPromises()
 
         expect(posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")).toBe(opens)
         expect(flowStore.executeFlow).toBe(false)
+    })
+
+    it("leaves a request to the button meant to answer it", async () => {
+        posthogEvents.mockClear()
+        flowStore.executeFlow = "publish"
+
+        mountTriggerFlow()
+        await flushPromises()
+
+        expect(posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")).toBe(false)
+        expect(flowStore.executeFlow).toBe("publish")
     })
 })
 
@@ -190,7 +201,7 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
         const saveDraft = vi.fn().mockResolvedValue(saved)
         Object.assign(flowStore, {executeFlow: request})
 
-        const wrapper = mountTriggerFlow({saveDraft, publish})
+        const wrapper = mountTriggerFlow({saveDraft, publish, answersExecuteRequest: true})
         await flushPromises()
 
         const opened = posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")
@@ -207,7 +218,7 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
         executionsStore.flow = {id: "my_flow", namespace: "company.team", revision: 2, draft: true}
         Object.assign(flowStore, {executeFlow: "publish"})
 
-        const wrapper = mountTriggerFlow({saveDraft: vi.fn().mockResolvedValue(true), publish})
+        const wrapper = mountTriggerFlow({saveDraft: vi.fn().mockResolvedValue(true), publish, answersExecuteRequest: true})
         await flushPromises()
         await wrapper.findComponent(FlowRun).props("validate")!()
 

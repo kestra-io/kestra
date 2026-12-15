@@ -897,7 +897,10 @@ function deleteFlowAndDependencies(router: Router) {
     const hasPublishedRevision = ref<boolean>()
     const publishedRevision = ref<number>()
     const publishedRevisionFlowKey = ref<string>()
-    const isDraftOnly = computed(() => Boolean(flow.value?.draft) && hasPublishedRevision.value === false)
+    const isPublishedRevisionKnown = computed(() =>
+        hasPublishedRevision.value !== undefined && publishedRevisionFlowKey.value === `${flow.value?.namespace}/${flow.value?.id}`,
+    )
+    const isDraftOnly = computed(() => Boolean(flow.value?.draft) && isPublishedRevisionKnown.value && hasPublishedRevision.value === false)
     const startPublishedRevisionCheck = latestRequest()
 
     async function loadHasPublishedRevision(target: Flow) {
@@ -1177,6 +1180,7 @@ function deleteFlowAndDependencies(router: Router) {
         revisions,
         revisionsCount,
         hasPublishedRevision,
+        isPublishedRevisionKnown,
         publishedRevision,
         isDraftOnly,
         dependenciesCount,

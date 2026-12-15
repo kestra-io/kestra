@@ -210,6 +210,7 @@ export function useFlowEditorActions() {
     }
 
     function executeShortcut() {
+        if (flowStore.flow?.draft && !flowStore.isPublishedRevisionKnown) return
         if (!flowStore.isDraftOnly) flowStore.executeFlow = true
         else if (!isBlockedByErrors()) publishAndExecute()
     }

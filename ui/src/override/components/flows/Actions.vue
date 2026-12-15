@@ -57,6 +57,7 @@
                 :label="executeLabel"
                 :disabled="flowStore.isDraftOnly && editorHasErrors"
                 :publishFirst="flowStore.isDraftOnly"
+                answersExecuteRequest
                 :saveDraft="canEdit ? editorSaveDraftForExecution : undefined"
                 :publish="canEdit ? editorPublishForExecution : undefined"
                 :data-test="flowStore.isDraftOnly ? 'flow-publish-and-execute' : undefined"

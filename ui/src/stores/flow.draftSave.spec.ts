@@ -288,6 +288,24 @@ describe("flow draft save — draft resolution per entry point", () => {
         expect(listFlowRevisions).toHaveBeenCalledTimes(1)
     })
 
+    it("does not call a draft draft-only while its published revisions are unknown or belong to another flow", async () => {
+        const store = await freshStore()
+        store.flow = {...makeFlow(false), id: "published", revision: 2}
+        await store.loadHasPublishedRevision(store.flow)
+
+        store.flow = {...makeFlow(true), id: "never-published", revision: 2}
+        expect(store.isPublishedRevisionKnown).toBe(false)
+        expect(store.isDraftOnly).toBe(false)
+
+        listFlowRevisions.mockResolvedValueOnce([{...makeFlow(true), revision: 1}, {...makeFlow(true), revision: 2}])
+        await store.loadHasPublishedRevision(store.flow)
+        expect(store.isPublishedRevisionKnown).toBe(true)
+        expect(store.isDraftOnly).toBe(true)
+
+        store.flow = {...makeFlow(true), id: "published-before", revision: 3}
+        expect(store.isDraftOnly).toBe(false)
+    })
+
     it("publishDraft() with no target publishes the store's own in-progress source", async () => {
         const store = await freshStore()
         await store.publishDraft()

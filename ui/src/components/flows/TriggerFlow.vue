@@ -131,6 +131,7 @@
         renderLabels?: string[]
         compact?: boolean
         label?: string
+        answersExecuteRequest?: boolean
         validate?: (formData?: FormData) => Promise<ValidationResponse>
         publishFirst?: boolean
         saveDraft?: () => Promise<boolean>
@@ -265,7 +266,7 @@
     watch(
         () => flowStore.executeFlow,
         (value) => {
-            if (!value) return
+            if (!value || !props.answersExecuteRequest) return
             flowStore.executeFlow = false
             if (!isDisabled()) onClick(value === "publish" || props.publishFirst)
         },

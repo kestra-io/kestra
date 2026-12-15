@@ -8,7 +8,7 @@ export abstract class EntityIterator<T, TOptions extends Record<string, unknown>
     private buffered: T[] = []
     readonly options: Partial<TOptions>
 
-    protected constructor(fetchSize: number, options?: TOptions) {
+    constructor(fetchSize: number, options?: TOptions) {
         if (fetchSize <= 0) {
             throw new Error("fetchSize must be greater than 0")
         }

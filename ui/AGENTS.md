@@ -39,7 +39,7 @@ These rules are what keep the UI maintainable as it grows. Treat any deviation a
     Your editor underlines it: `kestra-tokens/no-undeclared-css-token` (eslint, `@eslint/css`) covers `.css` and plain `<style>` blocks, `kestra-tokens/no-undeclared-ks-token` (eslint) covers `cssVar("--ks-…")` and tokens written inside strings, and `ks/no-undeclared-custom-property` (stylelint) covers the design system's remaining SCSS. All three propose a replacement, and `npm run lint` runs them all. See [scripts/tokens/README.md](scripts/tokens/README.md).
 12. **Copying an existing rule is not proof that it is correct.** Several hundred `:deep()` selectors, some hex codes and some raw pixel values are older than these rules and are being removed over time. Treat them as debt rather than as precedent: don't add more, and clean up the ones in the component you are already editing.
 13. **Bootstrap is gone; don't use its utility classes.** Write layout and spacing as scoped CSS with `--ks-*` tokens. `tests/unit/designSystem/bootstrapGuard.spec.ts` fails on any Bootstrap utility class and on any `--kbs-*` variable.
-14. **Fix what a rule reports; don't silence it.** `tests/unit/designSystem/suppressionGuard.spec.ts` fails on any new `eslint-disable`, `oxlint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` or `design-system-disable-*` in `src` and `packages/topology/src`. A real exception goes in its `ALLOWED` map, with its reason, and is visible in review.
+14. **Fix what a rule reports; don't silence it.** `src` and `packages/topology/src` hold zero inline suppressions: `tests/unit/designSystem/suppressionGuard.spec.ts` fails on any `eslint-disable`, `oxlint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` or `design-system-disable-*` there. A real exception lives in central config, scoped to its file, where review sees it: a `files` override in `eslint.config.js` or `.oxlintrc.json`, or the guard spec's `ALLOWED` map with its reason (`colorGuard.spec.ts` for artwork colours). A package that ships no types gets a declaration in a `src/*.d.ts` file.
 
 ## Best practices for keeping the design system healthy
 
@@ -309,14 +309,9 @@ npm run check:types && npm run test:unit && npm run lint
 
 Colour is gated automatically. `tests/unit/designSystem/colorGuard.spec.ts` fails on any hex, `rgb()`, `hsl()`, `oklch()`, `--el-*`, `--bs-*`, SCSS colour variable or bare keyword colour reaching a colour property anywhere under `ui/src` and `ui/packages/topology/src`, skipping `*.spec.ts`, `*.test.ts` and `*.stories.ts`, and prints `path:line (colours)` for every offending line. It runs with `npm run test:unit` and on every PR. Replace what it reports with a `--ks-*` token, a `Ks*` prop, or a change in the design system.
 
-Two escape hatches exist, each taking a reason, for the case the guard cannot judge: artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface. Nothing else qualifies, and a hardcoded colour that a token could carry is a bug whether or not the guard is silenced. There is deliberately no whole-file opt-out, and a `-start` with no `-end` is reported instead of muting the rest of the file.
+An exception is for artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface, and nothing else: a hardcoded colour that a token could carry is a bug. It goes in the `ALLOWED` map of `colorGuard.spec.ts` with its reason and its number of lines, never as an inline comment (rule 14). A generated file the design system already checks goes in its `GENERATED` map.
 
-```scss
-/* design-system-disable-next-line: the Kestra mark is fixed artwork */
-/* design-system-disable-start: … */  /* … */  /* design-system-disable-end */
-```
-
-The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`), so a `//`, `/* */` or `<!-- -->` comment all work.
+The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`).
 
 Spacing, radii and `:deep()` are not gated, so still read your own diff for those:
 

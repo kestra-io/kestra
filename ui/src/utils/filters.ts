@@ -1,4 +1,5 @@
 import * as Utils from "./utils"
+import {capitalize} from "./global"
 import {dateUtils, durationUtils} from "@kestra-io/design-system"
 import type {Options as HumanizeDurationOptions} from "humanize-duration"
 
@@ -11,7 +12,7 @@ export function humanizeNumber (value:number | string) {
     return Number(value).toLocaleString(Utils.getLanguageTag(), {maximumSignificantDigits: 15})
 }
 export function cap (value:string) {
-    return value ? value.toString().capitalize() : ""
+    return value ? capitalize(value.toString()) : ""
 }
 export function lower (value:string) {
     return value ? value.toString().toLowerCase() : ""

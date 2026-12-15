@@ -184,7 +184,8 @@ type EditorHandle = {
         getOriginalEditor?: () => unknown
         setPosition?: (position: {lineNumber: number; column: number}) => void
         setSelection?: (range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}) => void
-        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string}}[]) => unknown
+        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string; hoverMessage?: {value: string; supportThemeIcons?: boolean}}}[]) => unknown
+        trigger?: (source: string, handlerId: string, payload: unknown) => void
     } | undefined
 }
 
@@ -452,6 +453,58 @@ export const CaretLineKeepsLockBackground: Story = {
         await expect(lockedLine).toBeLessThan(current)
     },
     parameters: {controls: {disable: true}, docs: {description: {story: "A caret parked on a line locked by useReadOnlyYamlKeys keeps the lock background visible: Monaco's current-line highlight sits beneath it."}}},
+}
+
+export const LockedLineHoverIsPlainNotice: Story = {
+    render: handleStory("readonly-hover", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async () => {
+        await settled("readonly-hover")
+        const handle = handles["readonly-hover"]!
+        const editor = handle.getEditor()!
+        const wholeLine = (lineNumber: number) => ({startLineNumber: lineNumber, startColumn: 1, endLineNumber: lineNumber, endColumn: 1})
+
+        editor.createDecorationsCollection?.([
+            {
+                range: wholeLine(2),
+                options: {
+                    isWholeLine: true,
+                    className: "ks-readonly-yaml-line",
+                    hoverMessage: {value: "$(lock) `namespace` cannot be changed after a flow is created.", supportThemeIcons: true},
+                },
+            },
+            {
+                range: wholeLine(4),
+                options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: "An ordinary hover."}},
+            },
+        ])
+
+        const hoverOnLine = async (lineNumber: number, text: string) => {
+            handle.focus()
+            editor.trigger?.("story", "editor.action.hideHover", {})
+            editor.setPosition?.({lineNumber, column: 1})
+            editor.trigger?.("story", "editor.action.showHover", {})
+
+            return waitFor(() => {
+                const hover = [...document.querySelectorAll<HTMLElement>(".monaco-resizable-hover")]
+                    .find(candidate => candidate.querySelector(".monaco-hover:not(.hidden) .rendered-markdown")?.textContent?.includes(text))
+                expect(hover).toBeTruthy()
+                return hover!
+            })
+        }
+        const display = (element: Element) => getComputedStyle(element).display
+        const visibleSashes = (hover: HTMLElement) => [...hover.querySelectorAll(":scope > .monaco-sash")].filter(sash => display(sash) !== "none")
+
+        const ordinary = await hoverOnLine(4, "An ordinary hover.")
+        await expect(display(ordinary.querySelector(".hover-copy-button")!)).not.toBe("none")
+        await expect(visibleSashes(ordinary).length).toBeGreaterThan(0)
+
+        const locked = await hoverOnLine(2, "cannot be changed")
+        await expect(locked.querySelector(".rendered-markdown .codicon-lock")).toBeTruthy()
+        await expect(display(locked.querySelector(".hover-copy-button")!)).toBe("none")
+        await expect(getComputedStyle(locked.querySelector(".hover-row")!).paddingRight).toBe("0px")
+        await expect(visibleSashes(locked)).toHaveLength(0)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "The hover of a line locked by useReadOnlyYamlKeys opens with a lock icon and is a plain notice: no copy button, no room reserved for one, no resize handles. Any other hover keeps Monaco's copy button and handles."}}},
 }
 
 export const RunGlyphs: Story = {

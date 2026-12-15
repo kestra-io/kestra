@@ -192,6 +192,18 @@
         z-index: -2;
     }
 
+    .monaco-editor .monaco-resizable-hover:has(.rendered-markdown .codicon-lock) > .monaco-sash {
+        display: none;
+    }
+
+    .monaco-editor .monaco-hover .hover-row.hover-row-with-copy:has(.rendered-markdown .codicon-lock) {
+        padding-right: 0;
+    }
+
+    .monaco-editor .monaco-hover .hover-row:has(.rendered-markdown .codicon-lock) > .hover-copy-button {
+        display: none;
+    }
+
     .editor-content-widget-content {
         display: flex;
         align-items: center;

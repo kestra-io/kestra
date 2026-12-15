@@ -368,7 +368,7 @@ public class ExecutorCore {
                     if (!ListUtils.isEmpty(loop.getOutputs())) {
                         RunContext runContext = runContextFactory.of(executor.getFlow(), executor.getExecution());
                         try {
-                            outputs = loop.computeIterationOutput(runContext, execution, isLoopOverUri(executor.getExecution().getLoopRun()));
+                            outputs = loop.computeIterationOutput(runContext, execution, isLoopOverUri(executor.getExecution().getLoopRun(), taskOutputService));
                         } catch (Exception e) {
                             Logs.logExecution(
                                 executor.getExecution(),
@@ -454,9 +454,14 @@ public class ExecutorCore {
     }
 
     /**
-     * Reads what the loop recorded when it started rather than rendering its values again: in an iteration, {@code item} is the iteration's own item.
+     * Reads how the loop iterates instead of rendering its values again: in an iteration, {@code item} is the iteration's own item.
      */
-    private boolean isLoopOverUri(LoopRun loopRun) throws InternalException {
+    static boolean isLoopOverUri(LoopRun loopRun, TaskOutputService taskOutputService) throws InternalException {
+        if (loopRun.valuesFromUri() != null) {
+            return loopRun.valuesFromUri();
+        }
+
+        // an iteration created before LoopRun carried the mode: fall back to what the loop recorded when it started
         TaskRun loopTaskRun = loopRun.parent().findTaskRunByTaskRunId(loopRun.taskRunId());
         return taskOutputService.getOutputs(loopTaskRun).containsKey(Loop.NEXT_OFFSET_OUTPUT);
     }

@@ -5,6 +5,7 @@ import java.io.File;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -30,11 +31,14 @@ import io.kestra.core.models.flows.FlowForExecution;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.property.Property;
+import io.kestra.core.models.storage.FileMetas;
 import io.kestra.core.models.tasks.TaskForExecution;
 import io.kestra.core.models.triggers.AbstractTriggerForExecution;
 import io.kestra.core.repositories.LocalFlowRepositoryLoader;
 import io.kestra.jdbc.JdbcTestUtils;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
+import io.kestra.core.storages.Namespace;
+import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.debug.Return;
@@ -53,6 +57,7 @@ import lombok.extern.slf4j.Slf4j;
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpRequest.GET;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -68,6 +73,9 @@ class ExecutionControllerTest {
 
     @Inject
     private StorageInterface storageInterface;
+
+    @Inject
+    private NamespaceFactory namespaceFactory;
 
     @Inject
     @Client("/")
@@ -674,4 +682,58 @@ class ExecutionControllerTest {
         assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
     }
 
+    @Test
+    void shouldServeLatestRevisionOfNamespaceFile() throws Exception {
+        // Given - a namespace file written twice
+        String ns = "io.kestra.test-nsfile-latest";
+        Execution execution = saveSucceededExecution(ns);
+        Namespace namespace = namespaceFactory.of(MAIN_TENANT, ns, storageInterface);
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("first".getBytes(StandardCharsets.UTF_8)));
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("second".getBytes(StandardCharsets.UTF_8)));
+        String path = URLEncoder.encode("nsfile:///orders.csv", StandardCharsets.UTF_8);
+        String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
+
+        // When
+        String content = client.toBlocking().retrieve(GET(filesUrl + "?path=" + path), String.class);
+        FileMetas metas = client.toBlocking().retrieve(GET(filesUrl + "/metas?path=" + path), FileMetas.class);
+
+        // Then
+        assertThat(content).isEqualTo("second");
+        assertThat(metas.getSize()).isEqualTo("second".length());
+    }
+
+    @Test
+    void shouldNotServeNamespaceFileWhenItWasDeleted() throws Exception {
+        // Given - a deleted namespace file, whose revisions are kept in storage
+        String ns = "io.kestra.test-nsfile-deleted";
+        Execution execution = saveSucceededExecution(ns);
+        Namespace namespace = namespaceFactory.of(MAIN_TENANT, ns, storageInterface);
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("id,total\n1,10\n".getBytes(StandardCharsets.UTF_8)));
+        namespace.putFile(Path.of("/orders.csv"), new ByteArrayInputStream("id,total\n2,20\n".getBytes(StandardCharsets.UTF_8)));
+        namespace.delete(Path.of("/orders.csv"));
+        String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
+
+        // When / Then
+        for (String fileUri : List.of("nsfile:///orders.csv", "nsfile:///orders.csv.v2", "nsfile:///orders.csv:")) {
+            String encodedPath = URLEncoder.encode(fileUri, StandardCharsets.UTF_8);
+            for (String endpoint : List.of("/metas", "/preview", "")) {
+                assertThatThrownBy(() -> client.toBlocking().retrieve(GET(filesUrl + endpoint + "?path=" + encodedPath), String.class))
+                    .as("%s%s", endpoint, fileUri)
+                    .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode()));
+            }
+        }
+    }
+
+    private Execution saveSucceededExecution(String namespace) {
+        Execution execution = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(MAIN_TENANT)
+            .namespace(namespace)
+            .flowId("flow")
+            .flowRevision(1)
+            .state(new State().withState(State.Type.SUCCESS))
+            .build();
+        executionRepository.save(execution);
+        return execution;
+    }
 }

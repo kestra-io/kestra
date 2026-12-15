@@ -1,6 +1,7 @@
 package io.kestra.core.runners.pebble.functions;
 
 import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -8,6 +9,8 @@ import java.util.Map;
 
 import io.pebbletemplates.pebble.error.PebbleException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.runners.VariableRenderer;
@@ -22,6 +25,7 @@ import jakarta.inject.Inject;
 import static io.kestra.core.runners.pebble.functions.FunctionTestUtils.getVariables;
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @MicronautTest
@@ -132,6 +136,21 @@ class FileURIFunctionTest {
             IllegalVariableEvaluationException.class, () -> variableRenderer.render("{{ fileURI('" + filePath + "') }}", variables)
         );
         assertThat(exception.getCause()).isInstanceOf(PebbleException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "deleted_file.txt.v2", "deleted_file.txt:" })
+    void shouldThrowWhenPathReachesTheObjectOfADeletedFile(String path) throws IOException, URISyntaxException {
+        String namespace = TestsUtils.randomNamespace();
+        upsertNsFile("deleted_file.txt", namespace, "Version 1");
+        upsertNsFile("deleted_file.txt", namespace, "Version 2");
+        namespaceFactory.of(MAIN_TENANT, namespace, storageInterface).delete(Path.of("/deleted_file.txt"));
+
+        assertThatThrownBy(() -> variableRenderer.render("{{ fileURI('" + path + "') }}", getVariables(namespace)))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .rootCause()
+            .isInstanceOf(FileNotFoundException.class)
+            .hasMessageContaining("was not found in namespace");
     }
 
     private void upsertNsFile(String filePath, String namespace, String value) throws IOException, URISyntaxException {

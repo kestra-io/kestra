@@ -124,6 +124,16 @@ export const usePlaygroundStore = defineStore("playground", () => {
         executionsStore.clearReusedTaskRuns()
     }
 
+    /** Forgets everything tied to the flow being edited, so the next flow's editor starts clean. */
+    function reset() {
+        clearExecutions()
+        reuseChoice++
+        reuseExecution.value = undefined
+        inputsOverride.value = undefined
+        lastTaskId.value = undefined
+        if (reuseMode.value === ReuseMode.EXECUTION) reuseMode.value = ReuseMode.NONE
+    }
+
     const executionsStore = useExecutionsStore()
 
     async function triggerExecution(flow: Flow, breakpoints?: string[], customFormData?: Record<string, unknown>) {
@@ -166,38 +176,63 @@ export const usePlaygroundStore = defineStore("playground", () => {
         return undefined
     })
 
-    async function chooseReuseExecution(executionId: string) {
-        reuseExecution.value = await executionsStore.loadExecution({id: executionId, store: false})
+    let reuseChoice = 0
+    /** Resolves to whether the execution became the reuse source: a load that failed or was superseded does not. */
+    async function chooseReuseExecution(executionId: string): Promise<boolean> {
+        const choice = ++reuseChoice
+        let execution: Execution
+        try {
+            execution = await executionsStore.loadExecution({id: executionId, store: false})
+        } catch (error) {
+            console.error(error)
+            return false
+        }
+        if (choice !== reuseChoice) return false
+        reuseExecution.value = execution
         reuseMode.value = ReuseMode.EXECUTION
         reuseBlocked.value = undefined
+        return true
     }
 
     /** Published revisions never change, so their flow and graph are fetched once; a draft one is fetched each time. */
     const revisionCache = new Map<string, Promise<{flow?: Flow, graph?: FlowGraph}>>()
+    /** Rejects when the revision cannot be loaded; a failed load is not kept, so the next check tries again. */
     function sourceRevision(revision: number, published: boolean) {
         const namespace = flowStore.flow?.namespace ?? ""
         const id = flowStore.flow?.id ?? ""
         const key = `${namespace}/${id}/${revision}`
         const load = () => Promise.all([
-            flowStore.loadFlow({namespace, id, revision: String(revision), store: false}).catch(() => undefined),
-            FlowsAPI.generateFlowGraph({namespace, id, revision}).then(toFlowGraph).catch(() => undefined),
+            flowStore.loadFlow({namespace, id, revision: String(revision), store: false}),
+            FlowsAPI.generateFlowGraph({namespace, id, revision}).then(toFlowGraph),
         ]).then(([sourceFlow, graph]) => ({flow: sourceFlow, graph}))
         if (!published) return load()
-        if (!revisionCache.has(key)) revisionCache.set(key, load())
+        if (!revisionCache.has(key)) {
+            const loading = load()
+            loading.catch(() => revisionCache.delete(key))
+            revisionCache.set(key, loading)
+        }
         return revisionCache.get(key)!
     }
 
+    /** Undefined when the revision the source ran on could not be loaded, so nothing can be said about it. */
     async function sourceDefinitions(source: Execution | undefined) {
         const sameRevision = !source?.flowRevision || source.flowRevision === flowStore.flow?.revision
-        const {flow: sourceFlow, graph} = !source || sameRevision && (source as ExecutionWithGraph).graph
-            ? {flow: flowStore.flow, graph: undefined}
-            : await sourceRevision(source.flowRevision, source.kind !== "PLAYGROUND")
-        return {sourceFlow, sourceGraph: (source as ExecutionWithGraph | undefined)?.graph ?? graph}
+        const ownGraph = (source as ExecutionWithGraph | undefined)?.graph
+        if (!source || sameRevision && ownGraph) return {sourceFlow: flowStore.flow, sourceGraph: ownGraph}
+        try {
+            const {flow: sourceFlow, graph} = await sourceRevision(source.flowRevision, source.kind !== "PLAYGROUND")
+            return {sourceFlow, sourceGraph: ownGraph ?? graph}
+        } catch (error) {
+            console.error(error)
+            return undefined
+        }
     }
 
     /** Checks `source` for a run up to `taskId`, or only what holds for every task without one. */
     async function checkExecution(source: Execution, taskId: string | undefined, graph?: FlowGraph): Promise<ReuseBlocker | undefined> {
-        const {sourceFlow, sourceGraph} = await sourceDefinitions(source)
+        const definitions = await sourceDefinitions(source)
+        if (!definitions) return ReuseBlocker.SOURCE_UNAVAILABLE
+        const {sourceFlow, sourceGraph} = definitions
         if (!taskId) return checkSource({source, sourceFlow, currentFlow: flowStore.flow})
         const check = checkReuse({source, sourceFlow, sourceGraph, currentFlow: flowStore.flow, currentGraph: graph, taskId, utils: await graphUtils()})
         return "blocker" in check ? check.blocker : undefined
@@ -210,7 +245,9 @@ export const usePlaygroundStore = defineStore("playground", () => {
         // Nothing ran yet in this playground, so there is nothing to reuse and nothing is lost by running it all.
         if (reuseMode.value === ReuseMode.LAST_RUN && !source) return undefined
 
-        const {sourceFlow, sourceGraph} = await sourceDefinitions(source)
+        const definitions = await sourceDefinitions(source)
+        if (!definitions) return {blocker: ReuseBlocker.SOURCE_UNAVAILABLE}
+        const {sourceFlow, sourceGraph} = definitions
         return checkReuse({source, sourceFlow, sourceGraph, currentFlow: flowStore.flow, currentGraph: graph, taskId, utils: await graphUtils()})
     }
 
@@ -452,6 +489,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         executions,
         latestExecution,
         clearExecutions,
+        reset,
         runUntilTask,
         runPendingRun,
         executionState,
@@ -469,7 +507,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
 function storedReuseMode(): ReuseMode {
     try {
         const stored = localStorage.getItem(storageKeys.PLAYGROUND_REUSE_MODE)
-        return Object.values(ReuseMode).find(mode => mode === stored) ?? ReuseMode.NONE
+        // The chosen execution is not stored, so its mode cannot be restored without it.
+        return [ReuseMode.NONE, ReuseMode.LAST_RUN].find(mode => mode === stored) ?? ReuseMode.NONE
     } catch {
         return ReuseMode.NONE
     }

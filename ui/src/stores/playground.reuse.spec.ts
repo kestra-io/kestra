@@ -272,4 +272,55 @@ describe("playground reuse of earlier task results", () => {
         expect(executionsStore.replayExecution).not.toHaveBeenCalled()
         expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "edited"}, kind: "PLAYGROUND"}))
     })
+
+    it("forgets the chosen execution, the edited inputs and the last task when the editor closes, so another flow cannot reuse them", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        flowStore.flow = flowAt(3, "hello")
+        executionsStore.loadExecution.mockResolvedValueOnce({id: "prod", flowRevision: 3, state: {current: "SUCCESS"}, taskRunList: []})
+        await playground.chooseReuseExecution("prod")
+        playground.inputsOverride = {name: "edited"}
+        playground.lastTaskId = "b"
+
+        playground.reset()
+
+        expect(playground.reuseExecution).toBeUndefined()
+        expect(playground.reuseSource).toBeUndefined()
+        expect(playground.inputsOverride).toBeUndefined()
+        expect(playground.lastTaskId).toBeUndefined()
+        expect(playground.reuseMode).toBe(ReuseMode.NONE)
+    })
+
+    it("refuses an execution whose revision failed to load, and loads it again on the next check", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        flowStore.flow = flowAt(3, "changed")
+        const source = {id: "prod", kind: "NORMAL", flowRevision: 1, state: {current: "SUCCESS"}, taskRunList: []}
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+        flowStore.loadFlow.mockRejectedValueOnce(new Error("503"))
+
+        const first = await playground.checkExecution(source as never, undefined)
+        const second = await playground.checkExecution(source as never, undefined)
+
+        expect(first).toBe(ReuseBlocker.SOURCE_UNAVAILABLE)
+        expect(logged).toHaveBeenCalled()
+        expect(second).toBe(ReuseBlocker.DEFINITIONS_CHANGED)
+        logged.mockRestore()
+    })
+
+    it("keeps the last execution picked when an earlier pick loads after it", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        let resolveSlow: (execution: unknown) => void = () => {}
+        executionsStore.loadExecution
+            .mockReturnValueOnce(new Promise(resolve => { resolveSlow = resolve }))
+            .mockResolvedValueOnce({id: "second", state: {current: "SUCCESS"}})
+
+        const slow = playground.chooseReuseExecution("first")
+        await playground.chooseReuseExecution("second")
+        resolveSlow({id: "first", state: {current: "SUCCESS"}})
+        await slow
+
+        expect(playground.reuseExecution?.id).toBe("second")
+    })
 })

@@ -2827,7 +2827,8 @@
           "stillRunning": "Execution {id} has not ended, so its results cannot be reused yet.",
           "definitionsChanged": "The inputs, labels or variables of the flow changed since execution {id}, so its results cannot be reused.",
           "tasksChanged": "The tasks before {task} changed since execution {id}, so its results cannot be reused.",
-          "taskDidNotRun": "{task} did not run in execution {id}, and does not come after the task that failed there."
+          "taskDidNotRun": "{task} did not run in execution {id}, and does not come after the task that failed there.",
+          "sourceUnavailable": "The flow revision execution {id} ran on could not be loaded, so its results cannot be checked. Try again."
         },
         "blocked_title": "{task} was not run",
         "run_every_task": "Run every task instead",

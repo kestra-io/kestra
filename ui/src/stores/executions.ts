@@ -512,8 +512,6 @@ export const useExecutionsStore = defineStore("executions", () => {
         }).then(response => response.data)
     }
 
-    /** The SDK types the multipart body as `Blob[]`, but its serializer runs `Object.entries(body)`, so the input values
-     *  object is sent as is. Never set Content-Type: the browser adds the boundary. */
     const triggerExecution = (options: {
         namespace: string;
         id: string;
@@ -527,8 +525,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         return ExecutionsAPI.createExecution({
             namespace: options.namespace,
             id: options.id,
-            // The endpoint reads the inputs as multipart parts keyed by input id, which the generated body type (an array of blobs) cannot express.
-            body: options.formData as unknown as Parameters<typeof ExecutionsAPI.createExecution>[0]["body"],
+            body: options.formData,
             labels: options.labels ?? [],
             scheduleDate: options.scheduleDate,
             kind: options.kind,
@@ -1058,7 +1055,7 @@ export const useExecutionsStore = defineStore("executions", () => {
 
     const exportExecutionsAsCSV = async (params: FilterQuery) => {
         const data = await ExecutionsAPI.exportExecutions({filters: routeQueryToQueryFilters(params)}, {headers: {Accept: "text/csv"}, parseAs: "text"})
-        Utils.downloadBlob(new Blob([data as unknown as string]), "executions.csv")
+        Utils.downloadBlob(new Blob([data]), "executions.csv")
     }
 
     return {

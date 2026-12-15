@@ -151,7 +151,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<Pair<NamespaceFile, NamespaceFile>> move(Path source, Path target) throws Exception {
         final Path normalizedSource = NamespaceFile.normalize(source);
-        final Path normalizedTarget = NamespaceFile.normalize(target);
+        final Path normalizedTarget = normalizeNewPath(target);
 
         if (!normalizedTarget.equals(normalizedSource) && normalizedTarget.startsWith(normalizedSource)) {
             throw new ConflictException(
@@ -180,6 +180,12 @@ public class InternalNamespace implements Namespace {
         if (isDirectory) {
             String parentPathPrefix = normalizedSource.toString().endsWith("/") ? normalizedSource.toString() : normalizedSource + "/";
             List<NamespaceFileMetadata> descendants = stateStore.findChildren(tenant, namespace, parentPathPrefix, true);
+            Optional<String> colonPath = descendants.stream().map(NamespaceFileMetadata::getPath).filter(path -> path.contains(":")).findFirst();
+            if (colonPath.isPresent()) {
+                throw new IllegalArgumentException(
+                    "Cannot move '%s' in namespace '%s': '%s' contains ':', move it to a path without one first.".formatted(normalizedSource, namespace, colonPath.get())
+                );
+            }
             allMetas.addAll(descendants);
         }
 
@@ -389,6 +395,21 @@ public class InternalNamespace implements Namespace {
     }
 
     /**
+     * Normalizes the path of a file or directory about to be created.
+     *
+     * @throws IllegalArgumentException if the path contains a colon, which {@code LocalStorage} strips, so the object written would be another file's.
+     */
+    private Path normalizeNewPath(Path path) {
+        Path normalizedPath = NamespaceFile.normalize(path);
+        if (normalizedPath.toString().contains(":")) {
+            throw new IllegalArgumentException(
+                "Cannot create '%s' in namespace '%s': a namespace file path must not contain ':'.".formatted(normalizedPath, namespace)
+            );
+        }
+        return normalizedPath;
+    }
+
+    /**
      * {@inheritDoc}
      **/
     @Override
@@ -437,7 +458,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<NamespaceFile> putFile(final Path path, final InputStream content, final Conflicts onAlreadyExist) throws IOException, URISyntaxException {
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
 
@@ -617,7 +638,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public NamespaceFile createDirectory(Path path) throws IOException {
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
         mkDirs(normalizedPath.toString());

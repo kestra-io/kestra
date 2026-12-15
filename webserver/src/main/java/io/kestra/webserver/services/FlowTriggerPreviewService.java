@@ -24,7 +24,6 @@ import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.InputAndValue;
-import io.kestra.core.models.property.URIFetcher;
 import io.kestra.core.models.triggers.TimeWindow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.runners.FlowInputOutput;
@@ -35,6 +34,7 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ConditionService;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.FlowService;
@@ -263,8 +263,8 @@ public class FlowTriggerPreviewService {
                 inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression, renderErrors.remove(key)));
             } else if (hasRenderError(resolvedInput)) {
                 inputs.add(renderFailure(flow, input, source, triggerExpression, resolvedInput));
-            } else if (isUnreadFile(input, resolvedInput.value())) {
-                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? (String) resolvedInput.value() : triggerExpression, null));
+            } else if (FlowInputOutput.hasUnreadLocalFile(input, resolvedInput.value())) {
+                inputs.add(new PreviewInput(input.getId(), input.getType(), null, source, triggerExpression == null ? asText(resolvedInput.value()) : triggerExpression, null));
             } else {
                 Object value = Type.SECRET == input.getType() ? null : resolvedInput.value();
                 inputs.add(new PreviewInput(input.getId(), input.getType(), value, source, triggerExpression, errorOf(resolvedInput)));
@@ -293,10 +293,6 @@ public class FlowTriggerPreviewService {
         return new PreviewInput(input.getId(), input.getType(), null, source, expression, RENDER_FAILED);
     }
 
-    private static boolean isUnreadFile(Input<?> input, @Nullable Object value) {
-        return Type.FILE == input.getType() && value instanceof String path && !URIFetcher.supports(path);
-    }
-
     private static boolean hasRenderError(InputAndValue input) {
         return input.exceptions() != null && input.exceptions().stream().anyMatch(InputOutputValidationException::isRenderError);
     }
@@ -306,6 +302,10 @@ public class FlowTriggerPreviewService {
             return null;
         }
         return input.exceptions().stream().map(InputOutputValidationException::getMessage).collect(Collectors.joining(" "));
+    }
+
+    private static String asText(Object value) {
+        return value instanceof String text ? text : JacksonMapper.ofJson().valueToTree(value).toString();
     }
 
     private static String expression(Object value) {

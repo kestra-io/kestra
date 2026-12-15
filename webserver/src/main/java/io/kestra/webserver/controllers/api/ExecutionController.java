@@ -38,6 +38,7 @@ import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
@@ -896,6 +897,9 @@ public class ExecutionController {
         // Call evaluate and create a failed execution if exception occurs
         try {
             return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+        } catch (FlowChecksFailedException e) {
+            // A blocking check refuses the call: no execution is created, not even a failed one.
+            throw e;
         } catch (Exception e) {
             // The failed execution takes the identifier the call was given, so that anything already stored for it
             // is attached to it, and purged with it.
@@ -1253,12 +1257,12 @@ public class ExecutionController {
 
         // maybe state
         StorageContext context = StorageContext.forFlow(flow.get());
-        String prefix = context.getStateStorePrefix(null, false, null);
+        String prefix = context.getStateStorePrefix(null, false, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
 
-        prefix = context.getStateStorePrefix(null, true, null);
+        prefix = context.getStateStorePrefix(null, true, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
@@ -1503,17 +1507,22 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/replay")
     @Operation(tags = { "Executions" }, summary = "Create a new execution from an old one and start it from a specified task run id")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
-    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed")
+    @ApiResponse(responseCode = "409", description = "if the execution cannot be replayed, or if an overridden task run is not reused by the replay")
     public HttpResponse<Execution> replayExecution(
         @Parameter(description = "the original execution id to clone") @PathVariable String executionId,
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
-        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints) throws Exception {
+        @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
+        @RequestBody(description = "The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.") @Nullable @Body ReplayWithOverridesRequest overrides)
+        throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
         executionReplayService.validateReplay(execution, taskRunId, revision);
 
-        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints);
+        return blockingReplay(execution, IdUtils.create(), taskRunId, revision, breakpoints, overrides == null ? null : overrides.outputs());
+    }
+
+    public record ReplayWithOverridesRequest(@Nullable Map<String, Map<String, Object>> outputs) {
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1578,6 +1587,11 @@ public class ExecutionController {
     }
 
     private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints) {
+        return blockingReplay(execution, newExecutionId, taskRunId, revision, breakpoints, null);
+    }
+
+    private HttpResponse<Execution> blockingReplay(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints,
+        @Nullable Map<String, Map<String, Object>> outputOverrides) {
         if (taskRunId != null) {
             if (execution.getTaskRunList().stream().noneMatch(tr -> tr.getId().equals(taskRunId))) {
                 throw new IllegalArgumentException("Task run id '" + taskRunId + "' not found in execution '" + execution.getId() + "'");
@@ -1598,6 +1612,7 @@ public class ExecutionController {
                         // emit Replay command; signals completion via operationId when new execution is created
                         executionCommandQueue.emit(
                             Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null))
+                                .withOutputOverrides(outputOverrides)
                                 .withOperationId(operationId)
                                 .withActor(actor)
                         );

@@ -3,6 +3,7 @@ package io.kestra.plugin.core.http;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -10,6 +11,7 @@ import java.net.URISyntaxException;
 import java.net.http.HttpHeaders;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.List;
@@ -112,11 +114,7 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
 
                         if (render.startsWith("kestra://")) {
                             File tempFile = runContext.workingDir().createTempFile().toFile();
-
-                            try (OutputStream outputStream = new FileOutputStream(tempFile)) {
-                                IOUtils.copyLarge(runContext.storage().getFile(new URI(render)), outputStream);
-                            }
-
+                            copyFromStorage(runContext, render, tempFile);
                             multipart.put(key, tempFile);
                         } else {
                             multipart.put(key, render);
@@ -125,13 +123,10 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                         String name = runContext.render(((Map<String, String>) mapValue).get("name"));
                         String content = runContext.render(((Map<String, String>) mapValue).get("content"));
 
+                        Path fileName = multipartFileName(name);
                         File tempFile = runContext.workingDir().createTempFile().toFile();
-                        File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(name)).toUri());
-
-                        try (OutputStream outputStream = new FileOutputStream(renamedFile)) {
-                            IOUtils.copyLarge(runContext.storage().getFile(new URI(content)), outputStream);
-                        }
-
+                        File renamedFile = new File(Files.move(tempFile.toPath(), tempFile.toPath().resolveSibling(fileName)).toUri());
+                        copyFromStorage(runContext, content, renamedFile);
                         multipart.put(key, renamedFile);
                     } else {
                         multipart.put(key, JacksonMapper.ofJson().writeValueAsString(e.getValue()));
@@ -181,6 +176,23 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
         }
 
         return request.build();
+    }
+
+    private static Path multipartFileName(String name) {
+        Path fileName = name == null || name.isBlank() ? null : Path.of(name).getFileName();
+        if (fileName == null || ".".equals(fileName.toString()) || "..".equals(fileName.toString())) {
+            throw new IllegalArgumentException("The multipart file name '%s' is not a valid file name.".formatted(name));
+        }
+        return fileName;
+    }
+
+    private static void copyFromStorage(RunContext runContext, String storageUri, File destination) throws IOException, URISyntaxException {
+        try (
+            InputStream inputStream = runContext.storage().getFile(new URI(storageUri));
+            OutputStream outputStream = new FileOutputStream(destination)
+        ) {
+            IOUtils.copyLarge(inputStream, outputStream);
+        }
     }
 
     private Charset defaultCharset(RunContext runContext) throws IllegalVariableEvaluationException {

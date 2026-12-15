@@ -1056,6 +1056,12 @@ function deleteFlowAndDependencies(router: Router) {
 
     const authStore = useAuthStore()
 
+    watch(() => authStore.user, () => {
+        if (isCreating.value && flowYaml.value) {
+            validateFlow({flow: flowYaml.value})
+        }
+    })
+
     const isAllowedEdit = computed((): boolean => {
         if (!flow.value || !authStore.user) {
             return false

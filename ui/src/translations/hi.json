@@ -433,7 +433,7 @@
     "restart": "पुनः प्रारंभ करें",
     "restart tooltip": "<code>{state}</code> task से निष्पादन पुनः प्रारंभ करें",
     "restarted": "Execution पुनः आरंभ हो गया है",
-    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं?",
+    "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं? यह विफल tasks को संशोधन {revision} पर फिर से चलाता है, जिस संशोधन पर यह execution चला था।",
     "restart subflow warning": "यह execution एक पैरेंट execution द्वारा बनाई गई थी और इसे वहीं से पुनरारंभ किया जाना चाहिए। इसे अकेले पुनरारंभ करने से पैरेंट execution FAILED हो जाती है और इसके अगले Task नहीं चलेंगे। इसे पुनरारंभ करने के लिए {parent} पर जाएं।",
     "restart subflow warning link": "पैरेंट execution",
     "replay": "पुनः चलाएँ",
@@ -441,6 +441,17 @@
     "replay from beginning tooltip": "शुरुआत से शुरू होने वाला एक समान निष्पादन बनाएँ",
     "replay latest revision": "नवीनतम पुनरीक्षण का उपयोग करके पुनः चलाएँ",
     "replayed": "Execution को Replay किया गया है",
+    "replayOverrides": {
+      "action": "ओवरराइड के साथ रीप्ले करें",
+      "dialog_title": "ओवरराइड के साथ {taskId} से Replay करें",
+      "note": "रिवीजन {revision} पर चलता है। पिछले Task फिर से नहीं चलते हैं। आपके द्वारा बदले गए मान इस Task और इसके बाद के हर Task के लिए नई Execution में उनके आउटपुट को बदल देते हैं।",
+      "load_error": "यह Task जिन आउटपुट को पढ़ता है, उन्हें लोड नहीं किया जा सका।",
+      "empty_title": "ओवरराइड करने के लिए कुछ भी नहीं",
+      "empty": "{taskId} एक निश्चित पथ के माध्यम से किसी पिछली Task के किसी भी output को नहीं पढ़ता है।",
+      "invalid_number": "एक संख्या दर्ज करें।",
+      "invalid_boolean": "सही या गलत दर्ज करें।",
+      "invalid_json": "वैध JSON दर्ज करें।"
+    },
     "reused_task_run": {
       "label": "पुनः उपयोग किया गया",
       "tooltip": "इस execution में फिर से नहीं चलाया गया। यह {date} को चला था, और इसके logs और outputs उस run से आते हैं।"
@@ -801,7 +812,9 @@
     "file_preview": {
       "big_file_warning": "यह फ़ाइल {size} है। इसे लोड करने में कुछ समय लग सकता है जिससे आपका ब्राउज़र ब्लॉक हो सकता है। क्या आप इसे फिर भी लोड करना चाहते हैं?",
       "big_file_download_only": "यह फ़ाइल {size} है। यह एडिटर में खोलने के लिए बहुत बड़ी है, इसके बजाय इसे डाउनलोड करें।",
+      "binary_file_warning": "इस प्रकार की फ़ाइल एडिटर में नहीं दिखाई जा सकती। इसे डाउनलोड करें, या फिर भी इसे टेक्स्ट के रूप में खोलें।",
       "load_anyway": "फिर भी लोड करें",
+      "open_anyway": "फिर भी खोलें",
       "load_error": "फ़ाइल पूर्वावलोकन लोड करने में विफल। यह एक अस्थायी समस्या या अनुमति संबंधी समस्या हो सकती है।",
       "image_alt": "इमेज output का पूर्वावलोकन",
       "retry": "पुनः प्रयास करें",
@@ -2739,6 +2752,9 @@
       "run_whole_flow": "पूरा Flow चलाएँ",
       "history": "पिछले 10 रन",
       "clear_history": "इतिहास साफ़ करें",
+      "context": "संदर्भ",
+      "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
+      "context_intro": "वह सब कुछ जिसे Pebble एक्सप्रेशन उस जगह पढ़ सकता है जहाँ यह रन रुका था। किसी value को एक्सप्रेशन बॉक्स में इवैल्यूएट करने के लिए उस पर क्लिक करें।",
       "flow_triggers": {
         "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
         "none_would_start": "कोई Flow शुरू नहीं होगा",

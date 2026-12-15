@@ -1,5 +1,7 @@
 package io.kestra.core.http.client;
 
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
@@ -32,7 +34,7 @@ public final class UriAccessGuard {
                 case NO_HOST -> "The URI %s has no resolvable host.".formatted(target);
                 case NOT_ALLOWED -> "The URI %s is not in the allowed list.".formatted(target);
                 case DENIED -> "The URI %s is in the denied list.".formatted(target);
-                case DENIED_ADDRESS -> "The host '%s' resolves to the address '%s', which is in the denied list.".formatted(target, address);
+                case DENIED_ADDRESS -> "The host '%s' resolves to an address that is in the denied list.".formatted(target);
             };
         }
     }
@@ -98,12 +100,23 @@ public final class UriAccessGuard {
             return Optional.of(new Violation(Violation.Reason.DENIED, uri.toString(), null));
         }
 
+        if (!deniedList.isEmpty() && isDeniedLiteral(resolveAuthority(uri).host(), deniedList)) {
+            return Optional.of(new Violation(Violation.Reason.DENIED, uri.toString(), null));
+        }
+
         return Optional.empty();
     }
 
+    /**
+     * The unspecified address, and an address whose equivalent IPv4 address is denied, are rejected too.
+     */
     public static Optional<Violation> checkAddresses(String host, InetAddress[] addresses, List<String> deniedList) {
+        if (deniedList.isEmpty()) {
+            return Optional.empty();
+        }
+
         for (InetAddress address : addresses) {
-            if (deniedList.stream().anyMatch(entry -> isDeniedAddress(entry, address))) {
+            if (isDenied(address, deniedList) || isUnspecifiedOrEmbedsDenied(address, deniedList)) {
                 return Optional.of(new Violation(Violation.Reason.DENIED_ADDRESS, host, address.getHostAddress()));
             }
         }
@@ -111,10 +124,76 @@ public final class UriAccessGuard {
         return Optional.empty();
     }
 
+    private static boolean isDenied(InetAddress address, List<String> deniedList) {
+        return deniedList.stream().anyMatch(entry -> isDeniedAddress(entry, address));
+    }
+
+    private static boolean isUnspecifiedOrEmbedsDenied(InetAddress address, List<String> deniedList) {
+        return address.isAnyLocalAddress() || embeddedIpv4(address).map(embedded -> embedded.isAnyLocalAddress() || isDenied(embedded, deniedList)).orElse(false);
+    }
+
+    /**
+     * Covers what the entries cannot match on the text of an IP literal host: the unspecified address, an IPv4
+     * address carried by an IPv6 one, and the hexadecimal or octal reading a proxy may give to the host.
+     */
+    private static boolean isDeniedLiteral(String host, List<String> deniedList) {
+        Optional<InetAddress> literal = parseIpLiteral(host);
+        if (literal.isPresent() && isUnspecifiedOrEmbedsDenied(literal.get(), deniedList)) {
+            return true;
+        }
+
+        Optional<InetAddress> posixLiteral = parsePosixLiteral(host);
+        return posixLiteral.isPresent()
+            && !posixLiteral.equals(literal)
+            && (posixLiteral.get().isAnyLocalAddress() || isDenied(posixLiteral.get(), deniedList));
+    }
+
+    private static Optional<InetAddress> parsePosixLiteral(String host) {
+        try {
+            return Optional.of(Inet4Address.ofPosixLiteral(stripTrailingDot(host)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * The IPv4 address an IPv4-compatible ({@code ::a.b.c.d}), NAT64 ({@code 64:ff9b::/96}) or 6to4
+     * ({@code 2002::/16}) IPv6 address stands for.
+     */
+    static Optional<InetAddress> embeddedIpv4(InetAddress address) {
+        if (!(address instanceof Inet6Address)) {
+            return Optional.empty();
+        }
+
+        byte[] bytes = address.getAddress();
+        int offset;
+        if (startsWith(bytes, NAT64_PREFIX) || startsWith(bytes, IPV4_COMPATIBLE_PREFIX) && !address.isLoopbackAddress()) {
+            offset = 12;
+        } else if (startsWith(bytes, SIX_TO_FOUR_PREFIX)) {
+            offset = 2;
+        } else {
+            return Optional.empty();
+        }
+
+        try {
+            return Optional.of(InetAddress.getByAddress(Arrays.copyOfRange(bytes, offset, offset + 4)));
+        } catch (UnknownHostException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static boolean startsWith(byte[] bytes, byte[] prefix) {
+        return Arrays.equals(bytes, 0, prefix.length, prefix, 0, prefix.length);
+    }
+
     /**
      * Matches a {@code network/prefixLength} allow/deny-list entry, e.g. {@code 169.254.0.0/16}.
      */
     static final Pattern CIDR_ENTRY = Pattern.compile("^(?:(https?)://)?([^/]+)/(\\d{1,3})$");
+
+    private static final byte[] NAT64_PREFIX = {0, 0x64, (byte) 0xff, (byte) 0x9b, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final byte[] IPV4_COMPATIBLE_PREFIX = new byte[12];
+    private static final byte[] SIX_TO_FOUR_PREFIX = {0x20, 0x02};
 
     /**
      * The host and raw port ({@code -1} when none was given, same convention as {@link URI#getPort()}) Kestra is
@@ -144,6 +223,10 @@ public final class UriAccessGuard {
         int colon = hostAndPort.lastIndexOf(':');
         if (colon == -1) {
             return new ResolvedAuthority(hostAndPort, -1);
+        }
+
+        if (colon == hostAndPort.length() - 1) {
+            return new ResolvedAuthority(hostAndPort.substring(0, colon), -1);
         }
 
         try {
@@ -260,12 +343,13 @@ public final class UriAccessGuard {
      * {@code network/prefixLength} CIDR range (e.g. {@code 169.254.0.0/16}) to match every address in it.
      * <p>
      * An entry path matches whole segments only: {@code /v1/reports} matches {@code /v1/reports} and
-     * {@code /v1/reports/daily}, not {@code /v1/reports-admin}. A request path with a {@code .} or {@code ..}
-     * segment is never resolved here since the server may resolve it differently, so it matches a path-scoped entry
-     * only when {@code matchDotSegments} is true, which fails closed for a denied list. Path parameters
+     * {@code /v1/reports/daily}, not {@code /v1/reports-admin}, and the comparison is case-sensitive. A request path
+     * the server may read differently is never resolved here: with a {@code .} or {@code ..} segment, a backslash
+     * or a remaining percent-encoding, it matches a path-scoped entry only when {@code deniedEntry} is true, which
+     * fails closed for a denied list. A denied entry also ignores empty segments ({@code //admin}). Path parameters
      * ({@code /admin;x=1}) are ignored, as servlet containers do.
      */
-    static boolean isListEntryMatch(String entry, URI uri, boolean matchDotSegments) {
+    static boolean isListEntryMatch(String entry, URI uri, boolean deniedEntry) {
         ResolvedAuthority requestAuthority = resolveAuthority(uri);
         if (requestAuthority == null) {
             return false;
@@ -312,8 +396,13 @@ public final class UriAccessGuard {
         String entryPath = entryUri.getPath();
         if (entryPath != null && !entryPath.isEmpty() && !"/".equals(entryPath)) {
             String path = withoutPathParameters(uri.getPath() == null ? "" : uri.getPath());
-            if (hasDotSegment(path)) {
-                return matchDotSegments;
+            if (hasDotSegment(path.replace('\\', '/')) || path.contains("%") || !deniedEntry && path.contains("\\")) {
+                return deniedEntry;
+            }
+
+            if (deniedEntry) {
+                path = path.replace('\\', '/').replaceAll("/{2,}", "/");
+                entryPath = entryPath.replaceAll("/{2,}", "/");
             }
 
             if (!isPathPrefix(entryPath, path)) {

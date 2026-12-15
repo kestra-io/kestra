@@ -123,7 +123,8 @@ public class DockerOptions {
     private String shmSize;
 
     @Schema(
-        title = "Give extended privileges to this container."
+        title = "Give extended privileges to this container.",
+        description = "Privileged containers are disabled by default for security reasons; you must enable them on server configuration by setting the `privileged-enabled` plugin configuration to `true`."
     )
     private Property<Boolean> privileged;
 

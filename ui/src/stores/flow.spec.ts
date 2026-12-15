@@ -10,7 +10,10 @@ import {useUnsavedChangesStore} from "./unsavedChanges"
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}}),
 }))
-const auth = vi.hoisted(() => ({user: undefined as {isAllowed: () => boolean} | undefined}))
+const auth = await vi.hoisted(async () => {
+    const {reactive} = await import("vue")
+    return reactive({user: undefined as {isAllowed: () => boolean} | undefined})
+})
 vi.mock("override/stores/auth", () => ({
     useAuthStore: () => auth,
 }))
@@ -77,6 +80,19 @@ describe("flow store", () => {
         await store.validateFlow({flow: "id: hello\nnamespace: company.team\n"})
 
         expect(store.flowErrors).toHaveLength(1)
+    })
+
+    it("should drop the creation denial once the user's roles allow it, without an edit", async () => {
+        const store = useFlowStore()
+        store.isCreating = true
+        store.flowYaml = "id: hello\nnamespace: company.team\n"
+        auth.user = {isAllowed: () => false}
+        await store.validateFlow({flow: store.flowYaml})
+        expect(store.flowErrors).toHaveLength(1)
+
+        auth.user = {isAllowed: () => true}
+
+        await vi.waitFor(() => expect(store.flowErrors).toBeUndefined())
     })
 
     it("should keep the newest validation when an older response lands last", async () => {

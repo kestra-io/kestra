@@ -1,5 +1,5 @@
 <template>
-    <KsCard :bodyStyle="{height: '100%', display: 'flex', padding: '0'}">
+    <KsCard class="topology-card" :bodyStyle="{height: '100%', display: 'flex', padding: '0'}">
         <div class="vueflow">
             <LowCodeEditor
                 ref="editor"
@@ -289,7 +289,7 @@
     }
 </script>
 <style scoped>
-    .kel-card {
+    .topology-card {
         /* A fixed height left most of a tall viewport unused: */
         /* https://github.com/kestra-io/kestra/issues/19685. */
         height: 100%;

@@ -15,6 +15,7 @@
 
         <template v-for="input in visibleInputs" :key="input.id">
             <KsFormItem
+                class="input-form-item"
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -1406,7 +1407,7 @@
     }
 }
 
-.kel-form-item {
+.input-form-item {
     &:has(.edit_input) {
         padding: 1rem;
         border-radius: var(--ks-radius-base);

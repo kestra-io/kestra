@@ -1,5 +1,5 @@
 <template>
-    <KsCollapse accordion flush v-model="openedDocs" :key="openedDocs">
+    <KsCollapse class="toc-collapse" accordion flush v-model="openedDocs" :key="openedDocs">
         <template
             :key="child.title"
             v-for="child in filteredChildren"
@@ -106,7 +106,7 @@
 </script>
 
 <style scoped>
-    .kel-collapse {
+    .toc-collapse {
         --kel-collapse-header-font-size: var(--ks-font-size-sm);
         --kel-collapse-header-height: auto;
         --kel-collapse-header-bg-color: transparent;

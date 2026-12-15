@@ -60,10 +60,17 @@
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
-            <button class="toggle-history" @click="historyVisible = !historyVisible">
+            <KsIconButton
+                class="toggle-history"
+                filled
+                size="base"
+                :ariaLabel="$t('playground.history')"
+                :aria-expanded="historyVisible"
+                @click="historyVisible = !historyVisible"
+            >
                 <CloseIcon v-if="historyVisible" />
                 <HistoryIcon v-else />
-            </button>
+            </KsIconButton>
         </div>
         <KsDialog
             v-if="playgroundStore.showInputPrompt"
@@ -228,15 +235,7 @@
         position: absolute;
         top: 56px;
         right: 12px;
-        background-color: var(--ks-bg-surface);
-        border: none;
-        padding: 8px;
-        border-radius: 50%;
-        display: flex;
         z-index: calc(var(--ks-z-sticky) - 1);
-        &:hover {
-            background-color: var(--ks-bg-hover-elevated);
-        }
     }
 
     .run-history{

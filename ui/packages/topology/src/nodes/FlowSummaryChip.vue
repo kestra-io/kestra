@@ -17,29 +17,26 @@
                 </KsTooltip>
             </button>
 
-            <KsTooltip :content="$t('block_editor.configure')" placement="bottom">
-                <button
-                    type="button"
-                    class="flow-chip-action"
-                    :aria-label="$t('block_editor.configure')"
-                    data-test="topology-flow-configure"
-                    @click="emit(EVENTS.EDIT_FLOW)"
-                >
-                    <Cog :size="16" />
-                </button>
-            </KsTooltip>
-
-            <button
-                v-if="hasDetails"
-                type="button"
+            <KsIconButton
                 class="flow-chip-action"
-                :aria-label="$t(expanded ? 'collapse' : 'expand')"
+                :tooltip="$t('block_editor.configure')"
+                placement="bottom"
+                data-test="topology-flow-configure"
+                @click="emit(EVENTS.EDIT_FLOW)"
+            >
+                <Cog />
+            </KsIconButton>
+
+            <KsIconButton
+                v-if="hasDetails"
+                class="flow-chip-action"
+                :ariaLabel="$t(expanded ? 'collapse' : 'expand')"
                 :aria-expanded="expanded"
                 data-test="topology-flow-expand"
                 @click="expanded = !expanded"
             >
-                <ChevronDown class="flow-chip-chevron" :class="{'flow-chip-chevron--open': expanded}" :size="16" />
-            </button>
+                <ChevronDown class="flow-chip-chevron" :class="{'flow-chip-chevron--open': expanded}" />
+            </KsIconButton>
         </div>
 
         <div v-if="hasDetails && expanded" class="flow-chip-details">
@@ -53,7 +50,7 @@
 
 <script lang="ts" setup>
     import {computed, ref} from "vue"
-    import {KsTag, KsTooltip} from "@kestra-io/design-system"
+    import {KsIconButton, KsTag, KsTooltip} from "@kestra-io/design-system"
     import FileDocumentOutline from "vue-material-design-icons/FileDocumentOutline.vue"
     import Cog from "vue-material-design-icons/Cog.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
@@ -162,24 +159,9 @@
     }
 
     .flow-chip-action {
-        display: flex;
+        --ks-icon-button-color: var(--ks-icon-default);
+        --ks-button-adjacent-margin: 0;
         flex-shrink: 0;
-        padding: var(--ks-spacing-1);
-        background: none;
-        border: none;
-        border-radius: var(--ks-radius-sm);
-        color: var(--ks-icon-default);
-        cursor: pointer;
-
-        &:hover {
-            background: var(--ks-bg-hover);
-            color: var(--ks-icon-hover);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--ks-border-focus);
-            outline-offset: 1px;
-        }
     }
 
     .flow-chip-chevron {

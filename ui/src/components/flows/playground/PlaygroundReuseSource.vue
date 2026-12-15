@@ -162,10 +162,17 @@
         }
     }
 
+    let recentLoad = 0
     async function onVisibleChange(visible: boolean) {
         if (!visible) return
-        const {rows: candidates} = await loadRows(1, 10)
-        recent.value = candidates.filter(row => !row.blocker).slice(0, RECENT_COUNT).map(row => row.execution)
+        const load = ++recentLoad
+        try {
+            const {rows: candidates} = await loadRows(1, 10)
+            if (load !== recentLoad) return
+            recent.value = candidates.filter(row => !row.blocker).slice(0, RECENT_COUNT).map(row => row.execution)
+        } catch (error) {
+            console.error(error)
+        }
     }
 
     watch(pickerOpen, (open) => {
@@ -198,13 +205,16 @@
         }
     }
 
+    let pageLoad = 0
     async function loadData({page, size}: {page: number; size: number}) {
-        ({rows: rows.value, total: total.value} = await loadRows(page, size))
+        const load = ++pageLoad
+        const loaded = await loadRows(page, size)
+        if (load !== pageLoad) return
+        ({rows: rows.value, total: total.value} = loaded)
     }
 
     async function use(executionId: string) {
-        await playgroundStore.chooseReuseExecution(executionId)
-        pickerOpen.value = false
+        if (await playgroundStore.chooseReuseExecution(executionId)) pickerOpen.value = false
     }
 
     function executionLabel(execution: Execution): string {

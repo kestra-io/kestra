@@ -18,6 +18,7 @@ export enum ReuseBlocker {
     DEFINITIONS_CHANGED = "definitionsChanged",
     TASKS_CHANGED = "tasksChanged",
     TASK_DID_NOT_RUN = "taskDidNotRun",
+    SOURCE_UNAVAILABLE = "sourceUnavailable",
 }
 
 export interface ReusePlan {

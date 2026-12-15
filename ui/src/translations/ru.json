@@ -473,6 +473,9 @@
     "interrupt note": "Это завершит выполняющийся Task внутри Worker'а и установит его State.",
     "interrupt done": "Выполнение Task было прервано",
     "interrupt target state": "Целевое состояние",
+    "resubmit": "Отправить повторно",
+    "resubmit confirm": "Отправить task run задачи {task} в execution {id} повторно? Это может привести к повторному запуску, если уже отправленная задача всё ещё находится в очереди Worker.",
+    "resubmit done": "Task run отправлен повторно",
     "change state current state": "Текущий статус:",
     "change state hint": {
       "WARNING": [

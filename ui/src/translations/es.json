@@ -473,6 +473,9 @@
     "interrupt note": "Esto finalizará la task en ejecución dentro del worker y establecerá su estado.",
     "interrupt done": "La ejecución de la Task ha sido interrumpida",
     "interrupt target state": "Estado objetivo",
+    "resubmit": "Reenviar",
+    "resubmit confirm": "¿Quieres volver a enviar el task run de la tarea {task} en la ejecución {id}? Esto puede provocar una ejecución duplicada si el task ya enviado sigue en la cola del Worker.",
+    "resubmit done": "El task run se ha vuelto a enviar",
     "change state current state": "Estado actual es:",
     "change state hint": {
       "WARNING": [

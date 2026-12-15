@@ -71,6 +71,18 @@ export const AlreadyResubmitted: Story = {
     },
     async play({canvasElement}) {
         const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
+        await expect(button).toBeEnabled()
+    },
+}
+
+export const KillingExecution: Story = {
+    args: {
+        labeled: true,
+        execution: executionFor("KILLING"),
+        taskRun: taskRunFor("SUBMITTED"),
+    },
+    async play({canvasElement}) {
+        const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
         await expect(button).toBeDisabled()
     },
 }

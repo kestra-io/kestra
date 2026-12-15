@@ -46,6 +46,7 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.queues.QueueException;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.ProcessedFlow;
 import io.kestra.core.scheduler.events.TriggerEvent;
@@ -829,6 +830,7 @@ class ExecutionCommandMessageHandlerTest {
         var existing = lockedExecution("exec-1", State.Type.RUNNING);
         var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var flow = mock(FlowWithSource.class);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         when(killSwitchService.evaluate(any(ExecutionCommand.class))).thenReturn(EvaluationType.PASS);
         when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
         var lockCommitted = new AtomicBoolean(false);
@@ -843,19 +845,20 @@ class ExecutionCommandMessageHandlerTest {
         });
         var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
         when(prepared.execution()).thenReturn(updated);
-        when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1")).thenReturn(prepared);
+        when(executionService.hasProcessedTaskRunResubmit(existing, "tr-1", command.eventId())).thenReturn(false);
+        when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId())).thenReturn(prepared);
+        when(executionService.markTaskRunResubmitted(existing, updated)).thenReturn(updated);
         doAnswer(invocation ->
         {
-            assertThat(lockCommitted.get()).isTrue();
+            assertThat(lockCommitted.get()).isFalse();
             return null;
         }).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
 
-        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isPresent();
         assertThat(result.get().getExecution()).isEqualTo(updated);
-        verify(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
+        verify(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId());
         verify(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.SUCCEEDED), isNull());
     }
@@ -867,13 +870,47 @@ class ExecutionCommandMessageHandlerTest {
         stubLock(existing, flow);
         var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         doThrow(new ConflictException("Cannot resubmit task run 'tr-1': the task run is not submitted, its current state is RUNNING."))
-            .when(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1");
+            .when(executionEventMessageHandler).prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId());
 
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isEmpty();
         verify(executionEventMessageHandler, never()).emitResubmittedWorkerTask(any());
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
+    }
+
+    @Test
+    void shouldNotEmitAgainWhenResubmitCommandIsRedelivered() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        when(executionService.hasProcessedTaskRunResubmit(existing, "tr-1", command.eventId())).thenReturn(true);
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution()).isSameAs(existing);
+        verify(executionEventMessageHandler, never()).prepareResubmitWorkerTask(any(), any(), any(), any());
+        verify(executionEventMessageHandler, never()).emitResubmittedWorkerTask(any());
+        verify(executionService, never()).markTaskRunResubmitted(any(), any());
+    }
+
+    @Test
+    void shouldNotPersistResubmittedFlagWhenWorkerJobEmitFails() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
+        var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
+        when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId())).thenReturn(prepared);
+        doThrow(new QueueException("queue unavailable")).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).markTaskRunResubmitted(any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("queue unavailable"));
     }
 
     // ---- helpers ----

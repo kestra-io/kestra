@@ -8,6 +8,7 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import io.kestra.core.events.EventId;
 import io.kestra.core.models.TenantInterface;
 import io.kestra.core.models.assets.AssetsInOut;
 import io.kestra.core.models.flows.State;
@@ -75,6 +76,11 @@ public class TaskRun implements TenantInterface {
     @Nullable
     Boolean resubmitted;
 
+    @With
+    @Nullable
+    @Hidden
+    EventId lastResubmitEventId;
+
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
      */
@@ -84,6 +90,24 @@ public class TaskRun implements TenantInterface {
     @Schema(implementation = Object.class)
     @Deprecated(forRemoval = true, since = "2.0.0")
     Map<String, Object> outputs;
+
+    public TaskRun(String tenantId,
+        String id,
+        String executionId,
+        String namespace,
+        String flowId,
+        String taskId,
+        String parentTaskRunId,
+        String value,
+        List<TaskRunAttempt> attempts,
+        State state,
+        Integer iteration,
+        Boolean dynamic,
+        Boolean forceExecution,
+        Boolean resubmitted,
+        Map<String, Object> outputs) {
+        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, resubmitted, null, outputs);
+    }
 
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
@@ -110,6 +134,7 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(state),
+            this.lastResubmitEventIdForState(state),
             this.outputs
         );
     }
@@ -139,6 +164,7 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(state),
+            this.lastResubmitEventIdForState(state),
             this.outputs
         );
     }
@@ -187,12 +213,17 @@ public class TaskRun implements TenantInterface {
             this.dynamic,
             this.forceExecution,
             this.resubmittedForState(newState),
+            this.lastResubmitEventIdForState(newState),
             this.outputs
         );
     }
 
     private Boolean resubmittedForState(State.Type state) {
-        return state == State.Type.SUBMITTED ? this.resubmitted : false;
+        return state == State.Type.SUBMITTED ? this.resubmitted : null;
+    }
+
+    private EventId lastResubmitEventIdForState(State.Type state) {
+        return state == State.Type.SUBMITTED ? this.lastResubmitEventId : null;
     }
 
     /**

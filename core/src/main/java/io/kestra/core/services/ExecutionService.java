@@ -16,6 +16,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.events.EventId;
 import io.kestra.core.events.ExecutionResumedEvent;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowProcessingException;
@@ -2053,8 +2054,13 @@ public class ExecutionService {
         return taskRun;
     }
 
-    public Execution markTaskRunResubmitted(Execution execution, TaskRun taskRun) throws InternalException {
-        Execution updated = execution.withTaskRun(taskRun.withResubmitted(true));
+    public boolean hasProcessedTaskRunResubmit(Execution execution, String taskRunId, EventId eventId) {
+        return execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
+            .map(taskRun -> eventId.equals(taskRun.getLastResubmitEventId()))
+            .orElse(false);
+    }
+
+    public Execution markTaskRunResubmitted(Execution execution, Execution updated) {
         eventPublisher.publishEvent(CrudEvent.of(execution, updated));
         return updated;
     }

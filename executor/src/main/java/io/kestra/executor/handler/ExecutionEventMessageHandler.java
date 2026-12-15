@@ -9,6 +9,7 @@ import java.util.stream.Gatherers;
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.event.Level;
 
+import io.kestra.core.events.EventId;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
@@ -488,7 +489,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
         RunContext runContext) {
     }
 
-    public PreparedWorkerTaskResubmit prepareResubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId)
+    public PreparedWorkerTaskResubmit prepareResubmitWorkerTask(FlowWithSource flow, Execution execution, String taskRunId, EventId eventId)
         throws InternalException, NoMatchingWorkerQueueException, IllegalVariableEvaluationException {
         TaskRun taskRun = executionService.validateResubmitTaskRun(execution, taskRunId, flow);
         TaskRun resubmittedTaskRun = taskRun.withResubmitted(true);
@@ -510,7 +511,7 @@ public class ExecutionEventMessageHandler implements ExecutorMessageHandler<Exec
             .orElse(null);
 
         Optional<String> stickyWorkerId = resolveStickyWorkerId(execution, workerTask);
-        Execution updated = executionService.markTaskRunResubmitted(execution, resubmittedTaskRun);
+        Execution updated = execution.withTaskRun(resubmittedTaskRun.withLastResubmitEventId(eventId));
         return new PreparedWorkerTaskResubmit(updated, taskRun, workerTask, workerQueueId, stickyWorkerId, executorTask.runContext());
     }
 

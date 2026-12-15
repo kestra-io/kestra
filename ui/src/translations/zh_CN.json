@@ -473,6 +473,9 @@
     "interrupt note": "它将终止 Worker 中正在运行的 Task 并设置其状态。",
     "interrupt done": "Task 运行已被中断",
     "interrupt target state": "目标状态",
+    "resubmit": "重新提交",
+    "resubmit confirm": "确定要重新提交执行 {id} 中任务 {task} 的 task run 吗？如果已提交的 task 仍在 Worker 队列中，可能会导致 task 重复执行。",
+    "resubmit done": "Task run 已重新提交",
     "change state current state": "当前状态是：",
     "change state hint": {
       "WARNING": [

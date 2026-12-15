@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.events.EventId;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.killswitch.EvaluationType;
@@ -340,8 +341,10 @@ class ExecutionEventMessageHandlerTest {
             }
         });
         try {
-            var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId());
+            var eventId = EventId.create();
+            var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId(), eventId);
             assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
+            assertThat(prepared.execution().findTaskRunByTaskRunId(taskRun.getId()).getLastResubmitEventId()).isEqualTo(eventId);
             assertThat(latch.getCount()).isEqualTo(1);
 
             executionEventMessageHandler.emitResubmittedWorkerTask(prepared);
@@ -352,7 +355,7 @@ class ExecutionEventMessageHandlerTest {
             assertThat(emitted.get().getTaskRun().getResubmitted()).isTrue();
             assertThat(emitted.get().getTask().getId()).isEqualTo("log");
 
-            var resubmittedAgain = executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId());
+            var resubmittedAgain = executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId(), EventId.create());
             assertThat(resubmittedAgain.execution().findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
         } finally {
             subscriber.close();
@@ -382,7 +385,7 @@ class ExecutionEventMessageHandlerTest {
             .taskRunList(List.of(taskRun))
             .build();
 
-        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId()))
+        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId(), EventId.create()))
             .isInstanceOf(ConflictException.class)
             .hasMessageContaining("not submitted");
     }
@@ -410,7 +413,7 @@ class ExecutionEventMessageHandlerTest {
             .taskRunList(List.of(taskRun))
             .build();
 
-        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId()))
+        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId(), EventId.create()))
             .isInstanceOf(ConflictException.class)
             .hasMessageContaining("is being killed");
     }

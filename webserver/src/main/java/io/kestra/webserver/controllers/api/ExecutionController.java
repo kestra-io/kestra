@@ -43,8 +43,8 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.*;
 import io.kestra.core.metrics.MetricRegistry;
-import io.kestra.core.models.Label;
 import io.kestra.core.models.AccessScope;
+import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Resource;
 import io.kestra.core.models.executions.*;
@@ -110,9 +110,8 @@ import io.kestra.webserver.services.ExecutionCreationService;
 import io.kestra.webserver.services.ExecutionDeletionService;
 import io.kestra.webserver.services.ExecutionDependenciesStreamingService;
 import io.kestra.webserver.services.ExecutionReplayService;
-import io.kestra.webserver.services.FlowTriggerPreviewService;
-import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.FileRendererService;
+import io.kestra.webserver.services.FlowTriggerPreviewService;
 import io.kestra.webserver.services.MicronautHttpService;
 import io.kestra.webserver.services.SearchableDataFilterService;
 import io.kestra.webserver.services.SseConnectionMetrics;
@@ -1516,7 +1515,8 @@ public class ExecutionController {
         @Parameter(description = "The taskrun id") @Nullable @QueryValue String taskRunId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision,
         @Parameter(description = "Set a list of breakpoints at specific tasks 'id.value', separated by a coma.") @QueryValue Optional<String> breakpoints,
-        @RequestBody(description = "The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.") @Nullable @Body ReplayWithOverridesRequest overrides)
+        @RequestBody(description = "The outputs to use, by id of a task run the replay reuses. They replace all the outputs of that task run.") @Nullable
+        @Body ReplayWithOverridesRequest overrides)
         throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
@@ -1834,6 +1834,7 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/resubmit")
     @Operation(tags = { "Executions" }, summary = "Re-submit a submitted task run to the Worker")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "400", description = "if the task run id is missing or blank")
     @ApiResponse(responseCode = "409", description = "if the task run cannot be re-submitted")
     @ApiResponse(responseCode = "404", description = "if the execution or the task run is not found")
     @ApiResponse(responseCode = "500", description = "if the task definition is not found in the flow")
@@ -3306,7 +3307,9 @@ public class ExecutionController {
             @NotNull String flowId,
             @NotNull @Schema(description = "The id of the Flow trigger") String triggerId,
             @NotNull @Schema(description = "WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell") FlowTriggerPreviewService.Outcome outcome,
-            @Schema(description = "Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window") FlowTriggerPreviewService.Uncertainty uncertainty,
+            @Schema(
+                description = "Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window"
+            ) FlowTriggerPreviewService.Uncertainty uncertainty,
             @NotNull @Schema(description = "The other flows a MAY_START trigger waits for") List<ApiWaitsFor> waitsFor,
             @NotNull @Schema(description = "The inputs the execution would have received") List<ApiInput> inputs) {
         }
@@ -3317,7 +3320,9 @@ public class ExecutionController {
         public record ApiInput(
             @NotNull String id,
             @Schema(description = "Null for an input the trigger sets and the flow does not declare") Type type,
-            @Schema(description = "The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`") Object value,
+            @Schema(
+                description = "The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`"
+            ) Object value,
             @NotNull @Schema(description = "Where the value comes from: the trigger, the default of the flow, or nowhere") FlowTriggerPreviewService.InputSource source,
             @Schema(description = "The expression the value is rendered from") String expression,
             @Schema(description = "Why the value cannot be resolved") String error) {

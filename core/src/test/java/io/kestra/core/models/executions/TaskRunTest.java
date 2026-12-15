@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import io.kestra.core.events.EventId;
 import io.kestra.core.models.assets.AssetIdentifier;
 import io.kestra.core.models.assets.Custom;
 import io.kestra.core.models.flows.State;
@@ -105,12 +106,22 @@ class TaskRunTest {
 
     @Test
     void shouldClearResubmittedWhenTaskRunLeavesSubmittedState() {
+        EventId eventId = EventId.create();
         TaskRun submitted = TaskRun.builder()
             .state(new State().withState(State.Type.SUBMITTED))
             .resubmitted(true)
+            .lastResubmitEventId(eventId)
             .build();
 
-        assertThat(submitted.withState(State.Type.RUNNING).getResubmitted()).isFalse();
+        assertThat(submitted.withState(State.Type.RUNNING).getResubmitted()).isNull();
+        assertThat(submitted.withState(State.Type.RUNNING).getLastResubmitEventId()).isNull();
         assertThat(submitted.withState(State.Type.SUBMITTED).getResubmitted()).isTrue();
+
+        TaskRun neverResubmitted = submitted.withResubmitted(null);
+        assertThat(neverResubmitted.withState(State.Type.RUNNING).getResubmitted()).isNull();
+        assertThat(MAPPER.valueToTree(neverResubmitted).has("resubmitted")).isFalse();
+
+        TaskRun restored = MAPPER.convertValue(submitted, TaskRun.class);
+        assertThat(restored.getLastResubmitEventId()).isEqualTo(eventId);
     }
 }

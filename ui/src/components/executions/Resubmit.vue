@@ -46,11 +46,9 @@
             return false
         }
 
-        if ((props.taskRun as {resubmitted?: boolean}).resubmitted) {
-            return false
-        }
-
-        return !State.isTerminated(props.execution.state.current) && props.taskRun.state.current === State.SUBMITTED
+        return !State.isTerminated(props.execution.state.current)
+            && props.execution.state.current !== State.KILLING
+            && props.taskRun.state.current === State.SUBMITTED
     })
 
     function confirmResubmit() {

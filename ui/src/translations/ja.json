@@ -473,6 +473,9 @@
     "interrupt note": "これにより、Worker 内で実行中の Task が終了し、その状態が設定されます。",
     "interrupt done": "Task実行が中断されました",
     "interrupt target state": "ターゲット状態",
+    "resubmit": "再送信",
+    "resubmit confirm": "実行 {id} のタスク {task} の task run を再送信しますか？すでに送信した task が Worker のキューに残っている場合、task が重複して実行される可能性があります。",
+    "resubmit done": "Task run を再送信しました",
     "change state current state": "現在のステータスは:",
     "change state hint": {
       "WARNING": [

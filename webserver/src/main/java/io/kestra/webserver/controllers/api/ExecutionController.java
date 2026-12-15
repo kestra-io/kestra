@@ -1305,10 +1305,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -1347,9 +1344,12 @@ public class ExecutionController {
         ).header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400");
     }
 
-    private URI nsFileToInternalStorageURI(URI path, Execution execution) throws IOException {
+    /**
+     * Reads a namespace file through its metadata, so a storage object no live file points to is not served.
+     */
+    private InputStream nsFileContent(URI path, Execution execution) throws IOException {
         Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        return namespace.get(Path.of(path.getPath())).uri();
+        return namespace.getFileContent(Path.of(path.getPath()));
     }
 
     /**
@@ -1393,10 +1393,9 @@ public class ExecutionController {
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().getAttributes(path).size();
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), uri).getSize();
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace())
+                .getFileMetadata(Path.of(path.getPath()))
+                .getSize();
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -2572,10 +2571,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 

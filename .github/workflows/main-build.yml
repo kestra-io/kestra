@@ -59,6 +59,13 @@ jobs:
     name: Backend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-backend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -71,6 +78,13 @@ jobs:
     name: Frontend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-frontend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
@@ -80,6 +94,13 @@ jobs:
     name: Design System Frontend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-designsystem-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}

@@ -2,6 +2,7 @@ import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {State, isDeepEqual} from "@kestra-io/design-system"
 import type {Execution} from "./executions"
 import type {Flow} from "./flow"
+import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 
 type GraphUtils = Pick<typeof import("@kestra-io/topology/vue-flow-utils"), "areTasksIdenticalInGraphUntilTask" | "getNextTaskNodes">
 type TaskRun = NonNullable<Execution["taskRunList"]>[number]
@@ -32,9 +33,9 @@ export type ReuseCheck = {plan: ReusePlan} | {blocker: ReuseBlocker}
 
 export interface ReuseContext {
     source?: Execution
-    sourceFlow?: Pick<Flow, "inputs" | "labels" | "variables">
+    sourceFlow?: Pick<Flow, "inputs" | "labels" | "variables" | "source">
     sourceGraph?: FlowGraph
-    currentFlow?: Pick<Flow, "inputs" | "labels" | "variables">
+    currentFlow?: Pick<Flow, "inputs" | "labels" | "variables" | "source">
     currentGraph?: FlowGraph
     taskId: string
     utils: GraphUtils
@@ -46,7 +47,14 @@ export function isReplayable(source: Pick<Execution, "kind" | "state">): boolean
     return State.isTerminated(state) || (source.kind === "PLAYGROUND" && (state === State.BREAKPOINT || state === State.PAUSED))
 }
 
-export function definitionsChanged(sourceFlow: ReuseContext["sourceFlow"], currentFlow: ReuseContext["currentFlow"]): boolean {
+/** The API returns inputs with their defaults filled in and labels as a list, while the edited flow is parsed from YAML, so both sides are compared as written. */
+function asWritten(flow: ReuseContext["sourceFlow"]): ReuseContext["sourceFlow"] {
+    return flow?.source ? YAML_UTILS.parse<Flow>(flow.source) ?? flow : flow
+}
+
+export function definitionsChanged(source: ReuseContext["sourceFlow"], current: ReuseContext["currentFlow"]): boolean {
+    const sourceFlow = asWritten(source)
+    const currentFlow = asWritten(current)
     return !isDeepEqual(sourceFlow?.inputs, currentFlow?.inputs)
         || !isDeepEqual(sourceFlow?.labels, currentFlow?.labels)
         || !isDeepEqual(sourceFlow?.variables, currentFlow?.variables)

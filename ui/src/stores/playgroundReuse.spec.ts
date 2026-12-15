@@ -78,7 +78,33 @@ describe("reuse eligibility", () => {
         ["variables", {...flow, variables: {greeting: "hi"}}],
         ["labels", {...flow, labels: [{key: "team", value: "data"}]}],
     ])("refuses a source whose flow %s changed since", (_, sourceFlow) => {
-        expect(check(failedAtAssert, "assert", {sourceFlow} as Partial<ReuseContext>)).toEqual({blocker: ReuseBlocker.DEFINITIONS_CHANGED})
+        expect(check(failedAtAssert, "assert", {sourceFlow} as unknown as Partial<ReuseContext>)).toEqual({blocker: ReuseBlocker.DEFINITIONS_CHANGED})
+    })
+
+    describe("compares the flows as written, since the API fills in input defaults and lists labels while the editor parses YAML", () => {
+        const yaml = (inputType: string, threshold: number) => `id: f
+namespace: n
+labels:
+  team: data
+inputs:
+  - id: name
+    type: ${inputType}
+tasks:
+  - id: assert
+    type: io.kestra.plugin.core.execution.Assert
+    conditions: ["{{ ${threshold} > 1 }}"]
+`
+        const sourceFlow = {inputs: [{id: "name", type: "STRING", required: true, isRadio: false}], labels: [{key: "team", value: "data"}], source: yaml("STRING", 5000)}
+
+        it("reuses a source when only a task changed", () => {
+            const currentFlow = {inputs: [{id: "name", type: "STRING"}], labels: {team: "data"}, source: yaml("STRING", 1000)}
+            expect(check(failedAtAssert, "assert", {sourceFlow, currentFlow} as unknown as Partial<ReuseContext>)).toHaveProperty("plan")
+        })
+
+        it("refuses a source whose inputs changed", () => {
+            const currentFlow = {inputs: [{id: "name", type: "INT"}], labels: {team: "data"}, source: yaml("INT", 1000)}
+            expect(check(failedAtAssert, "assert", {sourceFlow, currentFlow} as unknown as Partial<ReuseContext>)).toEqual({blocker: ReuseBlocker.DEFINITIONS_CHANGED})
+        })
     })
 
     it("refuses an execution that has not ended, but not a playground run stopped on a breakpoint", () => {

@@ -48,12 +48,20 @@
                 @click="restoreFlow"
             />
             <TriggerFlow
-                v-else-if="shouldShowExecute"
+                v-else-if="shouldShowExecute || shouldShowPublishAndExecute"
                 type="primary"
                 compact
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
+                :revision="flow?.draft ? flowStore.publishedRevision : undefined"
+                :label="executeLabel"
+                :disabled="flowStore.isDraftOnly && editorHasErrors"
+                :publishFirst="flowStore.isDraftOnly"
+                answersExecuteRequest
+                :saveDraft="canEdit ? editorSaveDraftForExecution : undefined"
+                :publish="canEdit ? editorPublishForExecution : undefined"
+                :data-test="flowStore.isDraftOnly ? 'flow-publish-and-execute' : undefined"
             />
         </template>
     </NavBarActions>
@@ -111,6 +119,9 @@
         exportYaml: editorExportYaml,
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,
+        hasErrors: editorHasErrors,
+        saveDraftForExecution: editorSaveDraftForExecution,
+        publishForExecution: editorPublishForExecution,
     } = useFlowEditorActions()
 
     const {selectDashboard: onSelectDashboard} = useDashboardSelection()
@@ -119,20 +130,28 @@
         !isMobile.value && tab.value === "overview" && ALLOWED_CREATION_ROUTES.includes(routeFamily(route.name)),
     )
 
-    const canExecute = computed(() =>
-        flow.value && authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value.namespace),
-    )
+    const canExecute = computed(() => flowStore.isAllowedExecute)
 
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
-        // on a draft-only flow, only the Playground's Run all tasks can run it
         if (flowStore.isDraftOnly) return false
         return !!canExecute.value
     })
 
+    const executeLabel = computed(() => {
+        if (flowStore.isDraftOnly) return t("publish_and_execute")
+        return flow.value?.draft && flowStore.publishedRevision !== undefined
+            ? t("execute_revision", {revision: flowStore.publishedRevision})
+            : undefined
+    })
+
     const canEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value?.namespace),
+    )
+
+    const shouldShowPublishAndExecute = computed(() =>
+        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value && !flowStore.isReadOnly,
     )
 
     const canDelete = computed(() =>

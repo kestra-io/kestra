@@ -103,6 +103,13 @@ describe("TriggerFlow — lazy loading", () => {
         expect(loadFlowForExecution).toHaveBeenCalledWith({flowId: "my_flow", namespace: "company.team", store: true})
     })
 
+    it("loads the revision it runs, so the dialog shows that revision's inputs", () => {
+        loadFlowForExecution.mockClear()
+        mountTriggerFlow({revision: 4})
+
+        expect(loadFlowForExecution).toHaveBeenCalledWith({flowId: "my_flow", namespace: "company.team", revision: 4, store: true})
+    })
+
     it("loads the flow on mount when not lazy (default, unchanged behavior)", () => {
         loadFlowForExecution.mockClear()
         mountTriggerFlow()
@@ -213,6 +220,18 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
         expect(flowRun.props("buttonText")).toBe(publishes ? "publish_and_execute" : "launch execution")
     })
 
+    it("refuses a publish request when it was given no way to publish", async () => {
+        posthogEvents.mockClear()
+        const saveDraft = vi.fn().mockResolvedValue(true)
+        Object.assign(flowStore, {executeFlow: "publish"})
+
+        mountTriggerFlow({saveDraft, answersExecuteRequest: true})
+        await flushPromises()
+
+        expect(saveDraft).not.toHaveBeenCalled()
+        expect(posthogEvents.mock.calls.some(([event]) => event.action === "open_modal")).toBe(false)
+    })
+
     it("validates the inputs against the saved draft revision, not the published one", async () => {
         validateExecution.mockClear()
         executionsStore.flow = {id: "my_flow", namespace: "company.team", revision: 2, draft: true}
@@ -223,6 +242,26 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
         await wrapper.findComponent(FlowRun).props("validate")!()
 
         expect(validateExecution).toHaveBeenCalledWith(expect.objectContaining({revision: 2}))
+    })
+
+    it.each([
+        {request: "publish" as const, focuses: 1},
+        {request: true, focuses: 0},
+    ])("focuses the dialog's main button only when it publishes ($request request)", async ({request, focuses}) => {
+        const focusExecute = vi.fn()
+        Object.assign(flowStore, {executeFlow: request})
+        const wrapper = i18nShallowMount(TriggerFlow, {
+            props: {flowId: "my_flow", namespace: "company.team", saveDraft: vi.fn().mockResolvedValue(true), publish, answersExecuteRequest: true},
+            global: {stubs: {
+                KsDialog: {name: "KsDialog", template: "<div><slot /><slot name=\"footer\" /></div>"},
+                FlowRunActions: {template: "<div />", methods: {focusExecute}},
+            }},
+        })
+        await flushPromises()
+
+        wrapper.findAllComponents({name: "KsDialog"})[0].vm.$emit("opened")
+
+        expect(focusExecute).toHaveBeenCalledTimes(focuses)
     })
 
     it("saves the draft once when the button is clicked again while it saves", async () => {

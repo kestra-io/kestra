@@ -54,6 +54,7 @@
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
+                :revision="flow?.draft ? flowStore.publishedRevision : undefined"
                 :label="executeLabel"
                 :disabled="flowStore.isDraftOnly && editorHasErrors"
                 :publishFirst="flowStore.isDraftOnly"

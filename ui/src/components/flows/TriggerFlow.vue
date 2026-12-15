@@ -123,6 +123,7 @@
     const props = withDefaults(defineProps<{
         flowId?: string
         namespace?: string
+        revision?: number
         disabled?: boolean
         type?: "default" | "primary" | "success" | "warning" | "info" | "danger" | "text" | ""
         flowSource?: string | null
@@ -188,6 +189,7 @@
         await executionsStore.loadFlowForExecution({
             flowId: props.flowId!,
             namespace: props.namespace!,
+            revision: props.revision,
             store: true,
         })
     }
@@ -225,12 +227,12 @@
     }
 
     function onOpened() {
-        flowRunActionsRef.value?.focusExecute()
+        if (publishOnSubmit.value) flowRunActionsRef.value?.focusExecute()
     }
 
     async function onClick(publish = props.publishFirst) {
-        if (savingDraft.value) return
-        publishOnSubmit.value = publish && props.publish !== undefined
+        if (savingDraft.value || (publish && !props.publish)) return
+        publishOnSubmit.value = publish
         if (publishOnSubmit.value && props.saveDraft) {
             savingDraft.value = true
             const saved = await props.saveDraft().finally(() => savingDraft.value = false)

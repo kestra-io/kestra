@@ -163,10 +163,13 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         })
     })
 
-    it("names the published revision Execute runs on a draft over it", () => {
+    it("names and loads the published revision Execute runs on a draft over it", () => {
         flowState.publishedRevision = 4
 
-        expect(findExecute(mountActions()).attributes("label")).toBe("Execute revision 4")
+        const execute = findExecute(mountActions())
+
+        expect(execute.attributes("label")).toBe("Execute revision 4")
+        expect(execute.attributes("revision")).toBe("4")
     })
 
     it("offers no Edit flow on the create page, where there is no flow to edit yet", () => {

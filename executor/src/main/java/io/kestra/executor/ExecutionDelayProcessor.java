@@ -150,8 +150,8 @@ public class ExecutionDelayProcessor {
                                 executionDelay.getState()
                             );
 
-                        if (markAsExecution.getKind() == ExecutionKind.LOOP) {
-                            // notify the parent execution
+                        if (markAsExecution.getKind() == ExecutionKind.LOOP && !markAsExecution.getState().isTerminated()) {
+                            // Terminal loop sub-executions emit their LoopExecutionEvent in ExecutorCore.toExecution with outputs and statistics.
                             loopExecutionEventQueue.emit(new LoopExecutionEvent(markAsExecution.getLoopRun(), markAsExecution.getId(), markAsExecution.getState().getCurrent(), null, null));
                         }
 

@@ -413,6 +413,88 @@ class LoopExecutionEventMessageHandlerTest {
     }
 
     @Test
+    void shouldUnpauseAndCancelLoopWhenPausedIterationCancels() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.PAUSED);
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution, State.Type.PAUSED);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 2,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap()
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.CANCELLED, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var updated = maybeExecutor.get().getExecution();
+        assertThat(updated.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(updated.findTaskRunByTaskRunId(loopTaskRunId).getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("CANCELLED", 1));
+    }
+
+    @Test
+    void shouldResumeLoopAndStartNextIterationWhenPausedIterationCancelsWithTransmitFailedFalse() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow(false)));
+        var execution = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.PAUSED);
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution, State.Type.PAUSED);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 2,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap()
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.CANCELLED, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var updated = maybeExecutor.get().getExecution();
+        assertThat(updated.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(updated.findTaskRunByTaskRunId(loopTaskRunId).getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 1)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("CANCELLED", 1));
+    }
+
+    @Test
+    void shouldKeepParentPausedWhenAnotherIterationIsStillPausedAndTransmitFailedIsFalse() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow(false)));
+        var execution = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.PAUSED);
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution, State.Type.PAUSED);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        var stillPausedSub = execution.loopExecution(loopTaskRun, 1, null, "b", false).withState(State.Type.PAUSED);
+        executionRepository.save(stillPausedSub);
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 2,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 2,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap()
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.CANCELLED, null, null));
+
+        assertThat(maybeExecutor).isEmpty();
+        var persisted = executionRepository.findById(execution.getTenantId(), execution.getId()).orElseThrow();
+        assertThat(persisted.getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+        assertThat(persisted.findTaskRunByTaskRunId(loopTaskRunId).getState().getCurrent()).isEqualTo(State.Type.PAUSED);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 1)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("CANCELLED", 1));
+    }
+
+    @Test
     void shouldFailExecutionWhenBreakWhenCannotBeEvaluated() throws InternalException {
         // Given — breakWhen is a Pebble expression that fails to evaluate (unknown function)
         var logTask = Log.builder().id("log").type(Log.class.getName()).message("Hello").build();

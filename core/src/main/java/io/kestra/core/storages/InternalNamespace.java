@@ -163,7 +163,7 @@ public class InternalNamespace implements Namespace {
     public List<Pair<NamespaceFile, NamespaceFile>> move(Path source, Path target) throws Exception {
         StorageContext.requireNoEmptySegment(namespace);
         final Path normalizedSource = NamespaceFile.normalize(source);
-        final Path normalizedTarget = NamespaceFile.normalize(target);
+        final Path normalizedTarget = normalizeNewPath(target);
 
         if (exists(normalizedTarget)) {
             throw new IOException(
@@ -195,6 +195,12 @@ public class InternalNamespace implements Namespace {
                     QueryFilter.builder().field(QueryFilter.Field.PARENT_PATH).operation(QueryFilter.Op.STARTS_WITH).value(parentPathPrefix).build()
                 ), true, FetchVersion.ALL
             );
+            Optional<String> colonPath = descendants.stream().map(NamespaceFileMetadata::getPath).filter(path -> path.contains(":")).findFirst();
+            if (colonPath.isPresent()) {
+                throw new IllegalArgumentException(
+                    "Cannot move '%s' in namespace '%s': '%s' contains ':', move it to a path without one first.".formatted(normalizedSource, namespace, colonPath.get())
+                );
+            }
             allMetas.addAll(descendants);
         }
 
@@ -383,6 +389,21 @@ public class InternalNamespace implements Namespace {
         throw fileNotFound(normalizedPath, revision);
     }
 
+    /**
+     * Normalizes the path of a file or directory about to be created.
+     *
+     * @throws IllegalArgumentException if the path contains a colon, which {@code LocalStorage} strips, so the object written would be another file's.
+     */
+    private Path normalizeNewPath(Path path) {
+        Path normalizedPath = NamespaceFile.normalize(path);
+        if (normalizedPath.toString().contains(":")) {
+            throw new IllegalArgumentException(
+                "Cannot create '%s' in namespace '%s': a namespace file path must not contain ':'.".formatted(normalizedPath, namespace)
+            );
+        }
+        return normalizedPath;
+    }
+
     @Override
     public FileAttributes getFileMetadata(Path path) throws IOException {
         final Path normalizedPath = NamespaceFile.normalize(path);
@@ -436,7 +457,7 @@ public class InternalNamespace implements Namespace {
     public List<NamespaceFile> putFile(final Path path, final InputStream content, final Conflicts onAlreadyExist) throws IOException, URISyntaxException {
         StorageContext.requireNoEmptySegment(namespace);
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         Optional<NamespaceFileMetadata> inRepository = discardConflictingEntry(findByPath(normalizedPath, true), false, normalizedPath);
         int currentVersion = inRepository.map(NamespaceFileMetadata::getVersion).orElse(0);
@@ -603,7 +624,7 @@ public class InternalNamespace implements Namespace {
     public NamespaceFile createDirectory(Path path) throws IOException {
         StorageContext.requireNoEmptySegment(namespace);
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         mkDirs(normalizedPath.toString());
 

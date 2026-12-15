@@ -64,6 +64,10 @@ public class FileURIFunction extends AbstractFileFunction {
             return namespaceFile.uri().toString();
         } else {
             NamespaceFile namespaceFile = namespaceStorage.get(filePath);
+            // A path with no file of its own that still reaches a stored object names another file's revision, or an alias of it.
+            if (!namespaceStorage.exists(filePath) && storageInterface.exists(tenantId, namespace, namespaceFile.uri())) {
+                throw new FileNotFoundException("File '%s' was not found in namespace '%s'.".formatted(filePath, namespace));
+            }
             return namespaceFile.uri().toString();
         }
     }

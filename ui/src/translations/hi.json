@@ -2823,7 +2823,8 @@
           "stillRunning": "Execution {id} अभी समाप्त नहीं हुआ है, इसलिए इसके परिणामों का अभी पुनः उपयोग नहीं किया जा सकता है।",
           "definitionsChanged": "execution {id} के बाद से flow के input, label या चर (variables) बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
           "tasksChanged": "{task} से पहले के tasks निष्पादन {id} के बाद बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
-          "taskDidNotRun": "{task} execution {id} में नहीं चला, और उस task के बाद नहीं आता जो वहां विफल हुआ था।"
+          "taskDidNotRun": "{task} execution {id} में नहीं चला, और उस task के बाद नहीं आता जो वहां विफल हुआ था।",
+          "sourceUnavailable": "वह flow revision जिस पर execution {id} चला था, लोड नहीं किया जा सका, इसलिए इसके परिणामों की जाँच नहीं की जा सकती। पुनः प्रयास करें।"
         },
         "blocked_title": "{task} नहीं चलाया गया تھا",
         "run_every_task": "इसके बजाय प्रत्येक task चलाएं",

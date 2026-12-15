@@ -2823,7 +2823,8 @@
           "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",
           "definitionsChanged": "実行 {id} 以降に flow の input、label、または変数が変更されたため、その結果は再利用できません。",
           "tasksChanged": "{task} より前の task が execution {id} 以降に変更されたため、その結果を再利用できません。",
-          "taskDidNotRun": "{task} は execution {id} で実行されておらず、そこで失敗した task の後続でもありません。"
+          "taskDidNotRun": "{task} は execution {id} で実行されておらず、そこで失敗した task の後続でもありません。",
+          "sourceUnavailable": "実行 {id} が実行された flow のリビジョンを読み込めなかったため、その結果を確認できません。もう一度お試しください。"
         },
         "blocked_title": "{task} は実行されませんでした",
         "run_every_task": "代わりにすべての task を実行",

@@ -2823,7 +2823,8 @@
           "stillRunning": "A execução {id} ainda não terminou, portanto seus resultados ainda não podem ser reutilizados.",
           "definitionsChanged": "Os inputs, labels ou variáveis do flow foram alterados desde a execução {id}, portanto seus resultados não podem ser reutilizados.",
           "tasksChanged": "As tasks anteriores a {task} foram alteradas desde a execution {id}, portanto seus resultados não podem ser reutilizados.",
-          "taskDidNotRun": "A {task} não foi executada na execution {id} e não vem depois da task que falhou lá."
+          "taskDidNotRun": "A {task} não foi executada na execution {id} e não vem depois da task que falhou lá.",
+          "sourceUnavailable": "A revisão do flow na qual a execução {id} rodou não pôde ser carregada, portanto seus resultados não podem ser verificados. Tente novamente."
         },
         "blocked_title": "{task} não foi executada",
         "run_every_task": "Executar cada task em vez disso",

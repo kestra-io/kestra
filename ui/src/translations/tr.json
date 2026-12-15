@@ -2823,7 +2823,8 @@
           "stillRunning": "{id} çalıştırması henüz bitmedi, bu nedenle sonuçları henüz yeniden kullanılamaz.",
           "definitionsChanged": "{id} çalıştırmasından bu yana Flow'un Input'ları, Label'ları veya değişkenleri değişti, bu nedenle sonuçları yeniden kullanılamaz.",
           "tasksChanged": "{id} çalıştırmasından bu yana {task} öncesindeki Task'lar değişti, bu yüzden sonuçları tekrar kullanılamaz.",
-          "taskDidNotRun": "{task} görevi {id} çalıştırmasında çalışmadı ve orada başarısız olan Task'tan sonra gelmiyor."
+          "taskDidNotRun": "{task} görevi {id} çalıştırmasında çalışmadı ve orada başarısız olan Task'tan sonra gelmiyor.",
+          "sourceUnavailable": "{id} çalıştırmasının üzerinde çalıştığı Flow revizyonu yüklenemedi, bu nedenle sonuçları kontrol edilemiyor. Tekrar dene."
         },
         "blocked_title": "{task} çalıştırılmadı",
         "run_every_task": "Bunun yerine her Task'ı çalıştır",

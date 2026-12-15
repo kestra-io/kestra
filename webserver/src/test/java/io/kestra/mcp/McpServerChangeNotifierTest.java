@@ -80,6 +80,25 @@ class McpServerChangeNotifierTest {
     }
 
     @Test
+    void shouldRemoveStaleToolFromServerWhenTriggerRemovedInDraftThenPublished() throws DeserializationException {
+        FlowWithSource v1 = flowRepository.create(GenericFlow.of(buildFlow(List.of(buildMcpTrigger("t1", serverId)))));
+        mcpServerHandlerTransport.getServerHandler(contextFor(serverId));
+        awaitToolCount(serverId, 1);
+
+        FlowWithSource draft = flowRepository.update(
+            GenericFlow.of(buildFlowWithSameId(v1, List.of()).toBuilder().draft(true).build()),
+            v1
+        );
+        notifier.handleFlowChange(asQueueEvent(draft, List.of()));
+        awaitToolCount(serverId, 1);
+
+        FlowWithSource published = flowRepository.update(GenericFlow.of(buildFlowWithSameId(v1, List.of())), draft);
+        notifier.handleFlowChange(asQueueEvent(published, List.of()));
+
+        awaitToolCount(serverId, 0);
+    }
+
+    @Test
     void shouldRefreshBothServersWhenMcpServerIdChangedInTrigger() throws DeserializationException {
         String serverA = serverId;
         String serverB = UUID.randomUUID().toString();

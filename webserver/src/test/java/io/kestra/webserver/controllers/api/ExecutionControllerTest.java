@@ -1502,10 +1502,16 @@ class ExecutionControllerTest {
         String first = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(firstUri.toString(), StandardCharsets.UTF_8)), String.class);
         String second = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(secondUri.toString(), StandardCharsets.UTF_8)), String.class);
 
+        String latestPath = URLEncoder.encode("nsfile:///orders.csv", StandardCharsets.UTF_8);
+        String latest = client.toBlocking().retrieve(GET(filesUrl + latestPath), String.class);
+        FileMetas latestMetas = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file/metas?path=" + latestPath), FileMetas.class);
+
         // Then
         assertThat(secondUri.toString()).isEqualTo("kestra:///io/kestra/test-nsfile-revision/_files/orders.csv.v2");
         assertThat(first).isEqualTo("first");
         assertThat(second).isEqualTo("second");
+        assertThat(latest).isEqualTo("second");
+        assertThat(latestMetas.getSize()).isEqualTo("second".length());
     }
 
     @Test
@@ -1522,7 +1528,14 @@ class ExecutionControllerTest {
         String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
 
         // When / Then
-        for (URI fileUri : List.of(firstUri, secondUri)) {
+        List<URI> fileUris = List.of(
+            firstUri,
+            secondUri,
+            URI.create("nsfile:///orders.csv"),
+            URI.create("nsfile:///orders.csv.v2"),
+            URI.create("nsfile:///orders.csv:")
+        );
+        for (URI fileUri : fileUris) {
             String encodedPath = URLEncoder.encode(fileUri.toString(), StandardCharsets.UTF_8);
             for (String endpoint : List.of("/metas", "/preview", "")) {
                 assertThatThrownBy(() -> client.toBlocking().retrieve(GET(filesUrl + endpoint + "?path=" + encodedPath), String.class))

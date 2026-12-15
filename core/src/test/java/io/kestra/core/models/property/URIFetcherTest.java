@@ -2,6 +2,7 @@ package io.kestra.core.models.property;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -27,6 +28,7 @@ import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @MicronautTest
@@ -114,6 +116,19 @@ class URIFetcherTest {
             String fetchedContent = new String(fetch.readAllBytes());
             assertThat(fetchedContent).isEqualTo("Hello World");
         }
+    }
+
+    @Test
+    void shouldNotFetchRevisionOfDeletedNsfile() throws IOException, URISyntaxException {
+        String namespace = IdUtils.create();
+        Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace, storage);
+        namespaceStorage.putFile(Path.of("/file.txt"), new ByteArrayInputStream("first".getBytes()));
+        namespaceStorage.putFile(Path.of("/file.txt"), new ByteArrayInputStream("second".getBytes()));
+        namespaceStorage.delete(Path.of("/file.txt"));
+        RunContext runContext = runContextFactory.of(Map.of("flow", Map.of("namespace", namespace)));
+
+        assertThatThrownBy(() -> URIFetcher.of(URI.create("nsfile:///file.txt.v2")).fetch(runContext))
+            .isInstanceOf(FileNotFoundException.class);
     }
 
     private RunContext buildRunContext() {

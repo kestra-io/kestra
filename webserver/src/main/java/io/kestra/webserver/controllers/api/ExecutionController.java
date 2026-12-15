@@ -1017,10 +1017,7 @@ public class ExecutionController {
             case StorageContext.KESTRA_SCHEME ->
                 storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
         // `private`, not `public`: this file is tenant-scoped, so a shared cache must not replay it
@@ -1031,9 +1028,12 @@ public class ExecutionController {
         ).header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400");
     }
 
-    private URI nsFileToInternalStorageURI(URI path, Execution execution) throws IOException {
+    /**
+     * Reads a namespace file through its metadata, so a storage object no live file points to is not served.
+     */
+    private InputStream nsFileContent(URI path, Execution execution) throws IOException {
         Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace(), storageInterface);
-        return namespace.get(Path.of(path.getPath())).uri();
+        return namespace.getFileContent(Path.of(path.getPath()));
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1056,10 +1056,9 @@ public class ExecutionController {
             case StorageContext.KESTRA_SCHEME ->
                 storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().getAttributes(path).size();
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), uri).getSize();
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace(), storageInterface)
+                .getFileMetadata(Path.of(path.getPath()))
+                .getSize();
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -2149,10 +2148,7 @@ public class ExecutionController {
             case StorageContext.KESTRA_SCHEME ->
                 storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 

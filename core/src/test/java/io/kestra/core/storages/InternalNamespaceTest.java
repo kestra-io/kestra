@@ -349,6 +349,19 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldNotServeARevisionFromBeforeTheDeletionWhenLatestRevisionObjectIsMissing() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataRepository);
+        namespace.putFile(Path.of("/a.txt"), new ByteArrayInputStream("before deletion".getBytes()));
+        namespace.delete(Path.of("/a.txt"));
+        namespace.putFile(Path.of("/a.txt"), new ByteArrayInputStream("after deletion".getBytes()));
+        URI recreatedRevisionUri = namespace.get(Path.of("/a.txt")).storagePath().toUri();
+        storageInterface.delete(MAIN_TENANT, namespaceId, recreatedRevisionUri);
+
+        assertThatThrownBy(() -> namespace.getFileContent(Path.of("/a.txt"), null)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldThrowWhenNoRevisionObjectExistsInStorage() throws IOException, URISyntaxException {
         // Given a file whose every revision object has been removed from storage
         final String namespaceId = TestsUtils.randomNamespace();

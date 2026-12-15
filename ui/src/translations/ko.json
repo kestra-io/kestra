@@ -2795,6 +2795,20 @@
           "pending": "트리거 시작 시 해결됨"
         }
       },
+      "next_run": {
+        "title": "다음 실행",
+        "revision": "리비전 {revision}",
+        "no_reuse": "재사용 안 함",
+        "inputs_edited": "input 수정됨, 재사용 안 함",
+        "reuses_last_run": "이전 Playground 실행 재사용",
+        "reuses_execution": "실행 {id} 재사용 ({state})",
+        "change": "변경",
+        "done": "완료"
+      },
+      "last_run": {
+        "title": "최근 실행",
+        "none": "아직 실행 이력이 없습니다"
+      },
       "reuse": {
         "label": "다음에서 데이터 재사용",
         "none": "없음, 모든 task 실행",
@@ -2823,7 +2837,11 @@
         "summary_failed": "{task}에서 실패함, {ran}개 실행됨, {reused}개 재사용됨",
         "summary_other": "{state}, {ran}개 실행됨, {reused}개 재사용됨",
         "outputs_reused_from": "실행 {id}({state})에서 재사용된 output",
-        "mark_ran": "마지막 Playground 실행에서 실행됨"
+        "mark_ran": "마지막 Playground 실행에서 실행됨",
+        "group_playground": "이 Playground",
+        "group_executions": "이 flow의 완료된 실행들",
+        "group_none": "또는",
+        "browse_all": "모든 실행 찾아보기..."
       }
     },
     "submit": "제출",

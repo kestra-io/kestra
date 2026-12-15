@@ -2795,6 +2795,20 @@
           "pending": "Trigger başladığında çözüldü"
         }
       },
+      "next_run": {
+        "title": "Sonraki çalıştırma",
+        "revision": "revizyon {revision}",
+        "no_reuse": "yeniden kullanma yok",
+        "inputs_edited": "Input'lar düzenlendi, yeniden kullanım yok",
+        "reuses_last_run": "önceki Playground çalıştırmasını yeniden kullanır",
+        "reuses_execution": "{id} ({state}) çalıştırmasını yeniden kullanır",
+        "change": "Değiştir",
+        "done": "Tamamlandı"
+      },
+      "last_run": {
+        "title": "Son çalıştırma",
+        "none": "Henüz çalıştırma yok"
+      },
       "reuse": {
         "label": "Şuradan verileri yeniden kullan:",
         "none": "Hiçbiri, her Task'ı çalıştır",
@@ -2823,7 +2837,11 @@
         "summary_failed": "{task} Task'ında başarısız oldu, {ran} çalıştı, {reused} yeniden kullanıldı",
         "summary_other": "{state}, {ran} çalıştı, {reused} yeniden kullanıldı",
         "outputs_reused_from": "Output'lar {id} çalıştırmasından yeniden kullanıldı ({state})",
-        "mark_ran": "Son Playground çalıştırmasında çalıştırıldı"
+        "mark_ran": "Son Playground çalıştırmasında çalıştırıldı",
+        "group_playground": "Bu Playground",
+        "group_executions": "Bu Flow'un tamamlanan çalıştırmaları",
+        "group_none": "Veya",
+        "browse_all": "Tüm çalıştırmalara göz at..."
       }
     },
     "submit": "Gönder",

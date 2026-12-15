@@ -2795,6 +2795,20 @@
           "pending": "Разрешено при запуске триггера"
         }
       },
+      "next_run": {
+        "title": "Следующий запуск",
+        "revision": "версия {revision}",
+        "no_reuse": "без повторного использования",
+        "inputs_edited": "input отредактированы, без повторного использования",
+        "reuses_last_run": "повторно использует предыдущий запуск playground",
+        "reuses_execution": "повторно использует исполнение {id} ({state})",
+        "change": "Изменить",
+        "done": "Готово"
+      },
+      "last_run": {
+        "title": "Последний запуск",
+        "none": "Ещё не запускался"
+      },
       "reuse": {
         "label": "Использовать данные из",
         "none": "Ничего, запускать каждый task",
@@ -2823,7 +2837,11 @@
         "summary_failed": "Сбой на {task}, выполнено: {ran}, переиспользовано: {reused}",
         "summary_other": "{state}, выполнено: {ran}, повторно использовано: {reused}",
         "outputs_reused_from": "Output повторно использованы из выполнения {id} ({state})",
-        "mark_ran": "Выполнено в последнем запуске Playground"
+        "mark_ran": "Выполнено в последнем запуске Playground",
+        "group_playground": "Этот Playground",
+        "group_executions": "Завершённые выполнения этого flow",
+        "group_none": "Или",
+        "browse_all": "Просмотреть все выполнения..."
       }
     },
     "submit": "Отправить",

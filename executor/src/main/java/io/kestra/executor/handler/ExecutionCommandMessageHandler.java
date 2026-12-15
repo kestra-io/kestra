@@ -107,11 +107,9 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
         EvaluationType evaluationType = killSwitchService.evaluate(message);
         if (evaluationType != EvaluationType.PASS) {
             var execution = executionStateStore.findByIdWithoutAcl(message.executionId());
-            if (execution != null) {
+            if (execution != null && evaluationType.isKillSwitched(execution)) {
                 try {
-                    Optional<ExecutorContext> result = evaluationType.isKillSwitched(execution)
-                        ? killSwitchActionService.handle(evaluationType, execution.getTenantId(), execution.getId())
-                        : Optional.empty();
+                    Optional<ExecutorContext> result = killSwitchActionService.handle(evaluationType, execution.getTenantId(), execution.getId());
                     asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), AsyncOperationProcessedEvent.Outcome.SUCCEEDED, null);
                     return result;
                 } catch (RuntimeException e) {
@@ -121,7 +119,6 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
         }
 
-        boolean isResubmit = message instanceof ResubmitTaskRun;
         AtomicBoolean lockCallbackInvoked = new AtomicBoolean();
         AtomicBoolean workerJobEmitted = new AtomicBoolean();
         AtomicReference<ExecutionEventMessageHandler.PreparedWorkerTaskResubmit> preparedResubmit = new AtomicReference<>();
@@ -200,40 +197,21 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
                     error.set(e.getMessage());
                     return null;
-                } finally {
-                    if (!isResubmit) {
-                        asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
-                    }
                 }
             });
         } catch (RuntimeException e) {
-            if (!isResubmit || !workerJobEmitted.get()) {
-                outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
-                error.set(e.getMessage());
-            }
             log.error("Unable to lock execution {} while processing {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);
-            result = Optional.empty();
+            throw e;
         }
 
-        if (isResubmit) {
-            if (!lockCallbackInvoked.get()) {
-                outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
-                error.set("Execution '%s' was not found.".formatted(message.executionId()));
-            }
-            if (workerJobEmitted.get()) {
-                outcome.set(AsyncOperationProcessedEvent.Outcome.SUCCEEDED);
-                error.set(null);
-            }
-            asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
-        } else if (!lockCallbackInvoked.get()) {
-            asyncOperationService.emitProcessedIfAsync(
-                message,
-                message.tenantId(),
-                message.executionId(),
-                AsyncOperationProcessedEvent.Outcome.FAILED,
-                "Execution '%s' was not found.".formatted(message.executionId())
-            );
+        if (!lockCallbackInvoked.get()) {
+            outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
+            error.set("Execution '%s' was not found.".formatted(message.executionId()));
+        } else if (workerJobEmitted.get()) {
+            outcome.set(AsyncOperationProcessedEvent.Outcome.SUCCEEDED);
+            error.set(null);
         }
+        asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
 
         return result;
     }

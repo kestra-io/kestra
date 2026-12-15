@@ -962,6 +962,42 @@ class ExecutionCommandMessageHandlerTest {
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("was not found"));
     }
 
+    @Test
+    void shouldContinueProcessingWhenKillSwitchDoesNotApplyToExecution() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.KILLING);
+        var flow = mock(FlowWithSource.class);
+        var command = Pause.from(existing).withOperationId("op");
+        when(killSwitchService.evaluate(command)).thenReturn(EvaluationType.KILL);
+        when(executionStateStore.findByIdWithoutAcl("exec-1")).thenReturn(existing);
+        when(flowMetaStore.findByExecutionForRuntime(existing)).thenReturn(Optional.of(flow));
+        when(executionService.pause(existing)).thenReturn(existing);
+        when(executionStateStore.lock(eq("exec-1"), any())).thenAnswer(invocation ->
+        {
+            Function<Execution, ExecutorContext> callback = invocation.getArgument(1);
+            return Optional.ofNullable(callback.apply(existing));
+        });
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        verify(executionStateStore).lock(eq("exec-1"), any());
+        verify(killSwitchActionService, never()).handle(any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void shouldPropagateLockFailureSoCommandCanBeRetried() {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var command = Pause.from(existing).withOperationId("op");
+        var lockFailure = new IllegalStateException("Database unavailable");
+        when(killSwitchService.evaluate(command)).thenReturn(EvaluationType.PASS);
+        when(executionStateStore.lock(eq("exec-1"), any())).thenThrow(lockFailure);
+
+        assertThatCode(() -> handler.handle(command)).isInstanceOf(IllegalStateException.class).hasMessage("Database unavailable");
+
+        verify(asyncOperationService, never()).emitProcessedIfAsync(any(), any(), any(), any(), any());
+    }
+
     // ---- helpers ----
 
     private void stubLock(Execution existing, FlowWithSource flow) {

@@ -71,7 +71,7 @@ export const AlreadyResubmitted: Story = {
     },
     async play({canvasElement}) {
         const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
-        await expect(button).toBeEnabled()
+        await expect(button).toBeDisabled()
     },
 }
 
@@ -134,6 +134,8 @@ export const ConfirmAndResubmit: Story = {
     }),
     async play({canvasElement}) {
         const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
+        await userEvent.click(button)
+        await expect(button).toBeDisabled()
         await userEvent.click(button)
 
         const body = within(document.body)

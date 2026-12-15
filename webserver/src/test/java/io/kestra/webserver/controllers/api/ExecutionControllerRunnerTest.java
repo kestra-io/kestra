@@ -67,7 +67,6 @@ import io.kestra.core.queues.*;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
-import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.*;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.searchable.SearchableData;
@@ -1189,9 +1188,11 @@ class ExecutionControllerRunnerTest {
         TaskRun reusedFetch = replay.findTaskRunsByTaskId("fetch").getFirst();
         Await.until(
             () -> logRepository.findByExecutionIdAndTaskId(TENANT_ID, replay.getId(), "fetch", Level.WARN).stream()
-                .anyMatch(log -> reusedFetch.getId().equals(log.getTaskRunId())
-                    && log.getAttemptNumber() == reusedFetch.getAttempts().size() - 1
-                    && log.getMessage().contains(failed.getId())),
+                .anyMatch(
+                    log -> reusedFetch.getId().equals(log.getTaskRunId())
+                        && log.getAttemptNumber() == reusedFetch.getAttempts().size() - 1
+                        && log.getMessage().contains(failed.getId())
+                ),
             Duration.ofMillis(100),
             Duration.ofSeconds(10)
         );
@@ -3792,7 +3793,7 @@ class ExecutionControllerRunnerTest {
         assertThat(completed.getTaskRunList()).hasSize(1);
         TaskRun completedTaskRun = completed.getTaskRunList().getFirst();
         assertThat(completedTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
-        assertThat(completedTaskRun.getResubmitted()).isTrue();
+        assertThat(completedTaskRun.getResubmitted()).isNull();
         assertThat(completedTaskRun.getAttempts()).hasSize(2);
         assertThat(completedTaskRun.getAttempts().getLast().getState().getCurrent()).isEqualTo(Type.SUCCESS);
         Map<String, Object> outputs = taskOutputService.getOutputs(completedTaskRun.toBuilder().tenantId(tenantId).build());

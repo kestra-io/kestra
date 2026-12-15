@@ -2,7 +2,7 @@
     <component
         :is="component"
         :icon="Refresh"
-        :disabled="!enabled"
+        :disabled="!enabled || resubmitting"
         data-test="task-run-resubmit"
         @click="confirmResubmit"
     >
@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, h} from "vue"
+    import {computed, h, ref} from "vue"
     import {I18nT, useI18n} from "vue-i18n"
     import Refresh from "vue-material-design-icons/Refresh.vue"
     import {State} from "@kestra-io/design-system"
@@ -40,6 +40,7 @@
     const executionsStore = useExecutionsStore()
     const authStore = useAuthStore()
     const toast = useToast()
+    const resubmitting = ref(false)
 
     const enabled = computed(() => {
         if (!(authStore.user?.isAllowed(resource.EXECUTION, action.UPDATE, props.execution.namespace))) {
@@ -49,21 +50,31 @@
         return !State.isTerminated(props.execution.state.current)
             && props.execution.state.current !== State.KILLING
             && props.taskRun.state.current === State.SUBMITTED
+            && props.taskRun.resubmitted !== true
     })
 
-    function confirmResubmit() {
+    async function confirmResubmit() {
+        if (!enabled.value || resubmitting.value) {
+            return
+        }
+
+        resubmitting.value = true
         const message = () => h(I18nT, {keypath: "resubmit confirm", tag: "span", scope: "global"}, {
             task: () => h("code", props.taskRun.taskId),
             id: () => h("code", props.execution.id),
         })
 
-        toast.confirm(message, async () => {
-            await executionsStore.resubmit({
-                executionId: props.execution.id,
-                taskRunId: props.taskRun.id,
+        try {
+            await toast.confirm(message, async () => {
+                await executionsStore.resubmit({
+                    executionId: props.execution.id,
+                    taskRunId: props.taskRun.id,
+                })
+                emit("follow")
+                toast.success(t("resubmit done"))
             })
-            emit("follow")
-            toast.success(t("resubmit done"))
-        })
+        } finally {
+            resubmitting.value = false
+        }
     }
 </script>

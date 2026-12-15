@@ -10,7 +10,6 @@ const UI = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
 
 const ALLOWED: Record<string, {lines: number; reason: string}> = {
     "src/utils/virtualScroller.ts": {lines: 1, reason: "the typed re-export that no-restricted-imports points everyone else to"},
-    "src/components/no-code/components/tasks/TaskObject.vue": {lines: 1, reason: "unscoped style block for the teleported tooltip"},
     "src/composables/monaco/languages/yamlLanguageConfigurator.ts": {lines: 1, reason: "reads Monaco's private completion provider registry, which has no public accessor"},
     "src/composables/useNamespaces.ts": {lines: 1, reason: "the constructor narrows the generic parameters of EntityIterator"},
     "src/utils/global.ts": {lines: 2, reason: "String.prototype helpers the app still calls globally"},

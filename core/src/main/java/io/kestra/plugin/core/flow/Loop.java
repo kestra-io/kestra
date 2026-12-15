@@ -233,6 +233,7 @@ public class Loop extends AbstractBranch<Loop.Output> {
     public static final String OUTPUTS_OUTPUT = "outputs";
     // Internal bookkeeping: sub-execution statistics aggregated as task run statistics
     public static final String TASK_RUN_STATISTIC_OUTPUT = "taskRunStatistic";
+    public static final String TASK_RUN_STATE_COUNTS_OUTPUT = "taskRunStateCounts";
 
     private static final ObjectMapper ION_MAPPER = JacksonMapper.ofIon();
 
@@ -416,6 +417,12 @@ public class Loop extends AbstractBranch<Loop.Output> {
 
         @Schema(title = "The count of terminated iterations per terminal state")
         private Map<State.Type, Integer> terminatedIterations;
+
+        @Schema(
+            title = "The count of terminated task runs per task id and terminal state, across all iterations",
+            description = "Counts the task runs of each iteration, keyed by task id then by terminal state. Bounded to the first 100 task ids; task runs of nested loops are counted in the nested Loop task outputs."
+        )
+        private Map<String, Map<State.Type, Integer>> taskRunStateCounts;
 
         @Schema(
             title = "The list of loop iteration (task runs) outputs, accessible outside of the loop for subsequent tasks",

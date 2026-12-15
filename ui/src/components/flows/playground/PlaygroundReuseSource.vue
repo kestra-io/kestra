@@ -129,7 +129,8 @@
     const flowStore = useFlowStore()
 
     const BROWSE = "browse"
-    const RECENT_COUNT = 5
+    // More than three pushes "Browse all" below the visible part of the dropdown.
+    const RECENT_COUNT = 3
     const executionValue = (id: string) => `execution:${id}`
 
     const pickerOpen = ref(false)

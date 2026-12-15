@@ -135,10 +135,11 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 TaskRunStatistic taskRunStatistic = TaskRunStatistic.fromMap((Map<String, Object>) outputs.get(Loop.TASK_RUN_STATISTIC_OUTPUT))
                     .plus(message.taskRunStatistic());
 
-                boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated() || execution.getState().getCurrent() == State.Type.KILLING;
+                boolean parentIsKilling = execution.getState().getCurrent() == State.Type.KILLING;
+                boolean loopAlreadyEnded = parentTaskRun.getState().isTerminated() || parentIsKilling;
                 if (loopAlreadyEnded) {
                     computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
-                    if (loop.getTransmitFailed() && message.state().isTerminatedInError()) {
+                    if (!parentIsKilling && loop.getTransmitFailed() && message.state().isTerminatedInError()) {
                         logLoopIterationFailure(parentTaskRun, loop, executor, message);
                     }
                     followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));

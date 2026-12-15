@@ -2802,8 +2802,7 @@
         "inputs_edited": "Inputs bearbeitet, keine Wiederverwendung",
         "reuses_last_run": "verwendet den vorherigen Playground-Run wieder",
         "reuses_execution": "verwendet Execution {id} ({state}) wieder",
-        "change": "Ändern",
-        "done": "Fertig"
+        "change": "Ändern"
       },
       "last_run": {
         "title": "Letzter Run",

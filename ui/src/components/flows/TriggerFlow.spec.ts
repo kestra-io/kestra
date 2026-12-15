@@ -254,7 +254,7 @@ describe("TriggerFlow — publishing a draft from the dialog", () => {
             props: {flowId: "my_flow", namespace: "company.team", saveDraft: vi.fn().mockResolvedValue(true), publish, answersExecuteRequest: true},
             global: {stubs: {
                 KsDialog: {name: "KsDialog", template: "<div><slot /><slot name=\"footer\" /></div>"},
-                FlowRunActions: {template: "<div />", methods: {focusExecute}},
+                FlowRunActions: {template: "<div />", props: ["flowRun", "onCancel"], methods: {focusExecute}},
             }},
         })
         await flushPromises()

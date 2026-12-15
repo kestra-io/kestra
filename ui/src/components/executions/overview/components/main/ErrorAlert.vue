@@ -27,17 +27,17 @@
             </div>
         </KsAlert>
 
-        <button
+        <KsIconButton
             v-if="logs.length"
             class="expand-btn"
             data-test="error-alert-toggle"
-            :aria-label="expanded ? $t('collapse') : $t('expand')"
+            :ariaLabel="expanded ? $t('collapse') : $t('expand')"
             :aria-expanded="expanded"
             @click="expanded = !expanded"
         >
             <ChevronUp v-if="expanded" />
             <ChevronDown v-else />
-        </button>
+        </KsIconButton>
     </div>
 </template>
 
@@ -122,23 +122,11 @@
     }
 
     .expand-btn {
+        --ks-icon-button-color: var(--ks-text-error);
         position: absolute;
         top: var(--ks-spacing-3);
         right: var(--ks-spacing-3);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: var(--ks-text-error);
-        padding: var(--ks-spacing-1);
-        border-radius: var(--ks-radius-xs);
         z-index: 1;
-
-        &:hover {
-            background: color-mix(in srgb, var(--ks-text-error) 10%, transparent);
-        }
     }
 
     .error-preview {

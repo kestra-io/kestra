@@ -32,13 +32,14 @@ These rules are what keep the UI maintainable as it grows. Treat any deviation a
 6. **No magic numbers for theme values.** Spacing, radii, font sizes, and shadows must reference tokens — never `padding: 13px`, never `border-radius: 6px`. For spacing (`padding`/`margin`/`gap`), reach for the `--ks-spacing-*` scale first (`--ks-spacing-1` = 0.25rem, `-2` = 0.5rem, `-3` = 0.75rem, `-4` = 1rem, `-5` = 1.5rem, `-6` = 2rem, `-7` = 2.5rem, `-8` = 3rem, `-10` = 4rem, `-12` = 5rem, `-16` = 6rem; declared in [`ks-tokens.css`](packages/design-system/src/assets/styles/ks-tokens.css)). Only fall back to a raw `rem` value when no token fits — never a hardcoded `px` value (`margin: 0 24px` → `margin: 0 var(--ks-spacing-5)`).
 7. **Never override Element Plus classes directly.** Don't write `.el-button { ... }` in feature code. If a `Ks*` component is missing a behavior, extend the component in the design system instead of patching CSS at the call site.
 8. **Don't fork — extend.** If a `Ks*` component is *almost* what you need, add a prop or a slot to the component in `ui/packages/design-system/`. Copy-pasting the component into your feature folder is forbidden.
-9. **Every new `Ks*` component needs a Storybook story and a unit test.** Stories double as living documentation for design and product reviewers.
+9. **Every new `Ks*` component needs a Storybook story and a unit test.** Stories double as living documentation for design and product reviewers. `tests/unit/designSystem/coverageGuard.spec.ts` fails on a new component that no story or no test mentions. Components older than the rule are listed there as a backlog, and the guard fails as soon as one of them is covered and is still listed.
 10. **i18n keys live with the design system component**, not inside feature code, when they belong to the component (e.g. `KsEmpty`, `KsDurationPicker`). Register them via `registerDesignSystemI18n`.
 11. **Check that a token exists before using it.** With an invalid `var(--ks-…)` and no fallback, the property is silently inherited instead, so the mistake remains invisible until the computed style is measured. The cases feature was released using `--ks-font-size-medium`, `--ks-font-size-small`, `--ks-radius-2` and `--ks-border-active`, none of which are declared anywhere, and the interval filter's Apply-to row shipped with no visible selection for the same reason (kestra-io/kestra#18777).
 
     Your editor underlines it: `kestra-tokens/no-undeclared-css-token` (eslint, `@eslint/css`) covers `.css` and plain `<style>` blocks, `kestra-tokens/no-undeclared-ks-token` (eslint) covers `cssVar("--ks-…")` and tokens written inside strings, and `ks/no-undeclared-custom-property` (stylelint) covers the design system's remaining SCSS. All three propose a replacement, and `npm run lint` runs them all. See [scripts/tokens/README.md](scripts/tokens/README.md).
 12. **Copying an existing rule is not proof that it is correct.** Several hundred `:deep()` selectors, some hex codes and some raw pixel values are older than these rules and are being removed over time. Treat them as debt rather than as precedent: don't add more, and clean up the ones in the component you are already editing.
 13. **Bootstrap is gone; don't use its utility classes.** Write layout and spacing as scoped CSS with `--ks-*` tokens. `tests/unit/designSystem/bootstrapGuard.spec.ts` fails on any Bootstrap utility class and on any `--kbs-*` variable.
+14. **Fix what a rule reports; don't silence it.** `src` and `packages/topology/src` hold zero inline suppressions: `tests/unit/designSystem/suppressionGuard.spec.ts` fails on any `eslint-disable`, `oxlint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` or `design-system-disable-*` there. A real exception lives in central config, scoped to its file, where review sees it: a `files` override in `eslint.config.js` or `.oxlintrc.json`, or the guard spec's `ALLOWED` map with its reason (`colorGuard.spec.ts` for artwork colours). A package that ships no types gets a declaration in a `src/*.d.ts` file.
 
 ## Best practices for keeping the design system healthy
 
@@ -308,14 +309,9 @@ npm run check:types && npm run test:unit && npm run lint
 
 Colour is gated automatically. `tests/unit/designSystem/colorGuard.spec.ts` fails on any hex, `rgb()`, `hsl()`, `oklch()`, `--el-*`, `--bs-*`, SCSS colour variable or bare keyword colour reaching a colour property anywhere under `ui/src` and `ui/packages/topology/src`, skipping `*.spec.ts`, `*.test.ts` and `*.stories.ts`, and prints `path:line (colours)` for every offending line. It runs with `npm run test:unit` and on every PR. Replace what it reports with a `--ks-*` token, a `Ks*` prop, or a change in the design system.
 
-Two escape hatches exist, each taking a reason, for the case the guard cannot judge: artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface. Nothing else qualifies, and a hardcoded colour that a token could carry is a bug whether or not the guard is silenced. There is deliberately no whole-file opt-out, and a `-start` with no `-end` is reported instead of muting the rest of the file.
+An exception is for artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface, and nothing else: a hardcoded colour that a token could carry is a bug. It goes in the `ALLOWED` map of `colorGuard.spec.ts` with its reason and its number of lines, never as an inline comment (rule 14). A generated file the design system already checks goes in its `GENERATED` map.
 
-```scss
-/* design-system-disable-next-line: the Kestra mark is fixed artwork */
-/* design-system-disable-start: … */  /* … */  /* design-system-disable-end */
-```
-
-The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`), so a `//`, `/* */` or `<!-- -->` comment all work.
+The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`).
 
 Spacing, radii and `:deep()` are not gated, so still read your own diff for those:
 

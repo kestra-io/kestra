@@ -109,14 +109,6 @@ main {
         padding-bottom: 0;
     }
 
-    & .full-width-table {
-        & th.kel-table__cell:first-child > .cell,
-        & td.kel-table__cell:first-child > .cell {
-            padding-left: var(--ks-spacing-5);
-        }
-    }
-
-
     & > section.full-container {
         flex: 1;
         display: flex;

@@ -639,8 +639,8 @@
                     const values = multiSelectComponentValue(valueOrDefault)
                     multiSelectInputs[id] = values
                     inputsValues[id] = normalize(type as InputType, values)
-                } else if (type === "JSON" && value == undefined && input.isDefault) {
-                    inputsValues[id] = normalize(type as InputType, normalizeJSON(input.defaults as string))
+                } else if (type === "JSON" && value == undefined && input.isDefault && typeof defaults === "string") {
+                    inputsValues[id] = normalize(type as InputType, normalizeJSON(defaults))
                 } else {
                     inputsValues[id] = normalize(type as InputType, valueOrDefault)
                 }

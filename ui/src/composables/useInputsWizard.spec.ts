@@ -1,4 +1,4 @@
-import {describe, test, expect, afterEach} from "vitest"
+import {describe, test, expect, afterEach, beforeEach} from "vitest"
 import {defineComponent, ref, reactive} from "vue"
 import {flushPromises} from "@vue/test-utils"
 import {i18nMount} from "../../tests/unit/i18nMount"
@@ -132,5 +132,50 @@ describe("useInputsWizard persistValues / restorePersistedValues", () => {
         expect(inputsValues["env.region"]).toBe("us-east")
         expect(inputsValues["notAnInput"]).toBeUndefined()
         expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    })
+})
+
+describe("useInputsWizard recapDisplayValue", () => {
+    const originalTz = process.env.TZ
+
+    beforeEach(() => {
+        process.env.TZ = "Asia/Kolkata"
+    })
+
+    afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        localStorage.removeItem("timezone")
+    })
+
+    test("formats normalized DATE, TIME and DATETIME values in the input's format and timezone", () => {
+        const dInput = {id: "d", type: "DATE"} as InputMetaData
+        const tInput = {id: "t", type: "TIME"} as InputMetaData
+        const dtInput = {id: "dt", type: "DATETIME"} as InputMetaData
+        const {api, inputsValues} = mountWizard([dInput, tInput, dtInput])
+
+        inputsValues.d = "2026-12-01T18:30:00.000Z"
+        inputsValues.t = "Thu, 03 Dec 2026 05:00:00 GMT"
+        inputsValues.dt = "2026-12-02T10:30:00.000Z"
+
+        expect(api.recapDisplayValue(dInput)).toBe("2026-12-02")
+        expect(api.recapDisplayValue(tInput)).toBe("10:30:00")
+        expect(api.recapDisplayValue(dtInput)).toBe("2026-12-02 16:00:00")
+    })
+
+    test("formats Date instances from pickers and respects Settings timezone for DATETIME", () => {
+        localStorage.setItem("timezone", "Europe/Paris")
+        const dInput = {id: "d", type: "DATE"} as InputMetaData
+        const tInput = {id: "t", type: "TIME"} as InputMetaData
+        const dtInput = {id: "dt", type: "DATETIME"} as InputMetaData
+        const {api, inputsValues} = mountWizard([dInput, tInput, dtInput])
+
+        inputsValues.d = new Date(2026, 11, 2, 0, 0, 0)
+        inputsValues.t = new Date(2026, 11, 3, 10, 30, 0)
+        inputsValues.dt = new Date("2026-11-24T08:00:00.000Z")
+
+        expect(api.recapDisplayValue(dInput)).toBe("2026-12-02")
+        expect(api.recapDisplayValue(tInput)).toBe("10:30:00")
+        expect(api.recapDisplayValue(dtInput)).toBe("2026-11-24 09:00:00")
     })
 })

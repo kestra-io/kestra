@@ -38,6 +38,7 @@
     import {State} from "@kestra-io/design-system"
     import {RouterLink} from "vue-router"
     import {useI18n} from "vue-i18n"
+    import {capitalize} from "../../utils/global"
     import {loopIterationsRoute, type LoopParentExecution} from "../../utils/executionUtils"
 
     const {t} = useI18n({useScope: "global"})
@@ -90,7 +91,7 @@
             .filter(([, count]) => count > 0)
             .map(([state, count]) => ({
                 key: state,
-                label: state.toLowerCase().capitalize(),
+                label: capitalize(state.toLowerCase()),
                 count,
                 color: loopStateColors[state],
                 filterStates: [state],

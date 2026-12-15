@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {dayjs} from "@kestra-io/design-system"
-import {date, humanizeDuration, humanizeNumber} from "./filters"
+import {cap, date, humanizeDuration, humanizeNumber} from "./filters"
 import {storageKeys} from "./constants"
 import {SUPPORT_LOCALES} from "../translations/languages"
 
@@ -152,5 +152,13 @@ describe("humanizeDuration in every supported language", () => {
         localStorage.setItem("lang", lang)
         expect(() => humanizeDuration(5025)).not.toThrow()
         expect(humanizeDuration(5025)).not.toBe("")
+    })
+})
+
+describe("cap", () => {
+    it("capitalizes the first letter and leaves the rest as is", () => {
+        expect(cap("running")).toBe("Running")
+        expect(cap("fooBar")).toBe("FooBar")
+        expect(cap("")).toBe("")
     })
 })

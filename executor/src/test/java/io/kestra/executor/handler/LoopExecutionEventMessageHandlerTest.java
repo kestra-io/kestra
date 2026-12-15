@@ -91,7 +91,7 @@ class LoopExecutionEventMessageHandlerTest {
         // Given
         var execution = Execution.newExecution(loopFlow(), Collections.emptyList());
         var loopRun = new LoopRun(execution, "loop", "taskrun", 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "nonExistingExecution", State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, "nonExistingExecution", State.Type.SUCCESS, null, null, null);
 
         // When
         var maybeExecutor = handler.handle(message);
@@ -109,7 +109,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", IdUtils.create(), 0, null, "a", null, false);
-        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, IdUtils.create(), State.Type.KILLED, null, null));
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, IdUtils.create(), State.Type.KILLED, null, null, null));
 
         // Then
         assertThat(maybeExecutor).isEmpty();
@@ -134,7 +134,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then
@@ -165,7 +165,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When — one iteration fails, loop should terminate immediately
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.FAILED, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.FAILED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then
@@ -205,7 +205,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — handler emits next loop execution and returns empty (null from inner lambda)
@@ -230,7 +230,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.KILLED, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.KILLED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then
@@ -257,7 +257,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.KILLED, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.KILLED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then
@@ -285,7 +285,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.SUCCESS, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then
@@ -314,7 +314,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When — the second iteration fails
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 1, null, "b", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.FAILED, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.FAILED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — the loop keeps running (emits the last iteration) and records both terminal states
@@ -328,7 +328,7 @@ class LoopExecutionEventMessageHandlerTest {
         // Given — sub execution is kill-switched
         var execution = Execution.newExecution(loopFlow(), Collections.emptyList());
         var loopRun = new LoopRun(execution, "loop", "taskrun", 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-exec-1", State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-exec-1", State.Type.SUCCESS, null, null, null);
         when(killSwitchService.evaluate("sub-exec-1")).thenReturn(EvaluationType.IGNORE);
 
         // When
@@ -343,7 +343,7 @@ class LoopExecutionEventMessageHandlerTest {
         // Given — sub execution passes but parent is kill-switched
         var execution = Execution.newExecution(loopFlow(), Collections.emptyList());
         var loopRun = new LoopRun(execution, "loop", "taskrun", 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, "sub-exec-1", State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, "sub-exec-1", State.Type.SUCCESS, null, null, null);
         when(killSwitchService.evaluate(execution.getId())).thenReturn(EvaluationType.IGNORE);
 
         // When
@@ -382,7 +382,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — fails only this execution, does not throw and crash the whole instance
@@ -402,7 +402,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.RESTARTED, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.RESTARTED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — the execution is failed instead of being resumed
@@ -432,7 +432,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — fails only this execution, does not throw and crash the whole instance
@@ -460,7 +460,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When — the first iteration fails
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.FAILED, null, null);
+        var message = new LoopExecutionEvent(loopRun, execution.getId(), State.Type.FAILED, null, null, null);
         var maybeExecutor = handler.handle(message);
 
         // Then — the loop ends in SUCCESS: 1 sub-execution ran (and failed), the 2 remaining iterations are skipped
@@ -490,7 +490,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When: the first iteration succeeds and triggers the break while the second one is still running
         var firstRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
-        var firstResult = handler.handle(new LoopExecutionEvent(firstRun, "sub-execution-0", State.Type.SUCCESS, null, null));
+        var firstResult = handler.handle(new LoopExecutionEvent(firstRun, "sub-execution-0", State.Type.SUCCESS, null, null, null));
 
         // Then: the loop is not terminated and the never-started iteration is skipped
         assertThat(firstResult).isEmpty();
@@ -500,7 +500,7 @@ class LoopExecutionEventMessageHandlerTest {
 
         // When: the running iteration fails
         var secondRun = new LoopRun(execution, "loop", loopTaskRunId, 1, null, "b", null, false);
-        var secondResult = handler.handle(new LoopExecutionEvent(secondRun, "sub-execution-1", State.Type.FAILED, null, null));
+        var secondResult = handler.handle(new LoopExecutionEvent(secondRun, "sub-execution-1", State.Type.FAILED, null, null, null));
 
         // Then: the loop ends once, in FAILED, without evaluating breakWhen again
         assertThat(secondResult).isPresent();
@@ -526,7 +526,7 @@ class LoopExecutionEventMessageHandlerTest {
         );
 
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
-        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-2", State.Type.SUCCESS, null, null));
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-2", State.Type.SUCCESS, null, null, null));
 
         assertThat(maybeExecutor).isEmpty();
         assertThat(
@@ -554,7 +554,7 @@ class LoopExecutionEventMessageHandlerTest {
         );
 
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 1, null, "b", null, false);
-        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-1", State.Type.SUCCESS, null, null));
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-1", State.Type.SUCCESS, null, null, null));
 
         assertThat(maybeExecutor).isEmpty();
         assertThat(
@@ -584,7 +584,7 @@ class LoopExecutionEventMessageHandlerTest {
         logQueue.addListener(logs::add);
 
         var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
-        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-2", State.Type.FAILED, null, null));
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-2", State.Type.FAILED, null, null, null));
 
         assertThat(maybeExecutor).isEmpty();
         assertThat(
@@ -594,6 +594,140 @@ class LoopExecutionEventMessageHandlerTest {
         assertThat(taskOutputService.getOutputs(loopTaskRun))
             .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 2, "SUCCESS", 1));
         assertThat(TestsUtils.awaitLogs(logs, 1).getFirst().getMessage()).contains("sub-execution-2").contains("FAILED");
+    }
+
+    @Test
+    void shouldCountAnIterationOnceWhenItsTerminalEventIsDeliveredTwice() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 3,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap(),
+                Loop.IN_FLIGHT_ITERATIONS_OUTPUT, List.of(List.of(0, 2))
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var event = new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.SUCCESS, null, null, null);
+        handler.handle(event);
+        handler.handle(event);
+
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 2)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 1))
+            .containsEntry(Loop.IN_FLIGHT_ITERATIONS_OUTPUT, List.of(List.of(1, 2)));
+    }
+
+    @Test
+    void shouldNotEndTheLoopWhenAnIterationThatAlreadyEndedReportsAgain() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2),
+                Loop.IN_FLIGHT_ITERATIONS_OUTPUT, List.of(List.of(2, 2))
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.SUCCESS, null, null, null));
+
+        assertThat(maybeExecutor).isEmpty();
+        assertThat(
+            executionRepository.findById(execution.getTenantId(), execution.getId()).orElseThrow()
+                .findTaskRunByTaskRunId(loopTaskRunId).getState().getCurrent()
+        ).isEqualTo(State.Type.RUNNING);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 1)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2));
+    }
+
+    @Test
+    void shouldTrackTheNextIterationAsInFlightWhenItStarts() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap(),
+                Loop.IN_FLIGHT_ITERATIONS_OUTPUT, List.of(List.of(0, 0))
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.SUCCESS, null, null, null));
+
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 1)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 1))
+            .containsEntry(Loop.IN_FLIGHT_ITERATIONS_OUTPUT, List.of(List.of(1, 1)));
+    }
+
+    @Test
+    void shouldReplaceTheCountedStateWhenAnIterationRunsAgainAfterTheLoopEnded() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution, State.Type.FAILED);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 0,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2, "FAILED", 1),
+                Loop.IN_FLIGHT_ITERATIONS_OUTPUT, Collections.emptyList()
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 1, null, "b", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-1", State.Type.SUCCESS, null, null, State.Type.FAILED));
+
+        assertThat(maybeExecutor).isEmpty();
+        assertThat(
+            executionRepository.findById(execution.getTenantId(), execution.getId()).orElseThrow()
+                .findTaskRunByTaskRunId(loopTaskRunId).getState().getCurrent()
+        ).isEqualTo(State.Type.FAILED);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 0)
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 3));
+    }
+
+    @Test
+    void shouldReplaceTheOutputsOfAnIterationThatRunsAgain() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution, State.Type.FAILED);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 1,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 0,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("FAILED", 1),
+                Loop.IN_FLIGHT_ITERATIONS_OUTPUT, Collections.emptyList(),
+                Loop.OUTPUTS_OUTPUT, List.of(Map.of("item", Map.of("value", "a", "iteration", 0), "outputs", Map.of("result", "old")))
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-0", State.Type.SUCCESS, Map.of("result", "new"), null, State.Type.FAILED));
+
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.OUTPUTS_OUTPUT, List.of(Map.of("item", Map.of("value", "a", "iteration", 0), "outputs", Map.of("result", "new"))));
     }
 
     private Flow loopFlow() {

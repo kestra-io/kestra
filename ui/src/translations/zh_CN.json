@@ -2827,7 +2827,8 @@
           "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",
           "definitionsChanged": "自 execution {id} 以来，flow 的 input、label 或变量已发生变更，因此其结果无法复用。",
           "tasksChanged": "{task} 之前的 task 自 execution {id} 以来已发生更改，因此其结果无法复用。",
-          "taskDidNotRun": "{task} 未在 execution {id} 中运行，且不在该 execution 中失败的 task 之后。"
+          "taskDidNotRun": "{task} 未在 execution {id} 中运行，且不在该 execution 中失败的 task 之后。",
+          "sourceUnavailable": "无法加载 execution {id} 运行时所在的 flow 版本，因此无法检查其结果。请重试。"
         },
         "blocked_title": "{task} 未运行",
         "run_every_task": "改为运行每个 task",

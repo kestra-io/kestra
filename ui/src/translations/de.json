@@ -2827,7 +2827,8 @@
           "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",
           "definitionsChanged": "Die Inputs, Labels oder Variablen des Flows haben sich seit der Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
           "tasksChanged": "Die Tasks vor {task} haben sich seit Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
-          "taskDidNotRun": "{task} wurde in Execution {id} nicht ausgeführt und folgt nicht auf den dort fehlgeschlagenen Task."
+          "taskDidNotRun": "{task} wurde in Execution {id} nicht ausgeführt und folgt nicht auf den dort fehlgeschlagenen Task.",
+          "sourceUnavailable": "Die Flow-Revision, auf der die Execution {id} lief, konnte nicht geladen werden, daher können ihre Ergebnisse nicht überprüft werden. Versuche es erneut."
         },
         "blocked_title": "{task} wurde nicht ausgeführt",
         "run_every_task": "Stattdessen jeden Task ausführen",

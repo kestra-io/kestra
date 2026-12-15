@@ -2827,7 +2827,8 @@
           "stillRunning": "Execution {id}의 실행이 아직 끝나지 않아 결과를 재사용할 수 없습니다.",
           "definitionsChanged": "실행 {id} 이후 flow의 input, label 또는 변수가 변경되었으므로 해당 결과를 재사용할 수 없습니다.",
           "tasksChanged": "{task} 이전의 task들이 execution {id} 이후 변경되었으므로 해당 결과를 재사용할 수 없습니다.",
-          "taskDidNotRun": "{task}이(가) execution {id}에서 실행되지 않았으며, 해당 execution에서 실패한 task 뒤에 위치하지도 않습니다."
+          "taskDidNotRun": "{task}이(가) execution {id}에서 실행되지 않았으며, 해당 execution에서 실패한 task 뒤에 위치하지도 않습니다.",
+          "sourceUnavailable": "실행 {id}가 실행된 flow 리비전을 로드할 수 없어 결과를 확인할 수 없습니다. 다시 시도해 주세요."
         },
         "blocked_title": "{task} 실행되지 않음",
         "run_every_task": "대신 모든 task 실행",

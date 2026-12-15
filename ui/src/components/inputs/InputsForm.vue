@@ -612,7 +612,7 @@
         if (meta) {
             meta.isDefault = false
         }
-        emit("update:modelValueNoDefault", {...inputsValuesWithNoDefault.value})
+        emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
     }
 
     function onFileChange(input: InputMetaData, e: Event): void {

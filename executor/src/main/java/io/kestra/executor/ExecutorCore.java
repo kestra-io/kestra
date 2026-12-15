@@ -386,7 +386,7 @@ public class ExecutorCore {
                     }
                     TaskRunStatistic taskRunStatistic = TaskRunStatistic.of(execution.getTaskRunList())
                         .plus(execution.getMetadata().getTaskRunStatistic());
-                    loopExecutionEventQueue.emit(new LoopExecutionEvent(execution.getLoopRun(), execution.getId(), execution.getState().getCurrent(), outputs, taskRunStatistic));
+                    loopExecutionEventQueue.emit(new LoopExecutionEvent(execution.getLoopRun(), execution.getId(), execution.getState().getCurrent(), outputs, taskRunStatistic, null));
                 }
 
                 // purge SLA monitors

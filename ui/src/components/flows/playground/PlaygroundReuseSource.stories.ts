@@ -46,6 +46,7 @@ const meta: Meta<typeof PlaygroundReuseSource> = {
         setup() {
             useFlowStore().flow = flow
             usePlaygroundStore().reuseMode = ReuseMode.NONE
+            usePlaygroundStore().reuseExecution = undefined
             const light = (execution: typeof failed) => ({...execution, taskRunList: undefined})
             mockStoryApiRoutes({
                 "GET /executions/search": {results: [running, failed, olderRevision].map(light), total: 3},
@@ -67,13 +68,31 @@ type Story = StoryObj<typeof meta>
 
 const byTest = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-test='${id}']`)
 
-export const PickAnExecution: Story = {
-    async play({canvasElement}) {
-        const canvas = within(canvasElement)
-        const body = within(canvasElement.ownerDocument.body)
+const openSelect = async (canvasElement: HTMLElement) => {
+    await userEvent.click(within(canvasElement).getByRole("combobox"))
+    return within(canvasElement.ownerDocument.body)
+}
 
-        await userEvent.click(canvas.getByRole("combobox"))
-        await userEvent.click(await body.findByRole("option", {name: "A previous execution"}))
+export const PickARecentExecution: Story = {
+    async play({canvasElement}) {
+        const body = await openSelect(canvasElement)
+
+        // Only the reusable execution is offered: one is still running, the other ran with other variables.
+        const recent = await body.findByRole("option", {name: /Execution 3fRt9BqL, FAILED at assert/})
+        expect(body.queryByRole("option", {name: /7hYp2LmQ/})).toBeNull()
+        expect(body.queryByRole("option", {name: /9kWe4NvR/})).toBeNull()
+
+        await userEvent.click(recent)
+
+        await waitFor(() => expect(usePlaygroundStore().reuseExecution?.id).toBe(failed.id))
+        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.EXECUTION)
+    },
+}
+
+export const BrowseAllExecutions: Story = {
+    async play({canvasElement}) {
+        const body = await openSelect(canvasElement)
+        await userEvent.click(await body.findByRole("option", {name: "Browse all executions..."}))
 
         await waitFor(() => expect(byTest(canvasElement.ownerDocument.body, "playground-reuse-picker")).not.toBeNull())
         const picker = byTest(canvasElement.ownerDocument.body, "playground-reuse-picker")!
@@ -86,7 +105,7 @@ export const PickAnExecution: Story = {
 
         await userEvent.click(byTest(rows()[1], "playground-reuse-use")!)
 
-        await waitFor(() => expect(byTest(canvasElement, "playground-reuse-execution")).toHaveTextContent("Execution 3fRt9BqL, FAILED at assert"))
+        await waitFor(() => expect(usePlaygroundStore().reuseExecution?.id).toBe(failed.id))
         expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.EXECUTION)
     },
 }

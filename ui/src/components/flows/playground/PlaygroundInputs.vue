@@ -1,38 +1,30 @@
 <template>
-    <KsCollapse v-if="flowInputs.length" v-model="openItems" class="playground-inputs" data-test="playground-inputs">
-        <KsCollapseItem name="inputs">
-            <template #title>
-                <span class="inputs-title">
-                    <KsText size="small" tag="strong">{{ $t("playground.reuse.inputs") }}</KsText>
-                    <KsText size="small" type="secondary" truncated data-test="playground-inputs-preview">{{ preview }}</KsText>
-                </span>
+    <div v-if="flowInputs.length" class="playground-inputs" data-test="playground-inputs">
+        <KsAlert
+            v-if="playgroundStore.inputsOverride && reusing"
+            type="warning"
+            :closable="false"
+            showIcon
+            data-test="playground-inputs-edited"
+        >
+            {{ $t("playground.reuse.inputs_edited", {id: playgroundStore.reuseSource?.id}) }}
+            <template #action>
+                <KsButton size="small" @click="reset">
+                    {{ $t("playground.reuse.inputs_reset") }}
+                </KsButton>
             </template>
-            <KsAlert
-                v-if="playgroundStore.inputsOverride && reusing"
-                type="warning"
-                :closable="false"
-                showIcon
-                data-test="playground-inputs-edited"
-            >
-                {{ $t("playground.reuse.inputs_edited", {id: playgroundStore.reuseSource?.id}) }}
-                <template #action>
-                    <KsButton size="small" @click="reset">
-                        {{ $t("playground.reuse.inputs_reset") }}
-                    </KsButton>
-                </template>
-            </KsAlert>
-            <KsForm v-if="openItems.includes('inputs')" labelPosition="top" :model="model" @submit.prevent="false">
-                <InputsForm
-                    :key="formKey"
-                    ref="inputsFormRef"
-                    v-model="model"
-                    :initialInputs="flowInputs"
-                    :flow="flowStore.flow"
-                    @ready="prefill"
-                />
-            </KsForm>
-        </KsCollapseItem>
-    </KsCollapse>
+        </KsAlert>
+        <KsForm labelPosition="top" :model="model" @submit.prevent="false">
+            <InputsForm
+                :key="formKey"
+                ref="inputsFormRef"
+                v-model="model"
+                :initialInputs="flowInputs"
+                :flow="flowStore.flow"
+                @ready="prefill"
+            />
+        </KsForm>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -48,7 +40,6 @@
     const playgroundStore = usePlaygroundStore()
     const flowStore = useFlowStore()
 
-    const openItems = ref<string[]>([])
     const model = ref<Record<string, unknown>>({})
     const formKey = ref(0)
     const baseline = ref<string>()
@@ -60,17 +51,6 @@
     const prefillSource = computed(() => playgroundStore.reuseSource ?? playgroundStore.latestExecution)
 
     const normalized = () => normalizeInputValues(flattenInputs(flowInputs.value), model.value) ?? {}
-
-    const preview = computed(() => {
-        const values = playgroundStore.inputsOverride ?? prefillSource.value?.inputs ?? {}
-        return flattenInputs(flowInputs.value)
-            .map(input => {
-                const value = getPath(values, input.id) ?? input.defaults
-                return value === undefined ? undefined : `${input.id}=${typeof value === "object" ? JSON.stringify(value) : String(value)}`
-            })
-            .filter(Boolean)
-            .join(", ")
-    })
 
     async function prefill() {
         const values = prefillSource.value?.inputs ?? {}
@@ -100,12 +80,7 @@
 
 <style scoped>
     .playground-inputs {
-        min-width: 0;
-    }
-
-    .inputs-title {
-        display: flex;
-        align-items: baseline;
+        display: grid;
         gap: var(--ks-spacing-2);
         min-width: 0;
     }

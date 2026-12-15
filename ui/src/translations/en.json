@@ -2791,12 +2791,25 @@
           "pending": "Resolved when the trigger starts"
         }
       },
+      "next_run": {
+        "title": "Next run",
+        "revision": "revision {revision}",
+        "no_reuse": "no reuse",
+        "inputs_edited": "inputs edited, no reuse",
+        "reuses_last_run": "reuses the previous playground run",
+        "reuses_execution": "reuses execution {id} ({state})",
+        "change": "Change",
+        "done": "Done"
+      },
+      "last_run": {
+        "title": "Last run",
+        "none": "No run yet"
+      },
       "reuse": {
         "label": "Reuse data from",
         "none": "Nothing, run every task",
         "last_run": "The previous playground run",
         "no_last_run": "No playground run yet: every task runs.",
-        "execution": "A previous execution",
         "choose_execution": "Choose an execution",
         "execution_summary": "Execution {id}, {state}, started {date}",
         "execution_summary_failed": "Execution {id}, {state} at {task}, started {date}",
@@ -2814,14 +2827,17 @@
         },
         "blocked_title": "{task} was not run",
         "run_every_task": "Run every task instead",
-        "inputs": "Inputs",
         "inputs_edited": "These inputs differ from execution {id}: no result can be reused, so every task runs.",
         "inputs_reset": "Use the execution's inputs",
         "summary_stopped": "Stopped after {task}, {ran} ran, {reused} reused",
         "summary_failed": "Failed at {task}, {ran} ran, {reused} reused",
         "summary_other": "{state}, {ran} ran, {reused} reused",
         "outputs_reused_from": "Outputs reused from execution {id} ({state})",
-        "mark_ran": "Ran in the last playground run"
+        "mark_ran": "Ran in the last playground run",
+        "group_playground": "This playground",
+        "group_executions": "Finished executions of this flow",
+        "group_none": "Or",
+        "browse_all": "Browse all executions..."
       }
     },
     "submit": "Submit",

@@ -31,7 +31,7 @@ public class TaskRunnerTest {
     RunContextFactory runContextFactory;
 
     @Test
-    void additionalVarsAndEnv() throws IllegalVariableEvaluationException {
+    void shouldRenderRunnerEnvButNotTaskCommandsEnv() throws IllegalVariableEvaluationException {
         TaskRunner<?> taskRunner = new TaskRunnerAdditional(true);
         TaskCommands taskCommands = new TaskCommandsAdditional();
 
@@ -65,7 +65,7 @@ public class TaskRunnerTest {
                 ScriptService.ENV_WORKING_DIR, TaskRunnerAdditional.OVERRIDEN_ENV_WORKING_DIR,
                 ScriptService.ENV_OUTPUT_DIR, TaskRunnerAdditional.OVERRIDEN_ENV_OUTPUT_DIR,
                 contextVariables.get("runnerAdditionalEnvKey"), contextVariables.get("runnerAdditionalEnvValue"),
-                contextVariables.get("scriptCommandsAdditionalEnvKey"), contextVariables.get("scriptCommandsAdditionalEnvValue"),
+                TaskCommandsAdditional.SCRIPT_COMMANDS_ADDITIONAL_ENV_KEY, TaskCommandsAdditional.SCRIPT_COMMANDS_ADDITIONAL_ENV_VALUE,
                 ADDITIONAL_ENV_KEY, TaskRunnerAdditional.ADDITIONAL_ENV_VALUE
             )
         );
@@ -77,7 +77,7 @@ public class TaskRunnerTest {
                 ScriptService.ENV_WORKING_DIR, TaskRunnerAdditional.RUNNER_WORKING_DIR,
                 ScriptService.ENV_OUTPUT_DIR, TaskRunnerAdditional.RUNNER_OUTPUT_DIR,
                 contextVariables.get("runnerAdditionalEnvKey"), contextVariables.get("runnerAdditionalEnvValue"),
-                contextVariables.get("scriptCommandsAdditionalEnvKey"), contextVariables.get("scriptCommandsAdditionalEnvValue"),
+                TaskCommandsAdditional.SCRIPT_COMMANDS_ADDITIONAL_ENV_KEY, TaskCommandsAdditional.SCRIPT_COMMANDS_ADDITIONAL_ENV_VALUE,
                 ADDITIONAL_ENV_KEY, TaskRunnerAdditional.ADDITIONAL_ENV_VALUE
             )
         );

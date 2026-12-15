@@ -41,9 +41,9 @@ describe("InputsForm prefill of a value equal to the default", () => {
         expect(wrapper.emitted("update:modelValueNoDefault")?.at(-1)?.[0]).toEqual({someKey: "test"})
     })
 
-    test("emits a trigger input equal to the default as a non-default input", async () => {
+    test("leaves the parent's no-default state untouched when prefilling trigger inputs on mount", async () => {
         const wrapper = await mountForm({inputs: {someKey: "test"}})
 
-        expect(wrapper.emitted("update:modelValueNoDefault")?.at(-1)?.[0]).toEqual({someKey: "test"})
+        expect(wrapper.emitted("update:modelValueNoDefault")).toBeUndefined()
     })
 })

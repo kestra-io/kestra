@@ -70,6 +70,12 @@
                     class="hint"
                     v-html="$t(authHintKey)"
                 />
+                <component
+                    :is="connectTokenAction"
+                    v-if="connectTokenAction && usesApiToken"
+                    :serverId="serverId"
+                    :serverUrl="serverUrl"
+                />
                 <p class="hint">
                     {{ clientHint }}
                 </p>
@@ -137,11 +143,12 @@
     import CheckIcon from "vue-material-design-icons/Check.vue"
 
     import {baseUrl} from "override/utils/route"
+    import {connectTokenAction} from "override/components/admin/mcp/connectExtension"
     import {copy} from "../../../../utils/utils"
 
     defineOptions({inheritAttrs: false})
 
-    type ClientId = "claude_desktop" | "claude_code" | "cursor" | "codex";
+    type ClientId = "claude_desktop" | "claude_code" | "cursor" | "codex" | "opencode";
 
     const OAUTH_CLIENT_ID_PLACEHOLDER = "<client-id>"
     const OAUTH_CALLBACK_PORT = "7777"
@@ -174,6 +181,7 @@
         () => mcpStore.server?.serverType ?? "PRIVATE",
     )
     const isPublic = computed(() => serverType.value === "PUBLIC")
+    const usesApiToken = computed(() => !isPublic.value && "API_TOKEN" === authType.value)
     const isClaudeDesktop = computed(() => selectedClient.value === "claude_desktop")
 
     const clientOptions = computed(() => [
@@ -181,6 +189,7 @@
         {label: t("mcp.connect_tab.claude_code"), value: "claude_code"},
         {label: t("mcp.connect_tab.cursor"), value: "cursor"},
         {label: t("mcp.connect_tab.codex"), value: "codex"},
+        {label: t("mcp.connect_tab.opencode"), value: "opencode"},
     ])
 
     /**
@@ -256,12 +265,30 @@
         return lines.join("\n")
     })
 
+    /** OpenCode tries OAuth on every remote server unless told otherwise, so only an OAUTH server keeps it. */
+    const opencodeConfig = computed(() => {
+        const config: Record<string, unknown> = {type: "remote", url: serverUrl.value}
+        if (isPublic.value || authType.value !== "OAUTH") {
+            config.oauth = false
+        }
+        if (authHeader.value) {
+            config.headers = {Authorization: `${authHeader.value.scheme} {env:${authHeader.value.variable}}`}
+        }
+        return JSON.stringify({
+            $schema: "https://opencode.ai/config.json",
+            mcp: {
+                [serverId.value]: config,
+            },
+        }, null, 2)
+    })
+
     const snippetCode = computed<string>(() => {
         switch (selectedClient.value) {
         case "claude_desktop": return claudeDesktopConfig.value
         case "claude_code": return claudeCodeCommand.value
         case "cursor": return cursorConfig.value
         case "codex": return codexConfig.value
+        case "opencode": return opencodeConfig.value
         default: return ""
         }
     })

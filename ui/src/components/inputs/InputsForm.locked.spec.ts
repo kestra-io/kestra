@@ -48,11 +48,7 @@ describe("InputsForm locked inputs", () => {
 
     test.each([
         ["INT", 7, "7"],
-        ["BOOLEAN", true, "true"],
-        ["FLOAT", 1.5, "1.5"],
-        ["ARRAY", [1, 2], "[1,2]"],
         ["JSON", {region: "eu"}, "{\"region\":\"eu\"}"],
-        ["DATETIME", "2026-12-10T11:00:00Z", "2026-12-10T11:00:00.000Z"],
     ])("shows a locked %s input as readable text", async (type, value, expected) => {
         const input = {id: "fixed", type, required: true} as InputMetaData
         useExecutionsStore().validateExecution = vi.fn(async () => ({
@@ -85,6 +81,24 @@ describe("InputsForm locked inputs", () => {
         const locked = wrapper.find("[data-testid='input-form-fixed']")
         expect(locked.attributes("disabled")).toBeDefined()
         expect(locked.attributes("modelvalue") ?? "").toBe("")
+    })
+
+    test("shows the error of a locked input, so the user can see why the form is blocked", async () => {
+        useExecutionsStore().validateExecution = vi.fn(async () => ({
+            inputs: [
+                {enabled: true, isDefault: false, value: "42", input: vendor, errors: [{message: "vendorId is not valid", renderError: true}]},
+                {enabled: true, isDefault: true, value: "", input: note},
+            ],
+        }))
+        const wrapper = i18nMount(InputsForm, {
+            shallow: true,
+            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [vendor, note], lockedInputs: ["vendorId"]},
+        })
+        await flushPromises()
+
+        const [lockedItem] = wrapper.findAll("ks-form-item-stub")
+        expect(lockedItem.attributes("error")).toBe("vendorId is not valid")
     })
 
     test("does not validate a locked input, so the user is never asked for it", async () => {

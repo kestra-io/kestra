@@ -14,7 +14,7 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
-            <KsFormItem v-if="isLocked(input)" :class="{centered}" data-testid="locked-input">
+            <KsFormItem v-if="isLocked(input)" :class="{centered}" :error="inputError(input.id)" :inlineMessage="true" data-testid="locked-input">
                 <template #label>
                     <KsMarkdown :content="inputLabel(input)" class="md-label" />
                 </template>

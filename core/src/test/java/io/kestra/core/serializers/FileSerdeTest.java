@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.MappingIterator;
 
 import reactor.core.publisher.BaseSubscriber;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 import reactor.util.context.Context;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -449,6 +450,29 @@ class FileSerdeTest {
             assertThat(results.get(1)).isEqualTo(new SimpleEntry(2, "value2"));
             assertThat(results.get(2)).isEqualTo(new SimpleEntry(3, "value3"));
         }
+    }
+
+    @Test
+    void shouldHaveWrittenEveryValueWhenTheCountIsEmittedGivenValuesEmittedOnAnotherThread() throws IOException {
+        // A slow sink keeps the writer's final flush running long after the last value, as a loaded CI runner would.
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream() {
+            @Override
+            public void write(byte[] bytes, int offset, int length) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                super.write(bytes, offset, length);
+            }
+        };
+        List<SimpleEntry> inputValues = List.of(new SimpleEntry(1, "value1"), new SimpleEntry(2, "value2"));
+
+        Long count = FileSerde.writeAll(outputStream, Flux.fromIterable(inputValues).publishOn(Schedulers.boundedElastic())).block();
+        byte[] written = outputStream.toByteArray();
+
+        assertThat(count).isEqualTo(2L);
+        assertThat(FileSerde.readAll(new ByteArrayInputStream(written), SimpleEntry.class).collectList().block()).isEqualTo(inputValues);
     }
 
     @Test

@@ -16,7 +16,7 @@
                 <component :is="collapsed ? ChevronDown : ChevronUp" />
             </KsIcon>
         </summary>
-        <div v-if="$slots.content" :id="`${href}-body`">
+        <div v-if="$slots.content && opened" :id="`${href}-body`">
             <div>
                 <slot name="content" />
             </div>
@@ -53,6 +53,8 @@
     const emit = defineEmits<{expand: []}>()
 
     const collapsed = ref(true)
+    // A large schema holds thousands of sections, so the content mounts on first open (kestra-io/kestra-ee#13455).
+    const opened = ref(false)
     const location = useBrowserLocation()
     const bodyHash = computed(() => `#${props.href}-body`)
 
@@ -86,6 +88,12 @@
             collapsed.value = false
         }
     }, {immediate: true})
+
+    watch(collapsed, (isCollapsed) => {
+        if (!isCollapsed) {
+            opened.value = true
+        }
+    }, {immediate: true, flush: "sync"})
 </script>
 
 <style scoped>

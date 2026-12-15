@@ -25,6 +25,17 @@ describe("SchemaSection", () => {
         expect(isOpen(wrapper)).toBe(false)
     })
 
+    test("mounts its content on first open and keeps it once closed", async () => {
+        const wrapper = mountSection()
+        expect(wrapper.find("p").exists()).toBe(false)
+
+        await wrapper.find("summary").trigger("click")
+        expect(wrapper.find("p").text()).toBe("body")
+
+        await wrapper.find("summary").trigger("click")
+        expect(wrapper.find("p").exists()).toBe(true)
+    })
+
     test("is expanded when initiallyExpanded is true", () => {
         const wrapper = mountSection({initiallyExpanded: true})
 

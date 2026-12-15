@@ -70,6 +70,7 @@ describe("SchemaToHtml", () => {
         }))
 
         await flushPromises()
+        await wrapper.find("[id='properties_kestraUrl'] summary").trigger("click")
 
         expect(wrapper.text()).toContain("Runs `python:3.13-slim` at 10:45.")
         expect(wrapper.text()).toContain("Defaults to `http://localhost:8080`.")

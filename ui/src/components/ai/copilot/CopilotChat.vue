@@ -854,8 +854,7 @@
         color: var(--ks-text-secondary);
         font-weight: 600;
         padding: var(--ks-spacing-2) var(--ks-spacing-4);
-        /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- stadium pill; the design system has no full-radius token yet */
-        border-radius: 999px;
+        border-radius: 100vmax;
         box-shadow: var(--ks-shadow-element);
     }
 

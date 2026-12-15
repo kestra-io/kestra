@@ -31,9 +31,9 @@
                         merge
                     />
                     <div class="delete-container">
-                        <button @click="removeItem(index)" class="remove-entry">
+                        <KsButton link size="small" class="remove-entry" @click="removeItem(index)">
                             {{ te(`no_code.remove.${root}`) ? $t(`no_code.remove.${root}`) : $t('no_code.remove.default') }} <Delete />
-                        </button>
+                        </KsButton>
                     </div>
                 </template>
             </Wrapper>
@@ -207,22 +207,6 @@
     align-items: center;
     margin-left: 1rem;
     justify-content: end;
-}
-
-.remove-entry{
-    color: var(--ks-text-secondary);
-    background-color: var(--ks-btn-secondary-bg-default);
-    border: none;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    opacity: 0.7;
-    padding: 0;
-    height: .75rem;
-    &:hover {
-        color: var(--ks-text-secondary);
-        opacity: 1;
-    }
 }
 
 .item-wrapper {

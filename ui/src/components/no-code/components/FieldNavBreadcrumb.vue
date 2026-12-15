@@ -1,14 +1,14 @@
 <template>
     <nav class="field-nav-breadcrumb" :aria-label="$t('no_code.nav.breadcrumb_aria')">
-        <button
-            type="button"
+        <KsButton
+            size="small"
             class="field-nav-back"
+            :icon="ChevronLeft"
             :aria-label="$t('no_code.nav.back')"
             @click="emit('back')"
         >
-            <ChevronLeft :size="16" />
-            <span>{{ $t("no_code.nav.back") }}</span>
-        </button>
+            {{ $t("no_code.nav.back") }}
+        </KsButton>
 
         <span class="field-nav-sep">/</span>
 
@@ -61,32 +61,7 @@
     }
 
     .field-nav-back {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--ks-spacing-1);
-        border: 1px solid var(--ks-border-default);
-        border-radius: var(--ks-radius-base);
-        background: var(--ks-bg-surface);
-        color: var(--ks-text-secondary);
         font-family: var(--ks-font-family-sans);
-        font-size: var(--ks-font-size-sm);
-        padding: 2px var(--ks-spacing-2);
-        cursor: pointer;
-        transition: color 0.15s ease, border-color 0.15s ease, scale 0.1s ease;
-
-        &:hover {
-            color: var(--ks-text-primary);
-            border-color: var(--ks-border-strong);
-        }
-
-        &:active {
-            scale: 0.96;
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--ks-border-focus);
-            outline-offset: 1px;
-        }
     }
 
     .field-nav-sep,

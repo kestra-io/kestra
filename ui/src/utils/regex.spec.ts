@@ -136,6 +136,29 @@ describe("Regex", () => {
         expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec("{% if android == organization and na")?.[1]).eq("na")
     })
 
+    it("does not catastrophically backtrack on a chain of closed set statements", () => {
+        const sets = Array.from({length: 20}, (_, i) => `      {%- set v${i} = ${i} -%}`).join("\n")
+        const message = `message: |\n${sets}\n`
+        const expressions = [
+            `${message}      Sum is {{ v1 + v2 }}`,
+            `${message}      Sum is {{ v1 + v2`,
+            `${message}      plain text`,
+        ]
+        const patterns = [RegexProvider.capturePebbleVarRoot, RegexProvider.capturePebbleVarParent, RegexProvider.capturePebbleFunction]
+        const start = performance.now()
+        for (const pattern of patterns) {
+            for (const expression of expressions) {
+                new RegExp(pattern + "$").exec(expression)
+            }
+        }
+        expect(performance.now() - start).toBeLessThan(500)
+
+        expect(new RegExp(RegexProvider.capturePebbleVarRoot + "$").exec(`${message}      {{ v1 + na`)?.[1]).eq("na")
+        const nestedFieldMatcher = new RegExp(RegexProvider.capturePebbleVarParent + "$").exec(`${message}      {{ inputs.foo`)
+        expect(nestedFieldMatcher?.[1]).eq("inputs")
+        expect(nestedFieldMatcher?.[2]).eq("foo")
+    })
+
     it("capture string value", () => {
         let stringMatcher: RegExpExecArray | [] | null = new RegExp(RegexProvider.captureStringValue).exec("'a'") ?? []
         expect([...stringMatcher]).toEqual(["'a'", "a"])

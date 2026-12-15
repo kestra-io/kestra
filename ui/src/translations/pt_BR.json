@@ -13,7 +13,7 @@
     },
     "loading": "Carregando...",
     "namespace_files_tip": {
-      "title": "Gerencie seus scripts como arquivos do namespace",
+      "title": "Gerencie seus scripts como arquivos de namespace",
       "description": "Em vez de escrever o script inline, abra o painel Arquivos, adicione-o como arquivo (por exemplo, main.py) e execute-o a partir do seu flow:",
       "open_files": "Abrir arquivos",
       "dont_show_again": "Não mostrar novamente",
@@ -136,7 +136,7 @@
     "remove this item": "Remover este item",
     "add label": "Adicionar label",
     "remove label": "Remover label",
-    "id": "Id",
+    "id": "ID",
     "type": "Tipo",
     "ok": "OK",
     "valid": "Válido",
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flow já existe",
-        "description": "Um flow com o mesmo id já existe neste namespace.",
+        "description": "Já existe um flow com o mesmo ID neste namespace.",
         "details": "Salvar para substituir e criar uma nova revisão."
       }
     },
@@ -200,7 +200,7 @@
       "draft_only": "Este Flow é um rascunho. Ele não tem nenhuma revisão publicada, então Triggers e outros Flows não o iniciam. Execute-o a partir do Playground ou publique-o para ativá-lo.",
       "over_published": "A última revisão é um draft. Schedules, webhooks e outros Flows ainda executam a revisão publicada até que você publique este draft. Triggers de Flow não iniciam o Flow enquanto isso."
     },
-    "save task": "Salvar Task",
+    "save task": "Salvar task",
     "saved": "Salvo com sucesso",
     "saved as draft": "Salvo como rascunho com sucesso",
     "saved done": "<em>{name}</em> foi salvo com sucesso",
@@ -225,7 +225,7 @@
     "edit flow": "Editar flow",
     "executions": "Execuções",
     "execution": "Execução",
-    "execution id": "Id de Execução",
+    "execution id": "ID da execução",
     "details": "Detalhes",
     "overview": "Visão geral",
     "gantt": "Gantt",
@@ -312,10 +312,10 @@
     "created date": "Data de criação",
     "latest_update": "Última atualização",
     "expiration date": "Data de expiração",
-    "healthcheck date": "Data do HealthCheck",
+    "healthcheck date": "Data do healthcheck",
     "last execution status": "Último status de execução",
     "jump to": "Ir para",
-    "jump to...": "Ir para...",
+    "jump to...": "Ir para",
     "global_search": {
       "open_flow": "Abrir flow",
       "flow_executions": "Execuções do flow",
@@ -397,7 +397,7 @@
     "source": "Fonte",
     "home": "Início",
     "create": "Criar",
-    "create_flow": "Criar Flow",
+    "create_flow": "Criar flow",
     "create_child_namespace": "Criar namespace filho",
     "view_all_flows": "Ver todos os flows",
     "from": "De",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "Criar uma execução similar começando da task <code>{taskId}</code>",
     "replay from beginning tooltip": "Criar uma execução similar começando do início",
     "replay latest revision": "Repetir usando a última revisão",
-    "replayed": "Execução Reexecutada",
+    "replayed": "A execução foi repetida",
     "replayOverrides": {
       "action": "Replay com substituições",
       "dialog_title": "Replay de {taskId} com substituições",
@@ -594,12 +594,12 @@
     "no metrics available": "Nenhuma métrica registrada para esta execução de task.",
     "no outputs available": "Nenhuma saída disponível para esta execução de task.",
     "outputs": "Outputs",
-    "flow_inputs": "Entradas do Flow",
+    "flow_inputs": "Inputs do flow",
     "output": "Output",
-    "flow_outputs": "Saídas do Flow",
+    "flow_outputs": "Outputs do flow",
     "eval": {
       "failed": "Não foi possível avaliar a expressão",
-      "title": "Expressão de Depuração",
+      "title": "Depurar expressão",
       "preview": "Visualizar",
       "expression": "Expressão"
     },
@@ -609,7 +609,7 @@
     "value": "Value",
     "parent execution": "Execução pai",
     "original execution": "Execução original",
-    "add-trigger-in-editor": "Adicione um Trigger ao seu Flow primeiro",
+    "add-trigger-in-editor": "Adicione um trigger ao seu flow primeiro",
     "refresh": "Atualizar",
     "filter by status": "Filtrar execuções pelo status {status}",
     "loop-lineage": {
@@ -747,8 +747,8 @@
       "execution": "Execução {id}",
       "tab": "Aba {tab}"
     },
-    "concurrency limits": "Limites de Concurrency",
-    "system overview": "Visão Geral do Sistema",
+    "concurrency limits": "Limites de concorrência",
+    "system overview": "Visão geral do sistema",
     "workspace": "Espaço de trabalho",
     "resources": "Recursos",
     "usage": "Uso",
@@ -763,7 +763,7 @@
     "password": "Senha",
     "confirm password": "Confirmar senha",
     "change_password": {
-      "title": "Alterar Senha",
+      "title": "Alterar senha",
       "current_password": "Senha atual",
       "new_password": "Nova senha",
       "success": "Suas credenciais foram atualizadas."
@@ -794,8 +794,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Outputs do Task",
-      "title": "Entrada/Saída",
-      "search_placeholder": "Pesquisar Key ou value...",
+      "title": "Input/output",
+      "search_placeholder": "Buscar key ou value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Expressão",
       "searchable": "Pesquisável",
@@ -827,7 +827,7 @@
       "value_truncated": "Mostrando uma prévia truncada deste valor de {size}."
     },
     "concurrency_limit": {
-      "dialog_title": "Limites de Concurrency",
+      "dialog_title": "Limites de simultaneidade",
       "warning": "Alterar o contador em execução pode corromper a Concurrency, então as execuções podem exceder o limite permitido.",
       "queued": "Em fila",
       "save_error": "Falha ao atualizar o limite de Concurrency, o valor anterior foi mantido.",
@@ -864,16 +864,16 @@
         },
         "alt": "Ícone de Blueprints"
       },
-      "custom": "Blueprints Personalizados",
-      "flows": "Blueprints de Flow",
-      "apps": "Blueprints do Aplicativo",
-      "dashboards": "Blueprints do Dashboard",
+      "custom": "Blueprints personalizados",
+      "flows": "Blueprints de flow",
+      "apps": "Blueprints de apps",
+      "dashboards": "Blueprints de dashboard",
       "detail": {
         "category": "Tipo de categoria",
-        "links": "Link & Recursos",
-        "openInEditor": "Abrir em Edit Flow",
-        "openInAppsEditor": "Abrir no Editor de Apps",
-        "openInDashboardEditor": "Abrir no Editor do Dashboard"
+        "links": "Links e recursos",
+        "openInEditor": "Abrir no editor de flow",
+        "openInAppsEditor": "Abrir no editor de apps",
+        "openInDashboardEditor": "Abrir no editor de dashboard"
       },
       "missingPlugins": {
         "title": "Tasks indisponíveis",
@@ -908,7 +908,7 @@
       "documentation_sections": "Seções da documentação",
       "dynamic": "dinâmico",
       "filter_all": "Todos",
-      "filter_properties": "Filtrar propriedades…",
+      "filter_properties": "Filtrar propriedades",
       "filter_required": "Obrigatório",
       "intro_callout_prefix": "Clique no ",
       "intro_callout_suffix": " de um task no editor para abrir a documentação do plugin aqui.",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "Nenhuma função, filtro ou propriedade corresponde à sua pesquisa.",
       "intro_no_matches_title": "Sem resultados para \"{q}\"",
       "intro_result_count": "{count} resultados",
-      "intro_search_placeholder": "Pesquisar na referência…",
+      "intro_search_placeholder": "Pesquisar na referência",
       "intro_start_here": "Comece aqui",
       "intro_step1_cta": "Ver a referência de flow",
       "intro_step1_desc_mid": " dentro de um ",
       "intro_step1_desc_prefix": "Cada flow precisa de um ",
       "intro_step1_desc_suffix": " único.",
-      "intro_step1_title": "Defina id e namespace",
+      "intro_step1_title": "Dê a ele um ID & namespace",
       "intro_step2_cta": "Ver a referência de task",
       "intro_step2_desc": "Ações atômicas executadas em ordem. Clique em um task para ver a documentação.",
       "intro_step2_title": "Adicione tasks",
@@ -956,7 +956,7 @@
       "min_length": "Comprimento mín.",
       "minimum": "Mínimo",
       "unit": "Unidade",
-      "validation_regexp": "RegExp de Validação",
+      "validation_regexp": "Regex de validação",
       "possible_values": "Valores possíveis",
       "sub_type": "Subtipo",
       "required": "Obrigatório"
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "Adicionar",
     "triggers_tabs_manage": "Gerenciar",
-    "triggers_add_search_placeholder": "Procurar triggers...",
+    "triggers_add_search_placeholder": "Pesquisar triggers",
     "triggers_add_filter_core": "Núcleo",
     "triggers_add_filter_realtime": "Tempo real",
     "triggers_add_filter_all": "Todos",
@@ -1001,7 +1001,7 @@
     "triggers_add_modal_trigger_id": "ID do Trigger",
     "triggers_add_modal_trigger_id_placeholder": "Identificador único para este trigger",
     "triggers_add_modal_properties_hint": "Configure as propriedades do trigger no editor de flow após adicionar o trigger.",
-    "triggers_add_modal_add_button": "Adicionar Trigger ao Flow",
+    "triggers_add_modal_add_button": "Adicionar trigger ao flow",
     "trigger details": "Detalhes do trigger",
     "triggerflow disabled": "Trigger está desativado na definição do flow",
     "last trigger date": "Data da última trigger",
@@ -1040,10 +1040,10 @@
     "sign in not confirmed": "Não foi possível confirmar que você está conectado. Faça login na outra aba e, em seguida, continue.",
     "server unreachable": "Não é possível conectar ao servidor Kestra",
     "server unreachable description": "Copie qualquer trabalho não salvo (por exemplo, o YAML do Flow) em um local seguro antes de atualizar esta página. Este banner desaparecerá assim que o servidor responder novamente.",
-    "unsaved changes": "Alterações Não Salvas",
+    "unsaved changes": "Alterações não salvas",
     "unsaved changes warning": "Você tem alterações não salvas. Se você sair desta página, suas alterações serão perdidas.",
-    "leave page": "Sair da Página",
-    "open full page": "Abrir Página Completa",
+    "leave page": "Sair da página",
+    "open full page": "Abrir página inteira",
     "drill down preview": "Pré-visualização",
     "errors": {
       "400": {
@@ -1212,7 +1212,7 @@
     "bulk action ineligible already terminated": "{count} de {total} execuções selecionadas já foram encerradas.",
     "cancel": "Cancelar",
     "errorLogs": "Logs de erro",
-    "product_tour": "Tour do Produto",
+    "product_tour": "Tour pelo produto",
     "executions replayed": "<code>{executionCount}</code> execução(ões) reproduzida(s)",
     "executions state changed": "O estado de <code>{executionCount}</code> execução(ões) foi alterado",
     "executions resumed": "<code>{executionCount}</code> execução(ões) retomada(s)",
@@ -1225,7 +1225,7 @@
     "execution not found": "Execução {executionId} não encontrada.",
     "seeing old revision": "Você está vendo uma revisão antiga: {revision}",
     "export": "Exportar",
-    "export_csv": "Exportar como CSV",
+    "export_csv": "Exportar para CSV",
     "flow_export": "Exportar flow",
     "flow export": "Tem certeza de que deseja exportar <code>{flowCount}</code> flow(s)?",
     "flows exported": "<code>{count}</code> Flow(s) exportado(s)",
@@ -1242,12 +1242,12 @@
     "flows enabled": "<code>{count}</code> Flow(s) ativado(s)",
     "dependencies": "Dependências",
     "see timeline": "Ver linha do tempo",
-    "run timeline": "Linha do Tempo de Execução",
+    "run timeline": "Linha do tempo da execução",
     "dependencies delete flow": "Este flow tem dependências. Deletá-lo impedirá que suas dependências sejam executadas.<br /><br /> Aqui está a lista de flows afetados:",
     "reset": "Reiniciar",
     "validate": "Validar",
     "add error handler": "Adicionar um manipulador de erro",
-    "taskDefaults": "Padrões da Task",
+    "taskDefaults": "Padrões da task",
     "disabled": "Desativado",
     "before": "antes",
     "after": "depois",
@@ -1312,7 +1312,7 @@
     "informative notice": "Nota(s)",
     "open": "Abrir",
     "admin": "Administração",
-    "main_configuration": "Configuração Principal",
+    "main_configuration": "Configuração principal",
     "commit_id": "ID do commit",
     "unlock trigger": {
       "success": "Trigger desbloqueado"
@@ -1320,7 +1320,7 @@
     "trigger blocked": "Bloqueado",
     "trigger blocked policy check failed": "Não foi possível verificar as políticas de governança.",
     "trigger blocked unknown": "Bloqueado por um motivo desconhecido.",
-    "trigger disabled": "O Trigger está desativado na fonte do Flow",
+    "trigger disabled": "O trigger está desativado no código-fonte do flow",
     "trigger not toggleable": "Este Trigger não é avaliado pelo Scheduler, desative-o na fonte do Flow",
     "bulk not toggleable warning": "{count} trigger(s) selecionado(s) será(ão) ignorado(s): o Scheduler não os avalia, então eles só podem ser desabilitados na origem do Flow.",
     "bulk none applied": "Nenhum trigger foi afetado: nenhum dos selecionados pôde ser processado.",
@@ -1356,8 +1356,8 @@
     "execution_starts_progress": "Assim que a execução começar, você verá atualizações de progresso aqui.",
     "trigger filter": {
       "options": {
-        "CHILD": "Execuções Filhas",
-        "MAIN": "Execuções Pais"
+        "CHILD": "Execuções filhas",
+        "MAIN": "Execuções pai"
       }
     },
     "namespace files": {
@@ -1524,7 +1524,7 @@
         "createdBy": "Criado por",
         "managedBy": "Gerenciado por",
         "pluginType": "Tipo de plugin",
-        "linksResources": "Links e Recursos",
+        "linksResources": "Links e recursos",
         "minKestraVersion": "Versão mínima compatível do Kestra: {version}",
         "minKestraVersionShort": "Versão mínima do Kestra {version}"
       },
@@ -1554,23 +1554,23 @@
       "updated": "{name} atualizado",
       "blocks": {
         "configuration": {
-          "label": "Configuração Principal",
+          "label": "Configuração principal",
           "fields": {
             "language": "Idioma",
-            "default_namespace": "Namespace Padrão",
-            "log_level": "Nível de Log Padrão",
-            "log_display": "Exibição de Log Padrão",
-            "editor_type": "Tipo de Editor Padrão",
-            "topology_orientation": "Orientação Padrão da Topologia",
-            "execute_flow": "Executar o Flow",
-            "execute_default_tab": "Aba de Execução Padrão",
-            "flow_default_tab": "Aba Padrão do Flow",
-            "triggers_default_tab": "Aba de Triggers Padrão",
+            "default_namespace": "Namespace padrão",
+            "log_level": "Nível de log padrão",
+            "log_display": "Exibição padrão de log",
+            "editor_type": "Tipo de editor padrão",
+            "topology_orientation": "Orientação padrão da topologia",
+            "execute_flow": "Executar o flow",
+            "execute_default_tab": "Aba de execução padrão",
+            "flow_default_tab": "Aba padrão do flow",
+            "triggers_default_tab": "Aba de triggers padrão",
             "playground": "Playground",
-            "open_docs_tab": "Abrir aba de Docs",
-            "auto_refresh_interval": "Intervalo de Atualização Automática",
-            "task_edit_default_mode": "Modo de Edição de Task Padrão",
-            "flow_template": "Modelo de flow padrão"
+            "open_docs_tab": "Abrir aba de documentação",
+            "auto_refresh_interval": "Intervalo de atualização automática",
+            "task_edit_default_mode": "Modo padrão de edição de task",
+            "flow_template": "Template padrão de flow"
           },
           "descriptions": {
             "default_namespace": "Usado ao criar novos flows sem um namespace.",
@@ -1586,7 +1586,7 @@
             "playground": "Execute tasks individualmente no playground do editor.",
             "open_docs_tab": "Abra a aba Docs ao lado do editor. Aplica-se a novos Flows e Flows que você nunca abriu antes.",
             "task_edit_default_mode": "Como uma task é aberta por padrão a partir do editor no-code.",
-            "flow_template": "YAML aberto no editor quando você cria um novo flow. O id e o namespace podem ser omitidos, pois são gerados automaticamente. Quando este campo está vazio, o template configurado para a instância é usado."
+            "flow_template": "YAML aberto no editor ao criar um novo flow. O id e o namespace podem ser omitidos, pois são gerados para você. Quando estiver vazio, o template configurado para a instância será usado."
           },
           "task_edit_default_mode_options": {
             "modal": "Modal",
@@ -1605,19 +1605,19 @@
         "theme": {
           "label": "Aparência",
           "fields": {
-            "app_font_size": "Tamanho de fonte do aplicativo",
+            "app_font_size": "Tamanho da fonte do aplicativo",
             "color_mode": "Modo de cor",
             "editor_dark_theme": "Tema do editor no modo escuro",
-            "editor_folding_stratgy": "Recolhimento Automático de Código no Editor",
-            "editor_font_family": "Família de Fonte do Editor",
-            "editor_font_size": "Tamanho da Fonte do Editor",
+            "editor_folding_stratgy": "Recolhimento automático de código no editor",
+            "editor_font_family": "Família da fonte do editor",
+            "editor_font_size": "Tamanho da fonte do editor",
             "editor_hover_description": "Passe o cursor sobre a propriedade para ver a descrição",
             "editor_pebble_hover": "Passe o mouse sobre a referência do Pebble para ver sua definição",
             "editor_light_theme": "Tema do editor no modo claro",
-            "environment_color": "Cor do Ambiente",
-            "environment_name": "Nome do Ambiente",
+            "environment_color": "Cor do ambiente",
+            "environment_name": "Nome do ambiente",
             "environment_name_tooltip": "Este nome de ambiente é definido a partir da configuração, mas pode ser alterado.",
-            "logs_font_size": "Tamanho da Fonte dos Logs"
+            "logs_font_size": "Tamanho da fonte dos logs"
           },
           "color_modes": {
             "dark_2": "Dark 2.0",
@@ -1653,10 +1653,10 @@
           }
         },
         "localization": {
-          "label": "Idioma e Região",
+          "label": "Idioma e região",
           "fields": {
-            "time_zone": "Fuso Horário",
-            "date_format": "Formato de Data"
+            "time_zone": "Fuso horário",
+            "date_format": "Formato de data"
           },
           "descriptions": {
             "language": "Idioma da interface para menus e labels.",
@@ -1667,7 +1667,7 @@
         "sidebar": {
           "label": "Barra Lateral",
           "fields": {
-            "items": "Itens de Navegação"
+            "items": "Itens de navegação"
           },
           "descriptions": {
             "items": "Mostrar, ocultar e reordenar itens na barra lateral."
@@ -1680,13 +1680,13 @@
       "label": "Promover"
     },
     "demos": {
-      "get_a_demo_button": "Obter uma Demonstração",
-      "contact_sales": "Entre em Contato com Vendas",
+      "get_a_demo_button": "Agendar uma demonstração",
+      "contact_sales": "Fale com a equipe de vendas",
       "secrets": {
-        "title": "Atualize seu Gerenciamento de Secrets",
+        "title": "Melhore o gerenciamento dos seus segredos",
         "message": "A Enterprise Edition permite adicionar, editar e excluir secrets diretamente na UI, organizá-los por namespace com RBAC e armazená-los no HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager ou Elasticsearch.",
         "add_env": {
-          "intro": "Criar um Novo Secret",
+          "intro": "Criar um novo secret",
           "first": "Codifique o <a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">valor secreto em Base64</a>",
           "second": "Defina uma variável de ambiente chamada <code>SECRET_&lt;MY_SECRET_KEY&gt;</code> com o valor codificado.",
           "third": "Reinicie sua instância do Kestra para que o segredo seja carregado."
@@ -1695,11 +1695,11 @@
       "credentials": {
         "label": "Credenciais",
         "header": "Credenciais",
-        "title": "Autentique uma vez e reutilize em cada task",
+        "title": "Autentique-se uma vez, reutilize em cada task",
         "message": "Na Kestra Enterprise Edition, a autenticação server-to-server pode ser configurada uma vez como uma credencial, para que os tokens de acesso sejam solicitados e atualizados em tempo de execução, em vez de serem codificados em seus flows. As credenciais podem ser criadas no nível do tenant ou do namespace e referenciadas a partir de qualquer task."
       },
       "apps": {
-        "title": "Crie Apps personalizadas com Kestra",
+        "title": "Crie aplicativos personalizados com o Kestra",
         "message": "As aplicações na Kestra Enterprise Edition permitem que você construa interfaces personalizadas que interagem com os workflows do Kestra fora da plataforma. Este recurso permite usar seus workflows como um backend para aplicações personalizadas, possibilitando que usuários não técnicos enviem dados através de formulários ou retomem workflows PAUSED aguardando aprovação.",
         "blueprints": {
           "title": "Comece a partir de um blueprint de aplicativo.",
@@ -1708,28 +1708,28 @@
       },
       "tests": {
         "label": "Testes",
-        "header": "Testes Unitários para Flows",
-        "title": "Garanta a Confiabilidade com Cada Alteração",
+        "header": "Testes unitários para flows",
+        "title": "Garanta confiabilidade a cada alteração",
         "message": "Verifique a lógica dos seus flows isoladamente, detecte regressões cedo e mantenha a confiança nas suas automações à medida que elas mudam e crescem."
       },
       "assets": {
         "label": "Ativos",
-        "header": "Metadados e Observabilidade de Assets",
+        "header": "Metadados e observabilidade de assets",
         "title": "Traga todos os datasets, serviços e dependências para a visualização.",
         "message": "Ativos conectam metadados de observabilidade, linhagem e propriedade para que as equipes da plataforma possam solucionar problemas mais rapidamente e implantar com confiança."
       },
       "cases": {
         "label": "Casos",
-        "header": "Gerenciamento de Incidentes",
+        "header": "Gerenciamento de incidentes",
         "title": "Trie e resolva incidentes sem sair do Kestra.",
         "message": "Os Cases no Kestra Enterprise Edition permitem que você abra, atribua e rastreie incidentes diretamente de execuções com falha, com rastreamento de SLA, linhas do tempo de atividade e execuções e ativos vinculados para acelerar a análise da causa raiz."
       },
       "promote": {
-        "title": "Promover Flows Entre Ambientes",
+        "title": "Promover flows entre ambientes",
         "message": "O Kestra Enterprise Edition permite promover flows de um ambiente para outro, como de desenvolvimento para staging e para produção, diretamente da UI, sem a necessidade de Git ou pipelines de CI/CD. Revise um diff do que exatamente será alterado antes de promover, proteja alvos sensíveis com um portão de confirmação, identifique desvios rapidamente e mantenha um histórico completo de quem promoveu o quê, onde e quando."
       },
       "dashboards": {
-        "header": "Dashboards Personalizados",
+        "header": "Dashboards personalizados",
         "title": "Crie dashboards personalizados para sua equipe.",
         "message": "Os dashboards personalizados no Kestra Enterprise Edition permitem que você crie e compartilhe suas próprias visualizações sobre execuções, logs e métricas, combinando séries temporais, KPIs, tabelas e gráficos Markdown, com um editor de código e no-code, visualização ao vivo e dashboards padrão por tenant.",
         "blueprints": {
@@ -1742,67 +1742,67 @@
         "message": "O Kestra Enterprise Edition possui recursos IAM integrados com single sign-on (SSO), sincronização de diretório SCIM e controle de acesso baseado em função (RBAC), integrando-se com vários provedores de identidade e permitindo atribuir permissões granulares para usuários e contas de serviço."
       },
       "tenants": {
-        "title": "Gerenciar Fluxos de Trabalho em Tenants Isolados",
+        "title": "Gerencie fluxos de trabalho em tenants isolados",
         "message": "A Kestra Enterprise Edition suporta multi-tenancy, proporcionando ambientes totalmente isolados para diferentes equipes ou projetos, cada um com seus próprios recursos, como grupos de worker dedicados ou segredos e backends de armazenamento interno."
       },
       "audit-logs": {
-        "title": "Acompanhe Alterações com Audit Logs",
+        "title": "Rastreie alterações com logs de auditoria",
         "message": "A Kestra Enterprise Edition registra todas as atividades com registros robustos e imutáveis, facilitando o acompanhamento de alterações, a manutenção da conformidade e a resolução de problemas."
       },
       "quotas": {
-        "title": "Aplicar cotas de execução em flows",
+        "title": "Aplicar cotas de execução nos flows",
         "message": "O Kestra Enterprise Edition permite definir cotas em flows para limitar o número de execuções simultâneas ou totais dentro de uma janela de tempo. As cotas ajudam a proteger a infraestrutura compartilhada, aplicar SLAs e impedir que workflows descontrolados consumam recursos excessivos."
       },
       "instance": {
-        "title": "Gerencie a Infraestrutura em Toda a Sua Instância",
+        "title": "Gerencie a infraestrutura em toda a sua instância",
         "message": "A Kestra Enterprise Edition fornece um painel operacional para ajudar você a observar a saúde da sua plataforma e acompanhar as métricas de tempo de atividade de todos os serviços, como, por exemplo, Workers, Schedulers e Executors. Na mesma página, você também pode criar Anúncios para notificar seus usuários sobre interrupções planejadas, e pode entrar em um modo de manutenção que coloca temporariamente todos os serviços e execuções de workflow em um estado PAUSED para realizar uma atualização."
       },
       "blueprints": {
-        "title": "Adicionar Blueprints Personalizados",
+        "title": "Adicionar blueprints personalizados",
         "message": "Na Kestra Enterprise Edition, você pode criar Blueprints personalizados disponíveis apenas para sua organização. Você pode usá-los como modelos de melhores práticas para compartilhar, centralizar e documentar fluxos de trabalho comumente usados em sua equipe."
       },
       "policies": {
-        "header": "Políticas de Governança",
+        "header": "Políticas de governança",
         "label": "Políticas",
         "message": "As políticas permitem que as equipes de plataforma gerenciem e apliquem regras centralmente em todos os flows: injetando padrões compartilhados, bloqueando plugins, limitando valores de propriedades e exigindo labels de conformidade. As regras se aplicam no nível do tenant ou namespace com lançamento em fases, e cada valor injetado ou substituído permanece visível para os autores do flow.",
-        "title": "Governar Todos os Flow com Políticas"
+        "title": "Governe cada flow com políticas"
       },
       "namespace": {
         "edit": {
-          "title": "Atualize o Gerenciamento do seu Namespace",
+          "title": "Faça upgrade do seu gerenciamento de namespaces",
           "message": "Na Kestra Enterprise Edition, os namespaces fornecem isolamento avançado e controle de secrets, variáveis e Políticas de governança em escala. Os administradores podem configurar gerenciadores de secrets personalizados, backends de armazenamento isolados, grupos de worker dedicados e permissões granulares por namespace. Isso garante que secrets, variáveis e regras de governança permaneçam seguros e fáceis de manter em diferentes equipes e projetos."
         },
         "secrets": {
-          "title": "Gerenciar Segredos de Forma Segura",
+          "title": "Gerencie segredos de forma segura",
           "message": "Na Kestra Enterprise Edition, você pode armazenar e controlar secrets no nível do namespace, minimizando riscos e garantindo que as credenciais de cada equipe permaneçam isoladas. Graças à hierarquia aninhada, você também pode configurar credenciais em um namespace pai, e elas serão herdadas por todos os namespaces filhos. O suporte para gerenciadores de secrets dedicados e configurações de permissão granulares no nível do namespace fortalece ainda mais a segurança e a conformidade."
         },
         "credentials": {
-          "title": "Restrinja as credenciais a este namespace",
+          "title": "Restringir credenciais a este namespace",
           "message": "Na Kestra Enterprise Edition, você pode configurar credenciais no nível do namespace, para que as tasks deste namespace e de seus filhos solicitem e atualizem tokens de acesso em tempo de execução, em vez de armazená-los nos flows. Uma credencial definida em um namespace pai é herdada por todos os namespaces filhos."
         },
         "assets": {
-          "title": "Centralizar Gerenciamento de Ativos",
+          "title": "Centralize o gerenciamento de ativos",
           "message": "Na Kestra Enterprise Edition, Assets mantém um inventário ao vivo de recursos com os quais seus workflows interagem. Esses recursos podem ser tabelas de banco de dados, máquinas virtuais, arquivos ou qualquer sistema externo com o qual você trabalhe."
         },
         "variables": {
-          "title": "Governe Centralmente Suas Variáveis",
+          "title": "Governe suas variáveis de forma centralizada",
           "message": "Na Kestra Enterprise Edition, você pode definir e gerenciar variáveis no nível do namespace para eliminar configurações repetitivas em flows. Essas variáveis garantem consistência, simplificam atualizações de configuração e podem ser facilmente referenciadas por qualquer task ou trigger para workflows mais limpos e fáceis de manter."
         },
         "policies": {
-          "title": "Aplicar Regras de Governança Neste namespace",
+          "title": "Aplicar regras de governança em todo este namespace",
           "message": "Na Kestra Edição Enterprise, as Políticas permitem definir regras que se aplicam a cada flow neste namespace e seus filhos: injetar padrões compartilhados, restringir valores de propriedade, bloquear plugins e exigir labels de conformidade, com cada alteração totalmente visível para os autores do flow."
         },
         "reusable-inputs": {
-          "label": "Inputs Reutilizáveis",
-          "title": "Defina Inputs Uma Vez e Reutilize-os em Qualquer Lugar",
+          "label": "Inputs reutilizáveis",
+          "title": "Defina inputs uma vez, reutilize-os em qualquer lugar",
           "message": "Na Kestra Enterprise Edition, os inputs reutilizáveis permitem definir uma vez um grupo nomeado de inputs tipados no nível do namespace e referenciá-lo em qualquer flow. Um conjunto em um namespace pai fica disponível para os namespaces filhos, assim as equipes compartilham as mesmas definições de inputs em vez de repeti-las em cada flow."
         },
         "history": {
-          "title": "Gerenciar Histórico de Revisões em Um Só Lugar",
+          "title": "Gerencie o histórico de revisões em um só lugar",
           "message": "Na Kestra Enterprise Edition, você pode gerenciar o histórico de revisões dos seus Namespaces"
         },
         "audit-logs": {
-          "title": "Acompanhe Todas as Alterações em Um Só Lugar",
+          "title": "Acompanhe todas as alterações em um só lugar",
           "message": "Na Kestra Enterprise Edition, você pode visualizar logs de auditoria no nível do namespace com diferenças detalhadas, fornecendo um histórico claro de quem alterou o quê e quando em todos os recursos."
         }
       }
@@ -1986,7 +1986,7 @@
         }
       }
     },
-    "auditlogs": "Logs de Auditoria",
+    "auditlogs": "Logs de auditoria",
     "quotas": "Cotas",
     "iam": "IAM",
     "tenant": {
@@ -2029,9 +2029,9 @@
       "tags": "Etiquetas",
       "addTag": "Adicionar tag"
     },
-    "workerId": "Worker Id",
+    "workerId": "Worker ID",
     "kv": {
-      "name": "KV Store",
+      "name": "KV store",
       "type": "Tipo",
       "add": "Criar",
       "update": "Atualizar valor para a key '{key}'",
@@ -2056,7 +2056,7 @@
     },
     "webhook": {
       "curl_command": "Comando cURL do Webhook",
-      "payload": "Payload do Webhook (JSON)",
+      "payload": "Payload do webhook (JSON)",
       "curl_note": "Use este comando cURL para acionar o flow via webhook com carga útil JSON personalizada",
       "no_triggers": "Este flow não possui triggers de webhook habilitados",
       "copy_url": "Copiar URL do webhook"
@@ -2120,15 +2120,15 @@
         "text": "Siga o Guia de Início Rápido para instalar o Kestra e começar a criar seus primeiros workflows."
       },
       "namespaces": {
-        "title": "Sobre Namespaces",
+        "title": "Sobre namespaces",
         "text": "Namespaces são agrupamentos lógicos de flows e seus componentes."
       },
       "workflow_components": {
-        "title": "Componentes do Workflow",
+        "title": "Componentes do fluxo de trabalho",
         "text": "Conheça os principais componentes de orquestração de um workflow Kestra."
       },
       "videos_tutorials": {
-        "title": "Tutoriais em Vídeo",
+        "title": "Tutoriais em vídeo",
         "text": "Comece com nossos tutoriais em vídeo."
       }
     },
@@ -2205,21 +2205,21 @@
     "no_code": {
       "unknown_schema": "Esquema desconhecido",
       "toggle_pebble": "Alternar editor Pebble",
-      "version_oss_placeholder": "Desbloqueie a Versionamento de Plugin com a Enterprise Edition",
+      "version_oss_placeholder": "Desbloqueie o versionamento de plugins com a Enterprise Edition",
       "adding": "+ Adicionar um {what}",
       "adding_default": "+ Adicionar um novo value",
       "clearSelection": "Limpar seleção",
       "labels": {
         "yaml": "Editor YAML",
-        "no_code": "Editor Sem Código"
+        "no_code": "Editor no-code"
       },
       "sections": {
         "deprecated": "Propriedades obsoletas",
         "operators": "Operadores",
         "tasks": "Tarefas",
         "triggers": "Triggers",
-        "errors": "Manipuladores de Erro",
-        "afterExecution": "Após a Execução",
+        "errors": "Tratadores de erros",
+        "afterExecution": "Após a execução",
         "finally": "Finalmente",
         "flow": "Flow"
       },
@@ -2240,12 +2240,12 @@
           "disabled": "Desativado",
           "listeners": "Ouvintes",
           "taskDefaults": "Padrões de Task",
-          "workerGroup": "Grupo de Worker",
-          "workerSelector": "Seletor de Worker",
+          "workerGroup": "Grupo de Workers",
+          "workerSelector": "Seletor de worker",
           "checks": "Verificações",
           "updated": "Atualizado",
           "quotas": "Cotas",
-          "policyRefs": "Referências de Policy"
+          "policyRefs": "Referências da política"
         }
       },
       "select": {
@@ -2292,7 +2292,7 @@
           "week": "semanas"
         }
       },
-      "expression_placeholder": "Seu {field} aqui...",
+      "expression_placeholder": "Seu {field} aqui",
       "nav": {
         "back": "Voltar",
         "breadcrumb_aria": "Caminho do campo",
@@ -2309,8 +2309,8 @@
       "toggle_ai_agent": "Alternar agente de IA",
       "move_line": "Mover linha",
       "duplicate_cursor": "Duplicar cursor",
-      "fold_unfold": "Dobra/Desdobra código",
-      "comment_uncomment": "Comentar/Descomentar",
+      "fold_unfold": "Recolher/expandir código",
+      "comment_uncomment": "Comentar/descomentar",
       "comment": "Comentário",
       "uncomment": "Descomentar",
       "decrease_fontsize": "Diminuir tamanho da fonte do editor",
@@ -2340,20 +2340,20 @@
     "light_background": "Esta é a opção preferida ao trabalhar com um fundo claro.",
     "monogram": "Monograma",
     "wordmark_colors": "As cores da marca adaptam-se com base no fundo, enquanto o ícone permanece sem fundo quando colocado em um fundo escuro.",
-    "download_logos": "Baixar Pacote de Logos",
+    "download_logos": "Baixar pacote de logos",
     "this_task_has": "Esta task tem",
     "deleted_label": "Deletado",
-    "fold_all_multi_lines": "Recolher Todas as Linhas Múltiplas",
+    "fold_all_multi_lines": "Recolher todas as múltiplas linhas",
     "watch": "Assistir",
     "for flow": "para flow",
     "forbidden system labels": "Apenas system.correlationId pode ser usado como label do sistema",
     "confirm": "Confirmar",
-    "taskRunners": "Executores de Task",
-    "additionalPlugins": "Plugins Adicionais",
-    "appBlocks": "Blocos do App",
+    "taskRunners": "Task runners",
+    "additionalPlugins": "Plugins adicionais",
+    "appBlocks": "Blocos do app",
     "charts": "Gráficos",
-    "dataFilters": "Filtros de Dados",
-    "logExporters": "Exportadores de Log",
+    "dataFilters": "Filtros de dados",
+    "logExporters": "Exportadores de log",
     "empty": {
       "secrets": {
         "title": "Você ainda não tem Segredos!",
@@ -2388,7 +2388,7 @@
         "content": "Abra um Case para triar e rastrear um incidente, ou vincule um automaticamente a partir de uma execução com falha."
       },
       "apiTokens": {
-        "title": "Gerencie seus Tokens de API",
+        "title": "Gerencie seus tokens de API",
         "content": "Tokens de API são usados sempre que você deseja conceder acesso programático à API do Kestra."
       },
       "concurrency_executions": {
@@ -2450,7 +2450,7 @@
         "content": "Você fechou todos os painéis.  \nEscolha uma aba acima para continuar."
       }
     },
-    "toggle_word_wrap": "Alternar Quebra de Linha",
+    "toggle_word_wrap": "Alternar quebra de linha",
     "copied_logs_to_clipboard": "Logs copiados para a área de transferência.",
     "multi_panel_editor": {
       "move_right": "Mover para a direita",
@@ -2465,9 +2465,9 @@
     "search_docs": "Pesquisar",
     "no_results_found": "Nenhum resultado encontrado",
     "searching": "Procurando...",
-    "worker information": "Informações do Worker",
+    "worker information": "Informações do worker",
     "test-badge-text": "Teste",
-    "test-badge-tooltip": "Esta execução foi criada por um Teste",
+    "test-badge-tooltip": "Esta execução foi criada por um teste",
     "no_results": {
       "executions": "Nenhuma execução encontrada",
       "triggers": "Nenhum trigger encontrado",
@@ -2482,16 +2482,16 @@
       "labels": {
         "plural": "Dashboards"
       },
-      "default": "Dashboard Padrão",
+      "default": "Dashboard padrão",
       "set_default": "Definir como padrão",
       "empty": "Não há resultados para serem exibidos.",
       "overdue": "Atrasado — {date}",
       "edition": {
-        "label": "Editar Dashboard",
+        "label": "Editar dashboard",
         "chart": "Edite este gráfico"
       },
       "creation": {
-        "label": "Criar Dashboard"
+        "label": "Criar dashboard"
       },
       "no_description": "Sem descrição",
       "no_description_hint": "Adicione uma descrição a este flow para documentar o que ele faz.<br>Markdown é suportado.",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "Copiloto de IA",
-        "placeholder": "Diga-me o que construir…",
+        "placeholder": "Diga-me o que construir",
         "send": "Enviar",
         "stop": "Parar",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "Aplicar o painel {id}? Ele será criado, ou sobrescrito se já existir.",
           "applyError": "Não foi possível aplicar o flow. Tente novamente.",
           "applyErrorDashboard": "Não foi possível aplicar o dashboard. Por favor, tente novamente.",
-          "applyNoTarget": "Este rascunho não possui namespace ou id para aplicar.",
+          "applyNoTarget": "Este rascunho não tem namespace ou ID para aplicar.",
           "applyTitleDashboard": "Aplicar painel",
           "title": {
             "flow": "flow Proposto",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Pesquisar por flow ou namespace...",
-          "asset": "Pesquisar por asset, flow ou namespace..."
+          "default": "Pesquisar por flow ou namespace",
+          "asset": "Pesquisar por asset, flow ou namespace"
         },
         "namespace": {
           "select": "Selecione um namespace",
@@ -2880,8 +2880,8 @@
     "delete revision confirm": "Tem certeza de que deseja excluir a revisão {revision}?",
     "delete revision error": "Erro ao excluir a revisão {revision} com erro {error}",
     "no_history": "Sem histórico disponível",
-    "export_as": "Exportar como .{format}",
-    "save_and_execute": "Salvar & Executar",
+    "export_as": "Exportar para {format}",
+    "save_and_execute": "Salvar e executar",
     "welcome_copilot": {
       "button_cta": "Criar flow do zero",
       "need_help": "Precisa de Ajuda?",
@@ -2892,7 +2892,7 @@
             "description": "Modelos de workflow pré-construídos para casos de uso comuns"
           },
           "slack": {
-            "title": "Comunidade Slack",
+            "title": "Comunidade do Slack",
             "description": "Conecte-se com outros usuários e obtenha ajuda da comunidade"
           },
           "videos": {
@@ -2900,28 +2900,28 @@
             "description": "Guias em vídeo passo a passo"
           },
           "demo": {
-            "title": "Obter uma Demonstração",
+            "title": "Solicitar uma demonstração",
             "description": "Explore a Kestra Enterprise Edition com uma demonstração personalizada"
           }
         }
       }
     },
     "mcp": {
-      "your_servers": "Seus Servidores",
-      "servers_count": "{count} Servidor MCP | {count} Servidores MCP",
+      "your_servers": "Seus servidores",
+      "servers_count": "{count} servidor MCP | {count} servidores MCP",
       "managed_by_kestra": "Gerenciado por Kestra",
       "servers": "Servidores MCP",
       "client_setup": "Configuração do cliente",
       "page_description": "Exponha seus flows do Kestra como ferramentas para agentes de IA compatíveis com MCP",
-      "create": "Criar um Servidor",
+      "create": "Criar um servidor",
       "instructions": "Instruções",
       "auth_type": "Autenticação",
       "private": "Privado",
       "private_server": "Servidor privado",
       "public": "Público",
       "public_hint": "Aviso: Servidores públicos não exigem autenticação. Qualquer pessoa com a URL pode chamar todas as ferramentas expostas por este servidor, sem verificações de namespace ou permissão. Use apenas para servidores seguros para expor externamente.",
-      "basic_auth": "Autenticação Básica",
-      "api_token": "Token da API",
+      "basic_auth": "Autenticação básica",
+      "api_token": "Token de API",
       "oauth": "OAuth",
       "username_password": "Nome de usuário & senha",
       "bearer_token": "Autenticação por token Bearer",
@@ -2942,7 +2942,7 @@
       "main_tenant": "principal",
       "tab_edit": "Editar",
       "tab_connect": "Conectar",
-      "tab_tool_flows": "Fluxos de Ferramentas",
+      "tab_tool_flows": "Flows de ferramentas",
       "tools": {
         "no_tools": "Nenhum flow de ferramenta corresponde à sua pesquisa.",
         "create_tool_flow": "Criar um flow de ferramenta",
@@ -2996,7 +2996,7 @@
         "tooltip": "Visualizar testes de flow"
       },
       "errors": {
-        "label": "{count} Erro(s)",
+        "label": "{count} erro(s)",
         "action": "{count} erro(s), ir para o próximo erro"
       }
     },
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count} flow ignorado ({reasons}) | {count} flows ignorados ({reasons})",
       "replace_apply_success": "{count} flow atualizado | {count} flows atualizados",
       "replace_aria": "Substituir por",
-      "replace_placeholder": "Substituir…",
+      "replace_placeholder": "Substituir",
       "replace_preview_failed": "Falha ao calcular a pré-visualização da substituição",
       "replace_scope_hint": "A substituição aplica-se apenas a flows. Os outros três tipos são apenas de busca.",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "Pesquisar código-fonte do flow",
       "search_failed": "A pesquisa falhou",
       "search_in": "Buscar em",
-      "search_placeholder": "Buscar no código-fonte de flows, caminhos de arquivos, keys de KV e secrets…",
+      "search_placeholder": "Buscar no código do flow, caminhos de arquivo, chaves de KV e secret keys",
       "searching_namespace": "A buscar em {namespace}",
       "secret_match_notice": "Os valores dos secrets nunca são lidos pela busca. Só os nomes das keys são comparados.",
       "select_all_in_flow": "Selecionar todas as correspondências em {namespace} / {id}",
@@ -3118,7 +3118,7 @@
       "value_never_shown": "Nunca mostrado nem buscado",
       "value_withheld": "Não mostrado"
     },
-    "open source": "Código Aberto",
+    "open source": "Código aberto",
     "pricing": "Preços",
     "license": "Licença",
     "block_editor": {
@@ -3152,7 +3152,7 @@
         "group_insert": "Inserir",
         "group_types": "Tipos de Task",
         "insert_after": "Inserir após {name}",
-        "insert_at_end": "Inserir no final das Tasks",
+        "insert_at_end": "Inserir no final das tasks",
         "insert_before": "Inserir antes de {name}",
         "insert_in_section": "Inserir em {section}",
         "insert_kind": "Inserir {kind}",
@@ -3160,7 +3160,7 @@
         "open": "Abrir {name}",
         "paste": "Colar",
         "save": "Salvar rascunho",
-        "search_placeholder": "Digite um comando ou pesquise uma task…",
+        "search_placeholder": "Digite um comando ou busque uma task",
         "title": "Menu de comandos"
       },
       "configure": "Configurar",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "Saídas declaradas",
       "delete": "Excluir",
       "depends_on_label": "Depende de",
-      "depends_on_placeholder": "Selecionar tasks…",
+      "depends_on_placeholder": "Selecionar tasks",
       "depth_pill": "Profundidade {depth}",
       "drag_reorder": "Arraste para reordenar",
       "drop_forbidden": "Não é possível soltar aqui",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "ou pressione / para pesquisar tasks",
       "empty_add_lead": "Clique para adicionar {label}",
       "execution_context": "Contexto de execução",
-      "filter_data": "Filtrar dados disponíveis…",
+      "filter_data": "Filtrar dados disponíveis",
       "flow_inputs": "Inputs do flow",
       "footer": {
         "canvas": "Canvas",
@@ -3229,7 +3229,7 @@
         "remove": "Remover {label}",
         "remove_from": "Remover {name} de {field}",
         "replace": "Substituir…",
-        "search_placeholder": "Pesquisar…",
+        "search_placeholder": "Pesquisar",
         "secret_summary": "{label} a partir de Secret",
         "stored_value": "Valor armazenado",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "Não é possível salvar o flow"
       },
       "schema_default_tooltip": "Valor padrão usado quando o campo não está definido",
-      "search_task_placeholder": "Pesquisar ou descrever uma task…",
+      "search_task_placeholder": "Pesquise ou descreva uma task",
       "shortcuts": {
         "add_after": "Inserir um bloco após a seleção",
         "add_before": "Inserir um bloco antes da seleção",
@@ -3350,6 +3350,6 @@
       "timeline": "Linha do tempo"
     },
     "search_in_flow_source": "Pesquisar \"{query}\" no código-fonte do fluxo",
-    "flows_matched_query": "{count} fluxo com \"{query}\" no id ou namespace. | {count} fluxos com \"{query}\" no id ou namespace."
+    "flows_matched_query": "{count} flow com \"{query}\" no ID ou namespace. | {count} flows com \"{query}\" no ID ou namespace."
   }
 }

@@ -4,7 +4,7 @@
       "slack_title": "커뮤니티 Slack",
       "slack_description": "다른 사용자 및 Kestra 팀과 토론하세요",
       "github_description": "오픈 소스 프로젝트에 별을 눌러 주세요",
-      "help_center_title": "도움말 센터",
+      "help_center_title": "고객센터",
       "help_center_description": "Enterprise 계정에 대한 도움이 필요하면 지원팀에 문의하세요"
     },
     "versionUpgradeNotice": {
@@ -15,7 +15,7 @@
     "namespace_files_tip": {
       "title": "스크립트를 namespace 파일로 관리하세요",
       "description": "스크립트를 인라인으로 작성하는 대신, 파일 패널을 열어 파일(예: main.py)로 추가한 다음 flow에서 실행하세요:",
-      "open_files": "파일 열기",
+      "open_files": "열린 파일",
       "dont_show_again": "다시 표시하지 않기",
       "show_example": "예시 보기",
       "hide_example": "예시 숨기기"
@@ -136,7 +136,7 @@
     "remove this item": "이 항목 제거",
     "add label": "레이블 추가",
     "remove label": "레이블 제거",
-    "id": "Id",
+    "id": "ID",
     "type": "유형",
     "ok": "확인",
     "valid": "유효",
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flow가 이미 존재합니다",
-        "description": "이 namespace에는 동일한 id를 가진 flow가 이미 존재합니다.",
+        "description": "이 namespace에 동일한 ID를 가진 flow가 이미 존재합니다.",
         "details": "덮어쓰기를 저장하고 새 버전을 생성합니다."
       }
     },
@@ -225,7 +225,7 @@
     "edit flow": "Flow 편집",
     "executions": "실행",
     "execution": "실행",
-    "execution id": "실행 Id",
+    "execution id": "Execution ID",
     "details": "세부 정보",
     "overview": "개요",
     "gantt": "간트",
@@ -312,10 +312,10 @@
     "created date": "생성 날짜",
     "latest_update": "최신 업데이트",
     "expiration date": "만료 날짜",
-    "healthcheck date": "HealthCheck 날짜",
+    "healthcheck date": "Healthcheck 날짜",
     "last execution status": "마지막 실행 상태",
     "jump to": "이동",
-    "jump to...": "이동...",
+    "jump to...": "이동",
     "global_search": {
       "open_flow": "flow 열기",
       "flow_executions": "flow 실행",
@@ -397,7 +397,7 @@
     "source": "소스",
     "home": "홈",
     "create": "생성",
-    "create_flow": "Flow 생성",
+    "create_flow": "flow 생성",
     "create_child_namespace": "하위 namespace 생성",
     "view_all_flows": "모든 flow 보기",
     "from": "시작",
@@ -432,7 +432,7 @@
     "end date": "종료 날짜",
     "restart": "재시작",
     "restart tooltip": "<code>{state}</code> Task에서 실행을 재시작합니다.",
-    "restarted": "실행이 다시 시작되었습니다.",
+    "restarted": "Execution이 재시작되었습니다",
     "restart confirm": "실행 {id}를 다시 시작하시겠습니까? 실패한 task는 이 실행이 사용한 수정본 {revision}에서 다시 실행됩니다.",
     "restart subflow warning": "이 Execution은 상위 Execution에 의해 생성되었으므로 거기서부터 다시 시작해야 합니다. 이 Execution만 다시 시작하면 상위 Execution은 FAILED 상태로 남아 다음 Task가 실행되지 않습니다. 다시 시작하려면 {parent}로 이동하세요.",
     "restart subflow warning link": "상위 execution",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "<code>{taskId}</code> Task에서 재실행",
     "replay from beginning tooltip": "처음부터 재실행",
     "replay latest revision": "최신 수정본을 사용하여 재실행",
-    "replayed": "실행이 다시 재생됩니다.",
+    "replayed": "Execution이 Replay되었습니다",
     "replayOverrides": {
       "action": "오버라이드하여 Replay",
       "dialog_title": "재정의를 사용하여 {taskId}에서 Replay",
@@ -594,12 +594,12 @@
     "no metrics available": "이 task 실행에 대한 메트릭이 기록되지 않았습니다.",
     "no outputs available": "이 task 실행에 대한 output이 없습니다.",
     "outputs": "Outputs",
-    "flow_inputs": "Flow Inputs",
+    "flow_inputs": "Flow input 목록",
     "output": "Output",
-    "flow_outputs": "Flow Outputs",
+    "flow_outputs": "Flow output",
     "eval": {
       "failed": "표현식을 평가하지 못했습니다",
-      "title": "디버그 표현식",
+      "title": "표현식 디버그",
       "preview": "미리보기",
       "expression": "표현식"
     },
@@ -609,7 +609,7 @@
     "value": "Value",
     "parent execution": "부모 실행",
     "original execution": "원래 실행",
-    "add-trigger-in-editor": "먼저 Flow에 Trigger를 추가하세요.",
+    "add-trigger-in-editor": "먼저 flow에 trigger를 추가하세요",
     "refresh": "새로 고침",
     "filter by status": "{status} 상태로 실행 필터링",
     "loop-lineage": {
@@ -747,7 +747,7 @@
       "execution": "실행 {id}",
       "tab": "{tab} 탭"
     },
-    "concurrency limits": "동시성 제한",
+    "concurrency limits": "동시 실행 제한",
     "system overview": "시스템 개요",
     "workspace": "워크스페이스",
     "resources": "리소스",
@@ -794,8 +794,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Task outputs",
-      "title": "입력/출력",
-      "search_placeholder": "Key 또는 value 검색...",
+      "title": "Input/output",
+      "search_placeholder": "key 또는 value 검색",
       "tasks_outputs": "Tasks outputs",
       "expression": "표현식",
       "searchable": "검색 가능",
@@ -862,16 +862,16 @@
           "1": "첫 번째 단계가 항상 가장 어렵습니다.",
           "2": "다음 {kind}을 시작하기 위해 blueprint를 탐색하세요."
         },
-        "alt": "블루프린트 아이콘"
+        "alt": "Blueprint 아이콘"
       },
-      "custom": "사용자 지정 Blueprint",
-      "flows": "플로우 Blueprints",
-      "apps": "앱 Blueprints",
-      "dashboards": "대시보드 Blueprints",
+      "custom": "사용자 지정 blueprint",
+      "flows": "Flow blueprint",
+      "apps": "앱 blueprint",
+      "dashboards": "대시보드 blueprint",
       "detail": {
         "category": "카테고리 유형",
         "links": "링크 및 리소스",
-        "openInEditor": "편집 Flow에서 열기",
+        "openInEditor": "Flow 편집기에서 열기",
         "openInAppsEditor": "앱 편집기에서 열기",
         "openInDashboardEditor": "대시보드 편집기에서 열기"
       },
@@ -908,7 +908,7 @@
       "documentation_sections": "문서 섹션",
       "dynamic": "동적",
       "filter_all": "전체",
-      "filter_properties": "속성 필터링…",
+      "filter_properties": "속성 필터링",
       "filter_required": "필수",
       "intro_callout_prefix": "편집기에서 task의 ",
       "intro_callout_suffix": "을 클릭하면 이곳에서 plugin 문서를 볼 수 있습니다.",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "검색 조건에 일치하는 함수, 필터 또는 속성이 없습니다.",
       "intro_no_matches_title": "\"{q}\"에 대한 결과 없음",
       "intro_result_count": "{count}개 결과",
-      "intro_search_placeholder": "레퍼런스 검색…",
+      "intro_search_placeholder": "레퍼런스 검색",
       "intro_start_here": "시작하기",
       "intro_step1_cta": "flow 참조 보기",
       "intro_step1_desc_mid": " 안에서 고유한 ",
       "intro_step1_desc_prefix": "모든 flow에는 ",
       "intro_step1_desc_suffix": "가 필요합니다.",
-      "intro_step1_title": "id와 namespace 설정",
+      "intro_step1_title": "ID 및 namespace 입력",
       "intro_step2_cta": "task 참조 보기",
       "intro_step2_desc": "순서대로 실행되는 원자적 작업입니다. task를 클릭해 문서를 확인하세요.",
       "intro_step2_title": "tasks 추가",
@@ -956,8 +956,8 @@
       "min_length": "최소 길이",
       "minimum": "최소",
       "unit": "단위",
-      "validation_regexp": "유효성 검사 RegExp",
-      "possible_values": "가능한 값",
+      "validation_regexp": "유효성 검사 정규식",
+      "possible_values": "가능한 value 목록",
       "sub_type": "하위 유형",
       "required": "필수"
     },
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "추가",
     "triggers_tabs_manage": "관리",
-    "triggers_add_search_placeholder": "트리거 검색...",
+    "triggers_add_search_placeholder": "Trigger 검색",
     "triggers_add_filter_core": "코어",
     "triggers_add_filter_realtime": "실시간",
     "triggers_add_filter_all": "모두",
@@ -1001,7 +1001,7 @@
     "triggers_add_modal_trigger_id": "트리거 ID",
     "triggers_add_modal_trigger_id_placeholder": "이 trigger의 고유 식별자",
     "triggers_add_modal_properties_hint": "트리거를 추가한 후 flow 편집기에서 트리거 속성을 구성합니다.",
-    "triggers_add_modal_add_button": "Flow에 Trigger 추가",
+    "triggers_add_modal_add_button": "flow에 trigger 추가",
     "trigger details": "Trigger 세부 정보",
     "triggerflow disabled": "Flow 정의에서 trigger가 비활성화되었습니다.",
     "last trigger date": "마지막 trigger 날짜",
@@ -1313,14 +1313,14 @@
     "open": "열기",
     "admin": "관리자",
     "main_configuration": "주요 설정",
-    "commit_id": "커밋 id",
+    "commit_id": "커밋 ID",
     "unlock trigger": {
       "success": "Trigger가 잠금 해제되었습니다"
     },
     "trigger blocked": "차단됨",
     "trigger blocked policy check failed": "거버넌스 정책을 확인할 수 없습니다.",
     "trigger blocked unknown": "알 수 없는 이유로 차단됨.",
-    "trigger disabled": "Flow 소스 내에서 Trigger가 비활성화되었습니다.",
+    "trigger disabled": "Trigger가 flow 소스 내에서 비활성화되어 있습니다",
     "trigger not toggleable": "이 Trigger는 Scheduler가 평가하지 않습니다. Flow 소스에서 비활성화하세요.",
     "bulk not toggleable warning": "선택된 트리거 {count}개가 건너뛰어집니다. 스케줄러가 이를 평가하지 않으므로 Flow 소스에서만 비활성화할 수 있습니다.",
     "bulk none applied": "영향을 받은 트리거가 없습니다: 선택된 트리거 중 처리할 수 있는 것이 없습니다.",
@@ -1356,8 +1356,8 @@
     "execution_starts_progress": "실행이 시작되면, 여기에서 진행 상황 업데이트를 볼 수 있습니다.",
     "trigger filter": {
       "options": {
-        "CHILD": "자식 실행",
-        "MAIN": "부모 실행"
+        "CHILD": "하위 실행",
+        "MAIN": "상위 실행 목록"
       }
     },
     "namespace files": {
@@ -1557,17 +1557,17 @@
           "label": "기본 구성",
           "fields": {
             "language": "언어",
-            "default_namespace": "기본 Namespace",
-            "log_level": "기본 Log 레벨",
-            "log_display": "기본 Log 표시",
+            "default_namespace": "기본 namespace",
+            "log_level": "기본 log 레벨",
+            "log_display": "기본 log 표시",
             "editor_type": "기본 편집기 유형",
             "topology_orientation": "기본 토폴로지 방향",
-            "execute_flow": "Flow 실행",
+            "execute_flow": "flow 실행",
             "execute_default_tab": "기본 실행 탭",
-            "flow_default_tab": "기본 Flow 탭",
-            "triggers_default_tab": "기본 Trigger 탭",
+            "flow_default_tab": "기본 flow 탭",
+            "triggers_default_tab": "기본 trigger 탭",
             "playground": "플레이그라운드",
-            "open_docs_tab": "Docs 탭 열기",
+            "open_docs_tab": "문서 탭 열기",
             "auto_refresh_interval": "자동 새로고침 간격",
             "task_edit_default_mode": "기본 Task 편집 모드",
             "flow_template": "기본 flow 템플릿"
@@ -1586,7 +1586,7 @@
             "playground": "편집기 플레이그라운드에서 개별적으로 task 실행.",
             "open_docs_tab": "편집기 옆의 Docs 탭을 엽니다. 새 flow 및 이전에 열지 않은 flow에 적용됩니다.",
             "task_edit_default_mode": "노코드 편집기에서 task가 기본적으로 열리는 방식입니다.",
-            "flow_template": "새 flow를 생성할 때 YAML이 에디터에서 열립니다. id와 namespace는 자동으로 생성되므로 비워둘 수 있습니다. 이 필드가 비어 있으면 인스턴스에 구성된 템플릿이 사용됩니다."
+            "flow_template": "새로운 flow를 생성할 때 편집기에 열리는 YAML입니다. id와 namespace는 자동으로 생성되므로 생략할 수 있습니다. 비어 있는 경우 인스턴스에 설정된 템플릿이 사용됩니다."
           },
           "task_edit_default_mode_options": {
             "modal": "모달",
@@ -1607,17 +1607,17 @@
           "fields": {
             "app_font_size": "앱 글꼴 크기",
             "color_mode": "색상 모드",
-            "editor_dark_theme": "다크 모드 편집기 테마",
-            "editor_folding_stratgy": "에디터에서 코드 자동 접기",
-            "editor_font_family": "편집기 글꼴 패밀리",
-            "editor_font_size": "편집기 글꼴 크기",
+            "editor_dark_theme": "다크 모드에서의 에디터 테마",
+            "editor_folding_stratgy": "에디터 내 자동 코드 접기",
+            "editor_font_family": "에디터 글꼴 패밀리",
+            "editor_font_size": "에디터 글꼴 크기",
             "editor_hover_description": "속성을 가리키면 설명이 표시됩니다.",
             "editor_pebble_hover": "Pebble 참조에 마우스를 올리면 정의를 볼 수 있습니다.",
-            "editor_light_theme": "라이트 모드 편집기 테마",
+            "editor_light_theme": "라이트 모드에서의 에디터 테마",
             "environment_color": "환경 색상",
             "environment_name": "환경 이름",
             "environment_name_tooltip": "이 환경 이름은 config에서 설정되었지만 변경할 수 있습니다.",
-            "logs_font_size": "로그 글꼴 크기"
+            "logs_font_size": "Log 글꼴 크기"
           },
           "color_modes": {
             "dark_2": "다크 2.0",
@@ -1667,7 +1667,7 @@
         "sidebar": {
           "label": "사이드바",
           "fields": {
-            "items": "네비게이션 항목"
+            "items": "탐색 항목"
           },
           "descriptions": {
             "items": "사이드바에서 항목을 표시, 숨기기 및 재정렬합니다."
@@ -1680,13 +1680,13 @@
       "label": "승격"
     },
     "demos": {
-      "get_a_demo_button": "데모 받기",
-      "contact_sales": "영업팀에 문의하세요",
+      "get_a_demo_button": "데모 신청하기",
+      "contact_sales": "영업팀에 문의하기",
       "secrets": {
-        "title": "비밀 관리 업그레이드",
+        "title": "시크릿 관리를 업그레이드하세요",
         "message": "Enterprise Edition을 사용하면 UI에서 직접 시크릿을 추가, 편집, 삭제하고 RBAC으로 namespace별로 구성하며 HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager 또는 Elasticsearch를 백엔드로 사용할 수 있습니다.",
         "add_env": {
-          "intro": "새 Secret 생성",
+          "intro": "새 시크릿 생성",
           "first": "<a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">비밀 값</a>을 Base64로 인코딩하십시오.",
           "second": "인코딩된 값을 사용하여 <code>SECRET_&lt;MY_SECRET_KEY&gt;</code>라는 환경 변수를 설정합니다.",
           "third": "비밀이 로드되도록 Kestra 인스턴스를 다시 시작하세요."
@@ -1699,7 +1699,7 @@
         "message": "Kestra Enterprise Edition에서는 서버 간 인증을 자격 증명으로 한 번 구성할 수 있으므로, 액세스 토큰은 flow에 하드코딩하는 대신 런타임에 요청되고 새로 고쳐집니다. 자격 증명은 tenant 또는 namespace 수준에서 생성할 수 있으며 모든 task에서 참조할 수 있습니다."
       },
       "apps": {
-        "title": "Kestra로 맞춤형 앱 만들기",
+        "title": "Kestra로 커스텀 앱 구축하기",
         "message": "Kestra Enterprise Edition의 앱은 플랫폼 외부에서 Kestra 워크플로와 상호작용하는 맞춤형 UI를 구축할 수 있게 해줍니다. 이 기능을 통해 워크플로를 맞춤형 애플리케이션의 백엔드로 사용할 수 있으며, 비기술적 사용자도 양식을 통해 데이터를 제출하거나 승인을 기다리는 PAUSED 워크플로를 재개할 수 있습니다.",
         "blueprints": {
           "title": "앱 blueprint에서 시작하기.",
@@ -1708,13 +1708,13 @@
       },
       "tests": {
         "label": "테스트",
-        "header": "플로우에 대한 단위 테스트",
-        "title": "모든 변경 사항에 대한 신뢰성 보장",
+        "header": "flow 단위 테스트",
+        "title": "모든 변경 사항에 대한 안정성을 확보하세요",
         "message": "플로우의 로직을 개별적으로 검증하고, 회귀를 조기에 감지하며, 자동화가 변화하고 성장함에 따라 신뢰를 유지하세요."
       },
       "assets": {
         "label": "자산",
-        "header": "자산 메타데이터 및 관측 가능성",
+        "header": "Asset 메타데이터 및 관측 가능성",
         "title": "모든 데이터셋, 서비스 및 종속성을 한눈에 확인하세요.",
         "message": "자산은 관측 가능성, 계보, 소유권 메타데이터를 연결하여 플랫폼 팀이 더 빠르게 문제를 해결하고 자신 있게 배포할 수 있도록 합니다."
       },
@@ -1725,11 +1725,11 @@
         "message": "Kestra Enterprise Edition의 케이스를 사용하면 실패한 실행에서 직접 인시던트를 열고, 할당하고, 추적할 수 있으며, SLA 추적, 활동 타임라인, 연결된 실행 및 자산을 통해 근본 원인 분석 속도를 높일 수 있습니다."
       },
       "promote": {
-        "title": "환경 간 flow 승격",
+        "title": "여러 환경 간 Flow 승격",
         "message": "Kestra Enterprise Edition을 사용하면 Git 또는 CI/CD 파이프라인 없이도 UI에서 직접 flow를 한 환경에서 다른 환경(예: 개발에서 스테이징, 프로덕션)으로 승격할 수 있습니다. 승격하기 전에 변경될 내용을 정확히 비교 검토하고, 확인 게이트로 중요한 대상을 보호하고, 드리프트를 한눈에 파악하고, 누가, 어디서, 언제 무엇을 승격했는지에 대한 전체 기록을 유지할 수 있습니다."
       },
       "dashboards": {
-        "header": "사용자 지정 대시보드",
+        "header": "사용자 정의 대시보드",
         "title": "팀에 맞춰 사용자 지정 대시보드를 구축하세요.",
         "message": "Kestra Enterprise Edition의 사용자 지정 대시보드를 사용하면 실행, log 및 메트릭을 기반으로 자신만의 뷰를 생성하고 공유할 수 있습니다. 시계열, KPI, 테이블 및 Markdown 차트를 코드 및 노코드 편집기, 라이브 미리보기, tenant별 기본 대시보드와 결합할 수 있습니다.",
         "blueprints": {
@@ -1742,46 +1742,46 @@
         "message": "Kestra Enterprise Edition은 SSO(Single Sign-On), SCIM 디렉터리 동기화 및 RBAC(역할 기반 접근 제어)를 포함한 내장 IAM 기능을 제공하여 여러 ID 공급자와 통합하고 사용자 및 서비스 계정에 세분화된 권한을 할당할 수 있습니다."
       },
       "tenants": {
-        "title": "격리된 Tenant에서 Workflow 관리",
+        "title": "격리된 tenant에서 워크플로우 관리",
         "message": "Kestra Enterprise Edition은 멀티-tenancy를 지원하여, 각기 다른 팀이나 프로젝트를 위한 완전히 분리된 환경을 제공합니다. 각 환경은 전용 worker 그룹, 비밀 정보 및 내부 저장소 백엔드와 같은 자체 리소스를 갖추고 있습니다."
       },
       "audit-logs": {
-        "title": "변경 사항 추적 - 감사 Log",
+        "title": "감사 log로 변경 사항 추적",
         "message": "Kestra Enterprise Edition은 모든 활동을 강력하고 변경 불가능한 기록으로 로그하여 변경 사항을 추적하고, 규정을 준수하며, 문제를 해결하는 것을 쉽게 만듭니다."
       },
       "quotas": {
-        "title": "플로우에 실행 할당량 적용",
+        "title": "flow에 실행 할당량 적용",
         "message": "Kestra Enterprise Edition을 사용하면 플로우에 할당량을 정의하여 시간 창 내에서 동시 또는 총 실행 횟수를 제한할 수 있습니다. 할당량은 공유 인프라를 보호하고, SLA를 적용하며, 과도한 리소스를 소비하는 워크플로우를 방지하는 데 도움이 됩니다."
       },
       "instance": {
-        "title": "인스턴스 전반의 인프라 관리",
+        "title": "인스턴스 전체의 인프라 관리",
         "message": "Kestra Enterprise Edition은 플랫폼의 상태를 관찰하고 Workers, Schedulers, Executors와 같은 모든 서비스의 가동 시간 지표를 추적할 수 있는 운영 대시보드를 제공합니다. 같은 페이지에서 계획된 다운타임에 대해 사용자에게 알리기 위한 공지를 생성할 수 있으며, 모든 서비스와 workflow 실행을 일시적으로 PAUSED 상태로 전환하여 업그레이드를 수행할 수 있는 유지보수 모드로 진입할 수 있습니다."
       },
       "blueprints": {
-        "title": "사용자 정의 Blueprints 추가",
+        "title": "사용자 지정 blueprint 추가",
         "message": "Kestra Enterprise Edition에서는 조직에만 사용할 수 있는 맞춤형 Blueprints를 생성할 수 있습니다. 이를 모범 사례 템플릿으로 사용하여 팀 내에서 자주 사용하는 workflow를 공유하고, 중앙 집중화하고, 문서화할 수 있습니다."
       },
       "policies": {
         "header": "거버넌스 정책",
         "label": "정책",
         "message": "정책을 통해 플랫폼 팀은 모든 flow에 걸쳐 규칙을 중앙에서 관리하고 적용할 수 있습니다. 공유 기본값을 주입하고, 플러그인을 차단하고, 속성 값을 제한하고, 규정 준수 label을 요구할 수 있습니다. 규칙은 단계별 롤아웃을 통해 tenant 또는 namespace 수준에서 적용되며, 주입되거나 교체된 모든 값은 flow 작성자에게 계속 표시됩니다.",
-        "title": "정책으로 모든 flow 관리"
+        "title": "정책을 통해 모든 flow를 통제하세요"
       },
       "namespace": {
         "edit": {
-          "title": "네임스페이스 관리 업그레이드",
+          "title": "namespace 관리 업그레이드",
           "message": "Kestra Enterprise Edition에서 namespace는 시크릿, 변수 및 거버넌스 정책에 대한 고급 격리 및 제어를 대규모로 제공합니다. 관리자는 namespace별로 사용자 지정 시크릿 관리자, 격리된 스토리지 백엔드, 전용 worker 그룹 및 세분화된 권한을 구성할 수 있습니다. 이를 통해 시크릿, 변수 및 거버넌스 규칙이 여러 팀과 프로젝트에서 안전하고 쉽게 유지 관리되도록 보장합니다."
         },
         "secrets": {
-          "title": "비밀을 안전하게 관리하기",
+          "title": "Secret을 안전하게 관리하세요",
           "message": "Kestra Enterprise Edition에서는 namespace 수준에서 보안 비밀을 저장하고 제어하여 위험을 최소화하고 각 팀의 자격 증명이 격리되도록 할 수 있습니다. 중첩된 계층 구조 덕분에 상위 namespace에서 자격 증명을 구성할 수도 있으며, 모든 하위 namespace에서 상속됩니다. 전용 보안 비밀 관리자 및 세분화된 namespace 수준 권한 설정 지원은 보안 및 규정 준수를 더욱 강화합니다."
         },
         "credentials": {
-          "title": "자격 증명을 이 namespace로 한정하세요",
+          "title": "자격 증명의 범위를 이 namespace(으)로 제한",
           "message": "Kestra Enterprise Edition에서는 namespace 수준에서 자격 증명을 구성할 수 있으므로, 이 namespace와 하위 namespace의 task는 액세스 토큰을 flow에 저장하는 대신 런타임에 요청하고 새로 고칩니다. 상위 namespace에 정의된 자격 증명은 모든 하위 namespace에 상속됩니다."
         },
         "assets": {
-          "title": "자산 관리 중앙화",
+          "title": "Asset 관리 중앙화",
           "message": "Kestra Enterprise Edition에서 Assets는 워크플로우가 상호작용하는 리소스의 실시간 인벤토리를 유지합니다. 이러한 리소스는 데이터베이스 테이블, 가상 머신, 파일 또는 사용 중인 외부 시스템일 수 있습니다."
         },
         "variables": {
@@ -1793,16 +1793,16 @@
           "message": "Kestra Enterprise Edition에서, 정책을 통해 이 namespace 및 하위 namespace의 모든 flow에 적용되는 규칙을 정의할 수 있습니다: 공유 기본값을 주입하고, 속성 값을 제한하며, plugins를 차단하고, 규정 준수 labels를 요구할 수 있으며, 모든 변경 사항은 flow 작성자에게 완전히 표시됩니다."
         },
         "reusable-inputs": {
-          "label": "재사용 가능한 입력",
-          "title": "inputs를 한 번 정의하고 어디서나 재사용하세요",
+          "label": "재사용 가능한 input",
+          "title": "Input을 한 번 정의하고 어디서든 재사용하세요",
           "message": "Kestra Enterprise Edition에서는 재사용 가능한 inputs로 타입이 지정된 inputs의 이름 있는 그룹을 namespace 수준에서 한 번 정의하고 어떤 flow에서든 참조할 수 있습니다. 상위 namespace의 세트는 하위 namespace에서도 사용할 수 있으므로, 팀은 flow마다 반복하는 대신 같은 input 정의를 공유합니다."
         },
         "history": {
-          "title": "한 곳에서 수정 기록 관리",
+          "title": "한 곳에서 리비전 기록 관리",
           "message": "Kestra Enterprise Edition에서는 namespace의 수정 이력을 관리할 수 있습니다."
         },
         "audit-logs": {
-          "title": "모든 변경 사항을 한 곳에서 추적하기",
+          "title": "한곳에서 모든 변경 사항 추적",
           "message": "Kestra Enterprise Edition에서는 namespace 수준의 감사 로그를 상세한 차이점과 함께 볼 수 있어, 모든 리소스에 걸쳐 누가 무엇을 언제 변경했는지에 대한 명확한 기록을 제공합니다."
         }
       }
@@ -1986,7 +1986,7 @@
         }
       }
     },
-    "auditlogs": "감사 Logs",
+    "auditlogs": "감사 log",
     "quotas": "할당량",
     "iam": "IAM",
     "tenant": {
@@ -2029,9 +2029,9 @@
       "tags": "태그",
       "addTag": "태그 추가"
     },
-    "workerId": "Worker Id",
+    "workerId": "Worker ID",
     "kv": {
-      "name": "KV Store",
+      "name": "KV store",
       "type": "유형",
       "add": "생성",
       "update": "키 '{key}'의 값을 업데이트하세요",
@@ -2056,7 +2056,7 @@
     },
     "webhook": {
       "curl_command": "Webhook cURL 명령어",
-      "payload": "Webhook 페이로드 (JSON)",
+      "payload": "웹훅 페이로드 (JSON)",
       "curl_note": "이 cURL 명령어를 사용하여 사용자 정의 JSON 페이로드로 웹훅을 통해 flow를 trigger하십시오.",
       "no_triggers": "이 flow에는 활성화된 webhook trigger가 없습니다.",
       "copy_url": "웹훅 URL 복사"
@@ -2120,7 +2120,7 @@
         "text": "Quickstart Guide를 따라 Kestra를 설치하고 첫 번째 workflow를 구축하세요."
       },
       "namespaces": {
-        "title": "네임스페이스 정보",
+        "title": "namespace 소개",
         "text": "namespace는 flow와 그 구성 요소의 논리적 그룹입니다."
       },
       "workflow_components": {
@@ -2128,14 +2128,14 @@
         "text": "Kestra workflow의 주요 오케스트레이션 구성 요소를 알아보세요."
       },
       "videos_tutorials": {
-        "title": "비디오 튜토리얼",
+        "title": "동영상 튜토리얼",
         "text": "비디오 튜토리얼로 시작하세요."
       }
     },
     "customize sidebar": "사이드바 사용자 정의",
     "reset to defaults": "기본값으로 재설정",
     "drop items here": "여기에 항목을 드롭하세요",
-    "files": "namespace 파일",
+    "files": "Namespace 파일",
     "optional": "선택 사항",
     "no_data": "여기에는 아직 아무것도 없는 것 같아요…<br/>필터를 조정하거나 다시 시도해 보세요!",
     "remove_bookmark": "이 북마크를 제거하시겠습니까?",
@@ -2205,20 +2205,20 @@
     "no_code": {
       "unknown_schema": "알 수 없는 스키마",
       "toggle_pebble": "Pebble 편집기 전환",
-      "version_oss_placeholder": "엔터프라이즈 에디션으로 플러그인 버전 관리 활성화",
+      "version_oss_placeholder": "Enterprise Edition으로 플러그인 버전 관리 잠금 해제",
       "adding": "+ {what} 추가",
       "adding_default": "+ 새 value 추가",
       "clearSelection": "선택 해제",
       "labels": {
-        "yaml": "YAML 편집기",
-        "no_code": "코드 없는 편집기"
+        "yaml": "YAML 에디터",
+        "no_code": "노코드 에디터"
       },
       "sections": {
         "deprecated": "사용되지 않는 속성",
         "operators": "운영자",
         "tasks": "작업",
         "triggers": "트리거",
-        "errors": "오류 처리기",
+        "errors": "오류 핸들러",
         "afterExecution": "실행 후",
         "finally": "마지막으로",
         "flow": "flow"
@@ -2239,9 +2239,9 @@
           "concurrency": "병행성",
           "disabled": "비활성화됨",
           "listeners": "리스너",
-          "taskDefaults": "작업 기본값",
-          "workerGroup": "작업자 그룹",
-          "workerSelector": "워커 선택기",
+          "taskDefaults": "Task 기본값",
+          "workerGroup": "Worker 그룹",
+          "workerSelector": "Worker 선택기",
           "checks": "점검",
           "updated": "업데이트됨",
           "quotas": "할당량",
@@ -2292,7 +2292,7 @@
           "week": "주"
         }
       },
-      "expression_placeholder": "여기에 {field} 입력...",
+      "expression_placeholder": "여기에 {field} 입력",
       "nav": {
         "back": "뒤로",
         "breadcrumb_aria": "필드 경로",
@@ -2343,17 +2343,17 @@
     "download_logos": "로고 팩 다운로드",
     "this_task_has": "이 task는",
     "deleted_label": "삭제됨",
-    "fold_all_multi_lines": "모든 다중 라인 접기",
+    "fold_all_multi_lines": "모든 여러 줄 접기",
     "watch": "시청",
     "for flow": "flow용",
     "forbidden system labels": "system label로는 system.correlationId만 사용할 수 있습니다",
     "confirm": "확인",
-    "taskRunners": "작업 실행기",
+    "taskRunners": "Task 러너",
     "additionalPlugins": "추가 플러그인",
-    "appBlocks": "앱 블록",
+    "appBlocks": "App 블록",
     "charts": "차트",
     "dataFilters": "데이터 필터",
-    "logExporters": "로그 Exporters",
+    "logExporters": "Log 내보내기 도구",
     "empty": {
       "secrets": {
         "title": "아직 Secret이 없습니다!",
@@ -2450,7 +2450,7 @@
         "content": "모든 패널을 닫았습니다.  \n계속하려면 위의 탭을 선택하세요."
       }
     },
-    "toggle_word_wrap": "자동 줄 바꿈 토글",
+    "toggle_word_wrap": "자동 줄 바꿈 전환",
     "copied_logs_to_clipboard": "로그가 클립보드에 복사되었습니다.",
     "multi_panel_editor": {
       "move_right": "오른쪽으로 이동",
@@ -2465,9 +2465,9 @@
     "search_docs": "검색",
     "no_results_found": "결과를 찾을 수 없습니다",
     "searching": "검색 중...",
-    "worker information": "작업자 정보",
+    "worker information": "Worker 정보",
     "test-badge-text": "테스트",
-    "test-badge-tooltip": "이 실행은 테스트에 의해 생성되었습니다.",
+    "test-badge-tooltip": "이 실행은 테스트에 의해 생성되었습니다",
     "no_results": {
       "executions": "실행을 찾을 수 없음",
       "triggers": "트리거를 찾을 수 없음",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "AI 코파일럿",
-        "placeholder": "무엇을 만들까요?",
+        "placeholder": "무엇을 빌드할지 알려주세요",
         "send": "보내기",
         "stop": "중지",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "대시보드 {id}를 적용하시겠습니까? 생성되거나, 이미 존재하는 경우 덮어쓰여집니다.",
           "applyError": "flow를 적용할 수 없습니다. 다시 시도해주세요.",
           "applyErrorDashboard": "대시보드를 적용할 수 없었습니다. 다시 시도해 주세요.",
-          "applyNoTarget": "이 초안은 적용할 namespace 또는 id가 없습니다.",
+          "applyNoTarget": "이 초안에는 적용할 namespace 또는 id가 없습니다.",
           "applyTitleDashboard": "대시보드 적용",
           "title": {
             "flow": "제안된 flow",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow 또는 namespace로 검색...",
-          "asset": "자산, flow 또는 namespace로 검색..."
+          "default": "flow 또는 namespace로 검색",
+          "asset": "asset, flow 또는 namespace로 검색"
         },
         "namespace": {
           "select": "namespace 선택",
@@ -2880,7 +2880,7 @@
     "delete revision confirm": "{revision} 개정을 삭제하시겠습니까?",
     "delete revision error": "{error} 오류로 인해 {revision} 수정본 삭제 오류 발생",
     "no_history": "기록 없음",
-    "export_as": ".{format}로 내보내기",
+    "export_as": "{format}(으)로 내보내기",
     "save_and_execute": "저장 및 실행",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
@@ -2892,7 +2892,7 @@
             "description": "일반적인 사용 사례를 위한 사전 구축된 워크플로우 템플릿"
           },
           "slack": {
-            "title": "슬랙 커뮤니티",
+            "title": "Slack 커뮤니티",
             "description": "다른 사용자와 연결하고 커뮤니티로부터 도움 받기"
           },
           "videos": {
@@ -2900,15 +2900,15 @@
             "description": "단계별 비디오 가이드"
           },
           "demo": {
-            "title": "데모 받기",
+            "title": "데모 신청하기",
             "description": "Kestra Enterprise Edition을 개인 맞춤형 데모로 탐색하세요."
           }
         }
       }
     },
     "mcp": {
-      "your_servers": "내 서버",
-      "servers_count": "{count} MCP 서버 | {count} MCP 서버",
+      "your_servers": "사용자 서버",
+      "servers_count": "{count}개의 MCP 서버 | {count}개의 MCP 서버",
       "managed_by_kestra": "Kestra에서 관리",
       "servers": "MCP 서버",
       "client_setup": "클라이언트 설정",
@@ -2926,7 +2926,7 @@
       "username_password": "사용자 이름 & 비밀번호",
       "bearer_token": "베어러 토큰 인증",
       "oauth_hint": "OIDC 공급자의 Bearer JWT",
-      "oauth_provider": "OAuth 공급자",
+      "oauth_provider": "OAuth 제공자",
       "oauth_provider_placeholder": "구성된 OIDC 공급자 선택",
       "oauth_provider_required": "인증 유형이 OAuth인 경우 OAuth 공급자가 필요합니다",
       "scopes_supported": "지원되는 scope",
@@ -2942,7 +2942,7 @@
       "main_tenant": "메인",
       "tab_edit": "편집",
       "tab_connect": "연결",
-      "tab_tool_flows": "도구 Flows",
+      "tab_tool_flows": "도구 flow",
       "tools": {
         "no_tools": "검색 조건에 맞는 tool flow가 없습니다.",
         "create_tool_flow": "도구 flow 생성",
@@ -2996,7 +2996,7 @@
         "tooltip": "flow 테스트 보기"
       },
       "errors": {
-        "label": "{count} 오류",
+        "label": "{count}개의 오류",
         "action": "{count}개의 오류, 다음 오류로 이동"
       }
     },
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count}개의 flow 건너뛰기 ({reasons}) | {count}개의 flow 건너뛰기 ({reasons})",
       "replace_apply_success": "{count}개의 flow가 업데이트되었습니다.",
       "replace_aria": "다음으로 교체",
-      "replace_placeholder": "교체…",
+      "replace_placeholder": "바꾸기",
       "replace_preview_failed": "미리보기 교체 계산 실패",
       "replace_scope_hint": "바꾸기는 flow에만 적용됩니다. 나머지 세 유형은 검색 전용입니다.",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "flow 소스 검색",
       "search_failed": "검색 실패",
       "search_in": "검색 대상",
-      "search_placeholder": "flow 소스, 파일 경로, KV·비밀 key 검색…",
+      "search_placeholder": "flow 소스, 파일 경로, KV 및 시크릿 키 검색",
       "searching_namespace": "{namespace} 검색 중",
       "secret_match_notice": "비밀 값은 검색에서 읽히지 않습니다. key 이름만 비교됩니다.",
       "select_all_in_flow": "{namespace} / {id}에서 일치하는 항목 모두 선택",
@@ -3160,7 +3160,7 @@
         "open": "{name} 열기",
         "paste": "붙여넣기",
         "save": "초안 저장",
-        "search_placeholder": "명령어를 입력하거나 task를 검색하세요...",
+        "search_placeholder": "명령어를 입력하거나 task 검색",
         "title": "명령 메뉴"
       },
       "configure": "구성",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "선언된 output",
       "delete": "삭제",
       "depends_on_label": "종속 항목",
-      "depends_on_placeholder": "task 선택…",
+      "depends_on_placeholder": "task 선택",
       "depth_pill": "깊이 {depth}",
       "drag_reorder": "드래그하여 순서 변경",
       "drop_forbidden": "여기에는 놓을 수 없습니다",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "또는 /를 눌러 task 검색",
       "empty_add_lead": "{label}을(를) 추가하려면 클릭하세요",
       "execution_context": "실행 컨텍스트",
-      "filter_data": "사용 가능한 데이터 필터링…",
+      "filter_data": "사용 가능한 데이터 필터링",
       "flow_inputs": "flow input",
       "footer": {
         "canvas": "캔버스",
@@ -3229,7 +3229,7 @@
         "remove": "{label} 제거",
         "remove_from": "{field}에서 {name} 제거",
         "replace": "교체…",
-        "search_placeholder": "검색…",
+        "search_placeholder": "검색",
         "secret_summary": "Secret에서 가져온 {label}",
         "stored_value": "저장된 값",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "flow를 저장할 수 없습니다"
       },
       "schema_default_tooltip": "필드가 설정되지 않은 경우 사용되는 기본값",
-      "search_task_placeholder": "Task 검색 또는 설명…",
+      "search_task_placeholder": "Task 검색 또는 설명 입력",
       "shortcuts": {
         "add_after": "선택 영역 뒤에 블록 삽입",
         "add_before": "선택 영역 앞에 블록 삽입",
@@ -3350,6 +3350,6 @@
       "timeline": "타임라인"
     },
     "search_in_flow_source": "플로우 소스에서 \"{query}\" 검색",
-    "flows_matched_query": "ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우. | ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우."
+    "flows_matched_query": "ID 또는 namespace에 \"{query}\"(이)가 포함된 flow {count}개. | ID 또는 namespace에 \"{query}\"(이)가 포함된 flow {count}개."
   }
 }

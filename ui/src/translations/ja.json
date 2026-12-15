@@ -13,9 +13,9 @@
     },
     "loading": "読み込み中...",
     "namespace_files_tip": {
-      "title": "スクリプトをNamespaceファイルとして管理",
+      "title": "namespaceファイルとしてスクリプトを管理",
       "description": "スクリプトをインラインで書く代わりに、ファイルパネルを開き、ファイル（例: main.py）として追加して、flowから実行します:",
-      "open_files": "ファイルを開く",
+      "open_files": "開いているファイル",
       "dont_show_again": "今後表示しない",
       "show_example": "例を表示",
       "hide_example": "例を非表示"
@@ -136,7 +136,7 @@
     "remove this item": "このアイテムを削除",
     "add label": "ラベルを追加",
     "remove label": "ラベルを削除",
-    "id": "Id",
+    "id": "ID",
     "type": "タイプ",
     "ok": "OK",
     "valid": "有効",
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flowは既に存在します",
-        "description": "このnamespaceには、同じidのflowが既に存在します。",
+        "description": "この namespace には同じ ID の flow が既に存在します。",
         "details": "上書きして新しいリビジョンを作成するために保存します。"
       }
     },
@@ -225,7 +225,7 @@
     "edit flow": "Flowを編集",
     "executions": "実行",
     "execution": "実行",
-    "execution id": "実行 Id",
+    "execution id": "Execution ID",
     "details": "詳細",
     "overview": "概要",
     "gantt": "ガント",
@@ -312,10 +312,10 @@
     "created date": "作成日",
     "latest_update": "最新の更新",
     "expiration date": "有効期限",
-    "healthcheck date": "HealthCheck 日付",
+    "healthcheck date": "healthcheckの日時",
     "last execution status": "最後の実行ステータス",
     "jump to": "移動",
-    "jump to...": "ジャンプ先...",
+    "jump to...": "移動する",
     "global_search": {
       "open_flow": "flowを開く",
       "flow_executions": "flowの実行",
@@ -397,7 +397,7 @@
     "source": "ソース",
     "home": "ホーム",
     "create": "作成",
-    "create_flow": "フローを作成",
+    "create_flow": "flowを作成",
     "create_child_namespace": "子 namespace を作成",
     "view_all_flows": "すべての flow を表示",
     "from": "から",
@@ -432,7 +432,7 @@
     "end date": "終了日",
     "restart": "再起動",
     "restart tooltip": "<code>{state}</code>タスクから実行を再起動",
-    "restarted": "実行が再開されました",
+    "restarted": "Executionが再開されました",
     "restart confirm": "実行 {id} を再起動してもよろしいですか？失敗したtaskは、この実行が使用したリビジョン {revision} で再実行されます。",
     "restart subflow warning": "このExecutionは親Executionによって作成されたため、そこから再起動する必要があります。これ単独で再起動すると、親ExecutionはFAILEDのままになり、次のTaskは実行されません。再起動するには、{parent}に移動してください。",
     "restart subflow warning link": "親 Execution",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "Task <code>{taskId}</code>から開始する同様の実行を作成",
     "replay from beginning tooltip": "最初から開始する同様の実行を作成",
     "replay latest revision": "最新のリビジョンを使用してリプレイ",
-    "replayed": "実行がリプレイされました",
+    "replayed": "Executionがリプレイされました",
     "replayOverrides": {
       "action": "オーバーライドでReplay",
       "dialog_title": "オーバーライドを使用して{taskId}からReplay",
@@ -594,12 +594,12 @@
     "no metrics available": "このタスク実行には記録されたメトリクスがありません。",
     "no outputs available": "このタスク実行には利用可能なoutputがありません。",
     "outputs": "出力",
-    "flow_inputs": "フロー入力",
+    "flow_inputs": "Flow input",
     "output": "Output",
-    "flow_outputs": "フロー出力",
+    "flow_outputs": "Flow output",
     "eval": {
       "failed": "式を評価できませんでした",
-      "title": "デバッグ式",
+      "title": "式をデバッグ",
       "preview": "プレビュー",
       "expression": "式"
     },
@@ -609,7 +609,7 @@
     "value": "Value",
     "parent execution": "親実行",
     "original execution": "元の実行",
-    "add-trigger-in-editor": "最初にFlowにTriggerを追加してください",
+    "add-trigger-in-editor": "最初にflowにtriggerを追加してください",
     "refresh": "更新",
     "filter by status": "{status}ステータスで実行をフィルタリング",
     "loop-lineage": {
@@ -747,7 +747,7 @@
       "execution": "実行 {id}",
       "tab": "{tab} タブ"
     },
-    "concurrency limits": "同時実行制限",
+    "concurrency limits": "並行実行数の制限",
     "system overview": "システム概要",
     "workspace": "ワークスペース",
     "resources": "リソース",
@@ -794,8 +794,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Task outputs",
-      "title": "入力/出力",
-      "search_placeholder": "Key または value を検索...",
+      "title": "Input/output",
+      "search_placeholder": "keyまたはvalueを検索",
       "tasks_outputs": "Tasks outputs",
       "expression": "式",
       "searchable": "検索可能",
@@ -827,7 +827,7 @@
       "value_truncated": "この{size}値の切り捨てられたプレビューを表示しています。"
     },
     "concurrency_limit": {
-      "dialog_title": "同時実行制限",
+      "dialog_title": "並行処理の制限",
       "warning": "実行中のカウンターを変更すると、Concurrencyが破損し、Executionが許可された制限を超える可能性があります。",
       "queued": "キュー済み",
       "save_error": "Concurrency limit の更新に失敗しました。以前の値が保持されます。",
@@ -862,18 +862,18 @@
           "1": "最初の一歩が一番難しい。",
           "2": "次の{kind}を始めるためにblueprintを探索してください。"
         },
-        "alt": "ブループリントアイコン"
+        "alt": "Blueprintのアイコン"
       },
-      "custom": "カスタムBlueprint",
-      "flows": "フローBlueprints",
-      "apps": "アプリケーション Blueprints",
-      "dashboards": "ダッシュボード Blueprints",
+      "custom": "カスタムblueprint",
+      "flows": "Flowのblueprint",
+      "apps": "アプリ blueprint",
+      "dashboards": "ダッシュボードのblueprint",
       "detail": {
         "category": "カテゴリタイプ",
         "links": "リンクとリソース",
-        "openInEditor": "フローを編集で開く",
-        "openInAppsEditor": "Appsエディターで開く",
-        "openInDashboardEditor": "ダッシュボードエディターで開く"
+        "openInEditor": "flowエディタで開く",
+        "openInAppsEditor": "アプリエディタで開く",
+        "openInDashboardEditor": "ダッシュボードエディタで開く"
       },
       "missingPlugins": {
         "title": "利用できないtask",
@@ -908,7 +908,7 @@
       "documentation_sections": "ドキュメントのセクション",
       "dynamic": "動的",
       "filter_all": "すべて",
-      "filter_properties": "プロパティを絞り込む…",
+      "filter_properties": "プロパティをフィルター",
       "filter_required": "必須",
       "intro_callout_prefix": "エディタtaskの",
       "intro_callout_suffix": "をクリックすると、そのpluginのドキュメントがここに表示されます。",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "検索に一致する関数、フィルター、またはプロパティはありません。",
       "intro_no_matches_title": "「{q}」の結果なし",
       "intro_result_count": "{count} 件の結果",
-      "intro_search_placeholder": "リファレンスを検索…",
+      "intro_search_placeholder": "リファレンスを検索",
       "intro_start_here": "はじめに",
       "intro_step1_cta": "flow リファレンスを見る",
       "intro_step1_desc_mid": "内に一意の",
       "intro_step1_desc_prefix": "すべてのflowには",
       "intro_step1_desc_suffix": "が必要です。",
-      "intro_step1_title": "id と namespace を設定",
+      "intro_step1_title": "idとnamespaceを指定してください",
       "intro_step2_cta": "task リファレンスを見る",
       "intro_step2_desc": "順番に実行されるアトミックなアクションです。taskをクリックしてdocsを確認できます。",
       "intro_step2_title": "tasksを追加",
@@ -956,7 +956,7 @@
       "min_length": "最小の長さ",
       "minimum": "最小",
       "unit": "単位",
-      "validation_regexp": "検証正規表現",
+      "validation_regexp": "検証用の正規表現",
       "possible_values": "指定可能な値",
       "sub_type": "サブタイプ",
       "required": "必須"
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "追加",
     "triggers_tabs_manage": "管理",
-    "triggers_add_search_placeholder": "トリガーを検索...",
+    "triggers_add_search_placeholder": "triggerを検索",
     "triggers_add_filter_core": "コア",
     "triggers_add_filter_realtime": "リアルタイム",
     "triggers_add_filter_all": "すべて",
@@ -1001,7 +1001,7 @@
     "triggers_add_modal_trigger_id": "トリガーID",
     "triggers_add_modal_trigger_id_placeholder": "このtriggerのユニークな識別子",
     "triggers_add_modal_properties_hint": "トリガーを追加した後、flowエディターでトリガーのプロパティを設定します。",
-    "triggers_add_modal_add_button": "フローにトリガーを追加",
+    "triggers_add_modal_add_button": "flowにtriggerを追加",
     "trigger details": "Triggerの詳細",
     "triggerflow disabled": "Flow定義からTriggerが無効になっています",
     "last trigger date": "最終トリガー日時",
@@ -1043,7 +1043,7 @@
     "unsaved changes": "未保存の変更",
     "unsaved changes warning": "未保存の変更があります。このページを離れると、変更は失われます。",
     "leave page": "ページを離れる",
-    "open full page": "フルページを開く",
+    "open full page": "フルページで開く",
     "drill down preview": "プレビュー",
     "errors": {
       "400": {
@@ -1225,7 +1225,7 @@
     "execution not found": "{executionId} の実行が見つかりません。",
     "seeing old revision": "古いリビジョンを表示しています: {revision}",
     "export": "エクスポート",
-    "export_csv": "CSVとしてエクスポート",
+    "export_csv": "CSVへエクスポート",
     "flow_export": "フローをエクスポート",
     "flow export": "<code>{flowCount}</code>件のflowをエクスポートしてもよろしいですか？",
     "flows exported": "<code>{count}</code> Flow(s) エクスポート済み",
@@ -1247,7 +1247,7 @@
     "reset": "再起動",
     "validate": "検証",
     "add error handler": "エラーハンドラを追加",
-    "taskDefaults": "taskのデフォルト設定",
+    "taskDefaults": "Taskのデフォルト設定",
     "disabled": "無効",
     "before": "前",
     "after": "後",
@@ -1313,14 +1313,14 @@
     "open": "開く",
     "admin": "管理者",
     "main_configuration": "メイン設定",
-    "commit_id": "コミット id",
+    "commit_id": "コミット ID",
     "unlock trigger": {
       "success": "triggerのロックが解除されました"
     },
     "trigger blocked": "ブロック済み",
     "trigger blocked policy check failed": "ガバナンスポリシーを確認できませんでした。",
     "trigger blocked unknown": "不明な理由によりブロックされました。",
-    "trigger disabled": "Flowソース内でTriggerが無効になっています",
+    "trigger disabled": "flowソース内でtriggerが無効化されています",
     "trigger not toggleable": "このTriggerはSchedulerでは評価されません。Flowソース内で無効にしてください",
     "bulk not toggleable warning": "{count}個の選択されたTriggerはスキップされます。Schedulerはそれらを評価しないため、Flowソースでのみ無効にできます。",
     "bulk none applied": "影響を受けたトリガーはありませんでした: 選択されたトリガーは処理できませんでした。",
@@ -1357,7 +1357,7 @@
     "trigger filter": {
       "options": {
         "CHILD": "子実行",
-        "MAIN": "親実行"
+        "MAIN": "親の実行"
       }
     },
     "namespace files": {
@@ -1557,18 +1557,18 @@
           "label": "メイン設定",
           "fields": {
             "language": "言語",
-            "default_namespace": "デフォルトNamespace",
-            "log_level": "デフォルトLogレベル",
-            "log_display": "デフォルトLog表示",
-            "editor_type": "デフォルトエディタータイプ",
-            "topology_orientation": "デフォルトのトポロジー方向",
-            "execute_flow": "Flowを実行",
-            "execute_default_tab": "デフォルト実行タブ",
-            "flow_default_tab": "デフォルト Flow タブ",
-            "triggers_default_tab": "デフォルトトリガーのタブ",
+            "default_namespace": "デフォルトのnamespace",
+            "log_level": "デフォルトのlogレベル",
+            "log_display": "デフォルトのlog表示",
+            "editor_type": "デフォルトのエディターの種類",
+            "topology_orientation": "デフォルトのトポロジの向き",
+            "execute_flow": "flowを実行",
+            "execute_default_tab": "デフォルトの実行タブ",
+            "flow_default_tab": "デフォルトの flow タブ",
+            "triggers_default_tab": "デフォルトのtriggerタブ",
             "playground": "プレイグラウンド",
-            "open_docs_tab": "Docsタブを開く",
-            "auto_refresh_interval": "自動更新間隔",
+            "open_docs_tab": "ドキュメントタブを開く",
+            "auto_refresh_interval": "自動更新の間隔",
             "task_edit_default_mode": "デフォルトのTask編集モード",
             "flow_template": "デフォルトのflowテンプレート"
           },
@@ -1586,7 +1586,7 @@
             "playground": "エディタープレイグラウンドでタスクを個別に実行します。",
             "open_docs_tab": "エディターの隣にあるDocsタブを開きます。新規Flowおよび以前に開いたことのないFlowに適用されます。",
             "task_edit_default_mode": "ノーコードエディターからタスクがデフォルトで開く方法。",
-            "flow_template": "新しいflowを作成すると、エディターでYAMLが開きます。idとnamespaceは自動生成されるため、省略できます。これが空の場合、インスタンスに設定されているテンプレートが使用されます。"
+            "flow_template": "新しいflowを作成した際にエディタで開かれるYAML。IDとnamespaceは自動生成されるため、省略できます。空の場合、インスタンスに設定されているテンプレートが使用されます。"
           },
           "task_edit_default_mode_options": {
             "modal": "モーダル",
@@ -1607,17 +1607,17 @@
           "fields": {
             "app_font_size": "アプリのフォントサイズ",
             "color_mode": "カラーモード",
-            "editor_dark_theme": "ダークモードのエディタテーマ",
-            "editor_folding_stratgy": "エディターでのコードの自動折りたたみ",
-            "editor_font_family": "エディタフォントファミリー",
-            "editor_font_size": "エディタフォントサイズ",
+            "editor_dark_theme": "ダークモード時のエディターテーマ",
+            "editor_folding_stratgy": "エディタ内のコード自動折りたたみ",
+            "editor_font_family": "エディタのフォントファミリー",
+            "editor_font_size": "エディタのフォントサイズ",
             "editor_hover_description": "プロパティにカーソルを合わせると説明が表示されます",
             "editor_pebble_hover": "Pebbleリファレンスにカーソルを合わせると定義が表示されます",
-            "editor_light_theme": "ライトモードのエディタテーマ",
-            "environment_color": "環境色",
+            "editor_light_theme": "ライトモード時のエディタテーマ",
+            "environment_color": "環境カラー",
             "environment_name": "環境名",
             "environment_name_tooltip": "この環境名はconfigから設定されていますが、変更可能です。",
-            "logs_font_size": "ログフォントサイズ"
+            "logs_font_size": "Log フォントサイズ"
           },
           "color_modes": {
             "dark_2": "ダーク 2.0",
@@ -1680,13 +1680,13 @@
       "label": "昇格"
     },
     "demos": {
-      "get_a_demo_button": "デモを取得",
-      "contact_sales": "営業に問い合わせる",
+      "get_a_demo_button": "デモを申し込む",
+      "contact_sales": "営業担当にお問い合わせ",
       "secrets": {
-        "title": "シークレット管理をアップグレード",
+        "title": "シークレット管理をアップグレードしましょう",
         "message": "Enterprise Edition では、UI で直接シークレットを追加、編集、削除し、RBAC で namespace ごとに整理し、HashiCorp Vault、AWS Secrets Manager、Azure Key Vault、Google Secret Manager、Elasticsearch をバックエンドとして利用できます。",
         "add_env": {
-          "intro": "新しいSecretを作成",
+          "intro": "新しいシークレットを作成",
           "first": "<a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">シークレットの値をBase64でエンコード</a>",
           "second": "エンコードされた値を持つ <code>SECRET_&lt;MY_SECRET_KEY&gt;</code> という名前の環境変数を設定します。",
           "third": "シークレットをロードするためにKestraインスタンスを再起動してください。"
@@ -1695,7 +1695,7 @@
       "credentials": {
         "label": "認証情報",
         "header": "認証情報",
-        "title": "一度の認証を、すべてのtaskで再利用",
+        "title": "一度認証すれば、すべてのtaskで再利用できます",
         "message": "Kestra Enterprise Editionでは、サーバー間認証をクレデンシャルとして一度設定できます。これにより、アクセストークンはflowにハードコードされるのではなく、実行時に要求および更新されます。クレデンシャルはtenantまたはnamespaceレベルで作成でき、任意のtaskから参照できます。"
       },
       "apps": {
@@ -1708,13 +1708,13 @@
       },
       "tests": {
         "label": "テスト",
-        "header": "フローの単体テスト",
-        "title": "すべての変更で信頼性を確保",
+        "header": "flow の単体テスト",
+        "title": "すべての変更において信頼性を確保",
         "message": "フローのロジックを個別に検証し、リグレッションを早期に検出し、変更や成長に伴う自動化に自信を持ち続けましょう。"
       },
       "assets": {
         "label": "アセット",
-        "header": "アセットメタデータとオブザーバビリティ",
+        "header": "アセットのメタデータとオブザーバビリティ",
         "title": "すべてのデータセット、サービス、および依存関係を表示します。",
         "message": "アセットは、観測性、系譜、および所有権のメタデータを接続し、プラットフォームチームが迅速にトラブルシューティングを行い、自信を持ってデプロイできるようにします。"
       },
@@ -1725,7 +1725,7 @@
         "message": "Kestra Enterprise Editionのケース機能では、SLAトラッキング、アクティビティタイムライン、リンクされた実行とアセットにより、失敗した実行から直接インシデントを開き、割り当て、追跡できるため、根本原因分析を迅速化できます。"
       },
       "promote": {
-        "title": "環境間でのflowの昇格",
+        "title": "環境間でflowをプロモート",
         "message": "Kestra Enterprise Editionでは、GitやCI/CDパイプラインを必要とせず、UIから直接、ある環境から別の環境（開発からステージング、本番など）へflowを昇格させることができます。昇格前に変更内容の差分を正確に確認し、確認ゲートで機密性の高いターゲットを保護し、ドリフトを一目で特定し、誰が何を、どこで、いつ昇格させたかの完全な履歴を保持します。"
       },
       "dashboards": {
@@ -1742,67 +1742,67 @@
         "message": "Kestra Enterprise Editionは、シングルサインオン（SSO）、SCIMディレクトリ同期、ロールベースアクセス制御（RBAC）を備えたIAM機能を内蔵しており、複数のIDプロバイダーと統合し、ユーザーおよびサービスアカウントにきめ細かな権限を割り当てることができます。"
       },
       "tenants": {
-        "title": "隔離されたTenantでWorkflowを管理する",
+        "title": "隔離されたtenantでワークフローを管理",
         "message": "Kestra Enterprise Editionはマルチテナンシーをサポートしており、異なるチームやプロジェクトごとに完全に分離された環境を提供します。それぞれの環境には、専用のworkerグループやシークレット、内部ストレージバックエンドなどのリソースが含まれます。"
       },
       "audit-logs": {
-        "title": "監査Logで変更を追跡",
+        "title": "監査logで変更を追跡",
         "message": "Kestra Enterprise Editionは、すべてのアクティビティを堅牢で不変の記録としてログに記録し、変更の追跡、コンプライアンスの維持、問題のトラブルシューティングを容易にします。"
       },
       "quotas": {
-        "title": "フローの実行クォータを設定する",
+        "title": "flow に対する execution クォータを適用",
         "message": "Kestra Enterprise Editionでは、フローにクォータを定義して、時間枠内の同時実行数または総実行数を制限できます。クォータは、共有インフラストラクチャの保護、SLAの適用、および過剰なリソースを消費する暴走ワークフローの防止に役立ちます。"
       },
       "instance": {
-        "title": "インスタンス全体のインフラストラクチャを管理する",
+        "title": "インスタンス全体のインフラストラクチャを管理",
         "message": "Kestra Enterprise Editionは、プラットフォームの健康状態を観察し、Workers、Schedulers、Executorsなどのすべてのサービスの稼働時間メトリクスを追跡するための運用ダッシュボードを提供します。同じページから、計画されたダウンタイムについてユーザーに通知するためのアナウンスを作成することもでき、アップグレードを実行するためにすべてのサービスとワークフローの実行を一時的にPAUSED状態にするメンテナンスモードに入ることもできます。"
       },
       "blueprints": {
-        "title": "カスタムBlueprintの追加",
+        "title": "カスタムblueprintを追加",
         "message": "Kestra Enterprise Editionでは、組織専用のカスタムBlueprintを作成できます。これらをベストプラクティスのテンプレートとして使用し、チーム内で一般的に使用されるworkflowを共有、集中化、文書化することができます。"
       },
       "policies": {
         "header": "ガバナンスポリシー",
         "label": "ポリシー",
         "message": "ポリシーを使用すると、プラットフォームチームはすべてのflowにわたってルールを一元的に管理および適用できます。共有のデフォルトを挿入したり、プラグインをブロックしたり、プロパティ値を制限したり、コンプライアンスlabelを要求したりできます。ルールは、段階的なロールアウトでtenantまたはnamespaceレベルで適用され、挿入または置換されたすべての値はflow作成者に表示されたままになります。",
-        "title": "すべての Flow をポリシーで統制"
+        "title": "ポリシーですべてのflowを統制"
       },
       "namespace": {
         "edit": {
-          "title": "名前空間管理をアップグレードする",
+          "title": "namespace 管理をアップグレード",
           "message": "Kestra Enterprise Editionでは、namespaceはシークレット、変数、ガバナンスPolicyの高度な分離と大規模な制御を提供します。管理者は、カスタムシークレットマネージャー、分離されたストレージバックエンド、専用のworkerグループ、およびnamespaceごとのきめ細かな権限を設定できます。これにより、シークレット、変数、ガバナンスルールが異なるチームやプロジェクト間で安全かつ簡単に維持されます。"
         },
         "secrets": {
-          "title": "秘密を安全に管理する方法",
+          "title": "シークレットを安全に管理する",
           "message": "Kestra Enterprise Editionでは、namespaceレベルでシークレットを保存および制御できるため、リスクを最小限に抑え、各チームの認証情報が分離された状態を保てます。ネストされた階層により、親namespaceで認証情報を設定すると、すべての子namespaceに継承されます。専用のシークレットマネージャーと詳細なnamespaceレベルの権限設定のサポートにより、セキュリティとコンプライアンスがさらに強化されます。"
         },
         "credentials": {
-          "title": "認証情報をこのnamespaceに限定する",
+          "title": "このnamespaceに認証情報のスコープを設定",
           "message": "Kestra Enterprise Editionでは、namespaceレベルでクレデンシャルを設定できます。これにより、このnamespaceとその子namespaceのtaskは、アクセストークンをflowに保存するのではなく、実行時に要求および更新します。親namespaceで定義したクレデンシャルは、すべての子namespaceに継承されます。"
         },
         "assets": {
-          "title": "資産管理の集中化",
+          "title": "アセット管理を一元化",
           "message": "Kestra Enterprise Editionでは、Assetsはワークフローがやり取りするリソースのライブインベントリを保持します。これらのリソースには、データベーステーブル、仮想マシン、ファイル、または使用する外部システムが含まれます。"
         },
         "variables": {
-          "title": "変数を中央で管理する",
+          "title": "変数を一元管理",
           "message": "Kestra Enterprise Editionでは、namespaceレベルの変数を定義および管理することで、flow全体での繰り返しの設定を排除できます。これらの変数は一貫性を確保し、設定の更新を簡素化し、どのtaskやtriggerからも簡単に参照できるため、よりクリーンで保守しやすいワークフローを実現します。"
         },
         "policies": {
-          "title": "この namespace 全体にガバナンスルールを適用する",
+          "title": "このnamespace全体にガバナンスルールを適用する",
           "message": "Kestra Enterprise Editionでは、ポリシーにより、このnamespaceとその子孫のすべてのflowに適用されるルールを定義できます。共有のデフォルト値の注入、プロパティ値の制限、プラグインのブロック、コンプライアンスlabelの要求などが可能になり、すべての変更はflowの作成者に完全に表示されます。"
         },
         "reusable-inputs": {
-          "label": "再利用可能な入力",
-          "title": "inputを一度定義して、どこでも再利用",
+          "label": "再利用可能なinput",
+          "title": "inputを一度定義すれば、どこでも再利用できます",
           "message": "Kestra Enterprise Editionでは、再利用可能なinputを使うと、型付きinputの名前付きグループをnamespaceレベルで一度定義し、任意のflowから参照できます。親namespaceのセットは子namespaceでも利用できるため、チームはflowごとに繰り返すことなく同じinput定義を共有できます。"
         },
         "history": {
-          "title": "一箇所でリビジョン履歴を管理",
+          "title": "リビジョン履歴を1か所で管理",
           "message": "Kestra Enterprise Editionでは、Namespacesのリビジョン履歴を管理できます。"
         },
         "audit-logs": {
-          "title": "すべての変更を一箇所で追跡",
+          "title": "すべての変更を1か所で追跡",
           "message": "Kestra Enterprise Editionでは、namespaceレベルの監査Logを詳細な差分とともに表示でき、すべてのリソースにわたって誰が何をいつ変更したかの履歴を明確に確認できます。"
         }
       }
@@ -1986,7 +1986,7 @@
         }
       }
     },
-    "auditlogs": "監査ログ",
+    "auditlogs": "監査log",
     "quotas": "クォータ",
     "iam": "IAM",
     "tenant": {
@@ -2029,9 +2029,9 @@
       "tags": "タグ",
       "addTag": "タグを追加"
     },
-    "workerId": "Worker Id",
+    "workerId": "Worker ID",
     "kv": {
-      "name": "KV Store",
+      "name": "KV store",
       "type": "タイプ",
       "add": "作成",
       "update": "キー'{key}'の値を更新",
@@ -2056,7 +2056,7 @@
     },
     "webhook": {
       "curl_command": "Webhook cURL コマンド",
-      "payload": "Webhookペイロード（JSON）",
+      "payload": "Webhook payload (JSON)",
       "curl_note": "このcURLコマンドを使用して、カスタムJSONペイロードでwebhookを介してflowをtriggerします。",
       "no_triggers": "このflowには有効なWebhookトリガーがありません",
       "copy_url": "Webhook URLをコピー"
@@ -2116,11 +2116,11 @@
     },
     "execution_guide": {
       "get_started": {
-        "title": "開始する",
+        "title": "使ってみる",
         "text": "クイックスタートガイドに従ってKestraをインストールし、最初のworkflowの構築を始めましょう。"
       },
       "namespaces": {
-        "title": "名前空間について",
+        "title": "namespaceについて",
         "text": "namespaceは、flowとそのコンポーネントの論理的なグループ化です。"
       },
       "workflow_components": {
@@ -2128,7 +2128,7 @@
         "text": "Kestraワークフローの主なオーケストレーションコンポーネントを知る。"
       },
       "videos_tutorials": {
-        "title": "ビデオチュートリアル",
+        "title": "動画チュートリアル",
         "text": "ビデオチュートリアルで始めましょう。"
       }
     },
@@ -2205,13 +2205,13 @@
     "no_code": {
       "unknown_schema": "不明なスキーマ",
       "toggle_pebble": "ペブルエディタを切り替え",
-      "version_oss_placeholder": "エンタープライズエディションでプラグインバージョニングをアンロック",
+      "version_oss_placeholder": "Enterprise Editionでプラグインのバージョニングをアンロック",
       "adding": "+ {what}を追加",
       "adding_default": "+ 新しいvalueを追加",
       "clearSelection": "選択をクリア",
       "labels": {
-        "yaml": "YAMLエディター",
-        "no_code": "コードエディタなし"
+        "yaml": "YAMLエディタ",
+        "no_code": "ノーコードエディタ"
       },
       "sections": {
         "deprecated": "非推奨プロパティ",
@@ -2239,13 +2239,13 @@
           "concurrency": "並行性",
           "disabled": "無効",
           "listeners": "リスナー",
-          "taskDefaults": "タスクデフォルト",
-          "workerGroup": "ワーカーグループ",
-          "workerSelector": "ワーカーセレクター",
+          "taskDefaults": "Taskのデフォルト値",
+          "workerGroup": "Workerグループ",
+          "workerSelector": "Workerセレクター",
           "checks": "チェック",
           "updated": "更新済み",
           "quotas": "クォータ",
-          "policyRefs": "ポリシー参照"
+          "policyRefs": "ポリシーの参照"
         }
       },
       "select": {
@@ -2309,7 +2309,7 @@
       "toggle_ai_agent": "AIエージェントを切り替える",
       "move_line": "行を移動",
       "duplicate_cursor": "カーソルを複製",
-      "fold_unfold": "コードを折りたたむ/展開する",
+      "fold_unfold": "コードの折りたたみ/展開",
       "comment_uncomment": "コメント/コメント解除",
       "comment": "コメント",
       "uncomment": "コメント解除",
@@ -2348,12 +2348,12 @@
     "for flow": "フロー用",
     "forbidden system labels": "system label として使用できるのは system.correlationId のみです",
     "confirm": "確認",
-    "taskRunners": "タスクランナー",
-    "additionalPlugins": "追加プラグイン",
+    "taskRunners": "Taskランナー",
+    "additionalPlugins": "追加のプラグイン",
     "appBlocks": "アプリブロック",
     "charts": "チャート",
     "dataFilters": "データフィルター",
-    "logExporters": "ログエクスポーター",
+    "logExporters": "Logエクスポーター",
     "empty": {
       "secrets": {
         "title": "まだSecretsがありません！",
@@ -2450,7 +2450,7 @@
         "content": "すべてのパネルを閉じました。  \n続行するには上のタブを選択してください。"
       }
     },
-    "toggle_word_wrap": "ワードラップを切り替え",
+    "toggle_word_wrap": "折り返しを切り替え",
     "copied_logs_to_clipboard": "クリップボードにログをコピーしました。",
     "multi_panel_editor": {
       "move_right": "右に移動",
@@ -2465,7 +2465,7 @@
     "search_docs": "検索",
     "no_results_found": "結果が見つかりません",
     "searching": "検索中...",
-    "worker information": "ワーカー情報",
+    "worker information": "Worker情報",
     "test-badge-text": "テスト",
     "test-badge-tooltip": "この実行はテストによって作成されました",
     "no_results": {
@@ -2482,7 +2482,7 @@
       "labels": {
         "plural": "ダッシュボード"
       },
-      "default": "デフォルトダッシュボード",
+      "default": "デフォルトのダッシュボード",
       "set_default": "デフォルトに設定",
       "empty": "表示する結果がありません。",
       "overdue": "期限切れ — {date}",
@@ -2491,7 +2491,7 @@
         "chart": "このチャートを編集"
       },
       "creation": {
-        "label": "Dashboardを作成"
+        "label": "ダッシュボードを作成"
       },
       "no_description": "説明なし",
       "no_description_hint": "このflowに説明を追加して、何をするかを文書化してください。<br>Markdownがサポートされています。",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "何を作成するか教えてください…",
+        "placeholder": "何を作成したいか教えてください",
         "send": "送信",
         "stop": "停止",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "ダッシュボード {id} を適用しますか？作成されます。既に存在する場合は上書きされます。",
           "applyError": "flowの適用に失敗しました。もう一度お試しください。",
           "applyErrorDashboard": "ダッシュボードを適用できませんでした。もう一度お試しください。",
-          "applyNoTarget": "このドラフトには、適用する namespace または id がありません。",
+          "applyNoTarget": "この下書きには適用するnamespaceまたはidがありません。",
           "applyTitleDashboard": "ダッシュボードを適用",
           "title": {
             "flow": "提案された flow",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow または namespace で検索...",
-          "asset": "アセット、flow、またはnamespaceで検索..."
+          "default": "flowまたはnamespaceで検索",
+          "asset": "アセット、flow、またはnamespaceで検索"
         },
         "namespace": {
           "select": "namespaceを選択",
@@ -2880,7 +2880,7 @@
     "delete revision confirm": "リビジョン {revision} を削除してもよろしいですか？",
     "delete revision error": "エラー: リビジョン {revision} の削除中にエラー {error} が発生しました。",
     "no_history": "履歴はありません",
-    "export_as": ".{format}としてエクスポート",
+    "export_as": "{format} にエクスポート",
     "save_and_execute": "保存して実行",
     "welcome_copilot": {
       "button_cta": "フローをゼロから作成",
@@ -2892,7 +2892,7 @@
             "description": "一般的なユースケースのための事前構築されたワークフローテンプレート"
           },
           "slack": {
-            "title": "Slack コミュニティ",
+            "title": "Slackコミュニティ",
             "description": "他のユーザーとつながり、コミュニティからサポートを受ける"
           },
           "videos": {
@@ -2900,17 +2900,17 @@
             "description": "ステップバイステップのビデオガイド"
           },
           "demo": {
-            "title": "デモを取得",
+            "title": "デモを申し込む",
             "description": "パーソナライズされたデモでKestra Enterprise Editionを体験する"
           }
         }
       }
     },
     "mcp": {
-      "your_servers": "あなたのサーバー",
-      "servers_count": "{count} MCPサーバー | {count} MCPサーバー",
+      "your_servers": "お使いのサーバー",
+      "servers_count": "{count} 個の MCP サーバー | {count} 個の MCP サーバー",
       "managed_by_kestra": "Kestraによって管理されています",
-      "servers": "MCPサーバー",
+      "servers": "MCP サーバー",
       "client_setup": "クライアント設定",
       "page_description": "KestraのflowをMCP互換のAIエージェント用ツールとして公開する",
       "create": "サーバーを作成",
@@ -2920,7 +2920,7 @@
       "private_server": "プライベートサーバー",
       "public": "公開",
       "public_hint": "警告: 公開サーバーは認証を必要としません。URLを知っている人なら誰でも、namespaceや権限のチェックなしに、このサーバーが公開するすべてのツールを呼び出すことができます。外部に公開しても安全なサーバーでのみ使用してください。",
-      "basic_auth": "ベーシック認証",
+      "basic_auth": "Basic認証",
       "api_token": "APIトークン",
       "oauth": "OAuth",
       "username_password": "ユーザー名 & パスワード",
@@ -2942,7 +2942,7 @@
       "main_tenant": "メイン",
       "tab_edit": "編集",
       "tab_connect": "接続",
-      "tab_tool_flows": "ツールフローズ",
+      "tab_tool_flows": "ツール Flow",
       "tools": {
         "no_tools": "検索に一致するツールフローはありません。",
         "create_tool_flow": "ツールフローを作成",
@@ -2996,7 +2996,7 @@
         "tooltip": "フローテストを表示"
       },
       "errors": {
-        "label": "{count} エラー",
+        "label": "{count} 件のエラー",
         "action": "{count} 件のエラー、次のエラーに移動"
       }
     },
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count} flowがスキップされました（{reasons}） | {count} flowsがスキップされました（{reasons}）",
       "replace_apply_success": "{count} flowを更新しました | {count} flowsを更新しました",
       "replace_aria": "置換",
-      "replace_placeholder": "置換…",
+      "replace_placeholder": "置換",
       "replace_preview_failed": "置換プレビューの計算に失敗しました",
       "replace_scope_hint": "置換はFlowsにのみ適用されます。他の3種類は検索専用です。",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "flowソースを検索",
       "search_failed": "検索に失敗しました",
       "search_in": "検索対象",
-      "search_placeholder": "Flowのソース、ファイルパス、KV・secretキーを検索…",
+      "search_placeholder": "flow ソース、ファイルパス、KV、secret key を検索",
       "searching_namespace": "{namespace} を検索中",
       "secret_match_notice": "Secretの値は検索で読み取られることはありません。キー名のみが比較されます。",
       "select_all_in_flow": "{namespace} / {id} 内のすべての一致を選択",
@@ -3152,7 +3152,7 @@
         "group_insert": "挿入",
         "group_types": "Taskタイプ",
         "insert_after": "{name}の後に挿入",
-        "insert_at_end": "Tasksの最後に挿入",
+        "insert_at_end": "taskの末尾に挿入",
         "insert_before": "{name}の前に挿入",
         "insert_in_section": "{section}に挿入",
         "insert_kind": "{kind}を挿入",
@@ -3160,7 +3160,7 @@
         "open": "{name}を開く",
         "paste": "貼り付け",
         "save": "ドラフトを保存",
-        "search_placeholder": "コマンドを入力するか、taskを検索…",
+        "search_placeholder": "コマンドを入力するか、taskを検索",
         "title": "コマンドメニュー"
       },
       "configure": "設定",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "宣言されたoutput",
       "delete": "削除",
       "depends_on_label": "依存元",
-      "depends_on_placeholder": "タスクを選択…",
+      "depends_on_placeholder": "Taskを選択",
       "depth_pill": "深さ {depth}",
       "drag_reorder": "ドラッグして並べ替え",
       "drop_forbidden": "ここにはドロップできません",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "または / を押してタスクを検索",
       "empty_add_lead": "クリックして{label}を追加",
       "execution_context": "実行コンテキスト",
-      "filter_data": "利用可能なデータをフィルター…",
+      "filter_data": "利用可能なデータを絞り込む",
       "flow_inputs": "Flow inputs",
       "footer": {
         "canvas": "キャンバス",
@@ -3229,7 +3229,7 @@
         "remove": "{label}を削除",
         "remove_from": "{field}から{name}を削除",
         "replace": "置き換え…",
-        "search_placeholder": "検索…",
+        "search_placeholder": "検索",
         "secret_summary": "Secretからの{label}",
         "stored_value": "保存された値",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "flowを保存できません"
       },
       "schema_default_tooltip": "フィールドが設定されていない場合に使用されるデフォルト値",
-      "search_task_placeholder": "タスクを検索または記述…",
+      "search_task_placeholder": "taskを検索または説明を入力してください",
       "shortcuts": {
         "add_after": "選択後にブロックを挿入",
         "add_before": "選択範囲の前にブロックを挿入",
@@ -3350,6 +3350,6 @@
       "timeline": "タイムライン"
     },
     "search_in_flow_source": "フローソースで「{query}」を検索",
-    "flows_matched_query": "IDまたは名前空間に「{query}」を含む {count} 件のフロー。 | IDまたは名前空間に「{query}」を含む {count} 件のフロー。"
+    "flows_matched_query": "IDまたはnamespaceに「{query}」を含むflowが{count}件あります。 | IDまたはnamespaceに「{query}」を含むflowが{count}件あります。"
   }
 }

@@ -13,9 +13,9 @@
     },
     "loading": "Yükleniyor...",
     "namespace_files_tip": {
-      "title": "Script'lerini Namespace dosyaları olarak yönet",
+      "title": "Namespace dosyaları olarak komut dosyalarını yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
-      "open_files": "Dosyaları aç",
+      "open_files": "Açık dosyalar",
       "dont_show_again": "Tekrar gösterme",
       "show_example": "Örnek göster",
       "hide_example": "Örneği gizle"
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flow zaten var",
-        "description": "Bu Namespace'te aynı ID'ye sahip bir Flow zaten var.",
+        "description": "Bu namespace'te aynı ID'ye sahip bir Flow zaten var.",
         "details": "Üzerine yazıp yeni bir revizyon oluşturmak için kaydet."
       }
     },
@@ -225,7 +225,7 @@
     "edit flow": "Flow'u düzenle",
     "executions": "Çalıştırmalar",
     "execution": "Çalıştırma",
-    "execution id": "Çalıştırma ID'si",
+    "execution id": "Çalıştırma ID",
     "details": "Ayrıntılar",
     "overview": "Genel bakış",
     "gantt": "Gantt",
@@ -312,10 +312,10 @@
     "created date": "Oluşturulma tarihi",
     "latest_update": "Son güncelleme",
     "expiration date": "Sona erme tarihi",
-    "healthcheck date": "HealthCheck tarihi",
+    "healthcheck date": "Healthcheck tarihi",
     "last execution status": "Son çalıştırma durumu",
     "jump to": "Şuraya git",
-    "jump to...": "Şuraya git...",
+    "jump to...": "Git",
     "global_search": {
       "open_flow": "Flow'u aç",
       "flow_executions": "Flow çalıştırmaları",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "<code>{taskId}</code> Task'ından başlayarak benzer bir çalıştırma oluştur",
     "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
     "replay latest revision": "Son revizyonla yeniden oynat",
-    "replayed": "Çalıştırma yeniden oynatıldı",
+    "replayed": "Çalıştırma Replay edildi",
     "replayOverrides": {
       "action": "Geçersiz kılmalarla tekrar oynat",
       "dialog_title": "{taskId} öğesinden geçersiz kılmalarla Replay",
@@ -599,7 +599,7 @@
     "flow_outputs": "Flow Output'ları",
     "eval": {
       "failed": "İfade değerlendirilemedi",
-      "title": "İfadede hata ayıkla",
+      "title": "İfadeyi hatalardan arındır",
       "preview": "Önizleme",
       "expression": "İfade"
     },
@@ -795,7 +795,7 @@
     "variable_explorer": {
       "task_outputs": "Task Output'ları",
       "title": "Input/Output",
-      "search_placeholder": "Anahtar veya değer ara...",
+      "search_placeholder": "Key veya value ara",
       "tasks_outputs": "Task Output'ları",
       "expression": "İfade",
       "searchable": "Aranabilir",
@@ -908,7 +908,7 @@
       "documentation_sections": "Dokümantasyon bölümleri",
       "dynamic": "dinamik",
       "filter_all": "Tümü",
-      "filter_properties": "Özellikleri filtrele…",
+      "filter_properties": "Özellikleri filtrele",
       "filter_required": "Zorunlu",
       "intro_callout_prefix": "Plugin dokümantasyonunu hemen burada açmak için editörde bir Task'ın ",
       "intro_callout_suffix": " değerine tıkla.",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "Aramanla eşleşen işlev, filtre veya özellik bulunamadı.",
       "intro_no_matches_title": "\"{q}\" için eşleşme bulunamadı",
       "intro_result_count": "{count} sonuç",
-      "intro_search_placeholder": "Referansta ara…",
+      "intro_search_placeholder": "Referans içinde ara",
       "intro_start_here": "Buradan başla",
       "intro_step1_cta": "Flow referansını görüntüle",
       "intro_step1_desc_mid": " değeri, bulunduğu ",
       "intro_step1_desc_prefix": "Her Flow'un ",
       "intro_step1_desc_suffix": " içinde benzersiz olmalıdır.",
-      "intro_step1_title": "ID ve Namespace ver",
+      "intro_step1_title": "Bir ID ve namespace ver",
       "intro_step2_cta": "Task referansını görüntüle",
       "intro_step2_desc": "Sırayla çalışan atomik eylemler. Dokümantasyonunu görmek için bir Task'a tıkla.",
       "intro_step2_title": "Task ekle",
@@ -956,7 +956,7 @@
       "min_length": "Min. uzunluk",
       "minimum": "Minimum",
       "unit": "Birim",
-      "validation_regexp": "Doğrulama regex'i",
+      "validation_regexp": "Doğrulama düzenli ifadesi",
       "possible_values": "Olası değerler",
       "sub_type": "Alt tür",
       "required": "Zorunlu"
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "Ekle",
     "triggers_tabs_manage": "Yönet",
-    "triggers_add_search_placeholder": "Trigger ara...",
+    "triggers_add_search_placeholder": "Trigger ara",
     "triggers_add_filter_core": "Çekirdek",
     "triggers_add_filter_realtime": "Gerçek zamanlı",
     "triggers_add_filter_all": "Tümü",
@@ -1212,7 +1212,7 @@
     "bulk action ineligible already terminated": "Seçilen {total} çalıştırmadan {count} tanesi zaten bitti.",
     "cancel": "İptal",
     "errorLogs": "Hata Log'ları",
-    "product_tour": "Ürün turu",
+    "product_tour": "Ürün tanıtımı",
     "executions replayed": "<code>{executionCount}</code> çalıştırma yeniden oynatıldı",
     "executions state changed": "<code>{executionCount}</code> çalıştırmanın durumu değiştirildi",
     "executions resumed": "<code>{executionCount}</code> çalıştırma sürdürüldü",
@@ -1557,9 +1557,9 @@
           "label": "Ana yapılandırma",
           "fields": {
             "language": "Dil",
-            "default_namespace": "Varsayılan Namespace",
-            "log_level": "Varsayılan Log seviyesi",
-            "log_display": "Varsayılan Log görüntüleme",
+            "default_namespace": "Varsayılan namespace",
+            "log_level": "Varsayılan Log düzeyi",
+            "log_display": "Varsayılan Log görünümü",
             "editor_type": "Varsayılan editör türü",
             "topology_orientation": "Varsayılan topoloji yönü",
             "execute_flow": "Flow'u çalıştır",
@@ -1586,7 +1586,7 @@
             "playground": "Editör Playground'unda Task'ları tek tek çalıştır.",
             "open_docs_tab": "Dokümantasyon sekmesini editörün yanında aç. Yeni Flow'lar ve daha önce açmadığın Flow'lar için geçerlidir.",
             "task_edit_default_mode": "Kodsuz editörde bir Task'ın varsayılan olarak nasıl açılacağı.",
-            "flow_template": "Yeni bir Flow oluşturduğunda editörde açılan YAML. id ve namespace otomatik oluşturulduğu için yazmayabilirsin. Bu alan boşsa instance için yapılandırılan şablon kullanılır."
+            "flow_template": "Yeni bir Flow oluşturduğunda editörde açılan YAML. ID ve namespace senin için oluşturulduğundan boş bırakılabilir. Burası boş olduğunda, instance için yapılandırılan şablon kullanılır."
           },
           "task_edit_default_mode_options": {
             "modal": "Modal",
@@ -1607,7 +1607,7 @@
           "fields": {
             "app_font_size": "Uygulama yazı tipi boyutu",
             "color_mode": "Renk modu",
-            "editor_dark_theme": "Koyu modda editör teması",
+            "editor_dark_theme": "Karanlık modda editör teması",
             "editor_folding_stratgy": "Editörde otomatik kod katlama",
             "editor_font_family": "Editör yazı tipi ailesi",
             "editor_font_size": "Editör yazı tipi boyutu",
@@ -1667,7 +1667,7 @@
         "sidebar": {
           "label": "Kenar çubuğu",
           "fields": {
-            "items": "Navigasyon öğeleri"
+            "items": "Gezinme ögeleri"
           },
           "descriptions": {
             "items": "Kenar çubuğundaki öğeleri göster, gizle ve yeniden sırala."
@@ -1680,10 +1680,10 @@
       "label": "Taşı"
     },
     "demos": {
-      "get_a_demo_button": "Demo iste",
-      "contact_sales": "Satış ekibine ulaş",
+      "get_a_demo_button": "Demo talep et",
+      "contact_sales": "Satış ekibiyle iletişime geç",
       "secrets": {
-        "title": "Secret yönetimini bir üst seviyeye taşı",
+        "title": "Secret yönetimini yükselt",
         "message": "Enterprise Edition ile Secret'ları doğrudan arayüzden ekleyebilir, düzenleyebilir ve silebilir, RBAC ile Namespace bazında düzenleyebilir ve HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager veya Elasticsearch üzerinde saklayabilirsin.",
         "add_env": {
           "intro": "Yeni Secret oluştur",
@@ -1695,11 +1695,11 @@
       "credentials": {
         "label": "Kimlik bilgileri",
         "header": "Kimlik bilgileri",
-        "title": "Kimliğini bir kez doğrula, her Task'ta kullan",
+        "title": "Bir kez kimlik doğrula, her Task'ta yeniden kullan",
         "message": "Kestra Enterprise Edition'da sunucudan sunucuya kimlik doğrulamayı bir kez, kimlik bilgisi olarak yapılandırırsın; erişim token'ları Flow'larına gömülmek yerine çalışma zamanında alınır ve yenilenir. Kimlik bilgileri Tenant veya Namespace düzeyinde oluşturulabilir ve her Task'tan kullanılabilir."
       },
       "apps": {
-        "title": "Kestra ile özel App'ler oluştur",
+        "title": "Kestra ile özel App'ler geliştirin",
         "message": "Kestra Enterprise Edition'daki App'ler ile Kestra Flow'larıyla platform dışından etkileşim kuran özel arayüzler oluşturabilirsin. Böylece Flow'larını özel uygulamaların backend'i olarak kullanabilir, teknik olmayan kullanıcıların formlarla veri göndermesini veya onay bekleyen duraklatılmış Flow'ları sürdürmesini sağlayabilirsin.",
         "blueprints": {
           "title": "App Blueprint'iyle başla.",
@@ -1709,7 +1709,7 @@
       "tests": {
         "label": "Testler",
         "header": "Flow'lar için birim testleri",
-        "title": "Her değişiklikte güvenilirliği sağla",
+        "title": "Her değişiklikte güvenilirlik sağla",
         "message": "Flow'larının mantığını izole olarak doğrula, regresyonları erken yakala ve otomasyonların değişip büyürken onlara olan güvenini koru."
       },
       "assets": {
@@ -1742,15 +1742,15 @@
         "message": "Kestra Enterprise Edition; tek oturum açma (SSO), SCIM dizin senkronizasyonu ve rol tabanlı erişim kontrolü (RBAC) içeren yerleşik IAM özellikleriyle gelir. Birden fazla kimlik sağlayıcıyla entegre olur; kullanıcılara ve Service Account'lara ayrıntılı izinler atayabilirsin."
       },
       "tenants": {
-        "title": "İzole Tenant'larda Flow'ları yönet",
+        "title": "Flow'ları izole Tenant'larda yönet",
         "message": "Kestra Enterprise Edition çoklu Tenant (multi-tenancy) desteği sunar: farklı ekipler veya projeler için, her biri özel Worker Group'lar, Secret'lar ve dahili depolama backend'leri gibi kendi kaynaklarına sahip, tamamen izole ortamlar elde edersin."
       },
       "audit-logs": {
-        "title": "Audit Log'lar ile değişiklikleri izle",
+        "title": "Denetim Log'ları ile değişiklikleri takip et",
         "message": "Kestra Enterprise Edition her etkinliği sağlam ve değiştirilemez kayıtlarla kaydeder; böylece değişiklikleri izlemek, uyumluluğu korumak ve sorunları gidermek kolaylaşır."
       },
       "quotas": {
-        "title": "Flow'lara çalıştırma kotası uygula",
+        "title": "Flow'larda çalıştırma kotalarını zorunlu kıl",
         "message": "Kestra Enterprise Edition ile Flow'lara kota tanımlayarak belirli bir zaman aralığındaki eşzamanlı veya toplam çalıştırma sayısını sınırlayabilirsin. Kotalar; paylaşılan altyapıyı korumana, SLA'lara uymana ve kontrolden çıkan Flow'ların aşırı kaynak tüketmesini önlemene yardımcı olur."
       },
       "instance": {
@@ -1769,11 +1769,11 @@
       },
       "namespace": {
         "edit": {
-          "title": "Namespace yönetimini bir üst seviyeye taşı",
+          "title": "Namespace yönetimini yükselt",
           "message": "Kestra Enterprise Edition'da Namespace'ler; Secret'lar, değişkenler ve yönetişim politikaları için büyük ölçekte gelişmiş izolasyon ve kontrol sağlar. Yöneticiler her Namespace için özel Secret Manager'lar, izole depolama backend'leri, özel Worker Group'lar ve ayrıntılı izinler yapılandırabilir. Böylece Secret'lar, değişkenler ve yönetişim kuralları farklı ekip ve projelerde güvenli ve bakımı kolay kalır."
         },
         "secrets": {
-          "title": "Secret'ları güvenle yönet",
+          "title": "Secret'ları güvenli bir şekilde yönet",
           "message": "Kestra Enterprise Edition'da Secret'ları Namespace düzeyinde saklayıp yönetebilir, böylece riski en aza indirir ve her ekibin kimlik bilgilerini izole tutarsın. İç içe hiyerarşi sayesinde kimlik bilgilerini üst Namespace'te de yapılandırabilirsin; tüm alt Namespace'ler bunları devralır. Özel Secret Manager desteği ve Namespace düzeyindeki ayrıntılı izin ayarları güvenliği ve uyumluluğu daha da güçlendirir."
         },
         "credentials": {
@@ -1789,20 +1789,20 @@
           "message": "Kestra Enterprise Edition'da Namespace düzeyinde değişkenler tanımlayıp yöneterek Flow'lar arasında tekrar eden yapılandırmalardan kurtulabilirsin. Bu değişkenler tutarlılık sağlar, yapılandırma güncellemelerini kolaylaştırır ve her Task veya Trigger'dan kolayca kullanılabilir; böylece Flow'ların daha temiz ve bakımı daha kolay olur."
         },
         "policies": {
-          "title": "Bu Namespace'te yönetişim kurallarını uygula",
+          "title": "Bu namespace genelinde yönetişim kurallarını uygula",
           "message": "Kestra Enterprise Edition'da politikalar ile bu Namespace'teki ve alt Namespace'lerindeki her Flow'a uygulanacak kurallar tanımlayabilirsin: ortak varsayılanları enjekte et, özellik değerlerini kısıtla, Plugin'leri engelle ve uyumluluk Label'larını zorunlu kıl. Her değişiklik Flow yazarlarına tümüyle görünür olur."
         },
         "reusable-inputs": {
           "label": "Yeniden kullanılabilir Input'lar",
-          "title": "Input'ları bir kez tanımla, her yerde kullan",
+          "title": "Input'ları bir kez tanımla, her yerde yeniden kullan",
           "message": "Kestra Enterprise Edition'da yeniden kullanılabilir Input'lar ile türü belirli Input'lardan oluşan adlandırılmış bir grubu Namespace düzeyinde bir kez tanımlayıp istediğin Flow'da kullanabilirsin. Üst Namespace'te tanımlanan bir set alt Namespace'lerde de kullanılabilir; böylece ekipler aynı Input tanımlarını her Flow'da tekrarlamak yerine paylaşır."
         },
         "history": {
-          "title": "Revizyon geçmişini tek yerden yönet",
+          "title": "Revizyon geçmişini tek bir yerden yönet",
           "message": "Kestra Enterprise Edition'da Namespace'lerinin revizyon geçmişini yönetebilirsin"
         },
         "audit-logs": {
-          "title": "Tüm değişiklikleri tek yerden takip et",
+          "title": "Tüm değişiklikleri tek bir yerden takip et",
           "message": "Kestra Enterprise Edition'da Namespace düzeyindeki Audit Log'ları ayrıntılı diff'lerle görüntüleyebilir, tüm kaynaklarda kimin neyi ne zaman değiştirdiğini net biçimde görebilirsin."
         }
       }
@@ -1986,7 +1986,7 @@
         }
       }
     },
-    "auditlogs": "Audit Log'lar",
+    "auditlogs": "Denetim Log'ları",
     "quotas": "Kotalar",
     "iam": "IAM",
     "tenant": {
@@ -2056,7 +2056,7 @@
     },
     "webhook": {
       "curl_command": "Webhook cURL komutu",
-      "payload": "Webhook Payload (JSON)",
+      "payload": "Webhook Payload'u (JSON)",
       "curl_note": "Flow'u özel bir JSON Payload'uyla webhook üzerinden tetiklemek için bu cURL komutunu kullan",
       "no_triggers": "Bu Flow'un etkin webhook Trigger'ı yok",
       "copy_url": "Webhook URL'sini kopyala"
@@ -2116,7 +2116,7 @@
     },
     "execution_guide": {
       "get_started": {
-        "title": "Başlarken",
+        "title": "Başla",
         "text": "Kestra'yı kurmak ve ilk Flow'larını oluşturmaya başlamak için Hızlı Başlangıç Kılavuzu'nu takip et."
       },
       "namespaces": {
@@ -2128,7 +2128,7 @@
         "text": "Bir Kestra Flow'unun ana orkestrasyon bileşenlerini tanı."
       },
       "videos_tutorials": {
-        "title": "Video eğitimleri",
+        "title": "Eğitim videoları",
         "text": "Video eğitimlerimizle başla."
       }
     },
@@ -2205,7 +2205,7 @@
     "no_code": {
       "unknown_schema": "Bilinmeyen şema",
       "toggle_pebble": "Pebble editörünü aç/kapat",
-      "version_oss_placeholder": "Enterprise Edition ile Plugin sürümlemeyi aç",
+      "version_oss_placeholder": "Enterprise Edition ile Plugin sürümleme kilidini aç",
       "adding": "+ {what} ekle",
       "adding_default": "+ Yeni değer ekle",
       "clearSelection": "Seçimi temizle",
@@ -2218,8 +2218,8 @@
         "operators": "Operatörler",
         "tasks": "Task'lar",
         "triggers": "Trigger'lar",
-        "errors": "Hata işleyiciler",
-        "afterExecution": "Çalıştırma sonrası",
+        "errors": "Hata işleyicileri",
+        "afterExecution": "Çalıştırmadan sonra",
         "finally": "Finally",
         "flow": "Flow"
       },
@@ -2292,7 +2292,7 @@
           "week": "hafta"
         }
       },
-      "expression_placeholder": "{field} değerini buraya yaz...",
+      "expression_placeholder": "{field} buraya",
       "nav": {
         "back": "Geri",
         "breadcrumb_aria": "Alan yolu",
@@ -2310,7 +2310,7 @@
       "move_line": "Satırı taşı",
       "duplicate_cursor": "İmleci çoğalt",
       "fold_unfold": "Kodu katla/aç",
-      "comment_uncomment": "Yorum satırı yap/kaldır",
+      "comment_uncomment": "Yorum yap/yorumu kaldır",
       "comment": "Yorum satırı yap",
       "uncomment": "Yorum satırını kaldır",
       "decrease_fontsize": "Editör yazı tipi boyutunu küçült",
@@ -2348,7 +2348,7 @@
     "for flow": "Flow için",
     "forbidden system labels": "Sistem Label'ı olarak yalnızca system.correlationId kullanılabilir",
     "confirm": "Onayla",
-    "taskRunners": "Task çalıştırıcıları",
+    "taskRunners": "Task runner'lar",
     "additionalPlugins": "Ek Plugin'ler",
     "appBlocks": "App blokları",
     "charts": "Grafikler",
@@ -2388,7 +2388,7 @@
         "content": "Bir incident'ı önceliklendirip takip etmek için Case aç ya da başarısız bir çalıştırmadan otomatik olarak Case bağla."
       },
       "apiTokens": {
-        "title": "API Token'larını yönet",
+        "title": "API token'larını yönet",
         "content": "API token'ları, Kestra API'sine programatik erişim vermek istediğinde kullanılır."
       },
       "concurrency_executions": {
@@ -2467,7 +2467,7 @@
     "searching": "Aranıyor...",
     "worker information": "Worker bilgileri",
     "test-badge-text": "Test",
-    "test-badge-tooltip": "Bu çalıştırmayı bir test oluşturdu",
+    "test-badge-tooltip": "Bu çalıştırma bir test tarafından oluşturuldu",
     "no_results": {
       "executions": "Çalıştırma bulunamadı",
       "triggers": "Trigger bulunamadı",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "Ne oluşturmamı istediğini yaz…",
+        "placeholder": "Ne oluşturmak istediğini söyle",
         "send": "Gönder",
         "stop": "Durdur",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "{id} Dashboard'u uygulansın mı? Yoksa oluşturulur, varsa üzerine yazılır.",
           "applyError": "Flow uygulanamadı. Tekrar dene.",
           "applyErrorDashboard": "Dashboard uygulanamadı. Tekrar dene.",
-          "applyNoTarget": "Bu taslakta uygulanacak Namespace veya ID yok.",
+          "applyNoTarget": "Bu taslağın uygulanacak bir namespace'i veya ID'si yok.",
           "applyTitleDashboard": "Dashboard'u uygula",
           "title": {
             "flow": "Önerilen Flow",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Flow veya Namespace'e göre ara...",
-          "asset": "Asset'e, Flow'a veya Namespace'e göre ara..."
+          "default": "Flow veya namespace'e göre ara",
+          "asset": "Asset, Flow veya Namespace'e göre ara"
         },
         "namespace": {
           "select": "Namespace seç",
@@ -2880,7 +2880,7 @@
     "delete revision confirm": "{revision} revizyonunu silmek istediğine emin misin?",
     "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
     "no_history": "Geçmiş yok",
-    "export_as": ".{format} olarak dışa aktar",
+    "export_as": "{format} biçiminde dışa aktar",
     "save_and_execute": "Kaydet ve çalıştır",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
@@ -2900,7 +2900,7 @@
             "description": "Adım adım video rehberleri"
           },
           "demo": {
-            "title": "Demo al",
+            "title": "Demo talep et",
             "description": "Kestra Enterprise Edition'ı sana özel bir demoyla keşfet"
           }
         }
@@ -2920,8 +2920,8 @@
       "private_server": "Özel sunucu",
       "public": "Herkese açık",
       "public_hint": "Uyarı: Herkese açık sunucular kimlik doğrulama gerektirmez. URL'yi bilen herkes, hiçbir Namespace veya izin kontrolü olmadan bu sunucunun sunduğu tüm araçları çağırabilir. Yalnızca dışarıya açılması güvenli sunucularda kullan.",
-      "basic_auth": "Basic Auth",
-      "api_token": "API Token",
+      "basic_auth": "Temel kimlik doğrulama",
+      "api_token": "API token'ı",
       "oauth": "OAuth",
       "username_password": "Kullanıcı adı ve parola",
       "bearer_token": "Bearer token ile kimlik doğrulama",
@@ -2996,7 +2996,7 @@
         "tooltip": "Flow testlerini görüntüle"
       },
       "errors": {
-        "label": "{count} Hata",
+        "label": "{count} hata",
         "action": "{count} hata, bir sonraki hataya git"
       }
     },
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count} Flow atlandı ({reasons}) | {count} Flow atlandı ({reasons})",
       "replace_apply_success": "{count} Flow güncellendi | {count} Flow güncellendi",
       "replace_aria": "Şununla değiştir",
-      "replace_placeholder": "Değiştir…",
+      "replace_placeholder": "Değiştir",
       "replace_preview_failed": "Değiştirme önizlemesi oluşturulamadı",
       "replace_scope_hint": "Değiştirme yalnızca Flow'lar için geçerlidir. Diğer üç türde yalnızca arama yapılabilir.",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "Flow kaynağında ara",
       "search_failed": "Arama başarısız oldu",
       "search_in": "Şurada ara",
-      "search_placeholder": "Flow kaynağında, dosya yollarında, KV ve Secret anahtarlarında ara…",
+      "search_placeholder": "Flow kaynak kodunu, dosya yollarını, KV ve Secret key'lerini ara",
       "searching_namespace": "{namespace} içinde aranıyor",
       "secret_match_notice": "Secret değerleri arama sırasında asla okunmaz. Yalnızca anahtar adları eşleştirilir.",
       "select_all_in_flow": "{namespace} / {id} içindeki tüm eşleşmeleri seç",
@@ -3160,7 +3160,7 @@
         "open": "{name} öğesini aç",
         "paste": "Yapıştır",
         "save": "Taslağı kaydet",
-        "search_placeholder": "Komut yaz veya Task ara…",
+        "search_placeholder": "Bir komut yaz veya bir Task ara",
         "title": "Komut menüsü"
       },
       "configure": "Yapılandır",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "Tanımlı Output'lar",
       "delete": "Sil",
       "depends_on_label": "Bağımlı olduğu Task'lar",
-      "depends_on_placeholder": "Task seç…",
+      "depends_on_placeholder": "Task'ları seç",
       "depth_pill": "Derinlik {depth}",
       "drag_reorder": "Yeniden sıralamak için sürükle",
       "drop_forbidden": "Buraya bırakılamaz",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "veya Task aramak için / tuşuna bas",
       "empty_add_lead": "{label} eklemek için tıkla",
       "execution_context": "Çalıştırma bağlamı",
-      "filter_data": "Kullanılabilir verileri filtrele…",
+      "filter_data": "Kullanılabilir verileri filtrele",
       "flow_inputs": "Flow Input'ları",
       "footer": {
         "canvas": "Tuval",
@@ -3229,7 +3229,7 @@
         "remove": "{label} öğesini kaldır",
         "remove_from": "{field} alanından {name} öğesini kaldır",
         "replace": "Değiştir…",
-        "search_placeholder": "Ara…",
+        "search_placeholder": "Ara",
         "secret_summary": "Secret'tan {label}",
         "stored_value": "Kayıtlı değer",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "Flow kaydedilemiyor"
       },
       "schema_default_tooltip": "Alan ayarlanmadığında kullanılan varsayılan değer",
-      "search_task_placeholder": "Task ara veya tarif et…",
+      "search_task_placeholder": "Bir Task ara veya tarif et",
       "shortcuts": {
         "add_after": "Seçimden sonra bir blok ekle",
         "add_before": "Seçimden önce bir blok ekle",
@@ -3350,6 +3350,6 @@
       "timeline": "Zaman çizelgesi"
     },
     "search_in_flow_source": "Flow kaynağında \"{query}\" ara",
-    "flows_matched_query": "ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow. | ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow."
+    "flows_matched_query": "ID veya namespace alanında \"{query}\" içeren {count} Flow. | ID veya namespace alanında \"{query}\" içeren {count} Flow."
   }
 }

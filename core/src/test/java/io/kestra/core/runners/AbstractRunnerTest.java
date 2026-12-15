@@ -604,6 +604,18 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-values-change.yaml")
+    protected void loopValuesChange(Execution execution) throws Exception {
+        loopCaseTest.loopValuesChange(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-map-values-change.yaml")
+    protected void loopMapValuesChange(Execution execution) throws Exception {
+        loopCaseTest.loopMapValuesChange(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-values-from-uri.yaml")
     protected void loopValuesFromUri(Execution execution) throws Exception {
         loopCaseTest.loopValuesFromUri(execution);

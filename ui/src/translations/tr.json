@@ -2802,7 +2802,8 @@
         "inputs_edited": "Input'lar düzenlendi, yeniden kullanım yok",
         "reuses_last_run": "önceki Playground çalıştırmasını yeniden kullanır",
         "reuses_execution": "{id} ({state}) çalıştırmasını yeniden kullanır",
-        "change": "Değiştir"
+        "change": "Değiştir",
+        "set": "Ayarla"
       },
       "last_run": {
         "title": "Son çalıştırma",

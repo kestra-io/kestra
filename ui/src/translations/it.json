@@ -2802,7 +2802,8 @@
         "inputs_edited": "input modificati, nessun riutilizzo",
         "reuses_last_run": "riutilizza la precedente esecuzione del playground",
         "reuses_execution": "riutilizza l'esecuzione {id} ({state})",
-        "change": "Modifica"
+        "change": "Modifica",
+        "set": "Imposta"
       },
       "last_run": {
         "title": "Ultima esecuzione",

@@ -2802,7 +2802,8 @@
         "inputs_edited": "input 已编辑，不复用",
         "reuses_last_run": "复用上一次 Playground 运行结果",
         "reuses_execution": "复用 execution {id} ({state})",
-        "change": "更改"
+        "change": "更改",
+        "set": "设置"
       },
       "last_run": {
         "title": "上次运行",

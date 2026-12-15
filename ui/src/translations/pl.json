@@ -2802,7 +2802,8 @@
         "inputs_edited": "Inputy edytowane, brak ponownego użycia",
         "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
         "reuses_execution": "ponownie używa egzekucji {id} ({state})",
-        "change": "Zmień"
+        "change": "Zmień",
+        "set": "Ustaw"
       },
       "last_run": {
         "title": "Ostatnie uruchomienie",

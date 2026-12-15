@@ -2802,7 +2802,8 @@
         "inputs_edited": "input 수정됨, 재사용 안 함",
         "reuses_last_run": "이전 Playground 실행 재사용",
         "reuses_execution": "실행 {id} 재사용 ({state})",
-        "change": "변경"
+        "change": "변경",
+        "set": "설정"
       },
       "last_run": {
         "title": "최근 실행",

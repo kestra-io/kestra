@@ -333,6 +333,17 @@ public class Pause extends Task implements FlowableTask<Pause.Output>, PausableT
         return State.Type.RUNNING;
     }
 
+    /** Continuing a Pause that expired would fail it again, and continuing one that was still waiting would skip it. */
+    @Override
+    public boolean startsOverOnRestart(Execution execution, TaskRun failedTaskRun) {
+        if (!StatefulTask.hasBeenEndedByItsParent(failedTaskRun)) {
+            return true;
+        }
+
+        List<State.History> histories = failedTaskRun.getState().getHistories();
+        return histories.size() > 1 && State.Type.PAUSED == histories.get(histories.size() - 2).getState();
+    }
+
     @Override
     public Optional<ExecutionDelay> pauseDelay(TaskRun taskRun, RunContext runContext) throws IllegalVariableEvaluationException, InternalException {
         if (this.pauseDuration == null && this.getTimeout() == null) {

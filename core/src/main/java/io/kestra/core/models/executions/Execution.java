@@ -937,8 +937,9 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             .findFirst()
             .orElse(null);
 
+        // a restart may have dropped the task run while it was still running, and joining its late result would fail the execution
         if (current == null) {
-            return true;
+            return false;
         }
 
         // attempts & retry need to be saved

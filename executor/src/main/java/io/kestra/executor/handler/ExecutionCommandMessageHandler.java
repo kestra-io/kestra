@@ -2,6 +2,8 @@ package io.kestra.executor.handler;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import org.slf4j.event.Level;
@@ -110,10 +112,14 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
         }
 
-        return executionStateStore.lock(message.executionId(), execution ->
+        boolean isResubmit = message instanceof ResubmitTaskRun;
+        AtomicBoolean lockCallbackInvoked = new AtomicBoolean();
+        AtomicReference<ExecutionEventMessageHandler.PreparedWorkerTaskResubmit> preparedResubmit = new AtomicReference<>();
+        AtomicReference<AsyncOperationProcessedEvent.Outcome> outcome = new AtomicReference<>(AsyncOperationProcessedEvent.Outcome.SUCCEEDED);
+        AtomicReference<String> error = new AtomicReference<>();
+        var result = executionStateStore.lock(message.executionId(), execution ->
         {
-            AsyncOperationProcessedEvent.Outcome outcome = AsyncOperationProcessedEvent.Outcome.SUCCEEDED;
-            String error = null;
+            lockCallbackInvoked.set(true);
             try (PropagatedContext.Scope _ = Actor.propagate(message.actor())) {
                 var flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
                 var executorContext = new ExecutorContext(execution, flow);
@@ -124,7 +130,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                         }
 
                         var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, resubmitCommand.taskRunId(), resubmitCommand.eventId());
-                        executionEventMessageHandler.emitResubmittedWorkerTask(prepared);
+                        preparedResubmit.set(prepared);
                         yield executionService.markTaskRunResubmitted(execution, prepared.execution());
                     }
                     case Restart restartCommand -> {
@@ -169,11 +175,58 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 return newExecution != null ? executorContext.withExecution(migrateOutputs(flow, newExecution), "ExecutionCommandMessageHandler") : null;
             } catch (Exception e) {
                 log.error("Unable to process event for execution {}: ignoring {} command with eventId {}", message.executionId(), message.getClass().getSimpleName(), message.eventId(), e);
-                outcome = AsyncOperationProcessedEvent.Outcome.FAILED;
-                error = e.getMessage();
+                outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
+                error.set(e.getMessage());
                 return null;
             } finally {
-                asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome, error);
+                if (!isResubmit) {
+                    asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
+                }
+            }
+        });
+
+        if (isResubmit && lockCallbackInvoked.get()) {
+            try {
+                if (result.isPresent() && preparedResubmit.get() != null) {
+                    executionEventMessageHandler.emitResubmittedWorkerTask(preparedResubmit.get());
+                }
+            } catch (Exception e) {
+                log.error("Unable to emit resubmitted worker task for execution {} and eventId {}", message.executionId(), message.eventId(), e);
+                outcome.set(AsyncOperationProcessedEvent.Outcome.FAILED);
+                error.set(e.getMessage());
+                rollbackResubmitMarker((ResubmitTaskRun) message, preparedResubmit.get());
+                result = Optional.empty();
+            } finally {
+                asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome.get(), error.get());
+            }
+        }
+
+        return result;
+    }
+
+    private void rollbackResubmitMarker(ResubmitTaskRun command, ExecutionEventMessageHandler.PreparedWorkerTaskResubmit prepared) {
+        if (prepared == null) {
+            return;
+        }
+
+        executionStateStore.lock(command.executionId(), execution ->
+        {
+            var taskRun = execution.findTaskRunByTaskRunIdIfPresent(command.taskRunId()).orElse(null);
+            if (taskRun == null || !command.eventId().equals(taskRun.getLastResubmitEventId())) {
+                return new ExecutorContext(execution);
+            }
+
+            var originalTaskRun = prepared.taskRun();
+            var restoredTaskRun = taskRun
+                .withResubmitted(originalTaskRun.getResubmitted())
+                .withLastResubmitEventId(originalTaskRun.getLastResubmitEventId());
+            try {
+                var restored = execution.withTaskRun(restoredTaskRun);
+                executionService.markTaskRunResubmitted(execution, restored);
+                return new ExecutorContext(restored);
+            } catch (InternalException e) {
+                log.error("Unable to roll back the resubmit marker for execution {} and task run {}", command.executionId(), command.taskRunId(), e);
+                return new ExecutorContext(execution);
             }
         });
     }

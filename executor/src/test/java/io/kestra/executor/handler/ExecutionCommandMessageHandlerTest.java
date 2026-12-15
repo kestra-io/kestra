@@ -850,7 +850,7 @@ class ExecutionCommandMessageHandlerTest {
         when(executionService.markTaskRunResubmitted(existing, updated)).thenReturn(updated);
         doAnswer(invocation ->
         {
-            assertThat(lockCommitted.get()).isFalse();
+            assertThat(lockCommitted.get()).isTrue();
             return null;
         }).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
 
@@ -902,14 +902,17 @@ class ExecutionCommandMessageHandlerTest {
         var flow = mock(FlowWithSource.class);
         stubLock(existing, flow);
         var prepared = mock(ExecutionEventMessageHandler.PreparedWorkerTaskResubmit.class);
+        var updated = lockedExecution("exec-1", State.Type.RUNNING);
         var command = ResubmitTaskRun.from(existing, "tr-1").withOperationId("op");
         when(executionEventMessageHandler.prepareResubmitWorkerTask(flow, existing, "tr-1", command.eventId())).thenReturn(prepared);
+        when(prepared.execution()).thenReturn(updated);
+        when(executionService.markTaskRunResubmitted(existing, updated)).thenReturn(updated);
         doThrow(new QueueException("queue unavailable")).when(executionEventMessageHandler).emitResubmittedWorkerTask(prepared);
 
         Optional<ExecutorContext> result = handler.handle(command);
 
         assertThat(result).isEmpty();
-        verify(executionService, never()).markTaskRunResubmitted(any(), any());
+        verify(executionService).markTaskRunResubmitted(existing, updated);
         verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("queue unavailable"));
     }
 

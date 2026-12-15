@@ -124,4 +124,27 @@ class TaskRunTest {
         TaskRun restored = MAPPER.convertValue(submitted, TaskRun.class);
         assertThat(restored.getLastResubmitEventId()).isEqualTo(eventId);
     }
+
+    @Test
+    void shouldKeepLegacyConstructorAvailable() {
+        var taskRun = new TaskRun(
+            "main",
+            "tr1",
+            "ex1",
+            "ns",
+            "f",
+            "t",
+            null,
+            null,
+            List.of(),
+            new State(),
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+
+        assertThat(taskRun.getLastResubmitEventId()).isNull();
+    }
 }

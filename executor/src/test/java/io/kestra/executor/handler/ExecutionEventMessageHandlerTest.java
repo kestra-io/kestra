@@ -20,6 +20,7 @@ import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Concurrency;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
@@ -39,6 +40,8 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.KillSwitchActionService;
 import io.kestra.executor.SLAMonitorStateStore;
+import io.kestra.plugin.core.flow.WorkingDirectory;
+import io.kestra.plugin.core.log.Log;
 
 import io.micronaut.test.annotation.MockBean;
 import jakarta.inject.Inject;
@@ -360,6 +363,67 @@ class ExecutionEventMessageHandlerTest {
         } finally {
             subscriber.close();
         }
+    }
+
+    @Test
+    void shouldPreserveStickyWorkerRoutingWhenResubmittingTaskInsideWorkingDirectory() throws Exception {
+        var log = Log.builder().id("log").type(Log.class.getName()).message("Hello World").build();
+        var workingDirectory = WorkingDirectory.builder()
+            .id("wd")
+            .type(WorkingDirectory.class.getName())
+            .tasks(List.of(log))
+            .build();
+        var flow = flowRepository.create(
+            GenericFlow.of(
+                Fixtures.flow().toBuilder().tasks(List.of(workingDirectory)).build()
+            )
+        );
+        var executionId = IdUtils.create();
+        var workingDirectoryTaskRunId = IdUtils.create();
+        var workingDirectoryTaskRun = TaskRun.builder()
+            .id(workingDirectoryTaskRunId)
+            .tenantId(flow.getTenantId())
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("wd")
+            .state(new State().withState(State.Type.SUCCESS))
+            .build();
+        var openTaskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("wd_open")
+            .parentTaskRunId(workingDirectoryTaskRunId)
+            .state(new State().withState(State.Type.SUCCESS))
+            .attempts(List.of(TaskRunAttempt.builder().workerId("worker-1").state(new State().withState(State.Type.SUCCESS)).build()))
+            .build();
+        var taskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("log")
+            .parentTaskRunId(workingDirectoryTaskRunId)
+            .state(new State().withState(State.Type.SUBMITTED))
+            .build();
+        var execution = Execution.builder()
+            .id(executionId)
+            .tenantId(flow.getTenantId())
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.RUNNING))
+            .taskRunList(List.of(workingDirectoryTaskRun, openTaskRun, taskRun))
+            .build();
+
+        var prepared = executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId(), EventId.create());
+
+        assertThat(prepared.stickyWorkerId()).contains("worker-1");
+        assertThat(prepared.workerTask().getWorkingDirectoryId()).isEqualTo(workingDirectoryTaskRunId);
     }
 
     @Test

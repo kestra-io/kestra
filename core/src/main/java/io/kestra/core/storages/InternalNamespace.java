@@ -358,19 +358,24 @@ public class InternalNamespace implements Namespace {
      * drifted. This keeps reads resilient to an index entry pointing at a revision whose object was
      * removed out-of-band (e.g. an object deleted/replaced directly, or a migration that left the
      * index ahead of storage), serving the latest available revision instead of failing with a 404.
+     * The fallback never goes down to a revision held before the most recent deletion of the file.
      *
-     * @throws FileNotFoundException if no revision down to the first has a backing object in storage.
+     * @throws FileNotFoundException if no revision above the most recent deletion has a backing object in storage.
      */
     private NamespaceFile resolveExistingRevision(Path normalizedPath, int revision) throws IOException {
-        for (int candidate = revision; candidate >= 1; candidate--) {
+        NamespaceFile requested = NamespaceFile.of(namespace, normalizedPath, revision);
+        if (backend.exists(tenant, requested)) {
+            return requested;
+        }
+
+        int deletedFloor = deletedFloor(normalizedPath);
+        for (int candidate = revision - 1; candidate > deletedFloor; candidate--) {
             NamespaceFile file = NamespaceFile.of(namespace, normalizedPath, candidate);
             if (backend.exists(tenant, file)) {
-                if (candidate != revision) {
-                    logger.warn(
-                        "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
-                        normalizedPath, revision, namespace, candidate
-                    );
-                }
+                logger.warn(
+                    "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
+                    normalizedPath, revision, namespace, candidate
+                );
                 return file;
             }
         }

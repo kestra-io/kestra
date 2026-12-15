@@ -9,6 +9,7 @@ import java.time.ZonedDateTime;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -261,5 +262,24 @@ class TimeWindowTest {
         // Then
         assertThat(afterMidnight.getLeft()).isEqualTo(utc(14, 21, 0));
         assertThat(beforeNine.getLeft()).isEqualTo(utc(15, 3, 0));
+    }
+
+    @Test
+    void shouldStepBackOverManyWindowsInOneStepWhenOffsetIsMuchLargerThanWindow() {
+        TimeWindow timeWindow = durationWindow(Duration.ofSeconds(7), Duration.ofDays(365));
+
+        Pair<ZonedDateTime, ZonedDateTime> boundaries = timeWindow.boundaries(utc(15, 7, 0));
+
+        assertThat(boundaries.getLeft()).isEqualTo(utc(15, 7, 0).minusSeconds(1));
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void shouldReturnWhenAStoredWindowIsZeroAndHasAnOffset() {
+        TimeWindow timeWindow = durationWindow(Duration.ZERO, Duration.ofHours(3));
+
+        Pair<ZonedDateTime, ZonedDateTime> boundaries = timeWindow.boundaries(utc(15, 1, 0));
+
+        assertThat(boundaries.getLeft()).isEqualTo(utc(15, 4, 0));
     }
 }

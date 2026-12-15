@@ -4,9 +4,9 @@ import {createNamespaceTabRoutes, NAMESPACE_TAB_NAMES} from "./namespaceTabRoute
 describe("createNamespaceTabRoutes", () => {
     it("creates one named child route per supplied tab in the supplied order", () => {
         expect(createNamespaceTabRoutes(["files", "overview", "flows"])).toEqual([
-            {name: "namespaces/update/files", path: "files", meta: {tab: "files", docId: "files"}},
-            {name: "namespaces/update/overview", path: "overview", meta: {tab: "overview", docId: "namespaces"}},
-            {name: "namespaces/update/flows", path: "flows", meta: {tab: "flows", docId: "flows"}},
+            {name: "namespaces/update/files", path: "files", components: {}, meta: {tab: "files", docId: "files"}},
+            {name: "namespaces/update/overview", path: "overview", components: {}, meta: {tab: "overview", docId: "namespaces"}},
+            {name: "namespaces/update/flows", path: "flows", components: {}, meta: {tab: "flows", docId: "flows"}},
         ])
     })
 

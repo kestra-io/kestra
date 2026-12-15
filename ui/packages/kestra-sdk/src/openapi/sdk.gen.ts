@@ -2001,7 +2001,9 @@ export const f43A000 = <ThrowOnError extends boolean = true>(parameters: {
     taskRunId?: string | null;
     revision?: number | null;
     breakpoints?: string | null;
-    body: Array<Blob | File>;
+    body: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ReplayExecutionWithinputsResponses, ReplayExecutionWithinputsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
@@ -2094,7 +2096,9 @@ export const _06Fa01237 = <ThrowOnError extends boolean = true>(parameters: {
 export const _039F8Ba95 = <ThrowOnError extends boolean = true>(parameters: {
     executionId: string;
     tenant: string;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ResumeExecutionResponses, ResumeExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
@@ -2155,7 +2159,9 @@ export const _06D23F44f = <ThrowOnError extends boolean = true>(parameters: {
 export const _9Beb7Be = <ThrowOnError extends boolean = true>(parameters: {
     executionId: string;
     tenant: string;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateResumeExecutionInputsResponses, ValidateResumeExecutionInputsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
@@ -2183,7 +2189,9 @@ export const _044Bf0960 = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     taskRunId: string;
     decision: ExecutionControllerReviewDecision;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ReviewExecutionResponses, ReviewExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
@@ -2233,7 +2241,9 @@ export const _5A9E86Aa = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     taskRunId: string;
     decision: ExecutionControllerReviewDecision;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateReviewExecutionResponses, ValidateReviewExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
@@ -2468,7 +2478,9 @@ export const _67A4E57c = <ThrowOnError extends boolean = true>(parameters: {
     scheduleDate?: string | null;
     breakpoints?: string | null;
     kind?: ExecutionKind | null;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<CreateExecutionResponses, CreateExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'namespace' },
@@ -2504,7 +2516,9 @@ export const _050Bf82E9 = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     labels?: Array<string> | null;
     revision?: number | null;
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateNewExecutionInputsResponses, ValidateNewExecutionInputsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'namespace' },
@@ -3023,9 +3037,7 @@ export const _032E9A671 = <ThrowOnError extends boolean = true>(parameters: {
 export const _407247Bb = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     section: string;
-    body: {
-        [key: string]: unknown;
-    };
+    body: string;
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateTaskResponses, ValidateTaskErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'tenant' },
@@ -3037,7 +3049,7 @@ export const _407247Bb = <ThrowOnError extends boolean = true>(parameters: {
         ...options,
         ...params,
         headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-yaml',
             ...options?.headers,
             ...params.headers
         }

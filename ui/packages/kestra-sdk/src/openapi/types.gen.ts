@@ -5860,7 +5860,7 @@ export type ExportExecutionsResponses = {
     /**
      * exportExecutions 200 response
      */
-    200: Array<string>;
+    200: string;
 };
 
 export type ExportExecutionsResponse = ExportExecutionsResponses[keyof ExportExecutionsResponses];
@@ -7735,7 +7735,9 @@ export type ReplayExecutionWithinputsData = {
     /**
      * The inputs (multipart map)
      */
-    body: Array<Blob | File>;
+    body: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * the original execution id to clone
@@ -7946,7 +7948,9 @@ export type ResumeExecutionData = {
     /**
      * The inputs
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The execution id
@@ -8083,7 +8087,9 @@ export type ValidateResumeExecutionInputsData = {
     /**
      * The inputs
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The execution id
@@ -8129,7 +8135,9 @@ export type ReviewExecutionData = {
     /**
      * The reviewer inputs, plus the optional `kestra_review_comment` part
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The execution id
@@ -8240,7 +8248,9 @@ export type ValidateReviewExecutionData = {
     /**
      * The reviewer inputs, plus the optional `kestra_review_comment` part
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The execution id
@@ -8752,7 +8762,9 @@ export type CreateExecutionData = {
     /**
      * The inputs
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The flow namespace
@@ -8827,7 +8839,9 @@ export type ValidateNewExecutionInputsData = {
     /**
      * The inputs
      */
-    body?: Array<Blob | File>;
+    body?: {
+        [key: string]: unknown;
+    };
     path: {
         /**
          * The flow namespace
@@ -9442,7 +9456,7 @@ export type ExportFlowsResponses = {
     /**
      * exportFlows 200 response
      */
-    200: Array<string>;
+    200: string;
 };
 
 export type ExportFlowsResponse = ExportFlowsResponses[keyof ExportFlowsResponses];
@@ -9858,9 +9872,7 @@ export type ValidateTaskData = {
     /**
      * A task definition that can be from tasks or triggers
      */
-    body: {
-        [key: string]: unknown;
-    };
+    body: string;
     path: {
         tenant: string;
     };

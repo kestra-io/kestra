@@ -965,9 +965,7 @@ function deleteFlowAndDependencies(router: Router) {
         return FlowsAPI.validateTask(
             {
                 section: options.section as Parameters<typeof FlowsAPI.validateTask>[0]["section"],
-                // The endpoint takes the task as YAML (see the header below), which the generated
-                // body type - an object schema - cannot express.
-                body: options.task as unknown as Parameters<typeof FlowsAPI.validateTask>[0]["body"],
+                body: options.task,
             },
             {withCredentials: true, headers: textYamlHeader.headers},
         ).then(result => {

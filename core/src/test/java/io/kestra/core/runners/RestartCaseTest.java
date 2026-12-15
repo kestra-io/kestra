@@ -8,17 +8,21 @@ import java.util.Optional;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.State.Type;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.ExecutionService;
+import io.kestra.core.services.FlowService;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Singleton
@@ -34,6 +38,12 @@ public class RestartCaseTest {
 
     @Inject
     private ExecutionService executionService;
+
+    @Inject
+    private FlowService flowService;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     public void restartFailedThenSuccess() throws Exception {
         Flow flow = flowRepository.findById(MAIN_TENANT, "io.kestra.tests", "restart_last_failed").orElseThrow();
@@ -354,6 +364,26 @@ public class RestartCaseTest {
         assertThat(execution.getTaskRunList()).hasSize(3);
 
         runnerUtils.awaitFlowExecution(e -> e.getState().getCurrent().isSuccess(), MAIN_TENANT, "io.kestra.tests", "restart-child");
+    }
+
+    public void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "restart-parent");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        Execution failedChild = runnerUtils.awaitFlowExecution(e -> e.getState().getCurrent().isFailed(), MAIN_TENANT, "io.kestra.tests", "restart-child");
+
+        FlowWithSource child = flowRepository.findByIdWithSource(MAIN_TENANT, "io.kestra.tests", "restart-child").orElseThrow();
+        flowService.update(GenericFlow.fromYaml(MAIN_TENANT, child.getSource() + "\ndisabled: true\n"), child);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore
+            .findByIdFromTaskForRuntime(MAIN_TENANT, "io.kestra.tests", "restart-child", Optional.empty(), MAIN_TENANT, "io.kestra.tests", "restart-parent")
+            .map(FlowWithSource::isDisabled)
+            .orElse(false));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        Execution restarted = executionService.restart(execution, flow, null);
+        Execution restartedEnded = runnerUtils.restartExecution(e -> e.getState().getCurrent().isTerminated(), restarted);
+
+        assertThat(restartedEnded.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(executionRepository.findById(MAIN_TENANT, failedChild.getId()).orElseThrow().getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 
     public void restartSubflowWithLoop() throws Exception {

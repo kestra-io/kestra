@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.*;
+import com.github.dockerjava.api.exception.DockerException;
 import com.github.dockerjava.api.exception.InternalServerErrorException;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.*;
@@ -40,7 +41,6 @@ import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.retrys.Exponential;
 import io.kestra.core.models.tasks.runners.*;
 import io.kestra.core.runners.RunContext;
-import io.kestra.core.utils.Await;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.RetryUtils;
 import io.kestra.core.utils.UnixModeToPosixFilePermissions;
@@ -48,6 +48,7 @@ import io.kestra.plugin.scripts.exec.scripts.models.DockerOptions;
 
 import io.micronaut.core.convert.format.ReadableBytesTypeConverter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -171,6 +172,10 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
     private static final Pattern NEWLINE_PATTERN = Pattern.compile("([^\\r\\n]+)[\\r\\n]+");
 
     private static final String VOLUME_ENABLED_CONFIG = "volume-enabled";
+    private static final String LABEL_PREFIX = "kestra.io/";
+    private static final String TASKRUN_ATTEMPT_LABEL = LABEL_PREFIX + ScriptService.LABEL_TASKRUN_ATTEMPT;
+    // Matches the wording of Docker Engine; other engines may word it differently and then surface their original exception.
+    private static final String MISSING_BIND_SOURCE_MESSAGE = "bind source path does not exist";
     private static final List<String> DOCKER_SOCKET_ERROR_MESSAGES = List.of(
         "docker.sock",
         "no such file or directory",
@@ -429,14 +434,15 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         String image = runContext.render(this.image, additionalVars);
 
         String resolvedHost = DockerService.findHost(runContext, this.host);
-        Map<String, String> labels = ScriptService.labels(runContext, "kestra.io/");
+        Map<String, String> labels = ScriptService.labels(runContext, LABEL_PREFIX);
 
         try (DockerClient dockerClient = dockerClient(runContext, image, resolvedHost)) {
             AtomicReference<String> containerIdRef = new AtomicReference<>();
+            AtomicBoolean containerExited = new AtomicBoolean(false);
 
             onKill(() ->
             {
-                if (containerIdRef.get() != null) {
+                if (containerIdRef.get() != null && !containerExited.get()) {
                     kill(dockerClient, containerIdRef.get(), logger);
                 }
             });
@@ -446,16 +452,26 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             boolean resumeEnabled = Boolean.TRUE.equals(resumeProp);
 
             String containerId = null;
+            Map<String, String> resumedContainerLabels = null;
 
-            if (resumeEnabled) {
-                List<Container> existing = dockerClient.listContainersCmd()
+            int attemptsCount = Integer.parseInt(labels.get(TASKRUN_ATTEMPT_LABEL));
+            if (resumeEnabled && attemptsCount > 0) {
+                // Each resubmission adds an attempt, so the container carries a lower attempt than the current one.
+                Map<String, String> anyAttemptLabels = new HashMap<>(labels);
+                anyAttemptLabels.remove(TASKRUN_ATTEMPT_LABEL);
+                Optional<Container> existing = dockerClient.listContainersCmd()
                     .withShowAll(true)
-                    .withLabelFilter(labels)
-                    .exec();
+                    .withLabelFilter(anyAttemptLabels)
+                    .exec()
+                    .stream()
+                    .filter(container -> attemptLabel(container) < attemptsCount)
+                    .max(Comparator.comparingInt(Docker::attemptLabel));
 
-                if (!existing.isEmpty()) {
-                    containerId = existing.getFirst().getId();
+                if (existing.isPresent()) {
+                    containerId = existing.get().getId();
                     containerIdRef.set(containerId);
+                    resumedContainerLabels = new HashMap<>(labels);
+                    resumedContainerLabels.put(TASKRUN_ATTEMPT_LABEL, String.valueOf(attemptLabel(existing.get())));
                     logger.debug("Resuming existing container: {}", containerId);
                 }
             }
@@ -492,7 +508,18 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
 
                     // create container
                     CreateContainerCmd container = configure(taskCommands, dockerClient, runContext, additionalVars, validatedTmpfs);
-                    CreateContainerResponse exec = container.exec();
+                    String mountSource = FileHandlingStrategy.MOUNT.equals(strategy) && taskCommands.getWorkingDirectory() != null
+                        ? windowsToUnixPath(taskCommands.getWorkingDirectory().toString())
+                        : null;
+                    CreateContainerResponse exec;
+                    try {
+                        exec = container.exec();
+                    } catch (DockerException e) {
+                        if (isMissingBindSource(e, mountSource)) {
+                            throw new IllegalStateException(missingMountSourceMessage(mountSource), e);
+                        }
+                        throw e;
+                    }
                     containerId = exec.getId();
                     containerIdRef.set(containerId);
 
@@ -581,7 +608,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                         logger.debug("Attaching to logs of container {}", containerId);
                     }
                     if (needVolume && FileHandlingStrategy.VOLUME.equals(strategy)) {
-                        List<String> labelsList = labels.entrySet()
+                        List<String> labelsList = resumedContainerLabels.entrySet()
                             .stream()
                             .map(entry -> String.join("=", entry.getKey(), entry.getValue()))
                             .toList();
@@ -615,10 +642,8 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                     .build();
             }
 
-            AtomicBoolean ended = new AtomicBoolean(false);
-
             try {
-                dockerClient.logContainerCmd(runContainerId)
+                ResultCallback.Adapter<Frame> logCallback = dockerClient.logContainerCmd(runContainerId)
                     .withFollowStream(true)
                     .withStdErr(true)
                     .withStdOut(true)
@@ -667,18 +692,19 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
                                     this.send(log, entry.getKey() == StreamType.STDERR);
                                 }));
                             } catch (Exception e) {
-                                throw new RuntimeException(e);
+                                // onError ignores an error reported once the callback is closed, so it must come before onComplete.
+                                onError(e);
+                            } finally {
+                                super.onComplete();
                             }
-
-                            ended.set(true);
-                            super.onComplete();
                         }
                     });
 
                 WaitContainerResultCallback result = dockerClient.waitContainerCmd(runContainerId).start();
 
                 Integer exitCode = result.awaitStatusCode();
-                Await.await().forever().until(ended::get);
+                containerExited.set(true);
+                logCallback.awaitCompletion();
 
                 if (exitCode != 0) {
                     TaskException failure = new TaskException(exitCode, defaultLogConsumer);
@@ -800,7 +826,48 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         return false;
     }
 
-    private static String dockerSocketNotAccessibleMessage(final String resolvedHost) {
+    // A structured bind mount, unlike a legacy bind, makes the daemon reject a missing source instead of silently creating an empty directory.
+    static Mount workingDirectoryMount(final String path) {
+        return new Mount()
+            .withType(MountType.BIND)
+            .withSource(path)
+            .withTarget(path)
+            .withReadOnly(false);
+    }
+
+    static boolean isMissingBindSource(final Throwable throwable, @Nullable final String source) {
+        if (source == null) {
+            return false;
+        }
+
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Throwable current = throwable;
+
+        while (current != null && visited.add(current)) {
+            String message = current.getMessage();
+            if (message != null && message.contains(MISSING_BIND_SOURCE_MESSAGE) && message.contains(source)) {
+                return true;
+            }
+
+            current = current.getCause();
+        }
+
+        return false;
+    }
+
+    private static int attemptLabel(final Container container) {
+        return Integer.parseInt(container.getLabels().get(TASKRUN_ATTEMPT_LABEL));
+    }
+
+    private static String missingMountSourceMessage(final String source) {
+        return ("Unable to create the Docker container because the MOUNT working directory '%s' does not exist on the Docker daemon host. "
+            + "The MOUNT file handling strategy requires the Docker daemon to access the worker task temporary directory at the same absolute path. "
+            + "When Kestra runs in a container, bind-mount 'kestra.tasks.tmp-dir.path' from the Docker host at that same path, for example '/tmp/kestra-wd:/tmp/kestra-wd'. "
+            + "If the Docker daemon cannot access the worker filesystem, use the VOLUME file handling strategy instead.").formatted(source);
+    }
+
+    // The product tour matches the first sentence verbatim, see ui/src/components/onboarding/tour/tourDocker.ts.
+    static String dockerSocketNotAccessibleMessage(final String resolvedHost) {
         return "Docker execution failed because Docker socket is not accessible.\n\n" +
             "Fix:\n" +
             "- Mount docker socket:\n" +
@@ -926,7 +993,7 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
         String image = runContext.render(this.image, additionalVars);
 
         CreateContainerCmd container = dockerClient.createContainerCmd(image)
-            .withLabels(ScriptService.labels(runContext, "kestra.io/"));
+            .withLabels(ScriptService.labels(runContext, LABEL_PREFIX));
 
         HostConfig hostConfig = new HostConfig();
 
@@ -968,27 +1035,16 @@ public class Docker extends TaskRunner<Docker.DockerTaskRunnerDetailResult> {
             }
         }
 
-        List<Bind> binds = new ArrayList<>();
         if (FileHandlingStrategy.MOUNT.equals(runContext.render(this.fileHandlingStrategy).as(FileHandlingStrategy.class).orElse(null)) && workingDirectory != null) {
-            String bindPath = windowsToUnixPath(workingDirectory.toString());
-            binds.add(
-                new Bind(
-                    bindPath,
-                    new Volume(bindPath),
-                    AccessMode.rw
-                )
-            );
+            hostConfig.withMounts(List.of(workingDirectoryMount(windowsToUnixPath(workingDirectory.toString()))));
         }
         if (volumesEnabled && this.getVolumes() != null) {
-            binds.addAll(
+            hostConfig.withBinds(
                 runContext.render(this.getVolumes())
                     .stream()
                     .map(Bind::parse)
                     .toList()
             );
-        }
-        if (!binds.isEmpty()) {
-            hostConfig.withBinds(binds);
         }
         if (!validatedTmpfs.isEmpty()) {
             hostConfig.withTmpFs(validatedTmpfs);

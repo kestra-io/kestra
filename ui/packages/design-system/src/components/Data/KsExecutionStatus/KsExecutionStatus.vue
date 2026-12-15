@@ -24,7 +24,8 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, useAttrs} from "vue"
+    import type {NativeAttributes} from "../../../utils/nativeAttributes"
+    import {computed, useAttrs, type HTMLAttributes} from "vue"
     import {EXECUTION_STATUSES, type ExecutionStatus} from "./types"
 
     defineOptions({inheritAttrs: false})
@@ -40,7 +41,7 @@
         clickable?: boolean;
         disabled?: boolean;
         dot?: boolean;
-    }>(), {
+    } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>(), {
         icon: true,
         size: "default",
         title: undefined,
@@ -92,7 +93,7 @@
     box-sizing: border-box;
     outline: none;
     margin: 0;
-    transition: 0.1s;
+    transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard), box-shadow var(--ks-duration-fast) var(--ks-ease-standard);
     font-weight: 500;
     user-select: none;
     vertical-align: middle;

@@ -3,13 +3,14 @@
 
     <div
         v-if="tourStore.isGuidedActive && !showFinale"
+        ref="areaEl"
         class="tour-overlay"
         :style="{zIndex: topLayer}"
         aria-live="polite"
     >
         <template v-if="spotlight">
             <div
-                v-if="spotlight.scrim"
+                v-if="spotlight.scrim && !isMinimized"
                 class="tour-scrim"
                 :style="spotlight.scrim"
             />
@@ -23,12 +24,24 @@
 
         <div
             ref="cardEl"
-            class="guide-card"
-            :class="{'is-left': !showIntro && scene.placement === 'left'}"
+            class="guide-float"
+            :class="[isMinimized ? 'guide-pill' : 'guide-card', {'is-dragging': isDragging}]"
+            :data-corner="corner"
+            data-test="tour-card"
             :style="cardInlineStyle"
             @mousedown="onCardMouseDown"
         >
-            <template v-if="showIntro">
+            <KsButton
+                v-if="isMinimized"
+                :icon="ArrowExpand"
+                :title="$t('expand')"
+                data-test="tour-expand"
+                @click="toggleMinimized(false)"
+            >
+                {{ $t(translationKey("step_of"), {current: sceneIndex + 1, total: totalSteps}) }}
+            </KsButton>
+
+            <template v-else-if="showIntro">
                 <div class="guide-top">
                     <span class="guide-step">{{ $t(translationKey("intro.kicker")) }}</span>
                     <KsButton link class="guide-skip" @click="skipTour">
@@ -67,9 +80,17 @@
                         {{ $t(translationKey("step_of"), {current: sceneIndex + 1, total: totalSteps}) }}
                         <span class="guide-step-name">{{ $t(translationKey(`steps.${scene.step}`)) }}</span>
                     </span>
-                    <KsButton link class="guide-skip" @click="skipTour">
+                    <KsButton link class="guide-skip" data-test="tour-skip" @click="skipTour">
                         {{ $t(translationKey("actions.skip")) }}
                     </KsButton>
+                    <KsIconButton
+                        :tooltip="$t('collapse')"
+                        placement="top"
+                        data-test="tour-collapse"
+                        @click="toggleMinimized(true)"
+                    >
+                        <ArrowCollapse />
+                    </KsIconButton>
                 </div>
 
                 <div class="guide-progress">
@@ -99,7 +120,19 @@
                 <h3 class="guide-title">
                     {{ $t(sceneKey("title")) }}
                 </h3>
-                <div class="guide-body" v-html="$t(sceneKey('body'))" />
+                <div class="guide-body">
+                    <span v-html="$t(sceneKey('body'))" />
+                    <template v-if="sceneTasks.length">
+                        <ol class="guide-tasks">
+                            <li v-for="task in sceneTasks" :key="task">
+                                <i18n-t :keypath="sceneKey(`tasks.${task}`)" tag="span" scope="global">
+                                    <template #task><code>{{ task }}</code></template>
+                                </i18n-t>
+                            </li>
+                        </ol>
+                        {{ $t(sceneKey("after_tasks")) }}
+                    </template>
+                </div>
 
                 <p
                     v-if="scene.callout"
@@ -120,7 +153,37 @@
                         </i18n-t>
                         <span v-else>{{ error.message }}</span>
                     </template>
+                    <div v-if="error.recovery || error.help" class="guide-alert-actions">
+                        <KsButton
+                            v-if="error.recovery"
+                            size="small"
+                            :disabled="isWorking"
+                            data-test="tour-error-recovery"
+                            @click="recover(error.recovery)"
+                        >
+                            {{ $t(error.recovery.labelKey) }}
+                        </KsButton>
+                        <KsLink
+                            v-if="error.help"
+                            :href="error.help.href"
+                            target="_blank"
+                            rel="noopener"
+                            type="primary"
+                            data-test="tour-error-help"
+                        >
+                            {{ $t(error.help.labelKey) }}
+                        </KsLink>
+                    </div>
                 </KsAlert>
+
+                <KsAlert
+                    v-if="notice"
+                    type="info"
+                    :closable="false"
+                    class="guide-alert"
+                    data-test="tour-notice"
+                    :title="notice"
+                />
 
                 <div class="guide-actions">
                     <KsButton v-if="sceneIndex > 0" :disabled="isBusy" @click="back">
@@ -138,6 +201,7 @@
                         type="primary"
                         :loading="isWorking"
                         :disabled="isWorking"
+                        data-test="tour-next"
                         @click="next"
                     >
                         {{ nextLabel }}
@@ -150,21 +214,33 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue"
-    import {useEventListener, useResizeObserver} from "@vueuse/core"
+    import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from "vue"
+    import {useEventListener, useIntervalFn, useResizeObserver} from "@vueuse/core"
     import {cssVar, useTopLayer} from "@kestra-io/design-system"
     import {useI18n} from "vue-i18n"
     import {useRoute, useRouter} from "vue-router"
+    import ArrowCollapse from "vue-material-design-icons/ArrowCollapse.vue"
+    import ArrowExpand from "vue-material-design-icons/ArrowExpand.vue"
     import CheckCircle from "vue-material-design-icons/CheckCircle.vue"
-    import {TourSceneError, sceneIdsOf, sceneIndexOf, stepGroupsOf, workingLabelKey} from "./tourScenes"
+    import {
+        TourSceneError,
+        sceneIdsOf,
+        sceneIndexOf,
+        stepGroupsOf,
+        workingLabelKey,
+        type TourErrorHelp,
+        type TourErrorRecovery,
+    } from "./tourScenes"
+    import {bestCorner, cornerOrder, cornerRect, coverScore, shiftRect, type Corner} from "./tourPlacement"
     import {scrimClipPath, type Hole} from "./tourScrim"
+    import {TourQueryMode} from "./tourVariant"
     import {useTourVariant} from "override/components/onboarding/tour/useTourVariant"
     import {useProductTourStore} from "../../../stores/productTour"
     import {useMiscStore} from "override/stores/misc"
     import {useOnboardingAnalytics, type OnboardingTourEvent} from "../../../composables/useOnboardingAnalytics"
     import {useToast} from "../../../utils/toast"
 
-    const {t, te} = useI18n()
+    const {t, te, tm} = useI18n()
     const route = useRoute()
     const router = useRouter()
     const tourStore = useProductTourStore()
@@ -184,13 +260,36 @@
 
     const translationKey = (suffix: string) => `${variant.i18nPrefix}.${suffix}`
 
+    const autoStartAllowedByVariant = async () => {
+        try {
+            return !variant.autoStartEligible || await variant.autoStartEligible()
+        } catch {
+            return false
+        }
+    }
+
     const consumeStartQuery = async () => {
-        if (route.query.tour !== "start") {
+        const mode = route.query.tour
+        if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
         }
         const query = {...route.query}
         delete query.tour
         await router.replace({name: route.name ?? undefined, params: route.params, query})
+        if (mode === TourQueryMode.AUTO) {
+            syncTourScope()
+            if (!tourStore.canAutoStart || !(await autoStartAllowedByVariant())) {
+                return false
+            }
+        }
+        if (mode === TourQueryMode.RESUME) {
+            syncTourScope()
+            const resumed = tourStore.resumeGuided(variant)
+            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
+                await runScene()
+            }
+            return resumed
+        }
         tourStore.startGuided(variant)
         return true
     }
@@ -209,11 +308,11 @@
             return false
         }
         syncTourScope()
-        if (tourStore.state.status !== "not_started" || tourStore.isDismissed) {
+        if (!tourStore.canAutoStart) {
             return false
         }
         try {
-            const isEligible = await variant.eligible()
+            const isEligible = await (variant.autoStartEligible ? variant.autoStartEligible() : variant.eligible())
             autoStartChecked = true
             if (!isEligible) {
                 return false
@@ -225,24 +324,65 @@
         return true
     }
 
-    type TourError = {key: string; params: Record<string, unknown>} | {message: string}
+    type TourError = ({key: string; params: Record<string, unknown>} | {message: string}) & {
+        recovery?: TourErrorRecovery;
+        help?: TourErrorHelp;
+    }
 
     const isBusy = ref(false)
     const isReady = ref(false)
     const error = ref<TourError | null>(null)
+    const notice = ref<string | null>(null)
     const showFinale = ref(false)
 
     const isWorking = computed(() => isBusy.value || !isReady.value)
 
     const sceneIndex = computed(() => sceneIndexOf(scenes, tourStore.state.currentStepId))
     const scene = computed(() => scenes[sceneIndex.value])
-    const context = computed(() => ({actions, store: tourStore}))
+
+    let controller = new AbortController()
+
+    const abortPendingWork = () => {
+        controller.abort()
+        controller = new AbortController()
+        notice.value = null
+    }
+
+    const sceneContext = () => {
+        const {signal} = controller
+        return {
+            actions,
+            store: tourStore,
+            signal,
+            onStillRunning: () => {
+                if (!signal.aborted) {
+                    notice.value = t(translationKey("notices.still_running"))
+                }
+            },
+        }
+    }
 
     const showIntro = computed(
         () => tourStore.isGuidedActive && !tourStore.state.tour.introSeen,
     )
 
+    const isMinimized = computed(
+        () => tourStore.state.tour.minimized && !showIntro.value && !error.value,
+    )
+
+    const setMinimized = (minimized: boolean) => tourStore.setTourState({minimized})
+
+    // The clicked button is replaced by the other one, which would drop keyboard focus to <body>.
+    const toggleMinimized = async (minimized: boolean) => {
+        setMinimized(minimized)
+        await nextTick()
+        cardEl.value
+            ?.querySelector<HTMLElement>(`[data-test="${minimized ? "tour-expand" : "tour-collapse"}"]`)
+            ?.focus()
+    }
+
     const sceneKey = (suffix: string) => translationKey(`scenes.${scene.value.id}.${suffix}`)
+    const sceneTasks = computed(() => Object.keys(tm(sceneKey("tasks"))))
 
     const isTickFilled = (step: number, tickIndex: number) => {
         if (step < scene.value.step) {
@@ -430,13 +570,48 @@
     // Keep in sync with the `cursor: text` rule listing the same selectors in the style block.
     const SELECTABLE_TEXT = ".guide-title, .guide-body, .guide-plan, .guide-alert, .guide-callout, .milestone, code"
 
+    const areaEl = ref<HTMLElement | null>(null)
     const cardEl = ref<HTMLElement | null>(null)
+    const corner = ref<Corner>(cornerOrder()[0])
     const dragOffset = ref({x: 0, y: 0})
     const cardInlineStyle = computed(() => ({
         transform: `translate(${dragOffset.value.x}px, ${dragOffset.value.y}px)`,
     }))
 
     let stopDrag: (() => void) | null = null
+    const isDragging = ref(false)
+    let placedKey: string | null = null
+    let draggedKey: string | null = null
+
+    const placementKey = () => (showIntro.value ? "intro" : scene.value?.id ?? "")
+
+    const visibleRects = (elements: Iterable<Element>) =>
+        Array.from(elements, (element) => element.getBoundingClientRect())
+            .filter((rect) => rect.width > 0 && rect.height > 0)
+
+    const placeCard = () => {
+        const card = cardEl.value?.getBoundingClientRect()
+        const area = areaEl.value?.getBoundingClientRect()
+        const placed = showIntro.value ? undefined : scene.value
+        const key = placementKey()
+        if (!card || !area || !isReady.value || isDragging.value || draggedKey === key || dialogOpen()) {
+            return
+        }
+        const targets = visibleRects(highlighted.value)
+        const avoid = visibleRects(placed?.avoid ? document.querySelectorAll(placed.avoid) : [])
+        const best = bestCorner(card, area, targets, avoid, cornerOrder(placed?.placement))
+        const {x, y} = dragOffset.value
+        const isDragged = x !== 0 || y !== 0
+        const current = shiftRect(cornerRect(corner.value, card, area), dragOffset.value)
+        const staysPut = (placedKey === key || isDragged)
+            && coverScore(current, targets, avoid) <= best.score
+        placedKey = key
+        if (staysPut) {
+            return
+        }
+        corner.value = best.corner
+        dragOffset.value = {x: 0, y: 0}
+    }
 
     const DRAG_MARGIN = 20
 
@@ -480,6 +655,8 @@
             const proposedTop = startRect.top + (moveEvent.clientY - start.y)
             const clampedLeft = Math.max(margin, Math.min(proposedLeft, window.innerWidth - startRect.width - margin))
             const clampedTop = Math.max(margin, Math.min(proposedTop, window.innerHeight - startRect.height - margin))
+            isDragging.value = true
+            draggedKey = placementKey()
             dragOffset.value = {
                 x: startOffset.x + (clampedLeft - startRect.left),
                 y: startOffset.y + (clampedTop - startRect.top),
@@ -490,6 +667,7 @@
             window.removeEventListener("mousemove", onMouseMove)
             window.removeEventListener("mouseup", onMouseUp)
             stopDrag = null
+            isDragging.value = false
         }
         stopDrag = onMouseUp
 
@@ -525,9 +703,17 @@
 
     const describeError = (e: unknown): TourError => {
         if (e instanceof TourSceneError) {
-            return {key: e.key, params: e.params}
+            const {recovery, help} = e.options
+            return {key: e.key, params: e.params, recovery, help}
         }
         return {message: (e as {message?: string} | null)?.message ?? String(e)}
+    }
+
+    const showError = (e: unknown) => {
+        error.value = describeError(e)
+        if (e instanceof TourSceneError && e.options.event) {
+            track(e.options.event)
+        }
     }
 
     const runScene = async () => {
@@ -535,7 +721,7 @@
         error.value = null
         clearHighlight()
         try {
-            await scene.value?.enter?.(context.value)
+            await scene.value?.enter?.(sceneContext())
             isReady.value = true
             applyHighlight()
             startPolling()
@@ -543,7 +729,7 @@
                 confettiBurst()
             }
         } catch (e) {
-            error.value = describeError(e)
+            showError(e)
             isReady.value = true
             startPolling()
         }
@@ -555,6 +741,7 @@
             return
         }
         tourStore.setStep(id)
+        setMinimized(false)
         await runScene()
     }
 
@@ -565,18 +752,33 @@
         isBusy.value = true
         error.value = null
         track("tour_continued")
+        const {signal} = controller
         try {
-            await scene.value?.action?.(context.value)
+            await scene.value?.action?.(sceneContext())
             if (sceneIndex.value + 1 < scenes.length) {
                 await goTo(sceneIndex.value + 1)
             } else {
                 finishTour()
             }
         } catch (e) {
-            error.value = describeError(e)
+            if (!signal.aborted) {
+                showError(e)
+            }
         } finally {
             isBusy.value = false
+            notice.value = null
         }
+    }
+
+    const recover = async (recovery: TourErrorRecovery) => {
+        if (isWorking.value) {
+            return
+        }
+        if (recovery.event) {
+            track(recovery.event)
+        }
+        await recovery.run({store: tourStore})
+        await next()
     }
 
     const back = async () => {
@@ -600,6 +802,7 @@
 
     const skipTour = () => {
         track("tour_closed")
+        abortPendingWork()
         clearHighlight()
         stopPolling()
         variant.cleanup?.(actions)
@@ -609,6 +812,7 @@
 
     const finishTour = () => {
         track("tour_completed")
+        abortPendingWork()
         clearHighlight()
         stopPolling()
         variant.cleanup?.(actions)
@@ -626,7 +830,7 @@
 
     watch(() => scene.value?.id, () => applyHighlight())
 
-    watch(() => scene.value?.placement, () => (dragOffset.value = {x: 0, y: 0}))
+    useIntervalFn(placeCard, 200)
 
     useResizeObserver(cardEl, clampDragOffset)
     useEventListener(window, "resize", clampDragOffset)
@@ -641,9 +845,33 @@
         if (isBusy.value || showIntro.value || !tourStore.isGuidedActive) {
             return
         }
-        const completed = scene.value?.completedByUser?.({...context.value, route})
-        if (!completed) {
+        const current = scene.value
+        if (!current?.completedByUser?.({actions, store: tourStore, route})) {
             return
+        }
+        if (current.verify) {
+            isBusy.value = true
+            error.value = null
+            const {signal} = controller
+            const verifiedId = route.params.id
+            let isVerified = true
+            try {
+                await current.verify({...sceneContext(), route})
+            } catch (e) {
+                isVerified = false
+                if (!signal.aborted) {
+                    showError(e)
+                }
+            } finally {
+                isBusy.value = false
+                notice.value = null
+            }
+            if (!isVerified) {
+                if (!signal.aborted && route.params.id !== verifiedId) {
+                    await followUserStep()
+                }
+                return
+            }
         }
         track("tour_continued", {done_by: "user"})
         await goTo(sceneIndex.value + 1)
@@ -674,7 +902,7 @@
             if (isBusy.value || showIntro.value) {
                 return
             }
-            void poll(context.value)
+            void poll(sceneContext())
         }, 2500)
     }
 
@@ -698,6 +926,7 @@
     })
 
     onBeforeUnmount(() => {
+        abortPendingWork()
         clearHighlight()
         stopPolling()
         stopDrag?.()
@@ -706,30 +935,62 @@
 
 <style scoped>
     .tour-overlay {
+        --guide-width: min(460px, calc(100vw - var(--ks-spacing-16)));
         position: fixed;
-        inset: 0;
+        inset: calc(var(--top-navbar-height) + var(--ks-spacing-4))
+            var(--ks-spacing-8)
+            var(--ks-spacing-8)
+            min(calc(var(--menu-width) + var(--ks-spacing-4)), calc(100vw - var(--ks-spacing-8) - var(--guide-width)));
         pointer-events: none;
     }
 
-    .guide-card {
+    .guide-float {
+        --guide-x: 0%;
+        --guide-y: 0%;
         position: absolute;
-        right: var(--ks-spacing-8);
-        bottom: var(--ks-spacing-8);
-        width: min(460px, calc(100vw - var(--ks-spacing-16)));
+        top: var(--guide-y);
+        left: var(--guide-x);
+        translate: calc(-1 * var(--guide-x)) calc(-1 * var(--guide-y));
+        transition-property: top, left, translate, transform;
+        transition-duration: var(--ks-duration-slow);
+        transition-timing-function: var(--ks-ease-standard);
+        pointer-events: auto;
+    }
+
+    .guide-float[data-corner^="bottom"] {
+        --guide-y: 100%;
+    }
+
+    .guide-float[data-corner$="right"] {
+        --guide-x: 100%;
+    }
+
+    .guide-float.is-dragging {
+        transition: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .guide-float {
+            transition: none;
+        }
+    }
+
+    .guide-pill {
+        filter: drop-shadow(var(--ks-shadow-base));
+    }
+
+    .guide-card {
+        width: var(--guide-width);
+        max-height: 100%;
+        overflow-y: auto;
         background: var(--ks-bg-surface);
         border: var(--ks-border-width-thin) solid var(--ks-border-default);
         border-top: var(--ks-border-width-thick) solid var(--ks-btn-primary-bg-default);
         box-shadow: var(--ks-shadow-lg);
         border-radius: var(--ks-radius-base);
         padding: var(--ks-spacing-4);
-        pointer-events: auto;
         cursor: move;
         user-select: none;
-    }
-
-    .guide-card.is-left {
-        right: auto;
-        left: calc(var(--menu-width) + var(--ks-spacing-4));
     }
 
     /* Same list as SELECTABLE_TEXT in the script above. */
@@ -781,7 +1042,7 @@
         line-height: var(--ks-line-height-loose);
     }
 
-    .guide-body :deep(ol) {
+    .guide-tasks {
         margin: var(--ks-spacing-1) 0;
         padding-left: var(--ks-spacing-5);
     }
@@ -832,6 +1093,13 @@
 
     .guide-alert {
         margin-bottom: var(--ks-spacing-3);
+    }
+
+    .guide-alert-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--ks-spacing-3);
+        margin-top: var(--ks-spacing-2);
     }
 
     .guide-callout {

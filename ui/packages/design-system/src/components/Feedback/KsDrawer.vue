@@ -10,7 +10,6 @@
         v-bind="{...filteredProps(), ...$attrs}"
         :class="{'full-screen': fullScreen && !resizable}"
         @resize-end="onResizeEnd"
-        @before-close="emit('before-close', $event)"
     >
         <slot />
         <template v-if="$slots.header || props.title" #header>
@@ -30,40 +29,29 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed} from "vue"
-    import {ElDrawer} from "element-plus"
+    import {ref, computed, type HTMLAttributes} from "vue"
+    import {ElDrawer, type DrawerProps} from "element-plus"
     import ArrowExpand from "vue-material-design-icons/ArrowExpand.vue"
     import ArrowCollapse from "vue-material-design-icons/ArrowCollapse.vue"
-    import {useFilteredProps} from "../../utils/filteredProps"
+    import {usePassedProps} from "../../utils/filteredProps"
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
     import {useDiscardGuard} from "../../composables/useDiscardGuard"
 
     defineOptions({inheritAttrs: false})
 
     const model = defineModel<boolean>({default: false})
 
-    const props = withDefaults(defineProps<{
-        title?: string
+    export interface KsDrawerProps extends Omit<DrawerProps, "modelValue"> {
         isFullScreen?: boolean
-        withHeader?: boolean
-        resizable?: boolean
-        size?: string | number
-        beforeClose?: (done: () => void) => void
         dirty?: boolean
         dirtyMessage?: string
-    }>(), {
-        title: undefined,
-        isFullScreen: false,
-        withHeader: true,
-        resizable: false,
-        size: undefined,
-        beforeClose: undefined,
-        dirty: false,
-        dirtyMessage: undefined,
-    })
+    }
 
-    const emit = defineEmits<{
-        "before-close": [done: () => void]
-    }>()
+    const props = withDefaults(defineProps<KsDrawerProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsDrawerProps>>(), {
+        isFullScreen: false,
+        resizable: false,
+        dirty: false,
+    })
 
     defineSlots<{
         default?(): unknown
@@ -105,7 +93,7 @@
         }
     }
 
-    const filteredProps = useFilteredProps(props, ["beforeClose", "dirty", "dirtyMessage", "size"])
+    const filteredProps = usePassedProps(props, ["beforeClose", "dirty", "dirtyMessage", "isFullScreen", "size"])
 
     const {guardedClose} = useDiscardGuard(() => props.dirty, {get message() { return props.dirtyMessage }})
     const guardedBeforeClose = (done: () => void) => guardedClose(() => (props.beforeClose ? props.beforeClose(done) : done()))

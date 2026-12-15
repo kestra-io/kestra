@@ -11,7 +11,6 @@ import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.Flow;
-import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.multipleflows.Condition;
@@ -86,11 +85,8 @@ public class FlowTriggerService {
      * the trigger going silent.
      */
     public List<Execution> computeExecutionsFromFlowTriggerConditions(Execution execution, Flow flow) {
-        List<FlowWithFlowTrigger> flowWithFlowTriggers = computeFlowTriggers(execution, flow, trigger -> ListUtils.isEmpty(trigger.getDependsOn()))
-            .stream()
-            // we must filter on no dependsOn to avoid evaluating two times triggers that have standard conditions and multiple conditions
-            .filter(it -> ListUtils.isEmpty(it.getTrigger().getDependsOn()))
-            .toList();
+        // we must filter on no dependsOn to avoid evaluating two times triggers that have standard conditions and multiple conditions
+        List<FlowWithFlowTrigger> flowWithFlowTriggers = computeFlowTriggers(execution, flow, trigger -> ListUtils.isEmpty(trigger.getDependsOn()));
 
         // short-circuit empty triggers to evaluate
         if (flowWithFlowTriggers.isEmpty()) {
@@ -126,11 +122,8 @@ public class FlowTriggerService {
      * the standard-conditions route.
      */
     public List<Execution> computeExecutionsFromFlowTriggerDependsOn(Execution execution, Flow flow, MultipleConditionStateStore multipleConditionStorage) {
-        List<FlowWithFlowTrigger> flowWithFlowTriggers = computeFlowTriggers(execution, flow, trigger -> !ListUtils.isEmpty(trigger.getDependsOn()))
-            .stream()
-            // we must filter on dependsOn to avoid evaluating two times triggers that only have standard conditions
-            .filter(flowWithFlowTrigger -> !ListUtils.isEmpty(flowWithFlowTrigger.getTrigger().getDependsOn()))
-            .toList();
+        // we must filter on dependsOn to avoid evaluating two times triggers that only have standard conditions
+        List<FlowWithFlowTrigger> flowWithFlowTriggers = computeFlowTriggers(execution, flow, trigger -> !ListUtils.isEmpty(trigger.getDependsOn()));
 
         // short-circuit empty triggers to evaluate
         if (flowWithFlowTriggers.isEmpty()) {
@@ -248,32 +241,37 @@ public class FlowTriggerService {
         }
     }
 
-    private List<FlowWithFlowTrigger> computeFlowTriggers(Execution execution, Flow flow, Predicate<io.kestra.plugin.core.trigger.Flow> blockedTriggerFilter) {
-        if (
-            // prevent recursive flow triggers
-            !flowService.removeUnwanted(flow, execution) ||
-            // filter out Test Executions
-                !ExecutionKind.isNormal(execution) ||
-                // ensure flow & triggers are enabled
-                flow.isDisabled() || flow instanceof FlowWithException ||
-                // a draft revision is never picked up implicitly (see withFlowTriggersOnly)
-                flow.isDraft() ||
-                flow.getTriggers() == null || flow.getTriggers().isEmpty()
-        ) {
+    private List<FlowWithFlowTrigger> computeFlowTriggers(Execution execution, Flow flow, Predicate<io.kestra.plugin.core.trigger.Flow> triggerFilter) {
+        // filter out Test Executions
+        if (!ExecutionKind.isNormal(execution)) {
+            return Collections.emptyList();
+        }
+
+        // prevent recursive flow triggers, and ensure flow & triggers are enabled
+        List<io.kestra.plugin.core.trigger.Flow> reachable = flowService.flowTriggersReachableBy(flow, execution);
+        if (reachable.isEmpty()) {
             return Collections.emptyList();
         }
 
         // checked before anything is logged on the execution: its team must not learn about flows it cannot see
         Optional<String> blockingNamespace = flowService.findNamespaceBlockingFlowTrigger(flow, execution);
         if (blockingNamespace.isPresent()) {
-            warnBlockedFlowTriggers(execution, flow, blockingNamespace.get(), blockedTriggerFilter);
+            warnBlockedFlowTriggers(execution, flow, blockingNamespace.get(), triggerFilter);
+            return Collections.emptyList();
+        }
+
+        // checked before the run context is built: building it reads the execution's outputs, and this runs on every state transition
+        List<io.kestra.plugin.core.trigger.Flow> candidates = reachable.stream()
+            .filter(triggerFilter)
+            .filter(trigger -> trigger.getStates().contains(execution.getState().getCurrent()))
+            .toList();
+        if (candidates.isEmpty()) {
             return Collections.emptyList();
         }
 
         RunContext runContext = runContextFactory.of(null, execution);
 
-        int nextDepth = execution.getMetadata().executionDepthOrZero() + 1;
-        if (nextDepth > executionDepthConfiguration.maxDepth()) {
+        if (executionDepthConfiguration.isExceededByTriggering(execution)) {
             // Backstop against a cross-flow execution cycle that save-time validation cannot see (e.g. a
             // conditional Flow trigger loop): drop the trigger instead of creating another execution,
             // and surface it where the user is already looking rather than failing silently.
@@ -286,12 +284,11 @@ public class FlowTriggerService {
             return Collections.emptyList();
         }
 
-        return flowTriggers(flow).map(trigger -> new FlowWithFlowTrigger(flow, trigger))
-            // filter on the execution state the flow listen to
-            .filter(flowWithFlowTrigger -> flowWithFlowTrigger.getTrigger().getStates().contains(execution.getState().getCurrent()))
+        return candidates.stream().map(trigger -> new FlowWithFlowTrigger(flow, trigger))
             // validate flow triggers conditions excluding multiple conditions; an unrenderable `when` is a
             // misconfiguration, so it is logged on both sides and the trigger does not fire
-            .filter(flowWithFlowTrigger -> {
+            .filter(flowWithFlowTrigger ->
+            {
                 try {
                     return conditionService.isTriggerConditionMet(flowWithFlowTrigger.getTrigger(), runContext);
                 } catch (IllegalVariableEvaluationException e) {
@@ -317,7 +314,8 @@ public class FlowTriggerService {
         }
 
         RunContext runContext = runContextFactory.of(null, execution);
-        candidates.forEach(trigger -> {
+        candidates.forEach(trigger ->
+        {
             if (wouldFire(trigger, flow, execution, runContext)) {
                 runContextFactory.of(flow, trigger).logger().warn(
                     "Flow trigger '{}' does not receive executions from namespace `{}` and its children: `{}` does not allow `{}` in its Allowed Namespaces.",
@@ -350,9 +348,9 @@ public class FlowTriggerService {
      * Logs an unrenderable trigger {@code when} in both places it matters, since the evaluated execution and the
      * flow that owns the trigger may belong to different teams:
      * <ul>
-     *     <li>a WARN on the evaluated (upstream) execution — not its error, but it surfaces that a trigger
-     *     listening to it could not be evaluated;</li>
-     *     <li>an ERROR on the flow that owns the trigger — this is its own misconfiguration.</li>
+     * <li>a WARN on the evaluated (upstream) execution — not its error, but it surfaces that a trigger
+     * listening to it could not be evaluated;</li>
+     * <li>an ERROR on the flow that owns the trigger — this is its own misconfiguration.</li>
      * </ul>
      */
     private void logUnrenderableWhen(RunContext upstreamRunContext, Flow flow, AbstractTrigger trigger, InternalException error) {

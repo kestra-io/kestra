@@ -64,4 +64,9 @@ export default {
             "copy": "复制到剪贴板",
         },
     },
+    "tr": {
+        "ks_markdown": {
+            "copy": "Panoya kopyala",
+        },
+    },
 }

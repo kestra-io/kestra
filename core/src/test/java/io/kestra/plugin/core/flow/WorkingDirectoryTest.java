@@ -52,6 +52,7 @@ import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.runners.TestRunnerUtils;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.storages.InternalStorage;
+import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
@@ -65,13 +66,17 @@ import lombok.experimental.SuperBuilder;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -217,6 +222,60 @@ public class WorkingDirectoryTest {
         verify(runContext.storage(), never()).putCacheFile(any(), any(), any());
     }
 
+    @Test
+    void shouldRejectCacheEntriesEscapingTheWorkingDirectory(@TempDir Path tempDir) throws Exception {
+        // Given a cache holding an entry that traverses out of the working directory
+        Path workDir = tempDir.resolve("work");
+        LocalWorkingDir workingDir = new LocalWorkingDir(workDir, "working-directory-test");
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(archive)) {
+            zip.putNextEntry(new ZipEntry("../../escaped.txt"));
+            zip.write("escaped".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        RunContext runContext = mock(RunContext.class, RETURNS_DEEP_STUBS);
+        when(runContext.workingDir()).thenReturn(workingDir);
+        when(runContext.storage().getCacheFile(any(), any(), any())).thenReturn(Optional.of(new ByteArrayInputStream(archive.toByteArray())));
+        when(runContext.render(any(Property.class)).as(Duration.class)).thenReturn(Optional.of(Duration.ofHours(1)));
+
+        // When / Then the extraction is refused and nothing is written outside of it
+        assertThatThrownBy(() -> cachedWorkingDirectory().preExecuteTasks(runContext)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(tempDir.resolve("escaped.txt")).doesNotExist();
+    }
+
+    @Test
+    void shouldNotFailTheCloseTaskWhenItsFolderCannotBeDeleted(@TempDir Path tempDir) throws Exception {
+        WorkingDirectory workingDirectory = spy(fourSubtasksWorkingDirectory());
+        doThrow(new IOException("folder locked")).when(workingDirectory).cleanup(any());
+
+        assertThatCode(() -> closeTask(workingDirectory).run(closeRunContext(tempDir))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldReportTheOutputFilesErrorWhenTheFolderCannotBeDeletedEither(@TempDir Path tempDir) throws Exception {
+        WorkingDirectory workingDirectory = spy(fourSubtasksWorkingDirectory());
+        doThrow(new IllegalStateException("output files not saved")).when(workingDirectory).postExecuteTasks(any());
+        doThrow(new IOException("folder locked")).when(workingDirectory).cleanup(any());
+
+        assertThatThrownBy(() -> closeTask(workingDirectory).run(closeRunContext(tempDir))).hasMessage("output files not saved");
+    }
+
+    private static WorkingDirectory.Close closeTask(WorkingDirectory workingDirectory) {
+        return WorkingDirectory.Close.builder()
+            .id("worker_close")
+            .type(WorkingDirectory.Close.class.getName())
+            .workingDirectory(workingDirectory)
+            .build();
+    }
+
+    private static RunContext closeRunContext(Path tempDir) {
+        LocalWorkingDir workingDir = new LocalWorkingDir(tempDir, "working-directory-test");
+        workingDir.path();
+        RunContext runContext = mock(RunContext.class, RETURNS_DEEP_STUBS);
+        when(runContext.workingDir()).thenReturn(workingDir);
+        return runContext;
+    }
+
     private static WorkingDirectory cachedWorkingDirectory() {
         return WorkingDirectory.builder()
             .id("worker")
@@ -252,6 +311,12 @@ public class WorkingDirectoryTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/working-directory-outputs-retry.yml" })
+    void shouldNotReportThePreviousAttemptOutputFilesWhenARetryCapturesNone() throws Exception {
+        suite.outputFilesRetry(runnerUtils);
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/working-directory-taskrun-encrypted.yml" })
     void encryption() throws Exception {
         suite.encryption(runnerUtils, runContextFactory);
@@ -261,6 +326,12 @@ public class WorkingDirectoryTest {
     @LoadFlows({ "flows/valids/working-directory-invalid-runif.yaml" })
     void invalidRunIf() throws Exception {
         suite.invalidRunIf(runnerUtils);
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/working-directory-postexecute-failure.yaml" })
+    void shouldFailWorkingDirectoryWhenItsOutputFilesCannotBeSaved() throws Exception {
+        suite.outputFilesFailure(runnerUtils);
     }
 
     @Test
@@ -275,6 +346,8 @@ public class WorkingDirectoryTest {
         StorageInterface storageInterface;
         @Inject
         NamespaceFactory namespaceFactory;
+        @Inject
+        NamespaceService namespaceService;
         @Inject
         TaskOutputService taskOutputService;
         @Inject
@@ -322,6 +395,14 @@ public class WorkingDirectoryTest {
             assertThat((String) taskOutputService.getOutputs(execution.findTaskRunsByTaskId("2_end").getFirst()).get("value")).startsWith("kestra://");
         }
 
+        public void outputFilesRetry(TestRunnerUtils runnerUtils) throws TimeoutException, QueueException, io.kestra.core.exceptions.InternalException {
+            Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "working-directory-outputs-retry");
+
+            assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+            Map<String, Object> outputs = taskOutputService.getOutputs(execution.findTaskRunsByTaskId("workingDir").getFirst());
+            assertThat(outputs).doesNotContainKey("outputFiles");
+        }
+
         @SuppressWarnings("unchecked")
         public void outputFiles(String tenantId, TestRunnerUtils runnerUtils) throws TimeoutException, IOException, QueueException, io.kestra.core.exceptions.InternalException {
 
@@ -340,7 +421,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
 
@@ -364,7 +445,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
 
@@ -393,7 +474,7 @@ public class WorkingDirectoryTest {
                 null,
                 storageContext,
                 storageInterface,
-                null,
+                namespaceService,
                 namespaceFactory
             );
             storage.deleteCacheFile("workingDir", null);
@@ -538,6 +619,16 @@ public class WorkingDirectoryTest {
             );
 
             assertThat(execution.getTaskRunList()).hasSize(5);
+            assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        }
+
+        public void outputFilesFailure(TestRunnerUtils runnerUtils) throws TimeoutException, QueueException {
+            Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "working-directory-postexecute-failure");
+
+            assertThat(execution.findTaskRunsByTaskId("workingDirectory_close").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+            assertThat(execution.findTaskRunsByTaskId("workingDirectory").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+            assertThat(execution.findTaskRunsByTaskId("after")).isEmpty();
+            assertThat(execution.findTaskRunsByTaskId("onError")).isNotEmpty();
             assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
         }
 

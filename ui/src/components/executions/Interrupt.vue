@@ -115,7 +115,7 @@
     })
 
     const enabled = computed(() => {
-        if (!(authStore.user?.isAllowed(resource.EXECUTION, action.UPDATE, props.execution.namespace))) {
+        if (!(authStore.user?.isAllowed(resource.EXECUTION, action.KILL, props.execution.namespace))) {
             return false
         }
 

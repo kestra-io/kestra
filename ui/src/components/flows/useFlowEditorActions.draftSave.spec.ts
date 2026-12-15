@@ -1,7 +1,10 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
+import type {Flow} from "@kestra-io/kestra-sdk"
 
 const saveAll = vi.fn()
+const triggerExecution = vi.fn()
+const flowStore: {flow: Partial<Flow>, isCreating: boolean, saveAll: typeof saveAll} = {flow: {draft: true}, isCreating: false, saveAll}
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
@@ -15,20 +18,39 @@ vi.mock("override/stores/misc", () => ({
 }))
 vi.mock("../../stores/flow", async (importOriginal) => ({
     ...await importOriginal<typeof import("../../stores/flow")>(),
-    useFlowStore: () => ({flow: {draft: true}, isCreating: false, saveAll}),
+    useFlowStore: () => flowStore,
+}))
+vi.mock("../../stores/executions", () => ({
+    useExecutionsStore: () => ({triggerExecution}),
 }))
 
 describe("useFlowEditorActions — saving a draft flow", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         saveAll.mockReset()
+        triggerExecution.mockReset()
+        flowStore.flow = {draft: true}
     })
 
-    it("publishes on the Save menu item, the explicit way out of draft mode", async () => {
+    it("publishes the editor content directly, without saving a draft first", async () => {
         const {useFlowEditorActions} = await import("./useFlowEditorActions")
 
-        await useFlowEditorActions().save()
+        await useFlowEditorActions().publish()
 
         expect(saveAll).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    it("publishes the editor content on Save & Execute and runs the revision it published", async () => {
+        saveAll.mockImplementation(async (draft?: boolean) => {
+            flowStore.flow = {draft: draft ?? true, revision: 3, id: "hello", namespace: "company.team"}
+            return "saved"
+        })
+        triggerExecution.mockResolvedValue({id: "exec", namespace: "company.team", flowId: "hello"})
+        const {useFlowEditorActions} = await import("./useFlowEditorActions")
+
+        await useFlowEditorActions().saveAndExecute()
+
+        expect(saveAll).toHaveBeenCalledExactlyOnceWith(false)
+        expect(triggerExecution).toHaveBeenCalledWith(expect.objectContaining({revision: 3}))
     })
 })

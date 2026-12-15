@@ -1,7 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {nextTick} from "vue"
-import {useVueFlow} from "@vue-flow/core"
+import {defineComponent, h, inject, nextTick, watch, type ComputedRef} from "vue"
+import {useVueFlow, type VueFlowInstance} from "@xyflow/vue"
 import Topology from "./Topology.vue"
+import {NODE_DETAILS_PEEK} from "./utils/constants"
+import {TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
 import type {FlowGraph} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
@@ -54,15 +56,32 @@ const FLOW_GRAPH: FlowGraph = {
     clusters: [],
 }
 
-function mountForRefit(id: string) {
-    return i18nMount(Topology, {
+// Topology owns its store, so a test reaches it from where `<VueFlow>` sits: inside Topology.
+function vueFlowProbe({zoom, rendersContent = false}: {zoom?: number; rendersContent?: boolean} = {}) {
+    const probe = {} as {vueFlow: VueFlowInstance; fitView: ReturnType<typeof vi.fn>; tracedPath: ComputedRef<TracedPath>}
+    const VueFlow = defineComponent({
+        setup(_, {slots}) {
+            probe.vueFlow = useVueFlow()
+            probe.tracedPath = inject(TRACED_PATH_INJECTION_KEY)!
+            probe.fitView = vi.spyOn(probe.vueFlow, "fitView").mockResolvedValue(true)
+            if (zoom !== undefined) probe.vueFlow.setState({transform: [0, 0, zoom]})
+            return () => h("div", rendersContent ? slots.default?.() : undefined)
+        },
+    })
+    return {probe, VueFlow}
+}
+
+function mountForRefit() {
+    const {probe, VueFlow} = vueFlowProbe()
+    const wrapper = i18nMount(Topology, {
         props: {
-            id,
+            id: "vfid",
             flowGraph: FLOW_GRAPH,
             source: "",
         },
-        global: {stubs: {VueFlow: {template: "<div></div>"}}},
+        global: {stubs: {VueFlow}},
     })
+    return {wrapper, ...probe}
 }
 
 async function settle() {
@@ -73,11 +92,7 @@ async function settle() {
 
 describe("Topology view refit", () => {
     it("should fit the view once on the initial render", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        mountForRefit(id)
+        const {vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
 
@@ -85,11 +100,7 @@ describe("Topology view refit", () => {
     })
 
     it("should not recentre the view when the graph data is refreshed", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -102,11 +113,7 @@ describe("Topology view refit", () => {
     })
 
     it("should not recentre the view when live task progress bumps taskDetailsVersion", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -119,11 +126,7 @@ describe("Topology view refit", () => {
     })
 
     it("should refit when a subflow expansion reloads the graph", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -156,10 +159,8 @@ describe("Topology view refit", () => {
             vi.unstubAllGlobals()
         })
 
-        async function mountFitted(id: string) {
-            const vueFlow = useVueFlow(id)
-            const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-            const wrapper = mountForRefit(id)
+        async function mountFitted() {
+            const {wrapper, vueFlow, fitView} = mountForRefit()
             await settle()
             vueFlow.emits.nodesInitialized([])
             await settle()
@@ -169,7 +170,7 @@ describe("Topology view refit", () => {
         }
 
         it("should refit the graph to the new size", async () => {
-            const {fitView} = await mountFitted(`topology-${Math.random()}`)
+            const {fitView} = await mountFitted()
 
             resize(500, 600)
             vi.runAllTimers()
@@ -178,9 +179,9 @@ describe("Topology view refit", () => {
         })
 
         it("should refit again once a layout change fits a moved view", async () => {
-            const {vueFlow, fitView, wrapper} = await mountFitted(`topology-${Math.random()}`)
+            const {vueFlow, fitView, wrapper} = await mountFitted()
 
-            vueFlow.viewport.value = {x: 120, y: 40, zoom: 2}
+            vueFlow.setState({transform: [120, 40, 2]})
             await wrapper.setProps({isHorizontal: true})
             await settle()
             vueFlow.emits.nodesInitialized([])
@@ -193,11 +194,7 @@ describe("Topology view refit", () => {
     })
 
     it("should refit when the orientation is toggled explicitly", async () => {
-        const id = `topology-${Math.random()}`
-        const vueFlow = useVueFlow(id)
-        const fitView = vi.spyOn(vueFlow, "fitView").mockResolvedValue(true)
-
-        const wrapper = mountForRefit(id)
+        const {wrapper, vueFlow, fitView} = mountForRefit()
         await settle()
         vueFlow.emits.nodesInitialized([])
         expect(fitView).toHaveBeenCalledTimes(1)
@@ -207,6 +204,124 @@ describe("Topology view refit", () => {
         vueFlow.emits.nodesInitialized([])
 
         expect(fitView).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe("Topology task focus", () => {
+    it("should fit the view on the node of the focused task", async () => {
+        const {wrapper, fitView} = mountForRefit()
+        await settle()
+        wrapper.vm.focusTask("2")
+
+        expect(fitView).toHaveBeenCalledWith(expect.objectContaining({nodes: [{id: "2"}]}))
+    })
+})
+
+describe("Topology details peek", () => {
+    function mountWithViewportZoom(zoom: number) {
+        const {probe, VueFlow} = vueFlowProbe({zoom, rendersContent: true})
+        const wrapper = i18nMount(Topology, {
+            props: {id: "peek", source: "", flowGraph: FLOW_GRAPH},
+            slots: {taskDetails: "<div class='peek-marker'>details</div>"},
+            global: {stubs: {VueFlow, Background: true, Panel: true, Controls: true, ControlButton: true}},
+        })
+        return {wrapper, ...probe}
+    }
+
+    const ZOOM_ABOVE_PEEK_THRESHOLD = 1.5
+    const ZOOM_BELOW_PEEK_THRESHOLD = 1
+
+    const mountWithPeek = () => mountWithViewportZoom(ZOOM_ABOVE_PEEK_THRESHOLD).wrapper
+
+    const PEEK = "[data-test=\"node-details-peek\"]"
+
+    it("should open the peek for a hovered task only once the hover intent delay has passed", async () => {
+        vi.useFakeTimers()
+        try {
+            const wrapper = mountWithPeek()
+            await settle()
+
+            wrapper.vm.onMouseOver({uid: "1"})
+            vi.advanceTimersByTime(NODE_DETAILS_PEEK.HOVER_INTENT_MS - 50)
+            await nextTick()
+            expect(wrapper.find(PEEK).exists()).toBe(false)
+
+            vi.advanceTimersByTime(100)
+            await nextTick()
+            expect(wrapper.find(PEEK).exists()).toBe(true)
+            expect(wrapper.find("[data-test=\"node-details-peek-title\"]").text()).toBe("1")
+            expect(wrapper.find(".peek-marker").exists()).toBe(true)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("should close an open peek on Escape", async () => {
+        vi.useFakeTimers()
+        try {
+            const wrapper = mountWithPeek()
+            await settle()
+
+            wrapper.vm.onMouseOver({uid: "1"})
+            vi.advanceTimersByTime(NODE_DETAILS_PEEK.HOVER_INTENT_MS)
+            await nextTick()
+            expect(wrapper.find(PEEK).exists()).toBe(true)
+
+            window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}))
+            await nextTick()
+
+            expect(wrapper.find(PEEK).exists()).toBe(false)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("should pin and unpin the peek when a read-only task card is clicked", async () => {
+        const wrapper = mountWithPeek()
+        await settle()
+
+        wrapper.vm.onTaskCardClick({uid: "2"})
+        await nextTick()
+        expect(wrapper.find("[data-test=\"node-details-peek-title\"]").text()).toBe("2")
+
+        wrapper.vm.onTaskCardClick({uid: "2"})
+        await nextTick()
+        expect(wrapper.find(PEEK).exists()).toBe(false)
+    })
+
+    it("should drop a pin taken while zoomed out instead of reopening it on the next zoom-in", async () => {
+        const {wrapper, vueFlow} = mountWithViewportZoom(ZOOM_BELOW_PEEK_THRESHOLD)
+        await settle()
+
+        wrapper.vm.onTaskCardClick({uid: "2"})
+        await nextTick()
+        expect(wrapper.find(PEEK).exists()).toBe(false)
+
+        vueFlow.setState({transform: [0, 0, ZOOM_ABOVE_PEEK_THRESHOLD]})
+        await nextTick()
+
+        expect(wrapper.find(PEEK).exists()).toBe(false)
+    })
+
+    it("should keep an open peek through the empty gap of a graph regeneration", async () => {
+        vi.useFakeTimers()
+        try {
+            const {wrapper, vueFlow} = mountWithViewportZoom(ZOOM_ABOVE_PEEK_THRESHOLD)
+            await settle()
+
+            wrapper.vm.onMouseOver({uid: "1"})
+            vi.advanceTimersByTime(NODE_DETAILS_PEEK.HOVER_INTENT_MS)
+            await nextTick()
+            expect(wrapper.find(PEEK).exists()).toBe(true)
+
+            vueFlow.setNodes([])
+            await nextTick()
+
+            expect(wrapper.find(PEEK).exists()).toBe(true)
+            expect(wrapper.find("[data-test=\"node-details-peek-title\"]").text()).toBe("1")
+        } finally {
+            vi.useRealTimers()
+        }
     })
 })
 
@@ -259,5 +374,78 @@ describe("Topology collapse all", () => {
         const wrapper = mountWithControls({nodes: graph.nodes, edges: graph.edges})
 
         expect(wrapper.find("[data-test='topology-collapse-all']").exists()).toBe(false)
+    })
+})
+
+describe("Topology dependency path on hover", () => {
+    const TRACING_CLASS = "topology-tracing-path"
+
+    it("should trace the hovered task, its dependents and their edges, then clear them on leave", async () => {
+        const {wrapper, tracedPath} = mountForRefit()
+        await settle()
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
+        expect(tracedPath.value.hoveredUid).toBe("1")
+        expect([...tracedPath.value.linkedUids]).toEqual(expect.arrayContaining(["1", "2", "1|2"]))
+
+        wrapper.vm.onMouseLeave()
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
+        expect(tracedPath.value.linkedUids.size).toBe(0)
+    })
+
+    // Replacing a node object remounts its card, which on a 276-task flow took hover from 165 ms to 620 ms.
+    it("should leave Vue Flow's nodes and edges untouched when the path changes", async () => {
+        const {wrapper, vueFlow} = mountForRefit()
+        await settle()
+        const writes = vi.fn()
+        watch([vueFlow.getNodes, vueFlow.getEdges], writes, {flush: "sync"})
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await settle()
+        wrapper.vm.onMouseLeave()
+        await settle()
+
+        expect(writes).not.toHaveBeenCalled()
+    })
+
+    it("should keep the path traced when the graph is regenerated under the pointer", async () => {
+        const {wrapper, tracedPath} = mountForRefit()
+        await settle()
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await nextTick()
+        await wrapper.setProps({flowGraph: {...FLOW_GRAPH, nodes: [...FLOW_GRAPH.nodes]}})
+        await settle()
+
+        expect([...tracedPath.value.linkedUids]).toEqual(expect.arrayContaining(["2", "1|2"]))
+    })
+
+    it("should clear the path when a task drag starts and trace nothing until it ends", async () => {
+        const {wrapper} = mountForRefit()
+        await settle()
+
+        wrapper.vm.onMouseOver({uid: "1"})
+        await nextTick()
+        wrapper.vm.onTaskDragStart({nodeId: "1", label: "task1"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
+
+        wrapper.vm.onMouseOver({uid: "2"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(false)
+
+        wrapper.vm.onTaskDragEnd()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        wrapper.vm.onMouseOver({uid: "2"})
+        await nextTick()
+
+        expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
     })
 })

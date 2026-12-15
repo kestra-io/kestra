@@ -116,21 +116,21 @@ public class ExecutionReplayService {
 
                 if (newInput == null) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' has been removed. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' has been removed. Replay from start instead."
                             .formatted(taskRunId, revision, originalInput.getId())
                     );
                 }
 
                 if (!originalInput.getType().equals(newInput.getType())) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' type has changed. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' type has changed. Replay from start instead."
                             .formatted(taskRunId, revision, originalInput.getId())
                     );
                 }
 
                 if (!Objects.equals(originalInput.getDefaults(), newInput.getDefaults())) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' defaults have changed. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' defaults have changed. Replay from start instead."
                             .formatted(taskRunId, revision, originalInput.getId())
                     );
                 }
@@ -145,7 +145,7 @@ public class ExecutionReplayService {
 
                 if (originalInput == null) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' has been added. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as input '%s' has been added. Replay from start instead."
                             .formatted(taskRunId, revision, newInput.getId())
                     );
                 }
@@ -157,14 +157,14 @@ public class ExecutionReplayService {
 
                 if (newVar == null) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as variable '%s' has been removed. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as variable '%s' has been removed. Replay from start instead."
                             .formatted(taskRunId, revision, originalVar.getKey())
                     );
                 }
 
                 if (!originalVar.getValue().equals(newVar)) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as variable '%s' has changed. Replay the whole execution instead."
+                        "Cannot replay from taskrun '%s' to revision '%s' as variable '%s' has changed. Replay from start instead."
                             .formatted(taskRunId, revision, originalVar.getKey())
                     );
                 }
@@ -179,12 +179,12 @@ public class ExecutionReplayService {
             Task newTask = newTasks.size() > i ? newTasks.get(i) : null;
             if (newTask == null) {
                 throw new ConflictException(
-                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has been removed. Replay the whole execution instead.".formatted(taskRunId, revision, originalTask.getId())
+                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has been removed. Replay from start instead.".formatted(taskRunId, revision, originalTask.getId())
                 );
             }
             if (!originalTask.getId().equals(newTask.getId())) {
                 throw new ConflictException(
-                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has been moved. Replay the whole execution instead.".formatted(taskRunId, revision, originalTask.getId())
+                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has been moved. Replay from start instead.".formatted(taskRunId, revision, originalTask.getId())
                 );
             }
             if (originalTask.getId().equals(targetTaskId)) {
@@ -192,7 +192,7 @@ public class ExecutionReplayService {
             }
             if (!originalTask.getType().equals(newTask.getType())) {
                 throw new ConflictException(
-                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' type has changed. Replay the whole execution instead.".formatted(taskRunId, revision, originalTask.getId())
+                    "Cannot replay from taskrun '%s' to revision '%s' as task '%s' type has changed. Replay from start instead.".formatted(taskRunId, revision, originalTask.getId())
                 );
             }
 
@@ -206,7 +206,7 @@ public class ExecutionReplayService {
                 }
                 if (!Objects.equals(value, newTaskAsMap.get(key))) {
                     throw new ConflictException(
-                        "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has changed. Replay the whole execution instead.".formatted(taskRunId, revision, originalTask.getId())
+                        "Cannot replay from taskrun '%s' to revision '%s' as task '%s' has changed. Replay from start instead.".formatted(taskRunId, revision, originalTask.getId())
                     );
                 }
             });

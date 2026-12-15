@@ -154,7 +154,7 @@
     import SaveFilters from "./segments/SaveFilters.vue"
     import {buildNewFilter} from "./utils/filterChipFactory"
     import {ChevronDown, FilterOutline, Tune} from "./utils/icons"
-    import {type AppliedFilter, type FilterKeyConfig, type SavedFilter} from "./utils/filterTypes"
+    import {type AppliedFilter, type FilterKeyConfig, type SavedFilter, isPickableKey} from "./utils/filterTypes"
     import {FILTER_CONTEXT_INJECTION_KEY} from "./utils/filterInjectionKeys"
 
     const {t} = useI18n({useScope: "global"})
@@ -176,7 +176,8 @@
     ])
 
     const filterableKeys = computed<FilterKeyConfig[]>(
-        () => filter.configuration?.value?.keys ?? [],
+        () => (filter.configuration?.value?.keys ?? [])
+            .filter((key) => isPickableKey(key, appliedFor(key)?.key)),
     )
 
     const hasValue = (value: AppliedFilter["value"]): boolean => {

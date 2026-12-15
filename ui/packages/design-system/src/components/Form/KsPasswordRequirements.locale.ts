@@ -116,4 +116,13 @@ export default {
             "match": "密码匹配",
         },
     },
+    "tr": {
+        "password_requirements": {
+            "length": "En az 8 karakter",
+            "uppercase": "Bir büyük harf",
+            "lowercase": "Bir küçük harf",
+            "number": "Bir rakam",
+            "match": "Parolalar eşleşiyor",
+        },
+    },
 }

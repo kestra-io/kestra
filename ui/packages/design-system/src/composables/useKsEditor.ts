@@ -1,10 +1,4 @@
-import "monaco-editor/features/register.all"
-import "monaco-editor/editor/standalone/browser/inspectTokens/inspectTokens"
-import "monaco-editor/editor/standalone/browser/iPadShowKeyboard/iPadShowKeyboard"
-import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQuickAccess"
-import "monaco-editor/language/json/monaco.contribution"
-import "monaco-editor/language/typescript/monaco.contribution"
-import "monaco-editor/basic-languages/monaco.contribution"
+import "../utils/monacoFeatures"
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from "vue"
 import {useI18n} from "vue-i18n"
 import {useStorage} from "@vueuse/core"
@@ -23,6 +17,7 @@ import {useTaskIcon} from "./taskIcon"
 import {createPebbleEntryTracker, cursorPebbleBlockKey, isCursorInPebbleBlock, isPebbleEnabled} from "../utils/pebbleBlock"
 import PlaceholderContentWidget from "./PlaceholderContentWidget"
 import {useEditorDecorations} from "./useEditorDecorations"
+import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
 import {useEditorContentWidget} from "./useEditorContentWidget"
 import {useEditorScrollMemory} from "./useEditorScrollMemory"
 import {useEditorDatePicker} from "./useEditorDatePicker"
@@ -145,6 +140,11 @@ export function useKsEditor(
         modifiedEditor: () => getModifiedEditor() as monaco.editor.IStandaloneCodeEditor | undefined,
     })
     const {highlightPebble, highlightLinesRange, clearLinesRangeHighlights, highlightInitial} = decorationsApi
+
+    const runGlyphs = useEditorRunGlyphs({
+        glyphs: computed(() => props.runGlyphs),
+        onRun: (payload) => emit("run-glyph", payload),
+    })
 
     const {showWidgetContent, addContentWidget, removeContentWidget} = useEditorContentWidget({
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
@@ -313,6 +313,7 @@ export function useKsEditor(
                 model.setValue(await valueSupplier())
             }
         }
+        emittedValue = undefined
         localEditor.value?.setModel(model)
         return model
     }
@@ -513,6 +514,7 @@ export function useKsEditor(
         const codeEditor = ed
 
         scrollMemory.restoreAndTrack(codeEditor)
+        runGlyphs.attach(codeEditor)
 
         if (!isDiff.value) {
             ed.onDidBlurEditorWidget?.(() => {
@@ -619,6 +621,7 @@ export function useKsEditor(
     }
 
     function destroy() {
+        emittedValue = undefined
         markerListenerDisposable?.dispose()
         suggestWidgetIcons.teardown()
         disposeCompletions.value?.()

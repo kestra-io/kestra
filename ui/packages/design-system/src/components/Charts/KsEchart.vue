@@ -211,17 +211,17 @@
         percent?: number
     }
 
-    /** Resolves the standard ECharts per-series `tooltip.valueFormatter` option, honored by the external tooltip. */
+    /** Resolves the ECharts `tooltip.valueFormatter` option, honored by the external tooltip: per series first, then chart-wide. */
     function seriesValueFormatter(seriesIndex?: number): ((value: unknown) => string) | undefined {
-        if (seriesIndex === undefined) return undefined
         const series = props.options.series
-        const tooltip = (Array.isArray(series) ? series[seriesIndex] : undefined)?.tooltip as Record<string, unknown> | undefined
-        return typeof tooltip?.valueFormatter === "function" ? tooltip.valueFormatter as (value: unknown) => string : undefined
+        const seriesTooltip = seriesIndex === undefined ? undefined : (Array.isArray(series) ? series[seriesIndex] : undefined)?.tooltip as Record<string, unknown> | undefined
+        const chartTooltip = props.options.tooltip as Record<string, unknown> | undefined
+        const formatter = seriesTooltip?.valueFormatter ?? chartTooltip?.valueFormatter
+        return typeof formatter === "function" ? formatter as (value: unknown) => string : undefined
     }
 
     function displayName(name: string): string {
-        const label = props.seriesLabel?.(name)
-        return label === undefined ? categoryLabel(name) : escapeHtml(label)
+        return escapeHtml(props.seriesLabel?.(name) ?? categoryLabel(name))
     }
 
     function buildContentFromParams(params: unknown): string {
@@ -234,7 +234,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : category}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : escapeHtml(category)}</div>`)
         }
 
         for (const p of list) {
@@ -243,10 +243,10 @@
                 continue
             }
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
-            const value = valueFormatter ? valueFormatter(rawValue) : rawValue
+            const value = escapeHtml(valueFormatter ? valueFormatter(rawValue) : rawValue)
             const swatch = p.seriesType === "line"
-                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
+                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
+                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
             const label = isPie ? "" : displayName(p.seriesName ?? "")
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(

@@ -352,9 +352,8 @@ class ExecutionEventMessageHandlerTest {
             assertThat(emitted.get().getTaskRun().getResubmitted()).isTrue();
             assertThat(emitted.get().getTask().getId()).isEqualTo("log");
 
-            assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId()))
-                .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("already been re-submitted");
+            var resubmittedAgain = executionEventMessageHandler.prepareResubmitWorkerTask(flow, prepared.execution(), taskRun.getId());
+            assertThat(resubmittedAgain.execution().findTaskRunByTaskRunId(taskRun.getId()).getResubmitted()).isTrue();
         } finally {
             subscriber.close();
         }
@@ -386,5 +385,33 @@ class ExecutionEventMessageHandlerTest {
         assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId()))
             .isInstanceOf(ConflictException.class)
             .hasMessageContaining("not submitted");
+    }
+
+    @Test
+    void shouldRejectResubmitWhenExecutionIsBeingKilled() {
+        var flow = flowRepository.create(GenericFlow.of(Fixtures.flow()));
+        var executionId = IdUtils.create();
+        var taskRun = TaskRun.builder()
+            .id(IdUtils.create())
+            .tenantId(flow.getTenantId())
+            .executionId(executionId)
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .taskId("log")
+            .state(new State().withState(State.Type.SUBMITTED))
+            .build();
+        var execution = Execution.builder()
+            .id(executionId)
+            .tenantId(flow.getTenantId())
+            .namespace(flow.getNamespace())
+            .flowId(flow.getId())
+            .flowRevision(flow.getRevision())
+            .state(new State().withState(State.Type.KILLING))
+            .taskRunList(List.of(taskRun))
+            .build();
+
+        assertThatThrownBy(() -> executionEventMessageHandler.prepareResubmitWorkerTask(flow, execution, taskRun.getId()))
+            .isInstanceOf(ConflictException.class)
+            .hasMessageContaining("is being killed");
     }
 }

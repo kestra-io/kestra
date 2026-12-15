@@ -109,7 +109,7 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmitted,
+            this.resubmittedForState(state),
             this.outputs
         );
     }
@@ -138,7 +138,7 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmitted,
+            this.resubmittedForState(state),
             this.outputs
         );
     }
@@ -186,9 +186,13 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmitted,
+            this.resubmittedForState(newState),
             this.outputs
         );
+    }
+
+    private Boolean resubmittedForState(State.Type state) {
+        return state == State.Type.SUBMITTED ? this.resubmitted : false;
     }
 
     /**

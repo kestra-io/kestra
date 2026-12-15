@@ -10,9 +10,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import io.kestra.core.runners.LogEntryEmitter;
-import io.kestra.core.searchable.SearchableData;
-import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import org.reactivestreams.Publisher;
 import org.slf4j.event.Level;
 
@@ -55,6 +52,7 @@ import io.kestra.core.repositories.MetricRepositoryInterface;
 import io.kestra.core.runners.ApprovalRequestHandler;
 import io.kestra.core.runners.ExecutableUtils;
 import io.kestra.core.runners.FlowInputOutput;
+import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.ProcessedFlow;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
@@ -64,6 +62,7 @@ import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.core.utils.Await;
 import io.kestra.core.utils.GraphUtils;
 import io.kestra.core.utils.IdUtils;
@@ -71,7 +70,6 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.Logs;
 import io.kestra.core.utils.MapUtils;
 import io.kestra.plugin.core.flow.Approval;
-import io.kestra.core.trace.propagation.TracePropagation;
 import io.kestra.plugin.core.flow.Loop;
 import io.kestra.plugin.core.flow.LoopUntil;
 import io.kestra.plugin.core.flow.PausableTask;
@@ -81,7 +79,6 @@ import io.micronaut.context.event.ApplicationEventPublisher;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.http.multipart.CompletedPart;
 import io.opentelemetry.api.OpenTelemetry;
-import io.opentelemetry.context.propagation.ContextPropagators;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -666,7 +663,9 @@ public class ExecutionService {
     public Execution replay(final Execution execution, Flow flow, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints, boolean emitEvent,
         String newExecutionId, Map<String, Map<String, Object>> outputOverrides) throws Exception {
         if (taskRunId == null && !outputOverrides.isEmpty()) {
-            throw new IllegalArgumentException("Cannot replay execution '%s' with overridden outputs: outputs can only be overridden on a replay from a task run.".formatted(execution.getId()));
+            throw new IllegalArgumentException(
+                "Cannot replay execution '%s' with overridden outputs: outputs can only be overridden on a replay from a task run.".formatted(execution.getId())
+            );
         }
 
         List<TaskRun> newTaskRuns = new ArrayList<>();
@@ -733,13 +732,18 @@ public class ExecutionService {
                             taskOutputService.copyOutputs(originalTaskRun, newTaskRun);
                         } else {
                             taskOutputService.saveOutputs(newTaskRun, override);
-                            logEntryEmitter.emits(LogEntry.of(newTaskRun, execution.getKind()).toBuilder()
-                                .attemptNumber(Math.max(newTaskRun.attemptNumber() - 1, 0))
-                                .level(Level.WARN)
-                                .timestamp(Instant.now())
-                                .thread(Thread.currentThread().getName())
-                                .message("The outputs of this task run were replaced when replaying it from execution '%s'; the original values remain on task run '%s' there.".formatted(execution.getId(), originalTaskRun.getId()))
-                                .build());
+                            logEntryEmitter.emits(
+                                LogEntry.of(newTaskRun, execution.getKind()).toBuilder()
+                                    .attemptNumber(Math.max(newTaskRun.attemptNumber() - 1, 0))
+                                    .level(Level.WARN)
+                                    .timestamp(Instant.now())
+                                    .thread(Thread.currentThread().getName())
+                                    .message(
+                                        "The outputs of this task run were replaced when replaying it from execution '%s'; the original values remain on task run '%s' there."
+                                            .formatted(execution.getId(), originalTaskRun.getId())
+                                    )
+                                    .build()
+                            );
                         }
                         return newTaskRun;
                     }))
@@ -2022,6 +2026,10 @@ public class ExecutionService {
             throw new ConflictException("Cannot resubmit task run: execution '%s' is already terminated.".formatted(execution.getId()));
         }
 
+        if (execution.getState().getCurrent() == State.Type.KILLING) {
+            throw new ConflictException("Cannot resubmit task run: execution '%s' is being killed.".formatted(execution.getId()));
+        }
+
         TaskRun taskRun = execution.findTaskRunByTaskRunIdIfPresent(taskRunId)
             .orElseThrow(
                 () -> new NoSuchElementException(
@@ -2032,12 +2040,6 @@ public class ExecutionService {
         if (State.Type.SUBMITTED != taskRun.getState().getCurrent()) {
             throw new ConflictException(
                 "Cannot resubmit task run '%s': the task run is not submitted, its current state is %s.".formatted(taskRun.getId(), taskRun.getState().getCurrent())
-            );
-        }
-
-        if (Boolean.TRUE.equals(taskRun.getResubmitted())) {
-            throw new ConflictException(
-                "Cannot resubmit task run '%s': the task run has already been re-submitted.".formatted(taskRun.getId())
             );
         }
 

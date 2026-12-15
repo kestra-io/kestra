@@ -13,7 +13,7 @@
     ],
     "scripts": {
         "predev": "node scripts/ensure-sdk.mjs",
-        "dev": "vite --host",
+        "dev": "vite",
         "prebuild": "node scripts/ensure-sdk.mjs",
         "plugin-count:update": "node --experimental-strip-types ./scripts/update_plugin_catalog_count.ts",
         "build": "vite build --emptyOutDir",
@@ -192,7 +192,7 @@
         "storybook-vue3-router": "^7.0.0",
         "ts-node": "^10.9.2",
         "typescript": "^6.0.3",
-        "vite": "^8.1.6",
+        "vite": "^8.1.7",
         "vite-plugin-pwa": "^1.3.0",
         "vitest": "^4.1.12",
         "vue-tsc": "^3.3.7"

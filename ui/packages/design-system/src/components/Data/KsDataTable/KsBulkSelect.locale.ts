@@ -77,4 +77,10 @@ export default {
             "all": "全选 ({count})",
         },
     },
+    "tr": {
+        "ks_bulk_select": {
+            "selected": "<strong>{count}</strong> seçildi",
+            "all": "Tümünü seç ({count})",
+        },
+    },
 }

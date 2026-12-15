@@ -1,18 +1,19 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="runAction" :disabled="actionDisabled">
+            <slot name="button" :execute="() => onClick()" :disabled="isDisabled()">
                 <KsButton
-                    :id="actionId"
+                    id="execute-button"
                     :icon="PlayIcon"
                     :type="type"
-                    :disabled="actionDisabled"
+                    :disabled="isDisabled()"
+                    :loading="savingDraft"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? actionLabel : undefined"
-                    @click="runAction()"
+                    :aria-label="iconOnly ? (label ?? $t('execute')) : undefined"
+                    @click="onClick()"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ actionLabel }}
+                        {{ label ?? $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
@@ -28,15 +29,25 @@
             :appendToBody="true"
             scrollable
             large
+            @opened="onOpened"
         >
             <template #header>
                 <i18n-t keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" @execution-trigger="handleExecutionStart" :redirect="!playgroundStore.enabled" />
+            <FlowRun
+                ref="flowRunRef"
+                :embed="true"
+                :renderLabels="renderLabels"
+                :replaySubmit="submit"
+                :validate="publishOnSubmit ? validateDraft : validate"
+                :beforeExecute="publishOnSubmit ? publish : undefined"
+                :buttonText="publishOnSubmit ? 'publish_and_execute' : undefined"
+                @execution-trigger="handleExecutionStart"
+            />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
         <KsDialog
@@ -83,12 +94,12 @@
                 </KsFormItem>
                 <KsFormItem v-if="localFlow" :label="$t('inputs')">
                     <div class="flow-inputs">
-                        <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" :redirect="!playgroundStore.enabled" />
+                        <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" />
                     </div>
                 </KsFormItem>
             </KsForm>
             <template #footer>
-                <FlowRunActions :flowRun="selectFlowRunRef" />
+                <FlowRunActions :flowRun="selectFlowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
     </div>
@@ -100,8 +111,7 @@
     import {useI18n} from "vue-i18n"
     import {useToast} from "../../utils/toast"
     import {useApiStore} from "../../stores/api"
-    import {useExecutionsStore} from "../../stores/executions"
-    import {usePlaygroundStore} from "../../stores/playground"
+    import {useExecutionsStore, type ValidationResponse} from "../../stores/executions"
     import {useFlowStore} from "../../stores/flow"
     import FlowRun, {type ReplaySubmitOptions} from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
@@ -113,6 +123,7 @@
     const props = withDefaults(defineProps<{
         flowId?: string
         namespace?: string
+        revision?: number
         disabled?: boolean
         type?: "default" | "primary" | "success" | "warning" | "info" | "danger" | "text" | ""
         flowSource?: string | null
@@ -120,6 +131,12 @@
         lazy?: boolean
         renderLabels?: string[]
         compact?: boolean
+        label?: string
+        answersExecuteRequest?: boolean
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
+        publishFirst?: boolean
+        saveDraft?: () => Promise<boolean>
+        publish?: () => Promise<boolean>
     }>(), {
         disabled: false,
         type: "primary",
@@ -128,6 +145,7 @@
         lazy: false,
         renderLabels: undefined,
         compact: false,
+        validate: undefined,
     })
 
     const {t} = useI18n({useScope: "global"})
@@ -136,12 +154,14 @@
     const toast = useToast()
     const apiStore = useApiStore()
     const executionsStore = useExecutionsStore()
-    const playgroundStore = usePlaygroundStore()
     const flowStore = useFlowStore()
 
     const isOpen = ref(false)
     const isSelectFlowOpen = ref(false)
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
+    const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
+    const publishOnSubmit = ref(false)
+    const savingDraft = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
     const localNamespace = ref<string | undefined>(undefined)
@@ -169,6 +189,7 @@
         await executionsStore.loadFlowForExecution({
             flowId: props.flowId!,
             namespace: props.namespace!,
+            revision: props.revision,
             store: true,
         })
     }
@@ -200,7 +221,23 @@
         isOpen.value = newValue
     }
 
-    function onClick() {
+    function validateDraft(formData?: FormData) {
+        const {namespace, id, revision} = executionsStore.flow!
+        return executionsStore.validateExecution({namespace, id, revision, formData, labels: props.renderLabels})
+    }
+
+    function onOpened() {
+        if (publishOnSubmit.value) flowRunActionsRef.value?.focusExecute()
+    }
+
+    async function onClick(publish = props.publishFirst) {
+        if (savingDraft.value || (publish && !props.publish)) return
+        publishOnSubmit.value = publish
+        if (publishOnSubmit.value && props.saveDraft) {
+            savingDraft.value = true
+            const saved = await props.saveDraft().finally(() => savingDraft.value = false)
+            if (!saved) return
+        }
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
             toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
@@ -211,31 +248,6 @@
             isSelectFlowOpen.value = !isSelectFlowOpen.value
         }
     }
-
-    function runAction() {
-        if (playgroundStore.enabled) {
-            playgroundStore.runUntilTask()
-        } else {
-            onClick()
-        }
-    }
-
-    const actionId = computed(() =>
-        playgroundStore.enabled ? "run-all-button" : "execute-button",
-    )
-
-    const actionDisabled = computed(() => {
-        if (playgroundStore.enabled) {
-            return isDisabled() || !playgroundStore.readyToStart
-        }
-        return isDisabled()
-    })
-
-    const actionLabel = computed(() =>
-        playgroundStore.enabled
-            ? t("playground.run_all_tasks")
-            : t("execute"),
-    )
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,
@@ -256,11 +268,11 @@
     watch(
         () => flowStore.executeFlow,
         (value) => {
-            if (value && !isDisabled()) {
-                flowStore.executeFlow = false
-                onClick()
-            }
+            if (!value || !props.answersExecuteRequest) return
+            flowStore.executeFlow = false
+            if (!isDisabled()) onClick(value === "publish" || props.publishFirst)
         },
+        {immediate: true},
     )
 
     watch(

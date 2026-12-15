@@ -6,18 +6,13 @@
         </KsAlert>
         <KsAlert v-if="flow.draft" type="warning" showIcon :closable="false">
             <strong>{{ $t('draft') }}</strong><br>
-            {{ $t('draft_flow_warning') }}
-            <div v-if="canPublishDraft" class="draft-publish-action">
+            {{ beforeExecute ? $t('draft_flow_publish_warning') : $t('draft_flow_warning') }}
+            <div v-if="canPublishDraft && !beforeExecute" class="draft-publish-action">
                 <KsButton type="primary" size="small" :loading="publishing" data-test="publish-draft" @click="onPublishDraft">
                     {{ $t('publish_draft') }}
                 </KsButton>
             </div>
         </KsAlert>
-        <div class="flow-execution-checks-alerts">
-            <KsAlert v-for="alert in checks || []" :type="toAlertType(alert.style)" :closable="false" :key="alert.message">
-                {{ alert.message }}
-            </KsAlert>
-        </div>
         <KsForm labelPosition="top" :model="inputs" ref="form" @submit.prevent="false">
             <KsTabs v-model="openTab" type="segmented">
                 <KsTabPane name="inputs" :label="$t('inputs')" class="execution-pane">
@@ -28,9 +23,11 @@
                         :selectedTrigger="selectedTrigger"
                         :flow="flow"
                         :renderLabels="renderLabels"
+                        :validate
                         mode="wizard"
+                        :hideRecapNavigation="!embed"
                         v-model="inputs"
-                        :executeClicked="executeClicked"
+                        :submitAttempted="executeClicked"
                         @confirm="onSubmit"
                         @ready="onInputsFormReady"
                         @update:model-value-no-default="values => inputsNoDefaults=values"
@@ -84,29 +81,41 @@
                 </KsTabPane>
             </KsTabs>
 
+            <div class="failing-checks-footer">
+                <FailingChecksAlert :checks="checks" />
+            </div>
+
             <div class="bottom-buttons" v-if="!embed">
-                <div class="left-align">
-                    <KsFormItem>
-                        <KsButton v-if="execution && (execution.inputs || hasExecutionLabels())" :icon="ContentCopy" @click="fillInputsFromExecution">
-                            {{ $t('prefill inputs') }}
-                        </KsButton>
-                    </KsFormItem>
+                <div class="secondary-actions">
+                    <KsButton
+                        v-if="openTab === 'inputs' && hasFormInputs && inputsOnRecap"
+                        :icon="ChevronLeft"
+                        @click="inputsFormRef?.goBack()"
+                    >
+                        {{ $t('back') }}
+                    </KsButton>
+                    <KsButton v-if="canPrefill" :icon="ContentCopy" @click="fillInputsFromExecution">
+                        {{ $t('prefill inputs') }}
+                    </KsButton>
                 </div>
-                <div class="right-align execute-row" v-if="!hasFormInputs || inputsOnRecap">
+                <div class="execute-row" v-if="!hasFormInputs || inputsOnRecap">
                     <ValidationMessages :messages="validationMessages" />
-                    <span data-onboarding-target="flow-execute-confirm-button">
-                        <KsButton
-                            :icon="buttonIcon"
-                            :disabled="!flowCanBeExecuted || hasBlockingChecks"
-                            :data-test="buttonTestId"
-                            class="flow-run-trigger-button"
-                            type="primary"
-                            nativeType="submit"
-                            @click.prevent="() => { onSubmit(); executeClicked = true; }"
-                        >
-                            {{ $t(buttonText) }}
-                        </KsButton>
-                    </span>
+                    <KsTooltip :disabled="!hasBlockingChecks" :content="$t('checks_failing', {count: blockingChecksCount}, blockingChecksCount)">
+                        <span data-onboarding-target="flow-execute-confirm-button">
+                            <KsButton
+                                :icon="buttonIcon"
+                                :disabled="!flowCanBeExecuted || hasBlockingChecks"
+                                :loading="submitting"
+                                :data-test="buttonTestId"
+                                class="flow-run-trigger-button"
+                                type="primary"
+                                nativeType="submit"
+                                @click.prevent="() => { onSubmit(); executeClicked = true; }"
+                            >
+                                {{ $t(buttonText) }}
+                            </KsButton>
+                        </span>
+                    </KsTooltip>
                 </div>
             </div>
         </KsForm>
@@ -131,9 +140,9 @@
     import {useAuthStore} from "override/stores/auth"
     import resource from "../../models/resource"
     import action from "../../models/action"
-    import type {Label, Execution, Check} from "../../stores/executions"
+    import type {Label, Execution, Check, ValidationResponse} from "../../stores/executions"
     import type {Flow} from "../../stores/flow"
-    import {buildExecutionLabelStrings, hasForbiddenUserSystemLabels, hasInvalidLabelKeys} from "../../utils/executionLabels"
+    import {buildExecutionLabelStrings, hasForbiddenUserSystemLabels, hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import {executeTask, normalizeInputValues} from "../../utils/submitTask"
     import {getAllTaskIds} from "../../utils/flowUtils"
     import {executeFlowBehaviours, storageKeys} from "../../utils/constants"
@@ -142,18 +151,14 @@
     import {getPath} from "@kestra-io/design-system"
     import type {FormInstance} from "@kestra-io/design-system"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
+    import ChevronLeft from "vue-material-design-icons/ChevronLeft.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import Curl from "./Curl.vue"
     import WebhookCurl from "./WebhookCurl.vue"
     import InputsForm from "../../components/inputs/InputsForm.vue"
     import LabelInput from "../../components/labels/LabelInput.vue"
     import ValidationMessages from "./ValidationMessages.vue"
-
-    type AlertType = "success" | "warning" | "info" | "error"
-    
-    function toAlertType(style: string | undefined): AlertType | undefined {
-        return style?.toLowerCase() as AlertType | undefined
-    }
+    import FailingChecksAlert from "../inputs/FailingChecksAlert.vue"
 
     export interface ReplaySubmitOptions {
         formRef: FormInstance
@@ -180,6 +185,8 @@
         autoPrefill?: boolean
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
+        beforeExecute?: () => Promise<boolean>
     }>(), {
         replay: undefined,
         redirect: true,
@@ -190,6 +197,7 @@
         buttonIcon: () => Play as Component,
         buttonTestId: "execute-dialog-button",
         autoPrefill: false,
+        validate: undefined,
         renderLabels: undefined,
     })
 
@@ -197,7 +205,7 @@
         executionTrigger: []
         updateInputs: [inputs: Record<string, unknown>]
         updateInputsNoDefault: [inputs: Record<string, unknown>]
-        updateLabels: [labels: Label[]]
+        updateLabels: [labels: ExecutionLabelInput[]]
     }>()
 
     const {t} = useI18n({useScope: "global"})
@@ -215,7 +223,7 @@
     const openTab = ref("inputs")
     const inputs = ref<Record<string, unknown>>({})
     const inputsNoDefaults = ref<Record<string, unknown>>({})
-    const executionLabels = ref<Label[]>([])
+    const executionLabels = ref<ExecutionLabelInput[]>([])
     const scheduleDate = ref<string | undefined>(undefined)
     const breakpoints = ref<string[]>([])
     const taskIds = computed(() => {
@@ -223,6 +231,7 @@
     })
     const newTab = ref(localStorage.getItem(storageKeys.EXECUTE_FLOW_BEHAVIOUR) === executeFlowBehaviours.NEW_TAB)
     const executeClicked = ref(false)
+    const submitting = ref(false)
     const checks = ref<Check[]>([])
     // wizard recap state: the footer Execute button only appears once every step is filled
     const inputsOnRecap = ref(false)
@@ -314,15 +323,17 @@
         )
     })
 
-    const hasBlockingChecks = computed(() =>
-        checks.value.some(check => check.behavior === "BLOCK_EXECUTION"),
+    const blockingChecksCount = computed(() =>
+        checks.value.filter(check => check.behavior === "BLOCK_EXECUTION").length,
     )
+    const hasBlockingChecks = computed(() => blockingChecksCount.value > 0)
 
     // The dialog-footer Execute (FlowRunActions) must follow the wizard: hidden until the recap when
     // the flow has FORM inputs, so only one primary button shows (Next in-step, Execute on recap).
     const showExecuteButton = computed(() => !hasFormInputs.value || inputsOnRecap.value)
 
     const canPrefill = computed(() =>
+        (openTab.value === "inputs" || openTab.value === "labels") &&
         Boolean(execution.value && (execution.value.inputs || hasExecutionLabels())),
     )
 
@@ -338,7 +349,9 @@
         canPrefill,
         flowCanBeExecuted,
         hasBlockingChecks,
+        blockingChecksCount,
         showExecuteButton,
+        submitting,
         validationMessages,
         buttonText: props.buttonText,
         buttonIcon: props.buttonIcon,
@@ -408,12 +421,14 @@
     function onSubmit() {
         validationClock.value = Date.now()
 
-        if (form.value && flowCanBeExecuted.value) {
+        if (form.value && flowCanBeExecuted.value && !submitting.value) {
             checks.value = []
             executeClicked.value = false
             coreStore.message = undefined
+            submitting.value = true
             form.value.validate(async (valid: boolean) => {
                 if (!valid) {
+                    submitting.value = false
                     return
                 }
 
@@ -444,7 +459,7 @@
                         })
                     } else {
                         if (flow.value) {
-                            if (playgroundStore.enabled) {
+                            if (playgroundStore.showInputPrompt) {
                                 const formData = normalizeInputValues(flattenInputs(flow.value.inputs), inputs.value)
                                 await playgroundStore.runUntilTask(
                                     playgroundStore.actionOptions?.taskId, 
@@ -454,6 +469,7 @@
                                 playgroundStore.showInputPrompt = false
                                 playgroundStore.actionOptions = undefined
                             } else {
+                                if (props.beforeExecute && !(await props.beforeExecute())) return
                                 await executeTask(submitor, flow.value, mergedInputs, {
                                     redirect: props.redirect,
                                     newTab: newTab.value,
@@ -476,6 +492,8 @@
                     emit("executionTrigger")
                 } catch {
                     // API errors are surfaced by the global axios error handler
+                } finally {
+                    submitting.value = false
                 }
             })
         }
@@ -499,39 +517,34 @@
 </script>
 
 <style scoped>
-    .flow-execution-checks-alerts {
-        margin-bottom: 1rem;
+    .failing-checks-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: var(--ks-z-sticky);
+        background: var(--ks-bg-surface);
     }
 
     .draft-publish-action {
         margin-top: var(--ks-spacing-2);
     }
-    :deep(.kel-collapse) {
-        border-radius: var(--kel-border-radius-round);
-        border: 1px solid var(--ks-border-default);
-        background: var(--ks-bg-tag);
 
-        .kel-collapse-item__header {
-            background: transparent;
-            border-bottom: 1px solid var(--ks-border-default);
-            font-size: var(--ks-font-size-sm);
-        }
-
-        .kel-collapse-item__content {
-            background: var(--ks-bg-tag);
-            border-bottom: 1px solid var(--ks-border-default);
-        }
-
-        .kel-collapse-item__header, .kel-collapse-item__content {
-            &:last-child {
-                border-bottom-left-radius: var(--kel-border-radius-round);
-                border-bottom-right-radius: var(--kel-border-radius-round);
-            }
-        }
+    .bottom-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ks-spacing-4);
+        margin-top: var(--ks-spacing-4);
     }
 
-    .right-align{
-        text-align: right;
+    .secondary-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: var(--ks-spacing-2);
+
+        & > * {
+            margin: 0;
+        }
     }
 
     .execute-row {
@@ -543,6 +556,6 @@
     }
 
     .execution-pane {
-        margin-top: 1rem;
+        margin-top: var(--ks-spacing-4);
     }
 </style>

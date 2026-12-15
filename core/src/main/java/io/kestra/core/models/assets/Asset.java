@@ -15,7 +15,9 @@ import io.kestra.core.models.HasUID;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.Plugin;
 import io.kestra.core.models.SoftDeletable;
+import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.flows.FlowAction;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
@@ -68,7 +70,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @TenantId
     protected String tenantId;
 
-    @Pattern(regexp = "^[a-z0-9][a-z0-9._-]*")
+    @Pattern(regexp = NamespaceInterface.ID_PATTERN)
     @Size(min = 1, max = 150)
     protected String namespace;
 
@@ -80,14 +82,21 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     @NotBlank
     protected String type;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The name shown for this asset in the UI.")
     protected String displayName;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "A description of this asset.")
     protected String description;
 
+    @PluginProperty(dynamic = true)
+    @Schema(title = "Free-form metadata attached to this asset.")
     protected Map<String, Object> metadata;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Size(max = 100)
+    @PluginProperty(dynamic = true)
     @Schema(
         title = "The day-2 actions offered on this asset, each backing onto a flow.",
         description = "Assets and flows are decoupled, and actions edited from the UI or the API are not written back to the flow. " +
@@ -99,12 +108,14 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
     @Nullable
     @Valid
+    @PluginProperty(dynamic = true)
     @Schema(title = "The asset this one is part of.", description = "At most one parent. Parent depth is limited by the service layer, not by this model.")
     private AssetRelationRef partOf;
 
     @Nullable
     @Size(max = 50)
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @PluginProperty(dynamic = true)
     @Schema(title = "Assets related to this one.", description = "Declaration only: turned into RELATED relations when the asset is written, and not persisted on the asset by the platform.")
     private List<@Valid AssetRelationRef> related;
 
@@ -173,7 +184,7 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
 
         this.displayName = Optional.ofNullable(this.displayName).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDisplayName)).orElse(null);
         this.description = Optional.ofNullable(this.description).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDescription)).orElse(null);
-        Map<String, Object> incomingMetadata = Optional.ofNullable(this.metadata).orElse(Collections.emptyMap());
+        Map<String, Object> incomingMetadata = MapUtils.emptyOnNull(this.metadata);
         Map<String, Object> previousMetadata = Optional.ofNullable(previousAsset).map(Asset::getMetadata).orElse(null);
         Map<String, Object> mergedMetadata = previousMetadata == null
             ? new HashMap<>(incomingMetadata)
@@ -201,18 +212,24 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     @JsonProperty("status")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The status of this asset.")
     public String getStatus() {
         return reserved(STATUS_METADATA_KEY);
     }
 
     /** An empty value is meaningful: it is how "no expiry" is stored, and differs from an absent key. */
     @JsonProperty("ttl")
-    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC instant with millis (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "When this asset expires, as a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'); empty for no expiry.")
+    @Pattern(regexp = TTL_FORMAT, message = "must be a UTC timestamp with millisecond precision (yyyy-MM-dd'T'HH:mm:ss.SSS'Z'), or empty for no expiry")
     public String getTtl() {
         return reserved(TTL_METADATA_KEY);
     }
 
     @JsonProperty("owner")
+    @PluginProperty(dynamic = true)
+    @Schema(title = "The owner of this asset.")
     public String getOwner() {
         return reserved(OWNER_METADATA_KEY);
     }

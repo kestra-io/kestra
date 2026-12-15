@@ -115,10 +115,11 @@
 
     import {useRoute} from "vue-router"
     import {routeFamily} from "../../../utils/routeFamily"
+    import {chartFiltersFromQuery} from "../../../utils/executionOrigin"
     import type {BrushRange} from "../../../utils/logsBrushMappers"
     const route = useRoute()
 
-    import {decodeSearchParams, KsDateAgo, KsNoData, KsSkeleton} from "@kestra-io/design-system"
+    import {KsDateAgo, KsNoData, KsSkeleton} from "@kestra-io/design-system"
 
     import {useDashboardStore} from "../../../stores/dashboard"
     const dashboardStore = useDashboardStore()
@@ -256,7 +257,7 @@
 
         await dashboardStore.export(props.dashboard, component?.exportChart?.() ?? chart, {
             ...pagination,
-            filters: filters.value.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [], chartFilters),
+            filters: filters.value.concat(chartFiltersFromQuery(route.query), chartFilters),
         })
     }
 </script>

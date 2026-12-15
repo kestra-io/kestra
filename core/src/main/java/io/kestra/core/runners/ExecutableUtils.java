@@ -3,6 +3,7 @@ package io.kestra.core.runners;
 import java.time.ZonedDateTime;
 import java.util.*;
 
+import io.kestra.core.trace.propagation.TracePropagation;
 import org.apache.commons.lang3.stream.Streams;
 
 import com.google.common.collect.ImmutableMap;
@@ -19,14 +20,11 @@ import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.runners.configuration.ExecutionDepthConfiguration;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
-import io.kestra.core.trace.propagation.ExecutionTextMapSetter;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
 
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.context.Context;
-import io.opentelemetry.context.propagation.ContextPropagators;
-import io.opentelemetry.context.propagation.TextMapPropagator;
 import lombok.extern.slf4j.Slf4j;
 
 import static io.kestra.core.trace.Tracer.throwCallable;
@@ -76,14 +74,9 @@ public final class ExecutableUtils {
         boolean inheritLabels,
         Property<ZonedDateTime> scheduleDate) throws InternalException {
 
-        // extract a trace context for propagation
-        final Optional<TextMapPropagator> propagator = ((DefaultRunContext) runContext).services().tracerFactory()
-            .getOpenTelemetry()
-            .map(OpenTelemetry::getPropagators)
-            .map(ContextPropagators::getTextMapPropagator);
-
         var tracerFactory = ((DefaultRunContext) runContext).services().tracerFactory();
         var tracer = tracerFactory.getTracer(currentTask.getClass(), "EXECUTOR");
+        final Optional<OpenTelemetry> openTelemetry = tracerFactory.getOpenTelemetry();
 
         return tracer.inNewContext(
             currentExecution,
@@ -133,6 +126,19 @@ public final class ExecutableUtils {
                             return Optional.empty();
                         }
                         ExecutionService executionService = ((DefaultRunContext) runContext).services().additionalService(ExecutionService.class);
+                        ensureSubflowCanRun(
+                            flowMetaStore.findByIdFromTaskForRuntime(
+                                currentExecution.getTenantId(),
+                                subflowExecution.getNamespace(),
+                                subflowExecution.getFlowId(),
+                                currentTask.subflowId().revision(),
+                                currentExecution.getTenantId(),
+                                currentFlow.getNamespace(),
+                                currentFlow.getId()
+                            )
+                                .orElseThrow(() -> new FlowNotFoundException(subflowExecution)),
+                            runContext
+                        );
                         try {
                             Flow flow = flowMetaStore.findByExecutionForRuntime(subflowExecution).orElseThrow(() -> new FlowNotFoundException(subflowExecution));
                             Execution restartedChild = executionService.restart(subflowExecution, flow, null);
@@ -155,7 +161,7 @@ public final class ExecutableUtils {
 
                             // inject the traceparent into the new execution
                             final Execution restarted = restartedChild;
-                            propagator.ifPresent(pg -> pg.inject(Context.current(), restarted, ExecutionTextMapSetter.INSTANCE));
+                            TracePropagation.traceParent(openTelemetry, Context.current()).ifPresent(restarted::setTraceParent);
 
                             return Optional.of(
                                 SubflowExecution.builder()
@@ -171,9 +177,19 @@ public final class ExecutableUtils {
                     }
                 }
 
+                // Subflow executions are never LOOP kind, and nested loops chain their iterations through loopRun.parent()
+                Execution kindSource = currentExecution;
+                while (kindSource.getKind() == ExecutionKind.LOOP) {
+                    kindSource = kindSource.getLoopRun().parent();
+                }
+                ExecutionKind subflowKind = kindSource.getKind();
+
                 String subflowNamespace = runContext.render(currentTask.subflowId().namespace());
                 String subflowId = runContext.render(currentTask.subflowId().flowId());
-                Optional<Integer> subflowRevision = currentTask.subflowId().revision();
+                // a Playground run tries a suite of drafts together, so an unpinned child runs its latest revision, draft included
+                Optional<Integer> subflowRevision = currentTask.subflowId().revision().isEmpty() && subflowKind == ExecutionKind.PLAYGROUND
+                    ? flowMetaStore.findLatestRevision(currentExecution.getTenantId(), subflowNamespace, subflowId)
+                    : currentTask.subflowId().revision();
 
                 FlowInterface flow = flowMetaStore.findByIdFromTaskForRuntime(
                     currentExecution.getTenantId(),
@@ -191,19 +207,7 @@ public final class ExecutableUtils {
                         return new IllegalStateException(msg);
                     });
 
-                if (flow.isDisabled()) {
-                    String msg = "Cannot execute flow '%s'.'%s': it is disabled.".formatted(subflowNamespace, subflowId);
-                    runContext.logger().error(msg);
-                    throw new IllegalStateException(msg);
-                }
-
-                if (flow instanceof FlowWithException fwe) {
-                    // The flow could not be resolved for runtime, either because it is invalid or because
-                    // governance blocks it. Which one it was is in the carried message, so state neither here.
-                    String msg = "Cannot execute flow '%s'.'%s': %s".formatted(subflowNamespace, subflowId, fwe.getException());
-                    runContext.logger().error(msg);
-                    throw new IllegalStateException(msg);
-                }
+                ensureSubflowCanRun(flow, runContext);
 
                 int executionDepth = currentExecution.getMetadata().executionDepthOrZero() + 1;
                 int maxDepth = ((DefaultRunContext) runContext).services().additionalService(ExecutionDepthConfiguration.class).maxDepth();
@@ -243,12 +247,6 @@ public final class ExecutableUtils {
                     variables.put("loopIndex", currentExecution.getLoopRun().index());
                 }
 
-                // Subflow executions are never LOOP kind, and nested loops chain their iterations through loopRun.parent()
-                Execution kindSource = currentExecution;
-                while (kindSource.getKind() == ExecutionKind.LOOP) {
-                    kindSource = kindSource.getLoopRun().parent();
-                }
-                ExecutionKind subflowKind = kindSource.getKind();
                 ExecutionTrigger executionTrigger = ExecutionTrigger.builder()
                     .id(currentTask.getId())
                     .type(currentTask.getType())
@@ -283,7 +281,7 @@ public final class ExecutableUtils {
                 }
 
                 // inject the traceparent into the new execution
-                propagator.ifPresent(pg -> pg.inject(Context.current(), executionWithDepth, ExecutionTextMapSetter.INSTANCE));
+                TracePropagation.traceParent(openTelemetry, Context.current()).ifPresent(executionWithDepth::setTraceParent);
 
                 return Optional.of(
                     SubflowExecution.builder()
@@ -294,6 +292,22 @@ public final class ExecutableUtils {
                 );
             })
         );
+    }
+
+    private static void ensureSubflowCanRun(FlowInterface flow, RunContext runContext) {
+        if (flow.isDisabled()) {
+            String msg = "Cannot execute flow '%s'.'%s': it is disabled.".formatted(flow.getNamespace(), flow.getId());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
+
+        if (flow instanceof FlowWithException fwe) {
+            // The flow could not be resolved for runtime, either because it is invalid or because
+            // governance blocks it. Which one it was is in the carried message, so state neither here.
+            String msg = "Cannot execute flow '%s'.'%s': %s".formatted(flow.getNamespace(), flow.getId(), fwe.getException());
+            runContext.logger().error(msg);
+            throw new IllegalStateException(msg);
+        }
     }
 
     private static List<Label> filterLabels(List<Label> labels, FlowInterface flow) {

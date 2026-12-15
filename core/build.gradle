@@ -1,6 +1,52 @@
 configurations {
     tests
     implementation.extendsFrom(micronaut)
+
+    pluginFixture {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+
+// Fixture for the tests that load an external plugin from a JAR, compiled against the current core on every build.
+sourceSets {
+    pluginFixture {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        annotationProcessorPath += sourceSets.main.annotationProcessorPath
+    }
+}
+
+def pluginFixtureVersion = '1.0.0-SNAPSHOT'
+
+tasks.register('pluginFixtureJar', Jar) {
+    group = "build"
+    description = "Packages the external plugin fixture used by the tests."
+    archiveBaseName = 'plugin-template-test'
+    archiveVersion = ''
+    destinationDirectory = layout.buildDirectory.dir('pluginFixture')
+    from sourceSets.pluginFixture.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest {
+        attributes(
+            'X-Kestra-Name': 'plugin-template-test',
+            'X-Kestra-Title': 'plugin-template-test',
+            'X-Kestra-Group': 'io.kestra.plugin.templates',
+            'X-Kestra-Description': 'Plugin template for Kestra',
+            'X-Kestra-Version': pluginFixtureVersion,
+            'X-Kestra-License': 'EE'
+        )
+    }
+}
+
+artifacts {
+    pluginFixture(tasks.named('pluginFixtureJar'))
+}
+
+processTestResources {
+    from(tasks.named('pluginFixtureJar')) {
+        into 'plugins'
+    }
 }
 
 tasks.register('copyGradleProperties', Copy) {
@@ -32,6 +78,10 @@ dependencies {
     api "io.micronaut:micronaut-management"
     implementation "io.micronaut:micronaut-http-server-netty"
 
+    // open telemetry SDK: defined here at the api scope to allow loading it from plugins
+    api "io.opentelemetry:opentelemetry-api"
+    api "io.opentelemetry:opentelemetry-context"
+
     // utils
     implementation 'com.github.oshi:oshi-core'
     implementation 'io.pebbletemplates:pebble'
@@ -42,7 +92,7 @@ dependencies {
     implementation "dev.failsafe:failsafe"
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.bouncycastle:bcprov-jdk18on'
-    implementation 'com.github.ksuid:ksuid:1.1.4'
+    implementation 'com.github.ksuid:ksuid:1.1.6'
     api 'org.apache.httpcomponents.client5:httpclient5'
 
     // plugins

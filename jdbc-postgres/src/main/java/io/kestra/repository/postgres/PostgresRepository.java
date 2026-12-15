@@ -109,7 +109,16 @@ public class PostgresRepository<T> extends io.kestra.jdbc.AbstractJdbcRepository
         )
             .fetch();
 
-        Integer totalCount = !results.isEmpty() ? results.getFirst().get("total_count", Integer.class) : 0;
+        // An empty page carries no total_count. Only a page past the end needs a separate
+        // count to report the real total; a query matching nothing stays at 0, no second query.
+        Integer totalCount;
+        if (!results.isEmpty()) {
+            totalCount = results.getFirst().get("total_count", Integer.class);
+        } else if (pageable != null && pageable.getSize() != -1 && pageable.getOffset() > pageable.getSize()) {
+            totalCount = context.fetchCount(select);
+        } else {
+            totalCount = 0;
+        }
 
         List<E> map = results
             .map((Record record) -> mapper.map((R) record));
@@ -121,9 +130,13 @@ public class PostgresRepository<T> extends io.kestra.jdbc.AbstractJdbcRepository
     public <R extends Record> T map(R record) {
         if (deserializer != null) {
             return deserializer.apply(record);
-        } else {
-            return this.deserialize(record.get("value", JSONB.class).data());
         }
+
+        Object value = record.get("value");
+        if (value instanceof byte[] bytes) {
+            return this.deserialize(bytes);
+        }
+        return this.deserialize(record.get("value", JSONB.class).data());
     }
 
     static class PostgresCondition implements io.micronaut.context.condition.Condition {

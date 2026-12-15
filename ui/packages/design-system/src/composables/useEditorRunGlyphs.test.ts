@@ -1,0 +1,62 @@
+import {describe, expect, test, vi} from "vitest"
+import {effectScope, nextTick, ref} from "vue"
+import type * as monaco from "monaco-editor/editor/editor.api"
+import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
+import type {KsEditorRunGlyph} from "../utils/editorTypes"
+
+function fakeEditor() {
+    const widgets = new Map<string, monaco.editor.IGlyphMarginWidget>()
+    const editor = {
+        updateOptions: vi.fn(),
+        addGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.set(w.getId(), w)),
+        removeGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.delete(w.getId())),
+        layoutGlyphMarginWidget: vi.fn(),
+        onDidDispose: vi.fn(),
+    }
+    const lineOf = (id: string) => widgets.get(`ks-run-glyph-${id}`)?.getPosition().range.startLineNumber
+    return {editor: editor as unknown as monaco.editor.IStandaloneCodeEditor, mock: editor, widgets, lineOf}
+}
+
+function setup(initial: KsEditorRunGlyph[] | undefined) {
+    const glyphs = ref(initial)
+    const {editor, mock, widgets, lineOf} = fakeEditor()
+    const scope = effectScope()
+    scope.run(() => useEditorRunGlyphs({glyphs, onRun: vi.fn()}).attach(editor))
+    return {glyphs, mock, widgets, lineOf, scope}
+}
+
+const glyph = (id: string, line: number): KsEditorRunGlyph => ({id, line, label: "Run"})
+
+describe("useEditorRunGlyphs", () => {
+    test("hides the glyph margin only while no glyph list is given", async () => {
+        const {glyphs, mock} = setup(undefined)
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: false})
+
+        glyphs.value = []
+        await nextTick()
+
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: true})
+    })
+
+    test("moves a glyph whose line changed instead of recreating it", async () => {
+        const {glyphs, mock, lineOf} = setup([glyph("a", 2)])
+
+        glyphs.value = [glyph("a", 7)]
+        await nextTick()
+
+        expect(lineOf("a")).toBe(7)
+        expect(mock.addGlyphMarginWidget).toHaveBeenCalledOnce()
+        expect(mock.layoutGlyphMarginWidget).toHaveBeenCalledOnce()
+    })
+
+    test("removes the glyphs that are no longer listed, and all of them when the scope ends", async () => {
+        const {glyphs, widgets, scope} = setup([glyph("a", 2), glyph("b", 5)])
+
+        glyphs.value = [glyph("b", 5)]
+        await nextTick()
+        expect([...widgets.keys()]).toEqual(["ks-run-glyph-b"])
+
+        scope.stop()
+        expect(widgets.size).toBe(0)
+    })
+})

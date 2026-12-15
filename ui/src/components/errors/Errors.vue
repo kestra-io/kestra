@@ -9,7 +9,7 @@
         </p>
 
         <KsButton v-if="!isFullScreen()" tag="router-link" :to="{name: 'home'}" type="primary" size="large">
-            {{ $t("back_to_dashboard") }}
+            {{ $t("back_to_home") }}
         </KsButton>
     </EmptyTemplate>
 </template>

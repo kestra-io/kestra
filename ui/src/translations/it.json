@@ -190,6 +190,7 @@
     "publish_draft": "Pubblica bozza",
     "draft": "Bozza",
     "draft_flow_warning": "L'ultima revisione di questo flow è una bozza. L'esecuzione verrà eseguita sull'ultima revisione pubblicata; pubblica la bozza (o eseguila dal Playground) per eseguire le tue ultime modifiche.",
+    "draft_flow_publish_warning": "L'ultima revisione di questo flow è una bozza. Pubblica ed esegui la pubblica come nuova revisione, quindi esegue tale revisione.",
     "flow_publish": {
       "done_title": "Pubblicato",
       "done": "La Revisione {revision} di {name} è attiva: i Trigger la avviano, altri Flow possono richiamarla e i suoi errori raggiungono i Flow di avviso."
@@ -1021,6 +1022,7 @@
     "Total": "Totale",
     "sub flow": "Subflow",
     "execute": "Esegui",
+    "execute_revision": "Esegui revisione {revision}",
     "execute flow behaviour": "Esegui il flow",
     "open in same tab": "Nella stessa scheda",
     "open in new tab": "In una nuova scheda",
@@ -1252,9 +1254,7 @@
       "published": "Pubblicato come revisione {revision}",
       "viewChanges": "Visualizza modifiche",
       "discard": "Scarta bozza",
-      "discardConfirm": "Scartare la bozza e tornare alla revisione {revision}? Le modifiche non pubblicate andranno perse.",
-      "executeBlocked": "Esegui avvia la revisione pubblicata. Pubblica prima le tue modifiche, oppure provale nel Playground.",
-      "executeBlockedInvalid": "Correggi {count} errore, quindi pubblica per eseguire le tue modifiche. | Correggi {count} errori, quindi pubblica per eseguire le tue modifiche."
+      "discardConfirm": "Scartare la bozza e tornare alla revisione {revision}? Le modifiche non pubblicate andranno perse."
     },
     "flow export": "Sei sicuro di voler esportare <code>{flowCount}</code> flow?",
     "flows exported": "<code>{count}</code> Flow esportati",
@@ -2910,6 +2910,8 @@
     "delete revision error": "Errore durante l'eliminazione della revisione {revision} con errore {error}",
     "no_history": "Nessuna cronologia disponibile",
     "export_as": "Esporta come .{format}",
+    "publish_and_execute": "Pubblica ed esegui",
+    "publish_and_execute_blocked": "Correggi gli errori prima di pubblicare ed eseguire.",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",
@@ -3292,6 +3294,7 @@
         "paste": "Incolla",
         "redo": "Ripeti",
         "reorder": "Riordina su / giù",
+        "publish": "Pubblica",
         "save": "Salva bozza",
         "step_into": "Espandi / entra in un gruppo",
         "step_out": "Comprimi / esci al genitore",

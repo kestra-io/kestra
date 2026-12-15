@@ -228,10 +228,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                     // fetchSize will fetch rows 100 by 100 even for databases where the driver loads all in memory
                     // using a stream will fetch lazily, otherwise all fetches would be done before starting emitting the items
                     try (var stream = select.fetchSize(FETCH_SIZE).stream()) {
-                        stream.map(this.jdbcRepository::map).forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
+                        stream.takeWhile(record -> !emitter.isCancelled())
+                            .map(this.jdbcRepository::map)
+                            .forEach(emitter::next);
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );

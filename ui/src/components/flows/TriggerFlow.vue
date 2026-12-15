@@ -1,22 +1,19 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="onClick" :disabled="isDisabled()">
+            <slot name="button" :execute="() => onClick()" :disabled="isDisabled()">
                 <KsButton
                     id="execute-button"
                     :icon="PlayIcon"
-                    :type="isBlocked ? 'default' : type"
+                    :type="type"
                     :disabled="isDisabled()"
-                    :softDisabled="isBlocked"
-                    :tooltip="isBlocked ? blockedReason : undefined"
+                    :loading="savingDraft"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? $t('execute') : undefined"
-                    @click="runAction()"
-                    @mouseenter="isBlocked && emit('blocked')"
-                    @focus="isBlocked && emit('blocked')"
+                    :aria-label="iconOnly ? (label ?? $t('execute')) : undefined"
+                    @click="onClick()"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ $t("execute") }}
+                        {{ label ?? $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
@@ -32,15 +29,25 @@
             :appendToBody="true"
             scrollable
             large
+            @opened="onOpened"
         >
             <template #header>
                 <i18n-t keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" :validate @execution-trigger="handleExecutionStart" />
+            <FlowRun
+                ref="flowRunRef"
+                :embed="true"
+                :renderLabels="renderLabels"
+                :replaySubmit="submit"
+                :validate="publishOnSubmit ? validateDraft : validate"
+                :beforeExecute="publishOnSubmit ? publish : undefined"
+                :buttonText="publishOnSubmit ? 'publish_and_execute' : undefined"
+                @execution-trigger="handleExecutionStart"
+            />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
         <KsDialog
@@ -92,7 +99,7 @@
                 </KsFormItem>
             </KsForm>
             <template #footer>
-                <FlowRunActions :flowRun="selectFlowRunRef" />
+                <FlowRunActions :flowRun="selectFlowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
     </div>
@@ -116,6 +123,7 @@
     const props = withDefaults(defineProps<{
         flowId?: string
         namespace?: string
+        revision?: number
         disabled?: boolean
         type?: "default" | "primary" | "success" | "warning" | "info" | "danger" | "text" | ""
         flowSource?: string | null
@@ -123,9 +131,12 @@
         lazy?: boolean
         renderLabels?: string[]
         compact?: boolean
-        /** Greys the button out and explains why: it would run something other than what is on screen. */
-        blockedReason?: string
+        label?: string
+        answersExecuteRequest?: boolean
         validate?: (formData?: FormData) => Promise<ValidationResponse>
+        publishFirst?: boolean
+        saveDraft?: () => Promise<boolean>
+        publish?: () => Promise<boolean>
     }>(), {
         disabled: false,
         type: "primary",
@@ -134,11 +145,8 @@
         lazy: false,
         renderLabels: undefined,
         compact: false,
-        blockedReason: undefined,
         validate: undefined,
     })
-
-    const emit = defineEmits<{blocked: []}>()
 
     const {t} = useI18n({useScope: "global"})
     const isMobile = useIsMobile()
@@ -151,6 +159,9 @@
     const isOpen = ref(false)
     const isSelectFlowOpen = ref(false)
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
+    const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
+    const publishOnSubmit = ref(false)
+    const savingDraft = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
     const localNamespace = ref<string | undefined>(undefined)
@@ -178,6 +189,7 @@
         await executionsStore.loadFlowForExecution({
             flowId: props.flowId!,
             namespace: props.namespace!,
+            revision: props.revision,
             store: true,
         })
     }
@@ -209,7 +221,23 @@
         isOpen.value = newValue
     }
 
-    function onClick() {
+    function validateDraft(formData?: FormData) {
+        const {namespace, id, revision} = executionsStore.flow!
+        return executionsStore.validateExecution({namespace, id, revision, formData, labels: props.renderLabels})
+    }
+
+    function onOpened() {
+        if (publishOnSubmit.value) flowRunActionsRef.value?.focusExecute()
+    }
+
+    async function onClick(publish = props.publishFirst) {
+        if (savingDraft.value || (publish && !props.publish)) return
+        publishOnSubmit.value = publish
+        if (publishOnSubmit.value && props.saveDraft) {
+            savingDraft.value = true
+            const saved = await props.saveDraft().finally(() => savingDraft.value = false)
+            if (!saved) return
+        }
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
             toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
@@ -220,16 +248,6 @@
             isSelectFlowOpen.value = !isSelectFlowOpen.value
         }
     }
-
-    function runAction() {
-        if (isBlocked.value) {
-            emit("blocked")
-            return
-        }
-        onClick()
-    }
-
-    const isBlocked = computed(() => Boolean(props.blockedReason))
 
     const computedFlowId = computed(() =>
         props.flowId ?? localFlow.value?.id,
@@ -250,11 +268,11 @@
     watch(
         () => flowStore.executeFlow,
         (value) => {
-            if (value && !isDisabled()) {
-                flowStore.executeFlow = false
-                onClick()
-            }
+            if (!value || !props.answersExecuteRequest) return
+            flowStore.executeFlow = false
+            if (!isDisabled()) onClick(value === "publish" || props.publishFirst)
         },
+        {immediate: true},
     )
 
     watch(

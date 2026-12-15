@@ -190,6 +190,7 @@
     "publish_draft": "Publicar rascunho",
     "draft": "Rascunho",
     "draft_flow_warning": "A revisão mais recente deste flow é um rascunho. A execução será feita sobre a revisão publicada mais recente; publique o rascunho (ou execute-o no Playground) para executar as suas alterações mais recentes.",
+    "draft_flow_publish_warning": "A revisão mais recente deste flow é um rascunho. \"Publicar e Executar\" a publica como uma nova revisão e, em seguida, executa essa revisão.",
     "flow_publish": {
       "done_title": "Publicado",
       "done": "A revisão {revision} de {name} está ativa: triggers a iniciam, outros flows podem chamá-la e suas falhas chegam aos flows de alerta."
@@ -1021,6 +1022,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Executar",
+    "execute_revision": "Executar revisão {revision}",
     "execute flow behaviour": "Executar o flow",
     "open in same tab": "Na mesma aba",
     "open in new tab": "Em uma nova aba",
@@ -1252,9 +1254,7 @@
       "published": "Publicado como revisão {revision}",
       "viewChanges": "Ver alterações",
       "discard": "Descartar rascunho",
-      "discardConfirm": "Descartar o rascunho e voltar para a revisão {revision}? Suas alterações não publicadas serão perdidas.",
-      "executeBlocked": "Executar executa a revisão publicada. Publique suas alterações primeiro ou teste-as no Playground.",
-      "executeBlockedInvalid": "Corrija {count} erro e publique para executar suas alterações. | Corrija {count} erros e publique para executar suas alterações."
+      "discardConfirm": "Descartar o rascunho e voltar para a revisão {revision}? Suas alterações não publicadas serão perdidas."
     },
     "flow export": "Tem certeza de que deseja exportar <code>{flowCount}</code> flow(s)?",
     "flows exported": "<code>{count}</code> Flow(s) exportado(s)",
@@ -2910,6 +2910,8 @@
     "delete revision error": "Erro ao excluir a revisão {revision} com erro {error}",
     "no_history": "Sem histórico disponível",
     "export_as": "Exportar como .{format}",
+    "publish_and_execute": "Publicar e Executar",
+    "publish_and_execute_blocked": "Corrija os erros antes de publicar e executar.",
     "welcome_copilot": {
       "button_cta": "Criar flow do zero",
       "need_help": "Precisa de Ajuda?",
@@ -3292,6 +3294,7 @@
         "paste": "Colar",
         "redo": "Refazer",
         "reorder": "Reordenar para cima / para baixo",
+        "publish": "Publicar",
         "save": "Salvar rascunho",
         "step_into": "Expandir / entrar em um grupo",
         "step_out": "Recolher / sair para o pai",

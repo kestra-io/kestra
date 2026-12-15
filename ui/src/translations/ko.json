@@ -190,6 +190,7 @@
     "publish_draft": "초안 게시",
     "draft": "초안",
     "draft_flow_warning": "이 flow의 최신 리비전은 초안입니다. 실행은 대신 최신 게시된 리비전을 기준으로 수행됩니다. 최신 변경 사항을 실행하려면 초안을 게시하거나 Playground에서 실행하세요.",
+    "draft_flow_publish_warning": "이 flow의 최신 리비전은 초안 상태입니다. 게시 및 실행을 누르면 새 리비전으로 게시된 후 해당 리비전이 실행됩니다.",
     "flow_publish": {
       "done_title": "게시됨",
       "done": "{name}의 리비전 {revision}이 활성화되었습니다: trigger가 시작하고, 다른 flow가 호출할 수 있으며, 실패 시 알림 flow에 도달합니다."
@@ -1021,6 +1022,7 @@
     "Total": "총계",
     "sub flow": "Subflow",
     "execute": "실행",
+    "execute_revision": "리비전 {revision} 실행",
     "execute flow behaviour": "Flow 실행",
     "open in same tab": "동일한 탭에서",
     "open in new tab": "새 탭에서",
@@ -1252,9 +1254,7 @@
       "published": "리비전 {revision}으로 게시됨",
       "viewChanges": "변경 사항 보기",
       "discard": "초안 삭제",
-      "discardConfirm": "초안을 버리고 {revision} 버전으로 돌아가시겠습니까? 게시되지 않은 변경 사항은 손실됩니다.",
-      "executeBlocked": "실행은 게시된 버전을 실행합니다. 먼저 변경 사항을 게시하거나 Playground에서 시도하세요.",
-      "executeBlockedInvalid": "{count}개의 오류를 수정한 다음 게시하여 변경 사항을 실행하세요."
+      "discardConfirm": "초안을 버리고 {revision} 버전으로 돌아가시겠습니까? 게시되지 않은 변경 사항은 손실됩니다."
     },
     "flow export": "<code>{flowCount}</code> 개의 flow를 내보내시겠습니까?",
     "flows exported": "<code>{count}</code> Flow(s) 내보내기 완료",
@@ -2910,6 +2910,8 @@
     "delete revision error": "{error} 오류로 인해 {revision} 수정본 삭제 오류 발생",
     "no_history": "기록 없음",
     "export_as": ".{format}로 내보내기",
+    "publish_and_execute": "게시 및 실행",
+    "publish_and_execute_blocked": "게시 및 실행하기 전에 오류를 수정하세요.",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
       "need_help": "도움이 필요하신가요?",
@@ -3292,6 +3294,7 @@
         "paste": "붙여넣기",
         "redo": "다시 실행",
         "reorder": "위/아래로 재정렬",
+        "publish": "게시",
         "save": "초안 저장",
         "step_into": "그룹 확장 / 단계별 진입",
         "step_out": "접기 / 상위로 이동",

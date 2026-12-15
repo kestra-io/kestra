@@ -318,7 +318,7 @@
                 @execution-trigger="handleExecutionStart"
             />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions :flowRun="flowRunRef" :onCancel="() => showRunModal = false" />
             </template>
         </KsDialog>
     </section>

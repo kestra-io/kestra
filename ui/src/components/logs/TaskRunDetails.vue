@@ -1483,7 +1483,7 @@
     color: var(--ks-text-primary);
     font-weight: 600;
     border-radius: var(--ks-radius-sm);
-    padding: 1px var(--ks-spacing-2);
+    padding: var(--ks-spacing-px) var(--ks-spacing-2);
 }
 
 .log-group-label {
@@ -1535,14 +1535,14 @@
   }
 
   .output {
-    margin-right: 5px;
+    margin-right: 0.3125rem;
   }
 
   pre {
     border: 1px solid var(--light);
     background-color: var(--ks-scrollbar-content);
-    padding: 10px;
-    margin-top: 5px;
+    padding: 0.625rem;
+    margin-top: 0.3125rem;
     margin-bottom: var(--ks-font-size-lg);
   }
 

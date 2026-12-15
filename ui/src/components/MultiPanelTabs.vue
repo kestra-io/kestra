@@ -104,26 +104,25 @@
                         </template>
                     </div>
                     <div class="buttons-container">
-                        <button
-                            type="button"
+                        <KsIconButton
                             class="maximize_panel"
                             :title="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
-                            :aria-label="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
+                            :ariaLabel="maximizedPanelIndex === panelIndex ? $t('multi_panel_editor.exit_fullscreen') : $t('multi_panel_editor.fullscreen')"
                             :aria-pressed="maximizedPanelIndex === panelIndex"
                             data-test="panel-maximize"
                             @click="toggleMaximize(panelIndex)"
                         >
                             <FullscreenExit v-if="maximizedPanelIndex === panelIndex" />
                             <Fullscreen v-else />
-                        </button>
-                        <button
+                        </KsIconButton>
+                        <KsIconButton
                             v-if="panel.tabs.filter(t => !t.potential).length > 1"
-                            @click="splitPanel(panelIndex)"
                             class="split_right"
                             :disabled="!canAddPanel"
                             :title="canAddPanel ? $t('multi_panel_editor.split_panel') : $t('multi_panel_editor.split_panel_no_room')"
-                            :aria-label="$t('multi_panel_editor.split_panel')"
+                            :ariaLabel="$t('multi_panel_editor.split_panel')"
                             data-test="panel-split"
+                            @click="splitPanel(panelIndex)"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path
@@ -133,7 +132,7 @@
                                     fill="currentColor"
                                 />
                             </svg>
-                        </button>
+                        </KsIconButton>
 
                         <KsDropdown trigger="click" placement="bottom-end">
                             <KsButton :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
@@ -866,25 +865,9 @@
         padding-top: var(--ks-spacing-2);
         gap: var(--ks-spacing-1);
 
-        button.split_right,
-        button.maximize_panel{
-            border: none;
-            color: var(--ks-text-dim);
-            background-color: transparent;
-            padding: 0 var(--ks-spacing-2);
-            line-height: 16px;
-            cursor: pointer;
-            svg {
-                height: 16px;
-                width: 16px;
-            }
-            &:hover:not(:disabled) {
-                color: var(--ks-text-primary);
-            }
-            &:disabled {
-                color: var(--ks-icon-inactive);
-                cursor: not-allowed;
-            }
+        .split_right,
+        .maximize_panel {
+            --ks-icon-button-color: var(--ks-text-dim);
         }
         .buttons-container{
             display: flex;
@@ -1000,7 +983,7 @@
     }
     .editor-tabs::-webkit-scrollbar-thumb {
         background-color: var(--ks-border-default);
-        border-radius: 3px;
+        border-radius: 0.1875rem;
     }
 
     .potential-container{
@@ -1014,7 +997,7 @@
         opacity: .6;
         left: -.5px;
         bottom: 0;
-        border-radius: 2px 2px 0 0;
+        border-radius: 0.125rem 0.125rem 0 0;
         width: 4px;
         transform: translateX(-50%);
         height: 85%;
@@ -1038,15 +1021,6 @@
         flex: 1;
         display: flex;
         justify-content: center;
-    }
-
-    .kel-splitter-panel{
-        transition: none;
-        &.dragging {
-            opacity: 0.5;
-            background-color: var(--ks-bg-hover-elevated);
-            transition: opacity 0.2s ease;
-        }
     }
 
     .panel-dragover {
@@ -1075,8 +1049,8 @@
         background-color: color-mix(in srgb, var(--ks-border-focus) 15%, transparent);
         transition: background-color var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
         border: 2px dashed var(--ks-border-default);
-        border-radius: 4px;
-        margin: 8px;
+        border-radius: var(--ks-radius-xs);
+        margin: var(--ks-spacing-2);
         pointer-events: auto;
         height: calc(100% - 16px);
     }

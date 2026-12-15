@@ -24,11 +24,6 @@ export function formatPluginTitle(title: string | undefined): string | undefined
     return capitalize(title)
 }
 
-// oxlint-disable-next-line no-extend-native
-String.prototype.capitalize = function () {
-    return capitalize(this.toString())
-}
-
 export function hashCode(str: string) {
     let hash = 0
     if (str.length === 0) return hash
@@ -40,7 +35,11 @@ export function hashCode(str: string) {
     return hash
 }
 
-// oxlint-disable-next-line no-extend-native
+// TODO: delete these String.prototype patches once kestra-ee calls capitalize() and hashCode() instead
+String.prototype.capitalize = function () {
+    return capitalize(this.toString())
+}
+
 String.prototype.hashCode = function () {
     return hashCode(this.toString())
 }

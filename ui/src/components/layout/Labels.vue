@@ -127,14 +127,14 @@
 </script>
 
 <style scoped>
-.label.kel-check-tag,
+.labels-container .label,
 .label-more {
     background-color: var(--ks-bg-tag);
     color: var(--ks-text-primary);
     font-size: var(--ks-font-size-xs);
     line-height: 1;
-    padding: 4px 6px;
-    border-radius: 6px;
+    padding: var(--ks-spacing-1) 0.375rem;
+    border-radius: var(--ks-radius-sm);
     font-weight: 400;
     white-space: nowrap;
     display: inline-flex;
@@ -162,7 +162,7 @@
     vertical-align: bottom;
 }
 
-.labels-container:not(.wrap) .label.kel-check-tag {
+.labels-container:not(.wrap) .label {
     min-width: 0;
 }
 
@@ -173,13 +173,13 @@
     cursor: pointer;
 }
 
-.labels-popover .label.kel-check-tag {
+.labels-popover .label {
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 
-.label.kel-check-tag.is-checked {
+.labels-container .label.is-checked {
     background-color: var(--ks-bg-tag-active);
     color: var(--ks-text-primary);
     font-weight: var(--ks-font-weight-medium);

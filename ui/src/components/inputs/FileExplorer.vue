@@ -148,7 +148,11 @@
                                 :folder="!data.leaf"
                                 class="item-prefix"
                             />
-                            <span class="filename" @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }">{{ data.fileName }}</span>
+                            <span
+                                class="filename"
+                                :class="{'is-highlighted': node.isCurrent || selectedNodes.includes(data.id)}"
+                                @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }"
+                            >{{ data.fileName }}</span>
                         </div>
                     </div>
                     <template #dropdown>
@@ -237,7 +241,7 @@
                 ref="creation_name"
                 v-model="dialog.name"
                 size="large"
-                class="dialog-field"
+                class="dialog-field name-field"
             />
 
             <div class="parent-folder-label">
@@ -290,7 +294,7 @@
                 ref="renaming_name"
                 v-model="renameDialog.name"
                 size="large"
-                class="dialog-field"
+                class="dialog-field name-field"
             />
             <template #footer>
                 <div>
@@ -674,7 +678,7 @@
 
     function onRootClick(event: MouseEvent) {
         const target = event.target as HTMLElement
-        if (target.closest(".kel-tree-node__content, .kel-tree-node, .filename, .neon-checkbox, button, input, .kel-input")) {
+        if (target.closest("[role='treeitem'], .filename, .neon-checkbox, button, input, .name-field")) {
             return
         }
         selectedNodes.value = []
@@ -1296,7 +1300,7 @@
 
         & li {
             height: 30px;
-            padding: 16px;
+            padding: var(--ks-spacing-4);
             font-size: var(--ks-font-size-sm);
             color: var(--ks-text-primary);
         }
@@ -1308,8 +1312,7 @@
         overflow: auto;
         background: var(--ks-bg-surface);
 
-        & .is-current > .kel-tree-node__content .filename,
-        & .is-selected > .kel-tree-node__content .filename {
+        & .filename.is-highlighted {
             color: var(--ks-btn-primary-text);
         }
     }

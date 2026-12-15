@@ -6,7 +6,6 @@
     --ks-node-primary: var(--ks-primary-500);
     --ks-node-danger: var(--ks-red-500);
     --ks-node-blue: var(--ks-blue-500);
-    /* design-system-disable-next-line: the default node blue has no palette entry, and the palette is generated from Figma */
     --ks-node-default: #7081b9;
     --ks-node-warning: var(--ks-orange-300);
 }
@@ -54,7 +53,7 @@ html.dark {
 .vue-flow__controls {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0.125rem;
     padding: var(--ks-spacing-1);
     background-color: var(--ks-bg-surface);
     border: 1px solid var(--ks-border-default);
@@ -121,7 +120,7 @@ html.dark {
         right: -0.5rem;
         display: flex;
         justify-content: center;
-        padding-right: 3px;
+        padding-right: 0.1875rem;
         color: var(--ks-btn-primary-text);
     }
     & .vue-flow__node-cluster { pointer-events: none !important; }

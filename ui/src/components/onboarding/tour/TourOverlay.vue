@@ -635,7 +635,7 @@
             return
         }
         const target = event.target as HTMLElement | null
-        if (target?.closest("button, a, input, textarea, select, [role='button'], .kel-button")) {
+        if (target?.closest("button, a, input, textarea, select, [role='button']")) {
             return
         }
         if (target?.closest(SELECTABLE_TEXT)) {
@@ -1183,7 +1183,7 @@
         top: -12px;
         width: 8px;
         height: 14px;
-        border-radius: 2px;
+        border-radius: 0.125rem;
         pointer-events: none;
         animation-name: tourConfettiFall;
         animation-timing-function: linear;

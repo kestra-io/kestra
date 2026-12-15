@@ -41,7 +41,7 @@
                 @change="(value) => onSelectType(String(value))"
             />
         </KsFormItem>
-        <KsForm labelPosition="top" v-if="selectedSchema">
+        <KsForm labelPosition="top" class="anyof-form" v-if="selectedSchema">
             <component
                 :is="currentSchemaType"
                 v-if="currentSchema"
@@ -451,7 +451,7 @@
 </script>
 
 <style scoped>
-.kel-form {
+.anyof-form {
     width: 100%;
 }
 

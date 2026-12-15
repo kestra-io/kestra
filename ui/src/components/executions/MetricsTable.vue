@@ -230,8 +230,8 @@
     .tag {
         display: inline-flex;
         align-items: center;
-        padding: 3px 6px;
-        border-radius: 4px;
+        padding: 0.1875rem 0.375rem;
+        border-radius: var(--ks-radius-xs);
         border: 1px solid var(--ks-border-info);
         background-color: var(--ks-bg-badge);
         color: var(--ks-text-info);

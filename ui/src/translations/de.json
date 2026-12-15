@@ -4,7 +4,7 @@
       "slack_title": "Community-Slack",
       "slack_description": "Tausche dich mit anderen Nutzern und dem Kestra-Team aus",
       "github_description": "Gib unserem Open-Source-Projekt einen Stern",
-      "help_center_title": "Hilfe-Center",
+      "help_center_title": "Hilfebereich",
       "help_center_description": "Wende dich an den Support, um Hilfe zu deinem Enterprise-Konto zu erhalten"
     },
     "versionUpgradeNotice": {
@@ -15,7 +15,7 @@
     "namespace_files_tip": {
       "title": "Verwalte deine Skripte als Namespace-Dateien",
       "description": "Statt dein Skript inline zu schreiben, öffne das Dateien-Panel, füge es als Datei hinzu (z. B. main.py) und führe es aus deinem flow aus:",
-      "open_files": "Dateien öffnen",
+      "open_files": "Geöffnete Dateien",
       "dont_show_again": "Nicht mehr anzeigen",
       "show_example": "Beispiel anzeigen",
       "hide_example": "Beispiel ausblenden"
@@ -315,7 +315,7 @@
     "healthcheck date": "Healthcheck-Datum",
     "last execution status": "Letzter Execution-Status",
     "jump to": "Gehe zu",
-    "jump to...": "Springe zu…",
+    "jump to...": "Springe zu",
     "global_search": {
       "open_flow": "Flow öffnen",
       "flow_executions": "Flow-Executions",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "Eine ähnliche Execution ab dem Task <code>{taskId}</code> erstellen",
     "replay from beginning tooltip": "Eine ähnliche Execution von Anfang an erstellen",
     "replay latest revision": "Replay mit neuester Revision",
-    "replayed": "Replay der Execution wurde gestartet",
+    "replayed": "Execution wird gereplayed",
     "replayOverrides": {
       "action": "Replay mit Overrides",
       "dialog_title": "Replay von {taskId} mit Overrides",
@@ -599,7 +599,7 @@
     "flow_outputs": "Flow-Outputs",
     "eval": {
       "failed": "Der Ausdruck konnte nicht ausgewertet werden",
-      "title": "Debug-Ausdruck",
+      "title": "Ausdruck debuggen",
       "preview": "Vorschau",
       "expression": "Ausdruck"
     },
@@ -609,7 +609,7 @@
     "value": "Value",
     "parent execution": "Übergeordnete Execution",
     "original execution": "Ursprüngliche Execution",
-    "add-trigger-in-editor": "Füge zuerst einen Trigger zu deinem Flow hinzu",
+    "add-trigger-in-editor": "Füge deinem Flow zuerst einen Trigger hinzu",
     "refresh": "Aktualisieren",
     "filter by status": "Executions nach Status {status} filtern",
     "loop-lineage": {
@@ -794,8 +794,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Task-Outputs",
-      "title": "Eingabe/Ausgabe",
-      "search_placeholder": "Key oder Value suchen…",
+      "title": "Input/Output",
+      "search_placeholder": "Key oder Value suchen",
       "tasks_outputs": "Task-Outputs",
       "expression": "Expression",
       "searchable": "Durchsuchbar",
@@ -862,7 +862,7 @@
           "1": "Der erste Schritt ist immer der schwerste.",
           "2": "Erkunde Blueprints, um dein nächstes {kind} zu starten."
         },
-        "alt": "Blueprints-Symbol"
+        "alt": "Blueprint-Icon"
       },
       "custom": "Benutzerdefinierte Blueprints",
       "flows": "Flow-Blueprints",
@@ -908,7 +908,7 @@
       "documentation_sections": "Dokumentationsabschnitte",
       "dynamic": "dynamisch",
       "filter_all": "Alle",
-      "filter_properties": "Eigenschaften filtern…",
+      "filter_properties": "Eigenschaften filtern",
       "filter_required": "Erforderlich",
       "intro_callout_prefix": "Klicke auf das ",
       "intro_callout_suffix": " eines Tasks im Editor, um dessen Plugin-Dokumentation hier zu öffnen.",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "Keine Funktionen, Filter oder Eigenschaften entsprechen deiner Suche.",
       "intro_no_matches_title": "Keine Ergebnisse für \"{q}\"",
       "intro_result_count": "{count} Ergebnisse",
-      "intro_search_placeholder": "Referenz durchsuchen…",
+      "intro_search_placeholder": "Referenz durchsuchen",
       "intro_start_here": "Hier starten",
       "intro_step1_cta": "Flow-Referenz ansehen",
       "intro_step1_desc_mid": " innerhalb eines ",
       "intro_step1_desc_prefix": "Jeder Flow benötigt eine eindeutige ",
       "intro_step1_desc_suffix": ".",
-      "intro_step1_title": "ID & Namespace festlegen",
+      "intro_step1_title": "Gib ihm eine ID & einen Namespace",
       "intro_step2_cta": "Task-Referenz ansehen",
       "intro_step2_desc": "Atomare Aktionen, die der Reihe nach ausgeführt werden. Klicke auf einen Task, um dessen Dokumentation zu sehen.",
       "intro_step2_title": "Tasks hinzufügen",
@@ -956,7 +956,7 @@
       "min_length": "Minimale Länge",
       "minimum": "Min.",
       "unit": "Einheit",
-      "validation_regexp": "Validierungs-RegExp",
+      "validation_regexp": "Validierungs-Regex",
       "possible_values": "Mögliche Werte",
       "sub_type": "Untertyp",
       "required": "Erforderlich"
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "Hinzufügen",
     "triggers_tabs_manage": "Verwalten",
-    "triggers_add_search_placeholder": "Trigger suchen…",
+    "triggers_add_search_placeholder": "Trigger suchen",
     "triggers_add_filter_core": "Core",
     "triggers_add_filter_realtime": "Realtime",
     "triggers_add_filter_all": "Alle",
@@ -1040,10 +1040,10 @@
     "sign in not confirmed": "Wir konnten nicht bestätigen, dass du angemeldet bist. Melde dich im anderen Tab an und fahre dann fort.",
     "server unreachable": "Kestra-Server nicht erreichbar",
     "server unreachable description": "Kopiere alle ungespeicherten Arbeiten (z. B. den Flow YAML) an einen sicheren Ort, bevor du diese Seite aktualisierst. Dieses Banner verschwindet, sobald der Server wieder antwortet.",
-    "unsaved changes": "Nicht gespeicherte Änderungen",
+    "unsaved changes": "Ungespeicherte Änderungen",
     "unsaved changes warning": "Du hast ungespeicherte Änderungen. Wenn du diese Seite verlässt, gehen sie verloren.",
     "leave page": "Seite verlassen",
-    "open full page": "Ganze Seite öffnen",
+    "open full page": "Vollbild öffnen",
     "drill down preview": "Vorschau",
     "errors": {
       "400": {
@@ -1225,7 +1225,7 @@
     "execution not found": "Execution {executionId} wurde nicht gefunden.",
     "seeing old revision": "Du siehst eine alte Revision: {revision}",
     "export": "Exportieren",
-    "export_csv": "Als CSV exportieren",
+    "export_csv": "Nach CSV exportieren",
     "flow_export": "Flow exportieren",
     "flow export": "Möchtest du <code>{flowCount}</code> Flow(s) wirklich exportieren?",
     "flows exported": "<code>{count}</code> Flow(s) exportiert",
@@ -1247,7 +1247,7 @@
     "reset": "Neu starten",
     "validate": "Validieren",
     "add error handler": "Error-Handler hinzufügen",
-    "taskDefaults": "Task Defaults",
+    "taskDefaults": "Task-Standardwerte",
     "disabled": "Deaktiviert",
     "before": "vor",
     "after": "nach",
@@ -1320,7 +1320,7 @@
     "trigger blocked": "Blockiert",
     "trigger blocked policy check failed": "Governance-Policies konnten nicht geprüft werden.",
     "trigger blocked unknown": "Aus unbekanntem Grund blockiert.",
-    "trigger disabled": "Der Trigger ist in der Flow-Quelle deaktiviert",
+    "trigger disabled": "Trigger ist im Flow-Quellcode deaktiviert",
     "trigger not toggleable": "Dieser Trigger wird nicht vom Scheduler ausgewertet, deaktivieren Sie ihn in der Flow-Quelle",
     "bulk not toggleable warning": "{count} ausgewählte Trigger werden übersprungen: Der Scheduler wertet sie nicht aus, daher können sie nur in der Flow-Quelle deaktiviert werden.",
     "bulk none applied": "Keine Trigger wurden betroffen: Keiner der ausgewählten konnte verarbeitet werden.",
@@ -1559,17 +1559,17 @@
             "language": "Sprache",
             "default_namespace": "Standard-Namespace",
             "log_level": "Standard-Log-Level",
-            "log_display": "Standard-Log-Anzeige",
-            "editor_type": "Standard-Editor-Typ",
-            "topology_orientation": "Standard-Topologieausrichtung",
+            "log_display": "Standardmäßige Log-Anzeige",
+            "editor_type": "Standard-Editortyp",
+            "topology_orientation": "Standardmäßige Topologie-Ausrichtung",
             "execute_flow": "Flow ausführen",
-            "execute_default_tab": "Standard-Tab für Executions",
-            "flow_default_tab": "Standard-Tab für Flows",
-            "triggers_default_tab": "Standard-Tab für Trigger",
+            "execute_default_tab": "Standard-Execution-Tab",
+            "flow_default_tab": "Standard-Flow-Tab",
+            "triggers_default_tab": "Standard-Trigger-Tab",
             "playground": "Playground",
-            "open_docs_tab": "Docs-Tab öffnen",
-            "auto_refresh_interval": "Automatisches Aktualisierungsintervall",
-            "task_edit_default_mode": "Standard-Bearbeitungsmodus für Tasks",
+            "open_docs_tab": "Dokumentations-Tab öffnen",
+            "auto_refresh_interval": "Intervall für automatisches Aktualisieren",
+            "task_edit_default_mode": "Standardmäßiger Task-Bearbeitungsmodus",
             "flow_template": "Standard-Flow-Vorlage"
           },
           "descriptions": {
@@ -1586,7 +1586,7 @@
             "playground": "Tasks einzeln im Editor-Playground ausführen.",
             "open_docs_tab": "Öffne den Docs-Tab neben dem Editor. Gilt für neue Flows und Flows, die du noch nicht geöffnet hast.",
             "task_edit_default_mode": "Wie ein Task standardmäßig aus dem No-Code-Editor geöffnet wird.",
-            "flow_template": "YAML, das im Editor geöffnet wird, wenn du einen neuen Flow erstellst. Die ID und der Namespace können weggelassen werden, da sie für dich generiert werden. Wenn das Feld leer ist, wird die für die Instanz konfigurierte Vorlage verwendet."
+            "flow_template": "Im Editor geöffnetes YAML, wenn du einen neuen Flow erstellst. Die ID und der Namespace können weggelassen werden, da sie für dich generiert werden. Wenn dies leer ist, wird das für die Instanz konfigurierte Template verwendet."
           },
           "task_edit_default_mode_options": {
             "modal": "Modal",
@@ -1607,13 +1607,13 @@
           "fields": {
             "app_font_size": "App-Schriftgröße",
             "color_mode": "Farbmodus",
-            "editor_dark_theme": "Editor-Farbschema im dunklen Modus",
+            "editor_dark_theme": "Editor-Theme im Dark Mode",
             "editor_folding_stratgy": "Automatisches Code-Folding im Editor",
             "editor_font_family": "Editor-Schriftfamilie",
             "editor_font_size": "Editor-Schriftgröße",
             "editor_hover_description": "Für die Beschreibung mit der Maus über die Eigenschaft fahren",
             "editor_pebble_hover": "Fahre über die Pebble-Referenz, um ihre Definition zu sehen",
-            "editor_light_theme": "Editor-Farbschema im hellen Modus",
+            "editor_light_theme": "Editor-Theme im hellen Modus",
             "environment_color": "Umgebungsfarbe",
             "environment_name": "Umgebungsname",
             "environment_name_tooltip": "Dieser Umgebungsname wird aus der Konfiguration festgelegt, kann jedoch geändert werden.",
@@ -1667,7 +1667,7 @@
         "sidebar": {
           "label": "Seitenleiste",
           "fields": {
-            "items": "Navigationspunkte"
+            "items": "Navigationselemente"
           },
           "descriptions": {
             "items": "Elemente in der Seitenleiste anzeigen, ausblenden und neu anordnen."
@@ -1683,7 +1683,7 @@
       "get_a_demo_button": "Demo anfordern",
       "contact_sales": "Vertrieb kontaktieren",
       "secrets": {
-        "title": "Secrets Management verbessern",
+        "title": "Optimiere deine Secret-Verwaltung",
         "message": "Mit der Enterprise Edition kannst du Secrets direkt in der UI hinzufügen, bearbeiten und löschen, sie nach Namespace mit RBAC organisieren und als Backend HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager oder Elasticsearch verwenden.",
         "add_env": {
           "intro": "Neues Secret erstellen",
@@ -1699,7 +1699,7 @@
         "message": "In der Kestra Enterprise Edition lässt sich Server-zu-Server-Authentifizierung einmal als Credential konfigurieren, sodass Access Tokens zur Laufzeit angefordert und erneuert werden, statt fest in deinen Flows zu stehen. Credentials können auf Tenant- oder Namespace-Ebene erstellt und von jedem Task referenziert werden."
       },
       "apps": {
-        "title": "Eigene Apps mit Kestra erstellen",
+        "title": "Erstelle individuelle Apps mit Kestra",
         "message": "Mit Apps in der Kestra Enterprise Edition kannst du eigene UIs erstellen, die von außerhalb der Plattform mit Kestra-Workflows interagieren. Damit lassen sich deine Workflows als Backend für eigene Anwendungen nutzen, sodass auch nicht-technische Nutzer Daten über Formulare eingeben oder pausierte Workflows freigeben können, die auf eine Genehmigung warten.",
         "blueprints": {
           "title": "Mit einem App-Blueprint starten.",
@@ -1709,7 +1709,7 @@
       "tests": {
         "label": "Tests",
         "header": "Unit-Tests für Flows",
-        "title": "Zuverlässigkeit bei jeder Änderung sicherstellen",
+        "title": "Stelle Zuverlässigkeit bei jeder Änderung sicher",
         "message": "Überprüfe die Logik deiner Flows isoliert, erkenne Regressionen früh und behalte das Vertrauen in deine Automatisierungen, während sie sich ändern und wachsen."
       },
       "assets": {
@@ -1750,7 +1750,7 @@
         "message": "Die Kestra Enterprise Edition protokolliert jede Aktivität in robusten, unveränderlichen Einträgen. Dadurch lassen sich Änderungen leicht nachverfolgen, Compliance-Anforderungen erfüllen und Probleme beheben."
       },
       "quotas": {
-        "title": "Execution-Quotas für Flows festlegen",
+        "title": "Execution-Quotas für Flows erzwingen",
         "message": "Mit der Kestra Enterprise Edition kannst du Quotas für Flows definieren, um die Anzahl gleichzeitiger oder gesamter Executions in einem Zeitfenster zu begrenzen. Quotas helfen dir, gemeinsam genutzte Infrastruktur zu schützen, SLAs durchzusetzen und zu verhindern, dass außer Kontrolle geratene Workflows zu viele Ressourcen verbrauchen."
       },
       "instance": {
@@ -1765,11 +1765,11 @@
         "header": "Governance-Policies",
         "label": "Policies",
         "message": "Mit Policies können Plattformteams Regeln für alle Flows zentral verwalten und durchsetzen: gemeinsame Standardwerte injizieren, Plugins blockieren, Eigenschaftswerte begrenzen und Compliance-Labels vorschreiben. Regeln gelten auf Tenant- oder Namespace-Ebene mit gestaffelter Einführung, und jeder injizierte oder ersetzte Wert bleibt für Flow-Autoren sichtbar.",
-        "title": "Jeden Flow mit Policies steuern"
+        "title": "Steuere jeden Flow mit Policies"
       },
       "namespace": {
         "edit": {
-          "title": "Namespace-Management verbessern",
+          "title": "Upgrade deine Namespace-Verwaltung",
           "message": "In der Kestra Enterprise Edition bieten Namespaces erweiterte Isolation und Kontrolle über Secrets, Variablen und Governance-Policies im großen Maßstab. Administratoren können eigene Secrets Manager, isolierte Storage-Backends, dedizierte Worker-Gruppen und feingranulare Berechtigungen pro Namespace konfigurieren. So bleiben Secrets, Variablen und Governance-Regeln über verschiedene Teams und Projekte hinweg sicher und leicht zu pflegen."
         },
         "secrets": {
@@ -1785,7 +1785,7 @@
           "message": "In der Kestra Enterprise Edition führt Assets ein Live-Inventar der Ressourcen, mit denen deine Workflows interagieren. Das können Datenbanktabellen, virtuelle Maschinen, Dateien oder beliebige externe Systeme sein, mit denen du arbeitest."
         },
         "variables": {
-          "title": "Variablen zentral verwalten",
+          "title": "Verwalte deine Variablen zentral",
           "message": "In der Kestra Enterprise Edition kannst du Variablen auf Namespace-Ebene definieren und verwalten, um wiederholte Konfigurationen über Flows hinweg zu vermeiden. Diese Variablen sorgen für Konsistenz, vereinfachen Konfigurationsänderungen und lassen sich von jedem Task oder Trigger referenzieren, für sauberere und besser wartbare Workflows."
         },
         "policies": {
@@ -1794,15 +1794,15 @@
         },
         "reusable-inputs": {
           "label": "Wiederverwendbare Inputs",
-          "title": "Inputs einmal definieren, überall wiederverwenden",
+          "title": "Definiere Inputs einmal, verwende sie überall wieder",
           "message": "In der Kestra Enterprise Edition kannst du mit wiederverwendbaren Inputs eine benannte Gruppe typisierter Inputs einmal auf Namespace-Ebene definieren und in jedem Flow referenzieren. Ein Satz in einem übergeordneten Namespace steht untergeordneten Namespaces zur Verfügung, sodass Teams dieselben Input-Definitionen teilen, statt sie in jedem Flow zu wiederholen."
         },
         "history": {
-          "title": "Revisionsverlauf an einem Ort verwalten",
+          "title": "Revisionshistorie an einem Ort verwalten",
           "message": "In der Kestra Enterprise Edition kannst du den Revisionsverlauf deiner Namespaces verwalten."
         },
         "audit-logs": {
-          "title": "Alle Änderungen an einem Ort verfolgen",
+          "title": "Verfolge alle Änderungen an einem Ort",
           "message": "In der Kestra Enterprise Edition kannst du Audit-Logs auf Namespace-Ebene mit detaillierten Diffs ansehen. Das gibt dir eine klare Historie darüber, wer was und wann an allen Ressourcen geändert hat."
         }
       }
@@ -2116,7 +2116,7 @@
     },
     "execution_guide": {
       "get_started": {
-        "title": "Erste Schritte",
+        "title": "Loslegen",
         "text": "Folge dem Quickstart-Guide, um Kestra zu installieren und deine ersten Workflows zu erstellen."
       },
       "namespaces": {
@@ -2128,7 +2128,7 @@
         "text": "Lerne die wichtigsten Orchestrierungs-Komponenten eines Kestra-Workflows kennen."
       },
       "videos_tutorials": {
-        "title": "Videoanleitungen",
+        "title": "Video-Tutorials",
         "text": "Starte mit unseren Video-Tutorials."
       }
     },
@@ -2218,8 +2218,8 @@
         "operators": "Operatoren",
         "tasks": "Tasks",
         "triggers": "Trigger",
-        "errors": "Error-Handler",
-        "afterExecution": "After Execution",
+        "errors": "Fehlerbehandlungen",
+        "afterExecution": "Nach Execution",
         "finally": "Finally",
         "flow": "Flow"
       },
@@ -2239,8 +2239,8 @@
           "concurrency": "Concurrency",
           "disabled": "Deaktiviert",
           "listeners": "Listener",
-          "taskDefaults": "Task Defaults",
-          "workerGroup": "Worker-Gruppe",
+          "taskDefaults": "Task-Standardwerte",
+          "workerGroup": "Worker Group",
           "workerSelector": "Worker-Selektor",
           "checks": "Checks",
           "updated": "Aktualisiert",
@@ -2292,7 +2292,7 @@
           "week": "Wochen"
         }
       },
-      "expression_placeholder": "Dein {field} hier…",
+      "expression_placeholder": "Dein {field} hier",
       "nav": {
         "back": "Zurück",
         "breadcrumb_aria": "Feldpfad",
@@ -2310,7 +2310,7 @@
       "move_line": "Zeile verschieben",
       "duplicate_cursor": "Cursor duplizieren",
       "fold_unfold": "Code ein-/ausklappen",
-      "comment_uncomment": "Kommentar/Kommentar entfernen",
+      "comment_uncomment": "Aus-/einkommentieren",
       "comment": "Kommentar",
       "uncomment": "Kommentar entfernen",
       "decrease_fontsize": "Editor-Schriftgröße verkleinern",
@@ -2343,17 +2343,17 @@
     "download_logos": "Logo-Paket herunterladen",
     "this_task_has": "Dieser Task hat",
     "deleted_label": "Gelöscht",
-    "fold_all_multi_lines": "Alle mehrzeiligen Strings einklappen",
+    "fold_all_multi_lines": "Alle mehrzeiligen Zeilen einklappen",
     "watch": "Beobachten",
     "for flow": "für Flow",
     "forbidden system labels": "Nur system.correlationId kann als System-Label verwendet werden",
     "confirm": "Bestätigen",
-    "taskRunners": "Task-Runner",
+    "taskRunners": "Task Runner",
     "additionalPlugins": "Zusätzliche Plugins",
     "appBlocks": "App-Blöcke",
     "charts": "Diagramme",
     "dataFilters": "Datenfilter",
-    "logExporters": "Log-Exporter",
+    "logExporters": "Log-Exporteure",
     "empty": {
       "secrets": {
         "title": "Du hast noch keine Secrets!",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "Sag mir, was ich bauen soll…",
+        "placeholder": "Sag mir, was gebaut werden soll",
         "send": "Senden",
         "stop": "Stopp",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "Das Dashboard {id} anwenden? Es wird erstellt oder überschrieben, falls es bereits existiert.",
           "applyError": "Der Flow konnte nicht angewendet werden. Bitte versuche es erneut.",
           "applyErrorDashboard": "Das Dashboard konnte nicht angewendet werden. Bitte versuche es erneut.",
-          "applyNoTarget": "Dieser Entwurf hat keinen Namespace und keine ID zum Anwenden.",
+          "applyNoTarget": "Dieser Entwurf hat weder Namespace noch ID zum Anwenden.",
           "applyTitleDashboard": "Dashboard anwenden",
           "title": {
             "flow": "Vorgeschlagener Flow",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Nach Flow oder Namespace suchen…",
-          "asset": "Nach Asset, Flow oder Namespace suchen…"
+          "default": "Nach Flow oder Namespace suchen",
+          "asset": "Nach Asset, Flow oder Namespace suchen"
         },
         "namespace": {
           "select": "Namespace auswählen",
@@ -2880,8 +2880,8 @@
     "delete revision confirm": "Möchtest du die Revision {revision} wirklich löschen?",
     "delete revision error": "Fehler beim Löschen der Revision {revision}: {error}",
     "no_history": "Keine Historie verfügbar",
-    "export_as": "Als .{format} exportieren",
-    "save_and_execute": "Speichern & Ausführen",
+    "export_as": "Nach {format} exportieren",
+    "save_and_execute": "Speichern & ausführen",
     "welcome_copilot": {
       "button_cta": "Flow von Grund auf erstellen",
       "need_help": "Brauchst du Hilfe?",
@@ -2908,7 +2908,7 @@
     },
     "mcp": {
       "your_servers": "Deine Server",
-      "servers_count": "{count} MCP Server | {count} MCP Server",
+      "servers_count": "{count} MCP-Server | {count} MCP-Server",
       "managed_by_kestra": "Verwaltet von Kestra",
       "servers": "MCP-Server",
       "client_setup": "Client-Einrichtung",
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count} Flow übersprungen ({reasons}) | {count} Flows übersprungen ({reasons})",
       "replace_apply_success": "{count} Flow aktualisiert | {count} Flows aktualisiert",
       "replace_aria": "Ersetzen mit",
-      "replace_placeholder": "Ersetzen…",
+      "replace_placeholder": "Ersetzen",
       "replace_preview_failed": "Fehler beim Berechnen der Ersetzungsvorschau",
       "replace_scope_hint": "Ersetzen gilt nur für Flows. Die anderen drei Typen sind nur durchsuchbar.",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "Flow-Quellcode durchsuchen",
       "search_failed": "Suche fehlgeschlagen",
       "search_in": "Suchen in",
-      "search_placeholder": "Flow-Quellcode, Dateipfade, KV- und Secret-Keys durchsuchen…",
+      "search_placeholder": "Flow-Quellcode, Dateipfade, KV- und Secret-Keys durchsuchen",
       "searching_namespace": "Durchsuche {namespace}",
       "secret_match_notice": "Secret-Werte werden von der Suche nie gelesen. Nur Key-Namen werden abgeglichen.",
       "select_all_in_flow": "Alle Übereinstimmungen in {namespace} / {id} auswählen",
@@ -3160,7 +3160,7 @@
         "open": "{name} öffnen",
         "paste": "Einfügen",
         "save": "Entwurf speichern",
-        "search_placeholder": "Befehl eingeben oder Task suchen…",
+        "search_placeholder": "Befehl eingeben oder nach einem Task suchen",
         "title": "Befehlsmenü"
       },
       "configure": "Konfigurieren",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "Deklarierte Outputs",
       "delete": "Löschen",
       "depends_on_label": "Abhängig von",
-      "depends_on_placeholder": "Tasks auswählen…",
+      "depends_on_placeholder": "Tasks auswählen",
       "depth_pill": "Tiefe {depth}",
       "drag_reorder": "Zum Neuanordnen ziehen",
       "drop_forbidden": "Hier ablegen nicht möglich",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "oder drücke /, um nach Tasks zu suchen",
       "empty_add_lead": "Klicken, um {label} hinzuzufügen",
       "execution_context": "Execution-Kontext",
-      "filter_data": "Verfügbare Daten filtern…",
+      "filter_data": "Verfügbare Daten filtern",
       "flow_inputs": "Flow-Inputs",
       "footer": {
         "canvas": "Canvas",
@@ -3229,7 +3229,7 @@
         "remove": "{label} entfernen",
         "remove_from": "{name} aus {field} entfernen",
         "replace": "Ersetzen…",
-        "search_placeholder": "Suchen…",
+        "search_placeholder": "Suchen",
         "secret_summary": "{label} aus Secret",
         "stored_value": "Gespeicherter Wert",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "Der Flow kann nicht gespeichert werden"
       },
       "schema_default_tooltip": "Standardwert, der verwendet wird, wenn das Feld nicht gesetzt ist",
-      "search_task_placeholder": "Task suchen oder beschreiben…",
+      "search_task_placeholder": "Suche oder beschreibe einen Task",
       "shortcuts": {
         "add_after": "Block nach Auswahl einfügen",
         "add_before": "Block vor Auswahl einfügen",

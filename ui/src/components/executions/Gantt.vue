@@ -680,7 +680,7 @@
         flex-direction: column;
     }
 
-    .kel-card {
+    .gantt-card {
         --gantt-offset-width: 5rem;
         --gantt-bar-width: 12rem;
         --gantt-duration-width: 9rem;
@@ -759,7 +759,7 @@
 
             &::-webkit-scrollbar-thumb {
                 background: var(--ks-border-default);
-                border-radius: 5px;
+                border-radius: 0.3125rem;
             }
         }
     }

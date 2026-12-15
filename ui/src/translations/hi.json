@@ -13,7 +13,7 @@
     },
     "loading": "लोड हो रहा है...",
     "namespace_files_tip": {
-      "title": "अपनी स्क्रिप्ट को namespace फ़ाइलों के रूप में प्रबंधित करें",
+      "title": "अपने स्क्रिप्ट्स को namespace फ़ाइलों के रूप में प्रबंधित करें",
       "description": "अपनी स्क्रिप्ट को इनलाइन लिखने के बजाय, फ़ाइलें पैनल खोलें, इसे एक फ़ाइल (जैसे main.py) के रूप में जोड़ें और अपने flow से चलाएँ:",
       "open_files": "फ़ाइलें खोलें",
       "dont_show_again": "फिर से न दिखाएँ",
@@ -136,7 +136,7 @@
     "remove this item": "इस आइटम को हटाएं",
     "add label": "लेबल जोड़ें",
     "remove label": "लेबल हटाएं",
-    "id": "Id",
+    "id": "ID",
     "type": "प्रकार",
     "ok": "ठीक है",
     "valid": "मान्य",
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flow पहले से मौजूद है",
-        "description": "इस namespace में पहले से ही वही id वाला एक flow मौजूद है।",
+        "description": "इस namespace में समान ID वाला एक flow पहले से मौजूद है।",
         "details": "ओवरराइड करने और एक नया संशोधन बनाने के लिए सहेजें।"
       }
     },
@@ -225,7 +225,7 @@
     "edit flow": "Flow संपादित करें",
     "executions": "निष्पादन",
     "execution": "निष्पादन",
-    "execution id": "निष्पादन Id",
+    "execution id": "Execution ID",
     "details": "विवरण",
     "overview": "अवलोकन",
     "gantt": "गैंट",
@@ -312,10 +312,10 @@
     "created date": "निर्माण तिथि",
     "latest_update": "नवीनतम अपडेट",
     "expiration date": "समाप्ति तिथि",
-    "healthcheck date": "HealthCheck दिनांक",
+    "healthcheck date": "Healthcheck दिनांक",
     "last execution status": "अंतिम निष्पादन स्थिति",
     "jump to": "यहाँ जाएँ",
-    "jump to...": "कूदें...",
+    "jump to...": "इस पर जाएँ",
     "global_search": {
       "open_flow": "flow खोलें",
       "flow_executions": "flow निष्पादन",
@@ -397,7 +397,7 @@
     "source": "स्रोत",
     "home": "होम",
     "create": "बनाएँ",
-    "create_flow": "फ़्लो बनाएं",
+    "create_flow": "flow बनाएं",
     "create_child_namespace": "चाइल्ड namespace बनाएँ",
     "view_all_flows": "सभी flow देखें",
     "from": "से",
@@ -432,7 +432,7 @@
     "end date": "समाप्ति तिथि",
     "restart": "पुनः प्रारंभ करें",
     "restart tooltip": "<code>{state}</code> task से निष्पादन पुनः प्रारंभ करें",
-    "restarted": "Execution पुनः आरंभ हो गया है",
+    "restarted": "Execution को पुनः प्रारंभ कर दिया गया है",
     "restart confirm": "क्या आप वाकई execution {id} को पुनरारंभ करना चाहते हैं? यह विफल tasks को संशोधन {revision} पर फिर से चलाता है, जिस संशोधन पर यह execution चला था।",
     "restart subflow warning": "यह execution एक पैरेंट execution द्वारा बनाई गई थी और इसे वहीं से पुनरारंभ किया जाना चाहिए। इसे अकेले पुनरारंभ करने से पैरेंट execution FAILED हो जाती है और इसके अगले Task नहीं चलेंगे। इसे पुनरारंभ करने के लिए {parent} पर जाएं।",
     "restart subflow warning link": "पैरेंट execution",
@@ -440,7 +440,7 @@
     "replay from task tooltip": "Task <code>{taskId}</code> से शुरू होने वाला एक समान निष्पादन बनाएँ",
     "replay from beginning tooltip": "शुरुआत से शुरू होने वाला एक समान निष्पादन बनाएँ",
     "replay latest revision": "नवीनतम पुनरीक्षण का उपयोग करके पुनः चलाएँ",
-    "replayed": "Execution को Replay किया गया है",
+    "replayed": "Execution को पुनः चलाया गया है",
     "replayOverrides": {
       "action": "ओवरराइड के साथ रीप्ले करें",
       "dialog_title": "ओवरराइड के साथ {taskId} से Replay करें",
@@ -594,12 +594,12 @@
     "no metrics available": "इस task रन के लिए कोई मेट्रिक्स रिकॉर्ड नहीं किया गया है।",
     "no outputs available": "इस task run के लिए कोई outputs उपलब्ध नहीं हैं।",
     "outputs": "आउटपुट",
-    "flow_inputs": "फ्लो Inputs",
+    "flow_inputs": "Flow inputs",
     "output": "आउटपुट",
-    "flow_outputs": "फ्लो Outputs",
+    "flow_outputs": "Flow outputs",
     "eval": {
       "failed": "एक्सप्रेशन का मूल्यांकन नहीं हो सका",
-      "title": "डिबग अभिव्यक्ति",
+      "title": "एक्सप्रेशन डिबग करें",
       "preview": "पूर्वावलोकन",
       "expression": "अभिव्यक्ति"
     },
@@ -609,7 +609,7 @@
     "value": "Value",
     "parent execution": "मूल निष्पादन",
     "original execution": "मूल निष्पादन",
-    "add-trigger-in-editor": "अपने Flow में पहले एक Trigger जोड़ें",
+    "add-trigger-in-editor": "पहले अपने flow में एक trigger जोड़ें",
     "refresh": "ताज़ा करें",
     "filter by status": "{status} स्थिति द्वारा निष्पादन फ़िल्टर करें",
     "loop-lineage": {
@@ -747,8 +747,8 @@
       "execution": "निष्पादन {id}",
       "tab": "{tab} टैब"
     },
-    "concurrency limits": "समानांतरता सीमाएँ",
-    "system overview": "सिस्टम अवलोकन",
+    "concurrency limits": "Concurrency सीमाएं",
+    "system overview": "सिस्टम ओवरव्यू",
     "workspace": "वर्कस्पेस",
     "resources": "संसाधन",
     "usage": "उपयोग",
@@ -794,8 +794,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Task आउटपुट",
-      "title": "इनपुट/आउटपुट",
-      "search_placeholder": "Key या value खोजें...",
+      "title": "Input/output",
+      "search_placeholder": "key या value खोजें",
       "tasks_outputs": "Tasks outputs",
       "expression": "एक्सप्रेशन",
       "searchable": "खोजने योग्य",
@@ -827,7 +827,7 @@
       "value_truncated": "इस {size} मान का एक छोटा पूर्वावलोकन दिखाया जा रहा है।"
     },
     "concurrency_limit": {
-      "dialog_title": "समानांतरता सीमाएँ",
+      "dialog_title": "Concurrency सीमाएं",
       "warning": "चल रहे काउंटर को बदलने से समवर्तीता दूषित हो सकती है, इसलिए एग्जीक्यूशन अनुमत सीमा से अधिक हो सकते हैं।",
       "queued": "कतारबद्ध",
       "save_error": "समवर्ती सीमा को अपडेट करने में विफल रहा, पिछला मान रखा गया है।",
@@ -862,18 +862,18 @@
           "1": "पहला कदम हमेशा सबसे कठिन होता है।",
           "2": "अपने अगले {kind} को शुरू करने के लिए ब्लूप्रिंट्स का अन्वेषण करें।"
         },
-        "alt": "ब्लूप्रिंट्स आइकन"
+        "alt": "Blueprints आइकन"
       },
-      "custom": "कस्टम Blueprints",
-      "flows": "फ्लो Blueprints",
-      "apps": "ऐप Blueprints",
-      "dashboards": "डैशबोर्ड Blueprints",
+      "custom": "कस्टम blueprints",
+      "flows": "Flow blueprints",
+      "apps": "App blueprint",
+      "dashboards": "Dashboard blueprint",
       "detail": {
         "category": "श्रेणी प्रकार",
         "links": "लिंक और संसाधन",
-        "openInEditor": "एडिट Flow में खोलें",
+        "openInEditor": "Flow एडिटर में खोलें",
         "openInAppsEditor": "Apps एडिटर में खोलें",
-        "openInDashboardEditor": "डैशबोर्ड एडिटर में खोलें"
+        "openInDashboardEditor": "Dashboard एडिटर में खोलें"
       },
       "missingPlugins": {
         "title": "अनुपलब्ध tasks",
@@ -908,7 +908,7 @@
       "documentation_sections": "दस्तावेज़ीकरण अनुभाग",
       "dynamic": "गतिशील",
       "filter_all": "सभी",
-      "filter_properties": "गुण फ़िल्टर करें…",
+      "filter_properties": "गुण फ़िल्टर करें",
       "filter_required": "आवश्यक",
       "intro_callout_prefix": "किसी task का ",
       "intro_callout_suffix": " एडिटर में क्लिक करें, तो उसकी plugin डॉक्यूमेंटेशन यहाँ खुलेगी।",
@@ -917,13 +917,13 @@
       "intro_no_matches_sub": "कोई भी फ़ंक्शन, फ़िल्टर या प्रॉपर्टी आपकी खोज से मेल नहीं खाती।",
       "intro_no_matches_title": "\"{q}\" के लिए कोई परिणाम नहीं",
       "intro_result_count": "{count} परिणाम",
-      "intro_search_placeholder": "रेफरेंस में खोजें…",
+      "intro_search_placeholder": "रेफरेंस में खोजें",
       "intro_start_here": "यहाँ से शुरू करें",
       "intro_step1_cta": "flow संदर्भ देखें",
       "intro_step1_desc_mid": " के भीतर एक अद्वितीय ",
       "intro_step1_desc_prefix": "हर flow को ",
       "intro_step1_desc_suffix": " की ज़रूरत है।",
-      "intro_step1_title": "id और namespace दें",
+      "intro_step1_title": "इसे एक ID और namespace दें",
       "intro_step2_cta": "task संदर्भ देखें",
       "intro_step2_desc": "क्रमिक एकल क्रियाएँ। task पर क्लिक करें उसकी docs देखने के लिए।",
       "intro_step2_title": "tasks जोड़ें",
@@ -956,8 +956,8 @@
       "min_length": "न्यूनतम लंबाई",
       "minimum": "न्यूनतम",
       "unit": "यूनिट",
-      "validation_regexp": "वैलिडेशन रेगएक्स",
-      "possible_values": "संभावित मान",
+      "validation_regexp": "सत्यापन regex",
+      "possible_values": "संभावित value",
       "sub_type": "उपप्रकार",
       "required": "आवश्यक"
     },
@@ -984,7 +984,7 @@
     },
     "triggers_tabs_add": "जोड़ें",
     "triggers_tabs_manage": "प्रबंधित करें",
-    "triggers_add_search_placeholder": "ट्रिगर्स खोजें...",
+    "triggers_add_search_placeholder": "trigger खोजें",
     "triggers_add_filter_core": "कोर",
     "triggers_add_filter_realtime": "रियलटाइम",
     "triggers_add_filter_all": "सभी",
@@ -1001,7 +1001,7 @@
     "triggers_add_modal_trigger_id": "ट्रिगर ID",
     "triggers_add_modal_trigger_id_placeholder": "इस trigger के लिए अद्वितीय पहचानकर्ता",
     "triggers_add_modal_properties_hint": "ट्रिगर जोड़ने के बाद flow संपादक में ट्रिगर गुणों को कॉन्फ़िगर करें।",
-    "triggers_add_modal_add_button": "Flow में Trigger जोड़ें",
+    "triggers_add_modal_add_button": "flow में trigger जोड़ें",
     "trigger details": "Trigger विवरण",
     "triggerflow disabled": "Flow परिभाषा से Trigger अक्षम है",
     "last trigger date": "अंतिम ट्रिगर की तारीख",
@@ -1040,9 +1040,9 @@
     "sign in not confirmed": "हम पुष्टि नहीं कर सके कि आप साइन इन हैं। दूसरे टैब में साइन इन करें, फिर जारी रखें।",
     "server unreachable": "Kestra सर्वर तक नहीं पहुंचा जा सकता है",
     "server unreachable description": "इस पृष्ठ को रीफ़्रेश करने से पहले किसी भी बिना सहेजे गए काम (उदाहरण के लिए Flow YAML) को कहीं सुरक्षित जगह पर कॉपी कर लें। सर्वर के फिर से प्रतिक्रिया देने पर यह बैनर गायब हो जाएगा।",
-    "unsaved changes": "असहेजित परिवर्तन",
+    "unsaved changes": "सहेजे नहीं गए बदलाव",
     "unsaved changes warning": "आपके पास बिना सहेजे गए परिवर्तन हैं। यदि आप इस पृष्ठ को छोड़ते हैं, तो आपके परिवर्तन खो जाएंगे।",
-    "leave page": "पृष्ठ छोड़ें",
+    "leave page": "पेज छोड़ें",
     "open full page": "पूरा पेज खोलें",
     "drill down preview": "पूर्वावलोकन",
     "errors": {
@@ -1212,7 +1212,7 @@
     "bulk action ineligible already terminated": "{total} में से {count} चुने गए executions पहले ही समाप्त हो चुके हैं।",
     "cancel": "रद्द करें",
     "errorLogs": "त्रुटि लॉग",
-    "product_tour": "उत्पाद यात्रा",
+    "product_tour": "प्रोडक्ट टूर",
     "executions replayed": "<code>{executionCount}</code> execution(s) रीप्ले किए गए",
     "executions state changed": "<code>{executionCount}</code> निष्पादन की स्थिति बदल दी गई है",
     "executions resumed": "<code>{executionCount}</code> execution(s) फिर से शुरू की गईं",
@@ -1225,7 +1225,7 @@
     "execution not found": "{executionId} निष्पादन नहीं मिला।",
     "seeing old revision": "आप एक पुराना संशोधन देख रहे हैं: {revision}",
     "export": "निर्यात करें",
-    "export_csv": "CSV के रूप में निर्यात करें",
+    "export_csv": "CSV में निर्यात करें",
     "flow_export": "flow निर्यात करें",
     "flow export": "क्या आप वाकई <code>{flowCount}</code> flow(s) को निर्यात करना चाहते हैं?",
     "flows exported": "<code>{count}</code> Flow(s) निर्यात किए गए",
@@ -1313,14 +1313,14 @@
     "open": "खोलें",
     "admin": "प्रशासनिक",
     "main_configuration": "मुख्य कॉन्फ़िगरेशन",
-    "commit_id": "कमिट id",
+    "commit_id": "कमिट ID",
     "unlock trigger": {
       "success": "Trigger अनलॉक किया गया"
     },
     "trigger blocked": "अवरुद्ध",
     "trigger blocked policy check failed": "शासन नीतियों की जाँच नहीं की जा सकी।",
     "trigger blocked unknown": "किसी अज्ञात कारण से ब्लॉक किया गया।",
-    "trigger disabled": "Flow स्रोत के भीतर Trigger अक्षम है",
+    "trigger disabled": "Trigger flow source के भीतर अक्षम (disabled) है",
     "trigger not toggleable": "इस Trigger का मूल्यांकन Scheduler द्वारा नहीं किया जाता, इसे Flow स्रोत में अक्षम करें",
     "bulk not toggleable warning": "{count} चयनित ट्रिगर छोड़े जाएंगे: शेड्यूलर उनका मूल्यांकन नहीं करता है, इसलिए उन्हें केवल Flow स्रोत में अक्षम किया जा सकता है।",
     "bulk none applied": "कोई भी ट्रिगर प्रभावित नहीं हुआ: चयनित में से किसी को भी संसाधित नहीं किया जा सका।",
@@ -1356,8 +1356,8 @@
     "execution_starts_progress": "जैसे ही execution शुरू होता है, आपको यहाँ प्रगति अपडेट दिखाई देंगे।",
     "trigger filter": {
       "options": {
-        "CHILD": "बाल निष्पादन",
-        "MAIN": "मूल निष्पादन"
+        "CHILD": "चाइल्ड executions",
+        "MAIN": "मूल execution"
       }
     },
     "namespace files": {
@@ -1369,7 +1369,7 @@
         "paragraph": "फाइलें बनाने या आयात करने के लिए, अपने namespace में flows के बीच कोड साझा करें।"
       },
       "no_selection": {
-        "heading": "कोई फ़ाइल चयनित नहीं",
+        "heading": "कोई फ़ाइल चयनित नहीं है",
         "description": "इसकी सामग्री देखने के लिए ट्री से एक फ़ाइल चुनें।"
       },
       "create": {
@@ -1557,19 +1557,19 @@
           "label": "मुख्य कॉन्फ़िगरेशन",
           "fields": {
             "language": "भाषा",
-            "default_namespace": "पूर्व-निर्धारित Namespace",
-            "log_level": "Log स्तर",
-            "log_display": "Log प्रदर्शन",
-            "editor_type": "डिफ़ॉल्ट एडिटर प्रकार",
+            "default_namespace": "डिफ़ॉल्ट namespace",
+            "log_level": "डिफ़ॉल्ट log स्तर",
+            "log_display": "डिफ़ॉल्ट log प्रदर्शन",
+            "editor_type": "डिफ़ॉल्ट एडिटर का प्रकार",
             "topology_orientation": "डिफ़ॉल्ट टोपोलॉजी ओरिएंटेशन",
-            "execute_flow": "Flow निष्पादित करें",
-            "execute_default_tab": "डिफ़ॉल्ट Execution टैब",
-            "flow_default_tab": "डिफ़ॉल्ट Flow टैब",
-            "triggers_default_tab": "डिफ़ॉल्ट Triggers टैब",
+            "execute_flow": "flow चलाएँ",
+            "execute_default_tab": "डिफ़ॉल्ट execution टैब",
+            "flow_default_tab": "डिफ़ॉल्ट flow टैब",
+            "triggers_default_tab": "डिफ़ॉल्ट trigger टैब",
             "playground": "प्लेग्राउंड",
-            "open_docs_tab": "Docs टैब खोलें",
-            "auto_refresh_interval": "ऑटो रिफ्रेश अंतराल",
-            "task_edit_default_mode": "डिफ़ॉल्ट Task संपादन मोड",
+            "open_docs_tab": "डॉक्यूमेंटेशन टैब खोलें",
+            "auto_refresh_interval": "ऑटो रीफ़्रेश अंतराल",
+            "task_edit_default_mode": "डिफ़ॉल्ट task संपादन मोड",
             "flow_template": "डिफ़ॉल्ट flow टेम्पलेट"
           },
           "descriptions": {
@@ -1586,7 +1586,7 @@
             "playground": "संपादक प्लेग्राउंड में व्यक्तिगत रूप से tasks चलाएं।",
             "open_docs_tab": "संपादक के बगल में Docs टैब खोलें। नए Flow और उन Flow पर लागू होता है जिन्हें आपने पहले नहीं खोला है।",
             "task_edit_default_mode": "नो-कोड एडिटर से कोई task डिफ़ॉल्ट रूप से कैसे खुलता है।",
-            "flow_template": "जब आप एक नया flow बनाते हैं तो YAML एडिटर में खुलता है। id और namespace को छोड़ा जा सकता है, क्योंकि वे आपके लिए जनरेट किए जाते हैं। जब यह खाली होता है, तो इंस्टेंस के लिए कॉन्फ़िगर किया गया टेम्पलेट उपयोग किया जाता है।"
+            "flow_template": "जब आप एक नया flow बनाते हैं तो एडिटर में YAML खोला जाता है। ID और namespace को छोड़ा जा सकता है, क्योंकि वे आपके लिए जनरेट किए जाते हैं। जब यह खाली होता है, तो इंस्टेंस के लिए कॉन्फ़िगर किए गए टेम्पलेट का उपयोग किया जाता है।"
           },
           "task_edit_default_mode_options": {
             "modal": "मॉडल",
@@ -1605,19 +1605,19 @@
         "theme": {
           "label": "दिखावट",
           "fields": {
-            "app_font_size": "ऐप फ़ॉन्ट आकार",
+            "app_font_size": "ऐप फ़ॉन्ट साइज़",
             "color_mode": "रंग मोड",
-            "editor_dark_theme": "डार्क मोड में संपादक थीम",
-            "editor_folding_stratgy": "एडिटर में स्वचालित कोड फोल्डिंग",
-            "editor_font_family": "संपादक फ़ॉन्ट परिवार",
-            "editor_font_size": "संपादक फ़ॉन्ट आकार",
+            "editor_dark_theme": "डार्क मोड में एडिटर थीम",
+            "editor_folding_stratgy": "एडिटर में स्वचालित कोड फ़ोल्डिंग",
+            "editor_font_family": "एडिटर फ़ॉन्ट फ़ैमिली",
+            "editor_font_size": "एडिटर फ़ॉन्ट साइज़",
             "editor_hover_description": "प्रॉपर्टी पर होवर करें विवरण देखने के लिए",
             "editor_pebble_hover": "Pebble संदर्भ पर होवर करें ताकि उसकी परिभाषा देखी जा सके",
-            "editor_light_theme": "लाइट मोड में संपादक थीम",
-            "environment_color": "पर्यावरण रंग",
-            "environment_name": "पर्यावरण नाम",
+            "editor_light_theme": "लाइट मोड में एडिटर थीम",
+            "environment_color": "एनवायरनमेंट का रंग",
+            "environment_name": "Environment का नाम",
             "environment_name_tooltip": "इस environment नाम को config से सेट किया गया है लेकिन इसे बदला जा सकता है।",
-            "logs_font_size": "लॉग्स फ़ॉन्ट आकार"
+            "logs_font_size": "Logs फ़ॉन्ट साइज़"
           },
           "color_modes": {
             "dark_2": "डार्क 2.0",
@@ -1656,7 +1656,7 @@
           "label": "भाषा और क्षेत्र",
           "fields": {
             "time_zone": "समय क्षेत्र",
-            "date_format": "दिनांक प्रारूप"
+            "date_format": "तारीख का प्रारूप"
           },
           "descriptions": {
             "language": "मेनू और लेबल के लिए इंटरफ़ेस भाषा।",
@@ -1667,7 +1667,7 @@
         "sidebar": {
           "label": "साइडबार",
           "fields": {
-            "items": "नेविगेशन आइटम्स"
+            "items": "नेविगेशन आइटम"
           },
           "descriptions": {
             "items": "साइडबार में आइटम दिखाएं, छुपाएं, और पुनः क्रमबद्ध करें।"
@@ -1681,12 +1681,12 @@
     },
     "demos": {
       "get_a_demo_button": "डेमो प्राप्त करें",
-      "contact_sales": "सेल्स से संपर्क करें",
+      "contact_sales": "बिक्री टीम से संपर्क करें",
       "secrets": {
-        "title": "अपने Secrets Management को अपग्रेड करें",
+        "title": "अपने secrets प्रबंधन को अपग्रेड करें",
         "message": "एंटरप्राइज़ एडिशन आपको UI में सीधे सीक्रेट्स जोड़ने, संपादित करने और हटाने, उन्हें RBAC के साथ namespace के अनुसार व्यवस्थित करने, और HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager या Elasticsearch में संग्रहीत करने की सुविधा देता है।",
         "add_env": {
-          "intro": "एक नया Secret बनाएँ",
+          "intro": "नया secret बनाएं",
           "first": "<a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">गुप्त मान को Base64 में एन्कोड करें</a>",
           "second": "एन्कोडेड मान के साथ <code>SECRET_&lt;MY_SECRET_KEY&gt;</code> नामक एक एनवायरनमेंट variable सेट करें।",
           "third": "अपने Kestra इंस्टेंस को रीस्टार्ट करें ताकि secret लोड हो जाए।"
@@ -1695,7 +1695,7 @@
       "credentials": {
         "label": "प्रमाण-पत्र",
         "header": "प्रमाण-पत्र",
-        "title": "एक बार प्रमाणित करें, हर task में दोबारा उपयोग करें",
+        "title": "एक बार प्रमाणीकृत करें, प्रत्येक task में इसका पुनः उपयोग करें",
         "message": "Kestra Enterprise Edition में, सर्वर-से-सर्वर प्रमाणीकरण को एक बार क्रेडेंशियल के रूप में कॉन्फ़िगर किया जा सकता है, ताकि एक्सेस टोकन को आपके flows में हार्डकोड करने के बजाय रनटाइम पर अनुरोध और रीफ़्रेश किया जा सके। क्रेडेंशियल tenant या namespace स्तर पर बनाए जा सकते हैं और किसी भी task से संदर्भित किए जा सकते हैं।"
       },
       "apps": {
@@ -1708,24 +1708,24 @@
       },
       "tests": {
         "label": "टेस्ट्स",
-        "header": "फ्लो के लिए यूनिट टेस्ट्स",
-        "title": "हर परिवर्तन के साथ विश्वसनीयता सुनिश्चित करें",
+        "header": "flows के लिए यूनिट टेस्ट",
+        "title": "प्रत्येक परिवर्तन के साथ विश्वसनीयता सुनिश्चित करें",
         "message": "अपने flows की लॉजिक को अलग-अलग सत्यापित करें, जल्दी से रिग्रेशन का पता लगाएं, और जैसे-जैसे आपके ऑटोमेशन बदलते और बढ़ते हैं, उन पर विश्वास बनाए रखें।"
       },
       "assets": {
         "label": "संपत्तियाँ",
-        "header": "संपत्तियों का मेटाडेटा और अवलोकनीयता",
+        "header": "Assets मेटाडेटा और ऑब्ज़र्वेबिलिटी",
         "title": "हर dataset, सेवा, और निर्भरता को दृश्य में लाएं।",
         "message": "एसेट्स अवलोकन, वंशावली, और स्वामित्व मेटाडेटा को जोड़ते हैं ताकि प्लेटफ़ॉर्म टीमें तेजी से समस्या निवारण कर सकें और आत्मविश्वास के साथ परिनियोजन कर सकें।"
       },
       "cases": {
         "label": "केस",
-        "header": "घटना प्रबंधन",
+        "header": "इंसिडेंट प्रबंधन",
         "title": "Kestra छोड़े बिना घटनाओं का निवारण और समाधान करें।",
         "message": "Kestra Enterprise Edition में केस आपको SLA ट्रैकिंग, गतिविधि टाइमलाइन और रूट-कॉज़ विश्लेषण को तेज़ करने के लिए लिंक किए गए एग्ज़िक्यूशन और एसेट के साथ, सीधे विफल एग्ज़िक्यूशन से घटनाओं को खोलने, असाइन करने और ट्रैक करने की सुविधा देते हैं।"
       },
       "promote": {
-        "title": "flow को विभिन्न एनवायरनमेंट में प्रमोट करें",
+        "title": "Flow को विभिन्न वातावरणों में प्रमोट करें",
         "message": "Kestra Enterprise Edition आपको UI से सीधे एक environment से दूसरे environment में, जैसे dev से staging से production में, flows को बढ़ावा देने देता है, इसके लिए किसी Git या CI/CD pipelines की आवश्यकता नहीं होती है। बढ़ावा देने से पहले ठीक से समीक्षा करें कि क्या बदलेगा, एक पुष्टिकरण गेट के साथ संवेदनशील लक्ष्यों को सुरक्षित रखें, एक नज़र में drift का पता लगाएं, और किसने, कहाँ और कब क्या बढ़ावा दिया, इसका पूरा इतिहास रखें।"
       },
       "dashboards": {
@@ -1742,67 +1742,67 @@
         "message": "Kestra Enterprise Edition में सिंगल साइन-ऑन (SSO), SCIM डायरेक्टरी सिंक और रोल-बेस्ड एक्सेस कंट्रोल (RBAC) के साथ इन-बिल्ट IAM क्षमताएं हैं, जो कई आइडेंटिटी प्रोवाइडर के साथ इंटीग्रेट होती हैं और आपको यूज़र और सर्विस अकाउंट के लिए फाइन-ग्रेन्ड परमिशन असाइन करने देती हैं।"
       },
       "tenants": {
-        "title": "अलग-अलग Tenants में Workflows प्रबंधित करें",
+        "title": "अलग-अलग tenant में फ़्लो प्रबंधित करें",
         "message": "Kestra एंटरप्राइज एडिशन मल्टी-टेनेंसी का समर्थन करता है, जो आपको विभिन्न टीमों या परियोजनाओं के लिए पूरी तरह से अलग वातावरण प्रदान करता है, जिनमें से प्रत्येक के पास अपने स्वयं के संसाधन होते हैं जैसे कि समर्पित worker समूह या secrets और आंतरिक storage backends।"
       },
       "audit-logs": {
-        "title": "परिवर्तनों को ट्रैक करें Audit Logs के साथ",
+        "title": "ऑडिट log के साथ परिवर्तनों को ट्रैक करें",
         "message": "Kestra Enterprise Edition हर गतिविधि को मजबूत, अपरिवर्तनीय रिकॉर्ड के साथ लॉग करता है, जिससे परिवर्तनों को ट्रैक करना, अनुपालन बनाए रखना और समस्याओं का समाधान करना आसान हो जाता है।"
       },
       "quotas": {
-        "title": "Flows पर निष्पादन कोटा लागू करें",
+        "title": "flows पर निष्पादन कोटा लागू करें",
         "message": "Kestra Enterprise Edition आपको flows पर कोटा परिभाषित करने देता है जो एक समय विंडो के भीतर समवर्ती या कुल निष्पादन की संख्या को सीमित करता है। कोटा आपको साझा बुनियादी ढांचे की रक्षा करने, SLAs लागू करने और अत्यधिक संसाधन खपत करने वाले workflows को रोकने में मदद करते हैं।"
       },
       "instance": {
-        "title": "अपने इंस्टेंस के पार Infrastructure प्रबंधित करें",
+        "title": "अपने instance भर में इंफ्रास्ट्रक्चर प्रबंधित करें",
         "message": "Kestra Enterprise Edition आपके प्लेटफ़ॉर्म के स्वास्थ्य का अवलोकन करने और सभी सेवाओं जैसे कि Workers, Schedulers, और Executors की अपटाइम मेट्रिक्स को ट्रैक करने के लिए एक ऑपरेशनल डैशबोर्ड प्रदान करता है। इसी पृष्ठ से, आप अपने उपयोगकर्ताओं को नियोजित डाउनटाइम के बारे में सूचित करने के लिए Announcements भी बना सकते हैं, और आप एक maintenance mode में प्रवेश कर सकते हैं जो अस्थायी रूप से सभी सेवाओं और workflow executions को एक PAUSED स्थिति में डाल देता है ताकि एक अपग्रेड किया जा सके।"
       },
       "blueprints": {
-        "title": "कस्टम Blueprints जोड़ें",
+        "title": "कस्टम blueprint जोड़ें",
         "message": "Kestra एंटरप्राइज एडिशन में, आप अपनी संस्था के लिए केवल उपलब्ध कस्टम Blueprints बना सकते हैं। आप इन्हें अपनी टीम में साझा करने, केंद्रीकृत करने और सामान्य रूप से उपयोग किए जाने वाले workflows को दस्तावेज़ करने के लिए सर्वोत्तम-प्रथाओं के टेम्पलेट के रूप में उपयोग कर सकते हैं।"
       },
       "policies": {
-        "header": "शासन नीतियाँ",
+        "header": "गवर्नेंस नीतियां",
         "label": "नीतियाँ",
         "message": "पॉलिसीज़ प्लेटफ़ॉर्म टीमों को सभी flows में नियमों को केंद्रीय रूप से प्रबंधित और लागू करने देती हैं: साझा डिफ़ॉल्ट इंजेक्ट करें, प्लगइन्स ब्लॉक करें, प्रॉपर्टी वैल्यूज़ को बाउंड करें, और कंप्लायंस labels की आवश्यकता करें। नियम staged rollout के साथ tenant या namespace स्तर पर लागू होते हैं, और हर इंजेक्ट किया गया या बदला गया value flow लेखकों को दिखाई देता है।",
-        "title": "नीतियों के साथ हर flow का नियमन करें"
+        "title": "पॉलिसी के साथ प्रत्येक flow को नियंत्रित करें"
       },
       "namespace": {
         "edit": {
-          "title": "अपने Namespace प्रबंधन को अपग्रेड करें",
+          "title": "अपने namespace प्रबंधन को अपग्रेड करें",
           "message": "Kestra Enterprise Edition में, namespace बड़े पैमाने पर secrets, variables और governance Policies का उन्नत अलगाव और नियंत्रण प्रदान करते हैं। प्रशासक प्रति-namespace आधार पर कस्टम secrets managers, अलग-थलग storage backends, समर्पित worker groups और बारीक अनुमतियाँ कॉन्फ़िगर कर सकते हैं। यह सुनिश्चित करता है कि secrets, variables और governance rules विभिन्न टीमों और परियोजनाओं में सुरक्षित और बनाए रखने में आसान रहें।"
         },
         "secrets": {
-          "title": "सुरक्षित तरीके से Secrets प्रबंधित करें",
+          "title": "सुरक्षित तरीके से सीक्रेट्स प्रबंधित करें",
           "message": "Kestra Enterprise Edition में, आप namespace स्तर पर secrets को स्टोर और कंट्रोल कर सकते हैं, जिससे जोखिम कम होता है और यह सुनिश्चित होता है कि प्रत्येक टीम के क्रेडेंशियल अलग-थलग रहें। नेस्टेड पदानुक्रम के कारण, आप पैरेंट namespace में भी क्रेडेंशियल कॉन्फ़िगर कर सकते हैं, और वे सभी चाइल्ड namespaces द्वारा इनहेरिट किए जाएंगे। समर्पित secrets managers और फाइन-ग्रेन्ड namespace-स्तर की अनुमति सेटिंग्स के लिए समर्थन सुरक्षा और अनुपालन को और मजबूत करता है।"
         },
         "credentials": {
-          "title": "क्रेडेंशियल को इस namespace तक सीमित करें",
+          "title": "इस namespace के लिए क्रेडेंशियल सीमित करें",
           "message": "Kestra Enterprise Edition में, आप namespace स्तर पर क्रेडेंशियल कॉन्फ़िगर कर सकते हैं, ताकि इस namespace और इसके चाइल्ड namespaces के tasks एक्सेस टोकन को flows में संग्रहीत करने के बजाय रनटाइम पर अनुरोध और रीफ़्रेश करें। पैरेंट namespace में परिभाषित क्रेडेंशियल सभी चाइल्ड namespaces द्वारा इनहेरिट किया जाता है।"
         },
         "assets": {
-          "title": "संपत्ति प्रबंधन को केंद्रीकृत करें",
+          "title": "एसेट प्रबंधन को केंद्रीकृत करें",
           "message": "Kestra एंटरप्राइज एडिशन में, Assets आपके workflows के साथ इंटरैक्ट करने वाले संसाधनों की लाइव इन्वेंट्री रखता है। ये संसाधन डेटाबेस टेबल, वर्चुअल मशीन, फाइलें, या कोई भी बाहरी सिस्टम हो सकते हैं जिनके साथ आप काम करते हैं।"
         },
         "variables": {
-          "title": "अपने वेरिएबल्स को केंद्रीय रूप से प्रबंधित करें",
+          "title": "अपने वैरिएबल्स को केंद्रीय रूप से नियंत्रित करें",
           "message": "Kestra Enterprise Edition में, आप namespace-स्तर के वेरिएबल्स को परिभाषित और प्रबंधित कर सकते हैं ताकि flows में दोहराव वाली कॉन्फ़िगरेशन को समाप्त किया जा सके। ये वेरिएबल्स स्थिरता सुनिश्चित करते हैं, कॉन्फ़िगरेशन अपडेट को सरल बनाते हैं, और किसी भी task या trigger द्वारा आसानी से संदर्भित किए जा सकते हैं, जिससे workflows को अधिक साफ और बनाए रखने योग्य बनाया जा सके।"
         },
         "policies": {
-          "title": "इस namespace पर शासन नियम लागू करें",
+          "title": "इस namespace में शासन (governance) नियम लागू करें",
           "message": "Kestra Enterprise Edition में, नीतियां आपको ऐसे नियम परिभाषित करने देती हैं जो इस namespace और इसके बच्चों में हर flow पर लागू होते हैं: साझा डिफ़ॉल्ट इंजेक्ट करें, प्रॉपर्टी मानों को प्रतिबंधित करें, plugins को ब्लॉक करें, और अनुपालन labels की आवश्यकता होती है, हर बदलाव flow लेखकों को पूरी तरह से दिखाई देता है।"
         },
         "reusable-inputs": {
-          "label": "पुनः प्रयोज्य Inputs",
-          "title": "inputs एक बार परिभाषित करें, हर जगह दोबारा उपयोग करें",
+          "label": "पुन: प्रयोज्य inputs",
+          "title": "input को एक बार परिभाषित करें, हर जगह उनका पुनः उपयोग करें",
           "message": "Kestra Enterprise Edition में, पुनः प्रयोज्य inputs की मदद से आप namespace स्तर पर टाइप किए गए inputs का एक नामित समूह एक बार परिभाषित कर सकते हैं और उसे किसी भी flow में संदर्भित कर सकते हैं। पैरेंट namespace का सेट चाइल्ड namespaces के लिए उपलब्ध होता है, इसलिए टीमें हर flow में दोहराने के बजाय एक ही input परिभाषाएँ साझा करती हैं।"
         },
         "history": {
-          "title": "एक ही स्थान पर Revision History प्रबंधित करें",
+          "title": "एक ही स्थान पर संशोधन इतिहास प्रबंधित करें",
           "message": "Kestra एंटरप्राइज एडिशन में, आप अपने Namespaces के संशोधन इतिहास का प्रबंधन कर सकते हैं।"
         },
         "audit-logs": {
-          "title": "सभी परिवर्तनों को एक स्थान पर ट्रैक करें",
+          "title": "सभी बदलावों को एक ही जगह ट्रैक करें",
           "message": "Kestra एंटरप्राइज एडिशन में, आप namespace-स्तर के ऑडिट logs को विस्तृत अंतर के साथ देख सकते हैं, जो आपको सभी संसाधनों में किसने क्या और कब बदला, इसका स्पष्ट इतिहास प्रदान करता है।"
         }
       }
@@ -1986,7 +1986,7 @@
         }
       }
     },
-    "auditlogs": "ऑडिट Logs",
+    "auditlogs": "ऑडिट logs",
     "quotas": "कोटा",
     "iam": "IAM",
     "tenant": {
@@ -2029,9 +2029,9 @@
       "tags": "टैग",
       "addTag": "टैग जोड़ें"
     },
-    "workerId": "Worker Id",
+    "workerId": "Worker ID",
     "kv": {
-      "name": "KV Store",
+      "name": "KV store",
       "type": "प्रकार",
       "add": "बनाएँ",
       "update": "key '{key}' के लिए value अपडेट करें",
@@ -2056,7 +2056,7 @@
     },
     "webhook": {
       "curl_command": "Webhook cURL कमांड",
-      "payload": "Webhook पेलोड (JSON)",
+      "payload": "Webhook payload (JSON)",
       "curl_note": "इस cURL कमांड का उपयोग कस्टम JSON payload के साथ webhook के माध्यम से flow को trigger करने के लिए करें।",
       "no_triggers": "इस flow में कोई सक्षम वेबहुक triggers नहीं हैं",
       "copy_url": "वेबहुक URL कॉपी करें"
@@ -2120,22 +2120,22 @@
         "text": "क्विकस्टार्ट गाइड का पालन करें ताकि आप Kestra को इंस्टॉल कर सकें और अपनी पहली workflows बनाना शुरू कर सकें।"
       },
       "namespaces": {
-        "title": "Namespaces के बारे में",
+        "title": "namespaces के बारे में",
         "text": "namespace लॉजिकल समूह होते हैं जो flow और उनके घटकों को संगठित करते हैं।"
       },
       "workflow_components": {
-        "title": "वर्कफ़्लो घटक",
+        "title": "Workflow घटक",
         "text": "Kestra वर्कफ़्लो के मुख्य ऑर्केस्ट्रेशन घटकों को जानें।"
       },
       "videos_tutorials": {
-        "title": "वीडियो ट्यूटोरियल्स",
+        "title": "वीडियो ट्यूटोरियल",
         "text": "हमारे वीडियो ट्यूटोरियल के साथ शुरू करें।"
       }
     },
     "customize sidebar": "साइडबार को अनुकूलित करें",
     "reset to defaults": "डिफ़ॉल्ट पर रीसेट करें",
     "drop items here": "यहाँ आइटम्स ड्रॉप करें",
-    "files": "namespace फ़ाइलें",
+    "files": "Namespace फ़ाइलें",
     "optional": "वैकल्पिक",
     "no_data": "ऐसा लगता है कि यहाँ कुछ नहीं है... अभी तक!<br/>अपने फ़िल्टर समायोजित करें, या इसे फिर से आज़माएँ!",
     "remove_bookmark": "क्या आप वाकई इस बुकमार्क को हटाना चाहते हैं?",
@@ -2205,13 +2205,13 @@
     "no_code": {
       "unknown_schema": "अज्ञात स्कीमा",
       "toggle_pebble": "Pebble संपादक टॉगल करें",
-      "version_oss_placeholder": "एंटरप्राइज एडिशन के साथ प्लगइन वर्शनिंग अनलॉक करें",
+      "version_oss_placeholder": "Enterprise Edition के साथ प्लगइन संस्करण नियंत्रण अनलॉक करें",
       "adding": "+ एक {what} जोड़ें",
       "adding_default": "+ एक नया value जोड़ें",
       "clearSelection": "चयन साफ़ करें",
       "labels": {
-        "yaml": "YAML संपादक",
-        "no_code": "कोड संपादक नहीं"
+        "yaml": "YAML एडिटर",
+        "no_code": "नो-कोड एडिटर"
       },
       "sections": {
         "deprecated": "अप्रचलित गुण",
@@ -2219,7 +2219,7 @@
         "tasks": "कार्य",
         "triggers": "ट्रिगर्स",
         "errors": "त्रुटि हैंडलर्स",
-        "afterExecution": "Execution के बाद",
+        "afterExecution": "execution के बाद",
         "finally": "अंत में",
         "flow": "flow"
       },
@@ -2239,13 +2239,13 @@
           "concurrency": "समानांतरता",
           "disabled": "अक्षम",
           "listeners": "श्रोता",
-          "taskDefaults": "डिफ़ॉल्ट Task",
-          "workerGroup": "वर्कर ग्रुप",
-          "workerSelector": "वर्कर सेलेक्टर",
+          "taskDefaults": "Task डिफ़ॉल्ट",
+          "workerGroup": "Worker समूह",
+          "workerSelector": "Worker चयनकर्ता",
           "checks": "जांचें",
           "updated": "अपडेट किया गया",
           "quotas": "कोटा",
-          "policyRefs": "पॉलिसी संदर्भ"
+          "policyRefs": "नीति संदर्भ"
         }
       },
       "select": {
@@ -2292,7 +2292,7 @@
           "week": "हफ़्ते"
         }
       },
-      "expression_placeholder": "आपका {field} यहाँ...",
+      "expression_placeholder": "यहाँ अपना {field} दर्ज करें",
       "nav": {
         "back": "वापस",
         "breadcrumb_aria": "फ़ील्ड पाथ",
@@ -2309,8 +2309,8 @@
       "toggle_ai_agent": "AI एजेंट टॉगल करें",
       "move_line": "लाइन को स्थानांतरित करें",
       "duplicate_cursor": "कर्सर को डुप्लिकेट करें",
-      "fold_unfold": "कोड को फोल्ड/अनफोल्ड करें",
-      "comment_uncomment": "टिप्पणी/अनटिप्पणी",
+      "fold_unfold": "कोड को समेटें/फैलाएं",
+      "comment_uncomment": "टिप्पणी जोड़ें/हटाएं",
       "comment": "टिप्पणी",
       "uncomment": "अनकमेंट करें",
       "decrease_fontsize": "संपादक फ़ॉन्ट आकार घटाएं",
@@ -2343,17 +2343,17 @@
     "download_logos": "लोगो पैक डाउनलोड करें",
     "this_task_has": "यह task है",
     "deleted_label": "हटाया गया",
-    "fold_all_multi_lines": "सभी मल्टी लाइन्स को फोल्ड करें",
+    "fold_all_multi_lines": "सभी बहु-पंक्तियों को समेटें",
     "watch": "देखें",
     "for flow": "फ्लो के लिए",
     "forbidden system labels": "सिर्फ़ system.correlationId को system label के रूप में उपयोग किया जा सकता है",
     "confirm": "पुष्टि करें",
-    "taskRunners": "टास्क Runners",
-    "additionalPlugins": "अतिरिक्त Plugins",
-    "appBlocks": "ऐप ब्लॉक्स",
+    "taskRunners": "Task रनर",
+    "additionalPlugins": "अतिरिक्त प्लगइन",
+    "appBlocks": "App ब्लॉक",
     "charts": "चार्ट्स",
     "dataFilters": "डेटा फ़िल्टर",
-    "logExporters": "लॉग Exporters",
+    "logExporters": "Log निर्यातकर्ता",
     "empty": {
       "secrets": {
         "title": "आपके पास अभी तक कोई Secrets नहीं है!",
@@ -2388,7 +2388,7 @@
         "content": "किसी घटना को छाँटने और ट्रैक करने के लिए एक केस खोलें, या विफल execution से स्वचालित रूप से एक को लिंक करें।"
       },
       "apiTokens": {
-        "title": "अपने API Tokens प्रबंधित करें",
+        "title": "अपने API टोकन प्रबंधित करें",
         "content": "API टोकन का उपयोग तब किया जाता है जब आप Kestra API के लिए प्रोग्रामेटिक एक्सेस प्रदान करना चाहते हैं।"
       },
       "concurrency_executions": {
@@ -2450,7 +2450,7 @@
         "content": "आपने सभी पैनल बंद कर दिए हैं।  \nजारी रखने के लिए ऊपर एक टैब चुनें।"
       }
     },
-    "toggle_word_wrap": "शब्द रैप टॉगल करें",
+    "toggle_word_wrap": "वर्ड रैप टॉगल करें",
     "copied_logs_to_clipboard": "लॉग्स को क्लिपबोर्ड पर कॉपी किया गया।",
     "multi_panel_editor": {
       "move_right": "दाईं ओर ले जाएँ",
@@ -2465,9 +2465,9 @@
     "search_docs": "खोजें",
     "no_results_found": "कोई परिणाम नहीं मिला",
     "searching": "खोज जारी है...",
-    "worker information": "वर्कर जानकारी",
+    "worker information": "Worker जानकारी",
     "test-badge-text": "परीक्षण",
-    "test-badge-tooltip": "यह execution एक Test द्वारा बनाया गया था",
+    "test-badge-tooltip": "यह execution एक परीक्षण द्वारा बनाया गया था",
     "no_results": {
       "executions": "कोई executions नहीं मिले",
       "triggers": "कोई triggers नहीं मिले",
@@ -2491,7 +2491,7 @@
         "chart": "इस चार्ट को संपादित करें"
       },
       "creation": {
-        "label": "डैशबोर्ड बनाएँ"
+        "label": "डैशबोर्ड बनाएं"
       },
       "no_description": "कोई विवरण नहीं",
       "no_description_hint": "इस flow में एक विवरण जोड़ें ताकि यह दस्तावेज़ किया जा सके कि यह क्या करता है।<br>Markdown समर्थित है।",
@@ -2578,7 +2578,7 @@
       },
       "copilot": {
         "title": "एआई सहपायलट",
-        "placeholder": "मुझे बताएं कि क्या बनाना है…",
+        "placeholder": "मुझे बताएं कि क्या बनाना है",
         "send": "भेजें",
         "stop": "रोकें",
         "usage": {
@@ -2724,7 +2724,7 @@
           "applyConfirmDashboard": "डैशबोर्ड {id} लागू करें? इसे बनाया जाएगा, या यदि यह पहले से मौजूद है तो अधिलेखित किया जाएगा।",
           "applyError": "flow लागू नहीं किया जा सका। कृपया पुनः प्रयास करें।",
           "applyErrorDashboard": "डैशबोर्ड लागू नहीं किया जा सका। कृपया पुनः प्रयास करें।",
-          "applyNoTarget": "इस ड्राफ्ट में लागू करने के लिए कोई namespace या id नहीं है।",
+          "applyNoTarget": "इस ड्राफ्ट में लागू करने के लिए कोई namespace या ID नहीं है।",
           "applyTitleDashboard": "डैशबोर्ड लागू करें",
           "title": {
             "flow": "प्रस्तावित flow",
@@ -2847,8 +2847,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow या namespace द्वारा खोजें...",
-          "asset": "एसेट, flow या namespace द्वारा खोजें..."
+          "default": "flow या namespace द्वारा खोजें",
+          "asset": "asset, flow या namespace द्वारा खोजें"
         },
         "namespace": {
           "select": "कृपया एक namespace चुनें",
@@ -2880,7 +2880,7 @@
     "delete revision confirm": "क्या आप वाकई संशोधन {revision} को हटाना चाहते हैं?",
     "delete revision error": "त्रुटि {error} के साथ संशोधन {revision} हटाने में त्रुटि",
     "no_history": "कोई इतिहास उपलब्ध नहीं है",
-    "export_as": ".{format} के रूप में निर्यात करें",
+    "export_as": "{format} में एक्सपोर्ट करें",
     "save_and_execute": "सहेजें और निष्पादित करें",
     "welcome_copilot": {
       "button_cta": "नई flow से शुरू करें",
@@ -2892,7 +2892,7 @@
             "description": "सामान्य उपयोग मामलों के लिए पूर्व-निर्मित वर्कफ़्लो टेम्पलेट्स"
           },
           "slack": {
-            "title": "स्लैक कम्युनिटी",
+            "title": "Slack कम्युनिटी",
             "description": "अन्य उपयोगकर्ताओं के साथ जुड़ें और समुदाय से सहायता प्राप्त करें"
           },
           "videos": {
@@ -2913,15 +2913,15 @@
       "servers": "MCP सर्वर",
       "client_setup": "क्लाइंट सेटअप",
       "page_description": "अपने Kestra flows को MCP-संगत AI एजेंट्स के लिए उपकरण के रूप में प्रस्तुत करें",
-      "create": "एक सर्वर बनाएँ",
+      "create": "सर्वर बनाएं",
       "instructions": "निर्देश",
       "auth_type": "प्रमाणीकरण",
       "private": "निजी",
       "private_server": "निजी सर्वर",
       "public": "सार्वजनिक",
       "public_hint": "चेतावनी: सार्वजनिक सर्वर को किसी प्रमाणीकरण की आवश्यकता नहीं होती है। URL वाला कोई भी व्यक्ति इस सर्वर द्वारा उजागर किए गए हर टूल को बिना किसी namespace या अनुमति जाँच के कॉल कर सकता है। इसका उपयोग केवल उन सर्वर के लिए करें जिन्हें बाहरी रूप से उजागर करना सुरक्षित हो।",
-      "basic_auth": "बेसिक ऑथ",
-      "api_token": "एपीआई टोकन",
+      "basic_auth": "Basic प्रमाणीकरण",
+      "api_token": "API टोकन",
       "oauth": "OAuth",
       "username_password": "यूज़रनेम और पासवर्ड",
       "bearer_token": "बेयर टोकन प्रमाणीकरण",
@@ -2942,11 +2942,11 @@
       "main_tenant": "मुख्य",
       "tab_edit": "संपादित करें",
       "tab_connect": "कनेक्ट करें",
-      "tab_tool_flows": "टूल Flows",
+      "tab_tool_flows": "टूल flows",
       "tools": {
         "no_tools": "आपकी खोज से मेल खाने वाले कोई टूल flows नहीं हैं।",
         "create_tool_flow": "एक टूल flow बनाएँ",
-        "tool_name": "Tool का नाम",
+        "tool_name": "टूल का नाम",
         "trigger_id": "Trigger ID",
         "title": "शीर्षक",
         "description": "विवरण",
@@ -3068,7 +3068,7 @@
       "replace_apply_skipped": "{count} flow छोड़ा गया ({reasons}) | {count} flows छोड़े गए ({reasons})",
       "replace_apply_success": "{count} flow अपडेट किया गया | {count} flows अपडेट किए गए",
       "replace_aria": "इससे बदलें",
-      "replace_placeholder": "बदलें…",
+      "replace_placeholder": "बदलें",
       "replace_preview_failed": "रिप्लेस प्रीव्यू की गणना करने में विफल रहा",
       "replace_scope_hint": "बदलना केवल flow पर लागू होता है। बाकी तीन प्रकार केवल खोज के लिए हैं।",
       "replace_skip_reason": {
@@ -3091,7 +3091,7 @@
       "search_aria": "flow स्रोत खोजें",
       "search_failed": "खोज विफल रही",
       "search_in": "खोजें इसमें",
-      "search_placeholder": "flow स्रोत, फ़ाइल पथ, KV और secret key खोजें…",
+      "search_placeholder": "Flow स्रोत, फ़ाइल पाथ, KV और secret keys खोजें",
       "searching_namespace": "{namespace} खोजा जा रहा है",
       "secret_match_notice": "secret के मान कभी भी खोज द्वारा नहीं पढ़े जाते। केवल key नामों की तुलना की जाती है।",
       "select_all_in_flow": "{namespace} / {id} में सभी मिलान चुनें",
@@ -3160,7 +3160,7 @@
         "open": "{name} खोलें",
         "paste": "चिपकाएँ",
         "save": "ड्राफ्ट सहेजें",
-        "search_placeholder": "एक कमांड टाइप करें या किसी task को खोजें…",
+        "search_placeholder": "एक कमांड टाइप करें या task खोजें",
         "title": "कमांड मेनू"
       },
       "configure": "कॉन्फ़िगर करें",
@@ -3172,7 +3172,7 @@
       "declared_outputs": "घोषित outputs",
       "delete": "हटाएँ",
       "depends_on_label": "निर्भर करता है",
-      "depends_on_placeholder": "टास्क चुनें…",
+      "depends_on_placeholder": "Task चुनें",
       "depth_pill": "गहराई {depth}",
       "drag_reorder": "पुनः क्रमित करने के लिए खींचें",
       "drop_forbidden": "यहां छोड़ना संभव नहीं है",
@@ -3180,7 +3180,7 @@
       "empty_add_hint": "या tasks खोजने के लिए / दबाएँ",
       "empty_add_lead": "{label} जोड़ने के लिए क्लिक करें",
       "execution_context": "एक्सेक्यूशन कॉन्टेक्स्ट",
-      "filter_data": "उपलब्ध डेटा फ़िल्टर करें…",
+      "filter_data": "उपलब्ध डेटा फ़िल्टर करें",
       "flow_inputs": "Flow inputs",
       "footer": {
         "canvas": "कैनवास",
@@ -3229,7 +3229,7 @@
         "remove": "{label} हटाएँ",
         "remove_from": "{field} से {name} हटाएँ",
         "replace": "बदलें…",
-        "search_placeholder": "खोजें…",
+        "search_placeholder": "खोजें",
         "secret_summary": "Secret से {label}",
         "stored_value": "संग्रहीत मान",
         "summary_overflow": "+{count}",
@@ -3247,7 +3247,7 @@
         "title": "flow को सहेजा नहीं जा सकता"
       },
       "schema_default_tooltip": "जब फ़ील्ड सेट नहीं होती है तब उपयोग किया जाने वाला डिफ़ॉल्ट मान",
-      "search_task_placeholder": "किसी task को खोजें या उसका वर्णन करें…",
+      "search_task_placeholder": "किसी task को खोजें या उसका विवरण दें",
       "shortcuts": {
         "add_after": "चयन के बाद एक ब्लॉक डालें",
         "add_before": "चयन से पहले एक ब्लॉक डालें",
@@ -3350,6 +3350,6 @@
       "timeline": "टाइमलाइन"
     },
     "search_in_flow_source": "फ़्लो स्रोत में \"{query}\" खोजें",
-    "flows_matched_query": "आईडी या नेमस्पेस में \"{query}\" वाला {count} फ़्लो। | आईडी या नेमस्पेस में \"{query}\" वाले {count} फ़्लो।"
+    "flows_matched_query": "ID या namespace में \"{query}\" वाला {count} flow। | ID या namespace में \"{query}\" वाले {count} flows।"
   }
 }

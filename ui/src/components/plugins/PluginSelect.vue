@@ -12,6 +12,7 @@
     >
         <KsOption
             v-for="item in renderedTaskModels"
+            class="plugin-option"
             :key="item.cls"
             :label="item.cls"
             :value="item.cls"
@@ -175,10 +176,10 @@
         margin-right: 1rem;
     }
 
-    .kel-select-dropdown__item {
+    .plugin-option {
         height: fit-content;
         line-height: normal;
-        padding: 8px 12px;
+        padding: var(--ks-spacing-2) var(--ks-spacing-3);
     }
 
     .options {

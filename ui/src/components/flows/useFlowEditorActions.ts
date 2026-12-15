@@ -213,7 +213,7 @@ export function useFlowEditorActions() {
         if (!flowStore.isAllowedExecute || flowStore.flow?.deleted) return
         if (flowStore.flow?.draft && !flowStore.isPublishedRevisionKnown) return
         if (!flowStore.isDraftOnly) flowStore.executeFlow = true
-        else if (flowStore.isAllowedEdit && !isBlockedByErrors()) publishAndExecute()
+        else if (!flowStore.isReadOnly && !isBlockedByErrors()) publishAndExecute()
     }
 
     async function saveDraftForExecution(): Promise<boolean> {

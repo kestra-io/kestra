@@ -9,13 +9,13 @@ const flowStore: {
     isDraftOnly: boolean,
     isPublishedRevisionKnown: boolean,
     isAllowedExecute: boolean,
-    isAllowedEdit: boolean,
+    isReadOnly: boolean,
     isCreating: boolean,
     haveChange: boolean,
     flowErrors: string[],
     executeFlow: boolean | "publish",
     saveAll: typeof saveAll,
-} = reactive({flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isAllowedExecute: true, isAllowedEdit: true, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
+} = reactive({flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isAllowedExecute: true, isReadOnly: false, isCreating: false, haveChange: false, flowErrors: [], executeFlow: false, saveAll})
 
 const toastWarning = vi.fn()
 vi.mock("../../utils/toast", async (importOriginal) => ({
@@ -45,15 +45,15 @@ describe("useFlowEditorActions: executing a draft", () => {
             return "saved"
         })
         toastWarning.mockReset()
-        Object.assign(flowStore, {flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isAllowedExecute: true, isAllowedEdit: true, haveChange: false, flowErrors: [], executeFlow: false})
+        Object.assign(flowStore, {flow: {}, isDraftOnly: false, isPublishedRevisionKnown: true, isAllowedExecute: true, isReadOnly: false, haveChange: false, flowErrors: [], executeFlow: false})
     })
 
     it.each([
-        {why: "cannot execute it", flow: {}, draftOnly: false, isAllowedExecute: false, isAllowedEdit: true},
-        {why: "is looking at a deleted flow", flow: {deleted: true}, draftOnly: false, isAllowedExecute: true, isAllowedEdit: true},
-        {why: "cannot publish the draft", flow: {draft: true}, draftOnly: true, isAllowedExecute: true, isAllowedEdit: false},
-    ])("raises no request with Ctrl/Cmd+E when the user $why", async ({flow, draftOnly, isAllowedExecute, isAllowedEdit}) => {
-        Object.assign(flowStore, {flow, isDraftOnly: draftOnly, isAllowedExecute, isAllowedEdit})
+        {why: "cannot execute it", flow: {}, draftOnly: false, isAllowedExecute: false, isReadOnly: false},
+        {why: "is looking at a deleted flow", flow: {deleted: true}, draftOnly: false, isAllowedExecute: true, isReadOnly: false},
+        {why: "cannot publish the read-only draft", flow: {draft: true}, draftOnly: true, isAllowedExecute: true, isReadOnly: true},
+    ])("raises no request with Ctrl/Cmd+E when the user $why", async ({flow, draftOnly, isAllowedExecute, isReadOnly}) => {
+        Object.assign(flowStore, {flow, isDraftOnly: draftOnly, isAllowedExecute, isReadOnly})
         const {useFlowEditorActions} = await import("./useFlowEditorActions")
 
         useFlowEditorActions().executeShortcut()

@@ -151,7 +151,7 @@
     )
 
     const shouldShowPublishAndExecute = computed(() =>
-        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value,
+        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value && !flowStore.isReadOnly,
     )
 
     const canDelete = computed(() =>

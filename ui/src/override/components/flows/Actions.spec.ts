@@ -8,7 +8,7 @@ const saveDraftForExecution = vi.fn()
 const publishForExecution = vi.fn()
 
 const routeState = {tab: "edit"}
-const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false, publishedRevision: undefined as number | undefined}
+const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false, isReadOnly: false, publishedRevision: undefined as number | undefined}
 const editorState = {isAllowedEdit: true}
 
 vi.mock("vue-router", () => ({
@@ -27,6 +27,7 @@ vi.mock("../../../stores/flow", () => ({
             : undefined,
         isCreating: flowState.isCreating,
         isDraftOnly: flowState.isDraftOnly,
+        isReadOnly: flowState.isReadOnly,
         publishedRevision: flowState.publishedRevision,
         isAllowedExecute: true,
         createFlow: vi.fn(),
@@ -127,6 +128,7 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         flowState.exists = true
         flowState.isCreating = false
         flowState.isDraftOnly = false
+        flowState.isReadOnly = false
         flowState.publishedRevision = undefined
         editorState.isAllowedEdit = true
     })
@@ -161,6 +163,13 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
             saveDraft: saveDraftForExecution,
             publish: publishForExecution,
         })
+    })
+
+    it("offers no Publish & Execute on a read-only flow with only drafts", () => {
+        flowState.isDraftOnly = true
+        flowState.isReadOnly = true
+
+        expect(findExecute(mountActions()).exists()).toBe(false)
     })
 
     it("names and loads the published revision Execute runs on a draft over it", () => {

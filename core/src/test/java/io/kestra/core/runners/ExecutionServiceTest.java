@@ -202,6 +202,82 @@ class ExecutionServiceTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-loop-multiple-failures.yaml" })
+    void shouldRestartEveryFailedLoopIteration() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("loop_fix", new KVValueAndMetadata(null, "no"));
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "restart-loop-multiple-failures");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(
+            () -> assertThat(executionRepository.findLoopSubExecutions(MAIN_TENANT, execution.getId(), null))
+                .hasSize(3)
+                .allSatisfy(sub -> assertThat(sub.getState().getCurrent()).isEqualTo(State.Type.FAILED))
+        );
+        kvStore.put("loop_fix", new KVValueAndMetadata(null, "yes"));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        Execution restart = executionService.restart(execution, flow, null);
+        Execution restarted = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(execution.getId()) && e.getMetadata().getAttemptNumber() == restart.getMetadata().getAttemptNumber() && e.getState().isTerminated(),
+            restart,
+            Duration.ofSeconds(30)
+        );
+
+        assertThat(restarted.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(executionRepository.findLoopSubExecutions(MAIN_TENANT, execution.getId(), null))
+            .hasSize(3)
+            .allSatisfy(sub -> assertThat(sub.getState().getCurrent()).isEqualTo(State.Type.SUCCESS));
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-loop-values-failure.yaml" })
+    void shouldRunLoopAgainWhenRestartedBeforeItStartedAnyIteration() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        String valuesKey = "loop_values_" + IdUtils.create();
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "restart-loop-values-failure", null, (f, e) -> ImmutableMap.of("key", valuesKey));
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(executionRepository.findLoopSubExecutions(MAIN_TENANT, execution.getId(), null)).isEmpty();
+        kvStore.put(valuesKey, new KVValueAndMetadata(null, "[\"a\", \"b\"]"));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        Execution restart = executionService.restart(execution, flow, null);
+        Execution restarted = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(execution.getId()) && e.getMetadata().getAttemptNumber() == restart.getMetadata().getAttemptNumber() && e.getState().isTerminated(),
+            restart,
+            Duration.ofSeconds(30)
+        );
+
+        assertThat(restarted.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(executionRepository.findLoopSubExecutions(MAIN_TENANT, execution.getId(), null))
+            .hasSize(2)
+            .allSatisfy(sub -> assertThat(sub.getState().getCurrent()).isEqualTo(State.Type.SUCCESS));
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-loop-multiple-failures.yaml" })
+    void shouldRunLoopAgainWhenReplayedFromTheLoopTask() throws Exception {
+        var kvStore = kvStoreService.get(MAIN_TENANT, "io.kestra.tests", null);
+        kvStore.put("loop_fix", new KVValueAndMetadata(null, "no"));
+        Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "restart-loop-multiple-failures");
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        kvStore.put("loop_fix", new KVValueAndMetadata(null, "yes"));
+
+        Flow flow = flowRepository.findByExecution(execution);
+        String loopTaskRunId = execution.findTaskRunByTaskIdAndValue("loop", List.of()).getId();
+        Execution replay = executionService.replay(execution, flow, loopTaskRunId, null, Optional.empty());
+        Execution replayed = runnerUtils.emitAndAwaitExecution(
+            e -> e.getId().equals(replay.getId()) && e.getState().isTerminated(),
+            replay,
+            Duration.ofSeconds(30)
+        );
+
+        assertThat(replayed.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(executionRepository.findLoopSubExecutions(MAIN_TENANT, replay.getId(), null))
+            .hasSize(3)
+            .allSatisfy(sub -> assertThat(sub.getState().getCurrent()).isEqualTo(State.Type.SUCCESS));
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/working-directory.yaml" })
     void restartDynamic() throws Exception {
         Execution execution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "working-directory", null, (f, e) -> ImmutableMap.of("failed", "true"));

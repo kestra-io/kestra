@@ -344,10 +344,11 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
     public Execution withTaskRun(TaskRun taskRun) throws InternalException {
         List<TaskRun> newTaskRunList = this.taskRunList == null ? new ArrayList<>() : new ArrayList<>(this.taskRunList);
 
-        TaskRun previous = this.findTaskRunByTaskRunId(taskRun.getId());
-        // Worker results can be based on a snapshot taken before a later resubmission.
-        taskRun = taskRun.withResubmitHistoryFrom(previous);
-        boolean b = Collections.replaceAll(newTaskRunList, previous, taskRun);
+        boolean b = Collections.replaceAll(
+            newTaskRunList,
+            this.findTaskRunByTaskRunId(taskRun.getId()),
+            taskRun
+        );
 
         if (!b) {
             throw new IllegalStateException(

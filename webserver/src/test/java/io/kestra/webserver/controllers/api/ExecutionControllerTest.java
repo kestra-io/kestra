@@ -1254,8 +1254,7 @@ class ExecutionControllerTest {
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/minimal.yaml" })
-    void shouldReturnConflictWhenResubmittingATaskRunThatIsNotSubmitted() {
+    void shouldReturnConflictWhenResubmittingANonSubmittedTaskRun() {
         Execution execution = runningExecution();
         String runningTaskRunId = execution.getTaskRunList().getFirst().getId();
 
@@ -1270,7 +1269,6 @@ class ExecutionControllerTest {
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/minimal.yaml" })
     void shouldReturnConflictWhenResubmittingATaskRunOfATerminatedExecution() {
         Execution execution = terminatedExecution();
 
@@ -1285,7 +1283,6 @@ class ExecutionControllerTest {
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/minimal.yaml" })
     void shouldReturnNotFoundWhenResubmittingAnUnknownTaskRun() {
         Execution execution = runningExecution();
 
@@ -1312,7 +1309,7 @@ class ExecutionControllerTest {
     }
 
     @Test
-    void shouldReturnBadRequestWhenResubmitTaskRunIdIsMissing() {
+    void shouldReturnBadRequestWhenResubmittingWithoutTaskRunId() {
         Execution execution = runningExecution();
 
         HttpClientResponseException e = assertThrows(

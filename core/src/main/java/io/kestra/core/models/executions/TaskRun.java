@@ -2,15 +2,12 @@ package io.kestra.core.models.executions;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-import io.kestra.core.events.EventId;
 import io.kestra.core.models.TenantInterface;
 import io.kestra.core.models.assets.AssetsInOut;
 import io.kestra.core.models.flows.State;
@@ -74,20 +71,6 @@ public class TaskRun implements TenantInterface {
     @With
     Boolean forceExecution;
 
-    @With
-    @Nullable
-    Boolean resubmitted;
-
-    @With
-    @Nullable
-    @Hidden
-    EventId pendingResubmitEventId;
-
-    @With
-    @Nullable
-    @Hidden
-    Set<EventId> dispatchedResubmitEventIds;
-
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
      */
@@ -97,41 +80,6 @@ public class TaskRun implements TenantInterface {
     @Schema(implementation = Object.class)
     @Deprecated(forRemoval = true, since = "2.0.0")
     Map<String, Object> outputs;
-
-    public TaskRun(String tenantId,
-        String id,
-        String executionId,
-        String namespace,
-        String flowId,
-        String taskId,
-        String parentTaskRunId,
-        String value,
-        List<TaskRunAttempt> attempts,
-        State state,
-        Integer iteration,
-        Boolean dynamic,
-        Boolean forceExecution,
-        Map<String, Object> outputs) {
-        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, null, outputs);
-    }
-
-    public TaskRun(String tenantId,
-        String id,
-        String executionId,
-        String namespace,
-        String flowId,
-        String taskId,
-        String parentTaskRunId,
-        String value,
-        List<TaskRunAttempt> attempts,
-        State state,
-        Integer iteration,
-        Boolean dynamic,
-        Boolean forceExecution,
-        Boolean resubmitted,
-        Map<String, Object> outputs) {
-        this(tenantId, id, executionId, namespace, flowId, taskId, parentTaskRunId, value, attempts, state, iteration, dynamic, forceExecution, resubmitted, null, null, outputs);
-    }
 
     /**
      * @deprecated should only be used inside the pre-2.0 compatibility layer.
@@ -157,9 +105,6 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmittedForState(state),
-            this.pendingResubmitEventIdForState(state),
-            this.dispatchedResubmitEventIds,
             this.outputs
         );
     }
@@ -188,9 +133,6 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmittedForState(state),
-            this.pendingResubmitEventIdForState(state),
-            this.dispatchedResubmitEventIds,
             this.outputs
         );
     }
@@ -238,45 +180,8 @@ public class TaskRun implements TenantInterface {
             this.iteration,
             this.dynamic,
             this.forceExecution,
-            this.resubmittedForState(newState),
-            this.pendingResubmitEventIdForState(newState),
-            this.dispatchedResubmitEventIds,
             this.outputs
         );
-    }
-
-    private Boolean resubmittedForState(State.Type state) {
-        return state == State.Type.SUBMITTED ? this.resubmitted : null;
-    }
-
-    private EventId pendingResubmitEventIdForState(State.Type state) {
-        return state == State.Type.SUBMITTED ? this.pendingResubmitEventId : null;
-    }
-
-    public boolean hasDispatchedResubmit(EventId eventId) {
-        return dispatchedResubmitEventIds != null && dispatchedResubmitEventIds.contains(eventId);
-    }
-
-    public TaskRun withDispatchedResubmit(EventId eventId) {
-        var dispatched = dispatchedResubmitEventIds == null ? new HashSet<EventId>() : new HashSet<>(dispatchedResubmitEventIds);
-        dispatched.add(eventId);
-        return toBuilder()
-            .pendingResubmitEventId(eventId.equals(pendingResubmitEventId) ? null : pendingResubmitEventId)
-            .dispatchedResubmitEventIds(Set.copyOf(dispatched))
-            .build();
-    }
-
-    TaskRun withResubmitHistoryFrom(TaskRun previous) {
-        var history = previous.dispatchedResubmitEventIds;
-        if (history == null || (dispatchedResubmitEventIds != null && dispatchedResubmitEventIds.containsAll(history))) {
-            return this;
-        }
-        if (dispatchedResubmitEventIds == null) {
-            return withDispatchedResubmitEventIds(history);
-        }
-        var merged = new HashSet<>(history);
-        merged.addAll(dispatchedResubmitEventIds);
-        return withDispatchedResubmitEventIds(Set.copyOf(merged));
     }
 
     /**

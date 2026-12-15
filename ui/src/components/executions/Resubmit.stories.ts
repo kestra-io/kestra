@@ -14,11 +14,10 @@ function executionFor(state: string) {
     } as unknown as Execution
 }
 
-function taskRunFor(state: string, resubmitted = false) {
+function taskRunFor(state: string) {
     return {
         id: "tr-1",
         taskId: "my-task",
-        resubmitted,
         state: {current: state, histories: []},
     } as unknown as ExecutionTaskRun
 }
@@ -62,24 +61,6 @@ export const Submitted: Story = {
     async play({canvasElement}) {
         const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
         await expect(button).toBeEnabled()
-    },
-}
-
-export const AlreadyResubmitted: Story = {
-    args: {
-        labeled: true,
-        execution: executionFor("RUNNING"),
-        taskRun: taskRunFor("SUBMITTED", true),
-    },
-    async play({canvasElement}) {
-        const button = within(canvasElement).getByRole("button", {name: /Re-submit/i})
-        await expect(button).toBeEnabled()
-        await userEvent.click(button)
-        const body = within(document.body)
-        await waitFor(() => expect(body.getByText(/Task run has been re-submitted/i)).toBeVisible())
-        await userEvent.click(body.getByRole("button", {name: /^Cancel$/i}))
-        await waitFor(() => expect(button).toBeEnabled())
-        await expect(resubmitCalls).toHaveLength(0)
     },
 }
 

@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import io.kestra.core.events.EventId;
 import io.kestra.core.models.assets.AssetIdentifier;
 import io.kestra.core.models.assets.Custom;
 import io.kestra.core.models.flows.State;
@@ -102,64 +101,5 @@ class TaskRunTest {
 
         assertThat(running.getState().getHistories()).containsExactlyElementsOf(before);
         assertThat(resent.lastAttempt().getState().getHistories()).isNotSameAs(running.getState().getHistories());
-    }
-
-    @Test
-    void shouldClearResubmittedWhenTaskRunLeavesSubmittedState() {
-        EventId eventId = EventId.create();
-        TaskRun submitted = TaskRun.builder()
-            .state(new State().withState(State.Type.SUBMITTED))
-            .resubmitted(true)
-            .pendingResubmitEventId(eventId)
-            .build();
-
-        assertThat(submitted.withState(State.Type.RUNNING).getResubmitted()).isNull();
-        assertThat(submitted.withState(State.Type.RUNNING).getPendingResubmitEventId()).isNull();
-        assertThat(submitted.withState(State.Type.SUBMITTED).getResubmitted()).isTrue();
-
-        TaskRun neverResubmitted = submitted.withResubmitted(null);
-        assertThat(neverResubmitted.withState(State.Type.RUNNING).getResubmitted()).isNull();
-        assertThat(MAPPER.valueToTree(neverResubmitted).has("resubmitted")).isFalse();
-
-        TaskRun restored = MAPPER.convertValue(submitted, TaskRun.class);
-        assertThat(restored.hasDispatchedResubmit(eventId)).isFalse();
-        assertThat(restored.getPendingResubmitEventId()).isEqualTo(eventId);
-    }
-
-    @Test
-    void shouldRetainDispatchedResubmitsWhenAnEarlierWorkerResultArrives() throws Exception {
-        var first = EventId.create();
-        var second = EventId.create();
-        var submitted = TaskRun.builder().id("tr").state(new State(State.Type.SUBMITTED)).build();
-        var execution = Execution.builder().taskRunList(List.of(submitted.withDispatchedResubmit(first).withDispatchedResubmit(second))).build();
-
-        var running = execution.withTaskRun(submitted.withState(State.Type.RUNNING)).findTaskRunByTaskRunId("tr");
-        var restored = MAPPER.convertValue(running, TaskRun.class);
-
-        assertThat(restored.hasDispatchedResubmit(first)).isTrue();
-        assertThat(restored.hasDispatchedResubmit(second)).isTrue();
-        assertThat(restored.getResubmitted()).isNull();
-    }
-
-    @Test
-    void shouldKeepLegacyConstructorAvailable() {
-        var taskRun = new TaskRun(
-            "main",
-            "tr1",
-            "ex1",
-            "ns",
-            "f",
-            "t",
-            null,
-            null,
-            List.of(),
-            new State(),
-            null,
-            null,
-            null,
-            null
-        );
-
-        assertThat(taskRun.getPendingResubmitEventId()).isNull();
     }
 }

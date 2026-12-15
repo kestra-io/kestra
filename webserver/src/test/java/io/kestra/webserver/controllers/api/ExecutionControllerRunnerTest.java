@@ -3757,6 +3757,22 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/pause-test.yaml" })
+    void shouldForceRunExecutionAPausedFlow() throws QueueException, TimeoutException {
+        // Run execution until it is paused
+        Execution result = runnerUtils.runOneUntilPaused(TENANT_ID, TESTS_FLOW_NS, "pause-test");
+
+        var response = client.toBlocking().exchange(HttpRequest.POST("/api/v1/main/executions/" + result.getId() + "/actions/force-run", null));
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
+        Execution forcedRun = runnerUtils.awaitExecution(
+            e -> e.getId().equals(result.getId()) && e.getState().getCurrent() != Type.PAUSED,
+            result,
+            Duration.ofSeconds(10)
+        );
+        assertThat(forcedRun.getState().getCurrent()).isNotEqualTo(State.Type.PAUSED);
+    }
+
+    @Test
     @LoadFlowsWithTenant({ "flows/valids/minimal.yaml" })
     void shouldResubmitSubmittedTaskRunAndCompleteExecution(String tenantId) throws QueueException, InternalException {
         ExecutionCrudEventListener.reset();
@@ -3771,7 +3787,7 @@ class ExecutionControllerRunnerTest {
             .flowId(execution.getFlowId())
             .taskId("date")
             .attempts(List.of(TaskRunAttempt.builder().state(new State().withState(Type.FAILED)).build()))
-            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
+            .state(new State().withState(Type.CREATED).withState(Type.SUBMITTED))
             .build();
         execution = execution.withState(State.Type.RUNNING).withTaskRunList(List.of(submittedTaskRun));
         this.executionRepositoryInterface.save(execution);
@@ -3785,7 +3801,7 @@ class ExecutionControllerRunnerTest {
         CrudEvent<Execution> resubmitUpdate = awaitEvent(
             CrudEventType.UPDATE,
             executionId,
-            it -> it.getTaskRunList().stream().anyMatch(tr -> submittedTaskRun.getId().equals(tr.getId()) && Boolean.TRUE.equals(tr.getResubmitted()))
+            it -> it.getTaskRunList().stream().anyMatch(tr -> submittedTaskRun.getId().equals(tr.getId()) && tr.getState().getCurrent() == Type.CREATED)
         );
         assertThat(resubmitUpdate.getActor()).isEqualTo(ACTOR);
 
@@ -3793,67 +3809,10 @@ class ExecutionControllerRunnerTest {
         assertThat(completed.getTaskRunList()).hasSize(1);
         TaskRun completedTaskRun = completed.getTaskRunList().getFirst();
         assertThat(completedTaskRun.getState().getCurrent()).isEqualTo(Type.SUCCESS);
-        assertThat(completedTaskRun.getResubmitted()).isNull();
         assertThat(completedTaskRun.getAttempts()).hasSize(2);
         assertThat(completedTaskRun.getAttempts().getLast().getState().getCurrent()).isEqualTo(Type.SUCCESS);
         Map<String, Object> outputs = taskOutputService.getOutputs(completedTaskRun.toBuilder().tenantId(tenantId).build());
         assertThat(outputs).containsKey("value");
-    }
-
-    @Test
-    @LoadFlowsWithTenant({ "flows/valids/working-directory-taskrun.yml" })
-    void shouldSurfaceExecutorFailureAsConflictWhenResubmitFailsInExecutor(String tenantId) {
-        when(tenantService.resolveTenant()).thenReturn(tenantId);
-        Execution execution = this.createExecution(tenantId, TESTS_FLOW_NS, "working-directory-taskrun");
-        TaskRun workingDirTaskRun = TaskRun.builder()
-            .id(IdUtils.create())
-            .tenantId(tenantId)
-            .executionId(execution.getId())
-            .namespace(execution.getNamespace())
-            .flowId(execution.getFlowId())
-            .taskId("workingDir")
-            .state(new State().withState(State.Type.RUNNING))
-            .build();
-        TaskRun submittedChild = TaskRun.builder()
-            .id(IdUtils.create())
-            .tenantId(tenantId)
-            .executionId(execution.getId())
-            .namespace(execution.getNamespace())
-            .flowId(execution.getFlowId())
-            .taskId("log-taskrun")
-            .parentTaskRunId(workingDirTaskRun.getId())
-            .state(new State().withState(State.Type.CREATED).withState(State.Type.SUBMITTED))
-            .build();
-        Execution savedExecution = this.executionRepositoryInterface.save(
-            execution.withState(State.Type.RUNNING).withTaskRunList(List.of(workingDirTaskRun, submittedChild))
-        );
-
-        HttpClientResponseException e = assertThrows(
-            HttpClientResponseException.class,
-            () -> client.toBlocking().exchange(
-                HttpRequest.POST("/api/v1/" + tenantId + "/executions/" + savedExecution.getId() + "/actions/resubmit?taskRunId=" + submittedChild.getId(), null),
-                Execution.class
-            )
-        );
-
-        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
-        assertThat(e.getMessage()).contains("has not been opened by any worker");
-    }
-
-    @Test
-    @LoadFlows({ "flows/valids/pause-test.yaml" })
-    void shouldForceRunExecutionAPausedFlow() throws QueueException, TimeoutException {
-        // Run execution until it is paused
-        Execution result = runnerUtils.runOneUntilPaused(TENANT_ID, TESTS_FLOW_NS, "pause-test");
-
-        var response = client.toBlocking().exchange(HttpRequest.POST("/api/v1/main/executions/" + result.getId() + "/actions/force-run", null));
-        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.OK.getCode());
-        Execution forcedRun = runnerUtils.awaitExecution(
-            e -> e.getId().equals(result.getId()) && e.getState().getCurrent() != Type.PAUSED,
-            result,
-            Duration.ofSeconds(10)
-        );
-        assertThat(forcedRun.getState().getCurrent()).isNotEqualTo(State.Type.PAUSED);
     }
 
     @Test

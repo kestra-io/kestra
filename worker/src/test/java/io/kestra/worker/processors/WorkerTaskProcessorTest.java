@@ -11,6 +11,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
 import io.kestra.core.assets.AssetManagerFactory;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.metrics.MetricRegistry;
@@ -26,7 +29,6 @@ import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
-import io.micrometer.core.instrument.Timer;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.AssetFailureBehavior;
 import io.kestra.core.models.tasks.Output;
@@ -44,9 +46,9 @@ import io.kestra.core.runners.RunContextInitializer;
 import io.kestra.core.runners.RunContextLoggerFactory;
 import io.kestra.core.runners.Worker;
 import io.kestra.core.runners.WorkerTask;
-import io.kestra.core.runners.WorkingDirFactory;
 import io.kestra.core.runners.WorkerTaskData;
 import io.kestra.core.runners.WorkerTaskResult;
+import io.kestra.core.runners.WorkingDirFactory;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.server.ServerConfig;
 import io.kestra.core.trace.TracerFactory;
@@ -58,6 +60,7 @@ import io.kestra.worker.queues.InMemoryWorkerQueue;
 import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.services.ExecutionKilledManager;
 
+import io.micrometer.core.instrument.Timer;
 import io.micronaut.test.annotation.MockBean;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.Min;
@@ -766,7 +769,33 @@ class WorkerTaskProcessorTest {
         assertThat(errorLog.getMessage()).contains("assets.outputs[0].id").contains("must not be blank");
     }
 
+    @Test
+    void shouldIgnoreDuplicateTaskRunAttemptOnSameWorkerWhileAllowingRetry() throws Exception {
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        Cache<WorkerTaskProcessor.TaskRunAttemptKey, Boolean> startedTaskRuns = Caffeine.newBuilder().build();
+        WorkerTaskProcessor firstProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor duplicateProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor retryProcessor = newProcessor(resultQueue, startedTaskRuns);
+
+        WorkerTask initial = failingWorkerTask();
+        firstProcessor.process(initial);
+        assertThat(drain(resultQueue)).hasSize(2);
+
+        duplicateProcessor.process(initial);
+        assertThat(drain(resultQueue)).isEmpty();
+
+        WorkerTask retry = initial.withTaskRun(
+            initial.getTaskRun().withAttempts(List.of(TaskRunAttempt.builder().state(new State().withState(State.Type.FAILED)).build()))
+        );
+        retryProcessor.process(retry);
+        assertThat(drain(resultQueue)).hasSize(2);
+    }
+
     private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue) {
+        return newProcessor(resultQueue, Caffeine.newBuilder().build());
+    }
+
+    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Cache<WorkerTaskProcessor.TaskRunAttemptKey, Boolean> startedTaskRuns) {
         return new WorkerTaskProcessor(
             "test-worker",
             WorkerGroups.DEFAULT_ID,
@@ -779,7 +808,8 @@ class WorkerTaskProcessorTest {
             resultQueue,
             new InMemoryWorkerQueue<>(100),
             executionKilledManager,
-            workingDirFactory
+            workingDirFactory,
+            startedTaskRuns
         );
     }
 

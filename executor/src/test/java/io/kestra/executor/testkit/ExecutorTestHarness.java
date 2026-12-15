@@ -367,7 +367,6 @@ public final class ExecutorTestHarness {
             concurrencyLimitStateStore,
             concurrencyLimitResolver,
             executorService,
-            executionService,
             quotaService,
             flowMetaStore,
             workerJobEventQueue,

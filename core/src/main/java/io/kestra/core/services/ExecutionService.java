@@ -2053,8 +2053,12 @@ public class ExecutionService {
         return taskRun;
     }
 
-    public void publishTaskRunResubmitted(Execution execution, Execution updated) {
+    public Execution resubmitTaskRun(Execution execution, Flow flow, String taskRunId) throws InternalException {
+        TaskRun taskRun = validateResubmitTaskRun(execution, taskRunId, flow);
+        Execution updated = execution.withTaskRun(taskRun.withState(State.Type.CREATED));
+        Logs.logTaskRun(taskRun, Level.WARN, "Task run was manually re-submitted to the Worker.");
         eventPublisher.publishEvent(CrudEvent.of(execution, updated));
+        return updated;
     }
 
     /**

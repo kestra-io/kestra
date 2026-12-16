@@ -2837,6 +2837,7 @@
         "mark_ran": "Exécuté",
         "mark_reused": "Réutilisé depuis {id}",
         "mark_failed": "Échoué",
+        "mark_running": "En cours d'exécution",
         "group_playground": "Ce playground",
         "group_executions": "Exécutions terminées de ce flow",
         "group_none": "Ou",

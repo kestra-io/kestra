@@ -2837,6 +2837,7 @@
         "mark_ran": "실행됨",
         "mark_reused": "{id}에서 재사용됨",
         "mark_failed": "실패",
+        "mark_running": "실행 중",
         "group_playground": "이 Playground",
         "group_executions": "이 flow의 완료된 실행들",
         "group_none": "또는",

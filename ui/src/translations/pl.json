@@ -2837,6 +2837,7 @@
         "mark_ran": "Uruchomiono",
         "mark_reused": "Użyto ponownie z {id}",
         "mark_failed": "Niepowodzenie",
+        "mark_running": "W trakcie działania",
         "group_playground": "Ten Playground",
         "group_executions": "Zakończone egzekucje tego Flow",
         "group_none": "Lub",

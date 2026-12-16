@@ -2837,6 +2837,7 @@
         "mark_ran": "Выполнено",
         "mark_reused": "Повторно использовано из {id}",
         "mark_failed": "Не выполнено",
+        "mark_running": "Выполняется",
         "group_playground": "Этот Playground",
         "group_executions": "Завершённые выполнения этого flow",
         "group_none": "Или",

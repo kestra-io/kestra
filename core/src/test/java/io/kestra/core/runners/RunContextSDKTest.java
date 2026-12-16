@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RunContextSDKTest {
     private static final String MISSING_CREDENTIALS_MESSAGE = "No Kestra API credentials found for this task. Set the `auth` property of the task, "
         + "or set default SDK credentials with the `kestra.tasks.sdk.authentication` configuration properties. "
-        + "To call a Kestra API that requires no authentication, set `auth.auto` to false. See https://kestra.io/docs/configuration/sdk-credentials";
+        + "To call a Kestra API that requires no authentication, set `auth.auto` to false and set `kestraUrl` to that API. See https://kestra.io/docs/configuration/sdk-credentials";
 
     @Inject
     private RunContextFactory runContextFactory;

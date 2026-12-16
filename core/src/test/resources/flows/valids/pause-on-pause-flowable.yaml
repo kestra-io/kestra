@@ -1,0 +1,26 @@
+id: pause-on-pause-flowable
+namespace: io.kestra.tests
+
+tasks:
+  - id: pause
+    type: io.kestra.plugin.core.flow.Pause
+    pauseDuration: PT0.5S
+    retry:
+      type: constant
+      interval: PT0.1S
+      maxAttempts: 3
+    onPause:
+      id: on_pause
+      type: io.kestra.plugin.core.flow.Sequential
+      tasks:
+        - id: first
+          type: io.kestra.plugin.core.log.Log
+          message: first
+        - id: second
+          type: io.kestra.plugin.core.log.Log
+          message: second
+        - id: failed
+          type: io.kestra.plugin.core.execution.Fail
+  - id: wait
+    type: io.kestra.plugin.core.flow.Sleep
+    duration: PT3S

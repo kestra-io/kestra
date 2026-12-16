@@ -2195,6 +2195,7 @@
     },
     "cron": "क्रॉन",
     "execution_started": "निष्पादन शुरू हो गया है!",
+    "view_execution": "Execution देखें",
     "execution_failed": "निष्पादन FAILED!",
     "last error was": "अंतिम त्रुटि थी",
     "execution_paused": "निष्पादन रुका हुआ",
@@ -2885,6 +2886,9 @@
     "export_as": ".{format} के रूप में निर्यात करें",
     "publish_and_execute": "प्रकाशित करें और निष्पादित करें",
     "publish_and_execute_blocked": "प्रकाशित और निष्पादित करने से पहले त्रुटियों को ठीक करें।",
+    "unsaved_changes_execute_blocked": "flow के मान्य होने तक Publish & Execute अक्षम है।",
+    "unsaved_changes_execute_warning": "यह revision {revision} चलाता है, आपके बदलाव नहीं। उन्हें चलाने के लिए 'Publish & Execute' करें।",
+    "unsaved_changes_execute_warning_playground": "यह आपके बदलावों को नहीं, बल्कि revision {revision} को चलाता है। उन्हें चलाने के लिए 'Publish & Execute' करें, या playground में वर्तमान सामग्री का परीक्षण करें।",
     "welcome_copilot": {
       "button_cta": "नई flow से शुरू करें",
       "need_help": "मदद चाहिए?",

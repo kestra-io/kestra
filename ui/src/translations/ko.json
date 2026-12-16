@@ -2195,6 +2195,7 @@
     },
     "cron": "크론",
     "execution_started": "실행이 시작되었습니다!",
+    "view_execution": "실행 보기",
     "execution_failed": "실행 실패!",
     "last error was": "마지막 오류는",
     "execution_paused": "실행 일시 중지",
@@ -2885,6 +2886,9 @@
     "export_as": ".{format}로 내보내기",
     "publish_and_execute": "게시 및 실행",
     "publish_and_execute_blocked": "게시 및 실행하기 전에 오류를 수정하세요.",
+    "unsaved_changes_execute_blocked": "flow가 유효해질 때까지 게시 및 실행이 비활성화됩니다.",
+    "unsaved_changes_execute_warning": "수정한 내용이 아닌 리비전 {revision}을(를) 실행합니다. 수정한 내용을 실행하려면 게시 및 실행을 클릭하세요.",
+    "unsaved_changes_execute_warning_playground": "수정 내용이 아닌 리비전 {revision}을(를) 실행합니다. 수정 내용을 실행하려면 게시 및 실행을 누르거나, playground에서 현재 콘텐츠를 테스트하세요.",
     "welcome_copilot": {
       "button_cta": "새 flow 생성",
       "need_help": "도움이 필요하신가요?",

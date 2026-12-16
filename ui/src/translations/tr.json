@@ -2195,6 +2195,7 @@
     },
     "cron": "Cron",
     "execution_started": "Çalıştırma başladı!",
+    "view_execution": "Çalıştırmayı görüntüle",
     "execution_failed": "Çalıştırma başarısız oldu!",
     "last error was": "Son hata",
     "execution_paused": "Çalıştırma duraklatıldı",
@@ -2885,6 +2886,9 @@
     "export_as": ".{format} olarak dışa aktar",
     "publish_and_execute": "Yayınla ve çalıştır",
     "publish_and_execute_blocked": "Yayınlamadan ve çalıştırmadan önce hataları düzelt.",
+    "unsaved_changes_execute_blocked": "Flow geçerli olana kadar Yayınla ve Çalıştır devre dışıdır.",
+    "unsaved_changes_execute_warning": "Bu işlem düzenlemelerini değil, {revision} revizyonunu çalıştırır. Düzenlemeleri çalıştırmak için Yayınla ve Çalıştır.",
+    "unsaved_changes_execute_warning_playground": "Bu işlem düzenlemelerini değil, {revision} revizyonunu çalıştırır. Düzenlemelerini çalıştırmak için Yayınla ve Çalıştır'ı kullan veya mevcut içeriği Playground'da test et.",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
       "need_help": "Yardıma mı ihtiyacın var?",

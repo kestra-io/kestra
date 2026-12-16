@@ -2195,6 +2195,7 @@
     },
     "cron": "Крон",
     "execution_started": "Выполнение началось!",
+    "view_execution": "Посмотреть выполнение",
     "execution_failed": "Выполнение не удалось!",
     "last error was": "Последняя ошибка была",
     "execution_paused": "Выполнение приостановлено",
@@ -2885,6 +2886,9 @@
     "export_as": "Экспортировать как .{format}",
     "publish_and_execute": "Опубликовать и выполнить",
     "publish_and_execute_blocked": "Исправьте ошибки перед публикацией и выполнением.",
+    "unsaved_changes_execute_blocked": "Действие «Опубликовать и выполнить» недоступно, пока flow содержит ошибки.",
+    "unsaved_changes_execute_warning": "Будет запущена версия {revision}, а не ваши изменения. Нажмите «Опубликовать и выполнить», чтобы запустить их.",
+    "unsaved_changes_execute_warning_playground": "Будет запущена версия {revision}, а не ваши изменения. Нажмите «Опубликовать и выполнить», чтобы запустить их, или протестируйте текущее содержимое в Playground.",
     "welcome_copilot": {
       "button_cta": "Создать flow с нуля",
       "need_help": "Нужна помощь?",

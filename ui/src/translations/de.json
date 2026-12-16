@@ -2195,6 +2195,7 @@
     },
     "cron": "Cron",
     "execution_started": "Die Execution wurde gestartet!",
+    "view_execution": "Execution ansehen",
     "execution_failed": "Execution fehlgeschlagen!",
     "last error was": "Letzter Fehler war",
     "execution_paused": "Execution pausiert",
@@ -2885,6 +2886,9 @@
     "export_as": "Als .{format} exportieren",
     "publish_and_execute": "Veröffentlichen & Ausführen",
     "publish_and_execute_blocked": "Behebe die Fehler vor dem Veröffentlichen und Ausführen.",
+    "unsaved_changes_execute_blocked": "Veröffentlichen & Ausführen ist deaktiviert, bis der Flow gültig ist.",
+    "unsaved_changes_execute_warning": "Dies führt Revision {revision} aus, nicht deine Änderungen. Klicke auf „Veröffentlichen & Ausführen“, um sie auszuführen.",
+    "unsaved_changes_execute_warning_playground": "Dies führt Revision {revision} aus, nicht deine Bearbeitungen. Wähle „Veröffentlichen & Ausführen“, um sie auszuführen, oder teste den aktuellen Inhalt im Playground.",
     "welcome_copilot": {
       "button_cta": "Flow von Grund auf erstellen",
       "need_help": "Brauchst du Hilfe?",

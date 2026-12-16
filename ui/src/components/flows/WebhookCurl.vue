@@ -34,7 +34,7 @@
     import {computed, onMounted, ref} from "vue";
     import CopyToClipboard from "../layout/CopyToClipboard.vue";
     import Editor from "../inputs/Editor.vue";
-    import {baseUrl, basePath, apiUrl} from "override/utils/route";
+    import {webhookUrl} from "../../utils/webhook";
     import {useFlowStore} from "../../stores/flow";
 
     interface Flow {
@@ -71,8 +71,7 @@
     });
 
     const generateWebhookUrl = (trigger: Trigger): string => {
-        const origin = baseUrl ? apiUrl() : `${location.origin}${basePath()}`;
-        return `${origin}/executions/webhook/${props.flow.namespace}/${props.flow.id}/${trigger.key}`;
+        return webhookUrl({namespace: props.flow.namespace, id: props.flow.id, key: trigger.key ?? ""});
     };
 
     const generateWebhookCurlCommand = (trigger: Trigger): string => {

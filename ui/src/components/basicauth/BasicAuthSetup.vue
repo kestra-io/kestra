@@ -76,7 +76,7 @@
                                         :placeholder="$t('confirm password')"
                                     />
                                 </KsFormItem>
-                                <KsCheckItem :met="passwordsMatch">
+                                <KsCheckItem data-test="basic-auth-setup-password-requirements-match-check-item" :met="passwordsMatch">
                                     {{ $t('password_requirements.match') }}
                                 </KsCheckItem>
                             </div>
@@ -108,7 +108,7 @@
 
                             <KsFormItem data-test="basic-auth-setup-survey-use-case-field" :label="$t('setup.survey.use_case')" class="field">
                                 <div class="use-case-checkboxes">
-                                    <KsCheckboxGroup v-model="surveyData.useCases" class="use-case-group">
+                                    <KsCheckboxGroup data-test="basic-auth-setup-use-cases-checkbox-group" v-model="surveyData.useCases" class="use-case-group">
                                         <KsCheckbox
                                             data-test="basic-auth-setup-survey-checkbox"
                                             v-for="option in useCaseOptions"

@@ -99,6 +99,7 @@
 
             <KsFormItem data-test="mcp-edit-field" v-if="isPrivate" class="field">
                 <KsRadioCardGroup
+                    data-test="mcp-edit-auth-type-radio-card-group"
                     v-model="form.authType"
                     :options="authOptions"
                     :ariaLabel="$t('mcp.auth_type')"

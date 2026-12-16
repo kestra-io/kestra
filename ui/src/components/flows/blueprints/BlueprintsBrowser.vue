@@ -44,6 +44,7 @@
                         </BlueprintsFilterBar>
                         <div v-if="ready && !system && !embed" class="tags">
                             <KsCheckTag
+                                data-test="blueprints-browser-check-tag"
                                 v-for="tag in tagList"
                                 :key="tag.id"
                                 pill

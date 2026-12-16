@@ -182,7 +182,7 @@
                         <template #key><kbd class="shortcut-key">L</kbd></template>
                     </i18n-t>
                 </template>
-                <KsThemePicker :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
+                <KsThemePicker data-test="basic-settings-theme-picker" :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
             </SettingRow>
 
             <SettingRow
@@ -295,6 +295,7 @@
                 :description="$t('settings.blocks.theme.descriptions.environment_color')"
             >
                 <KsColorPicker
+                    data-test="basic-settings-env-color-picker"
                     :modelValue="settings.envColor"
                     @change="onEnvColor"
                     showAlpha

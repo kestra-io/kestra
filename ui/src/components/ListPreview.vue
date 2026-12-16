@@ -28,6 +28,7 @@
         </KsTable>
 
         <KsPagination
+            data-test="list-preview-page-size-pagination"
             v-if="totalPages > 1"
             :total="props.value.length"
             v-model:pageSize="pageSize"

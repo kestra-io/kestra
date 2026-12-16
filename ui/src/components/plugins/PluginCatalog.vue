@@ -35,6 +35,7 @@
 
             <div class="category-tags">
                 <KsCheckTag
+                    data-test="plugin-catalog-category-tag-check-tag"
                     v-for="category in availableCategories"
                     :key="category"
                     class="category-tag"

@@ -32,6 +32,7 @@
                         />
                         <div class="source-search__toggles" role="group" :aria-label="$t('source_search.options_aria')">
                             <KsCheckboxButton
+                                data-test="flows-search-case-sensitive-checkbox-button"
                                 v-model="caseSensitive"
                                 size="small"
                                 :title="$t('source_search.match_case')"
@@ -40,6 +41,7 @@
                                 <span class="source-search__toggle-label">Aa</span>
                             </KsCheckboxButton>
                             <KsCheckboxButton
+                                data-test="flows-search-whole-word-checkbox-button"
                                 v-model="wholeWord"
                                 size="small"
                                 :title="$t('source_search.match_whole_word')"
@@ -48,6 +50,7 @@
                                 <span class="source-search__toggle-label"><u>ab</u></span>
                             </KsCheckboxButton>
                             <KsCheckboxButton
+                                data-test="flows-search-regex-enabled-checkbox-button"
                                 v-model="regexEnabled"
                                 size="small"
                                 :title="$t('source_search.use_regex')"
@@ -105,6 +108,7 @@
                 <span id="source-search-in-label" class="source-search__scope-label">{{ $t('source_search.search_in') }}</span>
                 <div class="source-search__pills" role="group" aria-labelledby="source-search-in-label">
                     <KsCheckTag
+                        data-test="flows-search-loading-check-tag"
                         v-for="type in SEARCH_RESOURCE_TYPES"
                         :key="type"
                         pill

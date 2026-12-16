@@ -31,7 +31,7 @@
             <div class="question-section">
                 <h4>{{ $t('setup.survey.use_case') }}</h4>
                 <div class="use-case-options">
-                    <KsCheckboxGroup v-model="useCases">
+                    <KsCheckboxGroup data-test="survey-dialog-use-cases-checkbox-group" v-model="useCases">
                         <KsCheckbox
                             data-test="survey-dialog-checkbox"
                             v-for="option in useCaseOptions"

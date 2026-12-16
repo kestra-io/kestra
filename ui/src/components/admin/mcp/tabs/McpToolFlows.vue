@@ -94,6 +94,7 @@
                     </template>
                     <template v-else-if="col.prop === 'flow'">
                         <KsEntityLink
+                            data-test="mcp-tool-flows-entity-link"
                             v-if="(scope.row as McpTool).flowId"
                             entity="flow"
                             :value="(scope.row as McpTool).flowId"
@@ -102,6 +103,7 @@
                     </template>
                     <template v-else-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="mcp-tool-flows-entity-link-2"
                             v-if="(scope.row as McpTool).namespace"
                             entity="namespace"
                             :value="(scope.row as McpTool).namespace"

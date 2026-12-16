@@ -3,6 +3,7 @@
         <KsTableColumn prop="namespace" :label="$t('namespace')">
             <template #default="scope">
                 <KsEntityLink
+                    data-test="inherited-k-vs-namespaces-update-entity-link"
                     v-if="scope.row.namespace"
                     entity="namespace"
                     :value="scope.row.namespace"

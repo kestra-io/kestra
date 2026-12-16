@@ -67,7 +67,7 @@
                                             <code>{{ flow.triggerId }}</code>
                                         </template>
                                         <template #flow>
-                                            <KsEntityLink entity="flow" :value="flow.flowId" :to="flowRoute(flow, 'edit')" />
+                                            <KsEntityLink data-test="playground-flow-triggers-entity-link" entity="flow" :value="flow.flowId" :to="flowRoute(flow, 'edit')" />
                                         </template>
                                     </i18n-t>
                                     <KsText v-if="flow.outcome === 'MAY_START'" class="note" type="secondary" size="small">

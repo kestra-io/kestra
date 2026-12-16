@@ -61,6 +61,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="secrets-table-namespaces-update-entity-link"
                             v-if="scope.row?.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -169,11 +170,12 @@
                     <KsInput data-test="secrets-table-key-input" v-model="secret.key" :disabled="secret.update" :placeholder="$t('secret.keyPlaceholder')" required />
                 </KsFormItem>
                 <KsFormItem data-test="secrets-table-secret-name-field" v-if="!secret.update" :label="$t('secret.name')" prop="value" required inline class="field-item">
-                    <KsPassword v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
+                    <KsPassword data-test="secrets-table-secret-value-placeholder-password" v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
                 </KsFormItem>
                 <KsFormItem data-test="secrets-table-field-item-field" v-if="secret.update" :label="$t('secret.name')" prop="value" inline class="field-item">
                     <div class="secret-value-control">
                         <KsPassword
+                            data-test="secrets-table-secret-password"
                             v-model="secret.value"
                             :placeholder="$t('secret.valuePlaceholder')"
                             :disabled="!secret.updateValue"

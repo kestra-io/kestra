@@ -65,6 +65,7 @@
             </div>
 
             <KsPagination
+                data-test="ks-data-table-pagination"
                 v-if="showPagination"
                 :currentPage="currentPageValue"
                 :pageSize="currentSizeValue"

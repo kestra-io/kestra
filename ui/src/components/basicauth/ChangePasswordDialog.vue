@@ -37,7 +37,7 @@
                     data-test="change-password-confirm"
                 />
             </KsFormItem>
-            <KsCheckItem :met="passwordsMatch">
+            <KsCheckItem data-test="change-password-dialog-password-requirements-match-check-item" :met="passwordsMatch">
                 {{ $t('password_requirements.match') }}
             </KsCheckItem>
 

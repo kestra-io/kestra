@@ -330,6 +330,7 @@
                     @update:modelValue="(value) => { inputsValues[input.id] = value; onChange(input); }"
                 />
                 <KsDurationPicker
+                    data-test="inputs-form-duration-picker"
                     v-if="input.type === 'DURATION'"
                     :modelValue="inputsValues[input.id] as string | null | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"

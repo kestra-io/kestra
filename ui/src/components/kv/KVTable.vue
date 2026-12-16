@@ -54,6 +54,7 @@
             >
                 <template #default="scope">
                     <KsEntityLink
+                        data-test="kv-table-namespaces-update-entity-link"
                         v-if="scope.row.namespace"
                         entity="namespace"
                         :value="scope.row.namespace"

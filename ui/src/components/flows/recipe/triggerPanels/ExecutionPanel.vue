@@ -33,6 +33,7 @@
         <KsFormItem data-test="execution-panel-recipe-execution-states-field" :label="$t('recipe.execution.states')">
             <div class="state-pills" data-test="recipe-state-pills">
                 <KsCheckTag
+                    data-test="execution-panel-check-tag"
                     v-for="stateName in watchableStates"
                     :key="stateName"
                     :checked="states.includes(stateName)"

@@ -10,6 +10,7 @@
             </div>
             <div class="category-tags">
                 <KsCheckTag
+                    data-test="triggers-grid-check-tag"
                     v-for="value in FILTER_VALUES"
                     :key="value"
                     pill

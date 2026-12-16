@@ -129,6 +129,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'flowId'">
                         <KsEntityLink
+                            data-test="triggers-manage-flows-update-entity-link"
                             v-if="scope.row.namespace && scope.row.flowId"
                             entity="flow"
                             :value="scope.row.flowId"
@@ -144,6 +145,7 @@
                     </template>
                     <template v-else-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="triggers-manage-namespaces-update-entity-link"
                             v-if="scope.row.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"

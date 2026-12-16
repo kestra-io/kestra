@@ -1,5 +1,6 @@
 <template>
     <KsEntityLink
+        data-test="link-flows-update-entity-link"
         v-if="linkData && props.flow"
         entity="flow"
         :value="label"

@@ -10,6 +10,7 @@
         <template v-for="(item, index) in visibleItems" :key="`${index}-${item.label}`">
             <div class="ks-breadcrumb__item">
                 <KsBreadcrumbMenu
+                    data-test="ks-breadcrumb-hidden-breadcrumb-menu"
                     v-if="item.ellipsis"
                     :entries="collapsedItems"
                     :chevron="false"
@@ -18,6 +19,7 @@
                     <button data-test="ks-breadcrumb-hidden" type="button" class="ks-breadcrumb__link ks-breadcrumb__ellipsis" :aria-label="$t('breadcrumb_hidden')">...</button>
                 </KsBreadcrumbMenu>
                 <KsBreadcrumbMenu
+                    data-test="ks-breadcrumb-siblings-breadcrumb-menu"
                     v-else
                     :load="item.siblings ?? item.children"
                     :heading="$t('breadcrumb_in', {label: scopeOf(item)})"
@@ -38,6 +40,7 @@
 
         <h1 v-if="hasTitle" class="ks-breadcrumb__current">
             <KsBreadcrumbMenu
+                data-test="ks-breadcrumb-siblings-breadcrumb-menu-2"
                 :load="titleSiblings"
                 :heading="$t('breadcrumb_in', {label: scopeOf()})"
                 :ariaLabel="$t('breadcrumb_siblings', {label: title})"

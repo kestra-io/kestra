@@ -27,12 +27,14 @@
                     <IconEdit />
                 </button>
                 <KsEntityLink
+                    data-test="concurrency-limits-namespaces-update-entity-link"
                     v-else-if="column.prop === 'namespace' && scope.row.namespace"
                     entity="namespace"
                     :value="scope.row.namespace"
                     :to="{name: 'namespaces/update', params: {id: scope.row.namespace}}"
                 />
                 <KsEntityLink
+                    data-test="concurrency-limits-flows-update-entity-link"
                     v-else-if="column.prop === 'flowId' && scope.row.namespace && scope.row.flowId"
                     entity="flow"
                     :value="scope.row.flowId"

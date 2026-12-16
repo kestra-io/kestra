@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "base": "develop",
+  "base": "origin/develop",
   "checks": {
     "typecheck": "./gradlew :core:compileTestJava :executor:compileTestJava --offline -q",
     "lint": "if ./gradlew :core:spotlessCheck :executor:spotlessCheck --offline -q --continue 2>&1 | grep -aE 'LoopExecutionEventMessageHandler|LoopCaseTest|AbstractRunnerTest'; then exit 1; fi",

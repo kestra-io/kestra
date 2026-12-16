@@ -1196,7 +1196,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">यह execution अभी भी चल रहा है, इसे हटाने से यह रुकेगा नहीं।<br />इसे रोकने के लिए आपको execution को समाप्त करना होगा।</div>",
     "restore": "पुनर्स्थापित करें",
     "restore confirm": "क्या आप वाकई रिविज़न <code>{revision}</code> को पुनर्स्थापित करना चाहते हैं?",
-    "restored revision message": "रिवीजन {revision} को पुनर्स्थापित करें",
+    "restored revision message": "रिवीजन {revision} पुनर्स्थापित करें",
     "bulk delete": "क्या आप वाकई <code>{executionCount}</code> निष्पादन को हटाना चाहते हैं?",
     "bulk replay": "क्या आप वाकई {executionCount} निष्पादन को पुनः चलाना चाहते हैं?",
     "bulk change state": "क्या आप सुनिश्चित हैं कि आप {executionCount} execution(s) की स्थिति बदलना चाहते हैं?",

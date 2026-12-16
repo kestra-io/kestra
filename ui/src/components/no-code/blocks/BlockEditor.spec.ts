@@ -128,6 +128,7 @@ vi.mock("../../../stores/flow", () => ({
         get flowYaml() { return mockFlowYaml.value },
         set flowYaml(v: string) { mockFlowYaml.value = v },
         flow: mockFlow,
+        isAllowedEdit: true,
         onEdit: mockOnEdit,
     }),
 }))

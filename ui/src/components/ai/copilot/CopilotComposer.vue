@@ -44,7 +44,7 @@
                 </span>
             </KsButton>
             <KsDropdown v-else trigger="click" data-test="copilot-mode-selector">
-                <KsButton size="small" class="copilot-mode-trigger">
+                <KsButton data-test="copilot-composer-copilot-mode-trigger" size="small" class="copilot-mode-trigger">
                     <span class="copilot-mode-item">
                         <component :is="currentMode?.icon" :size="16" />
                         {{ currentMode?.label }}
@@ -89,13 +89,14 @@
                 </template>
                 <template v-else>
                     <KsDropdown v-if="providers?.length" trigger="click" data-test="copilot-provider-selector">
-                        <KsButton size="small" text class="copilot-provider-trigger">
+                        <KsButton data-test="copilot-composer-chevron-down" size="small" text class="copilot-provider-trigger">
                             {{ currentProviderLabel }}
                             <ChevronDown class="copilot-mode-chevron" />
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
                                 <KsDropdownItem
+                                    data-test="copilot-composer-provider-item"
                                     v-for="p in providers"
                                     :key="p.id"
                                     :class="{'copilot-mode-item--active': p.id === provider}"

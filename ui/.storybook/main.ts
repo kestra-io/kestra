@@ -12,6 +12,7 @@ const config: StorybookConfig = {
         "../src/**/*.stories.@(ts|tsx)",
         "../tests/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     ],
+    features: {docgenServer: false},
     addons: [getAbsolutePath("@storybook/addon-themes"), getAbsolutePath("@storybook/addon-vitest")],
     framework: {
         name: getAbsolutePath("@storybook/vue3-vite"),

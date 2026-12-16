@@ -189,7 +189,7 @@ jobs:
           ref: ${{ github.head_ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'ui/.nvmrc'
 
@@ -266,7 +266,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'ui/.nvmrc'
 
@@ -356,6 +356,13 @@ jobs:
     needs: [file-changes]
     if: "needs.file-changes.outputs.ui == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-frontend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -364,6 +371,13 @@ jobs:
     needs: [file-changes]
     if: "needs.file-changes.outputs.ui-design-system == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-designsystem-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -384,7 +398,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'ui/.nvmrc'
           cache: npm
@@ -461,7 +475,7 @@ jobs:
             ui-ee/
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup Node
         if: steps.ee-token.outputs.token != ''
         with:
@@ -496,7 +510,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: npm
@@ -518,9 +532,15 @@ jobs:
     needs: file-changes
     if: "needs.file-changes.outputs.backend == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-backend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
     with:
       java-version: 25

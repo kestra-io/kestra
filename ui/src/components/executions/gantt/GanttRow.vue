@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="gantt-row-select"
         class="gantt-row"
         :class="{'is-selected': selected, 'is-compact': compact}"
         role="row"
@@ -53,9 +54,9 @@
             <slot name="duration" />
         </div>
         <div class="row-state" role="gridcell">
-            <KsExecutionStatus :status="state" />
+            <KsExecutionStatus :status="state" :dot="compact" />
         </div>
-        <div class="row-actions" role="gridcell" @click.stop @keydown.stop>
+        <div data-test="gantt-row-actions" class="row-actions" role="gridcell" @click.stop @keydown.stop>
             <slot name="actions" />
         </div>
         <div v-if="$slots.failure" class="row-failure" role="gridcell">
@@ -278,7 +279,7 @@
             "label duration state actions"
             "bar bar bar bar"
             "failure failure failure failure";
-        gap: var(--ks-spacing-2) var(--ks-spacing-3);
+        gap: var(--ks-spacing-2);
         padding: var(--ks-spacing-3);
 
         & > * {

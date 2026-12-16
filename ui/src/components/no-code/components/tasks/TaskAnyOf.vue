@@ -33,8 +33,9 @@
         @update:model-value="onInput"
     />
     <template v-else>
-        <KsFormItem stacked class="anyof-switch">
+        <KsFormItem data-test="task-any-of-anyof-switch-field" stacked class="anyof-switch">
             <KsSegmented
+                data-test="task-any-of-selected-schema-segmented"
                 v-model="selectedSchema"
                 :options="schemaOptions"
                 size="small"

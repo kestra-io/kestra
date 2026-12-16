@@ -47,11 +47,11 @@
                             @close="logCursor = undefined"
                         />
                     </template>
-                    <KsButton v-if="!merged" class="logs-toolbar__text-btn" @click="expandCollapseAll()" :disabled="raw_view" :icon="logDisplayButtonIcon">
+                    <KsButton data-test="logs-expand-collapse-all" v-if="!merged" class="logs-toolbar__text-btn" @click="expandCollapseAll()" :disabled="raw_view" :icon="logDisplayButtonIcon">
                         {{ logDisplayButtonText }}
                     </KsButton>
                     <KsTooltip v-if="!merged" :content="!raw_view ? $t('logs_view.raw_details') : $t('logs_view.compact_details')">
-                        <KsButton class="logs-toolbar__text-btn" @click="toggleViewType" :icon="logViewTypeButtonIcon">
+                        <KsButton data-test="logs-toggle-view-type" class="logs-toolbar__text-btn" @click="toggleViewType" :icon="logViewTypeButtonIcon">
                             {{ !raw_view ? $t('logs_view.raw') : $t('logs_view.compact') }}
                         </KsButton>
                     </KsTooltip>
@@ -70,8 +70,8 @@
                         :tooltip="fullscreenModalOpen ? $t('logs_view.exit_fullscreen') : $t('logs_view.fullscreen')"
                         @click="toggleFullscreenModal"
                     />
-                    <KsButton square type="default" size="default" :disabled="merged" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="downloadContent()" />
-                    <KsButton square type="default" size="default" :disabled="merged" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs()" />
+                    <KsButton data-test="logs-download-content" square type="default" size="default" :disabled="merged" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="downloadContent()" />
+                    <KsButton data-test="logs-copy-all-logs" square type="default" size="default" :disabled="merged" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs()" />
                 </div>
             </div>
 
@@ -102,6 +102,7 @@
                 @scroller-update="restoreLogScroll"
             />
             <KsCard
+                data-test="logs-attempt-wrapper-card"
                 v-else
                 class="attempt-wrapper"
                 :class="{'fullscreen-attempt-wrapper': fullscreenModalOpen}"
@@ -139,6 +140,7 @@
                             :key="asLog(item).uid"
                         >
                             <LogLine
+                                data-test="logs-log-cursor"
                                 @click="logCursor = asLog(item).index.toString()"
                                 class="line"
                                 :dimmed="!!cursorLogLevel && cursorLogLevel !== asLog(item).level"

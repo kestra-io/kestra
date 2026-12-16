@@ -291,6 +291,7 @@ For a value whose shape really is not known yet, `unknown` with a narrowing chec
 - A test that exercises a failure path the code reports with `console.error` stubs it (`vi.spyOn(console, "error").mockImplementation(() => {})`) and restores it, and ideally asserts on the call; output from a passing test is noise that hides the warning worth reading.
 - A spy on a timer global (`vi.spyOn(globalThis, "setInterval")`) taken under fake timers is restored before them: `afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })`. Vitest's end-of-file `restoreAllMocks()` otherwise puts back the dead fake clock, so `requestAnimationFrame` stops firing for every later file in the worker (kestra-io/kestra#22943).
 - Use `data-test="..."` selectors for E2E tests with **Playwright**. Never select on `.el-*` or `.ks-*` class names — those are not stable contracts and will break on Element Plus / DS upgrades.
+- Name a `data-test` `<component>-<what it does>` in kebab-case, for example `kv-delete` or `executions-restart-cancel`. Describe the action, not the markup or the variable behind it: no `-2` suffix, no `is-open` or `visible`. Keep it under 50 characters, without repeating the translation key. A name belongs to one component, and an Enterprise override uses the same names as the component it replaces. When callers name a component themselves, leave its root element unnamed, because the caller's attribute replaces the root's.
 - Storybook stories cover: each variant prop, dark mode, edge cases (empty content, very long text, error state). A `*.stories.ts` file with one default story is not enough.
 - The storybook project runs every story file in one shared iframe (`isolate: false`), since a fresh iframe per file crashed Chromium on CI. API data for a story goes through `mockStoryApiRoutes()` from `.storybook/apiMock.ts`, never `vi.mock()` (eslint rejects it in a story file), and an error thrown while a story renders fails that story. Wait for what a click opens (`findBy*`, `waitFor`) instead of relying on a fresh iframe being slow enough. Each story starts with empty `localStorage` and `sessionStorage`, so a story that needs a saved preference (a panel layout, an editor mode) writes it in its own `beforeEach`, decorator or `setup()`.
 - Visual regressions caught in Storybook are cheaper to fix than caught in production.
@@ -385,7 +386,7 @@ If your `<style>` block needs to exist:
 | `KsScrollbar` | Custom-styled scrollbar wrapper |
 | `KsContainer` / `KsHeader` / `KsMain` | Page layout shell |
 | `KsRow` / `KsCol` | Responsive grid |
-| `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
+| `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A splitter nested in a panel starts from the defaults rather than inheriting these, so set them on the nested splitter itself. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
 
 ### Feedback
 
@@ -519,6 +520,7 @@ Token families currently exposed:
 - `--ks-chart-categorical-1` … `-10`: palette for chart categories with no status meaning; dashboard charts hand them out with `chartCategoryColors()`
 - `--ks-status-*` — palette for charts and status (`success`, `error`, `warning`, `info`, `running`, `pending`, `neutral`); pair with `cssVar("--ks-status-success")` in JS
 - `--ks-editor-*`, `--ks-dependencies-*`, `--ks-topology-*` — domain-specific surfaces
+- `--ks-opacity-disabled` — opacity of a disabled control (`KsSideBarItem`, the product tour's Blueprints nudge), declared in [`ks-tokens.css`](packages/design-system/src/assets/styles/ks-tokens.css); use it instead of writing `0.5` again
 
 When a needed token is missing, **add it** to all three of `ks-theme-light.css`, `ks-theme-dark.css` and `ks-theme-dark-2.css` (and review with design) rather than picking a raw color.
 

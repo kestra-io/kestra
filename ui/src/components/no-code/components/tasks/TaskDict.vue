@@ -1,5 +1,6 @@
 <template>
     <KsAlert
+        data-test="task-dict-duplicate-pair-alert"
         v-if="duplicatedKeys?.length"
         :title="$t('duplicate-pair', {label: $t('key'), key: duplicatedKeys[0]})"
         type="error"
@@ -31,7 +32,7 @@
                         merge
                     />
                     <div class="delete-container">
-                        <button @click="removeItem(index)" class="remove-entry">
+                        <button data-test="task-dict-remove-item" @click="removeItem(index)" class="remove-entry">
                             {{ te(`no_code.remove.${root}`) ? $t(`no_code.remove.${root}`) : $t('no_code.remove.default') }} <Delete />
                         </button>
                     </div>
@@ -60,7 +61,7 @@
                     />
                 </KsCol>
                 <KsCol :span="2" class="delete">
-                    <Delete @click="removeItem(index)" />
+                    <Delete data-test="task-dict-remove-item" @click="removeItem(index)" />
                 </KsCol>
             </KsRow>
         </template>

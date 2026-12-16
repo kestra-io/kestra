@@ -55,6 +55,7 @@
             </KsTag>
 
             <KsIconButton
+                data-test="mcp-server-card-delete"
                 v-if="canDelete && !isDefault"
                 :tooltip="$t('delete')"
                 placement="left"

@@ -1,7 +1,7 @@
 <template>
     <section class="settings-block">
         <KsText tag="h2" class="settings-block__heading">{{ heading }}</KsText>
-        <KsCard shadow="never" :bodyStyle="{padding: '0'}">
+        <KsCard data-test="settings-block-card" shadow="never" :bodyStyle="{padding: '0'}">
             <slot />
         </KsCard>
     </section>

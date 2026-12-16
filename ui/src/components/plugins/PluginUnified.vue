@@ -25,6 +25,7 @@
                 <h2>{{ $t(type).capitalize() }}</h2>
                 <div class="grid">
                     <RowLink
+                        data-test="plugin-unified-open-plugin"
                         v-for="element in elements"
                         :key="element"
                         :icon="element"
@@ -39,6 +40,7 @@
         <div v-else class="sub-sec">
             <div class="sub-grid">
                 <RowLink
+                    data-test="plugin-unified-open-subgroup"
                     v-for="subgroupName in availableSubgroups"
                     :key="subgroupName"
                     :icon="getSubGroupIcon(subgroupName)"

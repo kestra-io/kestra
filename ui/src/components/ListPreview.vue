@@ -1,6 +1,6 @@
 <template>
     <div class="list-preview-container">
-        <KsTable :data="previewData" stripe class="ion-table-preview">
+        <KsTable data-test="list-preview-collapse-table" :data="previewData" stripe class="ion-table-preview">
             <KsTableColumn type="index" :index="indexMethod" label="#" width="60" align="center" />
             <KsTableColumn v-for="(column, index) in generateTableColumns" :key="index" :prop="column" :label="column">
                 <template #default="scope">
@@ -8,6 +8,7 @@
                         <span v-if="isComplex(scope.row[column])">
                             <span class="preview-cell">{{ getTruncatedContent(scope.row[column], scope.$index, column) }}</span>
                             <KsButton
+                                data-test="list-preview-toggle-expand"
                                 v-if="needsExpansion(scope.row[column])"
                                 link
                                 type="primary"
@@ -27,6 +28,7 @@
         </KsTable>
 
         <KsPagination
+            data-test="list-preview-page-size-pagination"
             v-if="totalPages > 1"
             :total="props.value.length"
             v-model:pageSize="pageSize"

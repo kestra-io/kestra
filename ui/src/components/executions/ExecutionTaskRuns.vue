@@ -1,9 +1,9 @@
 <template>
     <div class="execution-task-runs" data-test="iteration-task-runs">
         <GanttMessageRow v-if="!loaded && entry.error" :ancestors="ancestors">
-            <KsAlert type="error" :closable="false">
+            <KsAlert data-test="iteration-task-runs-load-error-alert" type="error" :closable="false">
                 {{ $t(subflow ? "gantt_subflow.load_error" : "loop_iterations_load_error") }}
-                <KsButton size="small" link @click="tree.loadExecution(execution.id, true)">{{ $t("retry") }}</KsButton>
+                <KsButton data-test="iteration-task-runs-load-execution" size="small" link @click="tree.loadExecution(execution.id, true)">{{ $t("retry") }}</KsButton>
             </KsAlert>
         </GanttMessageRow>
         <GanttMessageRow v-else-if="!loaded" :ancestors="ancestors">

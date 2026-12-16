@@ -27,11 +27,12 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
 
     const runGlyphs = computed<KsEditorRunGlyph[] | undefined>(() => {
         if (!enabled.value || !playgroundStore.available) return undefined
-        return Object.entries(YAML_UTILS.getTasksLines(source.value)).map(([taskId, {start}]) => {
+        return Object.entries(YAML_UTILS.getTasksLines(source.value)).map(([taskId, {start, end}]) => {
             const mark = marks.value.get(taskId)
             return {
                 id: taskId,
                 line: start,
+                endLine: end,
                 label: t("playground.run_task_glyph"),
                 disabled: !playgroundStore.readyToStart,
                 mark,

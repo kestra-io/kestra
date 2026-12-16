@@ -50,7 +50,9 @@ export interface KsEditorRunGlyph {
     line: number
     label: string
     disabled?: boolean
-    /** How the line's last run went: drawn as a bar beside the button and described by `markLabel`. */
+    /** Last line of what it runs, which `mark` runs down to; defaults to `line`. */
+    endLine?: number
+    /** How the last run went: drawn down the margin on every line to `endLine` and described by `markLabel`. */
     mark?: "ran" | "reused"
     markLabel?: string
 }

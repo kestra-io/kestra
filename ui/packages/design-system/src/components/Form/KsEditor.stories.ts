@@ -6,6 +6,7 @@ import KsEditor from "./KsEditor.vue"
 import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
+import {useTheme} from "../../composables/useTheme"
 import type {KsEditorRunGlyph} from "../../utils/editorTypes"
 
 const meta: Meta<typeof KsEditor> = {
@@ -34,6 +35,32 @@ tasks:
   - id: hello
     type: io.kestra.plugin.core.log.Log
     message: "Hello, {{ flow.id }}!"
+`
+
+const RUN_MARKS_SAMPLE = `id: orders_pipeline
+namespace: company.analytics
+tasks:
+  - id: extract
+    type: io.kestra.plugin.core.http.Download
+    uri: https://example.com/orders.csv
+  - id: transform
+    type: io.kestra.plugin.scripts.python.Script
+    script: |
+      print("transform")
+  - id: checks
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.transform.vars.valid }}"
+    then:
+      - id: load
+        type: io.kestra.plugin.core.log.Log
+        message: Loading
+    else:
+      - id: alert
+        type: io.kestra.plugin.core.log.Log
+        message: Invalid orders
+  - id: report
+    type: io.kestra.plugin.core.log.Log
+    message: Done
 `
 
 const PEBBLE_SAMPLE = `id: pebble
@@ -481,8 +508,6 @@ export const RunGlyphs: Story = {
         const [enabled, disabled] = buttons.sort((a, b) => Number(a.disabled) - Number(b.disabled))
         await expect(enabled).toHaveAccessibleName("Run task")
         await expect(enabled).toHaveAccessibleDescription(/Outputs reused from execution 3fRt9BqL \(FAILED\)/)
-        await expect(enabled.querySelector("[data-test='ks-editor-run-mark']")).toHaveAttribute("data-mark", "reused")
-        await expect(disabled.querySelector("[data-test='ks-editor-run-mark']")).toBeNull()
         await expect(disabled).toBeDisabled()
 
         enabled.click()
@@ -492,5 +517,35 @@ export const RunGlyphs: Story = {
         const runs = canvasElement.querySelector("[data-testid='runs']")!
         await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `mark` draws a bar beside the button for how the line last ran, described by `markLabel`. Leaving the prop undefined hides the glyph margin."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `markLabel` describes how the line last ran. Leaving the prop undefined hides the glyph margin."}}},
+}
+
+const REUSED_LABEL = "Outputs reused from execution 3fRt9BqL (SUCCESS)"
+const RAN_LABEL = "Ran in the last run"
+
+export const RunGlyphMarks: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const {isDark} = useTheme()
+            const glyphs = [
+                {id: "extract", line: 4, endLine: 6, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
+                {id: "transform", line: 7, endLine: 10, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
+                {id: "checks", line: 11, endLine: 21, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "load", line: 15, endLine: 17, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "alert", line: 19, endLine: 21, label: "Run task"},
+                {id: "report", line: 22, endLine: 24, label: "Run task"},
+            ] satisfies KsEditorRunGlyph[]
+            return {value: ref(RUN_MARKS_SAMPLE), glyphs, isDark}
+        },
+        template: `<div style="padding:24px;height:560px">
+            <ks-editor v-model="value" lang="yaml" :theme="isDark ? 'dark' : 'light'" :runGlyphs="glyphs" />
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const marked = (mark: KsEditorRunGlyph["mark"]) => canvasElement.querySelectorAll(`.margin .ks-editor-run-mark-${mark}`)
+        await waitFor(() => expect(marked("reused")).toHaveLength(7), {timeout: 15000})
+        await expect(marked("ran")).toHaveLength(8)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph's `mark` runs down the margin on every line to its `endLine`: a solid bar where the task ran, a column of dots where its outputs were reused. The lines of a nested glyph take its own mark, or none, over its parent's."}}},
 }

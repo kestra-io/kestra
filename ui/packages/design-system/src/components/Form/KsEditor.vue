@@ -196,6 +196,24 @@
         z-index: -2;
     }
 
+    /* The run marks of useEditorRunGlyphs, unscoped because Monaco draws them in its own margin. */
+
+    .ks-editor-run-mark::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: var(--ks-spacing-1);
+    }
+
+    .ks-editor-run-mark-ran::before {
+        background: var(--ks-status-success);
+    }
+
+    .ks-editor-run-mark-reused::before {
+        background: radial-gradient(circle closest-side, var(--ks-status-neutral) 99%, transparent) 0 0 / 100% 50% repeat-y;
+    }
+
     .editor-content-widget-content {
         display: flex;
         align-items: center;

@@ -1155,7 +1155,10 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         fields.put(field("source_code"), flow.getSource());
 
         if (collapseDraft) {
-            this.replaceRevision(flow, fields);
+            String expectedSource = previous instanceof FlowWithSource withSource ? withSource.getSource() : null;
+            if (!this.replaceRevision(flow, fields, expectedSource)) {
+                throw concurrentWrite(flow);
+            }
         } else if (!this.insertRevision(flow, fields)) {
             throw CrudEventType.CREATE == crudEventType
                 ? AlreadyExistsException.of("Flow", flow.getId(), flow.getNamespace())
@@ -1258,14 +1261,29 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         }
     }
 
-    private void replaceRevision(FlowInterface flow, Map<Field<Object>, Object> fields) {
+    /**
+     * Replaces a revision in place, but only while its source is still {@code expectedSource} when one is given.
+     * The row is locked between the check and the write, so two saves started from the same source cannot both pass.
+     */
+    private boolean replaceRevision(FlowInterface flow, Map<Field<Object>, Object> fields, @Nullable String expectedSource) {
         String key = this.jdbcRepository.key(flow);
-        this.jdbcRepository.getDslContextWrapper().transaction(configuration -> DSL.using(configuration)
-            .update(this.jdbcRepository.getTable())
-            .set(fields)
-            .where(KEY_FIELD.eq(key))
-            .execute()
-        );
+        return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration -> {
+            DSLContext context = DSL.using(configuration);
+            if (expectedSource != null) {
+                String currentSource = context.select(field("source_code", String.class))
+                    .from(this.jdbcRepository.getTable())
+                    .where(KEY_FIELD.eq(key))
+                    .forUpdate()
+                    .fetchOne(field("source_code", String.class));
+                if (!expectedSource.equals(currentSource)) {
+                    return false;
+                }
+            }
+            return context.update(this.jdbcRepository.getTable())
+                .set(fields)
+                .where(KEY_FIELD.eq(key))
+                .execute() == 1;
+        });
     }
 
     private boolean keyExists(String key) {

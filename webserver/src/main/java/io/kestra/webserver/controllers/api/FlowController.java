@@ -12,6 +12,7 @@ import org.reactivestreams.Publisher;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -666,7 +667,13 @@ public class FlowController {
         if (isRenamed && hasValidIdentity(genericFlow) && existing.isDraft() && !flowService.hasPublishedRevision(existing)) {
             return new DraftSaveResult(doRenameDraft(genericFlow, existing), validation, false);
         }
-        return new DraftSaveResult(doUpdateFlow(genericFlow, existing), validation, false);
+        try {
+            return new DraftSaveResult(doUpdateFlow(genericFlow, existing), validation, false);
+        } catch (ConflictException e) {
+            FlowWithSource head = flowRepository.findByIdWithSource(tenantId, namespace, id)
+                .orElseThrow(() -> new FlowNotFoundException(namespace, id));
+            return new DraftSaveResult(head, validation, true);
+        }
     }
 
     /**

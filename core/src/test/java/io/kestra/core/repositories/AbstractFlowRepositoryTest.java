@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableMap;
 import io.kestra.core.contexts.configuration.SystemFlowsConfiguration;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.events.CrudEventType;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
@@ -643,6 +644,27 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(republished.getRevision()).isEqualTo(secondDraft.getRevision());
             assertThat(republished.isDraft()).isFalse();
             assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, false)).hasSize(2);
+        } finally {
+            toDelete.forEach(this::deleteFlow);
+        }
+    }
+
+    @Test
+    void shouldRefuseToReplaceADraftWhenItChangedSinceThePreviousWasRead() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        final List<Flow> toDelete = new ArrayList<>();
+
+        try {
+            FlowWithSource published = flowRepository.create(createTestingLogFlow(tenant, flowId, "published", false));
+            toDelete.add(published);
+            FlowWithSource draft = flowRepository.update(createTestingLogFlow(tenant, flowId, "wip 1", true), published);
+            FlowWithSource concurrent = flowRepository.update(createTestingLogFlow(tenant, flowId, "wip 2", true), draft);
+            toDelete.add(concurrent);
+
+            assertThatThrownBy(() -> flowRepository.update(createTestingLogFlow(tenant, flowId, "wip 3", true), draft))
+                .isInstanceOf(ConflictException.class);
+            assertThat(flowRepository.findByIdWithSource(tenant, TEST_NAMESPACE, flowId).orElseThrow().getSource()).contains("wip 2");
         } finally {
             toDelete.forEach(this::deleteFlow);
         }

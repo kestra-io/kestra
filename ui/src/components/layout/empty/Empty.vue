@@ -15,6 +15,7 @@
                 <template v-if="$slots.button || demoCta" #action>
                     <slot name="button">
                         <KsButton
+                            data-test="empty-demos-contact-sales"
                             v-if="demoCta"
                             type="primary"
                             tag="a"

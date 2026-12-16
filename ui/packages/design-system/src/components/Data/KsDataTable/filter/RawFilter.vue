@@ -1,7 +1,7 @@
 <template>
     <div class="raw-filter">
         <div v-if="filter.hasUnrenderableFilters?.value" class="unrenderable-banner">
-            <KsAlert type="warning" :closable="false" :title="$t('filter.unrenderable_title')">
+            <KsAlert data-test="raw-filter-unrenderable-title-alert" type="warning" :closable="false" :title="$t('filter.unrenderable_title')">
                 {{ $t("filter.unrenderable_body") }}
             </KsAlert>
         </div>
@@ -13,6 +13,7 @@
                 :onUpdate="(v: string) => (draft = v)"
             >
                 <input
+                    data-test="raw-filter-draft-input"
                     v-model="draft"
                     type="text"
                     class="raw-input"
@@ -27,6 +28,7 @@
             </slot>
 
             <KsButton
+                data-test="raw-filter-apply"
                 link
                 size="small"
                 class="raw-action raw-apply"
@@ -37,6 +39,7 @@
                 @click="handleApply"
             />
             <KsButton
+                data-test="raw-filter-clear"
                 link
                 size="small"
                 class="raw-action raw-clear"

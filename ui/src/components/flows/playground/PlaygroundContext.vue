@@ -14,7 +14,7 @@
     </KsAlert>
     <KsSkeleton v-else-if="!context" :rows="5" animated data-test="playground-context-loading" />
     <div v-else class="playground-context">
-        <KsAlert type="info" :description="$t('playground.context_intro')" class="context-intro" />
+        <KsAlert data-test="playground-context-intro-alert" type="info" :description="$t('playground.context_intro')" class="context-intro" />
         <div class="context-tree" data-test="playground-context-tree">
             <KsJsonTree
                 :value="context"

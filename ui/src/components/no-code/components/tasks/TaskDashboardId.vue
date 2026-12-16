@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="task-dashboard-id-values-select"
         :modelValue="values"
         @update:model-value="onInput"
         filterable

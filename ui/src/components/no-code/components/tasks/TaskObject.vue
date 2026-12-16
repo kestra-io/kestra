@@ -31,6 +31,7 @@
                     :data-required-path="requiredGroupPath(section.key)"
                 >
                     <button
+                        data-test="task-object-toggle-group"
                         type="button"
                         class="group-head"
                         data-group-toggle
@@ -63,6 +64,7 @@
                     :data-group-open="activeNames.includes('deprecated')"
                 >
                     <button
+                        data-test="task-object-chevron-down"
                         type="button"
                         class="group-head"
                         data-group-toggle

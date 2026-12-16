@@ -3,11 +3,13 @@
         <Teleport to="body">
             <Transition name="filter-popup" appear>
                 <div
+                    data-test="filter-edit-popover-close-dialog"
                     v-if="isDialogVisible && !!filterKey"
                     class="edit-overlay"
                     @click="closeDialog"
                 >
                     <div
+                        data-test="filter-edit-popover-filter-edit-popper"
                         class="edit-popup"
                         :style="positionStyle"
                         @click.stop

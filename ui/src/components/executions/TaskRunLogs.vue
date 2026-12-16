@@ -1,14 +1,14 @@
 <template>
     <div class="task-run-logs" data-test="task-run-logs">
         <Collapse>
-            <KsFormItem class="filter">
+            <KsFormItem data-test="task-run-logs-search-field" class="filter">
                 <SearchField
                     :router="false"
                     class="search"
                     @search="logFilter = $event"
                 />
             </KsFormItem>
-            <KsFormItem class="filter">
+            <KsFormItem data-test="task-run-logs-log-level-selector-field" class="filter">
                 <LogLevelSelector
                     class="level"
                     :value="logLevel"

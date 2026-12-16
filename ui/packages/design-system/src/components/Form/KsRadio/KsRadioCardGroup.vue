@@ -7,6 +7,7 @@
             :class="{selected: modelValue === option.value, disabled: option.disabled}"
         >
             <input
+                data-test="ks-radio-card-group-input"
                 :checked="modelValue === option.value"
                 type="radio"
                 :name="name"

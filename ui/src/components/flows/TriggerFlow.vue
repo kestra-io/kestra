@@ -3,6 +3,7 @@
         <span data-onboarding-target="flow-execute-button">
             <slot name="button" :execute="() => onClick()" :disabled="isDisabled()">
                 <KsButton
+                    data-test="trigger-flow-execute"
                     id="execute-button"
                     :icon="PlayIcon"
                     :type="type"
@@ -19,6 +20,7 @@
             </slot>
         </span>
         <KsDialog
+            data-test="trigger-flow-dialog"
             id="execute-flow-dialog"
             v-model="isOpen"
             destroyOnClose
@@ -51,6 +53,7 @@
             </template>
         </KsDialog>
         <KsDialog
+            data-test="trigger-flow-is-select-flow-open-dialog"
             v-if="isSelectFlowOpen"
             v-model="isSelectFlowOpen"
             destroyOnClose
@@ -64,8 +67,9 @@
             <KsForm
                 labelPosition="top"
             >
-                <KsFormItem :label="$t('namespace')">
+                <KsFormItem data-test="trigger-flow-namespace-field" :label="$t('namespace')">
                     <KsSelect
+                        data-test="trigger-flow-local-namespace-select"
                         v-model="localNamespace"
                     >
                         <KsOption
@@ -77,10 +81,12 @@
                     </KsSelect>
                 </KsFormItem>
                 <KsFormItem
+                    data-test="trigger-flow-field"
                     v-if="localNamespace && executionsStore.flowsExecutable.length > 0"
                     :label="$t('flow')"
                 >
                     <KsSelect
+                        data-test="trigger-flow-local-flow-select"
                         v-model="localFlow"
                         valueKey="id"
                     >
@@ -92,7 +98,7 @@
                         />
                     </KsSelect>
                 </KsFormItem>
-                <KsFormItem v-if="localFlow" :label="$t('inputs')">
+                <KsFormItem data-test="trigger-flow-inputs-field" v-if="localFlow" :label="$t('inputs')">
                     <div class="flow-inputs">
                         <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" />
                     </div>

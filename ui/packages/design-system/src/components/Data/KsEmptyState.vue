@@ -18,6 +18,7 @@
             <div v-if="$slots.action || learnMore" class="ks-empty-state__actions">
                 <slot name="action" />
                 <KsButton
+                    data-test="ks-empty-state-learn-more"
                     v-if="learnMore"
                     tag="a"
                     target="_blank"

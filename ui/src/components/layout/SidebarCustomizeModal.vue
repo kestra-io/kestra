@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="sidebar-customize-modal-dialog"
         v-model="visible"
         :title="$t('customize sidebar')"
         destroyOnClose
@@ -14,7 +15,7 @@
                 <KsText tag="h3" class="sidebar-customize__section-title">
                     {{ section.title }}
                 </KsText>
-                <KsCard shadow="never" :bodyStyle="CARD_BODY_STYLE">
+                <KsCard data-test="sidebar-customize-modal-drop-items-here-card" shadow="never" :bodyStyle="CARD_BODY_STYLE">
                     <Motion
                         v-for="item in getOrderedItems(section)"
                         :key="item.id"
@@ -40,6 +41,7 @@
                         />
                         <KsText class="item-title" :class="{'item-title--hidden': !isVisible(item)}">{{ item.title }}</KsText>
                         <KsSwitch
+                            data-test="sidebar-customize-modal-switch"
                             :aria-label="item.title"
                             :modelValue="isVisible(item)"
                             @change="(v: boolean | string | number) => toggleVisibility(item, Boolean(v))"
@@ -66,7 +68,7 @@
             </div>
         </div>
         <template #footer>
-            <KsButton type="default" @click="onReset">
+            <KsButton data-test="sidebar-customize-modal-reset" type="default" @click="onReset">
                 {{ $t("reset to defaults") }}
             </KsButton>
         </template>

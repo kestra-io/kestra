@@ -1,6 +1,7 @@
 <template>
     <div class="secrets-table">
         <KsDataTable
+            data-test="secrets-table-secret-is-read-only-table"
             ref="dataTable"
             :loadData="loadData"
             :data="secrets"
@@ -60,6 +61,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="secrets-table-namespaces-update-entity-link"
                             v-if="scope.row?.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -93,6 +95,7 @@
             <KsTableColumn columnKey="copy" className="row-action">
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-copy-key"
                         :tooltip="$t('copy_pebble_expression')"
                         placement="left"
                         @click="copyKey(scope.row?.key)"
@@ -109,6 +112,7 @@
             >
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-update-secret-modal"
                         v-if="canUpdate(scope.row as NamespaceSecret & {namespace?: string})"
                         :tooltip="$t('update')"
                         placement="left"
@@ -126,6 +130,7 @@
             >
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-remove-listed-secret"
                         v-if="canDelete(scope.row as NamespaceSecret & {namespace?: string})"
                         :tooltip="$t('delete')"
                         placement="left"
@@ -138,6 +143,7 @@
         </KsDataTable>
 
         <KsDialog
+            data-test="secrets-table-edit-dialog"
             v-if="addSecretDrawerVisible"
             v-model="addSecretDrawerVisible"
             :title="secretModalTitle"
@@ -147,6 +153,7 @@
         >
             <KsForm labelPosition="left" :model="secret" :rules="rules" ref="form">
                 <KsFormItem
+                    data-test="secrets-table-namespace-field"
                     v-if="namespace === undefined"
                     :label="$t('namespace')"
                     prop="namespace"
@@ -159,27 +166,30 @@
                         :readOnly="secret.update"
                     />
                 </KsFormItem>
-                <KsFormItem :label="$t('secret.key')" prop="key" required inline class="field-item">
-                    <KsInput v-model="secret.key" :disabled="secret.update" :placeholder="$t('secret.keyPlaceholder')" required />
+                <KsFormItem data-test="secrets-table-key-field" :label="$t('secret.key')" prop="key" required inline class="field-item">
+                    <KsInput data-test="secrets-table-key-input" v-model="secret.key" :disabled="secret.update" :placeholder="$t('secret.keyPlaceholder')" required />
                 </KsFormItem>
-                <KsFormItem v-if="!secret.update" :label="$t('secret.name')" prop="value" required inline class="field-item">
-                    <KsPassword v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
+                <KsFormItem data-test="secrets-table-secret-name-field" v-if="!secret.update" :label="$t('secret.name')" prop="value" required inline class="field-item">
+                    <KsPassword data-test="secrets-table-secret-value-placeholder-password" v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
                 </KsFormItem>
-                <KsFormItem v-if="secret.update" :label="$t('secret.name')" prop="value" inline class="field-item">
+                <KsFormItem data-test="secrets-table-field-item-field" v-if="secret.update" :label="$t('secret.name')" prop="value" inline class="field-item">
                     <div class="secret-value-control">
                         <KsPassword
+                            data-test="secrets-table-secret-password"
                             v-model="secret.value"
                             :placeholder="$t('secret.valuePlaceholder')"
                             :disabled="!secret.updateValue"
                         />
                         <KsSwitch
+                            data-test="secrets-table-update-value-switch"
                             inlinePrompt
                             v-model="secret.updateValue"
                         />
                     </div>
                 </KsFormItem>
-                <KsFormItem :label="$t('secret.description')" prop="description" labelPosition="top">
+                <KsFormItem data-test="secrets-table-description-field" :label="$t('secret.description')" prop="description" labelPosition="top">
                     <KsInput
+                        data-test="secrets-table-description-input"
                         v-model="secret.description"
                         :placeholder="$t('secret.descriptionPlaceholder')"
                         type="textarea"
@@ -187,28 +197,28 @@
                         resize="vertical"
                     />
                 </KsFormItem>
-                <KsFormItem prop="tags" labelPosition="top" class="secret-tags-item" wideLabel>
+                <KsFormItem data-test="secrets-table-tags-field" prop="tags" labelPosition="top" class="secret-tags-item" wideLabel>
                     <template #label>
                         <div class="secret-tags-label">
                             <span>{{ $t('secret.tags') }}</span>
-                            <KsButton :icon="Plus" @click="addSecretTag" type="default" size="small">
+                            <KsButton data-test="secrets-table-add-secret-tag" :icon="Plus" @click="addSecretTag" type="default" size="small">
                                 {{ $t('secret.addTag') }}
                             </KsButton>
                         </div>
                     </template>
                     <div class="secret-tag-row" v-for="(tag, index) in secret.tags" :key="rowKey(tag)">
-                        <KsInput class="tag-key" required v-model="tag.key" :placeholder="$t('key')" />
-                        <KsInput class="tag-value" required v-model="tag.value" :placeholder="$t('value')" />
-                        <KsButton :aria-label="$t('delete')" :icon="Delete" @click="removeSecretTag(index)" />
+                        <KsInput data-test="secrets-table-tag-key-input" class="tag-key" required v-model="tag.key" :placeholder="$t('key')" />
+                        <KsInput data-test="secrets-table-tag-input" class="tag-value" required v-model="tag.value" :placeholder="$t('value')" />
+                        <KsButton data-test="secrets-table-remove-secret-tag" :aria-label="$t('delete')" :icon="Delete" @click="removeSecretTag(index)" />
                     </div>
                 </KsFormItem>
             </KsForm>
 
             <template #footer>
-                <KsButton @click="addSecretDrawerVisible = false">
+                <KsButton data-test="secrets-table-cancel" @click="addSecretDrawerVisible = false">
                     {{ $t('cancel') }}
                 </KsButton>
-                <KsButton :icon="ContentSave" @click="saveSecret(form)" type="primary">
+                <KsButton data-test="secrets-table-save-secret" :icon="ContentSave" @click="saveSecret(form)" type="primary">
                     {{ $t('save') }}
                 </KsButton>
             </template>

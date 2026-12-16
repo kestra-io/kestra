@@ -203,10 +203,14 @@
         font-family: var(--ks-font-family-sans);
         font-size: var(--ks-font-size-sm);
         color: var(--ks-text-secondary);
+        padding: 0 var(--ks-spacing-2);
+        border-radius: var(--ks-radius-xs);
+        background: var(--ks-bg-tag);
     }
 
     .ks-editor .monaco-editor .ks-editor-run-mark-ran {
         color: var(--ks-text-success);
+        background: var(--ks-bg-success);
     }
 
     .editor-content-widget-content {

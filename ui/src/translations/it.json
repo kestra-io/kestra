@@ -2206,6 +2206,7 @@
     },
     "cron": "Cron",
     "execution_started": "L'esecuzione è iniziata!",
+    "view_execution": "Visualizza esecuzione",
     "execution_failed": "Esecuzione fallita!",
     "last error was": "L'ultimo errore è stato",
     "execution_paused": "Esecuzione in pausa",
@@ -2955,6 +2956,9 @@
     "export_as": "Esporta come .{format}",
     "publish_and_execute": "Pubblica ed esegui",
     "publish_and_execute_blocked": "Correggi gli errori prima di pubblicare ed eseguire.",
+    "unsaved_changes_execute_blocked": "Pubblica ed esegui è disabilitato finché il flow non è valido.",
+    "unsaved_changes_execute_warning": "Questa operazione esegue la revisione {revision}, non le tue modifiche. Fai clic su Pubblica ed esegui per eseguirle.",
+    "unsaved_changes_execute_warning_playground": "Questo esegue la revisione {revision}, non le tue modifiche. Usa Pubblica ed esegui per eseguirle, oppure testa il contenuto corrente nel playground.",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",

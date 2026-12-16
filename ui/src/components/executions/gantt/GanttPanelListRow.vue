@@ -3,14 +3,14 @@
         <slot name="leading" />
         <code class="list-name" :class="{'is-emphasized': emphasized}">{{ name }}</code>
         <span class="list-meta">{{ offset }}</span>
-        <span class="list-meta"><Duration :histories="histories" /></span>
+        <span class="list-meta"><Duration v-if="state !== State.BREAKPOINT" :histories="histories" /></span>
         <KsExecutionStatus :status="state" />
     </button>
 </template>
 
 <script setup lang="ts">
     import {Duration} from "@kestra-io/topology"
-    import {KsExecutionStatus} from "@kestra-io/design-system"
+    import {KsExecutionStatus, State} from "@kestra-io/design-system"
     import type {StateHistory} from "../ganttTimeline"
 
     defineProps<{

@@ -51,7 +51,7 @@
             <div class="row-bar-fill" data-test="gantt-task-bar" :style="barStyle" />
         </div>
         <div class="row-duration" role="gridcell">
-            <slot name="duration" />
+            <slot v-if="state !== State.BREAKPOINT" name="duration" />
         </div>
         <div class="row-state" role="gridcell">
             <KsExecutionStatus :status="state" :dot="compact" />
@@ -69,7 +69,7 @@
     import {computed} from "vue"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
-    import {KsExecutionStatus, KsIcon} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIcon, State} from "@kestra-io/design-system"
     import {useGanttTree, type Ancestor} from "./ganttTree"
 
     const props = withDefaults(defineProps<{

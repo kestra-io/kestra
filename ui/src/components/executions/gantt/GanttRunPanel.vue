@@ -36,13 +36,14 @@
                     <KsExecutionStatus :status="state" />
                 </span>
                 <span class="title-meta" data-test="gantt-panel-meta">
-                    <template v-if="node.kind === 'loop'">
+                    <template v-if="state === State.BREAKPOINT">{{ offset(histories) }}</template>
+                    <template v-else-if="node.kind === 'loop'">
                         <template v-if="loopTotal !== undefined">
                             {{ $t("gantt_loop_iterations_count", {count: loopTotal}, loopTotal) }} ·
                         </template>
                     </template>
                     <template v-else>{{ offset(histories) }} ·</template>
-                    <Duration :histories="histories" />
+                    <Duration v-if="state !== State.BREAKPOINT" :histories="histories" />
                 </span>
             </div>
 
@@ -61,7 +62,7 @@
     import {computed, watch} from "vue"
     import Close from "vue-material-design-icons/Close.vue"
     import {Duration} from "@kestra-io/topology"
-    import {KsExecutionStatus, KsIconButton} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIconButton, State} from "@kestra-io/design-system"
     import {useExecutionsStore} from "../../../stores/executions"
     import GanttTaskIcon from "./GanttTaskIcon.vue"
     import GanttIterationStepper from "./GanttIterationStepper.vue"

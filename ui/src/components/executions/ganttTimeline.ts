@@ -18,6 +18,10 @@ const COLORS = State.color()
 
 const ts = (date: string | Date): number => new Date(date).getTime()
 
+export function isClockRunning(state: string): boolean {
+    return Boolean(State.isRunning(state)) && state !== State.BREAKPOINT
+}
+
 export function formatGanttDuration(ms: number): string {
     return durationUtils.humanDuration(ms / 1000, {maxDecimalPoints: 2, units: ["h", "m", "s"], delimiter: " "})
 }
@@ -46,7 +50,7 @@ export function useGanttTimeline() {
 
         const runningEntry = histories.find(h => h.state === State.RUNNING)
         const barStartTs = ts((runningEntry ?? histories[0]).date)
-        const stopTs = State.isRunning(current) ? Date.now() : ts(histories[histories.length - 1].date)
+        const stopTs = isClockRunning(current) ? timeline.start.value + delta : ts(histories[histories.length - 1].date)
 
         return clampedBarStyle(
             ((barStartTs - timeline.start.value) / delta) * 100,

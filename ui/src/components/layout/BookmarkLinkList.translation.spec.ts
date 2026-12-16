@@ -15,7 +15,7 @@ const mountList = (pages: {label?: string; path: string; custom?: boolean; label
     i18nMount(BookmarkLinkList, {props: {pages}, locales})
 
 const titles = (wrapper: ReturnType<typeof mountList>) =>
-    wrapper.findAll("[data-test='bookmark-anchor']").map(link => link.attributes("title"))
+    wrapper.findAll("[data-test='bookmark-link-bookmark-anchor-link']").map(link => link.attributes("title"))
 
 describe("BookmarkLinkList translation", () => {
     beforeEach(() => setActivePinia(createPinia()))

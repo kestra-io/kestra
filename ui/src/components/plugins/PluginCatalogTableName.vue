@@ -10,7 +10,7 @@
             />
         </div>
         <div class="plugin-catalog-table-name" data-test="plugin-catalog-table-name">
-            <router-link v-if="route" :to="route">
+            <router-link data-test="plugin-catalog-table-name-link" v-if="route" :to="route">
                 {{ title }}
             </router-link>
             <span v-else>{{ title }}</span>

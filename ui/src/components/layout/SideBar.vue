@@ -2,6 +2,7 @@
     <KsSideBar id="side-menu" v-bind="$attrs" :class="{'is-collapsed': collapsed, 'is-overlay': isOverlay}" :inert="isOverlay && collapsed ? true : undefined" @contextmenu="onContextMenu">
         <template #header>
             <KsIconButton
+                data-test="side-bar-collapse"
                 class="header-toggle"
                 :aria-label="$t('toggle menu')"
                 @click="onCollapse(true)"
@@ -75,7 +76,7 @@
             role="menu"
             :style="{left: `${contextMenu.x}px`, top: `${contextMenu.y}px`}"
         >
-            <button ref="contextMenuItem" type="button" role="menuitem" class="sidebar-context-menu__item" @click="openCustomizeFromContextMenu">
+            <button data-test="side-bar-open-customize-from-context-menu" ref="contextMenuItem" type="button" role="menuitem" class="sidebar-context-menu__item" @click="openCustomizeFromContextMenu">
                 <SquareEditOutline :size="16" />
                 {{ $t("customize sidebar") }}
             </button>

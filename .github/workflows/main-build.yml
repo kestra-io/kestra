@@ -59,6 +59,13 @@ jobs:
     name: Backend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-backend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -71,6 +78,13 @@ jobs:
     name: Frontend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-frontend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
@@ -80,6 +94,13 @@ jobs:
     name: Design System Frontend tests
     if: ${{ github.event.inputs.skip-test == 'false' || github.event.inputs.skip-test == '' }}
     uses: kestra-io/actions/.github/workflows/kestra-oss-designsystem-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
@@ -101,7 +122,7 @@ jobs:
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_ENGINEERING_WEBHOOK_URL: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
       SLACK_RELEASES_WEBHOOK_URL: ${{ secrets.SLACK_RELEASES_WEBHOOK_URL }}
       OTLP_ENDPOINT: ${{ secrets.OTLP_ENDPOINT }}
       OTLP_HEADERS: ${{ secrets.OTLP_HEADERS }}
@@ -136,7 +157,7 @@ jobs:
       output-path: oss.json
       gcs-destination: kestra-api-storage_prd/configuration-schema/develop/
     secrets:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_ENGINEERING_WEBHOOK_URL: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
 
   end:
     runs-on: ubuntu-latest
@@ -152,8 +173,7 @@ jobs:
         if: ${{ always() && contains(needs.*.result, 'failure') }}
         uses: kestra-io/actions/composite/slack-status@main
         with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          channel: 'C09FF36GKE1'
+          webhook-url: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
           users-map: ${{ vars.GH_TO_SLACK_MAP }}
 
   otel-export-trace:

@@ -2,12 +2,12 @@
     <TopNavBar v-if="topbar" :title="routeInfo.title">
         <template #actions>
             <NavBarActions>
-                <NavBarAction v-if="canRead" :icon="Download" :label="$t('export_csv')" @click="exportFlowsAsStream(route.query)" />
-                <NavBarAction v-if="canImport" :icon="Upload" :label="$t('import')" @click="file?.click()" />
+                <NavBarAction data-test="flows-export-flows-as-stream" v-if="canRead" :icon="Download" :label="$t('export_csv')" @click="exportFlowsAsStream(route.query)" />
+                <NavBarAction data-test="flows-import" v-if="canImport" :icon="Upload" :label="$t('import')" @click="file?.click()" />
                 <NavBarAction :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
 
                 <template #primary>
-                    <input ref="file" type="file" accept=".zip, .yml, .yaml" @change="importFlows()" class="file-input">
+                    <input data-test="flows-file-input" ref="file" type="file" accept=".zip, .yml, .yaml" @change="importFlows()" class="file-input">
                     <NavBarAction
                         v-if="canCreate"
                         type="primary"
@@ -22,6 +22,7 @@
     </TopNavBar>
     <section class="flows" :class="{'full-container': fitHeightResolved}">
         <KsDataTable
+            data-test="flows-matched-query-table"
             ref="dataTable"
             :loadData="loadData"
             :data="flowStore.flows"
@@ -69,7 +70,7 @@
                         custom
                         v-slot="{href, navigate}"
                     >
-                        <KsLink :href="href" @click="navigate" type="primary">
+                        <KsLink data-test="flows-navigate-link" :href="href" @click="navigate" type="primary">
                             {{ $t("search_in_flow_source", {query: searchQuery}) }}
                         </KsLink>
                     </router-link>
@@ -77,13 +78,14 @@
             </template>
 
             <template #bulk-actions>
-                <KsButton v-if="canRead" :icon="Download" @click="exportFlows()">
+                <KsButton data-test="flows-export-flows" v-if="canRead" :icon="Download" @click="exportFlows()">
                     {{ $t("export") }}
                 </KsButton>
-                <KsButton v-if="canDelete" @click="deleteFlows" :icon="Delete">
+                <KsButton data-test="flows-delete-flows" v-if="canDelete" @click="deleteFlows" :icon="Delete">
                     {{ $t("delete") }}
                 </KsButton>
                 <KsButton
+                    data-test="flows-enable-flows"
                     v-if="canUpdate && anyFlowDisabled"
                     @click="enableFlows"
                     :icon="FileDocumentCheckOutline"
@@ -91,6 +93,7 @@
                     {{ $t("enable") }}
                 </KsButton>
                 <KsButton
+                    data-test="flows-disable-flows"
                     v-if="canUpdate && anyFlowEnabled"
                     @click="disableFlows"
                     :icon="FileDocumentRemoveOutline"
@@ -113,6 +116,7 @@
                 <template #default="scope">
                     <div class="flow-id">
                         <router-link
+                            data-test="flows-update-link"
                             :to="{
                                 name: 'flows/update',
                                 params: {
@@ -167,6 +171,7 @@
                 >
                     <template #default="scope">
                         <KsEntityLink
+                            data-test="flows-namespaces-update-entity-link"
                             v-if="scope.row?.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -181,8 +186,9 @@
                     :label="$t('last execution date')"
                 >
                     <template #default="scope">
-                        <div @click.prevent.stop>
+                        <div data-test="flows" @click.prevent.stop>
                             <router-link
+                                data-test="flows-executions-update-link"
                                 v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
                                 :to="{
                                     name: 'executions/update',
@@ -206,11 +212,13 @@
                 >
                     <template #default="scope">
                         <div
+                            data-test="flows-execution-status-row"
                             @click.prevent.stop
                             v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
                             class="execution-status-row"
                         >
                             <router-link
+                                data-test="flows-last-execution-link"
                                 :to="{
                                     name: 'executions/update',
                                     params: {
@@ -288,6 +296,7 @@
                 <template #default="scope">
                     <div class="flow-actions-cell">
                         <KsIconButton
+                            data-test="flows-open-execute-modal"
                             v-if="canExecute(scope.row as Flow)"
                             :tooltip="$t('execute')"
                             @click="openExecuteModal(scope.row as Flow)"
@@ -300,6 +309,7 @@
         </KsDataTable>
 
         <KsDialog
+            data-test="flows-show-run-modal-dialog"
             v-model="showRunModal"
             destroyOnClose
             appendToBody
@@ -319,7 +329,7 @@
                 @execution-trigger="handleExecutionStart"
             />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions :flowRun="flowRunRef" :onCancel="() => showRunModal = false" />
             </template>
         </KsDialog>
     </section>

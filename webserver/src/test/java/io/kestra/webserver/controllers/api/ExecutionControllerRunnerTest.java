@@ -84,6 +84,7 @@ import io.kestra.plugin.core.flow.PausableTask;
 import io.kestra.plugin.core.trigger.Webhook;
 import io.kestra.plugin.core.trigger.WebhookResponse;
 import io.kestra.webserver.controllers.api.ExecutionController.StateRequest;
+import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.errors.ProblemDetail;
 import io.kestra.webserver.errors.ProblemError;
 import io.kestra.webserver.errors.ProblemTypes;
@@ -1644,7 +1645,8 @@ class ExecutionControllerRunnerTest {
         String tenantId = MAIN_TENANT;
         when(tenantService.resolveTenant()).thenReturn(tenantId);
         HashMap<String, Object> newInputs = new HashMap<>(InputsTest.inputs);
-        URI file = createNsFile(false);
+        createNsFile("io.kestra.tests", "Hello World");
+        URI file = URI.create("nsfile:///file.txt");
         newInputs.put("file", file);
 
         Execution execution = runnerUtils.runOne(
@@ -1679,6 +1681,35 @@ class ExecutionControllerRunnerTest {
             String.class
         );
         assertThat(content).isEqualTo("Hello World");
+    }
+
+    @Test
+    @LoadFlows(value = { "flows/valids/inputs.yaml" })
+    void shouldServeNsFileOfAnotherNamespaceWhenAuthorityIsSet() throws TimeoutException, QueueException, IOException, URISyntaxException {
+        when(tenantService.resolveTenant()).thenReturn(MAIN_TENANT);
+        createNsFile("io.kestra.tests", "same path in the execution namespace");
+        createNsFile("io.kestra.others", "other");
+        URI file = URI.create("nsfile://io.kestra.others/file.txt");
+        HashMap<String, Object> newInputs = new HashMap<>(InputsTest.inputs);
+        newInputs.put("file", file);
+
+        Execution execution = runnerUtils.runOne(
+            MAIN_TENANT,
+            "io.kestra.tests",
+            "inputs",
+            null,
+            (flow, execution1) -> flowIO.readExecutionInputs(flow, execution1, newInputs)
+        );
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        String path = URLEncoder.encode(file.toString(), StandardCharsets.UTF_8);
+        String baseUri = "/api/v1/" + MAIN_TENANT + "/executions/" + execution.getId();
+        FileMetas metas = client.toBlocking().retrieve(GET(baseUri + "/file/metas?path=" + path), FileMetas.class);
+        assertThat(metas.getSize()).isEqualTo(5L);
+        Map<String, Object> preview = client.toBlocking().retrieve(GET(baseUri + "/file/preview?path=" + path), Map.class);
+        assertThat(preview).containsEntry("content", "other");
+        String content = client.toBlocking().retrieve(GET(baseUri + "/file?path=" + path), String.class);
+        assertThat(content).isEqualTo("other");
     }
 
     @SuppressWarnings("unchecked")
@@ -3859,6 +3890,37 @@ class ExecutionControllerRunnerTest {
 
     @Test
     @ExecuteFlow("flows/valids/minimal.yaml")
+    void shouldNotReadFilesOfOtherExecutionsWhenEvalExpression(Execution execution) throws IOException {
+        URI otherExecutionFile = storageInterface.put(
+            MAIN_TENANT,
+            "io.kestra.other",
+            URI.create("/io/kestra/other/other-flow/executions/other-execution/tasks/task/taskrun/output.txt"),
+            new ByteArrayInputStream("other-execution-content".getBytes(StandardCharsets.UTF_8))
+        );
+
+        ExecutionController.EvalResult evalResult = client.toBlocking().retrieve(
+            HttpRequest
+                .POST("/api/v1/main/executions/" + execution.getId() + "/actions/eval", "{{ read('" + otherExecutionFile + "') }}")
+                .contentType(MediaType.TEXT_PLAIN),
+            ExecutionController.EvalResult.class
+        );
+        assertThat(evalResult.getResult()).isNull();
+        assertThat(evalResult.getError())
+            .contains("Function or Macro [read] does not exist")
+            .doesNotContain("other-execution-content");
+
+        evalResult = client.toBlocking().retrieve(
+            HttpRequest
+                .POST("/api/v1/main/executions/" + execution.getId() + "/actions/eval", "{{ render('{{ r'~'ead(\"" + otherExecutionFile + "\") }}') }}")
+                .contentType(MediaType.TEXT_PLAIN),
+            ExecutionController.EvalResult.class
+        );
+        assertThat(evalResult.getResult()).isNull();
+        assertThat(evalResult.getError()).doesNotContain("other-execution-content");
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/minimal.yaml")
     void shouldEvalExpressionWithExecutionContext(Execution execution) {
         ExecutionController.EvalResult evalResult = client.toBlocking().retrieve(
             HttpRequest
@@ -4459,6 +4521,72 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    void shouldRestartOnLatestPublishedRevisionWhenLatestRevisionIsDraft() {
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: fail
+                type: io.kestra.plugin.core.execution.Fail
+                errorMessage: %s
+            """;
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", source.formatted(flowId, TESTS_FLOW_NS, "published")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        awaitExecution(execution.getId());
+        client.toBlocking().retrieve(
+            PUT("/api/v1/main/flows/" + TESTS_FLOW_NS + "/" + flowId + "?draft=true", source.formatted(flowId, TESTS_FLOW_NS, "unpublished")).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+
+        client.toBlocking().exchange(
+            POST("/api/v1/main/executions/restart/by-ids?latestRevision=true", List.of(execution.getId())),
+            ApiAsyncOperationResponse.class
+        );
+
+        Execution restarted = await().atMost(Duration.ofSeconds(10)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).stream()
+                .filter(it -> !it.getId().equals(execution.getId()))
+                .findFirst(),
+            Optional::isPresent
+        ).orElseThrow();
+        assertThat(restarted.getFlowRevision()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRefuseToReplayExecutionsByIdsWhenFlowIsDisabled() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/flows",
+                """
+                    id: %s
+                    namespace: %s
+                    tasks:
+                      - id: log
+                        type: io.kestra.plugin.core.log.Log
+                        message: hello
+                    """.formatted(flowId, TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        awaitExecution(execution.getId());
+        client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(new IdWithNamespace(TESTS_FLOW_NS, flowId))));
+
+        assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/replay/by-ids", List.of(execution.getId())),
+                ApiAsyncOperationResponse.class
+            )
+        );
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).size() == 1
+        );
+    }
+
+    @Test
     @LoadFlowsWithTenant({ "flows/valids/pause-test.yaml" })
     void shouldReturnConflictWhenRestartExecutionCalledOnPausedExecution(String tenantId) throws QueueException {
         when(tenantService.resolveTenant()).thenReturn(tenantId);
@@ -4918,12 +5046,8 @@ class ExecutionControllerRunnerTest {
         return tempFile.toPath().toUri();
     }
 
-    private URI createNsFile(boolean nsInAuthority) throws IOException, URISyntaxException {
-        String namespace = "io.kestra.tests";
-        String filePath = "file.txt";
-        Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace);
-        namespaceStorage.putFile(Path.of("/" + filePath), new ByteArrayInputStream("Hello World".getBytes()));
-        return URI.create("nsfile://" + (nsInAuthority ? namespace : "") + "/" + filePath);
+    private void createNsFile(String namespace, String content) throws IOException, URISyntaxException {
+        namespaceFactory.of(MAIN_TENANT, namespace).putFile(Path.of("/file.txt"), new ByteArrayInputStream(content.getBytes()));
     }
 
     private Execution awaitExecution(String executionId) {

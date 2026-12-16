@@ -28,6 +28,7 @@
 
         <section v-if="missingTasks.length" class="block">
             <KsAlert
+                data-test="blueprint-overview-missing-plugins-alert"
                 type="warning"
                 :closable="false"
                 :title="$t('blueprints.missingPlugins.title')"
@@ -50,6 +51,7 @@
         <section v-if="blueprint?.kind" class="block">
             <h4 class="label">{{ $t("blueprints.detail.links") }}</h4>
             <KsButton
+                data-test="blueprint-overview-open-in-new"
                 tag="a"
                 :href="githubUrl"
                 class="pill"

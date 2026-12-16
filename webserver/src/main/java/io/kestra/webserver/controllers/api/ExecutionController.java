@@ -38,6 +38,7 @@ import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
@@ -896,6 +897,9 @@ public class ExecutionController {
         // Call evaluate and create a failed execution if exception occurs
         try {
             return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+        } catch (FlowChecksFailedException e) {
+            // A blocking check refuses the call: no execution is created, not even a failed one.
+            throw e;
         } catch (Exception e) {
             // The failed execution takes the identifier the call was given, so that anything already stored for it
             // is attached to it, and purged with it.
@@ -1230,6 +1234,7 @@ public class ExecutionController {
         if (Namespace.NAMESPACE_FILE_SCHEME.equals(path.getScheme())) {
             // if there is an authority, it means the namespace file is for another namespace, so we check it
             if (path.getAuthority() != null) {
+                validateNamespaceFileAccess(path.getAuthority());
                 namespaceService.checkAllowedNamespace(execution.getTenantId(), path.getAuthority(), execution.getTenantId(), execution.getNamespace());
             }
             return null;
@@ -1253,12 +1258,12 @@ public class ExecutionController {
 
         // maybe state
         StorageContext context = StorageContext.forFlow(flow.get());
-        String prefix = context.getStateStorePrefix(null, false, null);
+        String prefix = context.getStateStorePrefix(null, false, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
 
-        prefix = context.getStateStorePrefix(null, true, null);
+        prefix = context.getStateStorePrefix(null, true, null) + "/";
         if (path.getPath().startsWith(prefix)) {
             return null;
         }
@@ -1301,10 +1306,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -1343,9 +1345,15 @@ public class ExecutionController {
         ).header(HttpHeaders.CACHE_CONTROL, "private, max-age=86400");
     }
 
-    private URI nsFileToInternalStorageURI(URI path, Execution execution) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        return namespace.get(Path.of(path.getPath())).uri();
+    /**
+     * Reads a namespace file through its metadata, so a storage object no live file points to is not served.
+     */
+    private InputStream nsFileContent(URI path, Execution execution) throws IOException {
+        return nsFileNamespace(path, execution).getFileContent(Path.of(path.getPath()));
+    }
+
+    private Namespace nsFileNamespace(URI path, Execution execution) {
+        return namespaceFactory.of(execution.getTenantId(), Optional.ofNullable(path.getAuthority()).orElse(execution.getNamespace()));
     }
 
     /**
@@ -1389,10 +1397,9 @@ public class ExecutionController {
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().getAttributes(path).size();
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), uri).getSize();
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileNamespace(path, execution.get())
+                .getFileMetadata(Path.of(path.getPath()))
+                .getSize();
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -1487,7 +1494,7 @@ public class ExecutionController {
                 {
                     // resolved at emit time, once the read stream is closed, so that no second connection is needed while it is open
                     Restart restart = Boolean.TRUE.equals(latestRevision)
-                        ? command.withRevision(flowRepository.findById(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).orElseThrow().getRevision())
+                        ? command.withRevision(flowService.getFlowIfExecutableOrThrow(command.tenantId(), command.namespace(), command.flowId(), Optional.empty()).getRevision())
                         : command;
                     executionCommandQueue.emit(restart.withOperationId(opId).withActor(actor));
                 });
@@ -2424,9 +2431,7 @@ public class ExecutionController {
                     // When latestRevision is true the replay starts as a new execution against the
                     // latest non-draft revision; otherwise it stays bound to the execution's original
                     // revision (which may itself be a draft - the user explicitly ran it).
-                    Flow flow = (latestRevision
-                        ? flowRepository.findByIdForExecution(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId())
-                        : flowRepository.findById(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.ofNullable(toReplay.getFlowRevision()))).orElseThrow();
+                    Flow flow = flowService.getFlowIfExecutableOrThrow(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.empty());
                     try {
                         innerReplayBatch(toReplay, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
                     } catch (QueueException e) {
@@ -2568,10 +2573,7 @@ public class ExecutionController {
                 ? namespaceFileContent(execution.get(), path)
                 : storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), path);
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().get(path);
-            case Namespace.NAMESPACE_FILE_SCHEME -> {
-                URI uri = nsFileToInternalStorageURI(path, execution.get());
-                yield storageInterface.get(execution.get().getTenantId(), execution.get().getNamespace(), uri);
-            }
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileContent(path, execution.get());
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());
         };
 
@@ -2589,14 +2591,14 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/actions/labels")
-    @Operation(tags = { "Executions" }, summary = "Add or update labels of a terminated execution")
+    @Operation(tags = { "Executions" }, summary = "Replace the labels of a terminated execution", description = "Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
     @ApiResponse(responseCode = "404", description = "If the execution cannot be found")
     @ApiResponse(responseCode = "400", description = "If the execution is not terminated")
     @ApiResponse(responseCode = "409", description = "If labels cannot be applied")
     public Mono<HttpResponse<?>> setLabelsOnTerminatedExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
-        @RequestBody(description = "The labels to add to the execution") @Body @NotNull List<@Valid Label> labels) throws QueueException {
+        @RequestBody(description = "The complete list of labels of the execution: existing non-system labels that are not listed are removed") @Body @NotNull List<@Valid Label> labels) throws QueueException {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId)
             .orElseThrow(() -> new io.kestra.core.exceptions.NotFoundException("Execution '%s' was not found.".formatted(executionId)));
 
@@ -2643,7 +2645,7 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/labels/by-ids")
-    @Operation(tags = { "Executions" }, summary = "Set labels on a list of executions asynchronously")
+    @Operation(tags = { "Executions" }, summary = "Add or update labels on a list of executions asynchronously", description = "The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set")
     @ApiResponse(responseCode = "202", description = "Accepted", content = { @Content(schema = @Schema(implementation = ApiAsyncOperationResponse.class)) })
     @ApiResponse(responseCode = "400", description = "Validation errors", content = { @Content(schema = @Schema(implementation = ProblemDetail.class)) })
     public MutableHttpResponse<ApiAsyncOperationResponse> setLabelsOnTerminatedExecutionsByIds(
@@ -2657,7 +2659,7 @@ public class ExecutionController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/labels/by-query")
-    @Operation(tags = { "Executions" }, summary = "Set label on executions filter by query parameters asynchronously")
+    @Operation(tags = { "Executions" }, summary = "Add or update labels on executions filtered by query parameters asynchronously", description = "The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set")
     @ApiResponse(responseCode = "202", description = "Accepted", content = { @Content(schema = @Schema(implementation = ApiAsyncOperationResponse.class)) })
     @ApiResponse(responseCode = "400", description = "Validation errors", content = { @Content(schema = @Schema(implementation = ProblemDetail.class)) })
     public MutableHttpResponse<ApiAsyncOperationResponse> setLabelsOnTerminatedExecutionsByQuery(
@@ -2666,7 +2668,7 @@ public class ExecutionController {
             in = ParameterIn.QUERY
         ) @QueryFilterFormat(Resource.EXECUTION) List<QueryFilter> filters,
 
-        @RequestBody(description = "The labels to add to the execution") @Body @NotNull List<@Valid Label> setLabels) throws QueueException {
+        @RequestBody(description = "The labels to add or update on each execution") @Body @NotNull List<@Valid Label> setLabels) throws QueueException {
         return setLabelsOnTerminatedExecutions(setLabels, getExecutionsByQuery(filters));
     }
 
@@ -3384,6 +3386,16 @@ public class ExecutionController {
      * Throws if the user is not allowed to run the operation on one of the executions.
      */
     protected void validateBulkExecutionACL(List<Execution> executions, BulkOperation operation) {
+        // no-op in OSS
+    }
+
+    /**
+     * Called by the execution file endpoints before reading an {@code nsfile://<namespace>/...} URI that names a namespace,
+     * so that access to the execution files does not grant access to the files of any namespace.
+     * <p>
+     * Overridden in EE.
+     */
+    protected void validateNamespaceFileAccess(String namespace) {
         // no-op in OSS
     }
 

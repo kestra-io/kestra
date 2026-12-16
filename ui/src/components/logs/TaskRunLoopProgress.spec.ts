@@ -14,12 +14,14 @@ vi.mock("vue-i18n", () => ({
 const KsProgressStub = defineComponent({
     name: "KsProgress",
     props: {percentage: {type: Number, default: undefined}},
+    inheritAttrs: false,
     template: "<div data-test=\"progress\" :data-percentage=\"percentage\"><slot /></div>",
 })
 
 const KsButtonStub = defineComponent({
     name: "KsButton",
-    template: "<button data-test=\"pill\"><slot /></button>",
+    inheritAttrs: false,
+    template: "<button v-bind=\"$attrs\" data-test=\"pill\"><slot /></button>",
 })
 
 function mountProgress(loopOutputsByTaskRunId: Record<string, {iterationCount: number; terminatedIterations?: Record<string, number>; runningIterations?: number}>, loopTaskState?: string) {

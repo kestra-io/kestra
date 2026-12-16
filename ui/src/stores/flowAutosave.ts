@@ -20,6 +20,8 @@ interface AutosaveBuffer {
     source: string
     /** Head source on the server when the local edits started, to tell a concurrent change from our own. */
     base: string
+    /** The restore prompt was dismissed for this content: it is kept, but offered again only once it changes. */
+    dismissed?: boolean
 }
 
 export interface AutosaveConflict {
@@ -68,9 +70,12 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
     }
 
     async function offerNewFlowRestore() {
-        const buffered = readBuffer(newFlowKey.value)?.source
-        if (buffered && buffered !== flowStore.flowYaml && await confirmRestore()) {
-            flowStore.flowYaml = buffered
+        const buffered = readBuffer(newFlowKey.value)
+        if (buffered?.source && !buffered.dismissed && buffered.source !== flowStore.flowYaml) {
+            const answer = await confirmRestore()
+            if (answer === "restore") flowStore.flowYaml = buffered.source
+            else if (answer === "discard") clearBuffer(newFlowKey.value)
+            else writeBuffer({...buffered, dismissed: true}, newFlowKey.value)
         }
         newFlowRestoreOffered = true
     }
@@ -79,7 +84,7 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
         if (newFlowRestoreOffered) writeBuffer({source, base: ""}, newFlowKey.value)
     }
 
-    function confirmRestore(): Promise<boolean> {
+    function confirmRestore(): Promise<"restore" | "discard" | "close"> {
         return KsMessageBox({
             title: t("flowAutosave.restoreNew.title"),
             message: t("flowAutosave.restoreNew.message"),
@@ -87,7 +92,7 @@ export const useFlowAutosaveStore = defineStore("flowAutosave", () => {
             confirmButtonText: t("flowAutosave.restoreNew.restore"),
             cancelButtonText: t("flowAutosave.restoreNew.discard"),
             distinguishCancelAndClose: true,
-        }).then(() => true, () => false)
+        }).then(() => "restore" as const, (action: unknown) => action === "cancel" ? "discard" as const : "close" as const)
     }
 
     const canAutosave = computed(() =>

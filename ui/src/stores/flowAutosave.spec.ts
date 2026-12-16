@@ -162,6 +162,34 @@ describe("flowAutosave", () => {
         expect(flowStore.flowYaml).toBe(unsaved)
     })
 
+    it("asks once about a buffered new flow: discard drops it, closing keeps it without asking again", async () => {
+        const key = "kestra.flowAutosave.new."
+        const unsaved = `${INITIAL}description: never created\n`
+        flowStore.isCreating = true
+        const autosave = useFlowAutosaveStore()
+
+        localStorage.setItem(key, JSON.stringify({source: unsaved, base: ""}))
+        messageBox.mockRejectedValueOnce("close")
+        autosave.start()
+        await vi.advanceTimersByTimeAsync(0)
+        autosave.stop()
+        autosave.start()
+        await vi.advanceTimersByTimeAsync(0)
+        autosave.stop()
+
+        expect(messageBox).toHaveBeenCalledOnce()
+        expect(flowStore.flowYaml).toBe(INITIAL)
+        expect(JSON.parse(localStorage.getItem(key)!).source).toBe(unsaved)
+
+        localStorage.setItem(key, JSON.stringify({source: unsaved, base: ""}))
+        messageBox.mockRejectedValueOnce("cancel")
+        autosave.start()
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(messageBox).toHaveBeenCalledTimes(2)
+        expect(localStorage.getItem(key)).toBeNull()
+    })
+
     it("renames a flow that was never published only after a longer pause", async () => {
         flowStore.isDraftOnly = true
         const autosave = useFlowAutosaveStore()

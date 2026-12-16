@@ -2,6 +2,7 @@
     <div ref="root" class="flow-run-actions">
         <ValidationMessages :messages="flowRun?.validationMessages ?? []" />
         <KsButton
+            data-test="flow-run-actions-prefill"
             v-if="flowRun?.canPrefill"
             class="prefill-button"
             :icon="ContentCopy"

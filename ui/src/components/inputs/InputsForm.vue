@@ -7,7 +7,7 @@
                     <template #content>
                         <KsMarkdown class="description-tooltip" :content="current.description!" />
                     </template>
-                    <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                    <KsButton data-test="inputs-form-description" :icon="InformationIcon" :aria-label="$t('description')" link />
                 </KsTooltip>
             </h5>
             <KsMarkdown v-if="current.description && !stepDescriptionAsTooltip" :content="current.description" class="text-description" />
@@ -26,6 +26,7 @@
                 />
             </KsFormItem>
             <KsFormItem
+                data-test="inputs-form-no-file-choosen-field"
                 v-else
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
@@ -43,6 +44,7 @@
                     >
                         <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
+                            data-test="inputs-form-copy-input-ref"
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
                             tooltipPlacement="right"
@@ -54,6 +56,7 @@
                                 <KsMarkdown :data-testid="`input-description-${input.id}`" class="description-tooltip" :content="input.description" />
                             </template>
                             <KsButton
+                                data-test="inputs-form-information-icon"
                                 :icon="InformationIcon"
                                 :aria-label="$t('description')"
                                 link
@@ -102,8 +105,9 @@
                     :modelValue="inputsValues[input.id] as string | number | boolean | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 >
-                    <KsRadio v-for="item in (input.values ?? []).map(toOption)" :key="item.value" :label="item.label" :value="item.value" />
+                    <KsRadio data-test="inputs-form-radio" v-for="item in (input.values ?? []).map(toOption)" :key="item.value" :label="item.label" :value="item.value" />
                     <KsInput
+                        data-test="inputs-form-custom-value-input"
                         v-if="input.allowCustomValue"
                         :modelValue="inputsValues[input.id] as string | number | undefined"
                         @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
@@ -231,6 +235,7 @@
                             </KsTag>
                         </div>
                         <KsButton
+                            data-test="inputs-form-toggle-array-edit"
                             class="array-edit-button"
                             @click="toggleArrayEdit(input.id)"
                             :icon="Pencil"
@@ -252,12 +257,13 @@
                                     class="array-cell-wrapper"
                                 >
                                     <KsInput
+                                        data-test="inputs-form-array-cell-input"
                                         v-model="editableItems[input.id][index]"
                                         class="array-cell"
                                     />
                                     <div class="controls-input">
-                                        <ChevronUp @click="moveArrayItem(input, 'up', index)" />
-                                        <ChevronDown @click="moveArrayItem(input, 'down', index)" />
+                                        <ChevronUp data-test="inputs-form-move-array-item-up" @click="moveArrayItem(input, 'up', index)" />
+                                        <ChevronDown data-test="inputs-form-move-array-item-down" @click="moveArrayItem(input, 'down', index)" />
                                     </div>
                                 </div>
                                 <KsIconButton
@@ -270,6 +276,7 @@
                             </div>
                         </div>
                         <KsButton
+                            data-test="inputs-form-add-new-array-item"
                             class="add-new"
                             @click="addNewArrayItem(input)"
                             :icon="Plus"
@@ -278,6 +285,7 @@
                         </KsButton>
                         <div class="array-edit-actions">
                             <KsButton
+                                data-test="inputs-form-save"
                                 @click="toggleArrayEdit(input.id)"
                                 type="primary"
                                 :icon="ContentSave"
@@ -322,6 +330,7 @@
                     @update:modelValue="(value) => { inputsValues[input.id] = value; onChange(input); }"
                 />
                 <KsDurationPicker
+                    data-test="inputs-form-duration-picker"
                     v-if="input.type === 'DURATION'"
                     :modelValue="inputsValues[input.id] as string | null | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
@@ -381,7 +390,7 @@
         </div>
     </template>
 
-    <KsAlert type="info" :closable="false" class="no-inputs-alert" v-else>
+    <KsAlert data-test="inputs-form-no-inputs-alert" type="info" :closable="false" class="no-inputs-alert" v-else>
         {{ $t("no inputs") }}
     </KsAlert>
 </template>
@@ -639,8 +648,8 @@
                     const values = multiSelectComponentValue(valueOrDefault)
                     multiSelectInputs[id] = values
                     inputsValues[id] = normalize(type as InputType, values)
-                } else if (type === "JSON" && value == undefined && input.isDefault) {
-                    inputsValues[id] = normalize(type as InputType, normalizeJSON(input.defaults as string))
+                } else if (type === "JSON" && value == undefined && input.isDefault && typeof defaults === "string") {
+                    inputsValues[id] = normalize(type as InputType, normalizeJSON(defaults))
                 } else {
                     inputsValues[id] = normalize(type as InputType, valueOrDefault)
                 }

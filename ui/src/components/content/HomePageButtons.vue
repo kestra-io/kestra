@@ -1,7 +1,7 @@
 <template>
     <div class="docs-button-row">
         <ContextDocsLink v-for="(button, index) in buttons" :key="button.label" :href="button.href.slice(6).replace(/#.+$/g, '')">
-            <KsButton :type="index===0?'primary':''" size="large">
+            <KsButton data-test="home-page-buttons" :type="index===0?'primary':''" size="large">
                 {{ button.label }}
             </KsButton>
         </ContextDocsLink>

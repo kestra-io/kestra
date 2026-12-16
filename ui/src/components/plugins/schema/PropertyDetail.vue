@@ -2,7 +2,7 @@
     <div class="property-detail">
         <div v-if="subtype">
             <span>{{ $t("plugins.sub_type") }}</span>
-            <a v-if="subtype.startsWith('#')" :href="subtype" class="ref-type-link" @click.stop>
+            <a data-test="property-detail-ref-type-link" v-if="subtype.startsWith('#')" :href="subtype" class="ref-type-link" @click.stop>
                 <KsTag type="info">
                     {{ className(subtype) }}
                     <template #icon>
@@ -46,7 +46,7 @@
                     :content="sanitizeForMarkdown(property.description)"
                 />
                 <div v-if="property['$internalStorageURI']">
-                    <KsAlert type="info" :closable="false">
+                    <KsAlert data-test="property-detail-alert" type="info" :closable="false">
                         <slot
                             name="markdown"
                             :content="$t('plugins.internal_storage_uri_hint', {example: INTERNAL_STORAGE_URI_EXAMPLE})"

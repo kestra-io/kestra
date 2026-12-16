@@ -37,7 +37,7 @@
         </Reorder.Group>
 
         <div v-for="group in groups" :key="group.name" class="column-group">
-            <button type="button" class="group-header" @click="toggleGroup(group.name)">
+            <button data-test="draggable-table-columns-toggle-group" type="button" class="group-header" @click="toggleGroup(group.name)">
                 <ChevronDown class="chevron" :class="{open: expandedGroups[group.name]}" :size="18" />
                 <span class="group-name">{{ group.name }}</span>
                 <span class="group-count">{{ group.visibleCount }}/{{ group.columns.length }}</span>

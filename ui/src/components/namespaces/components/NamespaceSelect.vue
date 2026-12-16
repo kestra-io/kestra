@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="namespace-select-namespaces-select"
         :class="{'fit-text': !fit && !multiple}"
         v-model="modelValue"
         :multiple

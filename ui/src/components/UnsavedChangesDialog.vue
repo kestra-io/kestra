@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="unsaved-changes-dialog"
         v-model="unsavedChangesStore.isDialogVisible"
         :title="$t('unsaved changes')"
         alignCenter
@@ -9,10 +10,10 @@
     >
         <p>{{ $t('unsaved changes warning') }}</p>
         <template #footer>
-            <KsButton @click="unsavedChangesStore.handleCancel">
+            <KsButton data-test="unsaved-changes-dialog-cancel" @click="unsavedChangesStore.handleCancel">
                 {{ $t('cancel') }}
             </KsButton>
-            <KsButton type="primary" @click="unsavedChangesStore.handleLeave">
+            <KsButton data-test="unsaved-changes-dialog-leave" type="primary" @click="unsavedChangesStore.handleLeave">
                 {{ $t('leave page') }}
             </KsButton>
         </template>

@@ -477,8 +477,13 @@
     const hasValidDate = computed<boolean>(() => isFinite(delta.value))
 
     const stopTimestamp = computed<number>(() => {
-        if (!execution.value?.state || isClockRunning(execution.value.state.current)) {
+        const state = execution.value?.state
+        if (!state || isClockRunning(state.current)) {
             return now.value
+        }
+
+        if (state.current === State.BREAKPOINT) {
+            return ts(state.histories[state.histories.length - 1].date)
         }
 
         return Math.max(

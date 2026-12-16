@@ -346,6 +346,31 @@ describe("Gantt selection", () => {
         }
     })
 
+    it("shouldEndTheTimelineWhereTheRunStoppedWhenALoopIterationIsOnABreakpoint", async () => {
+        const loopRunning = [
+            {state: "CREATED", date: "2026-10-08T00:00:00Z"},
+            {state: "RUNNING", date: "2026-10-08T00:00:00Z"},
+        ]
+        const {wrapper, store} = await mountGantt(
+            [{id: "per_region", type: "io.kestra.plugin.core.flow.Loop", tasks: []}],
+            [{id: "tr-1", taskId: "per_region", state: {current: "RUNNING", histories: loopRunning}}],
+        )
+        try {
+            store.execution = {
+                ...store.execution!,
+                state: {
+                    current: "BREAKPOINT",
+                    histories: [...loopRunning, {state: "BREAKPOINT", date: "2026-10-08T00:00:04Z"}],
+                },
+            } as Execution
+            await flushPromises()
+
+            expect(wrapper.get("[data-test='gantt-scale']").text()).toBe("0s4s")
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
     it("shouldRenderChevronOnLoopRowWhenFlowIsLoadedAfterTheExecution", async () => {
         const {wrapper} = await mountGantt(
             [{id: "per_region", type: "io.kestra.plugin.core.flow.Loop", tasks: []}],

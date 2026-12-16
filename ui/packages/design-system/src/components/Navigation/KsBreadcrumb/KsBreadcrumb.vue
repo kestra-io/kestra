@@ -40,7 +40,7 @@
 
         <h1 v-if="hasTitle" class="ks-breadcrumb__current">
             <KsBreadcrumbMenu
-                data-test="ks-breadcrumb-siblings-breadcrumb-menu-2"
+                data-test="ks-breadcrumb-title-siblings-menu"
                 :load="titleSiblings"
                 :heading="$t('breadcrumb_in', {label: scopeOf()})"
                 :ariaLabel="$t('breadcrumb_siblings', {label: title})"

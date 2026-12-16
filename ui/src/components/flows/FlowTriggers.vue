@@ -361,7 +361,7 @@
     </TriggerEnableDialog>
 
     <KsDrawer
-        data-test="flow-triggers-is-open-drawer"
+        data-test="flow-triggers-details-drawer"
         v-if="isOpen"
         v-model="isOpen"
     >

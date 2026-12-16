@@ -1,6 +1,6 @@
 <template>
     <KsDialog
-        data-test="survey-dialog-is-visible-dialog"
+        data-test="survey-dialog"
         v-model="isVisible"
         :title="$t('setup.titles.survey')"
         :showClose="true"

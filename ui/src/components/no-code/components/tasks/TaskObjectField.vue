@@ -83,7 +83,7 @@
                     </span>
 
                     <ClearButton
-                        data-test="task-object-field-clear-button-2"
+                        data-test="task-object-field-clear-any-of"
                         v-if="isAnyOf && !isRequired && hasSelectedASchema"
                         @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
                     />

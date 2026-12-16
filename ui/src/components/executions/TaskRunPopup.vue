@@ -176,7 +176,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane data-test="task-run-popup-child-runs-tab" name="logs" lazy>
+                <KsTabPane data-test="task-run-popup-logs-tab" name="logs" lazy>
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('logs')"
@@ -200,7 +200,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane data-test="task-run-popup-load-error-tab" name="outputs" lazy class="popup-pane--fill">
+                <KsTabPane data-test="task-run-popup-outputs-tab" name="outputs" lazy class="popup-pane--fill">
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('outputs')"

@@ -143,7 +143,7 @@
         </KsDataTable>
 
         <KsDialog
-            data-test="secrets-table-add-secret-drawer-visible-dialog"
+            data-test="secrets-table-edit-dialog"
             v-if="addSecretDrawerVisible"
             v-model="addSecretDrawerVisible"
             :title="secretModalTitle"
@@ -215,7 +215,7 @@
             </KsForm>
 
             <template #footer>
-                <KsButton data-test="secrets-table-add-secret-drawer-visible" @click="addSecretDrawerVisible = false">
+                <KsButton data-test="secrets-table-cancel" @click="addSecretDrawerVisible = false">
                     {{ $t('cancel') }}
                 </KsButton>
                 <KsButton data-test="secrets-table-save-secret" :icon="ContentSave" @click="saveSecret(form)" type="primary">

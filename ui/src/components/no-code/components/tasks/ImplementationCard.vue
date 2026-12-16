@@ -46,7 +46,7 @@
                     :title="$t('block_editor.plugin_implementation.unresolved_message', {type: storedType, count: branches.length, label: props.label})"
                     data-test="plugin-implementation-unresolved-error"
                 />
-                <KsAlert data-test="implementation-card-block-editor-plugin-implementation-unresolved-alert" type="info" :closable="false" :title="$t('block_editor.plugin_implementation.unresolved_untouched')" />
+                <KsAlert data-test="implementation-card-plugin-implementation-unresolved-alert" type="info" :closable="false" :title="$t('block_editor.plugin_implementation.unresolved_untouched')" />
                 <p class="implementation-card-raw-label">{{ $t("block_editor.plugin_implementation.stored_value") }}</p>
                 <pre class="implementation-card-raw" data-test="plugin-implementation-raw">{{ rawValue }}</pre>
             </template>

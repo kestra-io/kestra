@@ -7,7 +7,7 @@
     >
         <span v-if="labeled || component !== 'KsButton'">{{ $t('interrupt') }}</span>
 
-        <KsDialog data-test="interrupt-visible-dialog" v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
+        <KsDialog data-test="interrupt-dialog" v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
             <template #header>
                 <h5>{{ $t("confirmation") }}</h5>
             </template>
@@ -49,7 +49,7 @@
             </template>
 
             <template #footer>
-                <KsButton data-test="interrupt-visible" @click="visible = false">
+                <KsButton data-test="interrupt-cancel" @click="visible = false">
                     {{ $t('cancel') }}
                 </KsButton>
                 <KsButton

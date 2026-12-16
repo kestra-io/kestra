@@ -69,7 +69,7 @@
         <!-- Result payload / error / rejection reason — present on thread reload (the live stream
              carries only the outcome). Collapsed by default, like the tool-call args. -->
         <KsCollapse v-if="resultDetail" v-model="expandedResult" data-test="copilot-tool-result-detail">
-            <KsCollapseItem data-test="copilot-message-ai-copilot-tool-result-detail-section" name="result">
+            <KsCollapseItem data-test="copilot-message-tool-result-detail-section" name="result">
                 <template #title>
                     <KsText size="small" class="copilot-tool-label">{{ $t("ai.copilot.toolResult.detail") }}</KsText>
                 </template>

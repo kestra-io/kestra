@@ -24,7 +24,7 @@
         />
         <div v-else-if="invalidGraph">
             <KsAlert
-                data-test="low-code-editor-wrapper-topology-graph-invalid-alert"
+                data-test="low-code-editor-wrapper-invalid-graph-alert"
                 :title="$t('topology-graph.invalid')"
                 type="error"
                 class="invalid-graph"

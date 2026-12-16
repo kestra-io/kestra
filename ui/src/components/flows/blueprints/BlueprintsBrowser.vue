@@ -78,7 +78,7 @@
                     </div>
                     <div v-else class="card-grid" :class="{system}">
                         <BlueprintCard
-                            data-test="blueprints-browser-go-to-detail-2"
+                            data-test="blueprints-browser-flow-blueprint-card"
                             v-for="blueprint in blueprints?.filter((b): b is FlowBlueprint & {id: string} => typeof b.id === 'string')"
                             :key="blueprint.id"
                             :blueprint

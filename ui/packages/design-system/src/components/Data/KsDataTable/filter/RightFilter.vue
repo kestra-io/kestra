@@ -82,7 +82,7 @@
         />
 
         <KsPopover
-            data-test="right-filter-is-columns-visible-popover"
+            data-test="right-filter-columns-popover"
             v-if="filter.tableOptions.value?.columns?.shown !== false"
             v-model:visible="isColumnsVisible"
             placement="bottom-end"
@@ -115,7 +115,7 @@
         </KsPopover>
 
         <KsPopover
-            data-test="right-filter-is-settings-visible-popover"
+            data-test="right-filter-settings-popover"
             v-if="filter.buttons.value?.tableOptions?.shown !== false"
             v-model:visible="isSettingsVisible"
             placement="bottom-end"

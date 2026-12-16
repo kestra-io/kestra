@@ -61,7 +61,7 @@
                     />
                 </KsCol>
                 <KsCol :span="2" class="delete">
-                    <Delete data-test="task-dict-remove-item-2" @click="removeItem(index)" />
+                    <Delete data-test="task-dict-remove-item" @click="removeItem(index)" />
                 </KsCol>
             </KsRow>
         </template>

@@ -8,7 +8,7 @@
         </GanttMessageRow>
 
         <GanttMessageRow v-else-if="error" :ancestors="ancestors">
-            <KsAlert data-test="loop-iteration-tree-loop-iterations-load-error-alert" type="error" :closable="false">
+            <KsAlert data-test="loop-iteration-tree-load-error-alert" type="error" :closable="false">
                 {{ $t("loop_iterations_load_error") }}
                 <KsButton data-test="loop-iteration-tree-retry" size="small" link @click="retry">{{ $t("retry") }}</KsButton>
             </KsAlert>

@@ -13,7 +13,7 @@
                 <KsDropdownItem data-test="playground-run-task-button-run-until-task-item" :icon="Play" @click="playgroundStore.runUntilTask(taskId)">
                     {{ $t('playground.run_this_task') }}
                 </KsDropdownItem>
-                <KsDropdownItem data-test="playground-run-task-button-playground-run-task-and-downstream-item" :icon="PlayBoxMultiple" @click="playgroundStore.runUntilTask(taskId, true)">
+                <KsDropdownItem data-test="playground-run-task-button-task-and-downstream-item" :icon="PlayBoxMultiple" @click="playgroundStore.runUntilTask(taskId, true)">
                     {{ $t('playground.run_task_and_downstream') }}
                 </KsDropdownItem>
             </KsDropdownMenu>

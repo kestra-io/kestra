@@ -217,7 +217,7 @@
                             class="execution-status-row"
                         >
                             <router-link
-                                data-test="flows-executions-update-link-2"
+                                data-test="flows-last-execution-link"
                                 :to="{
                                     name: 'executions/update',
                                     params: {

@@ -8,7 +8,7 @@
     </KsDropdownItem>
 
     <KsDrawer
-        data-test="metrics-is-open-drawer"
+        data-test="metrics-drawer"
         v-if="isOpen"
         v-model="isOpen"
         :title="$t('metrics')"

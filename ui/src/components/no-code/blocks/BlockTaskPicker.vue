@@ -1,7 +1,7 @@
 <template>
     <Teleport to="body">
         <div
-            data-test="block-task-picker-visible"
+            data-test="block-task-picker-overlay"
             v-if="taskPickerVisible"
             class="block-editor-picker-overlay"
             data-authoring-overlay

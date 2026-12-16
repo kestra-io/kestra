@@ -7,7 +7,7 @@
             @click="emit('close')"
         >
             <div
-                data-test="block-command-menu-block-editor-command-menu-title"
+                data-test="block-command-menu-title"
                 class="block-command-menu"
                 role="dialog"
                 :aria-label="$t('block_editor.command_menu.title')"

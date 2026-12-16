@@ -1,5 +1,5 @@
 <template>
-    <a data-test="context-docs-link-props-class-link" v-if="isRemote" :class="props.class" :href="finalHref" @click="emit('click')" target="_blank" rel="noopener noreferrer">
+    <a data-test="context-docs-link" v-if="isRemote" :class="props.class" :href="finalHref" @click="emit('click')" target="_blank" rel="noopener noreferrer">
         <slot />
     </a>
     <RouterLink
@@ -9,7 +9,7 @@
         v-slot="{href:linkHref}"
     >
         <a
-            data-test="context-docs-link-props-class-link-2"
+            data-test="context-docs-link"
             :href="linkHref"
             :class="props.class"
             @click.prevent="() => {navigateInVuex();emit('click');}"

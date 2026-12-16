@@ -162,7 +162,7 @@
     </KsDataTable>
 
     <KsDrawer
-        data-test="kv-table-add-kv-drawer-visible-drawer"
+        data-test="kv-table-edit-drawer"
         v-if="addKvDrawerVisible"
         v-model="addKvDrawerVisible"
         :title="kvModalTitle"
@@ -268,7 +268,7 @@
     </KsDrawer>
 
     <KsDrawer
-        data-test="kv-table-view-kv-drawer-visible-drawer"
+        data-test="kv-table-view-drawer"
         v-if="viewKvDrawerVisible"
         v-model="viewKvDrawerVisible"
         :title="$t('show')"
@@ -278,7 +278,7 @@
                 <KsInput data-test="kv-table-namespace-input" :modelValue="viewKv.namespace" disabled />
             </KsFormItem>
             <KsFormItem data-test="kv-table-key-field" :label="$t('key')">
-                <KsInput data-test="kv-table-key-input-2" :modelValue="viewKv.key" disabled />
+                <KsInput data-test="kv-table-view-key-input" :modelValue="viewKv.key" disabled />
             </KsFormItem>
             <KsFormItem data-test="kv-table-kv-type-field" :label="$t('kv.type')">
                 <KsInput data-test="kv-table-type-input" :modelValue="viewKv.type" disabled />
@@ -287,13 +287,13 @@
                 <KsInput data-test="kv-table-input" type="textarea" :rows="5" :modelValue="viewKv.value" readonly />
             </KsFormItem>
             <KsFormItem data-test="kv-table-description-field" v-if="viewKv.description" :label="$t('description')">
-                <KsInput data-test="kv-table-description-input-2" :modelValue="viewKv.description" disabled />
+                <KsInput data-test="kv-table-view-description-input" :modelValue="viewKv.description" disabled />
             </KsFormItem>
         </KsForm>
     </KsDrawer>
 
     <KsDrawer
-        data-test="kv-table-inherited-kv-modal-visible-drawer"
+        data-test="kv-table-inherited-drawer"
         v-if="namespacesStore.inheritedKVModalVisible"
         v-model="namespacesStore.inheritedKVModalVisible"
         :title="$t('kv.inherited')"

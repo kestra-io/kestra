@@ -42,7 +42,7 @@
             </KsCollapseItem>
             <div v-else>
                 <slot v-bind="child" :class="`depth-${depth}`">
-                    <RouterLink data-test="recursive-toc-depth-link-2" :to="docRoute(child.path)" :class="`depth-${depth}`">
+                    <RouterLink data-test="recursive-toc-leaf-link" :to="docRoute(child.path)" :class="`depth-${depth}`">
                         {{ child.title.capitalize() }}
                     </RouterLink>
                 </slot>

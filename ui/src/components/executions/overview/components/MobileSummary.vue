@@ -44,7 +44,7 @@
                     {{ execution.flowId }}
                 </router-link>
                 <span>·</span>
-                <router-link data-test="mobile-summary-identity-text-link-2" class="identity-text" :to="createLink('namespaces', execution)">
+                <router-link data-test="mobile-summary-namespace-link" class="identity-text" :to="createLink('namespaces', execution)">
                     {{ execution.namespace }}
                 </router-link>
                 <span>·</span>

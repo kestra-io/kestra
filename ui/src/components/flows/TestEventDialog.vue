@@ -39,7 +39,7 @@
         <KsAlert data-test="test-event-dialog-test-event-response-alert" v-if="result && result.ok" type="success" :closable="false">
             <template #title>
                 <span>{{ $t("test_event.response", {status: result.status}) }}</span>
-                <RouterLink data-test="test-event-dialog-test-event-execution-created-link" v-if="result.executionId" :to="executionRoute(result.executionId)" class="test-event-link">
+                <RouterLink data-test="test-event-dialog-execution-link" v-if="result.executionId" :to="executionRoute(result.executionId)" class="test-event-link">
                     {{ $t("test_event.execution_created") }}
                 </RouterLink>
             </template>

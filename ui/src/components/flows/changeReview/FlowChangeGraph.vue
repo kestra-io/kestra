@@ -1,7 +1,7 @@
 <template>
     <div v-ks-loading="loading" class="flow-change-graph">
         <KsAlert
-            data-test="flow-change-graph-flow-change-review-graph-error-alert"
+            data-test="flow-change-graph-error-alert"
             v-if="error"
             type="warning"
             :closable="false"

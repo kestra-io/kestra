@@ -1,6 +1,6 @@
 <template>
     <NavBarAction
-        data-test="restart-is-open"
+        data-test="restart-action"
         v-if="trigger && asItem && hasPermission && (isReplay || enabled)"
         :icon="icon"
         :disabled="!enabled"
@@ -42,7 +42,7 @@
     </KsTooltip>
 
     <KsDialog
-        data-test="restart-is-open-dialog"
+        data-test="restart-dialog"
         v-if="enabled && isOpen && !isReplay"
         v-model="isOpen"
         destroyOnClose
@@ -72,7 +72,7 @@
             >
                 <i18n-t keypath="restart subflow warning" tag="span" scope="global">
                     <template #parent>
-                        <router-link data-test="restart-is-open-link" :to="parentLink" @click="isOpen = false">{{ $t("restart subflow warning link") }}</router-link>
+                        <router-link data-test="restart-parent-link" :to="parentLink" @click="isOpen = false">{{ $t("restart subflow warning link") }}</router-link>
                     </template>
                 </i18n-t>
             </KsAlert>
@@ -220,7 +220,7 @@
         </div>
 
         <template #footer>
-            <KsButton data-test="restart-is-open-2" @click="isOpen = false">
+            <KsButton data-test="restart-replay-cancel" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton type="primary" :disabled="replayBlocked" data-test="replay-confirm" @click="handleReplayExecute">

@@ -20,7 +20,7 @@
                 <span class="title">{{ option.label }}</span>
                 <span v-if="option.description" class="desc">{{ option.description }}</span>
             </div>
-            <KsRadio data-test="filter-radio-selected-option-radio-2" :modelValue="selectedOption" :value="option.value" label="" />
+            <KsRadio data-test="filter-radio-option" :modelValue="selectedOption" :value="option.value" label="" />
         </div>
     </div>
 </template>

@@ -6,7 +6,7 @@
             class="image-preview"
         >
         <div v-else-if="bigFile || binaryFile" class="file-download-warning" data-test="file-download-warning">
-            <KsAlert data-test="flow-file-editor-tab-file-preview-big-file-download-alert" type="warning" :closable="false">
+            <KsAlert data-test="flow-file-editor-tab-big-file-alert" type="warning" :closable="false">
                 {{ bigFile ? $t("file_preview.big_file_download_only", {size: humanSize}) : $t("file_preview.binary_file_warning") }}
             </KsAlert>
             <KsButtonGroup>

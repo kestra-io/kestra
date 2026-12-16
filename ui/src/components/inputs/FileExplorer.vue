@@ -64,7 +64,7 @@
                     @change="importFiles"
                 >
                 <input
-                    data-test="file-explorer-hidden-input-2"
+                    data-test="file-explorer-folder-input"
                     ref="folderPicker"
                     type="file"
                     webkitdirectory
@@ -74,7 +74,7 @@
                 <KsTooltip
                     :content="canManageFiles ? $t('import') : $t('namespace files.read_only')"
                 >
-                    <KsDropdown data-test="file-explorer-namespace-files-import-files-dropdown" :disabled="!canManageFiles">
+                    <KsDropdown data-test="file-explorer-import-files-dropdown" :disabled="!canManageFiles">
                         <KsButton data-test="file-explorer-import" class="toolbar-button" :aria-label="$t('import')" :disabled="!canManageFiles">
                             <Upload />
                         </KsButton>
@@ -129,7 +129,7 @@
             </template>
             <template #default="{data, node}">
                 <KsDropdown
-                    data-test="file-explorer-namespace-files-create-file-dropdown"
+                    data-test="file-explorer-create-file-dropdown"
                     :ref="(el) => setDropdownRef(data.id as string, el)"
                     @contextmenu.prevent.stop="toggleDropdown(data.id)"
                     trigger="contextmenu"
@@ -229,7 +229,7 @@
 
         <!-- Creation dialog -->
         <KsDialog
-            data-test="file-explorer-visible-dialog"
+            data-test="file-explorer-create-dialog"
             v-model="dialog.visible"
             :title="
                 dialog.type === 'file'
@@ -329,7 +329,7 @@
         </KsDialog>
 
         <KsDialog
-            data-test="file-explorer-namespace-files-dialog-deletion-title-dialog"
+            data-test="file-explorer-delete-dialog"
             v-model="confirmation.visible"
             :title="$t('namespace files.dialog.deletion.title')"
             @keydown.enter.prevent="removeItems()"
@@ -341,7 +341,7 @@
             </i18n-t>
             <template #footer>
                 <div>
-                    <KsButton data-test="file-explorer-visible" @click="confirmation.visible = false">
+                    <KsButton data-test="file-explorer-delete-cancel" @click="confirmation.visible = false">
                         {{ $t("cancel") }}
                     </KsButton>
                     <KsButton data-test="file-explorer-remove-items" type="primary" @click="removeItems()">
@@ -352,7 +352,7 @@
         </KsDialog>
 
         <KsDialog
-            data-test="file-explorer-namespace-files-revisions-history-dialog"
+            data-test="file-explorer-revisions-history-dialog"
             v-model="revisionsHistory.visible"
             :title="$t('namespace files.revisions.history')"
             top="10vh"
@@ -388,7 +388,7 @@
             <KsMenuItem data-test="file-explorer-namespace-files-create-file" :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
             </KsMenuItem>
-            <KsMenuItem data-test="file-explorer-toggle-dialog-2" :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
+            <KsMenuItem data-test="file-explorer-create-folder" :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
                 {{ $t("namespace files.create.folder") }}
             </KsMenuItem>
         </KsMenu>

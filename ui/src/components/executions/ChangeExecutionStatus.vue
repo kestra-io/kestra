@@ -21,7 +21,7 @@
         <div class="change-state">
             <div class="change-state__header">
                 <span class="change-state__title">{{ $t("change state") }}</span>
-                <KsIconButton data-test="change-execution-status-visible" :tooltip="$t('close')" placement="top" @click="visible = false">
+                <KsIconButton data-test="change-execution-status-close" :tooltip="$t('close')" placement="top" @click="visible = false">
                     <Close />
                 </KsIconButton>
             </div>

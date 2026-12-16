@@ -20,7 +20,7 @@
             </slot>
         </span>
         <KsDialog
-            data-test="trigger-flow-is-open-dialog"
+            data-test="trigger-flow-dialog"
             id="execute-flow-dialog"
             v-model="isOpen"
             destroyOnClose

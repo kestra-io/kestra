@@ -29,9 +29,9 @@
             </div>
 
             <template v-if="type === 'flows'">
-                <KsCollapse data-test="source-search-results-source-search-read-only-collapse" v-model="expanded.flows" class="results-collapse">
+                <KsCollapse data-test="source-search-results-read-only-collapse" v-model="expanded.flows" class="results-collapse">
                     <KsCollapseItem
-                        data-test="source-search-results-source-search-read-only-section"
+                        data-test="source-search-results-read-only-section"
                         v-for="group in flowsResults"
                         :key="groupKey(group)"
                         :name="groupKey(group)"
@@ -109,7 +109,7 @@
                                 @keydown.space.prevent="emit('select', {type: 'flows', namespace: group.namespace, id: group.id, line: match.line, column: match.column})"
                             >
                                 <KsCheckbox
-                                    data-test="source-search-results-source-search-select-match-checkbox"
+                                    data-test="source-search-results-select-match-checkbox"
                                     v-if="replaceMode"
                                     :modelValue="selectedMatchKeys.has(matchKey(group, match))"
                                     :disabled="!group.editable"
@@ -222,7 +222,7 @@
             <template v-else-if="type === 'kv'">
                 <KsCollapse data-test="source-search-results-kv-collapse" v-model="expanded.kv" class="results-collapse">
                     <KsCollapseItem
-                        data-test="source-search-results-result-group-section-2"
+                        data-test="source-search-results-kv-group"
                         v-for="group in kvGroups"
                         :key="`kv:${group.namespace}`"
                         :name="`kv:${group.namespace}`"
@@ -265,7 +265,7 @@
             <template v-else>
                 <KsCollapse data-test="source-search-results-secrets-collapse" v-model="expanded.secrets" class="results-collapse">
                     <KsCollapseItem
-                        data-test="source-search-results-result-group-section-3"
+                        data-test="source-search-results-secrets-group"
                         v-for="group in secretsGroups"
                         :key="`secrets:${group.namespace}`"
                         :name="`secrets:${group.namespace}`"

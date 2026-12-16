@@ -26,7 +26,7 @@
                         <span v-if="replaceMode" class="source-search-preview__summary">{{ $t('source_search.diff_preview_label') }}</span>
                         <span v-else class="source-search-preview__summary">{{ $t('source_search.line_label', {line: selection.line}) }}</span>
                         <KsButton
-                            data-test="source-search-preview-source-search-open-in-editor"
+                            data-test="source-search-preview-open-in-editor"
                             v-if="!replaceMode"
                             tag="router-link"
                             :to="editorLinkTarget"

@@ -23,7 +23,7 @@
         <div class="run-timeline">
             <div class="run-timeline__header">
                 <span class="run-timeline__title">{{ $t("run timeline") }}</span>
-                <KsIconButton data-test="run-timeline-visible" :tooltip="$t('close')" placement="top" @click="visible = false">
+                <KsIconButton data-test="run-timeline-close" :tooltip="$t('close')" placement="top" @click="visible = false">
                     <Close />
                 </KsIconButton>
             </div>

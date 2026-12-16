@@ -61,7 +61,7 @@
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
-            <button data-test="flow-playground-history-visible" class="toggle-history" @click="historyVisible = !historyVisible">
+            <button data-test="flow-playground-toggle-history" class="toggle-history" @click="historyVisible = !historyVisible">
                 <CloseIcon v-if="historyVisible" />
                 <HistoryIcon v-else />
             </button>

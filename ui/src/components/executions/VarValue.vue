@@ -30,7 +30,7 @@
         </KsButton>
     </KsButtonGroup>
     <KsButtonGroup v-else-if="Utils.isFile(value) && fileStatus === 'loading'">
-        <KsButton data-test="var-value-download-2" disabled loading size="small" type="primary">
+        <KsButton data-test="var-value-download-loading" disabled loading size="small" type="primary">
             {{ $t('download') }}
         </KsButton>
     </KsButtonGroup>

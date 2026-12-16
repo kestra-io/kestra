@@ -7,7 +7,7 @@
     <section class="full-container flush-top">
         <div v-if="setupError" class="flow-create-error" data-test="flow-create-error">
             <KsAlert
-                data-test="flow-create-something-went-wrong-opening-flow-alert"
+                data-test="flow-create-open-error-alert"
                 type="error"
                 :closable="false"
                 :title="$t('something_went_wrong.opening_flow_editor')"

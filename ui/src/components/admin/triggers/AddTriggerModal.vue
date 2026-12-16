@@ -1,6 +1,6 @@
 <template>
     <KsDialog
-        data-test="add-trigger-modal-visible-dialog"
+        data-test="add-trigger-modal-dialog"
         v-model="visible"
         :dirty="isDirty"
         destroyOnClose
@@ -20,8 +20,8 @@
             </div>
         </template>
 
-        <KsTabs data-test="add-trigger-modal-triggers-add-modal-properties-hint-tabs" v-model="activeTab" type="segmented" class="modal-tabs">
-            <KsTabPane data-test="add-trigger-modal-triggers-add-modal-tab-form-tab" name="form" :label="$t('triggers_add_modal_tab_form')">
+        <KsTabs data-test="add-trigger-modal-properties-hint-tabs" v-model="activeTab" type="segmented" class="modal-tabs">
+            <KsTabPane data-test="add-trigger-modal-form-tab" name="form" :label="$t('triggers_add_modal_tab_form')">
                 <div class="form">
                     <KsForm labelPosition="left" labelWidth="122px" :model="formModel">
                         <KsFormItem data-test="add-trigger-modal-namespace-field" :label="$t('namespace')" required>
@@ -47,7 +47,7 @@
                             </KsSelect>
                         </KsFormItem>
 
-                        <KsFormItem data-test="add-trigger-modal-triggers-add-modal-trigger-id-field" :label="$t('triggers_add_modal_trigger_id')" required>
+                        <KsFormItem data-test="add-trigger-modal-trigger-id-field" :label="$t('triggers_add_modal_trigger_id')" required>
                             <KsInput
                                 data-test="add-trigger-modal-trigger-id-input"
                                 v-model="formModel.triggerId"
@@ -73,7 +73,7 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane data-test="add-trigger-modal-triggers-add-modal-tab-source-tab" name="source" :label="$t('triggers_add_modal_tab_source')">
+            <KsTabPane data-test="add-trigger-modal-source-tab" name="source" :label="$t('triggers_add_modal_tab_source')">
                 <div class="source">
                     <KsIconButton
                         data-test="add-trigger-modal-copy-source"
@@ -104,7 +104,7 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane data-test="add-trigger-modal-triggers-add-modal-tab-documentation-tab" name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
+            <KsTabPane data-test="add-trigger-modal-documentation-tab" name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
                 <div class="docs">
                     <PluginDocumentation
                         v-if="documentationPlugin"

@@ -11,7 +11,7 @@
     >
         <p>{{ $t('session expired description') }}</p>
         <p v-if="openedLoginTab" data-test="reauth-tab-hint">{{ $t('sign in in a new tab hint') }}</p>
-        <KsAlert data-test="reauth-dialog-setup-validation-incorrect-creds-alert" v-if="failed" class="reauth-error" type="error" :closable="false" :title="failed === 'credentials' ? $t('setup.validation.incorrect_creds') : $t('sign in failed')" />
+        <KsAlert data-test="reauth-dialog-incorrect-creds-alert" v-if="failed" class="reauth-error" type="error" :closable="false" :title="failed === 'credentials' ? $t('setup.validation.incorrect_creds') : $t('sign in failed')" />
         <KsAlert data-test="reauth-dialog-sign-in-not-confirmed-alert" v-if="notConfirmed" class="reauth-error" type="error" :closable="false" :title="$t('sign in not confirmed')" />
         <KsForm v-if="canSignInWithPassword && !openedLoginTab" :model="credentials" @submit.prevent>
             <KsFormItem data-test="reauth-dialog-field">
@@ -26,7 +26,7 @@
                     <template #prefix><KsIcon><AccountOutline /></KsIcon></template>
                 </KsInput>
             </KsFormItem>
-            <KsFormItem data-test="reauth-dialog-field-2">
+            <KsFormItem data-test="reauth-dialog-password-field">
                 <KsInput
                     data-test="reauth-dialog-password-input"
                     v-model="credentials.password"

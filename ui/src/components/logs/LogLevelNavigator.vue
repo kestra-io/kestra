@@ -17,7 +17,7 @@
         <div v-if="!filterMode" class="level-actions">
             <ChevronUp data-test="log-level-navigator-forward-event" class="icon-button" @click="forwardEvent('previous')" />
             <ChevronDown data-test="log-level-navigator-icon-button" class="icon-button" @click="forwardEvent('next')" />
-            <Close data-test="log-level-navigator-forward-event-2" v-if="isSelected" class="icon-button" @click="forwardEvent('close')" :style="closeButton(level)" />
+            <Close data-test="log-level-navigator-close" v-if="isSelected" class="icon-button" @click="forwardEvent('close')" :style="closeButton(level)" />
         </div>
     </div>
 </template>

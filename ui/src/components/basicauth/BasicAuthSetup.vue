@@ -76,7 +76,7 @@
                                         :placeholder="$t('confirm password')"
                                     />
                                 </KsFormItem>
-                                <KsCheckItem data-test="basic-auth-setup-password-requirements-match-check-item" :met="passwordsMatch">
+                                <KsCheckItem data-test="basic-auth-setup-match-check-item" :met="passwordsMatch">
                                     {{ $t('password_requirements.match') }}
                                 </KsCheckItem>
                             </div>

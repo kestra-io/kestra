@@ -1,6 +1,6 @@
 <template>
     <KsDialog
-        data-test="unsaved-changes-dialog-is-dialog-visible-dialog"
+        data-test="unsaved-changes-dialog"
         v-model="unsavedChangesStore.isDialogVisible"
         :title="$t('unsaved changes')"
         alignCenter

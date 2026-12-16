@@ -262,8 +262,8 @@
                                         class="array-cell"
                                     />
                                     <div class="controls-input">
-                                        <ChevronUp data-test="inputs-form-move-array-item" @click="moveArrayItem(input, 'up', index)" />
-                                        <ChevronDown data-test="inputs-form-move-array-item-2" @click="moveArrayItem(input, 'down', index)" />
+                                        <ChevronUp data-test="inputs-form-move-array-item-up" @click="moveArrayItem(input, 'up', index)" />
+                                        <ChevronDown data-test="inputs-form-move-array-item-down" @click="moveArrayItem(input, 'down', index)" />
                                     </div>
                                 </div>
                                 <KsIconButton

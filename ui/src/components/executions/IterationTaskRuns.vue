@@ -1,7 +1,7 @@
 <template>
     <div class="iteration-task-runs" data-test="iteration-task-runs">
         <GanttMessageRow v-if="!execution && entry.error" :ancestors="ancestors">
-            <KsAlert data-test="iteration-task-runs-loop-iterations-load-error-alert" type="error" :closable="false">
+            <KsAlert data-test="iteration-task-runs-load-error-alert" type="error" :closable="false">
                 {{ $t("loop_iterations_load_error") }}
                 <KsButton data-test="iteration-task-runs-load-execution" size="small" link @click="tree.loadExecution(iteration.row.id, true)">{{ $t("retry") }}</KsButton>
             </KsAlert>

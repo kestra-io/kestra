@@ -25,8 +25,8 @@
 
         <div v-if="draft.kind === 'FLOW' && draft.valid" class="copilot-draft-view">
             <KsTabs v-model="view" type="segmented" data-test="copilot-draft-view">
-                <KsTabPane data-test="copilot-artefact-draft-flow-change-review-yaml-tab" name="yaml" :label="$t('flow_change_review.yaml')" />
-                <KsTabPane data-test="copilot-artefact-draft-flow-change-review-graph-tab" name="graph" :label="$t('flow_change_review.graph')" />
+                <KsTabPane data-test="copilot-artefact-draft-yaml-tab" name="yaml" :label="$t('flow_change_review.yaml')" />
+                <KsTabPane data-test="copilot-artefact-draft-graph-tab" name="graph" :label="$t('flow_change_review.graph')" />
             </KsTabs>
         </div>
         <div

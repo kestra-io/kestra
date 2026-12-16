@@ -47,7 +47,7 @@
         </KsTableColumn>
     </KsDataTable>
     <KsDialog data-test="concurrency-limits-edit-running-dialog" v-model="editRunning" :title="$t('concurrency_limit.dialog_title')" destroyOnClose :appendToBody="true" :dirty="isEditDirty">
-        <KsAlert data-test="concurrency-limits-concurrency-limit-warning-alert" type="warning" :closable="false">
+        <KsAlert data-test="concurrency-limits-warning-alert" type="warning" :closable="false">
             {{ $t("concurrency_limit.warning") }}
         </KsAlert>
         <br>

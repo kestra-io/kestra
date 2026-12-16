@@ -31,7 +31,7 @@
                 </div>
                 <div v-else class="viewer__header">
                     <KsSegmented
-                        data-test="execution-variable-explorer-view-mode-segmented-2"
+                        data-test="execution-variable-explorer-value-view-mode-segmented"
                         v-if="isExpandableValue && !fileSelectedOutput"
                         v-model="viewMode"
                         :options="viewModes"

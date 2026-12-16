@@ -26,7 +26,7 @@
                         <span class="set-labels-title">{{ $t("Set labels") }}</span>
                     </template>
                     <template #header-end>
-                        <KsIconButton data-test="set-labels-is-open" :tooltip="$t('close')" placement="top" @click="isOpen = false">
+                        <KsIconButton data-test="set-labels-close" :tooltip="$t('close')" placement="top" @click="isOpen = false">
                             <Close />
                         </KsIconButton>
                     </template>

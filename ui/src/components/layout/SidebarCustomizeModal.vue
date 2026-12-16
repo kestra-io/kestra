@@ -1,6 +1,6 @@
 <template>
     <KsDialog
-        data-test="sidebar-customize-modal-visible-dialog"
+        data-test="sidebar-customize-modal-dialog"
         v-model="visible"
         :title="$t('customize sidebar')"
         destroyOnClose

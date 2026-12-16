@@ -5,7 +5,7 @@
         </KsButton>
     </span>
     <span v-else-if="lane.status === 'ready'" class="loop-picker" data-test="loop-picker" @click.stop>
-        <KsPopover data-test="loop-iteration-picker-topology-graph-loop-all-iterations-popover" v-model:visible="open" trigger="click" placement="bottom-start" width="20rem" :showArrow="false">
+        <KsPopover data-test="loop-iteration-picker-all-iterations-popover" v-model:visible="open" trigger="click" placement="bottom-start" width="20rem" :showArrow="false">
             <template #reference>
                 <KsButton
                     size="small"
@@ -85,7 +85,7 @@
                         <ChevronLeft />
                     </KsIconButton>
                     <span>{{ page }} / {{ pageCount }}</span>
-                    <KsIconButton data-test="loop-iteration-picker-topology-graph-loop-next-page" :ariaLabel="$t('topology-graph.loop.next-page')" :disabled="page >= pageCount" @click="goToPage(page + 1)">
+                    <KsIconButton data-test="loop-iteration-picker-next-page" :ariaLabel="$t('topology-graph.loop.next-page')" :disabled="page >= pageCount" @click="goToPage(page + 1)">
                         <ChevronRight />
                     </KsIconButton>
                 </div>

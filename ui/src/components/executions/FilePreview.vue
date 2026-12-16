@@ -43,7 +43,7 @@
                 {{ $t("file_preview.retry") }}
             </KsButton>
             <KsButton
-                data-test="file-preview-download-2"
+                data-test="file-preview-download"
                 type="primary"
                 tag="a"
                 :href="itemUrl(path)"
@@ -67,7 +67,7 @@
             </KsTag>
             <div style="flex:1"/>
             <KsButton
-                data-test="file-preview-download-3"
+                data-test="file-preview-download"
                 type="primary"
                 tag="a"
                 :href="itemUrl(path)"

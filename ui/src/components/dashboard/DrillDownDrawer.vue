@@ -1,6 +1,6 @@
 <template>
     <KsDrawer
-        data-test="drill-down-drawer-is-open-drawer"
+        data-test="drill-down-drawer"
         v-model="drillDownStore.isOpen"
         direction="rtl"
         size="60%"

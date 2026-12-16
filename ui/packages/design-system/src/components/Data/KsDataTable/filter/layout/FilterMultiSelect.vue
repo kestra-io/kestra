@@ -105,7 +105,7 @@
                                     @click="setGroupSelection(group, !isGroupFullySelected(group))"
                                 >
                                     <KsCheckbox
-                                        data-test="filter-multi-select-group-toggle-box-checkbox-2"
+                                        data-test="filter-multi-select-group-checkbox"
                                         class="group-toggle-box"
                                         :modelValue="isGroupFullySelected(group)"
                                         :indeterminate="isGroupPartiallySelected(group)"
@@ -190,7 +190,7 @@
             </template>
             <template v-else>
                 <div
-                    data-test="filter-multi-select-option-change-2"
+                    data-test="filter-multi-select-option"
                     v-for="option in filteredOptions"
                     :key="option.value"
                     class="option-item"
@@ -205,7 +205,7 @@
                             inline
                         />
                     </div>
-                    <KsCheckbox data-test="filter-multi-select-checkbox-2" :modelValue="modelValue.includes(option.value)" />
+                    <KsCheckbox data-test="filter-multi-select-option-checkbox" :modelValue="modelValue.includes(option.value)" />
                 </div>
                 <KsAlert
                     data-test="filter-multi-select-no-options-alert"

@@ -9,7 +9,7 @@
             <KsFormItem data-test="change-password-dialog-setup-form-username-field" :label="$t('setup.form.username')">
                 <KsInput v-model="form.username" type="email" autocomplete="username" data-test="change-password-username" />
             </KsFormItem>
-            <KsFormItem data-test="change-password-dialog-change-password-current-password-field" :label="$t('change_password.current_password')">
+            <KsFormItem data-test="change-password-dialog-current-password-field" :label="$t('change_password.current_password')">
                 <KsInput
                     v-model="form.currentPassword"
                     type="password"
@@ -18,7 +18,7 @@
                     data-test="change-password-current"
                 />
             </KsFormItem>
-            <KsFormItem data-test="change-password-dialog-change-password-new-password-field" :label="$t('change_password.new_password')">
+            <KsFormItem data-test="change-password-dialog-new-password-field" :label="$t('change_password.new_password')">
                 <KsInput
                     v-model="form.password"
                     type="password"
@@ -37,7 +37,7 @@
                     data-test="change-password-confirm"
                 />
             </KsFormItem>
-            <KsCheckItem data-test="change-password-dialog-password-requirements-match-check-item" :met="passwordsMatch">
+            <KsCheckItem data-test="change-password-dialog-match-check-item" :met="passwordsMatch">
                 {{ $t('password_requirements.match') }}
             </KsCheckItem>
 
@@ -52,7 +52,7 @@
         </KsForm>
 
         <template #footer>
-            <KsButton data-test="change-password-dialog-visible" @click="visible = false">
+            <KsButton data-test="change-password-dialog-cancel" @click="visible = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton

@@ -1,5 +1,5 @@
 <template>
-    <div data-test="blueprint-list-row-template" class="blueprint-row" @click="emit('click')">
+    <div class="blueprint-row" @click="emit('click')">
         <div class="blueprint-row__main">
             <h3 class="blueprint-row__title">
                 {{ blueprint.title ?? blueprint.id }}

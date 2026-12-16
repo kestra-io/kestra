@@ -242,7 +242,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton data-test="plugin-documentation-intro-search-2" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-clear-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                         <template v-else>
                             <p class="dp-intro-result-count">{{ $t("plugins.intro_result_count", {count: filteredPebbleRows.length}) }}</p>

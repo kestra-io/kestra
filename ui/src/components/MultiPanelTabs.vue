@@ -137,7 +137,7 @@
                             </svg>
                         </button>
 
-                        <KsDropdown data-test="multi-panel-tabs-multi-panel-editor-move-right-dropdown" trigger="click" placement="bottom-end">
+                        <KsDropdown data-test="multi-panel-tabs-move-right-dropdown" trigger="click" placement="bottom-end">
                             <KsButton data-test="multi-panel-tabs-panel-actions" :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
                             <template #dropdown>
                                 <KsDropdownMenu>
@@ -152,7 +152,7 @@
                                         </span>
                                     </KsDropdownItem>
                                     <KsDropdownItem
-                                        data-test="multi-panel-tabs-multi-panel-editor-move-left-item"
+                                        data-test="multi-panel-tabs-move-left-item"
                                         :icon="DockLeft"
                                         :disabled="panelIndex === 0"
                                         @click="movePanel(panelIndex, 'left')"

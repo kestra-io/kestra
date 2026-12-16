@@ -1,5 +1,5 @@
 <template>
-    <KsCard data-test="blueprint-card-template-card" class="blueprint-card" shadow="never" :bodyStyle="{width: '100%', height: '100%'}" @click="emit('click')">
+    <KsCard class="blueprint-card" shadow="never" :bodyStyle="{width: '100%', height: '100%'}" @click="emit('click')">
         <div class="content">
             <h3 class="title">
                 {{ blueprint.title ?? blueprint.id }}

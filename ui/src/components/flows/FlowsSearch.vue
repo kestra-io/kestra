@@ -185,7 +185,7 @@
         </div>
 
         <KsAlert
-            data-test="flows-search-source-search-type-search-failed-alert"
+            data-test="flows-search-type-search-failed-alert"
             v-for="type in failedSelectedTypes"
             :key="`failed-${type}`"
             type="error"
@@ -280,7 +280,7 @@
             </KsNoData>
             <i18n-t v-if="suggestedQuery" keypath="source_search.did_you_mean" tag="p" scope="global">
                 <template #suggestion>
-                    <KsButton data-test="flows-search-query-2" link size="small" @click="query = suggestedQuery">{{ suggestedQuery }}</KsButton>
+                    <KsButton data-test="flows-search-suggested-query" link size="small" @click="query = suggestedQuery">{{ suggestedQuery }}</KsButton>
                 </template>
             </i18n-t>
             <div class="source-search__examples">

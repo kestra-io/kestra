@@ -1,6 +1,6 @@
 <template>
     <KsDialog
-        data-test="tour-finale-is-open-dialog"
+        data-test="tour-finale-dialog"
         v-model="isOpen"
         appendToBody
         width="min(660px, 92vw)"
@@ -34,7 +34,7 @@
         <i18n-t keypath="onboarding.tour.finale.namespace_note" tag="p" scope="global" class="tour-lead">
             <template #namespace>{{ TOUR_NAMESPACE }}</template>
             <template #secrets>
-                <a data-test="tour-finale-onboarding-tour-finale-docs-secret-link" :href="docsUrl('secret')" target="_blank" rel="noopener">{{ $t("onboarding.tour.finale.docs.secret") }}</a>
+                <a data-test="tour-finale-docs-secret-link" :href="docsUrl('secret')" target="_blank" rel="noopener">{{ $t("onboarding.tour.finale.docs.secret") }}</a>
             </template>
         </i18n-t>
 

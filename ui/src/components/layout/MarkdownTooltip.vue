@@ -5,7 +5,7 @@
         </a>
 
         <KsDrawer
-            data-test="markdown-tooltip-is-open-drawer"
+            data-test="markdown-tooltip-drawer"
             v-if="isOpen"
             v-model="isOpen"
             :title="title"

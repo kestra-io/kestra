@@ -32,7 +32,7 @@
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
-                                    data-test="revisions-delete"
+                                    data-test="revisions-delete-left"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"
@@ -76,7 +76,7 @@
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
-                                    data-test="revisions-delete-2"
+                                    data-test="revisions-delete-right"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"

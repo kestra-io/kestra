@@ -22,7 +22,7 @@
                 />
                 <div class="task-array-drill-actions">
                     <KsIconButton
-                        data-test="task-array-move-item"
+                        data-test="task-array-move-item-up"
                         v-if="items.length > 1"
                         :disabled="index === 0"
                         :tooltip="$t('block_editor.move_up')"
@@ -122,7 +122,7 @@
                         <ChevronUp />
                     </KsIconButton>
                     <KsIconButton
-                        data-test="task-array-move-item-2"
+                        data-test="task-array-move-item-down"
                         :disabled="index === items.length - 1"
                         :tooltip="$t('block_editor.move_down')"
                         @click.prevent.stop="moveItem(index, 'down')"

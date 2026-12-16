@@ -8,7 +8,7 @@
         <div class="list">
             <div v-if="chartShown" class="row">
                 <span class="label">{{ $t("filter.show chart") }}</span>
-                <KsSwitch data-test="filter-settings-local-chart-visible-switch" v-model="localChartVisible" />
+                <KsSwitch data-test="filter-settings-show-chart-switch" v-model="localChartVisible" />
             </div>
             <div class="row">
                 <KsTooltip :content="refreshTooltip" placement="top">

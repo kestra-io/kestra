@@ -14,7 +14,7 @@
                     {{ formattedDate }}
                 </span>
                 <a
-                    data-test="plugin-overview-plugin-page-overview-release-notes-link"
+                    data-test="plugin-overview-release-notes-link"
                     v-if="releaseNotesUrl"
                     :href="releaseNotesUrl"
                     target="_blank"

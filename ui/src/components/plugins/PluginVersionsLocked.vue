@@ -8,7 +8,7 @@
             {{ $t("pluginPage.management.lockedDescription") }}
         </KsText>
         <div class="plugin-versions-locked-actions">
-            <KsButton data-test="plugin-versions-locked-plugin-page-management-learn-more" size="small" tag="a" target="_blank" :href="DOCS_URL">
+            <KsButton data-test="plugin-versions-locked-learn-more" size="small" tag="a" target="_blank" :href="DOCS_URL">
                 {{ $t("pluginPage.management.learnMore") }}
             </KsButton>
             <KsButton data-test="plugin-versions-locked-demos-contact-sales" size="small" type="primary" tag="a" target="_blank" :href="CONTACT_SALES_URL">

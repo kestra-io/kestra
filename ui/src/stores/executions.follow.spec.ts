@@ -352,29 +352,36 @@ describe("executions store follow stream", () => {
 
     it("clears execution-scoped state synchronously when switching to a different execution id, without wiping newly loaded data", async () => {
         const store = useExecutionsStore()
-        store.execution = {id: "exec-1", state: {current: "FAILED"}} as never
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "FAILED"}} as never
 
-        store.flow = {id: "flow", namespace: "ns", revision: 1} as never
+        const initialFlow = {id: "flow", namespace: "ns", revision: 1} as never
+        store.flow = initialFlow
         store.flowGraph = {nodes: [], edges: [], clusters: []} as never
         store.subflowsExecutions = {sub: {id: "sub-1"} as never}
         store.scopedIterations = {loop: {id: "iter-1"} as never}
         store.taskRunSelections.set("t1", "tr-1")
 
         // Same id (e.g. restart in place): keep execution-scoped caches intact.
-        store.execution = {id: "exec-1", state: {current: "RESTARTED"}} as never
-        expect(store.flow).toBeDefined()
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "RESTARTED"}} as never
+        expect(store.flow).toEqual(initialFlow)
         expect(store.flowGraph).toBeDefined()
         expect(store.subflowsExecutions).toEqual({sub: {id: "sub-1"}})
         expect(store.scopedIterations).toEqual({loop: {id: "iter-1"}})
         expect(store.taskRunSelections.size).toBe(1)
 
-        // Different id (e.g. replay): clears stale state synchronously before subsequent loads populate the new execution.
-        store.execution = {id: "exec-2", state: {current: "CREATED"}} as never
-        expect(store.flow).toBeUndefined()
+        // Different id, same flow/revision (e.g. replay on original revision): clear execution caches, keep matching flow.
+        store.execution = {id: "exec-2", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "CREATED"}} as never
+        expect(store.flow).toEqual(initialFlow)
         expect(store.flowGraph).toBeUndefined()
         expect(store.subflowsExecutions).toEqual({})
         expect(store.scopedIterations).toEqual({})
         expect(store.taskRunSelections.size).toBe(0)
+
+        // Different flow revision (e.g. replay on latest revision): clear stale flow too, before subsequent loads populate the new flow.
+        store.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        store.execution = {id: "exec-3", namespace: "ns", flowId: "flow", flowRevision: 2, state: {current: "CREATED"}} as never
+        expect(store.flow).toBeUndefined()
+        expect(store.flowGraph).toBeUndefined()
 
         const nextFlow = {id: "flow", namespace: "ns", revision: 2} as never
         store.flow = nextFlow

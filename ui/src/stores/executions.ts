@@ -221,12 +221,28 @@ export const useExecutionsStore = defineStore("executions", () => {
     const flowsExecutable: Ref<FlowForExecution[]> = ref([])
 
     watch(execution, (newExecution, oldExecution) => {
-        if (!newExecution || (oldExecution && newExecution.id !== oldExecution.id)) {
+        if (!newExecution) {
             flowGraph.value = undefined
             flow.value = undefined
             subflowsExecutions.value = {}
             scopedIterations.value = {}
             taskRunSelections.value.clear()
+            return
+        }
+
+        if (oldExecution && newExecution.id !== oldExecution.id) {
+            flowGraph.value = undefined
+            subflowsExecutions.value = {}
+            scopedIterations.value = {}
+            taskRunSelections.value.clear()
+
+            if (
+                newExecution.namespace !== oldExecution.namespace
+                || newExecution.flowId !== oldExecution.flowId
+                || newExecution.flowRevision !== oldExecution.flowRevision
+            ) {
+                flow.value = undefined
+            }
         }
     }, {flush: "sync"})
 

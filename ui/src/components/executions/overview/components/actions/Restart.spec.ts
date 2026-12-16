@@ -327,8 +327,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
         executionsStore.execution = baseExecution as never
         executionsStore.restartExecution = vi.fn().mockResolvedValue(restartedExecution) as typeof executionsStore.restartExecution
 
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
 
         expect(reload).not.toHaveBeenCalled()
@@ -347,9 +347,9 @@ describe("Restart (in-place restart and SPA replay)", () => {
             state: {current: "CREATED"},
         }) as typeof executionsStore.replayExecution
 
-        await wrapper.find("button").trigger("click")
+        await wrapper.get("button").trigger("click")
         await flushPromises()
-        await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
         await flushPromises()
 
         expect(locationMock.href).toBe("http://localhost/executions/tests/flow1/exec1/gantt")
@@ -374,8 +374,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
         executionsStore.execution = baseExecution as never
         executionsStore.restartExecution = vi.fn().mockRejectedValue(new Error("boom")) as typeof executionsStore.restartExecution
 
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
 
         expect(capturedErrors).toHaveLength(1)
@@ -384,6 +384,7 @@ describe("Restart (in-place restart and SPA replay)", () => {
         expect(followExecution).not.toHaveBeenCalled()
         expect(toastSuccess).not.toHaveBeenCalled()
         expect(executionsStore.execution).toEqual(baseExecution)
+        expect(wrapper.get("button").attributes("disabled")).toBeUndefined()
     })
 
     it("still updates the store and re-follows SSE if unmounted while a restart request is in flight", async () => {
@@ -395,8 +396,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
             resolveRestart = resolve
         })) as unknown as typeof executionsStore.restartExecution
 
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         wrapper.unmount()
 
         resolveRestart(restartedExecution)
@@ -415,9 +416,9 @@ describe("Restart (in-place restart and SPA replay)", () => {
             resolveReplay = resolve
         })) as unknown as typeof executionsStore.replayExecution
 
-        await wrapper.find("button").trigger("click")
+        await wrapper.get("button").trigger("click")
         await flushPromises()
-        await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
         wrapper.unmount()
 
         resolveReplay({id: "replayed-id", namespace: "tests", flowId: "flow1", state: {current: "CREATED"}})
@@ -444,13 +445,13 @@ describe("Restart (in-place restart and SPA replay)", () => {
             .mockResolvedValueOnce(restartedOnce)
             .mockResolvedValueOnce(restartedTwice) as unknown as typeof executionsStore.restartExecution
 
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
 
         await wrapper.setProps({execution: {...baseExecution, state: {current: "FAILED"}}})
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
 
         expect(reload).not.toHaveBeenCalled()
@@ -473,16 +474,16 @@ describe("Restart (in-place restart and SPA replay)", () => {
         executionsStore.replayExecution = vi.fn().mockResolvedValue(replayedExecution) as typeof executionsStore.replayExecution
 
         // 1. Restart exec1
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
         expect(followExecution).toHaveBeenLastCalledWith({id: "exec1"}, expect.any(Function))
 
         // 2. Replay exec1 -> exec2
         await wrapper.setProps({isReplay: true, execution: {...baseExecution, state: {current: "FAILED"}}})
-        await wrapper.find("button").trigger("click")
+        await wrapper.get("button").trigger("click")
         await flushPromises()
-        await wrapper.find("[data-test='replay-confirm']").trigger("click")
+        await wrapper.get("[data-test='replay-confirm']").trigger("click")
         await flushPromises()
         expect(routerPush).toHaveBeenCalledWith({
             name: "executions/update",
@@ -492,8 +493,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
         // 3. Restart exec2
         await wrapper.setProps({isReplay: false, execution: {...replayedExecution, state: {current: "FAILED"}}})
         executionsStore.execution = {...replayedExecution, state: {current: "FAILED"}} as never
-        await wrapper.find("button").trigger("click")
-        await wrapper.find("[data-test='restart-execute']").trigger("click")
+        await wrapper.get("button").trigger("click")
+        await wrapper.get("[data-test='restart-execute']").trigger("click")
         await flushPromises()
 
         expect(reload).not.toHaveBeenCalled()
@@ -511,14 +512,21 @@ describe("Restart (in-place restart and SPA replay)", () => {
         }))
         executionsStore.restartExecution = restartExecution as unknown as typeof executionsStore.restartExecution
 
-        await wrapper.find("button").trigger("click")
-        const confirmButton = wrapper.find("[data-test='restart-execute']")
+        await wrapper.get("button").trigger("click")
+        const confirmButton = wrapper.get("[data-test='restart-execute']")
+        // Rapid double-click before nextTick unmounts the closed dialog must only submit once.
+        void confirmButton.trigger("click")
         await confirmButton.trigger("click")
-        expect(confirmButton.attributes("disabled")).toBeDefined()
+
+        // The dialog closes immediately on submit; the trigger button remains mounted and disabled until the request settles.
+        expect(wrapper.find("[data-test='restart-execute']").exists()).toBe(false)
+        expect(wrapper.get("button").attributes("disabled")).toBeDefined()
+        expect(restartExecution).toHaveBeenCalledTimes(1)
 
         resolveRestart({...baseExecution, state: {current: "RESTARTED"}})
         await flushPromises()
 
+        expect(wrapper.get("button").attributes("disabled")).toBeUndefined()
         expect(restartExecution).toHaveBeenCalledTimes(1)
     })
 })

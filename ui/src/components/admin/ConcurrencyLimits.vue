@@ -2,6 +2,7 @@
     <TopNavBar :title="routeInfo.title" />
 
     <KsDataTable
+        data-test="concurrency-limits-table"
         ref="dataTable"
         :loadData="loadData"
         :data="data?.results ?? []"
@@ -26,12 +27,14 @@
                     <IconEdit />
                 </button>
                 <KsEntityLink
+                    data-test="concurrency-limits-namespaces-update-entity-link"
                     v-else-if="column.prop === 'namespace' && scope.row.namespace"
                     entity="namespace"
                     :value="scope.row.namespace"
                     :to="{name: 'namespaces/update', params: {id: scope.row.namespace}}"
                 />
                 <KsEntityLink
+                    data-test="concurrency-limits-flows-update-entity-link"
                     v-else-if="column.prop === 'flowId' && scope.row.namespace && scope.row.flowId"
                     entity="flow"
                     :value="scope.row.flowId"
@@ -43,8 +46,8 @@
             </template>
         </KsTableColumn>
     </KsDataTable>
-    <KsDialog v-model="editRunning" :title="$t('concurrency_limit.dialog_title')" destroyOnClose :appendToBody="true" :dirty="isEditDirty">
-        <KsAlert type="warning" :closable="false">
+    <KsDialog data-test="concurrency-limits-edit-running-dialog" v-model="editRunning" :title="$t('concurrency_limit.dialog_title')" destroyOnClose :appendToBody="true" :dirty="isEditDirty">
+        <KsAlert data-test="concurrency-limits-warning-alert" type="warning" :closable="false">
             {{ $t("concurrency_limit.warning") }}
         </KsAlert>
         <br>
@@ -53,7 +56,7 @@
             {{ $t("concurrency_limit.invalid_running_count", {max: MAX_RUNNING_COUNT.toLocaleString()}) }}
         </div>
         <template #footer>
-            <KsButton @click="editRunning = false">
+            <KsButton data-test="concurrency-limits-edit-running" @click="editRunning = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton type="primary" data-test="save-running" :disabled="!isRunningCountValid" @click="saveEditRunning()">

@@ -48,7 +48,7 @@
                     EE
                 </KsTag>
             </div>
-            <KsButton class="add" @click="$emit('add', trigger)">
+            <KsButton data-test="trigger-card-add" class="add" @click="$emit('add', trigger)">
                 <template #icon>
                     <Plus />
                 </template>

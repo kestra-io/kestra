@@ -7,6 +7,7 @@
                 class="task-duration-row"
             >
                 <KsInputNumber
+                    data-test="task-duration-value-input"
                     :modelValue="segment.value ?? undefined"
                     :min="0"
                     :controls="false"
@@ -15,6 +16,7 @@
                     @update:model-value="(value) => onValue(index, value)"
                 />
                 <KsSelect
+                    data-test="task-duration-unit-select"
                     :modelValue="segment.unit"
                     class="task-duration-unit"
                     @update:model-value="(value) => onUnit(index, String(value))"
@@ -27,6 +29,7 @@
                     />
                 </KsSelect>
                 <KsIconButton
+                    data-test="task-duration-remove-segment"
                     v-if="segments.length > 1"
                     :tooltip="$t('delete')"
                     @click="removeSegment(index)"
@@ -37,6 +40,7 @@
         </div>
 
         <button
+            data-test="task-duration-add-segment"
             v-if="segments.length < UNITS.length"
             type="button"
             class="task-duration-add"
@@ -48,6 +52,7 @@
 
         <div class="task-duration-presets">
             <button
+                data-test="task-duration-apply-preset"
                 v-for="preset in PRESETS"
                 :key="preset.label"
                 type="button"

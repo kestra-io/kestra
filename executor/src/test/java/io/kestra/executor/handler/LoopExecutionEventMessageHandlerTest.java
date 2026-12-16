@@ -146,6 +146,124 @@ class LoopExecutionEventMessageHandlerTest {
     }
 
     @Test
+    void shouldTerminateLoopWithWarningWhenAnIterationEndedInWarning() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 1, "WARNING", 1)
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
+        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.WARNING);
+    }
+
+    @Test
+    void shouldTerminateLoopWithWarningWhenTheLastIterationEndsInWarning() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2)
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, execution.getId(), State.Type.WARNING, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
+        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.WARNING);
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 2, "WARNING", 1));
+    }
+
+    @Test
+    void shouldTerminateLoopWithWarningWhenBreakWhenTriggersAfterAWarningIteration() throws InternalException {
+        var logTask = Log.builder().id("log").type(Log.class.getName()).message("Hello").build();
+        var flow = flowRepository.create(GenericFlow.of(loopFlowWithBreakWhen(logTask, true, "{{ item.index == 1 }}")));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("WARNING", 1)
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 1, null, "b", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
+        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.WARNING);
+    }
+
+    @Test
+    void shouldTerminateLoopWithSuccessWhenAnIterationEndedInWarningAndTransmitFailedIsDisabled() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlow(false)));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 1, "WARNING", 1)
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
+        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldTerminateLoopWithSuccessWhenAnIterationEndedInWarningAndAllowWarningIsEnabled() throws InternalException {
+        var flow = flowRepository.create(GenericFlow.of(loopFlowAllowingWarning()));
+        var execution = Execution.newExecution(flow, Collections.emptyList());
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("SUCCESS", 1, "WARNING", 1)
+            )
+        );
+
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 2, null, "c", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, execution.getId(), State.Type.SUCCESS, null, null));
+
+        assertThat(maybeExecutor).isPresent();
+        var taskRun = maybeExecutor.get().getExecution().findTaskRunByTaskRunId(loopTaskRunId);
+        assertThat(taskRun.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
     void shouldTerminateLoopImmediatelyWhenTransmitFailedIsEnabled() throws InternalException {
         // Given — transmitFailed defaults to true in Loop
         var flow = flowRepository.create(GenericFlow.of(loopFlow()));
@@ -625,6 +743,23 @@ class LoopExecutionEventMessageHandlerTest {
             .tasks(List.of(task))
             .transmitFailed(transmitFailed)
             .breakWhen(Property.ofExpression(breakWhen))
+            .build();
+        return Flow.builder()
+            .tenantId(TestsUtils.randomTenant(this.getClass().getSimpleName()))
+            .namespace("namespace")
+            .id(IdUtils.create())
+            .tasks(List.of(loopTask))
+            .build();
+    }
+
+    private Flow loopFlowAllowingWarning() {
+        var logTask = Log.builder().id("log").type(Log.class.getName()).message("Hello").build();
+        var loopTask = Loop.builder()
+            .id("loop")
+            .type(Loop.class.getName())
+            .values(List.of("a", "b", "c"))
+            .tasks(List.of(logTask))
+            .allowWarning(true)
             .build();
         return Flow.builder()
             .tenantId(TestsUtils.randomTenant(this.getClass().getSimpleName()))

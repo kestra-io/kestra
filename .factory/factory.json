@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "base": "origin/develop",
+  "checks": {
+    "typecheck": "cd ui && npm run check:types",
+    "lint": "cd ui && npx eslint src/utils/init.ts src/utils/init.spec.ts src/main.ts src/main.spec.ts .storybook/preview.ts",
+    "test": "cd ui && npx vitest run --config vitest.config.unit.js src/utils/init.spec.ts src/utils/preloadErrorReload.spec.ts src/main.spec.ts"
+  }
+}

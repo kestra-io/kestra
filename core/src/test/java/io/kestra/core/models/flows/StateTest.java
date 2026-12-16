@@ -283,4 +283,47 @@ class StateTest {
         // Given / When / Then
         assertThat(State.runningTypes()).contains(State.Type.PAUSING);
     }
+
+    @Test
+    void shouldGetTerminalStateBeforeLastRestartWhenRestartedAfterFailure() {
+        State state = new State(
+            State.Type.SUCCESS, List.of(
+                new State.History(State.Type.CREATED, START),
+                new State.History(State.Type.FAILED, START),
+                new State.History(State.Type.RESTARTED, START),
+                new State.History(State.Type.RUNNING, START),
+                new State.History(State.Type.SUCCESS, END)
+            )
+        );
+
+        assertThat(state.terminalStateBeforeLastRestart()).contains(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldGetEmptyTerminalStateBeforeLastRestartWhenOnlyResumedAfterPause() {
+        State state = new State(
+            State.Type.SUCCESS, List.of(
+                new State.History(State.Type.CREATED, START),
+                new State.History(State.Type.PAUSED, START),
+                new State.History(State.Type.RESTARTED, START),
+                new State.History(State.Type.SUCCESS, END)
+            )
+        );
+
+        assertThat(state.terminalStateBeforeLastRestart()).isEmpty();
+    }
+
+    @Test
+    void shouldIgnoreRetriedWhenGettingTerminalStateBeforeLastRestart() {
+        State state = new State(
+            State.Type.SUCCESS, List.of(
+                new State.History(State.Type.CREATED, START),
+                new State.History(State.Type.RETRIED, START),
+                new State.History(State.Type.RESTARTED, START),
+                new State.History(State.Type.SUCCESS, END)
+            )
+        );
+
+        assertThat(state.terminalStateBeforeLastRestart()).isEmpty();
+    }
 }

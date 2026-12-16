@@ -313,6 +313,28 @@ public class State {
         return this.current == Type.RESTARTED && this.histories.get(this.histories.size() - 2).state.isFailed();
     }
 
+    /**
+     * The terminal state this state had reached before it was last restarted, ignoring {@link Type#RETRIED}
+     * as a retried execution is replaced by a new one. Empty when it was never restarted after terminating,
+     * for instance when it was only paused and resumed.
+     */
+    @JsonIgnore
+    public Optional<Type> terminalStateBeforeLastRestart() {
+        for (int i = this.histories.size() - 1; i >= 0; i--) {
+            if (this.histories.get(i).state != Type.RESTARTED) {
+                continue;
+            }
+            for (int j = i - 1; j >= 0; j--) {
+                Type previous = this.histories.get(j).state;
+                if (previous.isTerminated() && previous != Type.RETRIED) {
+                    return Optional.of(previous);
+                }
+            }
+            return Optional.empty();
+        }
+        return Optional.empty();
+    }
+
     public enum Type {
         CREATED,
         SUBMITTED,

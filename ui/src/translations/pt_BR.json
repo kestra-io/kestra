@@ -2753,6 +2753,10 @@
       "play_icon_info": "Você também pode clicar no ícone de Play nas visualizações No Code ou Topology.",
       "run_task": "Executar task",
       "run_task_glyph": "Executar task (Shift+clique para também executar tasks downstream)",
+      "run_position": {
+        "breakpoint": "A execução parou antes desta task",
+        "paused": "A execução está pausada nesta task"
+      },
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
       "run_whole_flow": "Executar Flow completo",

@@ -146,6 +146,32 @@ export function taskMarks(execution: Pick<Execution, "taskRunList"> | undefined,
     return marks
 }
 
+export enum RunPosition {
+    RUNNING = "running",
+    BREAKPOINT = "breakpoint",
+    PAUSED = "paused",
+}
+
+const POSITION_OF_STATE: Record<string, RunPosition | undefined> = {
+    [State.RUNNING]: RunPosition.RUNNING,
+    [State.BREAKPOINT]: RunPosition.BREAKPOINT,
+    [State.PAUSED]: RunPosition.PAUSED,
+}
+
+/** The tasks a run that is not over is on: the ones running now and the ones it is suspended on, without the flowable tasks around them. */
+export function runPositions(execution: Pick<Execution, "taskRunList" | "state"> | undefined): Map<string, RunPosition> {
+    const positions = new Map<string, RunPosition>()
+    if (!execution || State.isTerminated(execution.state.current)) return positions
+
+    const taskRuns = execution.taskRunList ?? []
+    const parents = new Set(taskRuns.map(taskRun => taskRun.parentTaskRunId))
+    for (const taskRun of taskRuns) {
+        const position = POSITION_OF_STATE[taskRun.state.current]
+        if (position && !parents.has(taskRun.id)) positions.set(taskRun.taskId, position)
+    }
+    return positions
+}
+
 export interface RunSummary {
     state: string
     /** The task a run suspended on a breakpoint ended with, or the one a failed run failed at. */

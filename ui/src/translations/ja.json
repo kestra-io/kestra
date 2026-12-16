@@ -2753,6 +2753,10 @@
       "play_icon_info": "ノーコードまたはトポロジービューで再生アイコンをクリックすることもできます。",
       "run_task": "タスクを実行",
       "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
+      "run_position": {
+        "breakpoint": "このtaskの前に実行が停止しました",
+        "paused": "この task で実行が一時停止されています"
+      },
       "run_this_task": "このtaskを実行",
       "run_task_and_downstream": "タスクとダウンストリームを実行",
       "run_whole_flow": "Flow全体を実行",

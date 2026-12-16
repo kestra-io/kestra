@@ -114,6 +114,7 @@
         loadTaskIcon: undefined,
         options: undefined,
         runGlyphs: undefined,
+        runLines: undefined,
     })
 
     const emit = defineEmits<{
@@ -182,6 +183,18 @@
 <style>
     .highlight-lines {
         background-color: color-mix(in srgb, var(--ks-status-info) 20%, transparent);
+    }
+
+    .ks-editor-run-lines-running {
+        background-color: color-mix(in srgb, var(--ks-status-running) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-breakpoint {
+        background-color: color-mix(in srgb, var(--ks-status-breakpoint) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-paused {
+        background-color: color-mix(in srgb, var(--ks-status-paused) 12%, transparent);
     }
 
     /* Lines a consumer has locked via useReadOnlyYamlKeys. Styled here because the

@@ -2753,6 +2753,10 @@
       "play_icon_info": "Możesz też kliknąć ikonę Play w widoku No Code lub Topology.",
       "run_task": "Uruchom Task",
       "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
+      "run_position": {
+        "breakpoint": "Egzekucja zatrzymała się przed tym Taskiem",
+        "paused": "Uruchomienie zostało wstrzymane na tym Tasku"
+      },
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
       "run_whole_flow": "Uruchom cały Flow",

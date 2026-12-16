@@ -2753,6 +2753,10 @@
       "play_icon_info": "आप No Code या Topology दृश्य में Play आइकन पर भी क्लिक कर सकते हैं।",
       "run_task": "Task चलाएँ",
       "run_task_glyph": "Task चलाएँ (डाउनस्ट्रीम Task चलाने के लिए Shift+क्लिक भी करें)",
+      "run_position": {
+        "breakpoint": "इस task से पहले रन रुक गया",
+        "paused": "इस task पर निष्पादन रोका गया है"
+      },
       "run_this_task": "इस task को चलाएं",
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
       "run_whole_flow": "पूरा Flow चलाएँ",

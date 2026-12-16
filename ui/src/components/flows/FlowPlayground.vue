@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, markRaw, watch, onUnmounted} from "vue"
+    import {computed, ref, markRaw, watch, onMounted, onUnmounted} from "vue"
     import {useI18n} from "vue-i18n"
     import HistoryIcon from "vue-material-design-icons/History.vue"
     import Backspace from "vue-material-design-icons/Backspace.vue"
@@ -182,7 +182,12 @@
 
     const activeTab = ref(tabs.value[0])
 
+    onMounted(() => {
+        playgroundStore.panelOpen = true
+    })
+
     onUnmounted(() => {
+        playgroundStore.panelOpen = false
         executionsStore.closeSSE()
     })
 

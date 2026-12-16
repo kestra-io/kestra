@@ -55,6 +55,13 @@ export interface KsEditorRunGlyph {
     markLabel?: string
 }
 
+/** The lines of what a run is on, tinted with the colour of that status. */
+export interface KsEditorRunLines {
+    start: number
+    end: number
+    status: "running" | "breakpoint" | "paused"
+}
+
 export interface KsEditorProps {
     modelValue?: string
     original?: string
@@ -73,6 +80,7 @@ export interface KsEditorProps {
     options?: KsEditorOptions
     /** Undefined hides the glyph margin; an empty list keeps it, so it does not jump while the source is being typed. */
     runGlyphs?: KsEditorRunGlyph[]
+    runLines?: KsEditorRunLines[]
 }
 
 export type ResolvedKsEditorProps = KsEditorProps & Required<Pick<KsEditorProps,

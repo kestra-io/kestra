@@ -556,6 +556,20 @@ public record QueryFilter(
                 return List.of(Op.EQUALS);
             }
         },
+        @JsonProperty("result")
+        RESULT("result") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("trigger")
+        TRIGGER("trigger") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         @JsonProperty("draft")
         DRAFT("draft") {
             @Override
@@ -965,6 +979,12 @@ public record QueryFilter(
             @Override
             public List<Op> supportedOp(Field field) {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN, Op.STARTS_WITH, Op.ENDS_WITH, Op.CONTAINS);
+            }
+        },
+        SYNC_HISTORY {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.RESULT, Field.TRIGGER, Field.START_DATE, Field.END_DATE);
             }
         },
         CASE {

@@ -119,17 +119,20 @@ export function checkReuse({source, sourceFlow, sourceGraph, currentFlow, curren
 export enum TaskMark {
     REUSED = "reused",
     RAN = "ran",
+    FAILED = "failed",
 }
 
 const NOT_RUN: string[] = [State.CREATED, State.BREAKPOINT]
 
-/** How each task of a playground run got its result; a task that ran once in the run counts as ran. */
+/** How each task of a playground run got its result; a task that ran once in the run counts as ran, and as failed if one of its runs failed. */
 export function taskMarks(execution: Pick<Execution, "taskRunList"> | undefined, reusedTaskRunIds: string[]): Map<string, TaskMark> {
     const marks = new Map<string, TaskMark>()
     for (const taskRun of execution?.taskRunList ?? []) {
         if (reusedTaskRunIds.includes(taskRun.id)) {
             if (!marks.has(taskRun.taskId)) marks.set(taskRun.taskId, TaskMark.REUSED)
-        } else if (!NOT_RUN.includes(taskRun.state.current)) {
+        } else if (State.FAILED === taskRun.state.current) {
+            marks.set(taskRun.taskId, TaskMark.FAILED)
+        } else if (!NOT_RUN.includes(taskRun.state.current) && marks.get(taskRun.taskId) !== TaskMark.FAILED) {
             marks.set(taskRun.taskId, TaskMark.RAN)
         }
     }
@@ -160,7 +163,7 @@ export function runSummary(execution: Pick<Execution, "taskRunList" | "state">, 
     return {
         state,
         taskId,
-        ran: counted.filter(mark => mark === TaskMark.RAN).length,
+        ran: counted.filter(mark => mark !== TaskMark.REUSED).length,
         reused: counted.filter(mark => mark === TaskMark.REUSED).length,
     }
 }

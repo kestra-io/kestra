@@ -522,6 +522,7 @@ export const RunGlyphs: Story = {
 
 const REUSED_LABEL = "Reused from 3fRt9BqL"
 const RAN_LABEL = "Ran"
+const FAILED_LABEL = "Failed"
 
 export const RunGlyphMarks: Story = {
     render: () => ({
@@ -530,9 +531,9 @@ export const RunGlyphMarks: Story = {
             const {isDark} = useTheme()
             const glyphs = [
                 {id: "extract", line: 4, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
-                {id: "transform", line: 7, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
-                {id: "checks", line: 11, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
-                {id: "load", line: 15, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "transform", line: 7, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "checks", line: 11, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
+                {id: "load", line: 15, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
                 {id: "alert", line: 19, label: "Run task"},
                 {id: "report", line: 22, label: "Run task"},
             ] satisfies KsEditorRunGlyph[]
@@ -547,8 +548,10 @@ export const RunGlyphMarks: Story = {
             .map(line => (line.textContent ?? "").replaceAll("\u00a0", " "))
             .filter(text => text.endsWith(label))
             .map(text => text.slice(0, -label.length).trim())
-        await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract", "- id: transform"]), {timeout: 15000})
-        await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: checks", "- id: load"])
+        await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract"]), {timeout: 15000})
+        await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
+        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
+        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(4)
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark: what a run did with each task, in words. A glyph without a mark gets nothing."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and a tick or a cross beside its run button: what a run did with each task. A glyph without a mark gets neither."}}},
 }

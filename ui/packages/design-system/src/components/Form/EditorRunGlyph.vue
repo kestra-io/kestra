@@ -9,17 +9,25 @@
         @mousedown.stop
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
-        <KsIcon><Play /></KsIcon>
+        <KsIcon class="run-icon"><Play /></KsIcon>
+        <KsIcon v-if="mark" size="xs" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
+            <Close v-if="mark === 'failed'" />
+            <Check v-else />
+        </KsIcon>
     </button>
 </template>
 
 <script setup lang="ts">
+    import Check from "vue-material-design-icons/Check.vue"
+    import Close from "vue-material-design-icons/Close.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import KsIcon from "../Basic/KsIcon.vue"
+    import type {KsEditorRunGlyph} from "../../utils/editorTypes"
 
     defineProps<{
         label: string
         disabled?: boolean
+        mark?: KsEditorRunGlyph["mark"]
         markLabel?: string
     }>()
 
@@ -30,9 +38,9 @@
 
 <style scoped>
     .ks-editor-run-glyph {
+        position: relative;
         display: flex;
         align-items: center;
-        justify-content: center;
         width: 100%;
         height: 100%;
         padding: 0;
@@ -45,5 +53,25 @@
             color: var(--ks-icon-inactive);
             cursor: not-allowed;
         }
+    }
+
+    .run-icon {
+        margin-inline-start: calc(-1 * var(--ks-spacing-1));
+    }
+
+    .mark-icon {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        margin-block: auto;
+        color: var(--ks-text-primary);
+    }
+
+    .mark-reused {
+        color: var(--ks-icon-muted);
+    }
+
+    .mark-failed {
+        color: var(--ks-icon-error);
     }
 </style>

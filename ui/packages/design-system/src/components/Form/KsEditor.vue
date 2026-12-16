@@ -213,6 +213,11 @@
         background: var(--ks-bg-success);
     }
 
+    .ks-editor .monaco-editor .ks-editor-run-mark-failed {
+        color: var(--ks-text-error);
+        background: var(--ks-bg-error);
+    }
+
     .editor-content-widget-content {
         display: flex;
         align-items: center;

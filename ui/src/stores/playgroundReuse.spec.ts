@@ -146,4 +146,10 @@ describe("playground run summary", () => {
             ["assert", TaskMark.RAN],
         ]))
     })
+
+    it("marks a task as failed when one of its runs failed, whatever the order", () => {
+        const loop = {taskRunList: [run("r-1", "each", "SUCCESS"), run("r-2", "each", "FAILED"), run("r-3", "each", "SUCCESS")]} as unknown as Execution
+
+        expect(taskMarks(loop, [])).toEqual(new Map([["each", TaskMark.FAILED]]))
+    })
 })

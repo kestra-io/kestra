@@ -13,6 +13,51 @@
                 </KsButton>
             </div>
         </KsAlert>
+        <KsAlert v-if="showUnsavedAlert" type="warning" showIcon :closable="false" data-test="unsaved-changes-alert">
+            <strong>{{ $t('unsaved changes') }}</strong><br>
+            {{ $t(playgroundStore.available ? 'unsaved_changes_execute_warning_playground' : 'unsaved_changes_execute_warning', {revision: flow.revision}) }}
+            <div v-if="editorActions.hasErrors.value" :id="unsavedErrorsId" class="unsaved-errors" data-test="unsaved-errors">
+                <div class="unsaved-errors-header">
+                    <KsIcon class="unsaved-errors-icon"><AlertCircle /></KsIcon>
+                    <strong>{{ $t('error detected') }}</strong>
+                    <span>{{ $t('flow_editor_stats.errors.label', {count: flowErrorLines.length}) }}</span>
+                </div>
+                <ul class="unsaved-errors-list">
+                    <li v-for="(error, index) in visibleFlowErrors" :key="index" data-test="unsaved-error-line">{{ error }}</li>
+                </ul>
+                <KsButton
+                    v-if="isFlowErrorsCollapsible"
+                    size="small"
+                    :aria-expanded="flowErrorsExpanded"
+                    data-test="unsaved-errors-toggle"
+                    @click="flowErrorsExpanded = !flowErrorsExpanded"
+                >
+                    {{ $t(flowErrorsExpanded ? 'collapse' : 'expand') }}
+                </KsButton>
+                <p class="unsaved-errors-blocked" data-test="unsaved-errors-blocked">{{ $t('unsaved_changes_execute_blocked') }}</p>
+            </div>
+            <div class="draft-publish-action">
+                <KsTooltip
+                    :disabled="!editorActions.hasErrors.value"
+                    :content="$t('publish_and_execute_blocked')"
+                    :trigger="['hover', 'focus']"
+                >
+                    <span :tabindex="editorActions.hasErrors.value ? 0 : undefined" class="publish-and-execute-anchor">
+                        <KsButton
+                            type="primary"
+                            size="small"
+                            :icon="PlayBoxOutline"
+                            :disabled="editorActions.hasErrors.value || editorActions.isReadOnly.value"
+                            :aria-describedby="editorActions.hasErrors.value ? unsavedErrorsId : undefined"
+                            data-test="unsaved-publish-and-execute"
+                            @click="editorActions.publishAndExecute"
+                        >
+                            {{ $t('publish_and_execute') }}
+                        </KsButton>
+                    </span>
+                </KsTooltip>
+            </div>
+        </KsAlert>
         <KsForm labelPosition="top" :model="inputs" ref="form" @submit.prevent="false">
             <KsTabs v-model="openTab" type="segmented">
                 <KsTabPane name="inputs" :label="$t('inputs')" class="execution-pane">
@@ -123,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed, watch} from "vue"
+    import {ref, computed, watch, useId} from "vue"
     import type {Component} from "vue"
     import {useRouter, useRoute} from "vue-router"
     import {useI18n} from "vue-i18n"
@@ -137,6 +182,8 @@
     import {useExecutionsStore} from "../../stores/executions"
     import {usePlaygroundStore} from "../../stores/playground"
     import {useFlowStore, isSuccessfulFlowSaveOutcome} from "../../stores/flow"
+    import {useUnsavedChangesStore} from "../../stores/unsavedChanges"
+    import {useFlowEditorActions} from "./useFlowEditorActions"
     import {useAuthStore} from "override/stores/auth"
     import resource from "../../models/resource"
     import action from "../../models/action"
@@ -152,6 +199,8 @@
     import type {FormInstance} from "@kestra-io/design-system"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import ChevronLeft from "vue-material-design-icons/ChevronLeft.vue"
+    import AlertCircle from "vue-material-design-icons/AlertCircle.vue"
+    import PlayBoxOutline from "vue-material-design-icons/PlayBoxOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import Curl from "./Curl.vue"
     import WebhookCurl from "./WebhookCurl.vue"
@@ -202,7 +251,7 @@
     })
 
     const emit = defineEmits<{
-        executionTrigger: []
+        executionTrigger: [execution?: Execution]
         updateInputs: [inputs: Record<string, unknown>]
         updateInputsNoDefault: [inputs: Record<string, unknown>]
         updateLabels: [labels: ExecutionLabelInput[]]
@@ -219,6 +268,8 @@
     const playgroundStore = usePlaygroundStore()
     const flowStore = useFlowStore()
     const authStore = useAuthStore()
+    const unsavedChangesStore = useUnsavedChangesStore()
+    const editorActions = useFlowEditorActions()
 
     const openTab = ref("inputs")
     const inputs = ref<Record<string, unknown>>({})
@@ -242,6 +293,28 @@
 
     const flow = computed<Flow | undefined>(() => executionsStore.flow as Flow | undefined)
     const execution = computed<Execution | undefined>(() => executionsStore.execution)
+
+    const isEditedFlow = computed(() =>
+        Boolean(flow.value && flowStore.flow?.namespace === flow.value.namespace && flowStore.flow?.id === flow.value.id),
+    )
+
+    const showUnsavedAlert = computed(() =>
+        Boolean(flow.value && !flow.value.draft && !props.beforeExecute && isEditedFlow.value && flowStore.haveChange && unsavedChangesStore.unsavedChange),
+    )
+
+    const FLOW_ERRORS_COLLAPSE_THRESHOLD = 3
+    const unsavedErrorsId = `unsaved-errors-${useId()}`
+    const flowErrorsExpanded = ref(false)
+    const flowErrorLines = computed(() => flowStore.flowErrors ?? [])
+    const isFlowErrorsCollapsible = computed(() => flowErrorLines.value.length > FLOW_ERRORS_COLLAPSE_THRESHOLD)
+    const visibleFlowErrors = computed(() =>
+        isFlowErrorsCollapsible.value && !flowErrorsExpanded.value
+            ? flowErrorLines.value.slice(0, FLOW_ERRORS_COLLAPSE_THRESHOLD)
+            : flowErrorLines.value,
+    )
+    watch(isFlowErrorsCollapsible, () => {
+        flowErrorsExpanded.value = false
+    })
 
     const canPublishDraft = computed(() =>
         Boolean(flow.value && authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value.namespace)),
@@ -445,6 +518,7 @@
                     : inputsNoDefaults.value
 
                 const labelStrings = buildExecutionLabelStrings(executionLabels.value)
+                let stayedExecution: Execution | undefined
 
                 try {
                     if (props.replaySubmit) {
@@ -470,8 +544,9 @@
                                 playgroundStore.actionOptions = undefined
                             } else {
                                 if (props.beforeExecute && !(await props.beforeExecute())) return
-                                await executeTask(submitor, flow.value, mergedInputs, {
-                                    redirect: props.redirect,
+                                const keepEditorOpen = props.redirect && !newTab.value && isEditedFlow.value && unsavedChangesStore.unsavedChange
+                                const started = await executeTask(submitor, flow.value, mergedInputs, {
+                                    redirect: props.redirect && !keepEditorOpen,
                                     newTab: newTab.value,
                                     id: flow.value.id,
                                     namespace: flow.value.namespace,
@@ -485,11 +560,12 @@
                                     nextStep: true,
                                     breakpoints: breakpoints.value,
                                 })
+                                if (keepEditorOpen) stayedExecution = started
                             }
                         }
                     }
                     executeClicked.value = true
-                    emit("executionTrigger")
+                    emit("executionTrigger", stayedExecution)
                 } catch {
                     // API errors are surfaced by the global axios error handler
                 } finally {
@@ -526,6 +602,40 @@
 
     .draft-publish-action {
         margin-top: var(--ks-spacing-2);
+    }
+
+    .publish-and-execute-anchor {
+        display: inline-block;
+    }
+
+    .unsaved-errors {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ks-spacing-2);
+        margin-top: var(--ks-spacing-2);
+    }
+
+    .unsaved-errors-header {
+        display: flex;
+        align-items: center;
+        gap: var(--ks-spacing-2);
+        color: var(--ks-text-error);
+    }
+
+    .unsaved-errors-icon {
+        color: var(--ks-status-error);
+    }
+
+    .unsaved-errors-list {
+        margin: 0;
+        padding-left: var(--ks-spacing-5);
+        color: var(--ks-text-error);
+        overflow-wrap: break-word;
+    }
+
+    .unsaved-errors-blocked {
+        margin: 0;
     }
 
     .bottom-buttons {

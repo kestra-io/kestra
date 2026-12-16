@@ -15,6 +15,7 @@
             <router-link
                 data-test="bookmark-link-bookmark-anchor-link"
                 class="bookmark-anchor"
+                data-test="bookmark-anchor"
                 :to="href"
                 :title="title"
             >

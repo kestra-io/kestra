@@ -4,6 +4,7 @@
         :description="props.dashboard?.description"
         :breadcrumb="breadcrumb"
         :titleSiblings="titleSiblings"
+        :bookmarkLabel="bookmarkLabel"
     >
         <template v-if="showSelector || isAllowedFlow" #actions>
             <Dashboards
@@ -80,6 +81,7 @@
     import Plus from "vue-material-design-icons/Plus.vue"
 
     import resource from "../../../models/resource"
+    import type {BookmarkLabelPart} from "../../../utils/bookmarkLabel"
     import action from "../../../models/action"
     import {ALLOWED_CREATION_ROUTES} from "../composables/useDashboards"
     import {routeFamily} from "../../../utils/routeFamily"
@@ -150,6 +152,11 @@
     }
 
     const routeInfo = computed(() => ({title: props.dashboard?.title || t("dashboards.default")}))
+
+    const bookmarkLabel = computed<BookmarkLabelPart[]>(() => {
+        const title = props.dashboard?.title || {key: "dashboards.default"}
+        return titleSiblings.value ? [{key: "dashboards.labels.plural"}, title] : [title]
+    })
 
     import useRouteContext from "../../../composables/useRouteContext"
     useRouteContext(routeInfo)

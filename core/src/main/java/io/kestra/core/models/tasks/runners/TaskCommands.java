@@ -37,6 +37,9 @@ public interface TaskCommands {
 
     Path getOutputDirectory();
 
+    /**
+     * Environment variables, already rendered by the caller; task runners must not render them again.
+     */
     Map<String, String> getEnv();
 
     Boolean getEnableOutputDirectory();

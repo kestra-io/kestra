@@ -2750,7 +2750,6 @@
       "run_task": "Exécuter la task",
       "run_task_glyph": "Exécuter la task (Maj+clic pour exécuter également les tasks en aval)",
       "run_position": {
-        "running": "Cette tâche est en cours d'exécution",
         "breakpoint": "L'exécution s'est arrêtée avant cette tâche",
         "paused": "L'exécution est en pause sur cette tâche"
       },

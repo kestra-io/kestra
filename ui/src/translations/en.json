@@ -2750,7 +2750,6 @@
       "run_task": "Run task",
       "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
       "run_position": {
-        "running": "This task is running",
         "breakpoint": "The run stopped before this task",
         "paused": "The run is paused on this task"
       },

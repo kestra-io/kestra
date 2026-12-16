@@ -2750,7 +2750,6 @@
       "run_task": "タスクを実行",
       "run_task_glyph": "Taskを実行 (Shift+クリックでダウンストリームTaskも実行)",
       "run_position": {
-        "running": "このtaskは実行中です",
         "breakpoint": "このtaskの前に実行が停止しました",
         "paused": "この task で実行が一時停止されています"
       },

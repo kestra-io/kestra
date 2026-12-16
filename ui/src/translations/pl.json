@@ -2750,7 +2750,6 @@
       "run_task": "Uruchom Task",
       "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
       "run_position": {
-        "running": "Ten Task jest uruchomiony",
         "breakpoint": "Egzekucja zatrzymała się przed tym Taskiem",
         "paused": "Uruchomienie zostało wstrzymane na tym Tasku"
       },

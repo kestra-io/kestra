@@ -2750,7 +2750,6 @@
       "run_task": "Task'ı çalıştır",
       "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_position": {
-        "running": "Bu Task çalışıyor",
         "breakpoint": "Çalıştırma bu Task'tan önce durduruldu",
         "paused": "Çalıştırma bu Task üzerinde duraklatıldı"
       },

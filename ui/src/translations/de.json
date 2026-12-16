@@ -2750,7 +2750,6 @@
       "run_task": "Task ausführen",
       "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
       "run_position": {
-        "running": "Dieser Task läuft gerade",
         "breakpoint": "Der Run wurde vor diesem Task gestoppt",
         "paused": "Die Execution ist bei diesem Task pausiert"
       },

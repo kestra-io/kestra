@@ -5,7 +5,7 @@ import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 
 import {usePlaygroundStore} from "../../stores/playground"
 import {useExecutionsStore} from "../../stores/executions"
-import {runPositions, taskMarks, TaskMark} from "../../stores/playgroundReuse"
+import {RunPosition, runPositions, taskMarks, TaskMark} from "../../stores/playgroundReuse"
 
 export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<string>) {
     const {t} = useI18n()
@@ -45,7 +45,7 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
                 label: t("playground.run_task_glyph"),
                 disabled: !playgroundStore.readyToStart,
                 mark,
-                markLabel: position ? t(`playground.run_position.${position}`) : markLabel(mark),
+                markLabel: position && RunPosition.RUNNING !== position ? t(`playground.run_position.${position}`) : markLabel(mark),
             }
         })
     })

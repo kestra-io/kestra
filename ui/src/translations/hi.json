@@ -2750,7 +2750,6 @@
       "run_task": "Task चलाएँ",
       "run_task_glyph": "Task चलाएँ (डाउनस्ट्रीम Task चलाने के लिए Shift+क्लिक भी करें)",
       "run_position": {
-        "running": "यह task चल रहा है",
         "breakpoint": "इस task से पहले रन रुक गया",
         "paused": "इस task पर निष्पादन रोका गया है"
       },

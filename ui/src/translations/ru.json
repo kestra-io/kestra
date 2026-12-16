@@ -2750,7 +2750,6 @@
       "run_task": "Запустить task",
       "run_task_glyph": "Запустить Task (Shift+клик, чтобы также запустить последующие Task'и)",
       "run_position": {
-        "running": "Этот task выполняется",
         "breakpoint": "Выполнение остановилось до этого task",
         "paused": "Выполнение приостановлено на этом task"
       },

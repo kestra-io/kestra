@@ -2750,7 +2750,6 @@
       "run_task": "Task 실행",
       "run_task_glyph": "Task 실행 (Shift+클릭으로 다운스트림 Task도 실행)",
       "run_position": {
-        "running": "이 task가 실행 중입니다",
         "breakpoint": "이 task 전에 실행이 중지되었습니다",
         "paused": "이 task에서 실행이 일시 중지되었습니다"
       },

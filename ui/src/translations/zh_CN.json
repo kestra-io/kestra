@@ -2750,7 +2750,6 @@
       "run_task": "运行 task",
       "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
       "run_position": {
-        "running": "此 task 正在运行",
         "breakpoint": "运行在此 task 之前已停止",
         "paused": "运行已在此 task 暂停"
       },

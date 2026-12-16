@@ -582,7 +582,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     record -> FlowWithSource.of(
                         (Flow) jdbcRepository.map(record),
                         record.get(SOURCE_FIELD)
-                    )
+                    ).toBuilder().hash(hashOf(record.get(VALUE_FIELD, String.class))).build()
                 );
             });
     }

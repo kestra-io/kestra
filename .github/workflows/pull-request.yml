@@ -356,6 +356,13 @@ jobs:
     needs: [file-changes]
     if: "needs.file-changes.outputs.ui == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-frontend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -364,6 +371,13 @@ jobs:
     needs: [file-changes]
     if: "needs.file-changes.outputs.ui-design-system == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-designsystem-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -518,6 +532,13 @@ jobs:
     needs: file-changes
     if: "needs.file-changes.outputs.backend == 'true'"
     uses: kestra-io/actions/.github/workflows/kestra-oss-backend-tests.yml@main
+    # id-token: write lets the reusable workflow upload reports and Storybook as internal-publisher (SEC-2311).
+    permissions:
+      contents: write
+      checks: write
+      actions: read
+      pull-requests: write
+      id-token: write
     secrets:
       GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}

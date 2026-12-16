@@ -1882,7 +1882,10 @@ paths:
     post:
       tags:
       - Executions
-      summary: Set labels on a list of executions
+      summary: Add or update labels on a list of executions
+      description: "The labels are merged into the existing labels of each execution:\
+        \ labels with the same key are updated, other existing labels are kept. System\
+        \ labels (`system.*`) cannot be set"
       operationId: setLabelsOnTerminatedExecutionsByIds
       parameters:
       - name: tenant
@@ -1914,7 +1917,10 @@ paths:
     post:
       tags:
       - Executions
-      summary: Set label on executions filter by query parameters
+      summary: Add or update labels on executions filtered by query parameters
+      description: "The labels are merged into the existing labels of each execution:\
+        \ labels with the same key are updated, other existing labels are kept. System\
+        \ labels (`system.*`) cannot be set"
       operationId: setLabelsOnTerminatedExecutionsByQuery
       parameters:
       - name: filters
@@ -2031,7 +2037,7 @@ paths:
         schema:
           type: string
       requestBody:
-        description: The labels to add to the execution
+        description: The labels to add or update on each execution
         content:
           application/json:
             schema:
@@ -3916,7 +3922,11 @@ paths:
     post:
       tags:
       - Executions
-      summary: Add or update labels of a terminated execution
+      summary: Replace the labels of a terminated execution
+      description: "Replaces all non-system labels of the execution with the labels\
+        \ in the request body: existing labels that are not sent again are removed.\
+        \ System labels (`system.*`) are always kept. To add labels without removing\
+        \ the existing ones, use `/labels/by-ids`"
       operationId: setLabelsOnTerminatedExecution
       parameters:
       - name: executionId
@@ -3931,7 +3941,8 @@ paths:
         schema:
           type: string
       requestBody:
-        description: The labels to add to the execution
+        description: "The complete list of labels of the execution: existing non-system\
+          \ labels that are not listed are removed"
         content:
           application/json:
             schema:

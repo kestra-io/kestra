@@ -12,6 +12,7 @@ function fakeEditor() {
         removeGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.delete(w.getId())),
         layoutGlyphMarginWidget: vi.fn(),
         onDidDispose: vi.fn(),
+        createDecorationsCollection: vi.fn(() => ({set: vi.fn(), clear: vi.fn()})),
     }
     const lineOf = (id: string) => widgets.get(`ks-run-glyph-${id}`)?.getPosition().range.startLineNumber
     return {editor: editor as unknown as monaco.editor.IStandaloneCodeEditor, mock: editor, widgets, lineOf}

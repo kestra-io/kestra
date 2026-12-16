@@ -1262,6 +1262,7 @@ public class ExecutionController {
             // if there is an authority, it means the namespace file is for another namespace, so we check it
             if (path.getAuthority() != null) {
                 namespaceService.checkAllowedNamespace(execution.getTenantId(), path.getAuthority(), execution.getTenantId(), execution.getNamespace());
+                validateNamespaceFileAccess(path.getAuthority());
             }
             return null;
         }
@@ -1375,8 +1376,11 @@ public class ExecutionController {
      * Reads a namespace file through its metadata, so a storage object no live file points to is not served.
      */
     private InputStream nsFileContent(URI path, Execution execution) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        return namespace.getFileContent(Path.of(path.getPath()));
+        return nsFileNamespace(path, execution).getFileContent(Path.of(path.getPath()));
+    }
+
+    private Namespace nsFileNamespace(URI path, Execution execution) {
+        return namespaceFactory.of(execution.getTenantId(), Optional.ofNullable(path.getAuthority()).orElse(execution.getNamespace()));
     }
 
     /**
@@ -1420,7 +1424,7 @@ public class ExecutionController {
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
             case LocalPath.FILE_SCHEME -> localPathFactory.createLocalPath().getAttributes(path).size();
-            case Namespace.NAMESPACE_FILE_SCHEME -> namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace())
+            case Namespace.NAMESPACE_FILE_SCHEME -> nsFileNamespace(path, execution.get())
                 .getFileMetadata(Path.of(path.getPath()))
                 .getSize();
             default -> throw new IllegalArgumentException("Scheme not supported: " + path.getScheme());

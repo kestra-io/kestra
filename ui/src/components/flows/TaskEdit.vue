@@ -1,5 +1,6 @@
 <template>
     <component
+        data-test="task-edit-open"
         v-if="presentation !== 'panel'"
         :is="component"
         :icon="CodeTags"

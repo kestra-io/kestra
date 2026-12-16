@@ -58,15 +58,17 @@ describe("ContextNews", () => {
         localStorage.clear()
     })
 
-    it("does not throw when opened before news has loaded", () => {
+    it("does not throw when opened before news has loaded", async () => {
         const wrapper = mountNews()
+        await nextTick()
 
-        expect(wrapper.findAll(".post")).toHaveLength(0)
+        expect(wrapper.findAll("[data-test='context-news-open-in-new-link']")).toHaveLength(0)
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBeNull()
     })
 
     it("marks news as read once feeds finish loading while the tab is open", async () => {
         const wrapper = mountNews()
+        await nextTick()
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBeNull()
 
         mockFeeds.value = [
@@ -75,24 +77,26 @@ describe("ContextNews", () => {
         ]
         await nextTick()
 
-        expect(wrapper.findAll(".post")).toHaveLength(2)
+        expect(wrapper.findAll("[data-test='context-news-open-in-new-link']")).toHaveLength(2)
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBe("2026-12-04T00:00:00Z")
     })
 
-    it("marks news as read immediately when opened after feeds have already loaded", () => {
+    it("marks news as read immediately when opened after feeds have already loaded", async () => {
         mockFeeds.value = [feedItem({publicationDate: "2026-12-04T00:00:00Z"})]
 
         const wrapper = mountNews()
+        await nextTick()
 
-        expect(wrapper.findAll(".post")).toHaveLength(1)
+        expect(wrapper.findAll("[data-test='context-news-open-in-new-link']")).toHaveLength(1)
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBe("2026-12-04T00:00:00Z")
     })
 
-    it("updates the read date when newer news is present than previously stored", () => {
+    it("updates the read date when newer news is present than previously stored", async () => {
         localStorage.setItem(storageKeys.LAST_NEWS_READ_DATE, "2026-09-09T00:00:00Z")
         mockFeeds.value = [feedItem({publicationDate: "2026-12-04T00:00:00Z"})]
 
         mountNews()
+        await nextTick()
 
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBe("2026-12-04T00:00:00Z")
     })
@@ -105,6 +109,7 @@ describe("ContextNews", () => {
         })
 
         i18nMount(Host, {messages})
+        await nextTick()
         expect(localStorage.getItem(storageKeys.LAST_NEWS_READ_DATE)).toBeNull()
 
         activeTab.value = "docs"

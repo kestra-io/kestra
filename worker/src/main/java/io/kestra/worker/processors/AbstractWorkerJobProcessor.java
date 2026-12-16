@@ -61,31 +61,17 @@ public abstract class AbstractWorkerJobProcessor<T extends WorkerJob> implements
     @Override
     public void process(final T job) {
         if (currentWorkerJob.compareAndSet(null, job)) {
+            executionKilledManager.register(job.uid(), job, interruptAction);
             try {
-                if (!shouldProcess(job)) {
-                    return;
-                }
-                executionKilledManager.register(job.uid(), job, interruptAction);
-                try {
-                    doProcess(job);
-                } finally {
-                    executionKilledManager.unregister(job.uid());
-                    onProcessFinished(job);
-                }
+                doProcess(job);
             } finally {
+                executionKilledManager.unregister(job.uid());
                 currentWorkerJob.set(null);
             }
         } else {
             // avoid miss-used of this class
             throw new ConcurrentModificationException("Processor can only process one job at a time.");
         }
-    }
-
-    protected boolean shouldProcess(final T job) {
-        return true;
-    }
-
-    protected void onProcessFinished(final T job) {
     }
 
     protected abstract void doProcess(final T job);

@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -23,8 +22,6 @@ import org.slf4j.Logger;
 import org.slf4j.event.Level;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.collect.ImmutableList;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -67,7 +64,6 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
     // QUEUEs
     private final WorkerQueue<WorkerTaskResult> workerTaskResultQueue;
     private final WorkerQueue<MetricEntry> workerMetricQueue;
-    private final Cache<TaskRunAttemptKey, AttemptExecution> startedTaskRuns;
 
     public WorkerTaskProcessor(final String workerId,
         final String workerGroup,
@@ -81,36 +77,6 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
         final WorkerQueue<MetricEntry> workerMetricQueue,
         final ExecutionKilledManager executionKilledManager,
         final WorkingDirFactory workingDirFactory) {
-        this(
-            workerId,
-            workerGroup,
-            serverConfig,
-            metricRegistry,
-            workerSecurityService,
-            tracer,
-            runContextInitializer,
-            runContextLoggerFactory,
-            workerTaskResultQueue,
-            workerMetricQueue,
-            executionKilledManager,
-            workingDirFactory,
-            Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(100_000).build()
-        );
-    }
-
-    public WorkerTaskProcessor(final String workerId,
-        final String workerGroup,
-        final ServerConfig serverConfig,
-        final MetricRegistry metricRegistry,
-        final WorkerSecurityService workerSecurityService,
-        final Tracer tracer,
-        final RunContextInitializer runContextInitializer,
-        final RunContextLoggerFactory runContextLoggerFactory,
-        final WorkerQueue<WorkerTaskResult> workerTaskResultQueue,
-        final WorkerQueue<MetricEntry> workerMetricQueue,
-        final ExecutionKilledManager executionKilledManager,
-        final WorkingDirFactory workingDirFactory,
-        final Cache<TaskRunAttemptKey, AttemptExecution> startedTaskRuns) {
         super(workerGroup, metricRegistry, workerSecurityService, tracer, executionKilledManager);
         this.workingDirFactory = workingDirFactory;
         this.runContextInitializer = runContextInitializer;
@@ -120,59 +86,6 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
         this.serverConfig = serverConfig;
         this.workerTaskResultQueue = workerTaskResultQueue;
         this.workerMetricQueue = workerMetricQueue;
-        this.startedTaskRuns = Objects.requireNonNull(startedTaskRuns, "startedTaskRuns must not be null");
-    }
-
-    @Override
-    protected boolean shouldProcess(final WorkerTask workerTask) {
-        TaskRun taskRun = workerTask.getTaskRun();
-        if (taskRun == null || !(workerTask.getTask() instanceof RunnableTask)) {
-            return true;
-        }
-        var key = new TaskRunAttemptKey(workerId, taskRun.getId(), taskRun.attemptNumber());
-        int historySize = stateHistorySize(taskRun);
-        var accepted = new AtomicBoolean(false);
-        startedTaskRuns.asMap().compute(key, (_, existing) ->
-        {
-            if (existing == null || (!existing.running() && existing.maxStateHistorySize() < historySize)) {
-                accepted.set(true);
-                return new AttemptExecution(true, historySize);
-            }
-            return existing;
-        });
-        if (!accepted.get()) {
-            Logs.logTaskRun(
-                taskRun,
-                Level.WARN,
-                "Task run '{}' (attempt {}) already ran on this worker, ignoring duplicate.",
-                taskRun.getId(),
-                taskRun.attemptNumber()
-            );
-            return false;
-        }
-        return true;
-    }
-
-    @Override
-    protected void onProcessFinished(final WorkerTask workerTask) {
-        TaskRun taskRun = workerTask.getTaskRun();
-        if (taskRun == null || !(workerTask.getTask() instanceof RunnableTask)) {
-            return;
-        }
-        var key = new TaskRunAttemptKey(workerId, taskRun.getId(), taskRun.attemptNumber());
-        startedTaskRuns.asMap().computeIfPresent(key, (_, existing) -> new AttemptExecution(false, existing.maxStateHistorySize()));
-    }
-
-    private static int stateHistorySize(TaskRun taskRun) {
-        return taskRun.getState() != null && taskRun.getState().getHistories() != null
-            ? taskRun.getState().getHistories().size()
-            : 0;
-    }
-
-    public record TaskRunAttemptKey(String workerId, String taskRunId, int attemptNumber) {
-    }
-
-    public record AttemptExecution(boolean running, int maxStateHistorySize) {
     }
 
     /**

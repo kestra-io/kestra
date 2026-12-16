@@ -1,10 +1,5 @@
 package io.kestra.worker.processors;
 
-import java.time.Duration;
-
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
@@ -60,11 +55,6 @@ public class WorkerJobProcessorFactory {
     private TracerFactory tracerFactory;
     private Tracer tracer;
 
-    private final Cache<WorkerTaskProcessor.TaskRunAttemptKey, WorkerTaskProcessor.AttemptExecution> startedTaskRuns = Caffeine.newBuilder()
-        .expireAfterWrite(Duration.ofHours(24))
-        .maximumSize(100_000)
-        .build();
-
     @PostConstruct
     public void init() {
         this.tracer = tracerFactory.getTracer(Worker.class, "WORKER");
@@ -85,8 +75,7 @@ public class WorkerJobProcessorFactory {
                 workerQueueRegistry.getOrCreate(context, WorkerTaskResult.class),
                 workerQueueRegistry.getOrCreate(context, MetricEntry.class),
                 executionKilledManager,
-                workingDirFactory,
-                startedTaskRuns
+                workingDirFactory
             );
         } else if (job instanceof WorkerTrigger) {
             return (WorkerJobProcessor<T>) new WorkerTriggerProcessor(

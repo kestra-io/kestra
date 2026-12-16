@@ -187,6 +187,11 @@ export type AbstractFlow = {
   disabled: boolean;
   /** Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly. */
   draft: boolean;
+  /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     * @maxLength 500
+     */
+  message?: string;
   labels?: Label[];
   variables?: AbstractFlowVariables;
   /** Routing requirements (tags + fallback) for this flow. */
@@ -1529,6 +1534,8 @@ export type LoopRun = {
   value?: string;
   parents?: LoopRunParent[];
   parseValues?: boolean;
+  /** @nullable */
+  valuesFromUri?: boolean | null;
 };
 
 export type ExecutionInputs = { [key: string]: unknown };
@@ -2135,6 +2142,11 @@ export type Flow = AbstractFlow & {
   disabled: boolean;
   /** Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly. */
   draft: boolean;
+  /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     * @maxLength 500
+     */
+  message?: string;
   labels?: Label[];
   /** Routing requirements (tags + fallback) for this flow. */
   workerSelector?: FlowWorkerSelector;
@@ -2246,6 +2258,11 @@ export type FlowForExecution = AbstractFlow & {
   disabled: boolean;
   /** Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly. */
   draft: boolean;
+  /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     * @maxLength 500
+     */
+  message?: string;
   /** Labels as a list of Label (key/value pairs) or as a map of string to string. */
   labels?: MapObjectObject;
   variables?: FlowForExecutionVariables;
@@ -2323,6 +2340,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
   disabled?: boolean;
   deleted?: boolean;
   draft?: boolean;
+  message?: string;
   labels?: Label[];
   inputs?: InputObject[];
   outputs?: Output[];
@@ -2441,6 +2459,11 @@ export type FlowWithSource = Flow & AbstractFlow & {
   disabled: boolean;
   /** Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly. */
   draft: boolean;
+  /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     * @maxLength 500
+     */
+  message?: string;
   labels?: Label[];
   /** Routing requirements (tags + fallback) for this flow. */
   workerSelector?: FlowWorkerSelector;
@@ -2478,6 +2501,11 @@ export type FlowWithSource = Flow & AbstractFlow & {
   disabled: boolean;
   /** Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly. */
   draft: boolean;
+  /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     * @maxLength 500
+     */
+  message?: string;
   labels?: Label[];
   /** Routing requirements (tags + fallback) for this flow. */
   workerSelector?: FlowWorkerSelector;
@@ -4055,6 +4083,12 @@ export type ValidateNewExecutionInputsParams = {
 export type CreateFlowParams = {
   /** Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations. */
   draft?: boolean;
+  /**
+   * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+   * @maxLength 500
+   * @nullable
+   */
+  message?: string | null;
 };
 
 export type BulkUpdateFlowsParams = {
@@ -4067,6 +4101,12 @@ export type BulkUpdateFlowsParams = {
   namespace?: string | null;
   /** If namespace child should are allowed to be updated */
   allowNamespaceChild?: boolean;
+  /**
+   * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+   * @maxLength 500
+   * @nullable
+   */
+  message?: string | null;
 };
 
 export type DeleteFlowsByQueryParams = {
@@ -4228,6 +4268,12 @@ export type ValidateTriggerBody = { [key: string]: unknown };
 export type UpdateFlowsInNamespaceParams = {
   /** If missing flows should be deleted */
   delete?: boolean;
+  /**
+   * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+   * @maxLength 500
+   * @nullable
+   */
+  message?: string | null;
   /** If namespace of all provided flows should be overridden */
   override?: boolean;
 };
@@ -4247,6 +4293,12 @@ export type GetFlowParams = {
 export type UpdateFlowParams = {
   /** Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations. */
   draft?: boolean;
+  /**
+   * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+   * @maxLength 500
+   * @nullable
+   */
+  message?: string | null;
 };
 
 export type GetFlowDependenciesParams = {

@@ -182,7 +182,7 @@ const createFlowRaw = (tenant: string,
 
 
 export const createFlow = (parameters: { tenant?: string; body: string } & CreateFlowParams, options?: KestraCallOptions) =>
-  createFlowRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows"));
+  createFlowRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["draft", "message"]), operationOptions(options, "/api/v1/{tenant}/flows"));
 
 const getBulkUpdateFlowsUrl = (tenant: string,
     params?: BulkUpdateFlowsParams,) => {
@@ -211,7 +211,7 @@ const bulkUpdateFlowsRaw = (tenant: string,
 
 
 export const bulkUpdateFlows = (parameters?: { tenant?: string; body?: string | null } & BulkUpdateFlowsParams, options?: KestraCallOptions) =>
-  bulkUpdateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["delete", "namespace", "allowNamespaceChild"]), operationOptions(options, "/api/v1/{tenant}/flows/bulk"));
+  bulkUpdateFlowsRaw(resolveTenant(parameters?.tenant), parameters?.body, pickQuery(parameters, ["delete", "namespace", "allowNamespaceChild", "message"]), operationOptions(options, "/api/v1/{tenant}/flows/bulk"));
 
 const getDeleteFlowsByIdsUrl = (tenant: string,) => {
 
@@ -831,7 +831,7 @@ const updateFlowsInNamespaceRaw = (tenant: string,
 
 
 export const updateFlowsInNamespace = (parameters: { tenant?: string; namespace: string; body?: string | null } & UpdateFlowsInNamespaceParams, options?: KestraCallOptions) =>
-  updateFlowsInNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters?.body, pickQuery(parameters, ["delete", "override"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}"));
+  updateFlowsInNamespaceRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters?.body, pickQuery(parameters, ["delete", "message", "override"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}"));
 
 const getGetFlowUrl = (tenant: string,
     namespace: string,
@@ -890,7 +890,7 @@ const updateFlowRaw = (tenant: string,
 
 
 export const updateFlow = (parameters: { tenant?: string; namespace: string; id: string; body: string } & UpdateFlowParams, options?: KestraCallOptions) =>
-  updateFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pickQuery(parameters, ["draft"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
+  updateFlowRaw(resolveTenant(parameters?.tenant), parameters.namespace, parameters.id, parameters?.body, pickQuery(parameters, ["draft", "message"]), operationOptions(options, "/api/v1/{tenant}/flows/{namespace}/{id}"));
 
 const getDeleteFlowUrl = (tenant: string,
     namespace: string,

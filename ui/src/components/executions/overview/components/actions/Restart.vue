@@ -3,7 +3,7 @@
         data-test="restart-action"
         v-if="trigger && asItem && hasPermission && (isReplay || enabled)"
         :icon="icon"
-        :disabled="!enabled"
+        :disabled="!enabled || isSubmitting"
         @click="isOpen = !isOpen"
     >
         {{ $t(replayOrRestart) }}
@@ -21,7 +21,7 @@
             v-bind="$attrs"
             :is="component"
             :icon="icon"
-            :disabled="!enabled"
+            :disabled="!enabled || isSubmitting"
             :class="componentClass"
             @click="isOpen = !isOpen"
         >
@@ -32,7 +32,7 @@
                 v-bind="$attrs"
                 :is="component"
                 :icon="icon"
-                :disabled="!enabled"
+                :disabled="!enabled || isSubmitting"
                 :class="componentClass"
                 @click="isOpen = !isOpen"
             >
@@ -82,7 +82,7 @@
             <KsButton data-test="restart-cancel" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
-            <KsButton data-test="restart-execute" type="primary" @click="handleRestartExecute">
+            <KsButton data-test="restart-execute" type="primary" :disabled="isSubmitting" @click="handleRestartExecute">
                 {{ $t("restart") }}
             </KsButton>
         </template>
@@ -223,7 +223,7 @@
             <KsButton data-test="restart-replay-cancel" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
-            <KsButton type="primary" :disabled="replayBlocked" data-test="replay-confirm" @click="handleReplayExecute">
+            <KsButton type="primary" :disabled="replayBlocked || isSubmitting" data-test="replay-confirm" @click="handleReplayExecute">
                 {{ replayTaskRun ? $t("replayCheck.confirm_from_task", {taskId: replayTaskRun.taskId}) : $t("replayCheck.confirm_whole") }}
             </KsButton>
         </template>
@@ -300,6 +300,7 @@
 
     const isOpen = ref(false)
     const isReplayWithInputsOpen = ref(false)
+    const isSubmitting = ref(false)
     const revisionsSelected = ref<number | undefined>(undefined)
 
     const replayRevisionMode = ref<"original" | "latest" | "specific">("original")
@@ -448,12 +449,12 @@
         if (flowStore.revisions?.length) {
             revisionsSelected.value = flowStore.revisions[flowStore.revisions.length - 1].revision
         }
-        restart()
+        return restart()
     }
 
     const handleRestartExecute = () => {
         isOpen.value = false
-        restart()
+        return restart()
     }
 
     const handleReplayExecute = () => {
@@ -465,43 +466,48 @@
         }
 
         if (replayRevisionMode.value === "latest") {
-            restartLastRevision()
-            return
+            return restartLastRevision()
         }
 
         if (replayRevisionMode.value === "original") {
             revisionsSelected.value = props.execution.flowRevision
         }
 
-        restart()
+        return restart()
     }
 
     const restart = async () => {
-        const response = props.isReplay
-            ? await executionsStore.replayExecution({
-                executionId: props.execution.id,
-                taskRunId: replayTaskRun.value?.id,
-                revision: revisionsSelected.value,
-            })
-            : await executionsStore.restartExecution({executionId: props.execution.id})
+        if (isSubmitting.value) return
+        isSubmitting.value = true
 
-        const newExecution = response
+        try {
+            const newExecution = props.isReplay
+                ? await executionsStore.replayExecution({
+                    executionId: props.execution.id,
+                    taskRunId: replayTaskRun.value?.id,
+                    revision: revisionsSelected.value,
+                })
+                : await executionsStore.restartExecution({executionId: props.execution.id})
 
-        toast.success(t(props.isReplay ? "replayed" : "restarted"))
+            if (newExecution.id !== props.execution.id) {
+                await router.push({
+                    name: EXECUTION_PARENT_ROUTE,
+                    params: {
+                        namespace: newExecution.namespace,
+                        flowId: newExecution.flowId,
+                        id: newExecution.id,
+                        tenant: router.currentRoute.value.params.tenant,
+                    },
+                })
+            } else {
+                executionsStore.execution = newExecution
+                // Re-subscribe directly via the store instead of reloading the page.
+                executionsStore.followExecution({id: newExecution.id}, t)
+            }
 
-        if (newExecution.id !== props.execution.id) {
-            // The parent route resolves the default tab; the full page load runs the redirect.
-            window.location.href = router.resolve({
-                name: EXECUTION_PARENT_ROUTE,
-                params: {
-                    namespace: newExecution.namespace,
-                    flowId: newExecution.flowId,
-                    id: newExecution.id,
-                    tenant: router.currentRoute.value.params.tenant,
-                },
-            }).href
-        } else {
-            window.setTimeout(() => window.location.reload(), 500)
+            toast.success(t(props.isReplay ? "replayed" : "restarted"))
+        } finally {
+            isSubmitting.value = false
         }
     }
 

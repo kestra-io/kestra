@@ -220,14 +220,15 @@ export const useExecutionsStore = defineStore("executions", () => {
     const namespaces = ref<string[]>([])
     const flowsExecutable: Ref<FlowForExecution[]> = ref([])
 
-    watch(execution, (newExecution) => {
-        if(!newExecution){
+    watch(execution, (newExecution, oldExecution) => {
+        if (!newExecution || (oldExecution && newExecution.id !== oldExecution.id)) {
             flowGraph.value = undefined
             flow.value = undefined
+            subflowsExecutions.value = {}
             scopedIterations.value = {}
             taskRunSelections.value.clear()
         }
-    })
+    }, {flush: "sync"})
 
     const coreStore = useCoreStore()
     const axios = useClient()

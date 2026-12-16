@@ -189,6 +189,7 @@
     })
 
     async function replay() {
+        if (sending.value) return
         sending.value = true
         try {
             const byTaskRun = groupBy(changed.value, row => row.taskRunId)
@@ -203,7 +204,7 @@
             })
             isOpen.value = false
             toast.success(t("replayed"))
-            window.location.href = router.resolve({
+            await router.push({
                 name: EXECUTION_PARENT_ROUTE,
                 params: {
                     namespace: replayed.namespace,
@@ -211,7 +212,7 @@
                     id: replayed.id,
                     tenant: router.currentRoute.value.params.tenant,
                 },
-            }).href
+            })
         } finally {
             sending.value = false
         }

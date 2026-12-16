@@ -460,17 +460,26 @@
         }
     }
 
-    const isExecutionRunning = computed(() => {
-        const current = executionsStore.execution?.state?.current
-        return !!current && State.isRunning(current)
-    })
+    const executionState = computed(() => executionsStore.execution?.state?.current)
+    const isExecutionRunning = computed(() => !!executionState.value && State.isRunning(executionState.value))
 
     const streamsRawLogs = computed(() => raw_view.value && !merged.value)
 
     watch(
-        [executionId, isExecutionRunning, streamsRawLogs],
-        ([id, , isRaw]) => {
+        [executionId, executionState, streamsRawLogs],
+        ([id, state, isRaw], prev) => {
+            const [prevId, prevState] = prev ?? []
             if (!id || !isRaw) {
+                closeLogsSSE()
+                return
+            }
+            if (state && State.isRunning(state)) {
+                if (id !== prevId || !prevState || !State.isRunning(prevState) || !logsSSE.value) {
+                    streamLogs()
+                }
+                return
+            }
+            if (state === "RESTARTED") {
                 closeLogsSSE()
                 return
             }

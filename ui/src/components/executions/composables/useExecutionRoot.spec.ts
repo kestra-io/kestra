@@ -123,15 +123,38 @@ describe("useExecutionRoot follow", () => {
     })
 
     it("follows the execution the route moves to", async () => {
-        const wrapper = mountExecutionRoot()
+        let loadedExecutionKey!: ReturnType<typeof useExecutionRoot>["loadedExecutionKey"]
+        const wrapper = mount({
+            template: "<div></div>",
+            setup() {
+                const root = useExecutionRoot()
+                loadedExecutionKey = root.loadedExecutionKey
+                root.setupLifecycle()
+            },
+        })
         // Let the mount hook finish before moving the route: it records the id it followed after
         // its first await, which would otherwise land once the watcher has already run.
         await flushPromises()
+        expect(loadedExecutionKey.value).toBe("exec-1")
 
         route.params = {namespace: "company.team", flowId: "demo_breadcrumb_fix", id: "exec-2"}
         await flushPromises()
 
         expect(followExecution).toHaveBeenLastCalledWith({id: "exec-2"}, expect.any(Function))
+        expect(loadedExecutionKey.value).toBe("exec-2")
+
+        wrapper.unmount()
+    })
+
+    it("does not follow when leaving the execution route where id is absent", async () => {
+        const wrapper = mountExecutionRoot()
+        await flushPromises()
+        followExecution.mockClear()
+
+        route.params = {namespace: "company.team"}
+        await flushPromises()
+
+        expect(followExecution).not.toHaveBeenCalled()
 
         wrapper.unmount()
     })

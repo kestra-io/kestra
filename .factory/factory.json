@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "base": "origin/develop",
+  "checks": {
+    "typecheck": "cd ui && npm run check:types",
+    "lint": "cd ui && npx oxlint src && npx eslint src/stores src/utils src/components/layout src/components/admin src/components/namespaces src/components/dashboard/components && npm run check:ts-any",
+    "test": "cd ui && npx vitest run --project=unit {{files}} src/stores/bookmarks src/stores/topNav src/components/layout src/components/dashboard/components/Header src/components/namespaces src/components/admin",
+    "oracles": "cd ui && npx vitest run --project=unit src/stores/bookmarks.law.spec.ts {{files}}"
+  },
+  "timeoutMs": 600000,
+  "lawPaths": [
+    "ui/src/stores/bookmarks.law.spec.ts"
+  ]
+}

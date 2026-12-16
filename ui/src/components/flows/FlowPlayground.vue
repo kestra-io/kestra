@@ -142,15 +142,15 @@
 
     const tabs = computed(() => ([
         {
+            name: "gantt",
+            title: t("gantt"),
+            component: markRaw(Gantt),
+        },
+        {
             name: "logs",
             title: t("logs"),
             component: markRaw(Logs),
             props: {playground: true},
-        },
-        {
-            name: "gantt",
-            title: t("gantt"),
-            component: markRaw(Gantt),
         },
         {
             name: "outputs",

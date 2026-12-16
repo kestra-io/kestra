@@ -306,7 +306,22 @@ const BREAKPOINT_EXECUTION = {
     },
     taskRunList: [
         {
+            id: "tr-group",
+            executionId: "breakpoint-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "group",
+            state: {
+                current: "RUNNING" as const,
+                histories: [
+                    { state: "CREATED" as const, date: breakpointAt(50) },
+                    { state: "RUNNING" as const, date: breakpointAt(100) },
+                ],
+            },
+        },
+        {
             id: "tr-aggregate",
+            parentTaskRunId: "tr-group",
             executionId: "breakpoint-exec",
             namespace: NAMESPACE,
             flowId: FLOW_ID,
@@ -322,6 +337,7 @@ const BREAKPOINT_EXECUTION = {
         },
         {
             id: "tr-check-volume",
+            parentTaskRunId: "tr-group",
             executionId: "breakpoint-exec",
             namespace: NAMESPACE,
             flowId: FLOW_ID,
@@ -341,12 +357,18 @@ const BREAKPOINT_FLOW = {
     id: FLOW_ID,
     namespace: NAMESPACE,
     tasks: [
-        { id: "aggregate", type: "io.kestra.plugin.core.log.Log" },
-        { id: "check_volume", type: "io.kestra.plugin.core.log.Log" },
+        {
+            id: "group",
+            type: "io.kestra.plugin.core.flow.Sequential",
+            tasks: [
+                { id: "aggregate", type: "io.kestra.plugin.core.log.Log" },
+                { id: "check_volume", type: "io.kestra.plugin.core.log.Log" },
+            ],
+        },
     ],
 } as unknown as FlowForExecution;
 
-/** A run stopped on a breakpoint: the timeline ends where the run stopped, and the waiting task has a marker and no duration. */
+/** A run stopped on a breakpoint: the timeline ends where the run stopped, the waiting task has a marker and no duration, and its still-running parent counts up to the stop only. */
 export const StoppedOnBreakpoint: Story = {
     args: { state: "RUNNING" },
     decorators: [
@@ -362,8 +384,9 @@ export const StoppedOnBreakpoint: Story = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement);
 
-        await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(2));
+        await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(3));
 
+        const parentRow = canvasElement.querySelector("[data-row-key='tr:tr-group']") as HTMLElement;
         const finishedRow = canvasElement.querySelector("[data-row-key='tr:tr-aggregate']") as HTMLElement;
         const waitingRow = canvasElement.querySelector("[data-row-key='tr:tr-check-volume']") as HTMLElement;
         const barWidth = (row: HTMLElement) =>
@@ -373,6 +396,7 @@ export const StoppedOnBreakpoint: Story = {
         expect(within(waitingRow).getByText("Breakpoint")).toBeInTheDocument();
         expect(waitingRow.querySelector("[data-test='duration-value']")).toBeNull();
         expect(barWidth(waitingRow)).toBeLessThan(barWidth(finishedRow));
+        expect(parentRow.querySelector("[data-test='duration-value']")).toHaveTextContent("1.95s");
         expect(canvasElement.querySelector("[data-test='gantt-scale']")).toHaveTextContent("0s2s");
     },
 };

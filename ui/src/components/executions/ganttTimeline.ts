@@ -1,9 +1,10 @@
-import {inject, type InjectionKey, type Ref} from "vue"
+import {computed, inject, type InjectionKey, type Ref} from "vue"
 import {State, durationUtils} from "@kestra-io/design-system"
 
 export interface GanttTimeline {
     start: Ref<number>;
     delta: Readonly<Ref<number>>;
+    stoppedAt: Readonly<Ref<number | undefined>>;
 }
 
 export const GANTT_TIMELINE: InjectionKey<GanttTimeline> = Symbol("ganttTimeline")
@@ -59,5 +60,7 @@ export function useGanttTimeline() {
         )
     }
 
-    return {offset, barStyle}
+    const stoppedAt = computed(() => timeline?.stoppedAt.value)
+
+    return {offset, barStyle, stoppedAt}
 }

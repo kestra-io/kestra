@@ -43,7 +43,7 @@
                         </template>
                     </template>
                     <template v-else>{{ offset(histories) }} ·</template>
-                    <Duration v-if="state !== State.BREAKPOINT" :histories="histories" />
+                    <Duration v-if="state !== State.BREAKPOINT" :histories="histories" :stoppedAt />
                 </span>
             </div>
 
@@ -74,7 +74,7 @@
 
     const tree = useGanttTree()
     const executionsStore = useExecutionsStore()
-    const {offset} = useGanttTimeline()
+    const {offset, stoppedAt} = useGanttTimeline()
 
     const node = computed(() => tree.selected.value)
 

@@ -132,7 +132,7 @@
                                                         <GanttLoopStateBar :node="nodeOf(item)" />
                                                     </template>
                                                     <template #duration>
-                                                        <Duration :histories="item.task.state.histories" :attemptCount="item.attempts" :subject="item.name" />
+                                                        <Duration :histories="item.task.state.histories" :attemptCount="item.attempts" :subject="item.name" :stoppedAt />
                                                     </template>
                                                     <template #actions>
                                                         <TaskRunActions
@@ -491,7 +491,11 @@
 
     const delta = computed<number>(() => stopTimestamp.value - start.value)
 
-    provide(GANTT_TIMELINE, {start, delta})
+    const stoppedAt = computed<number | undefined>(() =>
+        execution.value?.state && !isClockRunning(execution.value.state.current) ? stopTimestamp.value : undefined,
+    )
+
+    provide(GANTT_TIMELINE, {start, delta, stoppedAt})
 
     function compute(): void {
         now.value = Date.now()

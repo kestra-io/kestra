@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "실행 {id}({state})에서 재사용된 output",
         "mark_ran": "실행됨",
         "mark_reused": "{id}에서 재사용됨",
+        "mark_failed": "실패",
         "group_playground": "이 Playground",
         "group_executions": "이 flow의 완료된 실행들",
         "group_none": "또는",

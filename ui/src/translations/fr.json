@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "Outputs réutilisés depuis l'exécution {id} ({state})",
         "mark_ran": "Exécuté",
         "mark_reused": "Réutilisé depuis {id}",
+        "mark_failed": "Échoué",
         "group_playground": "Ce playground",
         "group_executions": "Exécutions terminées de ce flow",
         "group_none": "Ou",

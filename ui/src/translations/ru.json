@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "Output повторно использованы из выполнения {id} ({state})",
         "mark_ran": "Выполнено",
         "mark_reused": "Повторно использовано из {id}",
+        "mark_failed": "Не выполнено",
         "group_playground": "Этот Playground",
         "group_executions": "Завершённые выполнения этого flow",
         "group_none": "Или",

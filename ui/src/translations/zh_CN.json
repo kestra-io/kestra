@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "复用自 execution {id} ({state}) 的 output",
         "mark_ran": "已运行",
         "mark_reused": "复用于 {id}",
+        "mark_failed": "失败",
         "group_playground": "此 playground",
         "group_executions": "此 flow 已完成的 execution",
         "group_none": "或",

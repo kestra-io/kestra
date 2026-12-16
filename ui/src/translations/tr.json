@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "Output'lar {id} çalıştırmasından yeniden kullanıldı ({state})",
         "mark_ran": "Çalıştırıldı",
         "mark_reused": "{id} üzerinden yeniden kullanıldı",
+        "mark_failed": "Başarısız",
         "group_playground": "Bu Playground",
         "group_executions": "Bu Flow'un tamamlanan çalıştırmaları",
         "group_none": "Veya",

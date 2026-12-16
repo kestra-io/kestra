@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "निष्पादन {id} ({state}) से पुनः उपयोग किए गए Output",
         "mark_ran": "चलाया गया",
         "mark_reused": "{id} से पुन: उपयोग किया गया",
+        "mark_failed": "विफल",
         "group_playground": "यह Playground",
         "group_executions": "इस flow के पूर्ण निष्पादन (executions)",
         "group_none": "या",

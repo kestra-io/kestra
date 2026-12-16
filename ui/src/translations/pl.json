@@ -2836,6 +2836,7 @@
         "outputs_reused_from": "Outputy użyte ponownie z egzekucji {id} ({state})",
         "mark_ran": "Uruchomiono",
         "mark_reused": "Użyto ponownie z {id}",
+        "mark_failed": "Niepowodzenie",
         "group_playground": "Ten Playground",
         "group_executions": "Zakończone egzekucje tego Flow",
         "group_none": "Lub",

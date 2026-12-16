@@ -14,9 +14,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import org.hamcrest.Matchers;
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
 import com.google.common.collect.ImmutableList;
 
@@ -39,6 +42,7 @@ import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.jdbc.JdbcTestUtils;
+import io.kestra.jdbc.JooqDSLContextWrapper;
 import io.kestra.jdbc.repository.AbstractJdbcFlowRepository;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Sequential;
@@ -74,6 +78,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 
 @KestraTest
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FlowControllerTest {
     private static final String TEST_NAMESPACE = "io.kestra.unittest";
 
@@ -95,17 +100,28 @@ class FlowControllerTest {
     @Inject
     private FlowTopologyRepositoryInterface flowTopologyRepository;
 
+    @Inject
+    private JooqDSLContextWrapper dslContextWrapper;
+
+    private List<String> loadedFlowKeys;
+
     @BeforeAll
-    public static void beforeAll() {
+    void loadFlows() throws IOException, URISyntaxException {
         Helpers.loadExternalPluginsFromClasspath();
+
+        jdbcTestUtils.drop();
+        loadedFlowKeys = TestsUtils.loads(MAIN_TENANT, repositoryLoader).stream().map(FlowWithSource::uid).toList();
     }
 
+    // Saving or deleting a flow only inserts a revision, so removing the rows added since the load restores it, as long as no test deletes revisions of a loaded flow.
     @BeforeEach
-    protected void init() throws IOException, URISyntaxException {
-        jdbcTestUtils.drop();
-        jdbcTestUtils.migrate();
-
-        TestsUtils.loads(MAIN_TENANT, repositoryLoader);
+    void restoreLoadedFlows() {
+        dslContextWrapper.transaction(configuration ->
+        {
+            DSLContext context = DSL.using(configuration);
+            context.deleteFrom(DSL.table("flows")).where(DSL.field(DSL.quotedName("key")).notIn(loadedFlowKeys)).execute();
+            context.deleteFrom(DSL.table("flow_topologies")).execute();
+        });
     }
 
     @Test

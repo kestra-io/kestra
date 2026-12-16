@@ -98,7 +98,7 @@ public abstract class TaskRunner<T extends TaskRunnerDetailResult> implements Pl
             this.env = new HashMap<>();
 
             if (taskCommands.getEnv() != null) {
-                this.env.putAll(runContext.renderMap(taskCommands.getEnv()));
+                this.env.putAll(taskCommands.getEnv());
             }
 
             Map<String, Object> additionalVars = this.additionalVars(runContext, taskCommands);

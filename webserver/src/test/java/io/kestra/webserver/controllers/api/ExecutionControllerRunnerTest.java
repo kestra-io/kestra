@@ -1329,7 +1329,8 @@ class ExecutionControllerRunnerTest {
         String tenantId = MAIN_TENANT;
         when(tenantService.resolveTenant()).thenReturn(tenantId);
         HashMap<String, Object> newInputs = new HashMap<>(InputsTest.inputs);
-        URI file = createNsFile(false);
+        createNsFile("io.kestra.tests", "Hello World");
+        URI file = URI.create("nsfile:///file.txt");
         newInputs.put("file", file);
 
         Execution execution = runnerUtils.runOne(
@@ -1364,6 +1365,35 @@ class ExecutionControllerRunnerTest {
             String.class
         );
         assertThat(content).isEqualTo("Hello World");
+    }
+
+    @Test
+    @LoadFlows(value = { "flows/valids/inputs.yaml" })
+    void shouldServeNsFileOfAnotherNamespaceWhenAuthorityIsSet() throws TimeoutException, QueueException, IOException, URISyntaxException {
+        when(tenantService.resolveTenant()).thenReturn(MAIN_TENANT);
+        createNsFile("io.kestra.tests", "same path in the execution namespace");
+        createNsFile("io.kestra.others", "other");
+        URI file = URI.create("nsfile://io.kestra.others/file.txt");
+        HashMap<String, Object> newInputs = new HashMap<>(InputsTest.inputs);
+        newInputs.put("file", file);
+
+        Execution execution = runnerUtils.runOne(
+            MAIN_TENANT,
+            "io.kestra.tests",
+            "inputs",
+            null,
+            (flow, execution1) -> flowIO.readExecutionInputs(flow, execution1, newInputs)
+        );
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        String path = URLEncoder.encode(file.toString(), StandardCharsets.UTF_8);
+        String baseUri = "/api/v1/" + MAIN_TENANT + "/executions/" + execution.getId();
+        FileMetas metas = client.toBlocking().retrieve(GET(baseUri + "/file/metas?path=" + path), FileMetas.class);
+        assertThat(metas.getSize()).isEqualTo(5L);
+        Map<String, Object> preview = client.toBlocking().retrieve(GET(baseUri + "/file/preview?path=" + path), Map.class);
+        assertThat(preview).containsEntry("content", "other");
+        String content = client.toBlocking().retrieve(GET(baseUri + "/file?path=" + path), String.class);
+        assertThat(content).isEqualTo("other");
     }
 
     @SuppressWarnings("unchecked")
@@ -4084,12 +4114,8 @@ class ExecutionControllerRunnerTest {
         return tempFile.toPath().toUri();
     }
 
-    private URI createNsFile(boolean nsInAuthority) throws IOException, URISyntaxException {
-        String namespace = "io.kestra.tests";
-        String filePath = "file.txt";
-        Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace);
-        namespaceStorage.putFile(Path.of("/" + filePath), new ByteArrayInputStream("Hello World".getBytes()));
-        return URI.create("nsfile://" + (nsInAuthority ? namespace : "") + "/" + filePath);
+    private void createNsFile(String namespace, String content) throws IOException, URISyntaxException {
+        namespaceFactory.of(MAIN_TENANT, namespace).putFile(Path.of("/file.txt"), new ByteArrayInputStream(content.getBytes()));
     }
 
     private Execution awaitExecution(String executionId) {

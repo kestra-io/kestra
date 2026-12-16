@@ -490,3 +490,70 @@ export const RunGlyphs: Story = {
     },
     parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. Leaving the prop undefined hides the glyph margin."}}},
 }
+
+type FindWidgetEditor = {trigger: (source: string, handlerId: string, payload: unknown) => void}
+
+async function hoverFindWidgetControl(canvasElement: HTMLElement, selector: string, label: string): Promise<{control: HTMLElement, tooltip: HTMLElement}> {
+    const control = await waitFor(() => {
+        const found = canvasElement.querySelector<HTMLElement>(`.find-widget.visible ${selector}`)
+        expect(found).toBeTruthy()
+        return found!
+    }, {timeout: 5000})
+    control.dispatchEvent(new MouseEvent("mouseover"))
+    const tooltip = await waitFor(() => {
+        const found = [...document.querySelectorAll<HTMLElement>(".workbench-hover-container")]
+            .find(candidate => candidate.textContent?.startsWith(label))
+        expect(found).toBeTruthy()
+        return found!
+    }, {timeout: 5000})
+    return {control, tooltip}
+}
+
+async function openFindWidget(canvasElement: HTMLElement, key: string) {
+    await settled(key)
+    const handle = handles[key]!
+    handle.focus()
+    ;(handle.getEditor() as unknown as FindWidgetEditor).trigger("story", "actions.find", {})
+
+    let previousTop: number | undefined
+    await waitFor(() => {
+        const widget = canvasElement.querySelector(".find-widget.visible")
+        expect(widget).toBeTruthy()
+        const top = widget!.getBoundingClientRect().top
+        const isStable = top === previousTop
+        previousTop = top
+        expect(isStable).toBe(true)
+    }, {interval: 100, timeout: 5000})
+}
+
+const findWidgetTemplate = "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" :navbar=\"false\" /></div>"
+
+export const FindWidgetTooltipIsNotClipped: Story = {
+    render: handleStory("find-widget-clipping", findWidgetTemplate),
+    play: async ({canvasElement}) => {
+        await openFindWidget(canvasElement, "find-widget-clipping")
+
+        const {tooltip} = await hoverFindWidgetControl(canvasElement, ".codicon-case-sensitive", "Match Case")
+
+        const box = tooltip.getBoundingClientRect()
+        const insetCorners = [[box.left + 1, box.top + 1], [box.right - 1, box.top + 1], [box.left + 1, box.bottom - 1], [box.right - 1, box.bottom - 1]]
+        for (const [x, y] of insetCorners) {
+            await expect(tooltip.contains(document.elementFromPoint(x!, y!))).toBe(true)
+        }
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A tooltip on the find widget is drawn whole instead of being clipped by the editor's edge."}}},
+}
+
+export const FindWidgetCloseTooltipLeavesButtonReachable: Story = {
+    render: handleStory("find-widget-close", findWidgetTemplate),
+    play: async ({canvasElement}) => {
+        await openFindWidget(canvasElement, "find-widget-close")
+
+        const {control} = await hoverFindWidgetControl(canvasElement, ".codicon-widget-close", "Close")
+
+        const box = control.getBoundingClientRect()
+        const topmost = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        await expect(control.contains(topmost)).toBe(true)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "The tooltip of the find widget's Close button does not cover the button it describes."}}},
+}

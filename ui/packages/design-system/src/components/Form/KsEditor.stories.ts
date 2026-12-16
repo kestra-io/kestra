@@ -526,7 +526,7 @@ async function openFindWidget(canvasElement: HTMLElement, key: string) {
     }, {interval: 100, timeout: 5000})
 }
 
-const findWidgetTemplate = "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" :navbar=\"false\" /></div>"
+const findWidgetTemplate = "<div style=\"margin:120px 0 0 240px;width:600px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" :navbar=\"false\" /></div>"
 
 export const FindWidgetTooltipIsNotClipped: Story = {
     render: handleStory("find-widget-clipping", findWidgetTemplate),

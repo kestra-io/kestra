@@ -213,15 +213,15 @@ public class ExecutorCore {
         }
         metricRegistry
             .timer(MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION, MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION, tags)
-            .record(() -> executionCommandMessageHandler.handle(command).ifPresent(this::toExecution));
+            .record(() -> executionStateStore.inTransaction(() -> executionCommandMessageHandler.handle(command).ifPresent(this::toExecution)));
     }
 
     public void onExecutionEvent(ExecutionEvent event) {
-        executionEventMessageHandler.handle(event).ifPresent(this::toExecution);
+        executionStateStore.inTransaction(() -> executionEventMessageHandler.handle(event).ifPresent(this::toExecution));
     }
 
     public void onWorkerTaskResult(WorkerTaskResult result) {
-        workerTaskResultMessageHandler.handle(result).ifPresent(this::toExecution);
+        executionStateStore.inTransaction(() -> workerTaskResultMessageHandler.handle(result).ifPresent(this::toExecution));
     }
 
     public void onExecutionKilled(ExecutionKilled event) {

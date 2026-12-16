@@ -9,8 +9,8 @@
         @mousedown.stop
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
-        <KsIcon class="run-icon"><Play /></KsIcon>
-        <KsIcon v-if="mark" size="sm" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
+        <KsIcon size="lg" class="run-icon"><Play /></KsIcon>
+        <KsIcon v-if="mark" size="xs" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
             <component :is="MARK_ICONS[mark]" />
         </KsIcon>
     </button>
@@ -65,12 +65,12 @@
     }
 
     .run-icon {
-        margin-inline-start: calc(-1 * var(--ks-spacing-1));
+        margin-inline-start: calc(-1 * var(--ks-spacing-2));
     }
 
     .mark-icon {
         position: absolute;
-        inset-block-end: calc(-1 * var(--ks-spacing-2));
+        inset-block-end: calc(-1 * var(--ks-spacing-1));
         inset-inline-end: calc(-1 * var(--ks-spacing-1));
         color: var(--ks-icon-success);
         stroke: var(--code-background, var(--ks-bg-input));

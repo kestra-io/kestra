@@ -1,6 +1,7 @@
 package io.kestra.executor.handler;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -116,7 +117,7 @@ class SubflowExecutionResultMessageHandlerTest {
     }
 
     @Test
-    void shouldCancelTheParentExecutionWhenItIsCancelKillSwitched() {
+    void shouldCancelTheParentExecutionWhenItIsCancelKillSwitched() throws Exception {
         var parent = runningParentExecution();
         when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.CANCEL);
 
@@ -128,7 +129,7 @@ class SubflowExecutionResultMessageHandlerTest {
     }
 
     @Test
-    void shouldKillTheParentExecutionWhenItIsKillKillSwitched() {
+    void shouldKillTheParentExecutionWhenItIsKillKillSwitched() throws Exception {
         var parent = runningParentExecution();
         when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.KILL);
 
@@ -136,11 +137,12 @@ class SubflowExecutionResultMessageHandlerTest {
 
         assertThat(result).isPresent();
         assertThat(result.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.KILLING);
+        assertThat(result.get().getExecution().findTaskRunByTaskRunId("taskrun-1").getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(result.get().getExecution().getLabels()).contains(new Label(Label.KILL_SWITCH, "killed"));
     }
 
     @Test
-    void shouldNotActAgainWhenTheKillKillSwitchedParentIsAlreadyKilling() {
+    void shouldNotActAgainWhenTheKillKillSwitchedParentIsAlreadyKilling() throws Exception {
         var parent = runningParentExecution();
         executionRepository.save(parent.withState(State.Type.KILLING));
         when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.KILL);
@@ -170,15 +172,19 @@ class SubflowExecutionResultMessageHandlerTest {
     private Execution runningParentExecution() {
         var flow = flowRepository.create(GenericFlow.of(Fixtures.flow()));
         var parent = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.RUNNING);
+        parent = parent.withTaskRunList(List.of(subflowTaskRun(parent, State.Type.RUNNING)));
         executionRepository.save(parent);
         return parent;
     }
 
     private SubflowExecutionResult subflowResult(Execution parent) {
-        var parentTaskRun = TaskRun.builder()
-            .id("taskrun-1").executionId(parent.getId()).flowId(parent.getFlowId()).namespace(parent.getNamespace()).taskId("task-1")
-            .state(new State().withState(State.Type.RUNNING)).build();
         return SubflowExecutionResult.builder()
-            .executionId("child-exec-1").state(State.Type.SUCCESS).parentTaskRun(parentTaskRun).build();
+            .executionId("child-exec-1").state(State.Type.SUCCESS).parentTaskRun(subflowTaskRun(parent, State.Type.SUCCESS)).build();
+    }
+
+    private TaskRun subflowTaskRun(Execution parent, State.Type state) {
+        return TaskRun.builder()
+            .id("taskrun-1").executionId(parent.getId()).flowId(parent.getFlowId()).namespace(parent.getNamespace()).taskId("task-1")
+            .state(new State().withState(state)).build();
     }
 }

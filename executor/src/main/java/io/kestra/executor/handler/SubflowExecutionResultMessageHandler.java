@@ -14,10 +14,10 @@ import io.kestra.core.runners.*;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.executor.ExecutionStateStore;
-import io.kestra.executor.KillSwitchActionService;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.ExecutorMessageHandler;
 import io.kestra.executor.ExecutorService;
+import io.kestra.executor.KillSwitchActionService;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -65,58 +65,62 @@ public class SubflowExecutionResultMessageHandler implements ExecutorMessageHand
         if (parentEvaluation != EvaluationType.PASS) {
             String parentExecutionId = message.getParentTaskRun().getExecutionId();
             log.warn("Ignoring subflow execution result for parent execution {} as there is a kill switch in it", parentExecutionId);
-            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, parentExecutionId);
+            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, parentExecutionId, killing ->
+            {
+                ExecutorContext joined = join(killing, message);
+                return joined != null ? joined : killing;
+            });
         }
 
         if (log.isDebugEnabled()) {
             executorService.log(log, true, message);
         }
 
-        return executionStateStore.lock(message.getParentTaskRun().getExecutionId(), execution ->
-        {
-            ExecutorContext current = new ExecutorContext(execution);
+        return executionStateStore.lock(message.getParentTaskRun().getExecutionId(), execution -> join(new ExecutorContext(execution), message));
+    }
 
-            if (execution.hasTaskRunJoinable(message.getParentTaskRun())) {
-                try {
-                    TaskRun taskRun = message.getParentTaskRun();
-                    taskOutputService.saveOutputs(taskRun, message.getOutputs());
+    private ExecutorContext join(ExecutorContext current, SubflowExecutionResult message) {
+        Execution execution = current.getExecution();
+        if (execution.hasTaskRunJoinable(message.getParentTaskRun())) {
+            try {
+                TaskRun taskRun = message.getParentTaskRun();
+                taskOutputService.saveOutputs(taskRun, message.getOutputs());
 
-                    Execution newExecution = current.getExecution().withTaskRun(taskRun);
+                Execution newExecution = execution.withTaskRun(taskRun);
 
-                    // If the worker task result is killed, we must check if it has a parents to also kill them if not already done.
-                    // Running flowable tasks that have child tasks running in the worker will be killed thanks to that.
-                    if (taskRun.getState().getCurrent() == State.Type.KILLED && taskRun.getParentTaskRunId() != null) {
-                        newExecution = executionService.killParentTaskruns(taskRun, newExecution);
-                    }
+                // If the worker task result is killed, we must check if it has a parents to also kill them if not already done.
+                // Running flowable tasks that have child tasks running in the worker will be killed thanks to that.
+                if (taskRun.getState().getCurrent() == State.Type.KILLED && taskRun.getParentTaskRunId() != null) {
+                    newExecution = executionService.killParentTaskruns(taskRun, newExecution);
+                }
 
-                    current = current.withExecution(newExecution, "joinSubflowExecutionResult");
+                current = current.withExecution(newExecution, "joinSubflowExecutionResult");
 
-                    // send metrics on parent taskRun terminated
-                    if (taskRun.getState().isTerminated()) {
-                        metricRegistry
-                            .counter(MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_COUNT, MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_COUNT_DESCRIPTION, metricRegistry.tags(message))
-                            .increment();
+                // send metrics on parent taskRun terminated
+                if (taskRun.getState().isTerminated()) {
+                    metricRegistry
+                        .counter(MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_COUNT, MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_COUNT_DESCRIPTION, metricRegistry.tags(message))
+                        .increment();
 
-                        metricRegistry
-                            .timer(MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_DURATION, MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_DURATION_DESCRIPTION, metricRegistry.tags(message))
-                            .record(taskRun.getState().getDurationOrComputeIt());
+                    metricRegistry
+                        .timer(MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_DURATION, MetricRegistry.METRIC_EXECUTOR_TASKRUN_ENDED_DURATION_DESCRIPTION, metricRegistry.tags(message))
+                        .record(taskRun.getState().getDurationOrComputeIt());
 
-                        log.trace("TaskRun terminated: {}", taskRun);
-                    }
+                    log.trace("TaskRun terminated: {}", taskRun);
+                }
 
-                    // join worker result
-                    return current;
-                } catch (InternalException e) {
+                // join worker result
+                return current;
+            } catch (InternalException e) {
+                return executorService.handleFailedExecutionFromExecutor(current, e);
+            } catch (FlowNotFoundException e) {
+                // avoid infinite for FlowNotFoundException
+                if (!current.getExecution().getState().getCurrent().isFailed()) {
                     return executorService.handleFailedExecutionFromExecutor(current, e);
-                } catch (FlowNotFoundException e) {
-                    // avoid infinite for FlowNotFoundException
-                    if (!current.getExecution().getState().getCurrent().isFailed()) {
-                        return executorService.handleFailedExecutionFromExecutor(current, e);
-                    }
                 }
             }
+        }
 
-            return null;
-        });
+        return null;
     }
 }

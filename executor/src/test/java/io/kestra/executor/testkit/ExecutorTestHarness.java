@@ -431,8 +431,7 @@ public final class ExecutorTestHarness {
             flowMetaStore,
             runContextFactory,
             subflowExecutionResultQueue,
-            killSwitchService,
-            killSwitchActionService
+            killSwitchService
         );
         this.loopExecutionEventMessageHandler = new LoopExecutionEventMessageHandler(
             executorService,

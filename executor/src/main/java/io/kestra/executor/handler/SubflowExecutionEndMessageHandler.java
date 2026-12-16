@@ -1,7 +1,5 @@
 package io.kestra.executor.handler;
 
-import java.util.Optional;
-
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.killswitch.EvaluationType;
@@ -23,14 +21,13 @@ import lombok.extern.slf4j.Slf4j;
 
 @Singleton
 @Slf4j
-public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler<SubflowExecutionEnd> {
+public class SubflowExecutionEndMessageHandler implements MessageHandler<SubflowExecutionEnd> {
     private final ExecutorService executorService;
     private final ExecutionStateStore executionStateStore;
     private final FlowMetaStoreInterface flowMetaStore;
     private final RunContextFactory runContextFactory;
     private final DispatchQueueInterface<SubflowExecutionResult> subflowExecutionResultQueue;
     private final KillSwitchService killSwitchService;
-    private final KillSwitchActionService killSwitchActionService;
 
     @Inject
     public SubflowExecutionEndMessageHandler(
@@ -39,34 +36,31 @@ public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler
         FlowMetaStoreInterface flowMetaStore,
         RunContextFactory runContextFactory,
         DispatchQueueInterface<SubflowExecutionResult> subflowExecutionResultQueue,
-        KillSwitchService killSwitchService,
-        KillSwitchActionService killSwitchActionService) {
+        KillSwitchService killSwitchService) {
         this.executorService = executorService;
         this.executionStateStore = executionStateStore;
         this.flowMetaStore = flowMetaStore;
         this.runContextFactory = runContextFactory;
         this.subflowExecutionResultQueue = subflowExecutionResultQueue;
         this.killSwitchService = killSwitchService;
-        this.killSwitchActionService = killSwitchActionService;
     }
 
     @Override
-    public Optional<ExecutorContext> handle(SubflowExecutionEnd message) {
+    public void handle(SubflowExecutionEnd message) {
         if (killSwitchService.evaluate(message.childExecution()) != EvaluationType.PASS) {
             log.warn("Ignoring subflow execution end for child execution {} as there is a kill switch in it", message.childExecution().getId());
-            return Optional.empty();
+            return;
         }
-        EvaluationType parentEvaluation = killSwitchService.evaluate(message.parentExecutionId());
-        if (parentEvaluation != EvaluationType.PASS) {
+        if (killSwitchService.evaluate(message.parentExecutionId()) == EvaluationType.IGNORE) {
             log.warn("Ignoring subflow execution end for parent execution {} as there is a kill switch in it", message.parentExecutionId());
-            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, message.parentExecutionId());
+            return;
         }
 
         if (log.isDebugEnabled()) {
             executorService.log(log, true, message);
         }
 
-        return executionStateStore.lock(message.parentExecutionId(), execution ->
+        executionStateStore.lock(message.parentExecutionId(), execution ->
         {
             try {
                 FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));

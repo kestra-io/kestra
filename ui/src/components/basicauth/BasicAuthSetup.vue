@@ -14,7 +14,7 @@
             </KsSteps>
         </KsCol>
         <KsCol :xs="24" :md="16" class="setup-main">
-            <KsCard class="setup-card">
+            <KsCard data-test="basic-auth-setup-titles-user-card" class="setup-card">
                 <template #header v-if="activeStep !== 2">
                     <div class="card-header">
                         <KsText size="large" class="header-title" v-if="activeStep === 0">
@@ -26,7 +26,7 @@
                         <KsText v-if="activeStep === 0" class="header-subtitle">
                             {{ $t('setup.subtitles.user') }}
                         </KsText>
-                        <KsButton v-if="activeStep === 1" class="skip-button" @click="handleSurveySkip()">
+                        <KsButton data-test="basic-auth-setup-survey-skip" v-if="activeStep === 1" class="skip-button" @click="handleSurveySkip()">
                             {{ $t('setup.survey.skip') }}
                         </KsButton>
                     </div>
@@ -36,8 +36,8 @@
                     <div v-if="activeStep === 0">
                         <KsForm ref="userForm" class="user-form" labelPosition="top" :rules="userRules" :model="formData" :showMessage="false" @submit.prevent="handleUserFormSubmit()">
                             <div class="user-field">
-                                <KsFormItem :label="$t('setup.form.username')" prop="username" class="field">
-                                    <KsInput v-model="userFormData.username" placeholder="admin@company.com" type="email">
+                                <KsFormItem data-test="basic-auth-setup-username-field" :label="$t('setup.form.username')" prop="username" class="field">
+                                    <KsInput data-test="basic-auth-setup-username-input" v-model="userFormData.username" placeholder="admin@company.com" type="email">
                                         <template #suffix v-if="getFieldError('username')">
                                             <KsTooltip placement="top" :content="getFieldError('username')">
                                                 <KsIcon class="validation-icon error"><InformationOutline /></KsIcon>
@@ -52,8 +52,9 @@
                                 </div>
                             </div>
                             <div class="user-field">
-                                <KsFormItem :label="$t('setup.form.password')" prop="password" class="field">
+                                <KsFormItem data-test="basic-auth-setup-password-field" :label="$t('setup.form.password')" prop="password" class="field">
                                     <KsInput
+                                        data-test="basic-auth-setup-password-input"
                                         type="password"
                                         showPassword
                                         v-model="userFormData.password"
@@ -66,21 +67,22 @@
                                 />
                             </div>
                             <div class="user-field">
-                                <KsFormItem :label="$t('confirm password')" class="field">
+                                <KsFormItem data-test="basic-auth-setup-confirm-password-field" :label="$t('confirm password')" class="field">
                                     <KsInput
+                                        data-test="basic-auth-setup-confirm-password-input"
                                         type="password"
                                         showPassword
                                         v-model="confirmPassword"
                                         :placeholder="$t('confirm password')"
                                     />
                                 </KsFormItem>
-                                <KsCheckItem :met="passwordsMatch">
+                                <KsCheckItem data-test="basic-auth-setup-match-check-item" :met="passwordsMatch">
                                     {{ $t('password_requirements.match') }}
                                 </KsCheckItem>
                             </div>
                         </KsForm>
                         <div class="setup-actions user-actions">
-                            <KsButton type="primary" class="action" @click="handleUserFormSubmit()" :disabled="!isUserStepValid">
+                            <KsButton data-test="basic-auth-setup-user-form-submit" type="primary" class="action" @click="handleUserFormSubmit()" :disabled="!isUserStepValid">
                                 {{ $t("setup.confirm.confirm") }}
                             </KsButton>
                         </div>
@@ -88,8 +90,9 @@
 
                     <div v-else-if="activeStep === 1">
                         <KsForm ref="surveyForm" class="survey-form" labelPosition="top" :model="surveyData" :showMessage="false">
-                            <KsFormItem :label="$t('setup.survey.company_size')" class="field">
+                            <KsFormItem data-test="basic-auth-setup-survey-company-size-field" :label="$t('setup.survey.company_size')" class="field">
                                 <KsSelect
+                                    data-test="basic-auth-setup-main-goal-select"
                                     v-model="surveyData.mainGoal"
                                     :placeholder="$t('select')"
                                     class="survey-select"
@@ -103,10 +106,11 @@
                                 </KsSelect>
                             </KsFormItem>
 
-                            <KsFormItem :label="$t('setup.survey.use_case')" class="field">
+                            <KsFormItem data-test="basic-auth-setup-survey-use-case-field" :label="$t('setup.survey.use_case')" class="field">
                                 <div class="use-case-checkboxes">
-                                    <KsCheckboxGroup v-model="surveyData.useCases" class="use-case-group">
+                                    <KsCheckboxGroup data-test="basic-auth-setup-use-cases-checkbox-group" v-model="surveyData.useCases" class="use-case-group">
                                         <KsCheckbox
+                                            data-test="basic-auth-setup-survey-checkbox"
                                             v-for="option in useCaseOptions"
                                             :key="option.value"
                                             :value="option.value"
@@ -118,15 +122,15 @@
                                 </div>
                             </KsFormItem>
 
-                            <KsFormItem :label="$t('setup.survey.newsletter_heading')" class="field newsletter-form-item">
-                                <KsCheckbox v-model="surveyData.newsletter" class="newsletter-checkbox">
+                            <KsFormItem data-test="basic-auth-setup-survey-newsletter-heading-field" :label="$t('setup.survey.newsletter_heading')" class="field newsletter-form-item">
+                                <KsCheckbox data-test="basic-auth-setup-newsletter-checkbox" v-model="surveyData.newsletter" class="newsletter-checkbox">
                                     {{ $t('setup.survey.newsletter') }}
                                 </KsCheckbox>
                             </KsFormItem>
                         </KsForm>
 
                         <div class="setup-actions">
-                            <KsButton type="primary" class="action" @click="handleSurveyContinue()">
+                            <KsButton data-test="basic-auth-setup-survey-continue" type="primary" class="action" @click="handleSurveyContinue()">
                                 {{ $t("setup.survey.continue") }}
                             </KsButton>
                         </div>
@@ -142,7 +146,7 @@
                                 {{ $t('setup.success.subtitle') }}
                             </p>
                         </div>
-                        <KsButton @click="completeSetup()" type="primary" class="action success-button">
+                        <KsButton data-test="basic-auth-setup-complete-setup" @click="completeSetup()" type="primary" class="action success-button">
                             {{ $t('setup.steps.complete') }}
                         </KsButton>
                     </div>

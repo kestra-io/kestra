@@ -13,6 +13,7 @@
                         {{ $t("variable_explorer.searchable") }}
                     </KsTag>
                     <KsIconButton
+                        data-test="execution-variable-explorer-copy-value"
                         v-if="selectedValue !== undefined && !fileSelectedOutput"
                         :aria-label="$t('copy')"
                         @click="copyValue"
@@ -20,6 +21,7 @@
                         <ContentCopy :size="16" />
                     </KsIconButton>
                     <KsSegmented
+                        data-test="execution-variable-explorer-view-mode-segmented"
                         v-if="isExpandableValue && !fileSelectedOutput"
                         v-model="viewMode"
                         :options="viewModes"
@@ -29,6 +31,7 @@
                 </div>
                 <div v-else class="viewer__header">
                     <KsSegmented
+                        data-test="execution-variable-explorer-value-view-mode-segmented"
                         v-if="isExpandableValue && !fileSelectedOutput"
                         v-model="viewMode"
                         :options="viewModes"
@@ -41,6 +44,7 @@
                         </KsTag>
                     </span>
                     <KsIconButton
+                        data-test="execution-variable-explorer-copy"
                         v-if="selectedValue !== undefined && !fileSelectedOutput"
                         :aria-label="$t('copy')"
                         @click="copyValue"
@@ -77,6 +81,7 @@
                         </KsAlert>
                     </div>
                     <KsEditor
+                        data-test="execution-variable-explorer-raw-preview-text-editor"
                         v-bind="editorBindings"
                         :readOnly="true"
                         :inline="true"
@@ -141,8 +146,8 @@
                 />
                 <ReuseViewer v-if="detailOpen" />
             </div>
-            <KsCollapse v-if="!hideDebugger" v-model="debugOpen" class="variable-explorer__mobile-debug">
-                <KsCollapseItem name="expression" :title="$t('variable_explorer.expression')">
+            <KsCollapse data-test="execution-variable-explorer-debug-open-collapse" v-if="!hideDebugger" v-model="debugOpen" class="variable-explorer__mobile-debug">
+                <KsCollapseItem data-test="execution-variable-explorer-expression-section" name="expression" :title="$t('variable_explorer.expression')">
                     <ExpressionDebugger
                         hideTitle
                         :execution="execution"

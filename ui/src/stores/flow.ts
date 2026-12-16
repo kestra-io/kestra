@@ -159,7 +159,7 @@ export const useFlowStore = defineStore("flow", () => {
     const taskErrors = ref<ValidationError[]>()
     const metrics = ref<string[]>()
     const tasksWithMetrics = ref<string[]>()
-    const executeFlow = ref<boolean>(false)
+    const executeFlow = ref<boolean | "publish">(false)
     const isCreating = ref<boolean>(false)
     const readonlyToastShown = ref(false)
     const flowYaml = ref<string>("")
@@ -245,6 +245,7 @@ export const useFlowStore = defineStore("flow", () => {
     }
 
     const route = useRoute()
+    watch(() => route?.path, () => executeFlow.value = false)
 
     const getNamespace = () => {
         return route?.query?.namespace || defaultNamespace()
@@ -640,7 +641,7 @@ export const useFlowStore = defineStore("flow", () => {
                 throw e
             })
     }
-    function saveFlow(options: { flow: string, draft?: boolean }) {
+    function saveFlow(options: { flow: string, draft?: boolean, message?: string }) {
         let namespace: string
         let id: string
         try {
@@ -656,6 +657,7 @@ export const useFlowStore = defineStore("flow", () => {
             id,
             body: options.flow,
             draft: options.draft ?? false,
+            message: options.message,
         }).then(data => {
             flow.value = data as Flow
 
@@ -894,27 +896,40 @@ function deleteFlowAndDependencies(router: Router) {
     }
 
     const hasPublishedRevision = ref<boolean>()
+    const publishedRevision = ref<number>()
     const publishedRevisionFlowKey = ref<string>()
-    const isDraftOnly = computed(() => Boolean(flow.value?.draft) && hasPublishedRevision.value === false)
+    const isPublishedRevisionKnown = computed(() =>
+        hasPublishedRevision.value !== undefined && publishedRevisionFlowKey.value === `${flow.value?.namespace}/${flow.value?.id}`,
+    )
+    const isDraftOnly = computed(() => Boolean(flow.value?.draft) && isPublishedRevisionKnown.value && hasPublishedRevision.value === false)
     const startPublishedRevisionCheck = latestRequest()
 
     async function loadHasPublishedRevision(target: Flow) {
         const isLatest = startPublishedRevisionCheck()
         const key = `${target.namespace}/${target.id}`
-        const setHasPublishedRevision = (value: boolean | undefined) => {
+        const setHasPublishedRevision = (value: boolean | undefined, revision?: number) => {
             hasPublishedRevision.value = value
+            publishedRevision.value = revision
             publishedRevisionFlowKey.value = key
         }
+        if (!target.draft) {
+            setHasPublishedRevision(true, target.revision)
+            return
+        }
         // a new draft of the same flow keeps the published revision under it, so there is nothing to refetch
-        if (publishedRevisionFlowKey.value === key && (hasPublishedRevision.value || (hasPublishedRevision.value === false && target.draft))) return
-        if (!target.draft || target.revision === 1) {
-            setHasPublishedRevision(!target.draft)
+        if (publishedRevisionFlowKey.value === key && hasPublishedRevision.value !== undefined) return
+        if (target.revision === 1) {
+            setHasPublishedRevision(false)
             return
         }
         setHasPublishedRevision(undefined)
         const flowRevisions = await loadRevisions({namespace: target.namespace, id: target.id, store: false})
         if (isLatest()) {
-            setHasPublishedRevision(flowRevisions.some(revision => !revision.draft))
+            const published = flowRevisions
+                .filter(revision => !revision.draft)
+                .map(revision => revision.revision)
+                .filter((revision): revision is number => revision !== undefined)
+            setHasPublishedRevision(published.length > 0, published.length > 0 ? Math.max(...published) : undefined)
         }
     }
 
@@ -1085,6 +1100,10 @@ function deleteFlowAndDependencies(router: Router) {
         return labelsArray.some(label => label.key === "system.readOnly" && label.value === "true")
     })
 
+    const isAllowedExecute = computed((): boolean =>
+        Boolean(authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value?.namespace)),
+    )
+
     const isReadOnly = computed(() => {
         return flow.value?.deleted || !isAllowedEdit.value || readOnlySystemLabel.value
     })
@@ -1142,6 +1161,7 @@ function deleteFlowAndDependencies(router: Router) {
     return {
         creationId,
         isAllowedEdit,
+        isAllowedExecute,
         readOnlySystemLabel,
         isReadOnly,
         baseOutdatedTranslationKey,
@@ -1161,6 +1181,8 @@ function deleteFlowAndDependencies(router: Router) {
         revisions,
         revisionsCount,
         hasPublishedRevision,
+        isPublishedRevisionKnown,
+        publishedRevision,
         isDraftOnly,
         dependenciesCount,
         filesSaveAll,

@@ -1,6 +1,6 @@
 <template>
     <div class="error-wrapper">
-        <KsAlert id="error" type="error" :closable="false" fill>
+        <KsAlert data-test="error-alert-execution-failed-alert" id="error" type="error" :closable="false" fill>
             <template #title>
                 <span class="title">{{ $t('execution_failed') }}</span>
             </template>
@@ -19,8 +19,8 @@
                         />
                     </div>
                     <div v-if="logs.length >= MAX_PREVIEW_LOGS" class="link">
-                        <router-link :to @click.stop>
-                            <KsButton class="errors-button">{{ $t("errorLogs") }}</KsButton>
+                        <router-link data-test="error-alert-error-logs-link" :to @click.stop>
+                            <KsButton data-test="error-alert-error-logs" class="errors-button">{{ $t("errorLogs") }}</KsButton>
                         </router-link>
                     </div>
                 </div>

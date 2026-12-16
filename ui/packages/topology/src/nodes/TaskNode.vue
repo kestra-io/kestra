@@ -32,6 +32,7 @@
         </template>
         <template #content>
             <button
+                data-test="task-node-playground-button"
                 v-if="data.node.task && playgroundEnabled && playgroundReadyToStart"
                 type="button"
                 class="playground-button"

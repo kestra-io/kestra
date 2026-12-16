@@ -1,6 +1,7 @@
 <template>
     <div class="json-tree">
         <div
+            data-test="ks-json-tree-select"
             v-if="rootLiteral !== undefined"
             class="json-tree__row"
             :style="{'--depth': 0}"
@@ -12,6 +13,7 @@
             </span>
         </div>
         <div
+            data-test="ks-json-tree-row"
             v-for="(row, index) in rows"
             :key="row.path"
             class="json-tree__row"
@@ -26,6 +28,7 @@
 
             <span class="json-tree__content">
                 <button
+                    data-test="ks-json-tree-collapse"
                     v-if="row.isExpandable"
                     type="button"
                     class="json-tree__caret"
@@ -45,6 +48,7 @@
                     {{ row.display }}
                 </span>
                 <span
+                    data-test="ks-json-tree-preview"
                     v-else-if="!row.isExpanded"
                     class="json-tree__preview"
                     @click="toggle(row.path)"

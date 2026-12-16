@@ -212,6 +212,14 @@
         z-index: 1;
     }
 
+    .ks-editor:has(.context-view > .workbench-hover-container) {
+        z-index: auto;
+    }
+
+    .ks-editor .context-view:has(> .workbench-hover-container) {
+        position: fixed !important;
+    }
+
     .kel-form .ks-editor {
         display: flex;
         width: 100%;

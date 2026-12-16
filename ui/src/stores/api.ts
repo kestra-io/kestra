@@ -102,7 +102,7 @@ export const useApiStore = defineStore("api", {
                 }
             });
 
-            this.feeds = response.data.feeds;
+            this.feeds = Array.isArray(response.data?.feeds) ? response.data.feeds : [];
             this.version = response.data.version;
 
             return response.data;

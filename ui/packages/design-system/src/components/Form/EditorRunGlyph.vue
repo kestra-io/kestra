@@ -70,8 +70,9 @@
 
     .mark-icon {
         position: absolute;
+        z-index: 1;
         inset-block-end: calc(-1 * var(--ks-spacing-1));
-        inset-inline-end: calc(-1 * var(--ks-spacing-1));
+        inset-inline-end: calc(-1 * var(--ks-spacing-1) / 2);
         color: var(--ks-icon-success);
         stroke: var(--code-background, var(--ks-bg-input));
         stroke-width: 5;

@@ -241,7 +241,7 @@ public class ExecutorCore {
     }
 
     public void onSubflowExecutionEnd(SubflowExecutionEnd end) {
-        subflowExecutionEndMessageHandler.handle(end);
+        subflowExecutionEndMessageHandler.handle(end).ifPresent(this::toExecution);
     }
 
     public void onMultipleConditionEvent(MultipleConditionEvent event) {

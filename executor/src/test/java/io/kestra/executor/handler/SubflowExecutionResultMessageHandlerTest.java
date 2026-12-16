@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
+import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.GenericFlow;
@@ -115,6 +116,41 @@ class SubflowExecutionResultMessageHandlerTest {
     }
 
     @Test
+    void shouldCancelTheParentExecutionWhenItIsCancelKillSwitched() {
+        var parent = runningParentExecution();
+        when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.CANCEL);
+
+        Optional<ExecutorContext> result = subflowExecutionResultMessageHandler.handle(subflowResult(parent));
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
+        assertThat(result.get().getExecution().getLabels()).contains(new Label(Label.KILL_SWITCH, "cancelled"));
+    }
+
+    @Test
+    void shouldKillTheParentExecutionWhenItIsKillKillSwitched() {
+        var parent = runningParentExecution();
+        when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.KILL);
+
+        Optional<ExecutorContext> result = subflowExecutionResultMessageHandler.handle(subflowResult(parent));
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution().getState().getCurrent()).isEqualTo(State.Type.KILLING);
+        assertThat(result.get().getExecution().getLabels()).contains(new Label(Label.KILL_SWITCH, "killed"));
+    }
+
+    @Test
+    void shouldNotActAgainWhenTheKillKillSwitchedParentIsAlreadyKilling() {
+        var parent = runningParentExecution();
+        executionRepository.save(parent.withState(State.Type.KILLING));
+        when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.KILL);
+
+        Optional<ExecutorContext> result = subflowExecutionResultMessageHandler.handle(subflowResult(parent));
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
     void shouldReturnEmptyWhenParentTaskRunKillSwitched() {
         // Given — child passes but parent task run is kill-switched
         var parentTaskRun = TaskRun.builder()
@@ -129,5 +165,20 @@ class SubflowExecutionResultMessageHandlerTest {
 
         // Then
         assertThat(result).isEmpty();
+    }
+
+    private Execution runningParentExecution() {
+        var flow = flowRepository.create(GenericFlow.of(Fixtures.flow()));
+        var parent = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.RUNNING);
+        executionRepository.save(parent);
+        return parent;
+    }
+
+    private SubflowExecutionResult subflowResult(Execution parent) {
+        var parentTaskRun = TaskRun.builder()
+            .id("taskrun-1").executionId(parent.getId()).flowId(parent.getFlowId()).namespace(parent.getNamespace()).taskId("task-1")
+            .state(new State().withState(State.Type.RUNNING)).build();
+        return SubflowExecutionResult.builder()
+            .executionId("child-exec-1").state(State.Type.SUCCESS).parentTaskRun(parentTaskRun).build();
     }
 }

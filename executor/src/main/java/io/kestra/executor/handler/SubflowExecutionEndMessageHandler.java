@@ -1,5 +1,7 @@
 package io.kestra.executor.handler;
 
+import java.util.Optional;
+
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.killswitch.EvaluationType;
@@ -21,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Singleton
 @Slf4j
-public class SubflowExecutionEndMessageHandler implements MessageHandler<SubflowExecutionEnd> {
+public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler<SubflowExecutionEnd> {
     private final ExecutorService executorService;
     private final ExecutionStateStore executionStateStore;
     private final FlowMetaStoreInterface flowMetaStore;
@@ -46,21 +48,21 @@ public class SubflowExecutionEndMessageHandler implements MessageHandler<Subflow
     }
 
     @Override
-    public void handle(SubflowExecutionEnd message) {
+    public Optional<ExecutorContext> handle(SubflowExecutionEnd message) {
         if (killSwitchService.evaluate(message.childExecution()) != EvaluationType.PASS) {
             log.warn("Ignoring subflow execution end for child execution {} as there is a kill switch in it", message.childExecution().getId());
-            return;
+            return Optional.empty();
         }
         if (killSwitchService.evaluate(message.parentExecutionId()) != EvaluationType.PASS) {
             log.warn("Ignoring subflow execution end for parent execution {} as there is a kill switch in it", message.parentExecutionId());
-            return;
+            return Optional.empty();
         }
 
         if (log.isDebugEnabled()) {
             executorService.log(log, true, message);
         }
 
-        executionStateStore.lock(message.parentExecutionId(), execution ->
+        return executionStateStore.lock(message.parentExecutionId(), execution ->
         {
             try {
                 FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));

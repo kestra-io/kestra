@@ -32,16 +32,20 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @JsonDeserialize
 public abstract class AbstractFlow implements FlowInterface {
+    public static final String ID_PATTERN = "^[a-zA-Z0-9][a-zA-Z0-9._-]*";
+    public static final int ID_MAX_LENGTH = 100;
+    public static final int NAMESPACE_MAX_LENGTH = 150;
     public static final int MESSAGE_MAX_LENGTH = 500;
+
     @NotNull
     @NotBlank
-    @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*")
-    @Size(min = 1, max = 100)
+    @Pattern(regexp = ID_PATTERN)
+    @Size(min = 1, max = ID_MAX_LENGTH)
     String id;
 
     @NotNull
     @Pattern(regexp = NamespaceInterface.ID_PATTERN)
-    @Size(min = 1, max = 150)
+    @Size(min = 1, max = NAMESPACE_MAX_LENGTH)
     String namespace;
 
     @Min(value = 1)
@@ -98,6 +102,12 @@ public abstract class AbstractFlow implements FlowInterface {
     )
     @ServerOwned
     String message;
+
+    @Schema(
+        description = "Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label."
+    )
+    @ServerOwned
+    String draftId;
 
     @Hidden
     @TenantId

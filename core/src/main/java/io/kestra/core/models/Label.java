@@ -34,6 +34,8 @@ public record Label(
     public static final String FROM = SYSTEM_PREFIX + "from";
     public static final String TEST_SUITE = SYSTEM_PREFIX + "testSuite";
     public static final String KILL_SWITCH = SYSTEM_PREFIX + "killSwitch";
+    /** Set on the playground executions of a flow that was created as a draft, with its {@code draftId}: it follows the flow through a rename. */
+    public static final String DRAFT_ID = SYSTEM_PREFIX + "draftId";
 
     /** Known values for the {@link #FROM} system label. */
     public enum FromLabel {

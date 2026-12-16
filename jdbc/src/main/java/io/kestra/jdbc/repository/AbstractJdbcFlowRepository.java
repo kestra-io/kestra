@@ -1147,7 +1147,9 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         final boolean collapseDraft = last != null && last.isDraft() && !last.isDeleted();
         final int revision = last == null ? 1 : collapseDraft ? last.getRevision() : last.getRevision() + 1;
 
-        flow = flow.toBuilder().revision(revision).updated(Instant.now()).build();
+        final String draftId = flow.getDraftId() != null || last == null || last.isDeleted() ? flow.getDraftId() : last.getDraftId();
+
+        flow = flow.toBuilder().revision(revision).draftId(draftId).updated(Instant.now()).build();
 
         Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(flow);
         fields.put(field("source_code"), flow.getSource());
@@ -1162,10 +1164,11 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
         eventPublisher.publishEvent(new CrudEvent<>(flow, nullOrExisting, crudEventType));
 
-        // draft and message are not part of the YAML source so parsing loses them; restore from the original flow.
+        // draft, draftId and message are not part of the YAML source so parsing loses them; restore from the original flow.
         return flowWithSource.toBuilder()
             .revision(revision)
             .draft(flow.isDraft())
+            .draftId(flow.getDraftId())
             .message(flow.getMessage())
             .build();
     }

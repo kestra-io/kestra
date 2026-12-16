@@ -28,6 +28,11 @@ const flowStore = reactive({
     flowYamlOrigin: INITIAL,
     flowValidation: undefined as unknown,
     isCreating: false,
+    isDraftOnly: false,
+    flowYamlMetadata: computed((): Record<string, string | undefined> => ({
+        id: /^id: (.+)$/m.exec(flowStore.flowYaml)?.[1],
+        namespace: /^namespace: (.+)$/m.exec(flowStore.flowYaml)?.[1],
+    })),
     isReadOnly: false,
     previewSource: undefined as string | undefined,
     autosaveActive: false,
@@ -45,7 +50,7 @@ vi.mock("@kestra-io/design-system", async (importOriginal) => ({
     KsMessageBox: (...args: unknown[]) => messageBox(...args),
 }))
 
-import {AUTOSAVE_DELAY, OFFLINE_RETRY_DELAY, sourceHash, useFlowAutosaveStore} from "./flowAutosave"
+import {AUTOSAVE_DELAY, OFFLINE_RETRY_DELAY, RENAME_DELAY, sourceHash, useFlowAutosaveStore} from "./flowAutosave"
 
 function networkError() {
     return Object.assign(new Error("Network Error"), {status: undefined})
@@ -60,6 +65,7 @@ describe("flowAutosave", () => {
         flowStore.flowYaml = INITIAL
         flowStore.flowYamlOrigin = INITIAL
         flowStore.isCreating = false
+        flowStore.isDraftOnly = false
         saveDraft.mockClear()
         messageBox.mockReset()
         markServerReachable()
@@ -154,5 +160,32 @@ describe("flowAutosave", () => {
 
         expect(messageBox).toHaveBeenCalledOnce()
         expect(flowStore.flowYaml).toBe(unsaved)
+    })
+
+    it("renames a flow that was never published only after a longer pause", async () => {
+        flowStore.isDraftOnly = true
+        const autosave = useFlowAutosaveStore()
+        autosave.start()
+
+        flowStore.flowYaml = "id: renamed\nnamespace: ns\n"
+        await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY)
+        expect(saveDraft).not.toHaveBeenCalled()
+
+        await vi.advanceTimersByTimeAsync(RENAME_DELAY - AUTOSAVE_DELAY)
+        expect(saveDraft).toHaveBeenCalledTimes(1)
+        expect(saveDraft.mock.calls[0][0].source).toBe("id: renamed\nnamespace: ns\n")
+    })
+
+    it("keeps a draft whose id is being retyped in the browser instead of saving it", async () => {
+        flowStore.isDraftOnly = true
+        const autosave = useFlowAutosaveStore()
+        autosave.start()
+
+        flowStore.flowYaml = "namespace: ns\n"
+        await vi.advanceTimersByTimeAsync(RENAME_DELAY)
+
+        expect(saveDraft).not.toHaveBeenCalled()
+        expect(JSON.stringify(localStorage)).toContain("namespace: ns")
+        expect(autosave.status).toBe("pending")
     })
 })

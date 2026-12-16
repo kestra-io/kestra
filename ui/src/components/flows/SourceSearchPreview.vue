@@ -8,6 +8,7 @@
             <div v-if="isLoading" class="source-search-preview__loading" v-ks-loading="true" />
 
             <KsAlert
+                data-test="source-search-preview-error-alert"
                 v-else-if="error"
                 type="error"
                 :title="$t('source_search.preview_error')"
@@ -25,6 +26,7 @@
                         <span v-if="replaceMode" class="source-search-preview__summary">{{ $t('source_search.diff_preview_label') }}</span>
                         <span v-else class="source-search-preview__summary">{{ $t('source_search.line_label', {line: selection.line}) }}</span>
                         <KsButton
+                            data-test="source-search-preview-source-search-open-in-editor"
                             v-if="!replaceMode"
                             tag="router-link"
                             :to="editorLinkTarget"
@@ -60,10 +62,11 @@
                             </span>
                         </span>
                         <div class="source-search-preview__spacer" />
-                        <KsButton @click="emit('cancel')">
+                        <KsButton data-test="source-search-preview-cancel" @click="emit('cancel')">
                             {{ $t('cancel') }}
                         </KsButton>
                         <KsButton
+                            data-test="source-search-preview-replace-all"
                             type="primary"
                             :disabled="!selectionSummary || selectionSummary.selectedMatchCount === 0"
                             @click="emit('replace-all')"
@@ -74,6 +77,7 @@
                 </template>
 
                 <KsEditor
+                    data-test="source-search-preview-source-editor"
                     v-else
                     :key="editorKey"
                     class="source-search-preview__editor"
@@ -126,7 +130,7 @@
                 </div>
 
                 <div class="source-search-preview__meta-actions">
-                    <KsButton tag="router-link" :to="metaOpenTarget">
+                    <KsButton data-test="source-search-preview-open-in-new" tag="router-link" :to="metaOpenTarget">
                         <OpenInNew />
                         {{ metaOpenLabel }}
                     </KsButton>

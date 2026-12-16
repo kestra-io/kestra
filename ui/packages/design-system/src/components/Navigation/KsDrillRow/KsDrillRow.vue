@@ -1,5 +1,6 @@
 <template>
     <button
+        data-test="ks-drill-row-kel-drill-row"
         type="button"
         class="kel-drill-row"
         :disabled="disabled"

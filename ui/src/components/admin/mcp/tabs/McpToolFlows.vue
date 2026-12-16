@@ -9,6 +9,7 @@
                 #button
             >
                 <KsButton
+                    data-test="mcp-tool-flows-create-tool-flow"
                     type="primary"
                     :icon="Plus"
                     @click="createToolFlow"
@@ -19,6 +20,7 @@
         </Empty>
 
         <KsDataTable
+            data-test="mcp-tool-flows-table"
             v-else
             fitHeight
             :data="filteredTools"

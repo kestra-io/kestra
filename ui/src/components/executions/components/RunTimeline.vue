@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="run-timeline-see-timeline-popover"
         v-model:visible="visible"
         trigger="click"
         placement="bottom-end"
@@ -9,6 +10,7 @@
     >
         <template #reference>
             <KsButton
+                data-test="run-timeline-see-timeline"
                 class="see-timeline"
                 :class="{'is-active': visible}"
                 :icon="ArrowExpand"
@@ -21,7 +23,7 @@
         <div class="run-timeline">
             <div class="run-timeline__header">
                 <span class="run-timeline__title">{{ $t("run timeline") }}</span>
-                <KsIconButton :tooltip="$t('close')" placement="top" @click="visible = false">
+                <KsIconButton data-test="run-timeline-visible" :tooltip="$t('close')" placement="top" @click="visible = false">
                     <Close />
                 </KsIconButton>
             </div>

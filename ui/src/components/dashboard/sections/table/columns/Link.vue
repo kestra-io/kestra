@@ -8,6 +8,7 @@
     />
 
     <RouterLink
+        data-test="link-executions-update-link"
         v-else-if="linkData && props.execution"
         :to="{
             name: 'executions/update',

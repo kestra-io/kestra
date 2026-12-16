@@ -1,5 +1,5 @@
 <template>
-    <KsCard class="blueprint-card" shadow="never" :bodyStyle="{width: '100%', height: '100%'}" @click="emit('click')">
+    <KsCard data-test="blueprint-card-template-card" class="blueprint-card" shadow="never" :bodyStyle="{width: '100%', height: '100%'}" @click="emit('click')">
         <div class="content">
             <h3 class="title">
                 {{ blueprint.title ?? blueprint.id }}
@@ -43,6 +43,7 @@
                             :content="missingPluginsMessage"
                         >
                             <KsButton
+                                data-test="blueprint-card-use"
                                 size="default"
                                 :disabled="hasMissingPlugins"
                                 @click.prevent.stop="emit('use')"

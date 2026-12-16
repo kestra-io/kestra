@@ -1,5 +1,6 @@
 <template>
     <KsButton
+        data-test="error-toast-container-fix-with-ai"
         v-if="aiEnabled && isFlowContext"
         @click="fixWithAi"
         size="small"

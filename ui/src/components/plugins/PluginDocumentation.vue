@@ -15,6 +15,7 @@
                         <KsTag v-if="pluginKind" size="small" class="dp-kind-chip" data-test="plugin-doc-kind">{{ pluginKind }}</KsTag>
                         <div class="dp-actions">
                             <KsButton
+                                data-test="plugin-documentation-open-release-notes"
                                 v-if="releaseNotesUrl"
                                 :icon="GitHub"
                                 :tooltip="$t('plugins.release')"
@@ -36,6 +37,7 @@
                             placement="top"
                         >
                             <KsButton
+                                data-test="plugin-documentation-copy-type"
                                 :icon="ContentCopy"
                                 :aria-label="$t('plugins.copy_type')"
                                 size="small"
@@ -108,6 +110,7 @@
 
             <div class="dp-intro-search-wrap">
                 <KsInput
+                    data-test="plugin-documentation-intro-search-input"
                     v-model="introSearch"
                     :placeholder="$t('plugins.intro_search_placeholder')"
                     clearable
@@ -122,6 +125,7 @@
 
             <nav class="dp-nav" :aria-label="$t('plugins.documentation_sections')">
                 <button
+                    data-test="plugin-documentation-intro-section"
                     type="button"
                     v-for="tab in introTabs"
                     :key="tab.id"
@@ -137,7 +141,7 @@
                 <template v-if="introSection === 'overview'">
                     <div class="dp-intro-sec-label">{{ $t("plugins.intro_start_here") }}</div>
                     <div class="dp-intro-qstart">
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'flow'">
+                        <button data-test="plugin-documentation-plugins-intro-step1-title" type="button" class="dp-intro-qrow" @click="introSection = 'flow'">
                             <span class="dp-intro-qnum">1</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step1_title") }}</span>
@@ -146,7 +150,7 @@
                             </span>
                             <ChevronRight :size="18" class="dp-intro-qchevron" />
                         </button>
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'tasks'">
+                        <button data-test="plugin-documentation-plugins-intro-step2-title" type="button" class="dp-intro-qrow" @click="introSection = 'tasks'">
                             <span class="dp-intro-qnum">2</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step2_title") }}</span>
@@ -155,7 +159,7 @@
                             </span>
                             <ChevronRight :size="18" class="dp-intro-qchevron" />
                         </button>
-                        <button type="button" class="dp-intro-qrow" @click="introSection = 'inputs'">
+                        <button data-test="plugin-documentation-plugins-intro-step3-title" type="button" class="dp-intro-qrow" @click="introSection = 'inputs'">
                             <span class="dp-intro-qnum">3</span>
                             <span class="dp-intro-qtext">
                                 <span class="dp-intro-qt">{{ $t("plugins.intro_step3_title") }}</span>
@@ -169,6 +173,7 @@
                     <div class="dp-intro-sec-label">{{ $t("plugins.intro_learn_more") }}</div>
                     <div class="dp-intro-linkgrid">
                         <a
+                            data-test="plugin-documentation-open-in-new-link"
                             v-for="link in learnMoreLinks"
                             :key="link.url"
                             :href="link.url"
@@ -189,7 +194,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-intro-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
@@ -205,7 +210,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-plugins-intro-clear-search" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
@@ -221,7 +226,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-dp-intro-clear-btn" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                     </template>
                     <KsMarkdown
@@ -237,7 +242,7 @@
                             <div class="dp-intro-empty-icon"><Magnify :size="22" /></div>
                             <h4>{{ $t("plugins.intro_no_matches_title", {q: introSearch}) }}</h4>
                             <p>{{ $t("plugins.intro_no_matches_sub") }}</p>
-                            <KsButton class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
+                            <KsButton data-test="plugin-documentation-intro-search-2" class="dp-intro-clear-btn" size="small" @click="introSearch = ''">{{ $t("plugins.intro_clear_search") }}</KsButton>
                         </div>
                         <template v-else>
                             <p class="dp-intro-result-count">{{ $t("plugins.intro_result_count", {count: filteredPebbleRows.length}) }}</p>

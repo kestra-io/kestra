@@ -1,6 +1,7 @@
 <template>
     <div class="mcp-edit">
         <KsAlert
+            data-test="mcp-edit-mcp-server-load-failed-alert"
             v-if="!serverReady && mcpStore.loadFailed"
             type="error"
             :closable="false"
@@ -20,6 +21,7 @@
             @submit.prevent="save"
         >
             <KsFormItem
+                data-test="mcp-edit-id-field"
                 :label="$t('mcp.server_id')"
                 prop="id"
                 required
@@ -29,6 +31,7 @@
                 :rules="idRules"
             >
                 <KsInput
+                    data-test="mcp-edit-id-input"
                     v-model="form.id"
                     :placeholder="$t('mcp.id_placeholder')"
                     :disabled="idDisabled"
@@ -43,8 +46,9 @@
                 </KsInput>
             </KsFormItem>
 
-            <KsFormItem class="field" :label="$t('description')">
+            <KsFormItem data-test="mcp-edit-description-field" class="field" :label="$t('description')">
                 <KsInput
+                    data-test="mcp-edit-description-input"
                     v-model="form.description"
                     type="textarea"
                     :rows="2"
@@ -55,8 +59,9 @@
                 />
             </KsFormItem>
 
-            <KsFormItem class="field" :label="$t('mcp.instructions')">
+            <KsFormItem data-test="mcp-edit-mcp-instructions-field" class="field" :label="$t('mcp.instructions')">
                 <KsInput
+                    data-test="mcp-edit-instructions-input"
                     v-model="form.instructions"
                     type="textarea"
                     :rows="3"
@@ -69,18 +74,21 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-mcp-private-server-field"
                 :label="$t('mcp.private_server')"
                 labelPosition="left"
                 class="field spread-row"
                 inline
             >
                 <KsSwitch
+                    data-test="mcp-edit-private-server-switch"
                     v-model="privateServer"
                     :disabled="readOnly"
                 />
             </KsFormItem>
 
             <KsAlert
+                data-test="mcp-edit-mcp-public-hint-alert"
                 v-if="!isPrivate"
                 type="warning"
                 :closable="false"
@@ -89,7 +97,7 @@
                 {{ $t("mcp.public_hint") }}
             </KsAlert>
 
-            <KsFormItem v-if="isPrivate" class="field">
+            <KsFormItem data-test="mcp-edit-field" v-if="isPrivate" class="field">
                 <KsRadioCardGroup
                     v-model="form.authType"
                     :options="authOptions"
@@ -98,6 +106,7 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-oauth-provider-field"
                 v-if="isOAuth"
                 class="field"
                 :label="$t('mcp.oauth_provider')"
@@ -105,6 +114,7 @@
                 :rules="oauthProviderRules"
             >
                 <KsSelect
+                    data-test="mcp-edit-oauth-provider-select"
                     v-model="form.oauthProvider"
                     :placeholder="$t('mcp.oauth_provider_placeholder')"
                     :disabled="readOnly"
@@ -120,11 +130,13 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-mcp-scopes-supported-field"
                 v-if="isOAuth"
                 class="field"
                 :label="$t('mcp.scopes_supported')"
             >
                 <KsSelect
+                    data-test="mcp-edit-oauth-scopes-supported-select"
                     v-model="form.oauthScopesSupported"
                     multiple
                     filterable
@@ -140,12 +152,14 @@
             </KsFormItem>
 
             <KsFormItem
+                data-test="mcp-edit-enabled-field"
                 :label="$t('enabled')"
                 labelPosition="left"
                 class="field spread-row"
                 inline
             >
                 <KsSwitch
+                    data-test="mcp-edit-enabled-switch"
                     v-model="enabled"
                     :disabled="readOnly"
                 />
@@ -155,10 +169,11 @@
                 v-if="canSave"
                 class="form-actions"
             >
-                <KsButton @click="cancel">
+                <KsButton data-test="mcp-edit-cancel" @click="cancel">
                     {{ $t("cancel") }}
                 </KsButton>
                 <KsButton
+                    data-test="mcp-edit-save"
                     type="primary"
                     :disabled="submitting"
                     @click="save"

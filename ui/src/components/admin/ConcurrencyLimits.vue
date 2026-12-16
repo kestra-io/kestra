@@ -2,6 +2,7 @@
     <TopNavBar :title="routeInfo.title" />
 
     <KsDataTable
+        data-test="concurrency-limits-table"
         ref="dataTable"
         :loadData="loadData"
         :data="data?.results ?? []"
@@ -43,8 +44,8 @@
             </template>
         </KsTableColumn>
     </KsDataTable>
-    <KsDialog v-model="editRunning" :title="$t('concurrency_limit.dialog_title')" destroyOnClose :appendToBody="true" :dirty="isEditDirty">
-        <KsAlert type="warning" :closable="false">
+    <KsDialog data-test="concurrency-limits-edit-running-dialog" v-model="editRunning" :title="$t('concurrency_limit.dialog_title')" destroyOnClose :appendToBody="true" :dirty="isEditDirty">
+        <KsAlert data-test="concurrency-limits-concurrency-limit-warning-alert" type="warning" :closable="false">
             {{ $t("concurrency_limit.warning") }}
         </KsAlert>
         <br>
@@ -53,7 +54,7 @@
             {{ $t("concurrency_limit.invalid_running_count", {max: MAX_RUNNING_COUNT.toLocaleString()}) }}
         </div>
         <template #footer>
-            <KsButton @click="editRunning = false">
+            <KsButton data-test="concurrency-limits-edit-running" @click="editRunning = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton type="primary" data-test="save-running" :disabled="!isRunningCountValid" @click="saveEditRunning()">

@@ -1,5 +1,5 @@
 <template>
-    <div class="blueprint-row" @click="emit('click')">
+    <div data-test="blueprint-list-row-template" class="blueprint-row" @click="emit('click')">
         <div class="blueprint-row__main">
             <h3 class="blueprint-row__title">
                 {{ blueprint.title ?? blueprint.id }}
@@ -45,6 +45,7 @@
                 :autoClose="2000"
             >
                 <KsButton
+                    data-test="blueprint-list-row-copy"
                     link
                     :icon="ContentCopy"
                     :aria-label="$t('copy')"

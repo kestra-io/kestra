@@ -10,12 +10,14 @@
                 <div class="drawerContent">
                     <div v-if="showTabBar" class="tabBar">
                         <KsTabs
+                            data-test="context-drawer-active-tab-tabs"
                             class="context-tabs"
                             :modelValue="activeTab"
                             type="box"
                             :beforeLeave="handleBeforeLeave"
                         >
                             <KsTabPane
+                                data-test="context-drawer-tab"
                                 v-for="(button, key) of visibleTabButtons"
                                 :key="key"
                                 :name="key as string"

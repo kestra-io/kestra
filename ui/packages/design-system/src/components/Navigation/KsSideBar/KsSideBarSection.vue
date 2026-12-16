@@ -1,6 +1,7 @@
 <template>
     <section class="ks-sidebar-section">
         <button
+            data-test="ks-side-bar-section-chevron-down"
             v-if="title && collapsible"
             type="button"
             class="ks-sidebar-section__title is-collapsible"

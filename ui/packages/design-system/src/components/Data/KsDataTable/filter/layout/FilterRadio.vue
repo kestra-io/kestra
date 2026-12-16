@@ -5,7 +5,7 @@
                 <span class="title">{{ allLabel ?? $t("filter.hierarchy.all") }}</span>
                 <span class="desc">{{ allDescription ?? $t("filter.show default") }}</span>
             </div>
-            <KsRadio :modelValue="selectedOption" :value="'ALL'" label="" />
+            <KsRadio data-test="filter-radio-selected-option-radio" :modelValue="selectedOption" :value="'ALL'" label="" />
         </div>
 
         <div
@@ -20,7 +20,7 @@
                 <span class="title">{{ option.label }}</span>
                 <span v-if="option.description" class="desc">{{ option.description }}</span>
             </div>
-            <KsRadio :modelValue="selectedOption" :value="option.value" label="" />
+            <KsRadio data-test="filter-radio-selected-option-radio-2" :modelValue="selectedOption" :value="option.value" label="" />
         </div>
     </div>
 </template>

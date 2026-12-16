@@ -8,15 +8,15 @@
         </GanttMessageRow>
 
         <GanttMessageRow v-else-if="error" :ancestors="ancestors">
-            <KsAlert type="error" :closable="false">
+            <KsAlert data-test="loop-iteration-tree-loop-iterations-load-error-alert" type="error" :closable="false">
                 {{ $t("loop_iterations_load_error") }}
-                <KsButton size="small" link @click="retry">{{ $t("retry") }}</KsButton>
+                <KsButton data-test="loop-iteration-tree-retry" size="small" link @click="retry">{{ $t("retry") }}</KsButton>
             </KsAlert>
         </GanttMessageRow>
 
         <GanttMessageRow v-else-if="loaded && iterations.length === 0" :ancestors="ancestors" data-test="loop-empty">
             {{ $t(failedOnly ? "no_failed_iterations" : "no_iterations") }}
-            <KsButton v-if="failedOnly && totalCount" size="small" link class="tree-link" @click="setFailedOnly(false)">
+            <KsButton data-test="loop-iteration-tree-set-failed-only" v-if="failedOnly && totalCount" size="small" link class="tree-link" @click="setFailedOnly(false)">
                 {{ $t("gantt_loop_show_all_iterations", {count: totalCount}) }}
             </KsButton>
         </GanttMessageRow>
@@ -73,6 +73,7 @@
                 {{ $t("load_10_more") }}
             </KsButton>
             <KsButton
+                data-test="loop-iteration-tree-show-all-executions"
                 :tag="RouterLink"
                 size="small"
                 link

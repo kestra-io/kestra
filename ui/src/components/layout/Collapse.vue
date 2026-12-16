@@ -1,7 +1,7 @@
 <template>
     <div class="collapse">
         <div class="button">
-            <KsButton :tooltip="$t('toggle menu')" @click="isNavbarVisible = !isNavbarVisible">
+            <KsButton data-test="collapse-is-navbar-visible" :tooltip="$t('toggle menu')" @click="isNavbarVisible = !isNavbarVisible">
                 <MenuIcon />
             </KsButton>
         </div>

@@ -4,6 +4,7 @@
         <slot name="nav" />
         <slot name="content">
             <KsDataTable
+                data-test="blueprints-browser-system-namespace-table"
                 ref="dataTable"
                 class="blueprints"
                 :loadData="loadData"
@@ -65,6 +66,7 @@
                     />
                     <div v-else-if="embed && !system" class="blueprint-list">
                         <BlueprintListRow
+                            data-test="blueprints-browser-go-to-detail"
                             v-for="blueprint in blueprints?.filter((b): b is FlowBlueprint & {id: string} => typeof b.id === 'string')"
                             :key="blueprint.id"
                             :blueprint="blueprint"
@@ -75,6 +77,7 @@
                     </div>
                     <div v-else class="card-grid" :class="{system}">
                         <BlueprintCard
+                            data-test="blueprints-browser-go-to-detail-2"
                             v-for="blueprint in blueprints?.filter((b): b is FlowBlueprint & {id: string} => typeof b.id === 'string')"
                             :key="blueprint.id"
                             :blueprint

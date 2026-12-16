@@ -1,5 +1,6 @@
 <template>
     <article
+        data-test="plugin-card-tasks"
         class="plugin-card"
         :class="{'plugin-card--clickable': clickable}"
         :role="clickable ? 'button' : undefined"

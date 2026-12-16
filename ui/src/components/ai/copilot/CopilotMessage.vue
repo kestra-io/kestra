@@ -34,8 +34,8 @@
     </div>
 
     <div v-else-if="message.type === 'TOOL_CALL'" class="copilot-msg copilot-tool" data-test="copilot-tool-call">
-        <KsCollapse v-model="expanded">
-            <KsCollapseItem name="tool">
+        <KsCollapse data-test="copilot-message-ai-copilot-tool-call-collapse" v-model="expanded">
+            <KsCollapseItem data-test="copilot-message-ai-copilot-tool-call-section" name="tool">
                 <!-- Title via slot so it renders at the same small/secondary treatment as the
                      rest of the transcript (the default collapse header is larger + primary). -->
                 <template #title>
@@ -69,7 +69,7 @@
         <!-- Result payload / error / rejection reason — present on thread reload (the live stream
              carries only the outcome). Collapsed by default, like the tool-call args. -->
         <KsCollapse v-if="resultDetail" v-model="expandedResult" data-test="copilot-tool-result-detail">
-            <KsCollapseItem name="result">
+            <KsCollapseItem data-test="copilot-message-ai-copilot-tool-result-detail-section" name="result">
                 <template #title>
                     <KsText size="small" class="copilot-tool-label">{{ $t("ai.copilot.toolResult.detail") }}</KsText>
                 </template>

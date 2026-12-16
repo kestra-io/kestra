@@ -10,6 +10,7 @@
     </KsDropdownItem>
 
     <KsDialog
+        data-test="replay-with-overrides-is-open-dialog"
         v-if="isOpen"
         v-model="isOpen"
         destroyOnClose
@@ -23,6 +24,7 @@
             </KsText>
 
             <KsAlert
+                data-test="replay-with-overrides-replay-overrides-load-error-alert"
                 v-if="failed"
                 type="error"
                 :closable="false"
@@ -45,6 +47,7 @@
             >
                 <code>{{ row.path }}</code>
                 <KsInput
+                    data-test="replay-with-overrides-path-input"
                     v-model="texts[row.path]"
                     :aria-label="row.path"
                     :type="isObject(row.original) ? 'textarea' : 'text'"
@@ -62,7 +65,7 @@
         </div>
 
         <template #footer>
-            <KsButton @click="isOpen = false">
+            <KsButton data-test="replay-with-overrides-is-open" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton

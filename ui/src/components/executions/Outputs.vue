@@ -1,9 +1,9 @@
 <template>
-    <KsDropdownItem :disabled :icon="LocationExit" @click="isOpen = !isOpen">
+    <KsDropdownItem data-test="outputs-is-open-item" :disabled :icon="LocationExit" @click="isOpen = !isOpen">
         {{ $t("outputs") }}
     </KsDropdownItem>
 
-    <KsDrawer v-if="isOpen" v-model="isOpen" :title="$t('outputs')">
+    <KsDrawer data-test="outputs-is-open-drawer" v-if="isOpen" v-model="isOpen" :title="$t('outputs')">
         <div v-ks-loading="isLoading">
             <Vars
                 :execution="props.execution"

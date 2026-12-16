@@ -4,6 +4,7 @@
         <div class="source-search__header">
             <div class="source-search__query-row">
                 <KsIconButton
+                    data-test="flows-search-replace-open"
                     :aria-expanded="replaceOpen"
                     :aria-pressed="replaceOpen"
                     :aria-label="replaceOpen ? $t('source_search.hide_replace') : $t('source_search.show_replace')"
@@ -18,6 +19,7 @@
                 <div class="source_search__input-stack">
                     <div class="source-search__search-row">
                         <KsSearch
+                            data-test="flows-search-query-search"
                             v-model="query"
                             clearable
                             :placeholder="$t('source_search.search_placeholder')"
@@ -63,6 +65,7 @@
 
                     <div v-if="replaceOpen" class="source-search__replace-row">
                         <KsSearch
+                            data-test="flows-search-replacement-search"
                             v-model="replacement"
                             :placeholder="$t('source_search.replace_placeholder')"
                             :aria-label="$t('source_search.replace_aria')"
@@ -72,6 +75,7 @@
                             </template>
                         </KsSearch>
                         <KsButton
+                            data-test="flows-search-trigger-replace-preview"
                             :type="showDiffPreview ? 'primary' : 'default'"
                             :disabled="!query"
                             :loading="previewLoading"
@@ -88,6 +92,7 @@
                     </p>
 
                     <KsAlert
+                        data-test="flows-search-source-search-truncation-alert"
                         v-if="crossResourceSearchStore.truncatedFor('flows')"
                         type="warning"
                         class="source-search__truncation-alert"
@@ -117,7 +122,7 @@
                         <AlertCircleOutline v-else-if="query && crossResourceSearchStore.statusFor(type) === 'failed'" :title="crossResourceSearchStore.errorMessageFor(type)" />
                         <PencilLockOutline v-else-if="type !== 'flows'" />
                     </KsCheckTag>
-                    <KsButton class="source-search__pill-outline" size="small" @click="selectAllTypes">
+                    <KsButton data-test="flows-search-select-all-types" class="source-search__pill-outline" size="small" @click="selectAllTypes">
                         {{ $t('source_search.select_all_types') }}
                     </KsButton>
                 </div>
@@ -134,7 +139,7 @@
                 </div>
                 <div v-if="selectedTypes.includes('flows')" class="source-search__field">
                     <label>{{ $t('source_search.flow_section') }}</label>
-                    <KsSegmented v-model="scope" size="small" :options="scopeOptions" />
+                    <KsSegmented data-test="flows-search-scope-segmented" v-model="scope" size="small" :options="scopeOptions" />
                 </div>
 
                 <div class="source-search__spacer" />
@@ -147,6 +152,7 @@
 
                 <div v-if="!showLoadingState" class="source-search__match-nav">
                     <KsIconButton
+                        data-test="flows-search-go-to-match"
                         :disabled="visibleFlatSelections.length === 0"
                         :tooltip="$t('source_search.previous_match')"
                         @click="goToMatch(-1)"
@@ -155,6 +161,7 @@
                     </KsIconButton>
                     <span class="source-search__match-count">{{ matchNavLabel }}</span>
                     <KsIconButton
+                        data-test="flows-search-source-search-next-match"
                         :disabled="visibleFlatSelections.length === 0"
                         :tooltip="$t('source_search.next_match')"
                         @click="goToMatch(1)"
@@ -162,6 +169,7 @@
                         <ChevronDown />
                     </KsIconButton>
                     <KsIconButton
+                        data-test="flows-search-toggle-collapse-all"
                         :tooltip="allCollapsed ? $t('source_search.expand_all') : $t('source_search.collapse_all')"
                         @click="toggleCollapseAll"
                     >
@@ -173,6 +181,7 @@
         </div>
 
         <KsAlert
+            data-test="flows-search-source-search-type-search-failed-alert"
             v-for="type in failedSelectedTypes"
             :key="`failed-${type}`"
             type="error"
@@ -183,6 +192,7 @@
         </KsAlert>
 
         <KsAlert
+            data-test="flows-search-source-search-exclusion-title-alert"
             v-if="showDiffPreview && totalExcludedFromReplaceCount > 0"
             type="warning"
             class="source-search__rbac-banner"
@@ -201,6 +211,7 @@
         </KsAlert>
 
         <KsAlert
+            data-test="flows-search-source-search-progress-banner-alert"
             v-if="filesProgressInfo"
             type="info"
             class="source-search__progress-banner"
@@ -237,6 +248,7 @@
             />
             <div class="source-search__examples" role="list" :aria-label="$t('source_search.examples_aria')">
                 <button
+                    data-test="flows-search-query"
                     v-for="example in exampleQueries"
                     :key="example"
                     type="button"
@@ -264,20 +276,20 @@
             </KsNoData>
             <i18n-t v-if="suggestedQuery" keypath="source_search.did_you_mean" tag="p" scope="global">
                 <template #suggestion>
-                    <KsButton link size="small" @click="query = suggestedQuery">{{ suggestedQuery }}</KsButton>
+                    <KsButton data-test="flows-search-query-2" link size="small" @click="query = suggestedQuery">{{ suggestedQuery }}</KsButton>
                 </template>
             </i18n-t>
             <div class="source-search__examples">
-                <KsButton v-if="hiddenTypeCounts.length > 0" type="primary" @click="selectAllTypes">
+                <KsButton data-test="flows-search-source-search-select-all-types" v-if="hiddenTypeCounts.length > 0" type="primary" @click="selectAllTypes">
                     {{ $t('source_search.select_all_types') }}
                 </KsButton>
-                <KsButton v-if="caseSensitive" @click="caseSensitive = false">
+                <KsButton data-test="flows-search-case-sensitive" v-if="caseSensitive" @click="caseSensitive = false">
                     {{ $t('source_search.turn_off', {option: $t('source_search.match_case')}) }}
                 </KsButton>
-                <KsButton v-if="wholeWord" @click="wholeWord = false">
+                <KsButton data-test="flows-search-whole-word" v-if="wholeWord" @click="wholeWord = false">
                     {{ $t('source_search.turn_off', {option: $t('source_search.match_whole_word')}) }}
                 </KsButton>
-                <KsButton v-if="regexEnabled" @click="regexEnabled = false">
+                <KsButton data-test="flows-search-regex-enabled" v-if="regexEnabled" @click="regexEnabled = false">
                     {{ $t('source_search.turn_off', {option: $t('source_search.use_regex')}) }}
                 </KsButton>
             </div>

@@ -1,6 +1,6 @@
 <template>
-    <KsDropdown class="auth" trigger="click" placement="right-end" :showArrow="false" @command="onCommand">
-        <button type="button" class="trigger">
+    <KsDropdown data-test="auth-kestra-dropdown" class="auth" trigger="click" placement="right-end" :showArrow="false" @command="onCommand">
+        <button data-test="auth-kestra" type="button" class="trigger">
             <img class="logo" :src="KS_LOGO" alt="Kestra">
             <span class="name">{{ $t("kestra") }}</span>
             <KsIcon class="chevron" size="sm">
@@ -16,14 +16,14 @@
                 </div>
 
                 <KsDropdownMenu>
-                    <KsDropdownItem command="tour">
+                    <KsDropdownItem data-test="auth-product-tour-item" command="tour">
                         <KsIcon size="sm">
                             <RocketLaunchOutline />
                         </KsIcon>
                         {{ $t("product_tour") }}
                     </KsDropdownItem>
 
-                    <KsDropdownItem command="slack">
+                    <KsDropdownItem data-test="auth-join-slack-item" command="slack">
                         <KsIcon size="sm">
                             <Slack />
                         </KsIcon>
@@ -39,7 +39,7 @@
                         {{ $t("change_password.title") }}
                     </KsDropdownItem>
 
-                    <KsDropdownItem danger command="logout">
+                    <KsDropdownItem data-test="auth-setup-logout-item" danger command="logout">
                         <KsIcon size="sm">
                             <Logout />
                         </KsIcon>

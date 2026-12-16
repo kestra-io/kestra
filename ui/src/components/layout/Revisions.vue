@@ -1,7 +1,7 @@
 <template>
     <div class="revision" v-if="revisions && revisions.length > 1">
         <div class="revision-actions">
-            <KsSelect v-model="sideBySide" class="display-select">
+            <KsSelect data-test="revisions-side-by-side-select" v-model="sideBySide" class="display-select">
                 <KsOption
                     v-for="item in displayTypes"
                     :key="String(item.value)"
@@ -32,6 +32,7 @@
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
+                                    data-test="revisions-delete"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"
@@ -75,6 +76,7 @@
                                     <span class="revision-timestamp">{{ item.timestamp }}</span>
                                 </div>
                                 <Delete
+                                    data-test="revisions-delete-2"
                                     @mousedown.stop.prevent
                                     @click.stop.prevent="onDelete(item.value)"
                                     v-if="canDelete && item.value !== undefined && currentRevision !== item.value"

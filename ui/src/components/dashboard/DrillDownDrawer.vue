@@ -1,5 +1,6 @@
 <template>
     <KsDrawer
+        data-test="drill-down-drawer-is-open-drawer"
         v-model="drillDownStore.isOpen"
         direction="rtl"
         size="60%"
@@ -10,6 +11,7 @@
         </template>
         <template v-else-if="tablePreview && target">
             <KsDataTable
+                data-test="drill-down-drawer-table"
                 ref="dataTable"
                 :data="rows"
                 :total="total"
@@ -38,7 +40,7 @@
         </template>
 
         <template #footer>
-            <KsButton type="primary" @click="openFullPage">
+            <KsButton data-test="drill-down-drawer-open-full-page" type="primary" @click="openFullPage">
                 {{ $t("open full page") }}
             </KsButton>
         </template>

@@ -17,7 +17,7 @@
                 <slot name="table" />
             </div>
 
-            <div v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
+            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
                 <div v-if="hasSelection && data && data.length && hasBulkActions" class="bulk-select-header">
                     <KsBulkSelect
                         :selectAll="queryBulkAction"
@@ -56,7 +56,7 @@
                             <div class="load-error">
                                 <AlertCircleOutlineIcon class="load-error-icon" />
                                 <strong>{{ $t("ks_data_table.load_failed") }}</strong>
-                                <KsButton size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
+                                <KsButton data-test="ks-data-table-reload" size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
                             </div>
                         </slot>
                         <KsNoData v-else :title="noDataText" :description="noDataDescription" />

@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="set-labels-manage-labels-popover"
         v-model:visible="isOpen"
         :disabled="!enabled"
         trigger="click"
@@ -9,7 +10,7 @@
         :popperStyle="{padding: '0', overflow: 'hidden', borderRadius: '0.875rem', background: 'var(--ks-bg-elevated)', boxShadow: '0px 8px 24px 0px var(--ks-shadow-elevated)'}"
     >
         <template #reference>
-            <button class="set-labels-tag" :class="{'is-active': isOpen}" :disabled="!enabled">
+            <button data-test="set-labels-manage-labels" class="set-labels-tag" :class="{'is-active': isOpen}" :disabled="!enabled">
                 <Plus />
                 {{ $t("manage labels") }}
             </button>
@@ -25,7 +26,7 @@
                         <span class="set-labels-title">{{ $t("Set labels") }}</span>
                     </template>
                     <template #header-end>
-                        <KsIconButton :tooltip="$t('close')" placement="top" @click="isOpen = false">
+                        <KsIconButton data-test="set-labels-is-open" :tooltip="$t('close')" placement="top" @click="isOpen = false">
                             <Close />
                         </KsIconButton>
                     </template>
@@ -37,10 +38,10 @@
                     <template #id><code>{{ execution.id }}</code></template>
                 </i18n-t>
                 <div class="set-labels__actions">
-                    <KsButton @click="onCancel">
+                    <KsButton data-test="set-labels-cancel" @click="onCancel">
                         {{ $t("cancel") }}
                     </KsButton>
-                    <KsButton type="primary" :loading="isSaving" :disabled="hasInvalidLabels" @click="setLabels()">
+                    <KsButton data-test="set-labels" type="primary" :loading="isSaving" :disabled="hasInvalidLabels" @click="setLabels()">
                         {{ $t("save") }}
                     </KsButton>
                 </div>

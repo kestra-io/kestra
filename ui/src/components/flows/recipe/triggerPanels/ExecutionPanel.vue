@@ -1,6 +1,6 @@
 <template>
     <KsForm class="execution-panel" labelPosition="top" @submit.prevent>
-        <KsFormItem :label="$t('recipe.execution.watch_namespace')">
+        <KsFormItem data-test="execution-panel-recipe-execution-watch-namespace-field" :label="$t('recipe.execution.watch_namespace')">
             <KsSelect
                 v-model="watchNamespace"
                 filterable
@@ -18,7 +18,7 @@
             </KsSelect>
         </KsFormItem>
 
-        <KsFormItem>
+        <KsFormItem data-test="execution-panel-recipe-execution-include-sub-field">
             <KsCheckbox
                 v-model="includeSub"
                 data-test="recipe-include-sub"
@@ -30,7 +30,7 @@
             </span>
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.execution.states')">
+        <KsFormItem data-test="execution-panel-recipe-execution-states-field" :label="$t('recipe.execution.states')">
             <div class="state-pills" data-test="recipe-state-pills">
                 <KsCheckTag
                     v-for="stateName in watchableStates"

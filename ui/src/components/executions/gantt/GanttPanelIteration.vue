@@ -11,9 +11,9 @@
         <section class="panel-section">
             <h3>{{ $t("gantt_panel.task_runs") }}</h3>
             <KsSkeleton v-if="!execution && !entry.error" animated :rows="3" />
-            <KsAlert v-else-if="!execution" type="error" :closable="false">
+            <KsAlert data-test="gantt-panel-iteration-loop-iterations-load-error-alert" v-else-if="!execution" type="error" :closable="false">
                 {{ $t("loop_iterations_load_error") }}
-                <KsButton size="small" link @click="tree.loadExecution(node.row.id, true)">{{ $t("retry") }}</KsButton>
+                <KsButton data-test="gantt-panel-iteration-load-execution" size="small" link @click="tree.loadExecution(node.row.id, true)">{{ $t("retry") }}</KsButton>
             </KsAlert>
             <p v-else-if="runs.length === 0" class="panel-empty">{{ $t("gantt_iteration_no_tasks") }}</p>
             <div v-else class="mini-list">

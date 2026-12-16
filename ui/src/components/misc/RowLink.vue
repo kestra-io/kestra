@@ -1,5 +1,5 @@
 <template>
-    <div class="row-link" @click.prevent="$emit('click')" :class="{clickable: clickable}">
+    <div data-test="row-link-task-icon" class="row-link" @click.prevent="$emit('click')" :class="{clickable: clickable}">
         <TaskIcon
             v-if="icon"
             class="icon"

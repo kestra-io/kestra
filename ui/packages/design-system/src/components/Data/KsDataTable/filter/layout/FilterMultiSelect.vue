@@ -3,6 +3,7 @@
         <div class="panel-header">
             <div class="search-section">
                 <KsInput
+                    data-test="filter-multi-select-search-query-input"
                     ref="searchInput"
                     v-model="searchQuery"
                     size="small"
@@ -15,6 +16,7 @@
             </div>
             <div class="controls-section">
                 <button
+                    data-test="filter-multi-select-all-change"
                     type="button"
                     class="select-all-btn"
                     role="checkbox"
@@ -22,6 +24,7 @@
                     @click="handleSelectAllChange(!allSelected)"
                 >
                     <KsCheckbox
+                        data-test="filter-multi-select-all-selected-checkbox"
                         class="select-all-box"
                         :modelValue="allSelected"
                         size="default"
@@ -33,6 +36,7 @@
                     </KsCheckbox>
                 </button>
                 <button
+                    data-test="filter-multi-select-deselect-all"
                     v-if="isPartiallySelected || allSelected"
                     type="button"
                     class="clear-btn"
@@ -52,6 +56,7 @@
                         >
                             <div class="group-row">
                                 <button
+                                    data-test="filter-multi-select-option-change"
                                     type="button"
                                     class="group-toggle"
                                     role="checkbox"
@@ -60,6 +65,7 @@
                                     @click="handleOptionChange(group.options[0].value, !modelValue.includes(group.options[0].value))"
                                 >
                                     <KsCheckbox
+                                        data-test="filter-multi-select-group-toggle-box-checkbox"
                                         class="group-toggle-box"
                                         :modelValue="modelValue.includes(group.options[0].value)"
                                         size="default"
@@ -68,6 +74,7 @@
                                     />
                                 </button>
                                 <button
+                                    data-test="filter-multi-select-group-label-btn"
                                     type="button"
                                     class="group-label-btn"
                                     @click="handleOptionChange(group.options[0].value, !modelValue.includes(group.options[0].value))"
@@ -89,6 +96,7 @@
                         >
                             <div class="group-row">
                                 <button
+                                    data-test="filter-multi-select-set-group-selection"
                                     type="button"
                                     class="group-toggle"
                                     role="checkbox"
@@ -97,6 +105,7 @@
                                     @click="setGroupSelection(group, !isGroupFullySelected(group))"
                                 >
                                     <KsCheckbox
+                                        data-test="filter-multi-select-group-toggle-box-checkbox-2"
                                         class="group-toggle-box"
                                         :modelValue="isGroupFullySelected(group)"
                                         :indeterminate="isGroupPartiallySelected(group)"
@@ -106,6 +115,7 @@
                                     />
                                 </button>
                                 <button
+                                    data-test="filter-multi-select-toggle-group-expand"
                                     type="button"
                                     class="group-label-btn"
                                     @click.stop="toggleGroupExpand(group.key)"
@@ -129,6 +139,7 @@
                                     </span>
                                 </button>
                                 <button
+                                    data-test="filter-multi-select-collapse"
                                     type="button"
                                     class="group-expand-btn"
                                     :aria-expanded="expandedGroups.has(group.key)"
@@ -140,6 +151,7 @@
                             </div>
                             <div v-if="expandedGroups.has(group.key)" class="group-options">
                                 <div
+                                    data-test="filter-multi-select-option-item"
                                     v-for="option in group.options"
                                     :key="option.value"
                                     class="option-item"
@@ -157,13 +169,14 @@
                                             inline
                                         />
                                     </div>
-                                    <KsCheckbox :modelValue="modelValue.includes(option.value)" />
+                                    <KsCheckbox data-test="filter-multi-select-checkbox" :modelValue="modelValue.includes(option.value)" />
                                 </div>
                             </div>
                         </div>
                     </template>
                 </template>
                 <KsAlert
+                    data-test="filter-multi-select-filter-no-options-found-alert"
                     v-else
                     type="info"
                     :closable="false"
@@ -177,6 +190,7 @@
             </template>
             <template v-else>
                 <div
+                    data-test="filter-multi-select-option-change-2"
                     v-for="option in filteredOptions"
                     :key="option.value"
                     class="option-item"
@@ -191,9 +205,10 @@
                             inline
                         />
                     </div>
-                    <KsCheckbox :modelValue="modelValue.includes(option.value)" />
+                    <KsCheckbox data-test="filter-multi-select-checkbox-2" :modelValue="modelValue.includes(option.value)" />
                 </div>
                 <KsAlert
+                    data-test="filter-multi-select-no-options-alert"
                     v-if="filteredOptions.length === 0"
                     type="info"
                     :closable="false"

@@ -1,5 +1,6 @@
 <template>
     <button
+        data-test="clear-button-no-code-clear-selection"
         class="clear-button"
         type="button"
         @click="emit('click')"

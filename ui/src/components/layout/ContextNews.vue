@@ -5,6 +5,7 @@
             <p>{{ $t("feeds.subheading") }}</p>
         </header>
         <a
+            data-test="context-news-open-in-new-link"
             class="post"
             :class="{
                 topPost: index === 0,

@@ -45,6 +45,7 @@
                         </div>
                         <div id="charts_buttons">
                             <KsButton
+                                data-test="sections-export-chart"
                                 v-if="isExportableChart(chart.type)"
                                 :icon="Download"
                                 :tooltip="$t('dashboards.exportTo.csv')"
@@ -58,6 +59,7 @@
                                 :tooltip="$t('dashboards.edition.chart')"
                             >
                                 <KsButton
+                                    data-test="sections-dashboards-edition-chart"
                                     tag="router-link"
                                     :to="{
                                         name: 'dashboards/update',

@@ -27,6 +27,7 @@
     >
         <template #lead>
             <span
+                data-test="collapsed-cluster-node-circle-button"
                 v-if="expandable"
                 class="circle-button lane-expand"
                 :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"
@@ -51,6 +52,7 @@
         >{{ Utils.afterLastDot(id ?? "") }}</span>
         <div class="top-button-div">
             <span
+                data-test="collapsed-cluster-node-circle-button-2"
                 v-if="expandable"
                 class="circle-button"
                 :style="{backgroundColor: `var(--ks-topology-btn-${data.color})`}"

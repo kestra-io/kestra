@@ -7,17 +7,19 @@
         :truncated="preview?.truncated"
     />
     <div class="big-file-warning" v-if="bigFile">
-        <KsAlert type="warning" :closable="false">
+        <KsAlert data-test="file-preview-big-file-warning-alert" type="warning" :closable="false">
             {{ $t("file_preview.big_file_warning", {size: humanSize}) }}
         </KsAlert>
         <KsButtonGroup>
             <KsButton
+                data-test="file-preview-load-anyway"
                 type="primary"
                 @click="loadAnyway()"
             >
                 {{ $t("file_preview.load_anyway") }}
             </KsButton>
             <KsButton
+                data-test="file-preview-download"
                 type="primary"
                 tag="a"
                 :href="itemUrl(path)"
@@ -29,17 +31,19 @@
         </KsButtonGroup>
     </div>
     <div class="load-error" v-else-if="loadError">
-        <KsAlert type="error" :closable="false">
+        <KsAlert data-test="file-preview-load-error-alert" type="error" :closable="false">
             {{ $t("file_preview.load_error") }}
         </KsAlert>
         <KsButtonGroup>
             <KsButton
+                data-test="file-preview-load-file"
                 type="primary"
                 @click="loadFile()"
             >
                 {{ $t("file_preview.retry") }}
             </KsButton>
             <KsButton
+                data-test="file-preview-download-2"
                 type="primary"
                 tag="a"
                 :href="itemUrl(path)"
@@ -63,6 +67,7 @@
             </KsTag>
             <div style="flex:1"/>
             <KsButton
+                data-test="file-preview-download-3"
                 type="primary"
                 tag="a"
                 :href="itemUrl(path)"
@@ -73,7 +78,7 @@
             </KsButton>
         </div>
         <template v-if="isHtmlFile">
-            <KsAlert type="info" :closable="false" class="html-asset-note">
+            <KsAlert data-test="file-preview-html-asset-warning-alert" type="info" :closable="false" class="html-asset-note">
                 {{ $t("file_preview.html_asset_warning") }}
             </KsAlert>
             <!--

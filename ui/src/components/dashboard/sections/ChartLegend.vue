@@ -1,6 +1,7 @@
 <template>
     <div class="legend" :class="{center}">
         <span
+            data-test="chart-legend"
             v-for="item in visible"
             :key="item.label"
             class="item"
@@ -15,6 +16,7 @@
             <template #content>
                 <div style="display:flex; flex-direction:column; font-size:var(--ks-font-size-2xs); color:var(--ks-text-secondary); font-variant-numeric:tabular-nums;">
                     <span
+                        data-test="chart-legend-2"
                         v-for="item in hidden"
                         :key="item.label"
                         :style="{display:'flex', alignItems:'center', gap:'6px', whiteSpace:'nowrap', cursor:'pointer', opacity: toggledOff.has(item.label) ? 0.4 : 1}"
@@ -30,6 +32,7 @@
         </KsTooltip>
 
         <span
+            data-test="chart-legend-3"
             v-if="durationLabel"
             class="item"
             :class="{off: toggledOff.has(durationLabel)}"

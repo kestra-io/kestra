@@ -1,6 +1,7 @@
 <template>
     <div class="plugin-catalog-table" data-test="plugin-catalog-table">
         <KsDataTable
+            data-test="plugin-catalog-table-plugin-page-overview-release-notes-table"
             v-model:currentPage="currentPage"
             v-model:pageSize="pageSize"
             :data="pageRows"

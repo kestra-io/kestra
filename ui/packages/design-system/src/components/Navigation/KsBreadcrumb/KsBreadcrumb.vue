@@ -1,7 +1,7 @@
 <template>
     <div class="ks-breadcrumb">
         <template v-if="showLeading">
-            <RouterLink :to="leadingTo" class="ks-breadcrumb__leading" :aria-label="$t('breadcrumb_home')">
+            <RouterLink data-test="ks-breadcrumb-home-link" :to="leadingTo" class="ks-breadcrumb__leading" :aria-label="$t('breadcrumb_home')">
                 <img :src="monogram" class="ks-breadcrumb__monogram" alt="" />
             </RouterLink>
             <span class="ks-breadcrumb__separator">/</span>
@@ -15,7 +15,7 @@
                     :chevron="false"
                     :ariaLabel="$t('breadcrumb_hidden')"
                 >
-                    <button type="button" class="ks-breadcrumb__link ks-breadcrumb__ellipsis" :aria-label="$t('breadcrumb_hidden')">...</button>
+                    <button data-test="ks-breadcrumb-hidden" type="button" class="ks-breadcrumb__link ks-breadcrumb__ellipsis" :aria-label="$t('breadcrumb_hidden')">...</button>
                 </KsBreadcrumbMenu>
                 <KsBreadcrumbMenu
                     v-else

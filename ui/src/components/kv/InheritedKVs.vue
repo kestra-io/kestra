@@ -1,5 +1,5 @@
 <template>
-    <KsTable :data="store.inheritedKVs" tableLayout="auto">
+    <KsTable data-test="inherited-k-vs-table" :data="store.inheritedKVs" tableLayout="auto">
         <KsTableColumn prop="namespace" :label="$t('namespace')">
             <template #default="scope">
                 <KsEntityLink

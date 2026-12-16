@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="key-shortcuts-is-key-shortcuts-dialog-shown-dialog"
         v-model="isKeyShortcutsDialogShown"
         class="key-shortcuts-dialog"
         headerClass="dialog-header"

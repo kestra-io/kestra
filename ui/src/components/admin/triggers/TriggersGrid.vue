@@ -24,7 +24,7 @@
             </div>
             <div class="sort-by">
                 <span class="sort-label">{{ $t("pluginPage.sortBy") }}</span>
-                <KsSelect v-model="sortBy" size="small" class="sort-select">
+                <KsSelect data-test="triggers-grid-sort-by-select" v-model="sortBy" size="small" class="sort-select">
                     <KsOption
                         v-for="option in SORT_OPTIONS"
                         :key="option.value"

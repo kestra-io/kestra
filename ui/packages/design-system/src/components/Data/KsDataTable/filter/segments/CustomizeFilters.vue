@@ -6,6 +6,7 @@
                 <small>{{ $t("filter.select filter") }}</small>
             </div>
             <KsButton
+                data-test="customize-filters-filter-close"
                 link
                 :aria-label="$t('filter.close')"
                 :icon="Close"
@@ -17,6 +18,7 @@
 
         <div class="search">
             <KsInput
+                data-test="customize-filters-search-input"
                 ref="searchInput"
                 v-model="search"
                 size="small"
@@ -33,6 +35,7 @@
 
         <div class="list">
             <div
+                data-test="customize-filters-add-filter-for-key"
                 v-for="key in visibleKeys"
                 :key="key.key"
                 class="item"
@@ -44,6 +47,7 @@
                 </div>
 
                 <KsButton
+                    data-test="customize-filters-filter-add-filter-for"
                     link
                     size="default"
                     :aria-label="$t('filter.add_filter_for', {label: key.label})"
@@ -53,6 +57,7 @@
                 />
             </div>
             <KsAlert
+                data-test="customize-filters-filter-no-options-found-alert"
                 v-if="visibleKeys.length === 0"
                 type="info"
                 :closable="false"
@@ -65,9 +70,10 @@
             </KsAlert>
         </div>
 
-        <div class="advanced" @click="$emit('open-advanced')">
+        <div data-test="customize-filters-open-advanced" class="advanced" @click="$emit('open-advanced')">
             <span class="label">{{ $t("filter.add_advanced_filter") }}</span>
             <KsButton
+                data-test="customize-filters-filter-add-advanced-filter"
                 link
                 size="default"
                 :aria-label="$t('filter.add_advanced_filter')"

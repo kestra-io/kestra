@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="log-level-navigator-select"
         class="kel-select__wrapper"
         :class="{'is-clickable': filterMode}"
         :style="wrapperStyle(level)"
@@ -14,9 +15,9 @@
             <span>({{ (cursorIdx === undefined ? "" : `${cursorIdx + 1} / `) + totalCount }}) {{ level }}</span>
         </div>
         <div v-if="!filterMode" class="level-actions">
-            <ChevronUp class="icon-button" @click="forwardEvent('previous')" />
-            <ChevronDown class="icon-button" @click="forwardEvent('next')" />
-            <Close v-if="isSelected" class="icon-button" @click="forwardEvent('close')" :style="closeButton(level)" />
+            <ChevronUp data-test="log-level-navigator-forward-event" class="icon-button" @click="forwardEvent('previous')" />
+            <ChevronDown data-test="log-level-navigator-icon-button" class="icon-button" @click="forwardEvent('next')" />
+            <Close data-test="log-level-navigator-forward-event-2" v-if="isSelected" class="icon-button" @click="forwardEvent('close')" :style="closeButton(level)" />
         </div>
     </div>
 </template>

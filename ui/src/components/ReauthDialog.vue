@@ -11,11 +11,12 @@
     >
         <p>{{ $t('session expired description') }}</p>
         <p v-if="openedLoginTab" data-test="reauth-tab-hint">{{ $t('sign in in a new tab hint') }}</p>
-        <KsAlert v-if="failed" class="reauth-error" type="error" :closable="false" :title="failed === 'credentials' ? $t('setup.validation.incorrect_creds') : $t('sign in failed')" />
-        <KsAlert v-if="notConfirmed" class="reauth-error" type="error" :closable="false" :title="$t('sign in not confirmed')" />
+        <KsAlert data-test="reauth-dialog-setup-validation-incorrect-creds-alert" v-if="failed" class="reauth-error" type="error" :closable="false" :title="failed === 'credentials' ? $t('setup.validation.incorrect_creds') : $t('sign in failed')" />
+        <KsAlert data-test="reauth-dialog-sign-in-not-confirmed-alert" v-if="notConfirmed" class="reauth-error" type="error" :closable="false" :title="$t('sign in not confirmed')" />
         <KsForm v-if="canSignInWithPassword && !openedLoginTab" :model="credentials" @submit.prevent>
-            <KsFormItem>
+            <KsFormItem data-test="reauth-dialog-field">
                 <KsInput
+                    data-test="reauth-dialog-username-input"
                     v-model="credentials.username"
                     name="username"
                     :readonly="Boolean(lockedUsername)"
@@ -25,8 +26,9 @@
                     <template #prefix><KsIcon><AccountOutline /></KsIcon></template>
                 </KsInput>
             </KsFormItem>
-            <KsFormItem>
+            <KsFormItem data-test="reauth-dialog-field-2">
                 <KsInput
+                    data-test="reauth-dialog-password-input"
                     v-model="credentials.password"
                     name="password"
                     showPassword
@@ -38,17 +40,17 @@
                 </KsInput>
             </KsFormItem>
         </KsForm>
-        <KsButton v-if="canSignInWithPassword && loginUrl && !openedLoginTab" text type="primary" @click="openLoginTab">
+        <KsButton data-test="reauth-dialog-open-login-tab" v-if="canSignInWithPassword && loginUrl && !openedLoginTab" text type="primary" @click="openLoginTab">
             {{ $t('use another sign-in method') }}
         </KsButton>
         <template #footer>
-            <KsButton @click="resolveReauth(false)">
+            <KsButton data-test="reauth-dialog-resolve-reauth" @click="resolveReauth(false)">
                 {{ $t('go to login') }}
             </KsButton>
             <KsButton v-if="openedLoginTab" type="primary" :loading="loading" data-test="reauth-continue" @click="continueAfterSignIn">
                 {{ $t('continue after sign in') }}
             </KsButton>
-            <KsButton v-else-if="canSignInWithPassword" type="primary" :loading="loading" :disabled="!canSubmit" @click="submit">
+            <KsButton data-test="reauth-dialog-submit" v-else-if="canSignInWithPassword" type="primary" :loading="loading" :disabled="!canSubmit" @click="submit">
                 {{ $t('setup.login') }}
             </KsButton>
             <KsButton v-else-if="loginUrl" type="primary" data-test="reauth-open-tab" @click="openLoginTab">

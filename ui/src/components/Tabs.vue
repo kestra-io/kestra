@@ -9,8 +9,9 @@
     </section>
 
     <template v-else>
-        <KsTabs class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" hideDisabledArrows @tab-change="handleTabChange">
+        <KsTabs data-test="tabs-active-name-tabs" class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" hideDisabledArrows @tab-change="handleTabChange">
             <KsTabPane
+                data-test="tabs-tab"
                 v-for="tab in visibleTabs"
                 :key="tab.name ?? 'default'"
                 :label="tab.title"

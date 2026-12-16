@@ -26,7 +26,7 @@
                     <span>{{ $t("execution_mobile.revision_short", {revision: execution.flowRevision}) }}</span>
                 </template>
             </span>
-            <router-link v-if="replayed" class="mobile-summary-marker is-replay" :to="replaysLink">
+            <router-link data-test="mobile-summary-replayed-link" v-if="replayed" class="mobile-summary-marker is-replay" :to="replaysLink">
                 <Replay />
                 {{ $t("replayed") }}
             </router-link>
@@ -38,18 +38,18 @@
 
         <slot />
 
-        <KsCard class="mobile-summary-info" shadow="never">
+        <KsCard data-test="mobile-summary-execution-mobile-fewer-labels-card" class="mobile-summary-info" shadow="never">
             <div class="mobile-summary-identity">
-                <router-link class="identity-text" :to="createLink('flows', execution)">
+                <router-link data-test="mobile-summary-identity-text-link" class="identity-text" :to="createLink('flows', execution)">
                     {{ execution.flowId }}
                 </router-link>
                 <span>·</span>
-                <router-link class="identity-text" :to="createLink('namespaces', execution)">
+                <router-link data-test="mobile-summary-identity-text-link-2" class="identity-text" :to="createLink('namespaces', execution)">
                     {{ execution.namespace }}
                 </router-link>
                 <span>·</span>
                 <KsId :value="execution.id" />
-                <KsIconButton :tooltip="$t('copy')" placement="top" @click="copyId">
+                <KsIconButton data-test="mobile-summary-copy-id" :tooltip="$t('copy')" placement="top" @click="copyId">
                     <ContentCopy />
                 </KsIconButton>
             </div>

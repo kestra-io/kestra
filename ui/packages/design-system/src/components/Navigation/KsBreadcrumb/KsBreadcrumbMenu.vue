@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="ks-breadcrumb-menu-visible-popover"
         v-model:visible="visible"
         :disabled="!offered"
         trigger="hover"

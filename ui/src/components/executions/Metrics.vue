@@ -1,5 +1,6 @@
 <template>
     <KsDropdownItem
+        data-test="metrics-item"
         :icon="ChartAreaspline"
         @click="onClick"
     >
@@ -7,6 +8,7 @@
     </KsDropdownItem>
 
     <KsDrawer
+        data-test="metrics-is-open-drawer"
         v-if="isOpen"
         v-model="isOpen"
         :title="$t('metrics')"

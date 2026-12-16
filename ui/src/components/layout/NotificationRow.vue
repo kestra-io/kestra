@@ -1,6 +1,7 @@
 <template>
     <div class="item">
         <div
+            data-test="notification-row"
             class="row"
             :class="{unread: !notification.read}"
             role="button"

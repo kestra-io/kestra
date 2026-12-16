@@ -1,14 +1,14 @@
 <template>
     <section v-if="failed || preview?.listeners" class="flow-triggers" data-test="playground-flow-triggers">
-        <KsAlert v-if="failed" type="error" :title="$t('playground.flow_triggers.error')">
+        <KsAlert data-test="playground-flow-triggers-error-alert" v-if="failed" type="error" :title="$t('playground.flow_triggers.error')">
             <template #action>
-                <KsButton size="small" @click="reload">
+                <KsButton data-test="playground-flow-triggers-reload" size="small" @click="reload">
                     {{ $t("retry") }}
                 </KsButton>
             </template>
         </KsAlert>
-        <KsCollapse v-else-if="preview" v-model="section">
-            <KsCollapseItem name="open">
+        <KsCollapse data-test="playground-flow-triggers-may-start-collapse" v-else-if="preview" v-model="section">
+            <KsCollapseItem data-test="playground-flow-triggers-may-start-section" name="open">
                 <template #title>
                     <span class="row">
                         <span class="summary">
@@ -32,7 +32,7 @@
                         <KsText tag="p" type="secondary" size="small">
                             {{ $t("playground.flow_triggers.stopped_before_end") }}
                         </KsText>
-                        <KsButton type="primary" size="small" :icon="Play" :disabled="!playgroundStore.readyToStart" @click="playgroundStore.runUntilTask()">
+                        <KsButton data-test="playground-flow-triggers-run-until-task" type="primary" size="small" :icon="Play" :disabled="!playgroundStore.readyToStart" @click="playgroundStore.runUntilTask()">
                             {{ $t("playground.run_whole_flow") }}
                         </KsButton>
                     </div>
@@ -40,7 +40,7 @@
                         <KsText tag="p" type="secondary" size="small">
                             {{ $t(execution.state.current === State.PAUSED ? "playground.flow_triggers.paused" : "playground.flow_triggers.ended_in", {state: execution.state.current}) }}
                         </KsText>
-                        <KsCollapse v-if="preview.flows.length" v-model="openedFlows">
+                        <KsCollapse data-test="playground-flow-triggers-input-count-collapse" v-if="preview.flows.length" v-model="openedFlows">
                             <KsCollapseItem v-for="flow in preview.flows" :key="rowKey(flow)" :name="rowKey(flow)" :data-test="`playground-flow-trigger-${flow.flowId}`">
                                 <template #title>
                                     <span class="row">
@@ -91,7 +91,7 @@
                             </template>
                             {{ $t("playground.flow_triggers.only_readable") }}
                         </KsText>
-                        <KsButton link size="small" :tag="RouterLink" :to="flowRoute(execution, 'dependencies')">
+                        <KsButton data-test="playground-flow-triggers-dependencies" link size="small" :tag="RouterLink" :to="flowRoute(execution, 'dependencies')">
                             {{ $t("dependencies") }}
                         </KsButton>
                     </footer>

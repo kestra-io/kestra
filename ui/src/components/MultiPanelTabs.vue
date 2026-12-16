@@ -51,6 +51,7 @@
                 </template>
                 <div class="editor-tabs-container">
                     <KsButton
+                        data-test="multi-panel-tabs-dots-grid"
                         :icon="DotsGrid"
                         link
                         class="tab-icon drag-handle"
@@ -72,6 +73,7 @@
                             :key="tab.uid"
                         >
                             <button
+                                data-test="multi-panel-tabs-tab-click"
                                 v-if="!tab.potential"
                                 class="editor-tab"
                                 role="tab"
@@ -135,11 +137,12 @@
                             </svg>
                         </button>
 
-                        <KsDropdown trigger="click" placement="bottom-end">
-                            <KsButton :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
+                        <KsDropdown data-test="multi-panel-tabs-multi-panel-editor-move-right-dropdown" trigger="click" placement="bottom-end">
+                            <KsButton data-test="multi-panel-tabs-panel-actions" :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
                             <template #dropdown>
                                 <KsDropdownMenu>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-move-panel-item"
                                         :icon="DockRight"
                                         :disabled="panelIndex === panels.length - 1"
                                         @click="movePanel(panelIndex, 'right')"
@@ -149,6 +152,7 @@
                                         </span>
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-multi-panel-editor-move-left-item"
                                         :icon="DockLeft"
                                         :disabled="panelIndex === 0"
                                         @click="movePanel(panelIndex, 'left')"
@@ -157,17 +161,18 @@
                                             {{ $t("multi_panel_editor.move_left") }}
                                         </span>
                                     </KsDropdownItem>
-                                    <KsDropdownItem v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panelIndex)">
+                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-tabs-item" v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panelIndex)">
                                         <span class="small-text">
                                             {{ $t("multi_panel_editor.close_all_tabs") }}
                                         </span>
                                     </KsDropdownItem>
-                                    <KsDropdownItem :icon="Close" @click="closeAllPanels()">
+                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-panels-item" :icon="Close" @click="closeAllPanels()">
                                         <span class="small-text">
                                             {{ $t("multi_panel_editor.close_all_panels") }}
                                         </span>
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-show-key-shortcuts-item"
                                         v-if="panel.activeTab?.uid === 'code'"
                                         :icon="Keyboard"
                                         @click="showKeyShortcuts()"

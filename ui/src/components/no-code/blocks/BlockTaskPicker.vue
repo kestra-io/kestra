@@ -1,6 +1,7 @@
 <template>
     <Teleport to="body">
         <div
+            data-test="block-task-picker-visible"
             v-if="taskPickerVisible"
             class="block-editor-picker-overlay"
             data-authoring-overlay
@@ -57,6 +58,7 @@
                 >
                     <template v-if="!hasSearch && pickerTab === 'apps' && !appFilter">
                         <button
+                            data-test="block-task-picker-app-filter"
                             v-for="grp in appGroups"
                             :key="grp.group"
                             type="button"
@@ -71,6 +73,7 @@
 
                     <template v-else>
                         <div
+                            data-test="block-task-picker-block-editor-all-apps"
                             v-if="appFilter && !hasSearch"
                             class="block-editor-picker-back"
                             role="button"
@@ -83,6 +86,7 @@
                         </div>
 
                         <button
+                            data-test="block-task-picker-insert-task"
                             v-for="(type, idx) in displayedEntries"
                             :id="`block-editor-picker-option-${idx}`"
                             :key="type.fqcn"

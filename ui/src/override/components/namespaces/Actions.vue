@@ -11,6 +11,7 @@
     />
 
     <Action
+        data-test="actions-inherited-kv-modal-visible"
         v-if="tab === 'kv'"
         :label="$t('kv.inherited')"
         :icon="FamilyTree"
@@ -19,6 +20,7 @@
     />
 
     <Action
+        data-test="actions-add-kv-modal-visible"
         v-if="tab === 'kv'"
         :label="$t('kv.add')"
         @click="namespacesStore.addKvModalVisible = true"

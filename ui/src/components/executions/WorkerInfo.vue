@@ -5,6 +5,7 @@
         </span>
 
         <KsDialog
+            data-test="worker-info-visible-dialog"
             v-if="visible"
             v-model="visible"
             :id="uuid"
@@ -27,7 +28,7 @@
             </template>
 
             <template #footer>
-                <KsButton @click="visible = false">
+                <KsButton data-test="worker-info-visible" @click="visible = false">
                     {{ $t("close") }}
                 </KsButton>
             </template>

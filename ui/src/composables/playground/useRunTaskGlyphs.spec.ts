@@ -20,12 +20,12 @@ describe("useRunTaskGlyphs", () => {
         store.readyToStart = true
     })
 
-    it("puts a run glyph on the first line of every task, reaching down to its last line", () => {
+    it("puts a run glyph on the first line of every task", () => {
         const {runGlyphs} = useRunTaskGlyphs(ref(true), ref("tasks"))
 
         expect(runGlyphs.value).toEqual([
-            {id: "first", line: 2, endLine: 3, label: "playground.run_task_glyph", disabled: false},
-            {id: "second", line: 5, endLine: 6, label: "playground.run_task_glyph", disabled: false},
+            {id: "first", line: 2, label: "playground.run_task_glyph", disabled: false},
+            {id: "second", line: 5, label: "playground.run_task_glyph", disabled: false},
         ])
     })
 

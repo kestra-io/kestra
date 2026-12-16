@@ -16,16 +16,12 @@ export interface EditorRunGlyphsContext {
     onRun: (payload: {id: string, shiftKey: boolean}) => void
 }
 
-/** One decoration per marked line; the lines of a nested glyph take its mark, or none, over its parent's. */
+/** Writes each marked glyph's `markLabel` after the code of its line. */
 function markDecorations(glyphs: KsEditorRunGlyph[]): monaco.editor.IModelDeltaDecoration[] {
-    const byLine = new Map<number, KsEditorRunGlyph>()
-    for (const glyph of [...glyphs].sort((a, b) => a.line - b.line)) {
-        for (let line = glyph.line; line <= (glyph.endLine ?? glyph.line); line++) byLine.set(line, glyph)
-    }
-    return [...byLine].filter(([, glyph]) => glyph.mark).map(([line, glyph]) => ({
-        range: new monaco.Range(line, 1, line, 1),
-        options: {marginClassName: `ks-editor-run-mark ks-editor-run-mark-${glyph.mark}`},
-    }))
+    return glyphs.flatMap(({line, mark, markLabel}) => mark && markLabel ? [{
+        range: new monaco.Range(line, 1, line, Number.MAX_SAFE_INTEGER),
+        options: {after: {content: markLabel, inlineClassName: `ks-editor-run-mark ks-editor-run-mark-${mark}`}},
+    }] : [])
 }
 
 /** Renders `glyphs` as buttons in the glyph margin, which is only shown while `glyphs` is defined. */

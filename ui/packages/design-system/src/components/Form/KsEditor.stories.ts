@@ -517,11 +517,11 @@ export const RunGlyphs: Story = {
         const runs = canvasElement.querySelector("[data-testid='runs']")!
         await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `markLabel` describes how the line last ran. Leaving the prop undefined hides the glyph margin."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `markLabel` describes how the line last ran, in the button's tooltip. Leaving the prop undefined hides the glyph margin."}}},
 }
 
 const REUSED_LABEL = "Outputs reused from execution 3fRt9BqL (SUCCESS)"
-const RAN_LABEL = "Ran in the last run"
+const RAN_LABEL = "Ran in the last playground run"
 
 export const RunGlyphMarks: Story = {
     render: () => ({
@@ -529,12 +529,12 @@ export const RunGlyphMarks: Story = {
         setup() {
             const {isDark} = useTheme()
             const glyphs = [
-                {id: "extract", line: 4, endLine: 6, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
-                {id: "transform", line: 7, endLine: 10, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
-                {id: "checks", line: 11, endLine: 21, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
-                {id: "load", line: 15, endLine: 17, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
-                {id: "alert", line: 19, endLine: 21, label: "Run task"},
-                {id: "report", line: 22, endLine: 24, label: "Run task"},
+                {id: "extract", line: 4, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
+                {id: "transform", line: 7, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
+                {id: "checks", line: 11, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "load", line: 15, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "alert", line: 19, label: "Run task"},
+                {id: "report", line: 22, label: "Run task"},
             ] satisfies KsEditorRunGlyph[]
             return {value: ref(RUN_MARKS_SAMPLE), glyphs, isDark}
         },
@@ -543,9 +543,12 @@ export const RunGlyphMarks: Story = {
         </div>`,
     }),
     play: async ({canvasElement}) => {
-        const marked = (mark: KsEditorRunGlyph["mark"]) => canvasElement.querySelectorAll(`.margin .ks-editor-run-mark-${mark}`)
-        await waitFor(() => expect(marked("reused")).toHaveLength(7), {timeout: 15000})
-        await expect(marked("ran")).toHaveLength(8)
+        const linesEndingWith = (label: string) => [...canvasElement.querySelectorAll(".view-line")]
+            .map(line => (line.textContent ?? "").replaceAll("\u00a0", " "))
+            .filter(text => text.endsWith(label))
+            .map(text => text.slice(0, -label.length).trim())
+        await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract", "- id: transform"]), {timeout: 15000})
+        await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: checks", "- id: load"])
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph's `mark` runs down the margin on every line to its `endLine`: a solid bar where the task ran, a column of dots where its outputs were reused. The lines of a nested glyph take its own mark, or none, over its parent's."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark: what a run did with each task, in words. A glyph without a mark gets nothing."}}},
 }

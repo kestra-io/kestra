@@ -17,7 +17,10 @@ const note: InputMetaData = {id: "note", type: "STRING", required: true}
 
 describe("InputsForm locked inputs", () => {
     beforeEach(() => setActivePinia(createPinia()))
-    afterEach(() => {document.body.innerHTML = ""})
+    afterEach(() => {
+        document.body.innerHTML = ""
+        vi.restoreAllMocks()
+    })
 
     async function mountForm(lockedInputs: string[] | undefined) {
         useExecutionsStore().validateExecution = vi.fn(async () => ({
@@ -64,6 +67,21 @@ describe("InputsForm locked inputs", () => {
         const locked = wrapper.find("[data-testid='input-form-fixed']")
         expect(locked.element.tagName.toLowerCase()).toBe("ks-input-stub")
         expect(locked.attributes("modelvalue")).toBe(expected)
+    })
+
+    test("opens a JSON input that has no default without trying to parse one", async () => {
+        const input = {id: "payload", type: "JSON", required: false} as InputMetaData
+        useExecutionsStore().validateExecution = vi.fn(async () => ({inputs: [{enabled: true, isDefault: true, input}]}))
+        const error = vi.spyOn(console, "error")
+
+        i18nMount(InputsForm, {
+            shallow: true,
+            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [input]},
+        })
+        await flushPromises()
+
+        expect(error).not.toHaveBeenCalled()
     })
 
     test("shows an empty read-only field when a locked input has no value", async () => {

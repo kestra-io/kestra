@@ -40,16 +40,14 @@ final class FlowWrites {
         final String tenant, final String namespace, final String flowId, final boolean disabled) {
         FlowWithSource flow = flowRepository.findByIdWithSource(tenant, namespace, flowId)
             .orElseThrow(() -> new IllegalArgumentException("Flow not found: '%s.%s'".formatted(namespace, flowId)));
-        if (disabled == flow.isDisabled()) {
-            return false;
+        try {
+            return flowService.setDisabled(flow, disabled);
+        } catch (FlowProcessingException | QueueException e) {
+            throw unwrap(flow, e);
         }
-
-        GenericFlow updated = GenericFlow.fromYaml(tenant, FlowService.injectDisabled(flow.getSource(), disabled));
-        update(flowService, updated, flow);
-        return true;
     }
 
-    private static RuntimeException unwrap(final GenericFlow flow, final Exception e) {
+    private static RuntimeException unwrap(final FlowInterface flow, final Exception e) {
         if (e.getCause() instanceof ConstraintViolationException violation) {
             return violation;
         }

@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.serializers.JacksonMapper;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
@@ -37,6 +39,9 @@ class FlowWriteToolsTest {
 
     @Inject
     private FlowRepositoryInterface flowRepository;
+
+    @Inject
+    private FlowService flowService;
 
     @Test
     void shouldSaveFlowWhenCreatingFromYaml() {
@@ -114,6 +119,20 @@ class FlowWriteToolsTest {
         assertThat(disabledAgain).containsEntry("changed", false);
         assertThat(enabled).containsEntry("changed", true);
         assertThat(flowRepository.findById(MAIN_TENANT, NAMESPACE, flowId).orElseThrow().isDisabled()).isFalse();
+    }
+
+    @Test
+    void shouldKeepDraftOnlyFlowAsDraftWhenDisabling() throws Exception {
+        String flowId = newFlowId();
+        flowService.create(GenericFlow.fromYaml(MAIN_TENANT, source(flowId, "unpublished")).toBuilder().draft(true).build());
+
+        Map<String, Object> disabled = ToolCalls.call(disableFlowTool, "disable_flow", identity(flowId), MAIN_TENANT);
+
+        assertThat(disabled).containsEntry("changed", true);
+        FlowWithSource latest = flowRepository.findByIdWithSource(MAIN_TENANT, NAMESPACE, flowId).orElseThrow();
+        assertThat(latest.isDraft()).isTrue();
+        assertThat(latest.isDisabled()).isTrue();
+        assertThat(flowRepository.findByIdForExecution(MAIN_TENANT, NAMESPACE, flowId)).isEmpty();
     }
 
     @Test

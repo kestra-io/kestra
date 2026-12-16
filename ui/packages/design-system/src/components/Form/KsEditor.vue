@@ -196,6 +196,33 @@
         z-index: -2;
     }
 
+    /* The run marks of useEditorRunGlyphs, unscoped because Monaco writes them inside its own lines. */
+
+    .ks-editor .monaco-editor .ks-editor-run-mark {
+        margin-inline-start: var(--ks-spacing-6);
+        font-family: var(--ks-font-family-sans);
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
+        padding: 0 var(--ks-spacing-2);
+        border-radius: var(--ks-radius-xs);
+        background: var(--ks-bg-tag);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-ran {
+        color: var(--ks-text-success);
+        background: var(--ks-bg-success);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-failed {
+        color: var(--ks-text-error);
+        background: var(--ks-bg-error);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-running {
+        color: var(--ks-text-info);
+        background: var(--ks-bg-info);
+    }
+
     .editor-content-widget-content {
         display: flex;
         align-items: center;

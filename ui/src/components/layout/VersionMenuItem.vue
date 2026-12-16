@@ -1,6 +1,6 @@
 <template>
-    <KsDropdownItem v-if="configs?.version" divided command="version">
-        <KsPopover width="max-content" trigger="hover" placement="right" :showArrow="false" :offset="24">
+    <KsDropdownItem data-test="version-menu-item-version-item" v-if="configs?.version" divided command="version">
+        <KsPopover data-test="version-menu-item-version-popover" width="max-content" trigger="hover" placement="right" :showArrow="false" :offset="24">
             <template #reference>
                 <span class="version-item">
                     <KsIcon size="sm">
@@ -17,6 +17,7 @@
                     <div v-if="configs.commitId">
                         {{ $t("commit_id") }}:
                         <KsLink
+                            data-test="version-menu-item-version-item-commit-link"
                             v-if="configs.edition === 'OSS'"
                             class="version-item__commit"
                             :href="`https://github.com/kestra-io/kestra/commit/${configs.commitId}`"

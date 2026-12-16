@@ -8,6 +8,7 @@
         @mouseleave="hide"
     >
         <VChart
+            data-test="ks-echart-echarts-click"
             v-if="canRender"
             ref="vChartRef"
             class="ks-chart__inner"

@@ -1198,6 +1198,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">此 execution 仍在运行，删除它不会停止它。<br />您需要 kill 该 execution 才能停止它。</div>",
     "restore": "恢复",
     "restore confirm": "您确定要恢复修订版 <code>{revision}</code> 吗？",
+    "restored revision message": "恢复版本 {revision}",
     "bulk delete": "确定要删除 <code>{executionCount}</code> 个执行吗？",
     "bulk replay": "确定要重放 {executionCount} 个执行吗？",
     "bulk change state": "您确定要更改{executionCount}次执行的状态吗？",

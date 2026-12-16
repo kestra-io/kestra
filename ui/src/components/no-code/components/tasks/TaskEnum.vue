@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="task-enum-no-code-choose-placeholder-select"
         :modelValue="modelValue"
         @update:model-value="onInput"
         filterable

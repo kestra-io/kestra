@@ -1,6 +1,7 @@
 <template>
     <KsTooltip :disabled="tooltip === undefined" :content="tooltip">
         <KsSelect
+            data-test="date-select"
             :modelValue="value"
             :placeholder="placeholder"
             @change="emit('change', $event)"

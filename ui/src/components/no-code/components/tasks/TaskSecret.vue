@@ -1,6 +1,7 @@
 <template>
     <div class="wrapper">
         <KsPassword
+            data-test="task-secret-password"
             v-model="modelValue"
             :placeholder="root ?? ''"
         />

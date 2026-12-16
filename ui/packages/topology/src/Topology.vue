@@ -167,27 +167,27 @@
 
             <Controls :showZoom="false" :showInteractive="false" :showFitView="false">
                 <KsTooltip :content="$t('topology-graph.zoom-in')" placement="right">
-                    <ControlButton @click.stop="zoomIn()">
+                    <ControlButton data-test="topology-zoom-in" @click.stop="zoomIn()">
                         <Plus />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('topology-graph.zoom-out')" placement="right">
-                    <ControlButton @click.stop="zoomOut()">
+                    <ControlButton data-test="topology-zoom-out" @click.stop="zoomOut()">
                         <Minus />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('topology-graph.zoom-fit')" placement="right">
-                    <ControlButton @click.stop="fitGraph()">
+                    <ControlButton data-test="topology-fit-graph" @click.stop="fitGraph()">
                         <Fullscreen />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip v-if="toggleOrientationButton" :content="$t('topology-graph.graph-orientation')" placement="right">
-                    <ControlButton @click.stop="emit('toggle-orientation', $event)">
+                    <ControlButton data-test="topology-toggle-orientation" @click.stop="emit('toggle-orientation', $event)">
                         <component :is="isHorizontal ? AlignHorizontalCenter : AlignVerticalCenter" />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('download')" placement="right">
-                    <ControlButton @click.stop="toggleDropdown">
+                    <ControlButton data-test="topology-toggle-dropdown" @click.stop="toggleDropdown">
                         <Download />
                     </ControlButton>
                 </KsTooltip>
@@ -197,15 +197,15 @@
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip v-if="collapsed.size > 0" :content="$t('expand all')" placement="right">
-                    <ControlButton @click.stop="uncollapseAll()">
+                    <ControlButton data-test="topology-uncollapse-all" @click.stop="uncollapseAll()">
                         <ArrowExpandAll />
                     </ControlButton>
                 </KsTooltip>
                 <ul v-if="isDropdownOpen" class="exporting">
-                    <li @click="exportAsImage('jpeg')" class="item">
+                    <li data-test="topology-export-as-image" @click="exportAsImage('jpeg')" class="item">
                         {{ $t("export_as", {format: "JPEG"}) }}
                     </li>
-                    <li @click="exportAsImage('png')" class="item">
+                    <li data-test="topology-export-as" @click="exportAsImage('png')" class="item">
                         {{ $t("export_as", {format: "PNG"}) }}
                     </li>
                 </ul>

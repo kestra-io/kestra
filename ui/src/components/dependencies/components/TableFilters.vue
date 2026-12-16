@@ -1,6 +1,7 @@
 <template>
     <section id="filtering">
         <KsSearch
+            data-test="table-filters-search"
             v-model="search"
             :placeholder="$t(`dependency.search.placeholders.${assetView ? 'asset' : 'default'}`)"
             class="control"
@@ -8,6 +9,7 @@
         />
 
         <KsSelect
+            data-test="table-filters-namespace-select"
             v-model="namespace"
             :placeholder="$t('dependency.search.namespace.select')"
             class="control"
@@ -24,6 +26,7 @@
 
         <div class="filter-row">
             <KsSwitch
+                data-test="table-filters-flow-switch"
                 v-if="assetView"
                 v-model="flow"
                 size="small"

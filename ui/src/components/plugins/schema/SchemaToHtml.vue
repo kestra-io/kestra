@@ -1,7 +1,7 @@
 <template>
     <div class="schema-root">
         <div v-if="!compact" class="schema-header">
-            <KsAlert v-if="schema.properties?.$beta" type="info" :closable="false">
+            <KsAlert data-test="schema-to-html-plugins-beta-notice-alert" v-if="schema.properties?.$beta" type="info" :closable="false">
                 {{ $t("plugins.beta_notice") }}
             </KsAlert>
 

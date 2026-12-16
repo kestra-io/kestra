@@ -523,6 +523,7 @@ export const RunGlyphs: Story = {
 const REUSED_LABEL = "Reused from 3fRt9BqL"
 const RAN_LABEL = "Ran"
 const FAILED_LABEL = "Failed"
+const RUNNING_LABEL = "Running"
 
 export const RunGlyphMarks: Story = {
     render: () => ({
@@ -535,7 +536,7 @@ export const RunGlyphMarks: Story = {
                 {id: "checks", line: 11, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
                 {id: "load", line: 15, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
                 {id: "alert", line: 19, label: "Run task"},
-                {id: "report", line: 22, label: "Run task"},
+                {id: "report", line: 22, label: "Run task", mark: "running", markLabel: RUNNING_LABEL},
             ] satisfies KsEditorRunGlyph[]
             return {value: ref(RUN_MARKS_SAMPLE), glyphs, isDark}
         },
@@ -551,7 +552,8 @@ export const RunGlyphMarks: Story = {
         await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract"]), {timeout: 15000})
         await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
         await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
-        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(4)
+        await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
+        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and a tick or a cross beside its run button: what a run did with each task. A glyph without a mark gets neither."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
 }

@@ -10,19 +10,28 @@
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
         <KsIcon class="run-icon"><Play /></KsIcon>
-        <KsIcon v-if="mark" size="xs" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
-            <Close v-if="mark === 'failed'" />
-            <Check v-else />
+        <KsIcon v-if="mark" size="sm" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
+            <component :is="MARK_ICONS[mark]" />
         </KsIcon>
     </button>
 </template>
 
 <script setup lang="ts">
-    import Check from "vue-material-design-icons/Check.vue"
-    import Close from "vue-material-design-icons/Close.vue"
+    import type {Component} from "vue"
+    import Cached from "vue-material-design-icons/Cached.vue"
+    import CheckCircle from "vue-material-design-icons/CheckCircle.vue"
+    import CloseOctagon from "vue-material-design-icons/CloseOctagon.vue"
     import Play from "vue-material-design-icons/Play.vue"
+    import TimerSand from "vue-material-design-icons/TimerSand.vue"
     import KsIcon from "../Basic/KsIcon.vue"
     import type {KsEditorRunGlyph} from "../../utils/editorTypes"
+
+    const MARK_ICONS: Record<NonNullable<KsEditorRunGlyph["mark"]>, Component> = {
+        ran: CheckCircle,
+        reused: Cached,
+        failed: CloseOctagon,
+        running: TimerSand,
+    }
 
     defineProps<{
         label: string
@@ -61,10 +70,13 @@
 
     .mark-icon {
         position: absolute;
-        inset-block: 0;
-        inset-inline-end: 0;
-        margin-block: auto;
-        color: var(--ks-text-primary);
+        inset-block-end: calc(-1 * var(--ks-spacing-2));
+        inset-inline-end: calc(-1 * var(--ks-spacing-1));
+        color: var(--ks-icon-success);
+        stroke: var(--code-background, var(--ks-bg-input));
+        stroke-width: 5;
+        stroke-linejoin: round;
+        paint-order: stroke;
     }
 
     .mark-reused {
@@ -73,5 +85,9 @@
 
     .mark-failed {
         color: var(--ks-icon-error);
+    }
+
+    .mark-running {
+        color: var(--ks-icon-info);
     }
 </style>

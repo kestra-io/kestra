@@ -119,22 +119,29 @@ export function checkReuse({source, sourceFlow, sourceGraph, currentFlow, curren
 export enum TaskMark {
     REUSED = "reused",
     RAN = "ran",
+    RUNNING = "running",
     FAILED = "failed",
 }
 
 const NOT_RUN: string[] = [State.CREATED, State.BREAKPOINT]
 
-/** How each task of a playground run got its result; a task that ran once in the run counts as ran, and as failed if one of its runs failed. */
+/** When the runs of a task disagree, the mark listed last wins. */
+const MARK_RANK = [TaskMark.REUSED, TaskMark.RAN, TaskMark.RUNNING, TaskMark.FAILED]
+
+function markOf(state: string, reused: boolean): TaskMark | undefined {
+    if (reused) return TaskMark.REUSED
+    if (State.FAILED === state) return TaskMark.FAILED
+    if (State.RUNNING === state) return TaskMark.RUNNING
+    return NOT_RUN.includes(state) ? undefined : TaskMark.RAN
+}
+
+/** How each task of a playground run got its result. */
 export function taskMarks(execution: Pick<Execution, "taskRunList"> | undefined, reusedTaskRunIds: string[]): Map<string, TaskMark> {
     const marks = new Map<string, TaskMark>()
     for (const taskRun of execution?.taskRunList ?? []) {
-        if (reusedTaskRunIds.includes(taskRun.id)) {
-            if (!marks.has(taskRun.taskId)) marks.set(taskRun.taskId, TaskMark.REUSED)
-        } else if (State.FAILED === taskRun.state.current) {
-            marks.set(taskRun.taskId, TaskMark.FAILED)
-        } else if (!NOT_RUN.includes(taskRun.state.current) && marks.get(taskRun.taskId) !== TaskMark.FAILED) {
-            marks.set(taskRun.taskId, TaskMark.RAN)
-        }
+        const mark = markOf(taskRun.state.current, reusedTaskRunIds.includes(taskRun.id))
+        const current = marks.get(taskRun.taskId)
+        if (mark && (!current || MARK_RANK.indexOf(mark) > MARK_RANK.indexOf(current))) marks.set(taskRun.taskId, mark)
     }
     return marks
 }

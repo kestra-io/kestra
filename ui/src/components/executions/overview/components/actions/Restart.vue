@@ -17,6 +17,7 @@
         rawContent
     >
         <component
+            data-test="restart-action"
             v-if="component !== 'KsDropdownItem'"
             v-bind="$attrs"
             :is="component"
@@ -29,6 +30,7 @@
         </component>
         <span v-else>
             <component
+                data-test="restart-action"
                 v-bind="$attrs"
                 :is="component"
                 :icon="icon"

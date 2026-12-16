@@ -1,6 +1,7 @@
 <template>
     <div ref="menuWrapper" class="docsMenuWrapper">
         <KsButton
+            data-test="context-docs-menu-open"
             @click="menuOpen = !menuOpen"
             class="menuOpener"
             :class="{'is-open': menuOpen}"
@@ -23,6 +24,7 @@
                         <RecursiveToc :parent="{children: children ?? []}">
                             <template #default="{path, sidebarTitle, title, class: childClass}">
                                 <ContextDocsLink
+                                    data-test="context-docs-menu-active-page"
                                     :href="path"
                                     useRaw
                                     :class="[{'active-page': isCurrentPage(path)}, childClass]"

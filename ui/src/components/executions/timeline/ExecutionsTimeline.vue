@@ -44,15 +44,15 @@
                     </div>
                 </template>
 
-                <KsAlert v-if="error" type="error" :title="$t('executionsTimeline.error.title')" :description="error" :closable="false" />
+                <KsAlert data-test="executions-timeline-error-title-alert" v-if="error" type="error" :title="$t('executionsTimeline.error.title')" :description="error" :closable="false" />
 
                 <template v-else-if="rows.length === 0">
                     <KsNoData :description="$t('executionsTimeline.empty.description')" />
                     <div class="empty-actions">
-                        <KsButton @click="emit('reset-filters')">
+                        <KsButton data-test="executions-timeline-reset-filters" @click="emit('reset-filters')">
                             {{ $t("executionsTimeline.empty.resetFilters") }}
                         </KsButton>
-                        <KsButton type="primary" @click="applyPreset('PT168H')">
+                        <KsButton data-test="executions-timeline-apply-preset" type="primary" @click="applyPreset('PT168H')">
                             {{ $t("executionsTimeline.empty.widenRange") }}
                         </KsButton>
                     </div>

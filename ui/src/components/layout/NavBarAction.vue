@@ -9,6 +9,7 @@
         @click="onClick"
     >
         <RouterLink
+            data-test="nav-bar-action-link"
             v-if="props.to"
             class="nav-bar-action-link"
             :to="props.to"
@@ -18,6 +19,7 @@
             <slot>{{ label }}</slot>
         </RouterLink>
         <a
+            data-test="nav-bar-action-link"
             v-else-if="props.href"
             class="nav-bar-action-link"
             :href="props.href"

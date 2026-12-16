@@ -5,24 +5,28 @@
     </template>
     <NavBarActions>
         <NavBarAction
+            data-test="actions-editor-copy-flow"
             v-if="isEditTab && canEdit && !deleted && !flowStore.isCreating"
             :icon="ContentCopy"
             :label="$t('copy')"
             @click="editorCopyFlow"
         />
         <NavBarAction
+            data-test="actions-editor-export-yaml"
             v-if="isEditTab && editorIsAllowedEdit && !deleted"
             :icon="Download"
             :label="$t('flow_export')"
             @click="editorExportYaml"
         />
         <NavBarAction
+            data-test="actions-editor-delete-flow"
             v-if="isEditTab && canDelete && !deleted && !flowStore.isCreating"
             :icon="Delete"
             :label="$t('delete')"
             @click="editorDeleteFlow"
         />
         <NavBarAction
+            data-test="actions-delete-logs"
             v-if="tab === 'logs' && hasLogs"
             :icon="Delete"
             :label="$t('delete logs')"
@@ -47,6 +51,7 @@
                 @click="editorPublish"
             />
             <NavBarAction
+                data-test="actions-edit-flow"
                 v-else-if="flow && canEdit && !deleted && !flowStore.isCreating"
                 :icon="Pencil"
                 :label="$t('edit flow')"
@@ -56,6 +61,7 @@
 
         <template #primary>
             <NavBarAction
+                data-test="actions-restore-flow"
                 v-if="deleted"
                 type="primary"
                 :icon="Restore"

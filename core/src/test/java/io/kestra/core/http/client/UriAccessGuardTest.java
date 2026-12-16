@@ -90,10 +90,24 @@ class UriAccessGuardTest {
     }
 
     @Test
-    void shouldIgnorePathParametersWhenMatchingEntryPath() {
-        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/admin;x=1"), List.of(), List.of("https://api.example.test/admin"))).isPresent();
-        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/..;x=1/admin"), List.of("https://api.example.test/v1/reports"), List.of())).isPresent();
-        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports;x=1"), List.of("https://api.example.test/v1/reports"), List.of())).isEmpty();
+    void shouldIgnorePathParametersWhenMatchingDeniedEntryPath() {
+        List<String> denied = List.of("https://api.example.test/admin");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/admin;x=1"), List.of(), denied)).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/x;%5c..%5cadmin"), List.of(), denied)).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/x;%252f..%252fadmin"), List.of(), denied)).isPresent();
+    }
+
+    @Test
+    void shouldKeepPathParametersWhenMatchingAllowedEntryPath() {
+        List<String> allowed = List.of("https://api.example.test/v1/reports");
+
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/..;x=1/admin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports;x=1"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports;/admin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/a;%5c..%5cadmin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/a;%252f..%252fadmin"), allowed, List.of())).isPresent();
+        assertThat(UriAccessGuard.checkUri(URI.create("https://api.example.test/v1/reports/daily;x=1"), allowed, List.of())).isEmpty();
     }
 
     @Test

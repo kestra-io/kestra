@@ -2,11 +2,12 @@
     <div class="timeline-row">
         <div class="timeline-row-label">
             <div class="name-row">
-                <button type="button" class="name-button" @click="$emit('drill-in')">
+                <button data-test="timeline-row-drill-in" type="button" class="name-button" @click="$emit('drill-in')">
                     <span class="name-text">{{ label }}</span>
                     <ChevronRight v-if="drillable" class="drill-chevron" data-test="drill-chevron" />
                 </button>
                 <KsIconButton
+                    data-test="timeline-row-open-own-page"
                     class="open-icon"
                     :tooltip="$t('executionsTimeline.row.openOwnPage')"
                     placement="top"

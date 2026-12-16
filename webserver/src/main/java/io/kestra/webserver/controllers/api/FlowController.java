@@ -91,6 +91,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import static io.kestra.core.utils.Rethrow.throwConsumer;
 import static io.kestra.core.utils.Rethrow.throwFunction;
+import static io.kestra.core.utils.Rethrow.throwPredicate;
 
 @Controller("/api/v1/{tenant}/flows")
 @Slf4j
@@ -1102,12 +1103,7 @@ public class FlowController {
         return ids
             .stream()
             .map(id -> flowRepository.findByIdWithSource(tenantService.resolveTenant(), id.getNamespace(), id.getId()).orElseThrow())
-            .filter(flowWithSource -> disable != flowWithSource.isDisabled())
-            .peek(throwConsumer(flow ->
-            {
-                GenericFlow genericFlowUpdated = parseFlowSource(FlowService.injectDisabled(flow.getSource(), disable));
-                flowService.update(genericFlowUpdated, flow);
-            }))
+            .filter(throwPredicate(flow -> flowService.setDisabled(flow, disable)))
             .toList();
     }
 
@@ -1115,12 +1111,7 @@ public class FlowController {
         return flowRepository
             .findWithSource(Pageable.UNPAGED, tenantService.resolveTenant(), filters)
             .stream()
-            .filter(flowWithSource -> disable != flowWithSource.isDisabled())
-            .peek(throwConsumer(flow ->
-            {
-                GenericFlow genericFlowUpdated = parseFlowSource(FlowService.injectDisabled(flow.getSource(), disable));
-                flowService.update(genericFlowUpdated, flow);
-            }))
+            .filter(throwPredicate(flow -> flowService.setDisabled(flow, disable)))
             .toList();
     }
 

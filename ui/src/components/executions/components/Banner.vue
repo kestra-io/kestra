@@ -24,19 +24,19 @@
             </div>
 
             <div class="execution-banner__top">
-                <router-link v-if="canViewFlow" class="execution-banner__flow" :to="createLink('flows', execution)">
+                <router-link data-test="banner-execution-banner-flow-link" v-if="canViewFlow" class="execution-banner__flow" :to="createLink('flows', execution)">
                     {{ execution.flowId }}
                 </router-link>
                 <span v-else class="execution-banner__flow">{{ execution.flowId }}</span>
 
                 <span class="execution-banner__id">
                     <code>{{ execution.id }}</code>
-                    <KsIconButton :tooltip="$t('copy')" placement="top" @click="copyId">
+                    <KsIconButton data-test="banner-copy-id" :tooltip="$t('copy')" placement="top" @click="copyId">
                         <ContentCopy />
                     </KsIconButton>
                 </span>
 
-                <router-link v-if="replayed" class="execution-banner__replay" :to="replaysLink">
+                <router-link data-test="banner-replayed-link" v-if="replayed" class="execution-banner__replay" :to="replaysLink">
                     <Replay />
                     {{ $t("replayed") }}
                 </router-link>
@@ -48,7 +48,7 @@
             </div>
 
             <div class="execution-banner__meta">
-                <router-link class="meta-item" :to="createLink('namespaces', execution)">
+                <router-link data-test="banner-folder-open-outline-link" class="meta-item" :to="createLink('namespaces', execution)">
                     <FolderOpenOutline />
                     <span>{{ execution.namespace }}</span>
                 </router-link>
@@ -99,11 +99,11 @@
             <div class="execution-banner__actions">
                 <RunTimeline :histories="execution.state.histories ?? []" />
 
-                <KsButton v-if="canAccessLogs && route.meta.tab !== 'logs'" class="action" :icon="ContentCopy" @click="copyLogs" link>
+                <KsButton data-test="banner-copy-logs" v-if="canAccessLogs && route.meta.tab !== 'logs'" class="action" :icon="ContentCopy" @click="copyLogs" link>
                     {{ $t("copy logs") }}
                 </KsButton>
 
-                <KsButton v-if="aiEnabled && isFailed && canUseCopilot" class="action fix-with-ai" :icon="Creation" @click="fixErrorWithAi">
+                <KsButton data-test="banner-fix-error-with-ai" v-if="aiEnabled && isFailed && canUseCopilot" class="action fix-with-ai" :icon="Creation" @click="fixErrorWithAi">
                     {{ $t("fix_with_ai") }}
                 </KsButton>
             </div>

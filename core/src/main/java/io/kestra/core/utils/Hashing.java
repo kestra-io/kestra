@@ -79,6 +79,13 @@ public final class Hashing {
         }
     }
 
+    /**
+     * Same as {@link #sha256Hex(String)} for a YAML source: line endings and trailing blank lines are not a change.
+     */
+    public static String normalizedSha256Hex(final String yaml) {
+        return sha256Hex(yaml.replace("\r\n", "\n").stripTrailing());
+    }
+
     public static String encodeBytesToHex(final byte[] bytes) {
         return HashCode.fromBytes(bytes).toString();
     }

@@ -1054,7 +1054,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         }
         final int revision = last == null ? 1 : last.getRevision() + 1;
 
-        flow = flow.toBuilder().revision(revision).updated(Instant.now()).hash(Hashing.sha256Hex(flow.getSource())).build();
+        flow = flow.toBuilder().revision(revision).updated(Instant.now()).hash(Hashing.normalizedSha256Hex(flow.getSource())).build();
 
         Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(flow);
         fields.put(field("source_code"), flow.getSource());

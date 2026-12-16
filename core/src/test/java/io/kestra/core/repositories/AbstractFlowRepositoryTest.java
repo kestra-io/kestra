@@ -1088,8 +1088,8 @@ public abstract class AbstractFlowRepositoryTest {
         FlowWithSource updated = flowRepository.update(createTestingLogFlow(tenant, flowId, "second"), created);
 
         // Then
-        assertThat(created.getHash()).isEqualTo(Hashing.sha256Hex(created.getSource()));
-        assertThat(updated.getHash()).isEqualTo(Hashing.sha256Hex(updated.getSource())).isNotEqualTo(created.getHash());
+        assertThat(created.getHash()).isEqualTo(Hashing.normalizedSha256Hex(created.getSource()));
+        assertThat(updated.getHash()).isEqualTo(Hashing.normalizedSha256Hex(updated.getSource())).isNotEqualTo(created.getHash());
         assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true)).extracting(FlowWithSource::getRevision, FlowWithSource::getHash)
             .containsExactly(tuple(1, created.getHash()), tuple(2, updated.getHash()));
         assertThat(flowRepository.findByIdWithSource(tenant, TEST_NAMESPACE, flowId).orElseThrow().getHash()).isEqualTo(updated.getHash());

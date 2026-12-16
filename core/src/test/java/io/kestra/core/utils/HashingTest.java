@@ -29,4 +29,20 @@ class HashingTest {
         // Different orderings produce different hashes
         assertNotEquals(Hashing.hashToString("foo", "bar"), Hashing.hashToString("bar", "foo"));
     }
+
+    @Test
+    void shouldNotCountLineEndingsAndTrailingBlankLinesInANormalizedHash() {
+        // Given
+        String unix = "id: hello\nnamespace: company\n";
+        String windows = "id: hello\r\nnamespace: company\r\n\r\n";
+
+        // When
+        String fromUnix = Hashing.normalizedSha256Hex(unix);
+        String fromWindows = Hashing.normalizedSha256Hex(windows);
+
+        // Then
+        assertEquals(fromUnix, fromWindows);
+        assertEquals(Hashing.sha256Hex("id: hello\nnamespace: company"), fromUnix);
+        assertNotEquals(Hashing.sha256Hex(unix), Hashing.sha256Hex(windows));
+    }
 }

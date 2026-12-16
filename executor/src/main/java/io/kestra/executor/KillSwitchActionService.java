@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.models.Label;
+import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.flows.State;
@@ -65,6 +66,14 @@ public class KillSwitchActionService {
             }
             case PASS -> throw new IllegalArgumentException("Cannot act on execution '%s' for a PASS kill-switch verdict.".formatted(executionId));
         };
+    }
+
+    public Optional<ExecutorContext> handleIfKillSwitched(EvaluationType evaluationType, String executionId) {
+        Execution execution = executionStateStore.findByIdWithoutAcl(executionId);
+        if (execution == null || !evaluationType.isKillSwitched(execution)) {
+            return Optional.empty();
+        }
+        return handle(evaluationType, execution.getTenantId(), execution.getId());
     }
 
     private Optional<ExecutorContext> killExecution(String tenantId, String executionId) {

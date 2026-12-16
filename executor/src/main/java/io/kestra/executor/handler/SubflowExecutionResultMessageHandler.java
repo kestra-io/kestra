@@ -14,6 +14,7 @@ import io.kestra.core.runners.*;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.executor.ExecutionStateStore;
+import io.kestra.executor.KillSwitchActionService;
 import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.ExecutorMessageHandler;
 import io.kestra.executor.ExecutorService;
@@ -34,6 +35,7 @@ public class SubflowExecutionResultMessageHandler implements ExecutorMessageHand
     private final TaskOutputService taskOutputService;
 
     private final KillSwitchService killSwitchService;
+    private final KillSwitchActionService killSwitchActionService;
 
     @Inject
     public SubflowExecutionResultMessageHandler(
@@ -42,13 +44,15 @@ public class SubflowExecutionResultMessageHandler implements ExecutorMessageHand
         ExecutionService executionService,
         ExecutionStateStore executionStateStore,
         TaskOutputService taskOutputService,
-        KillSwitchService killSwitchService) {
+        KillSwitchService killSwitchService,
+        KillSwitchActionService killSwitchActionService) {
         this.executorService = executorService;
         this.metricRegistry = metricRegistry;
         this.executionService = executionService;
         this.executionStateStore = executionStateStore;
         this.taskOutputService = taskOutputService;
         this.killSwitchService = killSwitchService;
+        this.killSwitchActionService = killSwitchActionService;
     }
 
     @Override
@@ -57,9 +61,11 @@ public class SubflowExecutionResultMessageHandler implements ExecutorMessageHand
             log.warn("Ignoring subflow execution result for child execution {} as there is a kill switch in it", message.getExecutionId());
             return Optional.empty();
         }
-        if (killSwitchService.evaluate(message.getParentTaskRun()) != EvaluationType.PASS) {
-            log.warn("Ignoring subflow execution result for parent execution {} as there is a kill switch in it", message.getParentTaskRun().getExecutionId());
-            return Optional.empty();
+        EvaluationType parentEvaluation = killSwitchService.evaluate(message.getParentTaskRun());
+        if (parentEvaluation != EvaluationType.PASS) {
+            String parentExecutionId = message.getParentTaskRun().getExecutionId();
+            log.warn("Ignoring subflow execution result for parent execution {} as there is a kill switch in it", parentExecutionId);
+            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, parentExecutionId);
         }
 
         if (log.isDebugEnabled()) {

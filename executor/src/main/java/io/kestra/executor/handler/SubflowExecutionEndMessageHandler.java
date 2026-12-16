@@ -30,6 +30,7 @@ public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler
     private final RunContextFactory runContextFactory;
     private final DispatchQueueInterface<SubflowExecutionResult> subflowExecutionResultQueue;
     private final KillSwitchService killSwitchService;
+    private final KillSwitchActionService killSwitchActionService;
 
     @Inject
     public SubflowExecutionEndMessageHandler(
@@ -38,13 +39,15 @@ public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler
         FlowMetaStoreInterface flowMetaStore,
         RunContextFactory runContextFactory,
         DispatchQueueInterface<SubflowExecutionResult> subflowExecutionResultQueue,
-        KillSwitchService killSwitchService) {
+        KillSwitchService killSwitchService,
+        KillSwitchActionService killSwitchActionService) {
         this.executorService = executorService;
         this.executionStateStore = executionStateStore;
         this.flowMetaStore = flowMetaStore;
         this.runContextFactory = runContextFactory;
         this.subflowExecutionResultQueue = subflowExecutionResultQueue;
         this.killSwitchService = killSwitchService;
+        this.killSwitchActionService = killSwitchActionService;
     }
 
     @Override
@@ -53,9 +56,10 @@ public class SubflowExecutionEndMessageHandler implements ExecutorMessageHandler
             log.warn("Ignoring subflow execution end for child execution {} as there is a kill switch in it", message.childExecution().getId());
             return Optional.empty();
         }
-        if (killSwitchService.evaluate(message.parentExecutionId()) != EvaluationType.PASS) {
+        EvaluationType parentEvaluation = killSwitchService.evaluate(message.parentExecutionId());
+        if (parentEvaluation != EvaluationType.PASS) {
             log.warn("Ignoring subflow execution end for parent execution {} as there is a kill switch in it", message.parentExecutionId());
-            return Optional.empty();
+            return killSwitchActionService.handleIfKillSwitched(parentEvaluation, message.parentExecutionId());
         }
 
         if (log.isDebugEnabled()) {

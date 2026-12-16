@@ -532,6 +532,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-exit-parallel.yaml")
+    protected void loopExitInParallel(Execution execution) throws Exception {
+        loopCaseTest.loopExitInParallel(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-run-if-false.yaml")
     protected void loopRunIfFalse(Execution execution) throws Exception {
         loopCaseTest.loopRunIfFalse(execution);

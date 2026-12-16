@@ -112,10 +112,21 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 TaskRun parentTaskRun = execution.findTaskRunByTaskRunId(message.loopRun().taskRunId());
                 Loop loop = (Loop) executor.getFlow().findTaskByTaskId(message.loopRun().taskId());
 
-                // record this iteration's terminal state before deciding whether to keep looping
                 Map<String, Object> outputs = taskOutputService.getOutputs(parentTaskRun);
                 int iterationCount = (Integer) outputs.get(Loop.ITERATION_COUNT_OUTPUT);
-                int runningIteration = (Integer) outputs.get(Loop.RUNNING_ITERATIONS_OUTPUT) - 1;
+                Optional<LoopInFlightIterations> inFlight = LoopInFlightIterations.from(outputs);
+                int iterationIndex = message.loopRun().index();
+                if (inFlight.isPresent() && !inFlight.get().contains(iterationIndex)) {
+                    return handleIterationReportedAgain(message, execution, parentTaskRun, outputs);
+                }
+                inFlight.ifPresent(iterations ->
+                {
+                    iterations.remove(iterationIndex);
+                    outputs.put(Loop.IN_FLIGHT_ITERATIONS_OUTPUT, iterations.toOutput());
+                });
+
+                // record this iteration's terminal state before deciding whether to keep looping
+                int runningIteration = Math.max((Integer) outputs.get(Loop.RUNNING_ITERATIONS_OUTPUT) - 1, 0);
                 @SuppressWarnings("unchecked")
                 Map<String, Integer> terminatedByState = outputs.containsKey(Loop.TERMINATED_ITERATIONS_OUTPUT)
                     ? (Map<String, Integer>) outputs.get(Loop.TERMINATED_ITERATIONS_OUTPUT)
@@ -192,11 +203,13 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                 );
                             }
                             String value = valuesAndOffset.getLeft().getFirst();
+                            trackInFlight(outputs, inFlight, nextIndex);
                             computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, valuesAndOffset.getRight(), taskRunStatistic);
                             var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues());
                             executionQueue.emit(loopExecution);
                         } else {
                             // Non-URI mode: resolve all values in memory and pick by index
+                            trackInFlight(outputs, inFlight, nextIndex);
                             computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null, taskRunStatistic);
                             var either = FlowableUtils.resolveValues(runContext, loop.getValues());
                             if (either.isLeft()) {
@@ -253,6 +266,48 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                 return executorService.handleFailedExecutionFromExecutor(new ExecutorContext(execution), e);
             }
         });
+    }
+
+    private void trackInFlight(Map<String, Object> outputs, Optional<LoopInFlightIterations> inFlight, int iterationIndex) {
+        inFlight.ifPresent(iterations ->
+        {
+            iterations.add(iterationIndex);
+            outputs.put(Loop.IN_FLIGHT_ITERATIONS_OUTPUT, iterations.toOutput());
+        });
+    }
+
+    private ExecutorContext handleIterationReportedAgain(LoopExecutionEvent message, Execution execution, TaskRun parentTaskRun, Map<String, Object> outputs)
+        throws InternalException, QueueException {
+        State.Type replacedState = message.replacedState();
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> terminatedByState = (Map<String, Integer>) outputs.getOrDefault(Loop.TERMINATED_ITERATIONS_OUTPUT, new HashMap<String, Integer>());
+        if (replacedState == null || terminatedByState.getOrDefault(replacedState.name(), 0) < 1) {
+            log.debug(
+                "Ignoring loop execution event for sub-execution {} as iteration {} is not running anymore",
+                message.executionId(), message.loopRun().index()
+            );
+            return null;
+        }
+
+        terminatedByState.computeIfPresent(replacedState.name(), (state, count) -> count > 1 ? count - 1 : null);
+        terminatedByState.merge(message.state().name(), 1, Integer::sum);
+        outputs.put(Loop.TERMINATED_ITERATIONS_OUTPUT, terminatedByState);
+
+        List<Object> taskOutputs = outputs.get(Loop.OUTPUTS_OUTPUT) instanceof List<?> stored ? new ArrayList<>(stored) : new ArrayList<>();
+        taskOutputs.removeIf(
+            item -> item instanceof Map<?, ?> map && map.get("item") instanceof Map<?, ?> itemMap
+                && itemMap.get("iteration") instanceof Number iteration && iteration.intValue() == message.loopRun().index()
+        );
+        if (!MapUtils.isEmpty(message.outputs())) {
+            taskOutputs.add(buildIterationOutput(message));
+        }
+        if (!taskOutputs.isEmpty()) {
+            outputs.put(Loop.OUTPUTS_OUTPUT, taskOutputs);
+        }
+
+        taskOutputService.saveOutputs(parentTaskRun, outputs);
+        followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
+        return null;
     }
 
     private Optional<ExecutorContext> handlePaused(LoopExecutionEvent message) {

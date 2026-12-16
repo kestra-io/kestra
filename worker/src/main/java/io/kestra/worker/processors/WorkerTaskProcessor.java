@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -66,7 +67,7 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
     // QUEUEs
     private final WorkerQueue<WorkerTaskResult> workerTaskResultQueue;
     private final WorkerQueue<MetricEntry> workerMetricQueue;
-    private final Cache<TaskRunAttemptKey, Boolean> startedTaskRuns;
+    private final Cache<TaskRunAttemptKey, AttemptExecution> startedTaskRuns;
 
     public WorkerTaskProcessor(final String workerId,
         final String workerGroup,
@@ -109,7 +110,7 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
         final WorkerQueue<MetricEntry> workerMetricQueue,
         final ExecutionKilledManager executionKilledManager,
         final WorkingDirFactory workingDirFactory,
-        final Cache<TaskRunAttemptKey, Boolean> startedTaskRuns) {
+        final Cache<TaskRunAttemptKey, AttemptExecution> startedTaskRuns) {
         super(workerGroup, metricRegistry, workerSecurityService, tracer, executionKilledManager);
         this.workingDirFactory = workingDirFactory;
         this.runContextInitializer = runContextInitializer;
@@ -129,7 +130,17 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
             return true;
         }
         var key = new TaskRunAttemptKey(workerId, taskRun.getId(), taskRun.attemptNumber());
-        if (startedTaskRuns.asMap().putIfAbsent(key, Boolean.TRUE) != null) {
+        int historySize = stateHistorySize(taskRun);
+        var accepted = new AtomicBoolean(false);
+        startedTaskRuns.asMap().compute(key, (_, existing) ->
+        {
+            if (existing == null || (!existing.running() && existing.maxStateHistorySize() < historySize)) {
+                accepted.set(true);
+                return new AttemptExecution(true, historySize);
+            }
+            return existing;
+        });
+        if (!accepted.get()) {
             Logs.logTaskRun(
                 taskRun,
                 Level.WARN,
@@ -142,7 +153,26 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
         return true;
     }
 
+    @Override
+    protected void onProcessFinished(final WorkerTask workerTask) {
+        TaskRun taskRun = workerTask.getTaskRun();
+        if (taskRun == null || !(workerTask.getTask() instanceof RunnableTask)) {
+            return;
+        }
+        var key = new TaskRunAttemptKey(workerId, taskRun.getId(), taskRun.attemptNumber());
+        startedTaskRuns.asMap().computeIfPresent(key, (_, existing) -> new AttemptExecution(false, existing.maxStateHistorySize()));
+    }
+
+    private static int stateHistorySize(TaskRun taskRun) {
+        return taskRun.getState() != null && taskRun.getState().getHistories() != null
+            ? taskRun.getState().getHistories().size()
+            : 0;
+    }
+
     public record TaskRunAttemptKey(String workerId, String taskRunId, int attemptNumber) {
+    }
+
+    public record AttemptExecution(boolean running, int maxStateHistorySize) {
     }
 
     /**

@@ -60,7 +60,7 @@ public class WorkerJobProcessorFactory {
     private TracerFactory tracerFactory;
     private Tracer tracer;
 
-    private final Cache<WorkerTaskProcessor.TaskRunAttemptKey, Boolean> startedTaskRuns = Caffeine.newBuilder()
+    private final Cache<WorkerTaskProcessor.TaskRunAttemptKey, WorkerTaskProcessor.AttemptExecution> startedTaskRuns = Caffeine.newBuilder()
         .expireAfterWrite(Duration.ofHours(24))
         .maximumSize(100_000)
         .build();

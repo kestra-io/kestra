@@ -61,15 +61,18 @@ public abstract class AbstractWorkerJobProcessor<T extends WorkerJob> implements
     @Override
     public void process(final T job) {
         if (currentWorkerJob.compareAndSet(null, job)) {
-            if (!shouldProcess(job)) {
-                currentWorkerJob.set(null);
-                return;
-            }
-            executionKilledManager.register(job.uid(), job, interruptAction);
             try {
-                doProcess(job);
+                if (!shouldProcess(job)) {
+                    return;
+                }
+                executionKilledManager.register(job.uid(), job, interruptAction);
+                try {
+                    doProcess(job);
+                } finally {
+                    executionKilledManager.unregister(job.uid());
+                    onProcessFinished(job);
+                }
             } finally {
-                executionKilledManager.unregister(job.uid());
                 currentWorkerJob.set(null);
             }
         } else {
@@ -80,6 +83,9 @@ public abstract class AbstractWorkerJobProcessor<T extends WorkerJob> implements
 
     protected boolean shouldProcess(final T job) {
         return true;
+    }
+
+    protected void onProcessFinished(final T job) {
     }
 
     protected abstract void doProcess(final T job);

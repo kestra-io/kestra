@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -770,24 +772,75 @@ class WorkerTaskProcessorTest {
     }
 
     @Test
-    void shouldIgnoreDuplicateTaskRunAttemptOnSameWorkerWhileAllowingRetry() throws Exception {
+    void shouldIgnoreDuplicateOrStaleDeliveriesWhileAllowingManualResubmitAndRetry() throws Exception {
         InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
-        Cache<WorkerTaskProcessor.TaskRunAttemptKey, Boolean> startedTaskRuns = Caffeine.newBuilder().build();
+        Cache<WorkerTaskProcessor.TaskRunAttemptKey, WorkerTaskProcessor.AttemptExecution> startedTaskRuns = Caffeine.newBuilder().build();
         WorkerTaskProcessor firstProcessor = newProcessor(resultQueue, startedTaskRuns);
         WorkerTaskProcessor duplicateProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor resubmitProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor staleProcessor = newProcessor(resultQueue, startedTaskRuns);
         WorkerTaskProcessor retryProcessor = newProcessor(resultQueue, startedTaskRuns);
 
         WorkerTask initial = failingWorkerTask();
+        initial = initial.withTaskRun(initial.getTaskRun().withState(State.Type.SUBMITTED));
         firstProcessor.process(initial);
         assertThat(drain(resultQueue)).hasSize(2);
 
         duplicateProcessor.process(initial);
         assertThat(drain(resultQueue)).isEmpty();
 
-        WorkerTask retry = initial.withTaskRun(
-            initial.getTaskRun().withAttempts(List.of(TaskRunAttempt.builder().state(new State().withState(State.Type.FAILED)).build()))
+        WorkerTask resubmitted = initial.withTaskRun(
+            initial.getTaskRun().withState(State.Type.CREATED).withState(State.Type.SUBMITTED)
+        );
+        resubmitProcessor.process(resubmitted);
+        assertThat(drain(resultQueue)).hasSize(2);
+
+        staleProcessor.process(initial);
+        assertThat(drain(resultQueue)).isEmpty();
+
+        WorkerTask retry = resubmitted.withTaskRun(
+            resubmitted.getTaskRun().withAttempts(List.of(TaskRunAttempt.builder().state(new State().withState(State.Type.FAILED)).build()))
         );
         retryProcessor.process(retry);
+        assertThat(drain(resultQueue)).hasSize(2);
+    }
+
+    @Test
+    void shouldIgnoreResubmitWhileSameTaskRunIsActivelyRunningOnSameWorker() throws Exception {
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        Cache<WorkerTaskProcessor.TaskRunAttemptKey, WorkerTaskProcessor.AttemptExecution> startedTaskRuns = Caffeine.newBuilder().build();
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        WorkerTask initial = workerTaskFor(
+            LatchTask.builder()
+                .id("latch-task")
+                .type(LatchTask.class.getName())
+                .build()
+        );
+        LatchTask.ENTERED.set(entered);
+        LatchTask.RELEASE.set(release);
+        initial = initial.withTaskRun(initial.getTaskRun().withState(State.Type.SUBMITTED));
+        WorkerTask resubmitted = initial.withTaskRun(
+            initial.getTaskRun().withState(State.Type.CREATED).withState(State.Type.SUBMITTED)
+        );
+
+        WorkerTaskProcessor runningProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor concurrentProcessor = newProcessor(resultQueue, startedTaskRuns);
+        WorkerTaskProcessor afterFinishProcessor = newProcessor(resultQueue, startedTaskRuns);
+
+        WorkerTask finalInitial = initial;
+        Thread runner = Thread.ofVirtual().start(() -> runningProcessor.process(finalInitial));
+        assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+
+        concurrentProcessor.process(resubmitted);
+        release.countDown();
+        runner.join(5_000);
+
+        List<WorkerTaskResult> results = drain(resultQueue);
+        assertThat(results).hasSize(2);
+        assertThat(results.getLast().getTaskRun().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        afterFinishProcessor.process(resubmitted);
         assertThat(drain(resultQueue)).hasSize(2);
     }
 
@@ -795,7 +848,7 @@ class WorkerTaskProcessorTest {
         return newProcessor(resultQueue, Caffeine.newBuilder().build());
     }
 
-    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Cache<WorkerTaskProcessor.TaskRunAttemptKey, Boolean> startedTaskRuns) {
+    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Cache<WorkerTaskProcessor.TaskRunAttemptKey, WorkerTaskProcessor.AttemptExecution> startedTaskRuns) {
         return new WorkerTaskProcessor(
             "test-worker",
             WorkerGroups.DEFAULT_ID,
@@ -1217,6 +1270,21 @@ class WorkerTaskProcessorTest {
                 .parentTaskRunId(parentTaskRunId)
                 .state(new State().withState(State.Type.SUCCESS))
                 .build();
+        }
+    }
+
+    @SuperBuilder
+    @Getter
+    @NoArgsConstructor
+    public static class LatchTask extends Task implements RunnableTask<VoidOutput> {
+        static final AtomicReference<CountDownLatch> ENTERED = new AtomicReference<>();
+        static final AtomicReference<CountDownLatch> RELEASE = new AtomicReference<>();
+
+        @Override
+        public VoidOutput run(RunContext runContext) throws Exception {
+            ENTERED.get().countDown();
+            RELEASE.get().await(5, TimeUnit.SECONDS);
+            return null;
         }
     }
 }

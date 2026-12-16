@@ -2749,6 +2749,11 @@
       "play_icon_info": "Du kannst auch auf das Play-Symbol in der No-Code- oder Topologie-Ansicht klicken.",
       "run_task": "Task ausführen",
       "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
+      "run_position": {
+        "running": "Dieser Task läuft gerade",
+        "breakpoint": "Der Run wurde vor diesem Task gestoppt",
+        "paused": "Die Execution ist bei diesem Task pausiert"
+      },
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_whole_flow": "Ganzen Flow ausführen",

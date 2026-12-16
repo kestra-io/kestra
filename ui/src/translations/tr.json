@@ -2749,6 +2749,11 @@
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
       "run_task": "Task'ı çalıştır",
       "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
+      "run_position": {
+        "running": "Bu Task çalışıyor",
+        "breakpoint": "Çalıştırma bu Task'tan önce durduruldu",
+        "paused": "Çalıştırma bu Task üzerinde duraklatıldı"
+      },
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
       "run_whole_flow": "Tüm Flow'u çalıştır",

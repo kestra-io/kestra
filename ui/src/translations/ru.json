@@ -2749,6 +2749,11 @@
       "play_icon_info": "Вы также можете нажать на значок Play в представлениях No Code или Topology.",
       "run_task": "Запустить task",
       "run_task_glyph": "Запустить Task (Shift+клик, чтобы также запустить последующие Task'и)",
+      "run_position": {
+        "running": "Этот task выполняется",
+        "breakpoint": "Выполнение остановилось до этого task",
+        "paused": "Выполнение приостановлено на этом task"
+      },
       "run_this_task": "Запустить этот task",
       "run_task_and_downstream": "Запустить task и downstream",
       "run_whole_flow": "Запустить весь Flow",

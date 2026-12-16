@@ -2749,6 +2749,11 @@
       "play_icon_info": "También puedes presionar el ícono de Play en las vistas No Code o Topology.",
       "run_task": "Ejecutar task",
       "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
+      "run_position": {
+        "running": "Esta task se está ejecutando",
+        "breakpoint": "La ejecución se detuvo antes de esta task",
+        "paused": "La ejecución está pausada en esta task"
+      },
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
       "run_whole_flow": "Ejecutar Flow completo",

@@ -1,0 +1,10 @@
+id: pause-on-pause-manual-resume
+namespace: io.kestra.tests
+
+tasks:
+  - id: pause
+    type: io.kestra.plugin.core.flow.Pause
+    onPause:
+      id: on_pause
+      type: io.kestra.plugin.core.log.Log
+      message: waiting for a resume

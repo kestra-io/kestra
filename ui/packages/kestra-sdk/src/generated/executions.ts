@@ -406,7 +406,8 @@ const getSetLabelsOnTerminatedExecutionsByIdsUrl = (tenant: string,) => {
 }
 
 /**
- * @summary Set labels on a list of executions asynchronously
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
+ * @summary Add or update labels on a list of executions asynchronously
  */
 const setLabelsOnTerminatedExecutionsByIdsRaw = (tenant: string,
     executionControllerSetLabelsByIdsRequest: ExecutionControllerSetLabelsByIdsRequest, options?: CallOptions) =>
@@ -432,7 +433,8 @@ const getSetLabelsOnTerminatedExecutionsByQueryUrl = (tenant: string,
 }
 
 /**
- * @summary Set label on executions filter by query parameters asynchronously
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
+ * @summary Add or update labels on executions filtered by query parameters asynchronously
  */
 const setLabelsOnTerminatedExecutionsByQueryRaw = (tenant: string,
     label: Label[],
@@ -1256,7 +1258,8 @@ const getSetLabelsOnTerminatedExecutionUrl = (tenant: string,
 }
 
 /**
- * @summary Add or update labels of a terminated execution
+ * Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`
+ * @summary Replace the labels of a terminated execution
  */
 const setLabelsOnTerminatedExecutionRaw = (tenant: string,
     executionId: string,

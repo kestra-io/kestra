@@ -2,6 +2,7 @@
     <div class="curl-wrapper">
         <div class="code">
             <KsEditor
+                data-test="curl-command-editor"
                 v-bind="editorBindings"
                 :modelValue="curlCommand"
                 lang="shell"
@@ -22,7 +23,7 @@
 
         <CopyToClipboard :text="curlCommand" />
 
-        <KsAlert class="curl-alert" type="info" :closable="false">
+        <KsAlert data-test="curl-note-alert" class="curl-alert" type="info" :closable="false">
             {{ $t('curl.note') }}
         </KsAlert>
     </div>

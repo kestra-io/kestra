@@ -1,6 +1,7 @@
 <template>
     <div class="filter-text">
         <KsInput
+            data-test="filter-text-value-input"
             :modelValue="textValue"
             :placeholder="`Enter ${label.toLowerCase()}`"
             @update:model-value="emits('update:textValue', String($event))"

@@ -1,7 +1,7 @@
 <template>
     <div v-if="visible && isBlueprints" class="product-tour-nudge">
         <span class="product-tour-nudge__dismiss">
-            <KsIconButton :tooltip="$t(translationKey('actions.dismiss'))" placement="top" @click="dismiss">
+            <KsIconButton data-test="product-tour-nudge-dismiss" :tooltip="$t(translationKey('actions.dismiss'))" placement="top" @click="dismiss">
                 <Close />
             </KsIconButton>
         </span>

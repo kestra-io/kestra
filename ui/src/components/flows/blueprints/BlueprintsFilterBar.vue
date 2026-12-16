@@ -21,6 +21,7 @@
 
         <div v-if="showEmbed && tagList.length" class="embed-tag-pills">
             <KsCheckTag
+                data-test="blueprints-filter-bar-blueprints-all-check-tag"
                 pill
                 :checked="modelValue.length === 0"
                 @change="emit('update:modelValue', [])"
@@ -29,6 +30,7 @@
             </KsCheckTag>
 
             <KsCheckTag
+                data-test="blueprints-filter-bar-check-tag"
                 v-for="tag in tagList"
                 :key="tag.id"
                 pill

@@ -1,5 +1,6 @@
 <template>
     <KsDropdown
+        data-test="flow-save-actions-publish-dropdown"
         splitButton
         :disabled="isReadOnly || (!isPublishPrimary && !canSave)"
         :buttonProps="{disabled: isPublishPrimary && hasErrors}"
@@ -10,7 +11,7 @@
         </KsTooltip>
         <template #dropdown>
             <KsDropdownMenu>
-                <KsDropdownItem v-if="isPublishPrimary" :icon="FileDocumentEditOutline" disabled>
+                <KsDropdownItem data-test="flow-save-actions-save-draft-item" v-if="isPublishPrimary" :icon="FileDocumentEditOutline" disabled>
                     {{ $t("save_draft") }}
                 </KsDropdownItem>
                 <KsDropdownItem v-else :icon="Publish" :disabled="hasErrors" data-test="flow-publish" @click="publish">

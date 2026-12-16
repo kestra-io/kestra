@@ -17,7 +17,7 @@
                 {{ props.title }}
                 <slot name="header" />
             </span>
-            <KsButton link @click="toggleFullScreen">
+            <KsButton data-test="ks-drawer-toggle-full-screen" link @click="toggleFullScreen">
                 <ArrowCollapse v-if="fullScreen" class="full-screen" />
                 <ArrowExpand v-else class="full-screen" />
             </KsButton>

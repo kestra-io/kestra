@@ -67,7 +67,7 @@ vi.mock("@kestra-io/topology", () => ({
     flowYamlUtils: {getTypeAtPosition: vi.fn(), getVersionAtPosition: vi.fn()},
 }))
 vi.mock("@kestra-io/design-system", () => ({
-    KsEditor: defineComponent({name: "KsEditor", methods: {getEditor: () => ({})}, template: "<div data-test=\"ks-editor\" />"}),
+    KsEditor: defineComponent({name: "KsEditor", inheritAttrs: false, methods: {getEditor: () => ({})}, template: "<div v-bind=\"$attrs\" data-test=\"ks-editor\" />"}),
 }))
 vi.mock("./FileExplorer.vue", () => ({
     FILES_CLOSE_TAB_INJECTION_KEY: Symbol("files-close-tab-injection-key"),

@@ -10,7 +10,7 @@
                 <code class="namespace-files-empty-snippet">read('path/to/file')</code>
             </template>
             <template #action>
-                <KsButton type="primary" :icon="FilePlus" @click="emit('newFile')">
+                <KsButton data-test="namespace-files-empty-new-file" type="primary" :icon="FilePlus" @click="emit('newFile')">
                     {{ $t("namespace files.new_file") }}
                 </KsButton>
             </template>

@@ -2,6 +2,7 @@
     <KsSideBar class="plugin-toc" :aria-label="$t('plugins.names')">
         <template #header>
             <KsSearch
+                data-test="plugin-toc-search-input-search"
                 class="plugin-toc__search"
                 :placeholder="$t('pluginPage.searchTasks', {count: totalElementsCount})"
                 v-model="searchInput"

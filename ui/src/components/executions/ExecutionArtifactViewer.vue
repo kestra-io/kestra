@@ -24,6 +24,7 @@
                 />
             </KsSelect>
             <KsSegmented
+                data-test="execution-artifact-viewer-key-segmented"
                 v-if="siblings.length > 1"
                 :modelValue="artifact.key"
                 class="artifacts-switch"

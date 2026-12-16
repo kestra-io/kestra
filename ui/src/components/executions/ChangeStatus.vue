@@ -7,7 +7,7 @@
     >
         <span v-if="labeled || component !== 'KsButton'">{{ $t('change state') }}</span>
 
-        <KsDialog v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
+        <KsDialog data-test="change-status-dialog" v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
             <template #header>
                 <h5>{{ $t("confirmation") }}</h5>
             </template>
@@ -27,6 +27,7 @@
                 </p>
 
                 <KsSelect
+                    data-test="change-status-selected-status-select"
                     :required="true"
                     v-model="selectedStatus"
                 >
@@ -55,10 +56,11 @@
             </template>
 
             <template #footer>
-                <KsButton @click="visible = false">
+                <KsButton data-test="change-status-cancel" @click="visible = false">
                     {{ $t('cancel') }}
                 </KsButton>
                 <KsButton
+                    data-test="change-status"
                     type="primary"
                     @click="changeStatus()"
                     :disabled="selectedStatus === taskRun?.state?.current || selectedStatus === null"

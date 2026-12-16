@@ -7,6 +7,7 @@
         :aria-label="ariaLabel"
     >
         <KsButton
+            data-test="ks-theme-picker-option"
             v-for="option in options"
             :key="option.value"
             type="default"

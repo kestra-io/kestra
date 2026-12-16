@@ -520,8 +520,8 @@ export const RunGlyphs: Story = {
     parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `markLabel` describes how the line last ran, in the button's tooltip. Leaving the prop undefined hides the glyph margin."}}},
 }
 
-const REUSED_LABEL = "Outputs reused from execution 3fRt9BqL (SUCCESS)"
-const RAN_LABEL = "Ran in the last playground run"
+const REUSED_LABEL = "Reused from 3fRt9BqL"
+const RAN_LABEL = "Ran"
 
 export const RunGlyphMarks: Story = {
     render: () => ({

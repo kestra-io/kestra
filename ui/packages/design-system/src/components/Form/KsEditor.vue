@@ -200,7 +200,8 @@
 
     .ks-editor .monaco-editor .ks-editor-run-mark {
         margin-inline-start: var(--ks-spacing-6);
-        font-style: italic;
+        font-family: var(--ks-font-family-sans);
+        font-size: var(--ks-font-size-sm);
         color: var(--ks-text-secondary);
     }
 

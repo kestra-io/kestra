@@ -20,7 +20,7 @@ export interface EditorRunGlyphsContext {
 function markDecorations(glyphs: KsEditorRunGlyph[]): monaco.editor.IModelDeltaDecoration[] {
     return glyphs.flatMap(({line, mark, markLabel}) => mark && markLabel ? [{
         range: new monaco.Range(line, 1, line, Number.MAX_SAFE_INTEGER),
-        options: {after: {content: markLabel, inlineClassName: `ks-editor-run-mark ks-editor-run-mark-${mark}`}},
+        options: {after: {content: markLabel, inlineClassName: `ks-editor-run-mark ks-editor-run-mark-${mark}`, inlineClassNameAffectsLetterSpacing: true}},
     }] : [])
 }
 

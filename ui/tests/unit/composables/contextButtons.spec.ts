@@ -80,6 +80,14 @@ describe("useContextButtons news unread", () => {
 
         expect(buttons.news.unread?.value).toBe(false)
     })
+
+    it("is read when no read date has been stored yet and feeds are empty or still loading", () => {
+        mockFeeds.value = []
+
+        const {buttons} = mountButtons()
+
+        expect(buttons.news.unread?.value).toBe(false)
+    })
 })
 
 describe("useContextButtons AI tab", () => {

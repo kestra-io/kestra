@@ -41,13 +41,19 @@ export type Schema = {
 
 export const LIST_FIELDS = SECTIONS_IDS.filter(id => id !== "outputs")
 
+// A secret map keeps its key/value editor and masks its values (see TaskDict); any other secret becomes one masked field.
+function isSecretMap(property: Schema): boolean {
+    return Object.prototype.hasOwnProperty.call(property, "additionalProperties")
+        || (property.type === "object" && !property.properties)
+}
+
 export function getType(property: Schema, definitions: Record<string, Schema>, key?: string, siblingKeys?: string[]): string {
 
     if (property.enum !== undefined) {
         return "enum"
     }
 
-    if (property.$secret === true) {
+    if (property.$secret === true && !isSecretMap(property)) {
         return "secret"
     }
 

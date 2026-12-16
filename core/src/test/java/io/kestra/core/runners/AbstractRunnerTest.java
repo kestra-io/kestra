@@ -689,6 +689,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/loop-pause-duration-concurrent.yaml")
+    public void loopPauseDurationConcurrent(Execution execution) {
+        loopCaseTest.loopPauseDurationConcurrent(execution);
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/loop-nested-with-subflow.yaml")
     @LoadFlows("flows/valids/minimal.yaml")
     public void loopNestedWithSubflow(Execution execution) {

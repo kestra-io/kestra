@@ -2749,6 +2749,11 @@
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
       "run_task": "Run task",
       "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
+      "run_position": {
+        "running": "This task is running",
+        "breakpoint": "The run stopped before this task",
+        "paused": "The run is paused on this task"
+      },
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
       "run_whole_flow": "Run whole flow",

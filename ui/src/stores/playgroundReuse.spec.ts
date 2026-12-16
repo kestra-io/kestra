@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import type {Execution} from "./executions"
-import {checkReuse, ReuseBlocker, runSummary, taskMarks, TaskMark, type ReuseContext} from "./playgroundReuse"
+import {checkReuse, ReuseBlocker, RunPosition, runPositions, runSummary, taskMarks, TaskMark, type ReuseContext} from "./playgroundReuse"
 
 type Node = FlowGraph["nodes"][number]
 
@@ -19,8 +19,8 @@ const utils: ReuseContext["utils"] = {
     areTasksIdenticalInGraphUntilTask: vi.fn(() => true),
 } as unknown as ReuseContext["utils"]
 
-const run = (id: string, taskId: string, state: string, startDate = "2026-01-01T00:00:00Z") =>
-    ({id, taskId, state: {current: state, startDate, endDate: startDate}})
+const run = (id: string, taskId: string, state: string, startDate = "2026-01-01T00:00:00Z", parentTaskRunId?: string) =>
+    ({id, taskId, parentTaskRunId, state: {current: state, startDate, endDate: startDate}})
 
 function execution(state: string, taskRunList: ReturnType<typeof run>[], kind = "NORMAL"): Execution {
     return {id: "source", kind, flowRevision: 1, state: {current: state}, taskRunList} as unknown as Execution
@@ -154,5 +154,34 @@ describe("playground run summary", () => {
         ]} as unknown as Execution
 
         expect(taskMarks(loops, [])).toEqual(new Map([["each", TaskMark.FAILED], ["other", TaskMark.RUNNING]]))
+    })
+})
+
+describe("playground run position", () => {
+    it("is on the task that is running, not on the flowable task around it", () => {
+        const running = execution("RUNNING", [
+            run("tr-extract", "extract", "SUCCESS"),
+            run("tr-each", "each", "RUNNING"),
+            run("tr-transform", "transform", "RUNNING", undefined, "tr-each"),
+        ])
+
+        expect(runPositions(running)).toEqual(new Map([["transform", RunPosition.RUNNING]]))
+    })
+
+    it("is on the task the run is suspended on, not on the last one that ran", () => {
+        const stopped = execution("BREAKPOINT", [
+            run("tr-extract", "extract", "SUCCESS"),
+            run("tr-transform", "transform", "BREAKPOINT"),
+        ])
+        const paused = execution("PAUSED", [run("tr-approve", "approve", "PAUSED")])
+
+        expect(runPositions(stopped)).toEqual(new Map([["transform", RunPosition.BREAKPOINT]]))
+        expect(runPositions(paused)).toEqual(new Map([["approve", RunPosition.PAUSED]]))
+    })
+
+    it("is nowhere once the run is over, even killed while suspended", () => {
+        expect(runPositions(execution("SUCCESS", [run("tr-extract", "extract", "SUCCESS")])).size).toBe(0)
+        expect(runPositions(execution("KILLED", [run("tr-transform", "transform", "BREAKPOINT")])).size).toBe(0)
+        expect(runPositions(undefined).size).toBe(0)
     })
 })

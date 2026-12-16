@@ -7,7 +7,7 @@ import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
 import {useTheme} from "../../composables/useTheme"
-import type {KsEditorRunGlyph} from "../../utils/editorTypes"
+import type {KsEditorRunGlyph, KsEditorRunLines} from "../../utils/editorTypes"
 
 const meta: Meta<typeof KsEditor> = {
     title: "Components/Form/KsEditor",
@@ -556,4 +556,53 @@ export const RunGlyphMarks: Story = {
         await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
     },
     parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
+}
+
+const RUN_SAMPLE = `id: orders
+namespace: company.team
+tasks:
+  - id: extract
+    type: io.kestra.plugin.core.log.Log
+    message: Extracting orders
+  - id: approve
+    type: io.kestra.plugin.core.flow.Pause
+  - id: load
+    type: io.kestra.plugin.core.log.Log
+    message: Loading orders
+`
+
+export const RunLines: Story = {
+    render: () => ({
+        components: {KsEditor, KsButton},
+        setup() {
+            const lines = ref<KsEditorRunLines[]>([
+                {start: 4, end: 6, status: "running"},
+                {start: 7, end: 8, status: "paused"},
+                {start: 9, end: 11, status: "breakpoint"},
+            ])
+            return {value: ref(RUN_SAMPLE), lines, end: () => { lines.value = [] }}
+        },
+        template: `<div style="padding:24px;height:300px">
+            <ks-editor v-model="value" lang="yaml" :runLines="lines" />
+            <ks-button data-test="end-run" @click="end">End the run</ks-button>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const tinted = (status: KsEditorRunLines["status"]) =>
+            [...canvasElement.querySelectorAll<HTMLElement>(`.view-overlays .ks-editor-run-lines-${status}`)]
+
+        await waitFor(() => expect(tinted("running")).toHaveLength(3), {timeout: 15000})
+        await expect(tinted("paused")).toHaveLength(2)
+        await expect(tinted("breakpoint")).toHaveLength(3)
+
+        const tint = (status: KsEditorRunLines["status"]) => getComputedStyle(tinted(status)[0]).backgroundColor
+        for (const status of ["running", "paused", "breakpoint"] as const) {
+            await expect(tint(status)).not.toBe("rgba(0, 0, 0, 0)")
+        }
+        await expect(tint("paused")).not.toBe(tint("running"))
+
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='end-run']")!.click()
+        await waitFor(() => expect(canvasElement.querySelector("[class*='ks-editor-run-lines']")).toBeNull())
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runLines` tints every line of what a run is on with the colour of its status, the one the Gantt gives that task: `running`, `breakpoint` for a task the run stopped before, `paused` for a task that paused it. An empty or undefined list clears the tint. Colour is the only thing it adds, so say the same in words nearby, as the Playground does on the task's run glyph."}}},
 }

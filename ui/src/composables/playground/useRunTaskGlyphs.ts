@@ -1,11 +1,11 @@
 import {computed, type Ref} from "vue"
 import {useI18n} from "vue-i18n"
-import type {KsEditorRunGlyph} from "@kestra-io/design-system"
+import type {KsEditorRunGlyph, KsEditorRunLines} from "@kestra-io/design-system"
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 
 import {usePlaygroundStore} from "../../stores/playground"
 import {useExecutionsStore} from "../../stores/executions"
-import {taskMarks, TaskMark} from "../../stores/playgroundReuse"
+import {runPositions, taskMarks, TaskMark} from "../../stores/playgroundReuse"
 
 export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<string>) {
     const {t} = useI18n()
@@ -27,18 +27,34 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
         return reusedFrom ? t("playground.reuse.mark_reused", {id: reusedFrom.id.slice(0, 8)}) : t("reused_task_run.label")
     }
 
+    const tasksLines = computed(() => enabled.value && playgroundStore.available
+        ? YAML_UTILS.getTasksLines(source.value)
+        : undefined)
+
+    /** Where the latest playground run is, for as long as the Playground panel is open to follow it. */
+    const positions = computed(() => runPositions(playgroundStore.panelOpen ? playgroundStore.latestExecution : undefined))
+
     const runGlyphs = computed<KsEditorRunGlyph[] | undefined>(() => {
-        if (!enabled.value || !playgroundStore.available) return undefined
-        return Object.entries(YAML_UTILS.getTasksLines(source.value)).map(([taskId, {start}]) => {
+        if (!tasksLines.value) return undefined
+        return Object.entries(tasksLines.value).map(([taskId, {start}]) => {
             const mark = marks.value.get(taskId)
+            const position = positions.value.get(taskId)
             return {
                 id: taskId,
                 line: start,
                 label: t("playground.run_task_glyph"),
                 disabled: !playgroundStore.readyToStart,
                 mark,
-                markLabel: markLabel(mark),
+                markLabel: position ? t(`playground.run_position.${position}`) : markLabel(mark),
             }
+        })
+    })
+
+    const runLines = computed<KsEditorRunLines[] | undefined>(() => {
+        if (!positions.value.size || !tasksLines.value) return undefined
+        return Object.entries(tasksLines.value).flatMap(([taskId, lines]) => {
+            const status = positions.value.get(taskId)
+            return status ? [{...lines, status}] : []
         })
     })
 
@@ -46,5 +62,5 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
         playgroundStore.runUntilTask(id, shiftKey)
     }
 
-    return {runGlyphs, onRunGlyph}
+    return {runGlyphs, runLines, onRunGlyph}
 }

@@ -75,6 +75,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
         && !flowStore.flow?.deleted)
     /** Bumped on every run so the flow editor opens or focuses the Playground tab. */
     const openTabRequest = ref(0)
+    /** Whether the Playground panel is mounted, since the latest run is only followed while it is. */
+    const panelOpen = ref(false)
 
     const reuseMode = ref<ReuseMode>(storedReuseMode())
     watch(reuseMode, (mode) => {
@@ -482,6 +484,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
     return {
         available,
         openTabRequest,
+        panelOpen,
         dropdownOpened,
         showInputPrompt,
         actionOptions,

@@ -4,7 +4,7 @@
             <NavBarActions>
                 <NavBarAction data-test="flows-export-flows-as-stream" v-if="canRead" :icon="Download" :label="$t('export_csv')" @click="exportFlowsAsStream(route.query)" />
                 <NavBarAction data-test="flows-import" v-if="canImport" :icon="Upload" :label="$t('import')" @click="file?.click()" />
-                <NavBarAction :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
+                <NavBarAction data-test="flows-source-search" :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
 
                 <template #primary>
                     <input data-test="flows-file-input" ref="file" type="file" accept=".zip, .yml, .yaml" @change="importFlows()" class="file-input">

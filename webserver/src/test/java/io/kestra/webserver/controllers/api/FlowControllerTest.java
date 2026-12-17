@@ -9,6 +9,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -39,6 +40,7 @@ import io.kestra.core.models.topologies.FlowTopologyGraph;
 import io.kestra.core.models.validations.ValidateConstraintViolation;
 import io.kestra.core.models.validations.ValidationError;
 import io.kestra.core.repositories.FlowTopologyRepositoryInterface;
+import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.repositories.LocalFlowRepositoryLoader;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
@@ -74,6 +76,7 @@ import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpRequest.*;
 import static io.micronaut.http.HttpStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -102,6 +105,9 @@ class FlowControllerTest {
 
     @Inject
     private FlowTopologyRepositoryInterface flowTopologyRepository;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Inject
     private JooqDSLContextWrapper dslContextWrapper;
@@ -1005,6 +1011,21 @@ class FlowControllerTest {
         );
         assertThat(revisions).hasSize(1);
         assertThat(revisions.get(0).getRevision()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldDeleteTheFlowFromTheMetaStoreWhenItsLatestRevisionIsDeleted() {
+        Flow flow = generateFlow(IdUtils.create(), TEST_NAMESPACE, "a");
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", flow.sourceOrGenerateIfNull()).contentType(MediaType.APPLICATION_YAML_TYPE), Flow.class);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, TEST_NAMESPACE, flow.getId()).isPresent());
+
+        client.toBlocking().exchange(DELETE("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flow.getId() + "/revisions?revisions=1"));
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, TEST_NAMESPACE, flow.getId()).isEmpty());
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().retrieve(GET("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flow.getId()))
+        );
+        assertThat(e.getStatus().getCode()).isEqualTo(NOT_FOUND.getCode());
     }
 
     @Test

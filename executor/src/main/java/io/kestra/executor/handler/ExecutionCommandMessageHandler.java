@@ -119,6 +119,7 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 var executorContext = new ExecutorContext(execution, flow);
                 var newExecution = switch (message) {
                     case Restart restartCommand -> {
+                        ensureFlowIsLive(execution);
                         // an existing execution cannot be created as failed, so any failing check refuses the restart
                         List<Check> failed = failedChecks(flow, execution);
                         if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
@@ -139,8 +140,10 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                             .orElse(null);
                     case ResubmitTaskRun resubmitCommand ->
                         executionService.resubmitTaskRun(execution, flow, resubmitCommand.taskRunId());
-                    case ChangeTaskRunState changeTaskRunStateCommand ->
-                        executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    case ChangeTaskRunState changeTaskRunStateCommand -> {
+                        ensureFlowIsLive(execution);
+                        yield executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    }
                     case UpdateLabels updateLabels ->
                         executionService.updateLabels(execution, updateLabels.labels());
                     case UpdateStatus updateStatusCommand ->
@@ -169,6 +172,13 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome, error);
             }
         });
+    }
+
+    // the revision of an execution still resolves once its flow was deleted
+    private void ensureFlowIsLive(Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new FlowNotFoundException(execution.getNamespace(), execution.getFlowId());
+        }
     }
 
     private List<Check> failedChecks(Flow flow, Execution execution) {
@@ -264,7 +274,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
 
             // Apply inputs override if the controller merged new inputs before emitting the command
-            final var sourceExecution = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var withInputs = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var sourceExecution = command.kind() != null ? withInputs.toBuilder().kind(command.kind()).build() : withInputs;
 
             FlowWithSource flow;
             if (command.revision() != null) {

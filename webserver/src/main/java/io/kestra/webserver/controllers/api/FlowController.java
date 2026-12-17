@@ -675,7 +675,7 @@ public class FlowController {
         @QueryValue @NotEmpty List<@Min(1) Integer> revisions) {
         Optional<FlowWithSource> flow = flowRepository.findByIdWithSource(tenantService.resolveTenant(), namespace, id);
         if (flow.isPresent()) {
-            flowRepository.deleteRevisions(tenantService.resolveTenant(), namespace, id, revisions);
+            flowService.deleteRevisions(flow.get(), revisions);
             return HttpResponse.status(HttpStatus.NO_CONTENT);
         } else {
             return HttpResponse.status(HttpStatus.NOT_FOUND);

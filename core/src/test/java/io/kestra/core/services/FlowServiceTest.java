@@ -1131,6 +1131,46 @@ class FlowServiceTest {
     }
 
     @Test
+    void shouldRemoveTheEdgesOfADeletedFlowWithoutLoadingTheOtherFlows() {
+        // its own tenant, as the other tests may still be computing topologies in the background
+        String tenantId = IdUtils.create().toLowerCase();
+        Flow subflow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("test").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .build();
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Subflow.builder().id("test").type(Subflow.class.getName()).namespace(TEST_NAMESPACE).flowId(subflow.getId()).build()))
+            .build();
+        flowRepository.create(GenericFlow.of(subflow));
+        FlowWithSource created = flowRepository.create(GenericFlow.of(flow));
+        flowService.updateTopology(created);
+        assertThat(edgesOf(flow)).hasSize(1);
+        FlowWithSource deleted = flowRepository.delete(created);
+
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.updateTopology(deleted);
+        } finally {
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        assertThat(edgesOf(flow)).isEmpty();
+        verify(spiedFlowRepository, never()).findAllWithSourceWithNoAcl(tenantId);
+
+        // a late deletion must not remove the edges of the flow once it is recreated
+        flowRepository.create(GenericFlow.of(flow));
+        flowService.updateTopology(deleted);
+        assertThat(edgesOf(flow)).hasSize(1);
+    }
+
+    @Test
     void shouldBeIdempotentWhenRecomputingTwice() {
         Flow subflow = Flow.builder()
             .id(IdUtils.create())

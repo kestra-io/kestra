@@ -346,6 +346,9 @@ public final class RunVariables {
                         final Secret secret = new Secret(secretKey, logger);
                         outputs = secret.decrypt(outputs);
                     }
+                    // tells which trigger set these variables, copied so that the execution's own ones are not mutated
+                    outputs = new HashMap<>(outputs);
+                    outputs.put("_context", Map.of("id", execution.getTrigger().getId(), "type", execution.getTrigger().getType()));
                     builder.put("trigger", outputs);
 
                     // temporal hack to add back the `schedule`variables

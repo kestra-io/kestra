@@ -108,23 +108,27 @@ public class RunContextFactory {
 
         VariableRenderer variableRenderer = decryptVariables ? this.variableRenderer : secureVariableRendererFactory.createOrGet();
 
+        Map<String, Object> variables = runVariableModifier.apply(
+            newRunVariablesBuilder()
+                .withFlow(flow)
+                .withExecution(execution)
+                .withDecryptVariables(decryptVariables)
+                .withSecretInputs(secretInputsFromFlow(flow))
+        )
+            .build(runContextLogger, PropertyContext.create(variableRenderer));
+
         return newBuilder()
             // Logger
             .withLogger(runContextLogger)
             // Execution
             .withPluginConfiguration(Map.of())
-            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory))
-            .withVariableRenderer(variableRenderer)
-            .withVariables(
-                runVariableModifier.apply(
-                    newRunVariablesBuilder()
-                        .withFlow(flow)
-                        .withExecution(execution)
-                        .withDecryptVariables(decryptVariables)
-                        .withSecretInputs(secretInputsFromFlow(flow))
+            .withStorage(
+                new InternalStorage(
+                    runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)
                 )
-                    .build(runContextLogger, PropertyContext.create(variableRenderer))
             )
+            .withVariableRenderer(variableRenderer)
+            .withVariables(variables)
             .withSecretInputs(secretInputsFromFlow(flow))
             .build();
     }
@@ -140,22 +144,26 @@ public class RunContextFactory {
     public RunContext of(FlowInterface flow, Task task, Execution execution, TaskRun taskRun, boolean decryptVariables, VariableRenderer variableRenderer) {
         RunContextLogger runContextLogger = runContextLoggerFactory.create(taskRun, task, execution.getKind());
 
+        Map<String, Object> variables = newRunVariablesBuilder()
+            .withFlow(flow)
+            .withTask(task)
+            .withExecution(execution)
+            .withTaskRun(taskRun)
+            .withDecryptVariables(decryptVariables)
+            .withSecretInputs(secretInputsFromFlow(flow))
+            .build(runContextLogger, PropertyContext.create(variableRenderer));
+
         return newBuilder()
             // Logger
             .withLogger(runContextLogger)
             // Task
             .withPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()))
-            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory))
-            .withVariables(
-                newRunVariablesBuilder()
-                    .withFlow(flow)
-                    .withTask(task)
-                    .withExecution(execution)
-                    .withTaskRun(taskRun)
-                    .withDecryptVariables(decryptVariables)
-                    .withSecretInputs(secretInputsFromFlow(flow))
-                    .build(runContextLogger, PropertyContext.create(variableRenderer))
+            .withStorage(
+                new InternalStorage(
+                    runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)
+                )
             )
+            .withVariables(variables)
             .withSecretInputs(secretInputsFromFlow(flow))
             .withTask(task)
             .withVariableRenderer(variableRenderer)

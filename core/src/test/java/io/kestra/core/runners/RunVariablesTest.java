@@ -22,6 +22,8 @@ import io.kestra.core.encryption.EncryptionService;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.property.PropertyContext;
 import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.executions.ExecutionTrigger;
+import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.repositories.KvMetadataRepositoryInterface;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
@@ -68,6 +70,27 @@ class RunVariablesTest {
                 };
             }
         };
+    }
+
+    @Test
+    void shouldExposeWhichTriggerSetTheTriggerVariables() {
+        Map<String, Object> triggerVariables = Map.of("executionId", "parent");
+        Execution execution = Execution.builder()
+            .id("exec")
+            .namespace("company.team")
+            .flowId("flow")
+            .state(new State())
+            .trigger(ExecutionTrigger.builder().id("call").type("io.kestra.plugin.core.flow.Subflow").variables(triggerVariables).build())
+            .build();
+
+        Map<String, Object> variables = new RunVariables.DefaultBuilder()
+            .withExecution(execution)
+            .build(new RunContextLogger(), PropertyContext.create(renderer));
+
+        assertThat(variables.get("trigger")).isEqualTo(
+            Map.of("executionId", "parent", "_context", Map.of("id", "call", "type", "io.kestra.plugin.core.flow.Subflow"))
+        );
+        assertThat(execution.getTrigger().getVariables()).isEqualTo(triggerVariables);
     }
 
     @Test

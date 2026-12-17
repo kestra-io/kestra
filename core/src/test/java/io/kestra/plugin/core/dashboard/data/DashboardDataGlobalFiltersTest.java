@@ -11,6 +11,7 @@ import org.slf4j.event.Level;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.filters.Contains;
 import io.kestra.core.models.dashboards.filters.EqualTo;
+import io.kestra.core.models.dashboards.filters.GreaterThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.dashboards.filters.IsNotNull;
 import io.kestra.core.models.dashboards.filters.IsNull;
@@ -112,20 +113,25 @@ class DashboardDataGlobalFiltersTest {
     }
 
     @Test
-    void shouldBoundRunningExecutionsByTheEndDateWhenEndDateIsGiven() {
-        ZonedDateTime endDate = ZonedDateTime.parse("2026-01-10T00:00:00Z");
+    void shouldBoundTheStartDateWhenAStartDateFilterHasAnUpperBoundOperation() {
+        // Given
+        ZonedDateTime startDate = ZonedDateTime.parse("2026-01-09T00:00:00Z");
+        ZonedDateTime bound = ZonedDateTime.parse("2026-01-10T00:00:00Z");
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.GREATER_THAN_OR_EQUAL_TO).value(startDate.toString()).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN_OR_EQUAL_TO).value(bound.toString()).build()
+        );
 
+        // When
         var where = new IExecutions() {
-        }.whereWithGlobalFilters(List.of(), null, endDate, null);
+        }.whereWithGlobalFilters(filters, startDate, null, null);
 
+        // Then
         assertThat(where).hasSize(2);
-        LessThanOrEqualTo<?> startBound = (LessThanOrEqualTo<?>) where.get(0);
-        assertThat(((Enum<?>) startBound.getField()).name()).isEqualTo(IExecutions.Fields.START_DATE.name());
-        assertThat(startBound.getValue()).isEqualTo(endDate.toInstant());
-        Or<?> endBound = (Or<?>) where.get(1);
-        assertThat(endBound.getValues()).hasSize(2);
-        assertThat(endBound.getValues().get(0)).isInstanceOf(LessThanOrEqualTo.class);
-        assertThat(endBound.getValues().get(1)).isInstanceOf(IsNull.class);
+        assertThat(where.get(0)).isInstanceOf(GreaterThanOrEqualTo.class);
+        LessThanOrEqualTo<?> upperBound = (LessThanOrEqualTo<?>) where.get(1);
+        assertThat(((Enum<?>) upperBound.getField()).name()).isEqualTo(IExecutions.Fields.START_DATE.name());
+        assertThat(upperBound.getValue()).isEqualTo(bound.toInstant());
     }
 
     @Test

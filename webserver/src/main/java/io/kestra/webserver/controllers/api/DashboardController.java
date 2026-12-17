@@ -39,6 +39,7 @@ import io.kestra.core.utils.ListUtils;
 import io.kestra.core.validations.TenantId;
 import io.kestra.plugin.core.dashboard.chart.Markdown;
 import io.kestra.plugin.core.dashboard.chart.mardown.sources.FlowDescription;
+import io.kestra.plugin.core.dashboard.data.IData;
 import io.kestra.webserver.models.ChartFiltersOverrides;
 import io.kestra.webserver.responses.PagedResults;
 import io.kestra.webserver.utils.CSVUtils;
@@ -156,7 +157,7 @@ public class DashboardController {
             return null;
         }
 
-        TimeLineSearch timeLineSearch = TimeLineSearch.extractFrom(ListUtils.emptyOnNull(filters));
+        TimeLineSearch timeLineSearch = windowOf(ListUtils.emptyOnNull(filters));
         validateTimeline(timeLineSearch.getStartDate(), timeLineSearch.getEndDate());
 
         ZonedDateTime endDate = timeLineSearch.getEndDate();
@@ -186,6 +187,10 @@ public class DashboardController {
         var pageable = pageNumber != null && pageSize != null ? PageableUtils.from(pageNumber, pageSize) : null;
 
         return new FetchChartDataQuery(chart, filters, startDate, endDate, tenantId, pageable, dashboardsConfiguration.resolveQueryTimeout(dashboard.getQueryTimeout()));
+    }
+
+    private static TimeLineSearch windowOf(List<QueryFilter> filters) {
+        return TimeLineSearch.extractFrom(filters.stream().filter(filter -> !IData.isStartDateUpperBound(filter)).toList());
     }
 
     private List<QueryFilter> formatLabelsFilters(List<QueryFilter> filters) {
@@ -235,7 +240,7 @@ public class DashboardController {
         ZonedDateTime endDate = null;
         ZonedDateTime startDate;
         if (filters != null) {
-            TimeLineSearch timeLineSearch = TimeLineSearch.extractFrom(filters);
+            TimeLineSearch timeLineSearch = windowOf(filters);
             validateTimeline(timeLineSearch.getStartDate(), timeLineSearch.getEndDate());
 
             endDate = timeLineSearch.getEndDate();

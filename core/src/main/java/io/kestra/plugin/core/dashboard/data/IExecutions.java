@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.dashboard.data;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 
@@ -15,11 +16,14 @@ import io.kestra.core.models.dashboards.filters.GreaterThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.dashboards.filters.IsNotNull;
 import io.kestra.core.models.dashboards.filters.IsNull;
+import io.kestra.core.models.dashboards.filters.LessThan;
 import io.kestra.core.models.dashboards.filters.LessThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.NotContains;
 import io.kestra.core.models.dashboards.filters.NotEqualTo;
 import io.kestra.core.models.dashboards.filters.NotIn;
 import io.kestra.core.models.dashboards.filters.Or;
+import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.TypeConverter;
 
 public interface IExecutions extends IData<IExecutions.Fields> {
     Set<Fields> DURATION_FIELDS = Set.of(Fields.DURATION);
@@ -100,23 +104,28 @@ public interface IExecutions extends IData<IExecutions.Fields> {
 
         if (startDate != null || endDate != null) {
             if (startDate != null) {
-                updatedWhere.removeIf(f -> Fields.START_DATE.equals(f.getField()));
+                updatedWhere.removeIf(f -> f.getField().equals(Fields.START_DATE));
                 updatedWhere.add(GreaterThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(startDate.toInstant()).build());
             }
             if (endDate != null) {
-                updatedWhere.removeIf(f -> Fields.END_DATE.equals(f.getField()));
-                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(endDate.toInstant()).build());
-                updatedWhere.add(Or.<Fields> builder()
-                    .field(Fields.END_DATE)
-                    .values(List.of(
-                        LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build(),
-                        IsNull.<Fields> builder().field(Fields.END_DATE).build()
-                    ))
-                    .build());
+                updatedWhere.removeIf(f -> f.getField().equals(Fields.END_DATE));
+                updatedWhere.add(LessThanOrEqualTo.<Fields> builder().field(Fields.END_DATE).value(endDate.toInstant()).build());
             }
         }
 
+        ListUtils.emptyOnNull(filters).stream()
+            .filter(IData::isStartDateUpperBound)
+            .forEach(f -> updatedWhere.add(startDateUpperBound(f)));
+
         return updatedWhere;
+    }
+
+    private static AbstractFilter<Fields> startDateUpperBound(QueryFilter filter) {
+        Instant bound = TypeConverter.toZonedDateTime(filter.value()).toInstant();
+        if (QueryFilter.Op.LESS_THAN.equals(filter.operation())) {
+            return LessThan.<Fields> builder().field(Fields.START_DATE).value(bound).build();
+        }
+        return LessThanOrEqualTo.<Fields> builder().field(Fields.START_DATE).value(bound).build();
     }
 
     private static Object kindFilterValue(Object value) {

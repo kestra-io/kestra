@@ -13,6 +13,7 @@ import io.kestra.core.utils.ListUtils;
 public interface IData<F extends Enum<F>> {
     /** Applied through the start and end dates rather than through {@link #whereWithGlobalFilters}. */
     Set<QueryFilter.Field> TIME_FILTER_FIELDS = Set.of(QueryFilter.Field.START_DATE, QueryFilter.Field.END_DATE, QueryFilter.Field.TIME_RANGE);
+    Set<QueryFilter.Op> UPPER_BOUND_OPERATIONS = Set.of(QueryFilter.Op.LESS_THAN, QueryFilter.Op.LESS_THAN_OR_EQUAL_TO);
 
     List<AbstractFilter<F>> whereWithGlobalFilters(List<QueryFilter> queryFilterList, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<F>> where);
 
@@ -29,6 +30,14 @@ public interface IData<F extends Enum<F>> {
     /** The dashboard filter fields {@link #whereWithGlobalFilters} narrows on; a data source that does not declare them reports none as ignored. */
     default Set<QueryFilter.Field> globalFilterFields() {
         return EnumSet.allOf(QueryFilter.Field.class);
+    }
+
+    /**
+     * A {@code startDate} filter with an upper-bound operation caps the start date of the rows; it is not the window
+     * start, which only the lower-bound {@code startDate} sets.
+     */
+    static boolean isStartDateUpperBound(QueryFilter filter) {
+        return QueryFilter.Field.START_DATE == filter.field() && UPPER_BOUND_OPERATIONS.contains(filter.operation());
     }
 
     /** The dashboard filter fields this data source leaves out of its query, in the order they were requested. */

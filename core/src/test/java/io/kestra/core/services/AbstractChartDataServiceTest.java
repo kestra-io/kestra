@@ -1,6 +1,9 @@
 package io.kestra.core.services;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,6 +13,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.dashboards.charts.Chart;
 import io.kestra.core.models.dashboards.charts.DataChart;
 import io.kestra.core.models.dashboards.charts.DataChartKPI;
@@ -18,6 +24,7 @@ import io.kestra.core.repositories.AbstractExecutionRepositoryTest;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.serializers.YamlParser;
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.chart.KPI;
 
@@ -152,32 +159,69 @@ public abstract class AbstractChartDataServiceTest {
     }
 
     @Test
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    void shouldCountRunningExecutionsWhenTheEndDateIsSet() throws IOException {
-        executionRepository.save(AbstractExecutionRepositoryTest.builder(tenant, State.Type.SUCCESS, "flow", "running.namespace").build());
-        executionRepository.save(AbstractExecutionRepositoryTest.builder(tenant, State.Type.RUNNING, "flow", "running.namespace").build());
-        DataChart chart = (DataChart) YamlParser.parse("""
-                             id: executions_by_state
-                             type: io.kestra.plugin.core.dashboard.chart.Table
-                             chartOptions:
-                               displayName: Executions by state
-                             data:
-                               type: io.kestra.plugin.core.dashboard.data.Executions
-                               columns:
-                                 state:
-                                   field: STATE
-                                 total:
-                                   agg: COUNT
-                               where:
-                                 - field: NAMESPACE
-                                   type: EQUAL_TO
-                                   value: running.namespace
-            """, Chart.class);
+    void shouldCountOnlyTheExecutionsEndedInThePastWindowWhenAnEndDateIsSet() throws IOException {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        Instant windowEnd = Instant.now().minus(Duration.ofHours(1));
+        ZonedDateTime start = windowEnd.minus(Duration.ofHours(2)).atZone(ZoneOffset.UTC);
+        saveExecution(namespace, State.Type.SUCCESS, windowEnd.minus(Duration.ofMinutes(90)), windowEnd.minus(Duration.ofMinutes(60)));
+        saveExecution(namespace, State.Type.FAILED, windowEnd.minus(Duration.ofMinutes(90)), windowEnd.plus(Duration.ofMinutes(30)));
+        saveExecution(namespace, State.Type.RUNNING, windowEnd.minus(Duration.ofMinutes(30)), null);
+        saveExecution(namespace, State.Type.RUNNING, windowEnd.plus(Duration.ofMinutes(30)), null);
 
-        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusHours(1), ZonedDateTime.now().plusHours(1), Pageable.UNPAGED);
+        // When
+        Map<String, Long> counts = chartDataService.generateStateCounts(tenant, executionsChart(namespace), List.of(), start, windowEnd.atZone(ZoneOffset.UTC), null);
 
-        assertThat(result)
-            .extracting(row -> String.valueOf(row.get("state")))
-            .containsExactlyInAnyOrder("SUCCESS", "RUNNING");
+        // Then
+        assertThat(counts).containsOnly(Map.entry("SUCCESS", 1L));
+    }
+
+    @Test
+    void shouldCountEveryExecutionStartedBeforeTheBoundWhenAStartDateFilterHasAnUpperBound() throws IOException {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        Instant bound = Instant.now().minus(Duration.ofHours(1));
+        ZonedDateTime start = bound.minus(Duration.ofHours(2)).atZone(ZoneOffset.UTC);
+        saveExecution(namespace, State.Type.SUCCESS, bound.minus(Duration.ofMinutes(90)), bound.plus(Duration.ofMinutes(30)));
+        saveExecution(namespace, State.Type.RUNNING, bound.minus(Duration.ofMinutes(30)), null);
+        saveExecution(namespace, State.Type.RUNNING, bound.plus(Duration.ofMinutes(30)), null);
+        QueryFilter startedBefore = QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN).value(bound.toString()).build();
+
+        // When
+        Map<String, Long> counts = chartDataService.generateStateCounts(tenant, executionsChart(namespace), List.of(startedBefore), start, null, null);
+
+        // Then
+        assertThat(counts).containsOnly(Map.entry("SUCCESS", 1L), Map.entry("RUNNING", 1L));
+    }
+
+    private void saveExecution(String namespace, State.Type state, Instant startDate, Instant endDate) {
+        executionRepository.save(Execution.builder()
+            .tenantId(tenant)
+            .id(IdUtils.create())
+            .namespace(namespace)
+            .flowId("flow")
+            .flowRevision(1)
+            .kind(ExecutionKind.NORMAL)
+            .state(new State(state, List.of(
+                new State.History(State.Type.CREATED, startDate),
+                new State.History(state, endDate == null ? startDate : endDate)
+            )))
+            .build());
+    }
+
+    private static DataChart<?, ?> executionsChart(String namespace) {
+        return (DataChart<?, ?>) YamlParser.parse("""
+            id: executions_by_state
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                state:
+                  field: STATE
+              where:
+                - field: NAMESPACE
+                  type: EQUAL_TO
+                  value: %s
+            """.formatted(namespace), Chart.class);
     }
 }

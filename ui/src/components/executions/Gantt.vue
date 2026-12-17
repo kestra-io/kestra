@@ -254,7 +254,7 @@
         type GanttNode,
         type TaskRunNode,
     } from "./gantt/ganttTree"
-    import {GANTT_TIMELINE, clampedBarStyle, formatGanttDuration as formatDuration, isClockRunning} from "./ganttTimeline"
+    import {GANTT_TIMELINE, breakpointStoppedAt, clampedBarStyle, formatGanttDuration as formatDuration, isClockRunning} from "./ganttTimeline"
 
     import {storageKeys} from "../../utils/constants"
     type TaskRun = ExecutionTaskRun
@@ -482,8 +482,9 @@
             return now.value
         }
 
-        if (state.current === State.BREAKPOINT) {
-            return ts(state.histories[state.histories.length - 1].date)
+        const stoppedAtBreakpoint = breakpointStoppedAt(state)
+        if (stoppedAtBreakpoint !== undefined) {
+            return stoppedAtBreakpoint
         }
 
         return Math.max(

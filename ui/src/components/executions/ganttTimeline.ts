@@ -23,6 +23,11 @@ export function isClockRunning(state: string): boolean {
     return Boolean(State.isRunning(state)) && state !== State.BREAKPOINT
 }
 
+export function breakpointStoppedAt(state: {current?: string; histories?: {date: string | Date}[]} | undefined): number | undefined {
+    const last = state?.histories?.at(-1)
+    return state?.current === State.BREAKPOINT && last ? ts(last.date) : undefined
+}
+
 export function formatGanttDuration(ms: number): string {
     return durationUtils.humanDuration(ms / 1000, {maxDecimalPoints: 2, units: ["h", "m", "s"], delimiter: " "})
 }

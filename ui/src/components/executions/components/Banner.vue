@@ -146,7 +146,7 @@
                 </span>
                 <span class="footer-stat">
                     <ClockTimeFourOutline />
-                    <Duration :histories="execution.state.histories" />
+                    <Duration :histories="execution.state.histories" :stoppedAt="breakpointStoppedAt(execution.state)" />
                 </span>
                 <span v-if="(execution.metadata?.attemptNumber ?? 0) > 0" class="footer-stat">
                     <GraphOutline />
@@ -199,6 +199,7 @@
     import ChangeExecutionStatus from "../ChangeExecutionStatus.vue"
     import SetLabels from "../SetLabels.vue"
     import {Duration} from "@kestra-io/topology"
+    import {breakpointStoppedAt} from "../ganttTimeline"
     import RunTimeline from "./RunTimeline.vue"
     import ParentExecutionLink from "../overview/components/ParentExecutionLink.vue"
     import ApprovalActions from "./ApprovalActions.vue"

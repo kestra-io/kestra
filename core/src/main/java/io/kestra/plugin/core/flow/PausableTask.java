@@ -21,6 +21,9 @@ import jakarta.annotation.Nullable;
  * A flowable task whose task run is resumed from a PAUSED state, and that can collect inputs at resume time.
  */
 public interface PausableTask extends StatefulTask {
+    /** The output in which the executor stores the message of an exception thrown by {@link #beforeNexts}. */
+    String BEFORE_NEXTS_ERROR_OUTPUT = "beforeNextsError";
+
     /**
      * Inputs collected from the user before the task run resumes, in the same shape as flow inputs.
      */
@@ -51,6 +54,16 @@ public interface PausableTask extends StatefulTask {
 
     /** Called on the executor once the task run is created, before it runs; returns outputs to merge onto it. Must be idempotent, since an executor restart can replay it. */
     default Map<String, Object> created(FlowInterface flow, Execution execution, TaskRun taskRun, RunContext runContext) throws Exception {
+        return Map.of();
+    }
+
+    /**
+     * Called on the executor at each pass while the task run is RUNNING, before its next tasks are resolved; returns outputs
+     * to merge onto it, which {@code resolveNexts} and {@code resolveState} then read. An exception is logged and its message
+     * stored under {@link #BEFORE_NEXTS_ERROR_OUTPUT}, after which the hook is no longer called and the task decides how to end.
+     * Must be idempotent, since an executor restart can replay it.
+     */
+    default Map<String, Object> beforeNexts(FlowInterface flow, Execution execution, TaskRun taskRun, RunContext runContext) throws Exception {
         return Map.of();
     }
 

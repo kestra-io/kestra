@@ -44,7 +44,7 @@ function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: Inp
             modelValue: true,
             execution: {id: "e1", namespace: "ns"} as unknown as Execution,
             taskRun: {id: "tr1", taskId: "approval"},
-            task: {id: "approval", type: "io.kestra.plugin.core.flow.Approval", decisions, inputs, commentRequired},
+            task: {id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true, decisions, inputs, commentRequired},
             afterReview,
         },
         global: {

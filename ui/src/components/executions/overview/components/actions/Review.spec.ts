@@ -3,7 +3,7 @@ import {flushPromises} from "@vue/test-utils"
 
 vi.mock("../../../../../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval"}, {id: "b", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {tasks: [{id: "a", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "b", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed: () => Promise.resolve(true),
     }),
 }))

@@ -169,7 +169,7 @@ describe("ExecutionRootTopBar — an Approval paused beside another pause", () =
             {id: "tr-approval", taskId: "approval", state: {current: "PAUSED"}},
             {id: "tr-pause", taskId: "pause", state: {current: "PAUSED"}},
         ]
-        storeState.flow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
+        storeState.flow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
     })
 
     async function overflowLabels(wrapper = mountTopBar()) {
@@ -227,7 +227,7 @@ describe("ExecutionRootTopBar — a pausing execution", () => {
 })
 
 describe("ExecutionRootTopBar — an execution paused on an Approval", () => {
-    const approvalFlow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
+    const approvalFlow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
 
     beforeEach(() => {
         executionState.current = "PAUSED"

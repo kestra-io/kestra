@@ -72,6 +72,28 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldNotCheckNamespaceForOwnStorageWhenTheNamespaceHasAnEmptySegment() {
+        for (String namespace : List.of("team", "victim")) {
+            when(namespaceService.isNamespaceExists(TENANT, namespace)).thenReturn(true);
+            doThrow(new ResourceAccessDeniedException("Namespace %s is not allowed.".formatted(namespace)))
+                .when(namespaceService).checkAllowedNamespace(TENANT, namespace, TENANT, "team.");
+        }
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class),
+            StorageContext.forTask(TENANT, "team.", "my-flow", "exec1", "task", "taskrun", null),
+            storageInterface,
+            namespaceService,
+            mock(NamespaceFactory.class)
+        );
+
+        assertThatCode(() -> {
+            storage.getFile(URI.create("kestra:///team//my-flow/executions/exec1/inputs/file/a.txt"));
+            storage.getFile(URI.create("kestra:///team//_files/a.txt"));
+        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///victim/flow/executions/exec/a.txt"))).isInstanceOf(ResourceAccessDeniedException.class);
+    }
+
+    @Test
     void shouldNotCheckNamespaceForTriggeringExecution() {
         InternalStorage storage = storage("/other/ns/parent-flow/executions/parent1/");
 

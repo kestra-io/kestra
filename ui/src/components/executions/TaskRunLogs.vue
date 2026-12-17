@@ -1,14 +1,14 @@
 <template>
     <div class="task-run-logs" data-test="task-run-logs">
         <Collapse>
-            <KsFormItem class="filter">
+            <KsFormItem data-test="task-run-logs-search-field" class="filter">
                 <SearchField
                     :router="false"
                     class="search"
                     @search="logFilter = $event"
                 />
             </KsFormItem>
-            <KsFormItem class="filter">
+            <KsFormItem data-test="task-run-logs-log-level-selector-field" class="filter">
                 <LogLevelSelector
                     class="level"
                     :value="logLevel"
@@ -57,10 +57,9 @@
     const EXCLUDED_METAS: ("namespace" | "flowId" | "taskId" | "executionId")[] = ["namespace", "flowId", "taskId", "executionId"]
 
     const logFilter = ref("")
-    const logLevel = defineModel<LevelKey | undefined>("level", {default: undefined})
-    if (logLevel.value === undefined) logLevel.value = defaultTaskRunLogLevel()
+    const logLevel = defineModel<LevelKey>("level", {default: () => defaultTaskRunLogLevel()})
 
-    const logLevelFilter = computed<LevelFilterValue>(() => ({value: logLevel.value as LevelKey, direction: "min"}))
+    const logLevelFilter = computed<LevelFilterValue>(() => ({value: logLevel.value, direction: "min"}))
 </script>
 
 <style scoped>

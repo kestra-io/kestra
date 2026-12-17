@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {useTourActions} from "./useTourActions"
 
 const mocks = vi.hoisted(() => ({
+    routerPush: vi.fn().mockResolvedValue(undefined),
     executionsStore: {
         loadExecution: vi.fn(),
         loadLogs: vi.fn(),
@@ -10,8 +11,8 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("vue-router", () => ({
-    useRoute: () => ({params: {}, name: ""}),
-    useRouter: () => ({push: vi.fn()}),
+    useRoute: () => ({params: {tenant: "main"}, name: ""}),
+    useRouter: () => ({push: mocks.routerPush}),
 }))
 vi.mock("../../../stores/executions", () => ({useExecutionsStore: () => mocks.executionsStore}))
 vi.mock("../../../stores/flow", () => ({useFlowStore: () => ({})}))
@@ -35,6 +36,7 @@ const dockerLog = {
 describe("tour actions", () => {
     beforeEach(() => {
         vi.useFakeTimers()
+        mocks.routerPush.mockClear()
         mocks.executionsStore.loadExecution.mockReset()
         mocks.executionsStore.loadLogs.mockReset()
     })
@@ -136,5 +138,15 @@ describe("tour actions", () => {
 
         await expect(detection).resolves.toBe(false)
         expect(mocks.executionsStore.loadLogs).toHaveBeenCalledTimes(2)
+    })
+
+    it("opens the executions list filtered on the tutorial namespace", async () => {
+        await useTourActions().openExecutionsList()
+
+        expect(mocks.routerPush).toHaveBeenCalledWith({
+            name: "executions/list",
+            params: {tenant: "main"},
+            query: {"filters[namespace][IN]": "tutorial"},
+        })
     })
 })

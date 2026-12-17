@@ -1,6 +1,7 @@
 <template>
     <div class="playground-log">
         <button
+            data-test="playground-log-execution"
             v-for="execution in executions"
             :key="execution.id"
             @click="() => executionsStore.execution = execution"

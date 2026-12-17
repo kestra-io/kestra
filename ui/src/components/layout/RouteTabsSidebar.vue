@@ -11,6 +11,7 @@
                 >
                     <router-link :to="routeFor(tab)" custom v-slot="{href, navigate}">
                         <KsSideBarItem
+                            data-test="route-tabs-sidebar-navigate"
                             :title="tab.title"
                             :icon="tab.icon"
                             :href="href"

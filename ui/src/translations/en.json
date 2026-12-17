@@ -190,6 +190,7 @@
     "publish_draft": "Publish draft",
     "draft": "Draft",
     "draft_flow_warning": "The latest revision of this flow is a draft. The execution will run against the latest published revision instead - publish the draft (or run it from the playground) to execute your latest changes.",
+    "draft_flow_publish_warning": "The latest revision of this flow is a draft. Publish & Execute publishes it as a new revision, then executes that revision.",
     "save_draft": "Save draft",
     "flow_publish": {
       "description": "Makes this revision live: triggers start it, other flows can call it, and its failures reach alert flows.",
@@ -433,7 +434,7 @@
     "restart": "Restart",
     "restart tooltip": "Restart the execution from the <code>{state}</code> task",
     "restarted": "Execution is Restarted",
-    "restart confirm": "Are you sure you want to restart execution {id}?",
+    "restart confirm": "Are you sure you want to restart execution {id}? It reruns the failed tasks on revision {revision}, the revision this execution ran on.",
     "restart subflow warning": "This execution was created by a parent execution and should be restarted from there. Restarting it alone leaves the parent execution FAILED and its next tasks will not run. Go to the {parent} to restart it.",
     "restart subflow warning link": "parent execution",
     "replay": "Replay",
@@ -441,6 +442,17 @@
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
     "replayed": "Execution is Replayed",
+    "replayOverrides": {
+      "action": "Replay with overrides",
+      "dialog_title": "Replay from {taskId} with overrides",
+      "note": "Runs on revision {revision}. Previous tasks are not run again. The values you change replace their outputs in the new execution, for this task and every task after it.",
+      "load_error": "The outputs this task reads could not be loaded.",
+      "empty_title": "Nothing to override",
+      "empty": "{taskId} reads no output of a previous task through a fixed path.",
+      "invalid_number": "Enter a number.",
+      "invalid_boolean": "Enter true or false.",
+      "invalid_json": "Enter valid JSON."
+    },
     "reused_task_run": {
       "label": "Reused",
       "tooltip": "Not run again in this execution. It ran on {date}, and its logs and outputs come from that run."
@@ -801,7 +813,9 @@
     "file_preview": {
       "big_file_warning": "This file is {size}. It may take a while to load blocking your browser. Do you want to load it anyway?",
       "big_file_download_only": "This file is {size}. It is too large to open in the editor, download it instead.",
+      "binary_file_warning": "This file type cannot be shown in the editor. Download it, or open it anyway as text.",
       "load_anyway": "Load anyway",
+      "open_anyway": "Open anyway",
       "load_error": "Failed to load the file preview. This may be a temporary issue or a permissions problem.",
       "image_alt": "Image output preview",
       "retry": "Retry",
@@ -1010,6 +1024,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Execute",
+    "execute_revision": "Execute revision {revision}",
     "execute flow behaviour": "Execute the flow",
     "open in same tab": "In the same tab",
     "open in new tab": "In a new tab",
@@ -1183,6 +1198,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">This execution is still running, deleting it will not stop it.<br />You need to kill the execution to stop it.</div>",
     "restore": "Restore",
     "restore confirm": "Are you sure you want to restore the revision <code>{revision}</code>?",
+    "restored revision message": "Restore revision {revision}",
     "bulk delete": "Are you sure you want to delete <code>{executionCount}</code> execution(s)?",
     "bulk replay": "Are you sure you want to replay {executionCount} execution(s)?",
     "bulk change state": "Are you sure you want to change the state of {executionCount} execution(s)?",
@@ -2739,6 +2755,9 @@
       "run_whole_flow": "Run whole flow",
       "history": "Last 10 runs",
       "clear_history": "Clear history",
+      "context": "Context",
+      "context_error": "The context of this run could not be loaded.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
       "flow_triggers": {
         "would_start": "Would start {count} flow | Would start {count} flows",
         "none_would_start": "No flow would start",
@@ -2865,7 +2884,8 @@
     "delete revision error": "Error deleting revision {revision} with error {error}",
     "no_history": "No history available",
     "export_as": "Export as .{format}",
-    "save_and_execute": "Save & Execute",
+    "publish_and_execute": "Publish & Execute",
+    "publish_and_execute_blocked": "Fix the errors before publishing and executing.",
     "welcome_copilot": {
       "button_cta": "Create flow from scratch",
       "need_help": "Need Help?",
@@ -3252,6 +3272,7 @@
         "paste": "Paste",
         "redo": "Redo",
         "reorder": "Reorder up / down",
+        "publish": "Publish",
         "save": "Save draft",
         "step_into": "Expand / step into a group",
         "step_out": "Collapse / step out to parent",

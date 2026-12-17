@@ -18,11 +18,13 @@
                         :to="{name: 'dashboards/update', params: {dashboard: props.dashboard?.id}}"
                     />
                     <NavBarAction
+                        data-test="components-header-set-as-default"
                         :icon="isTenantDefault ? Bookmark : BookmarkOutline"
                         :label="$t('dashboards.set_default')"
                         @click="setAsDefault"
                     />
                     <NavBarAction
+                        data-test="components-header-remove"
                         :icon="Delete"
                         :label="$t('delete')"
                         danger

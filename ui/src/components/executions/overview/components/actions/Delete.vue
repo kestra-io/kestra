@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="delete-execution"
         v-if="isAllowedDelete"
         :icon="Delete"
         @click="deleteExecution"

@@ -425,7 +425,44 @@ class FlowServiceTest {
 
         assertThat(results.getFirst().getErrors())
             .singleElement()
-            .isEqualTo(new ValidationError("Invalid type: io.kestra.plugin.core.debug.UnknownTask", "/tasks/0/type", "tasks[0].type"));
+            .satisfies(error ->
+            {
+                assertThat(error.detail())
+                    .startsWith("Invalid type: io.kestra.plugin.core.debug.UnknownTask\n")
+                    .contains("No plugin registered for the defined type: 'io.kestra.plugin.core.debug.UnknownTask'");
+                assertThat(error.pointer()).isEqualTo("/tasks/0/type");
+                assertThat(error.path()).isEqualTo("tasks[0].type");
+            });
+    }
+
+    @Test
+    void shouldKeepInvalidTypeDetailsIndependentOfRecoveredListIndices() {
+        String source = """
+            id: test
+            namespace: io.kestra.unittest
+            inputs:
+              - id: first
+                type: BOOLEAN
+              - id: second
+                type: BOOLEAN
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: Hello
+            """;
+
+        List<ValidateConstraintViolation> results = flowService.validate("my-tenant", List.of(new FlowSource(null, source)));
+
+        assertThat(results.getFirst().getErrors())
+            .extracting(ValidationError::pointer, ValidationError::path)
+            .containsExactly(tuple("/inputs/0/type", "inputs[0].type"), tuple("/inputs/1/type", "inputs[1].type"));
+        assertThat(results.getFirst().getErrors()).allSatisfy(error ->
+        {
+            assertThat(error.detail())
+                .startsWith("Invalid type: BOOLEAN\nCould not resolve type id 'BOOLEAN'")
+                .contains("known type ids = [", "BOOL,");
+        });
+        assertThat(results.getFirst().getErrors().get(1).detail()).doesNotContain("ArrayList[0]");
     }
 
     @Test
@@ -546,6 +583,9 @@ class FlowServiceTest {
         assertThat(errorCheck.getBehavior()).isEqualTo(Check.Behavior.BLOCK_EXECUTION);
         assertThat(errorCheck.getStyle()).isEqualTo(Check.Style.ERROR);
         assertThat(errorCheck.getMessage()).contains("Failed to evaluate check condition. Cause:");
+        assertThat(flowService.getFailedChecks(flow, Map.of(), false))
+            .extracting(Check::getMessage)
+            .containsExactly("Failed to evaluate check condition.");
     }
 
     @Test
@@ -1742,6 +1782,32 @@ class FlowServiceTest {
                 type: io.kestra.plugin.core.trigger.Schedule
                 cron: "%s"
             """.formatted(cron));
+    }
+
+    @Test
+    void shouldDisablePublishedRevisionAndKeepUnparsableDraftUntouched() throws FlowProcessingException, QueueException {
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, flowSource(flowId, false, "", "")));
+        String brokenSource = "id: %s\nnamespace: %s\ntasks: [".formatted(flowId, TEST_NAMESPACE);
+        FlowWithSource draft = flowService.update(
+            GenericFlow.builder().tenantId(TenantService.MAIN_TENANT).namespace(TEST_NAMESPACE).id(flowId).source(brokenSource).draft(true).build(),
+            published
+        );
+
+        try {
+            boolean first = flowService.setDisabled(draft, true);
+            FlowWithSource latest = flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow();
+            boolean second = flowService.setDisabled(latest, true);
+
+            assertThat(first).isTrue();
+            assertThat(second).isFalse();
+            assertThat(latest.isDraft()).isTrue();
+            assertThat(latest.getSource()).isEqualTo(brokenSource);
+            assertThat(flowRepository.findByIdForExecution(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow().isDisabled()).isTrue();
+        } finally {
+            flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId)
+                .ifPresent(f -> flowRepository.delete(f));
+        }
     }
 
     private static String flowSource(String flowId, boolean draft, String concurrency, String triggers) {

@@ -58,7 +58,7 @@ public class Flow extends AbstractFlow implements HasUID {
         .setAnnotationIntrospector(new JacksonAnnotationIntrospector() {
             @Override
             public boolean hasIgnoreMarker(final AnnotatedMember m) {
-                List<String> exclusions = Arrays.asList("revision", "deleted", "source", "updated");
+                List<String> exclusions = Arrays.asList("revision", "deleted", "source", "updated", "message");
                 return exclusions.contains(m.getName()) || super.hasIgnoreMarker(m);
             }
         });
@@ -301,6 +301,7 @@ public class Flow extends AbstractFlow implements HasUID {
             .revision(this.revision + 1)
             .deleted(true)
             .draft(false) // switch to false to avoid resurrecting the previous revision
+            .message(null)
             .build();
     }
 

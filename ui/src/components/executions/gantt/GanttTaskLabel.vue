@@ -40,7 +40,8 @@
 
 <style scoped>
     .task-name {
-        overflow-wrap: break-word;
+        min-width: 0;
+        overflow-wrap: anywhere;
 
         code {
             font-size: var(--ks-font-size-sm);

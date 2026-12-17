@@ -15,11 +15,11 @@
                     v-if="executionsStore.execution"
                     :execution="executionsStore.execution"
                 />
-                <KsDropdown trigger="click" placement="bottom-end">
-                    <KsButton :icon="DotsVertical" link class="tab-icon" :aria-label="$t('playground actions')" />
+                <KsDropdown data-test="flow-playground-clear-history-dropdown" trigger="click" placement="bottom-end">
+                    <KsButton data-test="flow-playground-actions" :icon="DotsVertical" link class="tab-icon" :aria-label="$t('playground actions')" />
                     <template #dropdown>
                         <KsDropdownMenu>
-                            <KsDropdownItem :icon="Backspace" @click="playgroundStore.clearExecutions()">
+                            <KsDropdownItem data-test="flow-playground-clear-executions-item" :icon="Backspace" @click="playgroundStore.clearExecutions()">
                                 <span class="small-text">{{ $t('playground.clear_history') }}</span>
                             </KsDropdownItem>
                         </KsDropdownMenu>
@@ -32,6 +32,7 @@
                 <div class="current-run-header">
                     <div class="pillTabs">
                         <button
+                            data-test="flow-playground-active-tab"
                             v-for="tab in tabs"
                             :key="tab.name"
                             type="button"
@@ -60,12 +61,13 @@
                 <h3><HistoryIcon class="tab-icon" />{{ $t("playground.history") }}</h3>
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
-            <button class="toggle-history" @click="historyVisible = !historyVisible">
+            <button data-test="flow-playground-toggle-history" class="toggle-history" @click="historyVisible = !historyVisible">
                 <CloseIcon v-if="historyVisible" />
                 <HistoryIcon v-else />
             </button>
         </div>
         <KsDialog
+            data-test="flow-playground-show-input-prompt-dialog"
             v-if="playgroundStore.showInputPrompt"
             v-model="playgroundStore.showInputPrompt"
             destroyOnClose
@@ -75,7 +77,7 @@
             :title="$t('execute')"
         >
             <KsForm labelPosition="top">
-                <KsFormItem :label="$t('inputs')">
+                <KsFormItem data-test="flow-playground-inputs-field" :label="$t('inputs')">
                     <div class="flow-run-container">
                         <FlowRun 
                             ref="playgroundFlowRunRef" 
@@ -107,6 +109,7 @@
     import ExecutionVariableExplorer from "../executions/outputs/ExecutionVariableExplorer.vue"
     import ExecutionMetric from "../executions/ExecutionMetric.vue"
     import PlaygroundLog from "./playground/PlaygroundLog.vue"
+    import PlaygroundContext from "./playground/PlaygroundContext.vue"
     import PlaygroundFlowTriggers from "./playground/PlaygroundFlowTriggers.vue"
     import {usePlaygroundStore} from "../../stores/playground"
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
@@ -135,13 +138,18 @@
             name: "outputs",
             title: t("outputs"),
             component: markRaw(ExecutionVariableExplorer),
-            props: {sidebarWidth: "40%"},
+            props: {hideDebugger: true},
         },
         {
             name: "metrics",
             title: t("metrics"),
             component: markRaw(ExecutionMetric),
             props: {fitHeight: false},
+        },
+        {
+            name: "context",
+            title: t("playground.context"),
+            component: markRaw(PlaygroundContext),
         },
     ]))
 

@@ -20,6 +20,7 @@ import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.events.Actor;
 import io.kestra.core.events.CrudEvent;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.executor.command.ChangeTaskRunState;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
@@ -28,6 +29,7 @@ import io.kestra.core.executor.command.Pause;
 import io.kestra.core.executor.command.Replay;
 import io.kestra.core.executor.command.Reschedule;
 import io.kestra.core.executor.command.Restart;
+import io.kestra.core.executor.command.ResubmitTaskRun;
 import io.kestra.core.executor.command.Resume;
 import io.kestra.core.executor.command.ResumeFromBreakpoint;
 import io.kestra.core.executor.command.Unqueue;
@@ -647,6 +649,38 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isPresent();
         assertThat(result.get().getExecution()).isEqualTo(updated);
         verify(executionService).changeTaskRunState(existing, flow, "taskrun-1", State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldRouteResubmitTaskRunCommand() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var updated = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "taskrun-1").withOperationId("op");
+        when(executionService.resubmitTaskRun(existing, flow, "taskrun-1")).thenReturn(updated);
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getExecution()).isEqualTo(updated);
+        verify(executionService).resubmitTaskRun(existing, flow, "taskrun-1");
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.SUCCEEDED, null);
+    }
+
+    @Test
+    void shouldFailResubmitTaskRunWhenValidationFails() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.RUNNING);
+        var flow = mock(FlowWithSource.class);
+        stubLock(existing, flow);
+        var command = ResubmitTaskRun.from(existing, "taskrun-1").withOperationId("op");
+        when(executionService.resubmitTaskRun(existing, flow, "taskrun-1"))
+            .thenThrow(new ConflictException("Cannot resubmit task run 'taskrun-1': the task run is not submitted, its current state is RUNNING."));
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(asyncOperationService).emitProcessedIfAsync(eq(command), eq("tenant"), eq("exec-1"), eq(Outcome.FAILED), contains("not submitted"));
     }
 
     @Test

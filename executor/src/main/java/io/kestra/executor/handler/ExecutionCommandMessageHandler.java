@@ -137,6 +137,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     case RestartWorkingDirectory restartWorkingDirectoryCommand ->
                         executionService.restartWorkingDirectory(execution, flow, restartWorkingDirectoryCommand.workingDirectoryTaskRunId(), restartWorkingDirectoryCommand.lostTaskRunId())
                             .orElse(null);
+                    case ResubmitTaskRun resubmitCommand ->
+                        executionService.resubmitTaskRun(execution, flow, resubmitCommand.taskRunId());
                     case ChangeTaskRunState changeTaskRunStateCommand ->
                         executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
                     case UpdateLabels updateLabels ->

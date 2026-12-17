@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Veuillez essayer d'ajuster vos filtres, de changer la plage de temps, ou vérifier si le flow a été exécuté récemment.",
     "no_logs_data_title": "Aucun log trouvé",
+    "no_logs_in_range_title": "Aucun log sur cette période.",
+    "no_logs_in_range_at_level_title": "Aucun log de niveau {level} ou supérieur sur cette période.",
+    "no_logs_in_range_description": "Les logs apparaissent ici lorsqu'un flow s'exécute. Élargissez la période ou baissez le niveau pour en voir davantage.",
+    "execution_no_logs_title": "Cette exécution n'a aucun log.",
+    "execution_no_logs_at_level_title": "Cette exécution n'a aucun log de niveau {level} ou supérieur.",
     "duration": "Durée",
     "total_duration": "Durée totale",
     "running duration": "Durée de traitement",
@@ -2018,6 +2023,7 @@
       "false": "{count} triggers activés"
     },
     "no_namespaces": "Zéro espace de noms correspond aux critères de recherche.",
+    "no_namespaces_yet": "Aucun namespace pour le moment. Un namespace est créé lorsqu'un flow l'utilise.",
     "system_namespace": "Gardez votre plateforme sous contrôle avec les system flows.",
     "system_namespace_description": "Automatisez les tâches de maintenance, des alertes de défaillance aux nettoyages automatisés.",
     "secret": {
@@ -2753,6 +2759,10 @@
       "play_icon_info": "Vous pouvez également cliquer sur l'icône Play dans les vues No Code ou Topology.",
       "run_task": "Exécuter la task",
       "run_task_glyph": "Exécuter la task (Maj+clic pour exécuter également les tasks en aval)",
+      "run_position": {
+        "breakpoint": "L'exécution s'est arrêtée avant cette tâche",
+        "paused": "L'exécution est en pause sur cette tâche"
+      },
       "run_this_task": "Exécuter cette task",
       "run_task_and_downstream": "Exécuter la task et en aval",
       "run_whole_flow": "Exécuter le Flow entier",
@@ -2794,6 +2804,58 @@
           "not_set": "Non défini",
           "pending": "Résolu au démarrage du Trigger"
         }
+      },
+      "next_run": {
+        "title": "Prochaine exécution",
+        "revision": "révision {revision}",
+        "no_reuse": "aucune réutilisation",
+        "inputs_edited": "inputs modifiés, aucune réutilisation",
+        "reuses_last_run": "réutilise la précédente exécution playground",
+        "reuses_execution": "réutilise l'exécution {id} ({state})",
+        "change": "Modifier",
+        "set": "Définir"
+      },
+      "last_run": {
+        "title": "Dernière exécution",
+        "none": "Aucune exécution pour le moment"
+      },
+      "reuse": {
+        "label": "Réutiliser les données de",
+        "none": "Rien, exécuter chaque tâche",
+        "last_run": "L'exécution précédente du Playground",
+        "no_last_run": "Aucune exécution dans le Playground pour le moment : chaque tâche s'exécute.",
+        "choose_execution": "Choisir une exécution",
+        "execution_summary": "Exécution {id}, {state}, démarrée le {date}",
+        "execution_summary_failed": "Execution {id}, {state} à la tâche {task}, démarrée le {date}",
+        "picker_title": "Réutiliser les données d'une exécution",
+        "picker_hint": "Vérifié par rapport à {task}, la dernière tâche que vous avez exécutée : les tâches qui la précèdent proviennent de l'exécution que vous choisissez.",
+        "picker_hint_no_task": "Les tâches précédant celle que vous exécutez proviennent de l'exécution que vous choisissez.",
+        "use": "Utiliser",
+        "reusable": "Réutilisable",
+        "blocker": {
+          "noSource": "Choisissez une exécution pour réutiliser ses données.",
+          "stillRunning": "L'exécution {id} n'est pas terminée, ses résultats ne peuvent donc pas encore être réutilisés.",
+          "definitionsChanged": "Les inputs, labels ou variables du flow ont changé depuis l'exécution {id}, ses résultats ne peuvent donc pas être réutilisés.",
+          "tasksChanged": "Les tâches précédant {task} ont changé depuis l'exécution {id}, ses résultats ne peuvent donc pas être réutilisés.",
+          "taskDidNotRun": "{task} ne s'est pas exécutée dans l'exécution {id}, et ne se trouve pas après la tâche qui a échoué ici.",
+          "sourceUnavailable": "La révision du flow sur laquelle l'exécution {id} a tourné n'a pas pu être chargée, ses résultats ne peuvent donc pas être vérifiés. Réessayez."
+        },
+        "blocked_title": "{task} n'a pas été exécutée",
+        "run_every_task": "Exécuter chaque tâche à la place",
+        "inputs_edited": "Ces inputs diffèrent de l'exécution {id} : aucun résultat ne peut être réutilisé, chaque tâche sera donc exécutée.",
+        "inputs_reset": "Utiliser les inputs de l'exécution",
+        "summary_stopped": "Arrêté après {task}, {ran} exécutée(s), {reused} réutilisée(s)",
+        "summary_failed": "Échec à la tâche {task}, {ran} exécutée(s), {reused} réutilisée(s)",
+        "summary_other": "{state}, {ran} exécuté(s), {reused} réutilisé(s)",
+        "outputs_reused_from": "Outputs réutilisés depuis l'exécution {id} ({state})",
+        "mark_ran": "Exécuté",
+        "mark_reused": "Réutilisé depuis {id}",
+        "mark_failed": "Échoué",
+        "mark_running": "En cours d'exécution",
+        "group_playground": "Ce playground",
+        "group_executions": "Exécutions terminées de ce flow",
+        "group_none": "Ou",
+        "browse_all": "Parcourir toutes les exécutions..."
       }
     },
     "submit": "Soumettre",

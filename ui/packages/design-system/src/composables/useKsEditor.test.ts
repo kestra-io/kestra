@@ -67,6 +67,7 @@ vi.mock("monaco-editor/editor/editor.api", () => ({
             onMouseLeave: vi.fn(() => ({dispose: vi.fn()})),
             onDidChangeModelContent: vi.fn(() => ({dispose: vi.fn()})),
             updateOptions: vi.fn(),
+            createDecorationsCollection: vi.fn(() => ({set: vi.fn(), clear: vi.fn()})),
             layout: vi.fn(),
         })),
         createModel: vi.fn(() => ({

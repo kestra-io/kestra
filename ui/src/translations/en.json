@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Please try adjusting your filters, changing the time range, or check if the flow has executed recently.",
     "no_logs_data_title": "No logs found",
+    "no_logs_in_range_title": "No logs in this time range.",
+    "no_logs_in_range_at_level_title": "No logs at {level} level or above in this time range.",
+    "no_logs_in_range_description": "Logs appear here when a flow runs. Widen the time range or lower the level to see more.",
+    "execution_no_logs_title": "This execution has no logs.",
+    "execution_no_logs_at_level_title": "This execution has no logs at {level} level or above.",
     "duration": "Duration",
     "total_duration": "Total duration",
     "running duration": "Running duration",
@@ -2018,6 +2023,7 @@
       "false": "{count} trigger(s) enabled"
     },
     "no_namespaces": "Zero namespaces match the search criteria.",
+    "no_namespaces_yet": "No namespaces yet. A namespace is created when a flow uses it.",
     "system_namespace": "Keep your platform in check with system flows.",
     "system_namespace_description": "Automate maintenance tasks, from failure alerts to automated cleanups.",
     "secret": {
@@ -2753,6 +2759,10 @@
       "play_icon_info": "You can also hit the Play icon in the No Code or Topology views.",
       "run_task": "Run task",
       "run_task_glyph": "Run task (Shift+click to also run downstream tasks)",
+      "run_position": {
+        "breakpoint": "The run stopped before this task",
+        "paused": "The run is paused on this task"
+      },
       "run_this_task": "Run this task",
       "run_task_and_downstream": "Run task & downstream",
       "run_whole_flow": "Run whole flow",
@@ -2794,6 +2804,58 @@
           "not_set": "Not set",
           "pending": "Resolved when the trigger starts"
         }
+      },
+      "next_run": {
+        "title": "Next run",
+        "revision": "revision {revision}",
+        "no_reuse": "no reuse",
+        "inputs_edited": "inputs edited, no reuse",
+        "reuses_last_run": "reuses the previous playground run",
+        "reuses_execution": "reuses execution {id} ({state})",
+        "change": "Change",
+        "set": "Set"
+      },
+      "last_run": {
+        "title": "Last run",
+        "none": "No run yet"
+      },
+      "reuse": {
+        "label": "Reuse data from",
+        "none": "Nothing, run every task",
+        "last_run": "The previous playground run",
+        "no_last_run": "No playground run yet: every task runs.",
+        "choose_execution": "Choose an execution",
+        "execution_summary": "Execution {id}, {state}, started {date}",
+        "execution_summary_failed": "Execution {id}, {state} at {task}, started {date}",
+        "picker_title": "Reuse data from an execution",
+        "picker_hint": "Checked against {task}, the last task you ran: the tasks before it come from the execution you pick.",
+        "picker_hint_no_task": "The tasks before the one you run come from the execution you pick.",
+        "use": "Use",
+        "reusable": "Reusable",
+        "blocker": {
+          "noSource": "Choose an execution to reuse data from.",
+          "stillRunning": "Execution {id} has not ended, so its results cannot be reused yet.",
+          "definitionsChanged": "The inputs, labels or variables of the flow changed since execution {id}, so its results cannot be reused.",
+          "tasksChanged": "The tasks before {task} changed since execution {id}, so its results cannot be reused.",
+          "taskDidNotRun": "{task} did not run in execution {id}, and does not come after the task that failed there.",
+          "sourceUnavailable": "The flow revision execution {id} ran on could not be loaded, so its results cannot be checked. Try again."
+        },
+        "blocked_title": "{task} was not run",
+        "run_every_task": "Run every task instead",
+        "inputs_edited": "These inputs differ from execution {id}: no result can be reused, so every task runs.",
+        "inputs_reset": "Use the execution's inputs",
+        "summary_stopped": "Stopped after {task}, {ran} ran, {reused} reused",
+        "summary_failed": "Failed at {task}, {ran} ran, {reused} reused",
+        "summary_other": "{state}, {ran} ran, {reused} reused",
+        "outputs_reused_from": "Outputs reused from execution {id} ({state})",
+        "mark_ran": "Ran",
+        "mark_reused": "Reused from {id}",
+        "mark_failed": "Failed",
+        "mark_running": "Running",
+        "group_playground": "This playground",
+        "group_executions": "Finished executions of this flow",
+        "group_none": "Or",
+        "browse_all": "Browse all executions..."
       }
     },
     "submit": "Submit",

@@ -1,40 +1,28 @@
 <template>
-    <KsDialog
-        v-model="visible"
-        destroyOnClose
-        appendToBody
-        data-test="reviewed-dialog"
-    >
-        <template #header>
-            <i18n-t keypath="approval.reviewed.title" tag="span" scope="global">
-                <template #id><code>{{ execution.id }}</code></template>
-            </i18n-t>
-        </template>
+    <div v-ks-loading="loading">
+        <KsText v-if="title" tag="p" size="large" class="title" data-test="reviewed-title">{{ title }}</KsText>
+        <KsAlert v-if="!loading && !decisionKey" type="info" :closable="false" showIcon data-test="reviewed-explanation">
+            {{ $t("approval.reviewed.explanation") }}
+        </KsAlert>
 
-        <div v-ks-loading="loading">
-            <KsAlert type="info" :closable="false" showIcon data-test="reviewed-explanation">
-                {{ $t("approval.reviewed.explanation") }}
-            </KsAlert>
-
-            <KsDescriptions v-if="decisionKey" class="reviewed-details" :column="1" border>
-                <KsDescriptionsItem :label="$t('approval.reviewed.decision')">
-                    <span data-test="reviewed-decision">{{ $t(decisionKey) }}</span>
-                </KsDescriptionsItem>
-                <KsDescriptionsItem v-if="by" :label="closed ? $t('approval.reviewed.cancelled by') : $t('approval.reviewed.by')">
-                    <span data-test="reviewed-by">{{ by }}</span>
-                </KsDescriptionsItem>
-                <KsDescriptionsItem v-if="on" :label="closed ? $t('approval.reviewed.cancelled on') : $t('approval.reviewed.on')">
-                    <span data-test="reviewed-on">{{ on }}</span>
-                </KsDescriptionsItem>
-                <KsDescriptionsItem v-if="comment" :label="$t('approval.comment')">
-                    <span data-test="reviewed-comment">{{ comment }}</span>
-                </KsDescriptionsItem>
-                <KsDescriptionsItem v-if="reviewInputs" :label="$t('inputs')">
-                    <KsJsonTree :value="reviewInputs" defaultExpanded data-test="reviewed-inputs" />
-                </KsDescriptionsItem>
-            </KsDescriptions>
-        </div>
-    </KsDialog>
+        <KsDescriptions v-if="decisionKey" :column="1" border>
+            <KsDescriptionsItem :label="$t('approval.reviewed.decision')">
+                <span data-test="reviewed-decision">{{ $t(decisionKey) }}</span>
+            </KsDescriptionsItem>
+            <KsDescriptionsItem v-if="by" :label="closed ? $t('approval.reviewed.cancelled by') : $t('approval.reviewed.by')">
+                <span data-test="reviewed-by">{{ by }}</span>
+            </KsDescriptionsItem>
+            <KsDescriptionsItem v-if="on" :label="closed ? $t('approval.reviewed.cancelled on') : $t('approval.reviewed.on')">
+                <span data-test="reviewed-on">{{ on }}</span>
+            </KsDescriptionsItem>
+            <KsDescriptionsItem v-if="comment" :label="$t('approval.comment')">
+                <span data-test="reviewed-comment">{{ comment }}</span>
+            </KsDescriptionsItem>
+            <KsDescriptionsItem v-if="reviewInputs" :label="$t('inputs')">
+                <KsJsonTree :value="reviewInputs" defaultExpanded data-test="reviewed-inputs" />
+            </KsDescriptionsItem>
+        </KsDescriptions>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -48,9 +36,7 @@
     const props = defineProps<{
         execution: Execution;
         taskRun: ApprovalTaskRun;
-    } & /* @vue-ignore */ {onClosed?: () => void}>()
-
-    const visible = defineModel<boolean>({default: false})
+    }>()
 
     const DECISION_KEYS: Record<string, string> = {
         APPROVED: "approval.reviewed.decisions.approved",
@@ -69,6 +55,7 @@
     const taskRunState = computed(() => props.execution.taskRunList?.find(taskRun => taskRun.id === props.taskRun.id)?.state?.current)
     const closed = computed(() => !DECISION_KEYS[String(outputs.value.decision)] && !!CLOSED_KEYS[String(taskRunState.value)])
     const decisionKey = computed(() => DECISION_KEYS[String(outputs.value.decision)] ?? CLOSED_KEYS[String(taskRunState.value)])
+    const title = computed(() => typeof outputs.value.title === "string" ? outputs.value.title : undefined)
     const by = computed(() => typeof outputs.value.by === "string" ? outputs.value.by : undefined)
     const on = computed(() => typeof outputs.value.on === "string" ? dateUtils.dateFilter(outputs.value.on) : undefined)
     const comment = computed(() => typeof outputs.value.comment === "string" ? outputs.value.comment : undefined)
@@ -77,10 +64,8 @@
         return value && typeof value === "object" && Object.keys(value).length > 0 ? value : undefined
     })
 
-    watch(visible, async (open) => {
-        if (!open) {
-            return
-        }
+    // The outputs can be written after the state the decision leads to, so they are read again as that state changes.
+    watch(taskRunState, async () => {
         loading.value = true
         try {
             outputs.value = await loadTaskRunOutputs(props.execution.id, props.taskRun.id).catch((e: unknown) => {
@@ -94,7 +79,8 @@
 </script>
 
 <style scoped>
-    .reviewed-details {
-        margin-top: var(--ks-spacing-4);
+    .title {
+        margin-bottom: var(--ks-spacing-4);
+        font-weight: var(--ks-font-weight-semibold);
     }
 </style>

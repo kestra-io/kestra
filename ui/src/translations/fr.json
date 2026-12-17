@@ -559,7 +559,6 @@
       "inputs invalid": "Certains inputs sont invalides : {errors}",
       "review done": "Votre avis a été enregistré",
       "reviewed": {
-        "title": "Demande d'approbation de l'exécution {id}",
         "explanation": "Cette demande d'approbation n'attend plus de révision.",
         "decision": "Décision",
         "by": "Décidé par",
@@ -578,8 +577,7 @@
       "cancel confirm": "Voulez-vous vraiment annuler la demande d'approbation de l'exécution {id} ? Aucune branche de décision ne sera exécutée.",
       "cancel done": "La demande d'approbation a été annulée",
       "banner": {
-        "pausing": "Cette exécution est en pause. La demande d'approbation pourra être examinée dès que toutes les tâches onWait seront terminées.",
-        "paused": "Cette exécution est en attente d'une révision. Approuvez-la ou refusez-la pour continuer."
+        "pausing": "Cette exécution est en pause. La demande d'approbation pourra être examinée dès que toutes les tâches onWait seront terminées."
       }
     },
     "resume from breakpoint done": "L'exécution est reprise depuis le point d'arrêt",

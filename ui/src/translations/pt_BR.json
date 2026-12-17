@@ -559,7 +559,6 @@
       "inputs invalid": "Alguns inputs são inválidos: {errors}",
       "review done": "Sua avaliação foi registrada",
       "reviewed": {
-        "title": "Solicitação de aprovação da Execution {id}",
         "explanation": "Esta solicitação de aprovação não está mais aguardando uma revisão.",
         "decision": "Decisão",
         "by": "Decidido por",
@@ -578,8 +577,7 @@
       "cancel confirm": "Tem certeza de que deseja cancelar a solicitação de aprovação da execution {id}? Nenhuma branch de decisão será executada.",
       "cancel done": "A solicitação de aprovação foi cancelada",
       "banner": {
-        "pausing": "Esta execução está pausando. A solicitação de aprovação pode ser revisada assim que todas as tasks onWait terminarem.",
-        "paused": "Esta egzekucja está aguardando uma revisão. Aprove ou negue para continuar."
+        "pausing": "Esta execução está pausando. A solicitação de aprovação pode ser revisada assim que todas as tasks onWait terminarem."
       }
     },
     "resume from breakpoint done": "A execução é retomada a partir do ponto de interrupção",

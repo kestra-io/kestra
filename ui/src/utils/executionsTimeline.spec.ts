@@ -262,7 +262,7 @@ describe("planDensityRequests", () => {
         const plan = planDensityRequests(NOW_MS - 2 * HOUR_MS, NOW_MS, NOW_MS)
 
         expect(plan.granularityMs).toBe(60_000)
-        expect(plan.requests).toEqual([{startMs: NOW_MS - 2 * HOUR_MS, endMs: NOW_MS, lookAheadEndMs: undefined}])
+        expect(plan.requests).toEqual([{startMs: NOW_MS - 2 * HOUR_MS, endMs: NOW_MS, isOpenEnded: true}])
     })
 
     it("should cover the default two-day context in hours, chunked so the backend keeps an hourly grouping", () => {
@@ -273,20 +273,19 @@ describe("planDensityRequests", () => {
         expect(plan.requests[0].startMs).toBe(NOW_MS - 48 * HOUR_MS)
         expect(plan.requests.at(-1)!.endMs).toBe(NOW_MS)
         plan.requests.slice(1).forEach((request, index) => expect(request.startMs).toBe(plan.requests[index].endMs))
-        plan.requests.forEach(request => expect((request.lookAheadEndMs ?? NOW_MS) - request.startMs).toBeLessThan(48 * HOUR_MS))
+        plan.requests.forEach(request => expect(request.endMs - request.startMs).toBeLessThan(48 * HOUR_MS))
     })
 
-    it("should let a run that ends after its chunk still count, by looking one chunk ahead", () => {
+    it("should bound every chunk by its own end except the one reaching now", () => {
         const plan = planDensityRequests(NOW_MS - 48 * HOUR_MS, NOW_MS, NOW_MS)
-        const [first, second] = plan.requests
 
-        expect(first.lookAheadEndMs).toBe(Math.min(first.endMs + (second.endMs - second.startMs), NOW_MS))
+        expect(plan.requests.map(request => request.isOpenEnded)).toEqual([...plan.requests.slice(1).map(() => false), true])
     })
 
     it("should bound a past window by its own end instead of now", () => {
         const plan = planDensityRequests(NOW_MS - 10 * 24 * HOUR_MS, NOW_MS - 9 * 24 * HOUR_MS, NOW_MS)
 
-        expect(plan.requests.at(-1)!.lookAheadEndMs).toBeDefined()
+        expect(plan.requests.at(-1)!.isOpenEnded).toBe(false)
     })
 
     it("should never send more than the request budget, even over a year", () => {

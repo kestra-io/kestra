@@ -31,9 +31,9 @@ function rangeFilters(scopeFilters: QueryFilter[], request: DensityRequest): Que
     return [
         ...scopeFilters,
         {field: "startDate", operation: "GREATER_THAN_OR_EQUAL_TO", value: new Date(request.startMs).toISOString()},
-        ...(request.lookAheadEndMs === undefined
+        ...(request.isOpenEnded
             ? []
-            : [{field: "endDate", operation: "LESS_THAN_OR_EQUAL_TO", value: new Date(request.lookAheadEndMs).toISOString()} as QueryFilter]),
+            : [{field: "startDate", operation: "LESS_THAN", value: new Date(request.endMs).toISOString()} as QueryFilter]),
     ]
 }
 

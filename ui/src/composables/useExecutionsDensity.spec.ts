@@ -13,6 +13,28 @@ const row = (flowId: string, overrides: Record<string, unknown> = {}) => ({
     date: "2026-10-22T11:00:00.000Z", state: "SUCCESS", namespace: "company", flowId, total: 3, ...overrides,
 })
 
+const MINUTE_MS = 60_000
+
+interface FakeExecution {flowId: string; state: string; startMs: number; endMs?: number}
+interface PreviewFilter {field: string; operation: string; value: string}
+
+function serveExecutions(executions: FakeExecution[]) {
+    return ({globalFilter}: {globalFilter: {filters: PreviewFilter[]}}) => {
+        const bound = (field: string, operation: string) => {
+            const filter = globalFilter.filters.find(candidate => candidate.field === field && candidate.operation === operation)
+            return filter === undefined ? undefined : Date.parse(filter.value)
+        }
+        const startFrom = bound("startDate", "GREATER_THAN_OR_EQUAL_TO") ?? -Infinity
+        const startBefore = bound("startDate", "LESS_THAN") ?? Infinity
+        const endBy = bound("endDate", "LESS_THAN_OR_EQUAL_TO")
+        const results = executions
+            .filter(execution => execution.startMs >= startFrom && execution.startMs < startBefore)
+            .filter(execution => endBy === undefined || (execution.endMs !== undefined && execution.endMs <= endBy))
+            .map(execution => row(execution.flowId, {date: new Date(execution.startMs).toISOString(), state: execution.state, total: 1}))
+        return Promise.resolve({results, total: results.length})
+    }
+}
+
 describe("useExecutionsDensity", () => {
     beforeEach(() => {
         dashboardStore.chartPreview.mockReset()
@@ -135,17 +157,23 @@ describe("useExecutionsDensity fetchRowDensity", () => {
         expect(rows.isCapped).toBe(false)
     })
 
-    it("should bound a past range by an end date and keep the running rows the server returns for it", async () => {
-        const startMs = NOW_MS - 10 * 24 * HOUR_MS
-        dashboardStore.chartPreview
-            .mockResolvedValueOnce({results: [row("running", {date: new Date(startMs + HOUR_MS).toISOString(), state: "RUNNING"})], total: 1})
-            .mockResolvedValue({results: [], total: 0})
+    it.each([
+        ["the last 12 hours", NOW_MS],
+        ["a past 12-hour range", NOW_MS - 2 * 24 * HOUR_MS],
+    ])("should count once every run started in %s, even one ending after its chunk or still running", async (_, rangeEndMs) => {
+        const rangeStartMs = rangeEndMs - 12 * HOUR_MS
+        dashboardStore.chartPreview.mockImplementation(serveExecutions([
+            {flowId: "long", state: "SUCCESS", startMs: rangeStartMs + 30 * MINUTE_MS, endMs: rangeEndMs - 30 * MINUTE_MS},
+            {flowId: "running", state: "RUNNING", startMs: rangeStartMs + 7 * HOUR_MS},
+            {flowId: "short", state: "SUCCESS", startMs: rangeStartMs + 4 * HOUR_MS, endMs: rangeStartMs + 4 * HOUR_MS + MINUTE_MS},
+        ]))
 
-        const rows = await useExecutionsDensity().fetchRowDensity(QUERY, startMs, startMs + 24 * HOUR_MS, NOW_MS)
+        const rows = await useExecutionsDensity().fetchRowDensity(QUERY, rangeStartMs, rangeEndMs, NOW_MS)
+        const density = await useExecutionsDensity().fetchDensity(QUERY, rangeStartMs, rangeEndMs, NOW_MS)
 
-        const [request] = dashboardStore.chartPreview.mock.calls[0]
-        expect(request.globalFilter.filters).toContainEqual(expect.objectContaining({field: "endDate", operation: "LESS_THAN_OR_EQUAL_TO"}))
-        expect(rows.rowPoints.map(point => [point.flowId, point.state])).toEqual([["running", "RUNNING"]])
+        expect(dashboardStore.chartPreview.mock.calls.length).toBeGreaterThan(2)
+        expect(rows.rowPoints.map(point => [point.flowId, point.count]).sort()).toEqual([["long", 1], ["running", 1], ["short", 1]])
+        expect(density.points.reduce((total, point) => total + point.count, 0)).toBe(3)
     })
 
     it("should not request the remaining pages once the fetch is stale", async () => {

@@ -303,7 +303,7 @@ export const MAX_DENSITY_REQUESTS = 8
 export interface DensityRequest {
     startMs: number;
     endMs: number;
-    lookAheadEndMs: number | undefined;
+    isOpenEnded: boolean;
 }
 
 export interface DensityPlan {
@@ -327,7 +327,7 @@ export function planDensityRequests(rangeStartMs: number, rangeEndMs: number, no
         requests.push({
             startMs,
             endMs,
-            lookAheadEndMs: isLast && endsAtNow ? undefined : Math.min(endMs + level.chunkMs, Math.max(nowMs, endMs)),
+            isOpenEnded: isLast && endsAtNow,
         })
         startMs = endMs
     }

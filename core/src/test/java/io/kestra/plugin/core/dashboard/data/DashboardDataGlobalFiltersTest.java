@@ -179,6 +179,28 @@ class DashboardDataGlobalFiltersTest {
     }
 
     @Test
+    void shouldReportAStartDateUpperBoundAsIgnoredWhenTheDataSourceCannotApplyIt() {
+        // Given
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.GREATER_THAN_OR_EQUAL_TO).value("2026-01-09T00:00:00Z").build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN).value("2026-01-10T00:00:00Z").build()
+        );
+
+        // When
+        var ignoredByLogs = new ILogs() {
+        }.ignoredGlobalFilterFields(filters);
+        var ignoredByMetrics = new IMetrics() {
+        }.ignoredGlobalFilterFields(filters);
+        var ignoredByExecutions = new IExecutions() {
+        }.ignoredGlobalFilterFields(filters);
+
+        // Then
+        assertThat(ignoredByLogs).containsExactly(QueryFilter.Field.START_DATE);
+        assertThat(ignoredByMetrics).containsExactly(QueryFilter.Field.START_DATE);
+        assertThat(ignoredByExecutions).isEmpty();
+    }
+
+    @Test
     void shouldCloseTheWindowAtTheEarliestStartDateUpperBoundOnlyWhenTheDataSourceAppliesIt() {
         // Given
         List<QueryFilter> filters = List.of(

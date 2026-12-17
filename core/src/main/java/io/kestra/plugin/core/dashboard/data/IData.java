@@ -68,8 +68,10 @@ public interface IData<F extends Enum<F>> {
         Set<QueryFilter.Field> applied = globalFilterFields();
 
         return ListUtils.emptyOnNull(filters).stream()
+            .filter(filter -> isStartDateUpperBound(filter)
+                ? !appliesStartDateUpperBound()
+                : !TIME_FILTER_FIELDS.contains(filter.field()) && !applied.contains(filter.field()))
             .map(QueryFilter::field)
-            .filter(field -> !TIME_FILTER_FIELDS.contains(field) && !applied.contains(field))
             .distinct()
             .toList();
     }

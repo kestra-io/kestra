@@ -4499,6 +4499,87 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    void shouldNotRunAgainAnExecutionOfADeletedFlow() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/flows",
+                """
+                    id: %s
+                    namespace: %s
+                    tasks:
+                      - id: fail
+                        type: io.kestra.plugin.core.execution.Fail
+                    """.formatted(flowId, TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        String taskRunId = awaitExecution(execution.getId()).getTaskRunList().getFirst().getId();
+        client.toBlocking().exchange(HttpRequest.DELETE("/api/v1/main/flows/" + TESTS_FLOW_NS + "/" + flowId));
+
+        for (String query : List.of("", "?revision=1")) {
+            HttpClientResponseException exception = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(POST("/api/v1/main/executions/" + execution.getId() + "/actions/restart" + query, null), Execution.class)
+            );
+            assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+        }
+
+        HttpClientResponseException stateException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/state", new ExecutionController.StateRequest(taskRunId, State.Type.SUCCESS)), Execution.class
+            )
+        );
+        assertThat(stateException.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+
+        // a bulk restart is accepted, then refused by the executor
+        client.toBlocking().exchange(POST("/api/v1/main/executions/restart/by-ids", List.of(execution.getId())), ApiAsyncOperationResponse.class);
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(5)).until(
+            () -> executionRepositoryInterface.findById(MAIN_TENANT, execution.getId()).orElseThrow().getState().getHistories().stream()
+                .noneMatch(history -> history.getState() == State.Type.RESTARTED)
+        );
+    }
+
+    @Test
+    void shouldRestartOnAnOldRevisionOfALiveFlowUnlessThatRevisionWasDeleted() {
+        String flowId = IdUtils.create();
+        String flowUri = "/api/v1/main/flows/" + TESTS_FLOW_NS + "/" + flowId;
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: fail
+                type: io.kestra.plugin.core.execution.Fail
+                errorMessage: %s
+            """;
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", source.formatted(flowId, TESTS_FLOW_NS, "first")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        client.toBlocking().retrieve(PUT(flowUri, source.formatted(flowId, TESTS_FLOW_NS, "second")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        client.toBlocking().retrieve(PUT(flowUri, source.formatted(flowId, TESTS_FLOW_NS, "third")).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        assertThat(execution.getFlowRevision()).isEqualTo(3);
+        awaitExecution(execution.getId());
+        client.toBlocking().exchange(HttpRequest.DELETE(flowUri + "/revisions?revisions=2"));
+        String restartUri = "/api/v1/main/executions/" + execution.getId() + "/actions/restart?revision=";
+
+        HttpClientResponseException exception = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(POST(restartUri + 2, null), Execution.class)
+        );
+        client.toBlocking().exchange(POST(restartUri + 1, null), Execution.class);
+
+        assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+        Execution restarted = await().atMost(Duration.ofSeconds(10)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).stream()
+                .filter(it -> !it.getId().equals(execution.getId()))
+                .findFirst(),
+            Optional::isPresent
+        ).orElseThrow();
+        assertThat(restarted.getFlowRevision()).isEqualTo(1);
+    }
+
+    @Test
     void shouldRefuseToReplayExecutionsByIdsWhenFlowIsDisabled() {
         String flowId = IdUtils.create();
         client.toBlocking().retrieve(

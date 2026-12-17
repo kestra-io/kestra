@@ -216,10 +216,10 @@ public class LogController {
 
     @ExecuteOn(TaskExecutors.IO)
     @Delete(uri = "/by-ids")
-    @Operation(tags = { "Logs" }, summary = "Delete a list of logs by their ids")
+    @Operation(tags = { "Logs" }, summary = "Delete a list of logs by their keys")
     public HttpResponse<BulkResponse> deleteLogsByIds(
-        @RequestBody(description = "The ids of the logs to delete") @Body List<String> ids) {
-        int count = logRepository.deleteByIds(tenantService.resolveTenant(), ids);
+        @RequestBody(description = "The keys of the logs to delete, as returned in the `key` field of GET /logs/search") @Body List<String> keys) {
+        int count = logRepository.deleteByIds(tenantService.resolveTenant(), keys);
         return HttpResponse.ok(BulkResponse.builder().count(count).build());
     }
 

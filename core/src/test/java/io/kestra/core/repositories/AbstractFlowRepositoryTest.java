@@ -45,6 +45,7 @@ import io.kestra.core.utils.TestsUtils;
 import io.kestra.plugin.core.dashboard.data.Flows;
 import io.kestra.plugin.core.dashboard.data.FlowsKPI;
 import io.kestra.plugin.core.debug.Return;
+import io.kestra.plugin.core.trigger.McpToolTrigger;
 
 import io.micronaut.context.event.ApplicationEventListener;
 import io.micronaut.data.model.Pageable;
@@ -58,7 +59,9 @@ import lombok.experimental.SuperBuilder;
 
 import static io.kestra.core.models.flows.FlowScope.SYSTEM;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.*;
 
 @MicronautTest(transactional = false)
@@ -537,6 +540,54 @@ public abstract class AbstractFlowRepositoryTest {
     }
 
     @Test
+    void shouldKeepEachMessageOnTheRevisionThatCarriedIt() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        final List<Flow> toDelete = new ArrayList<>();
+
+        try {
+            FlowWithSource first = flowRepository.create(createTestingLogFlow(tenant, flowId, "first").toBuilder().message("Create the report").build());
+            toDelete.add(first);
+            FlowWithSource second = flowRepository.update(createTestingLogFlow(tenant, flowId, "second"), first);
+            toDelete.add(second);
+            FlowWithSource third = flowRepository.update(createTestingLogFlow(tenant, flowId, "third").toBuilder().message("Log the third step").build(), second);
+            toDelete.add(third);
+            FlowWithSource unchanged = flowRepository.update(createTestingLogFlow(tenant, flowId, "third").toBuilder().message("Nothing changed").build(), third);
+
+            assertThat(first.getMessage()).isEqualTo("Create the report");
+            assertThat(unchanged.getRevision()).isEqualTo(third.getRevision());
+            assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, false))
+                .extracting(FlowWithSource::getRevision, FlowWithSource::getMessage)
+                .containsExactly(
+                    tuple(1, "Create the report"),
+                    tuple(2, null),
+                    tuple(3, "Log the third step")
+                );
+            assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, flowId)).get()
+                .extracting(Flow::getMessage)
+                .isEqualTo("Log the third step");
+        } finally {
+            toDelete.forEach(this::deleteFlow);
+        }
+    }
+
+    @Test
+    void shouldNotCarryTheLastMessageOntoTheDeletionRevision() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        FlowWithSource created = flowRepository.create(createTestingLogFlow(tenant, flowId, "first").toBuilder().message("Create the report").build());
+
+        flowRepository.delete(created);
+
+        assertThat(flowRepository.findRevisions(tenant, TEST_NAMESPACE, flowId, true))
+            .extracting(FlowWithSource::isDeleted, FlowWithSource::getMessage)
+            .containsExactly(
+                tuple(false, "Create the report"),
+                tuple(true, null)
+            );
+    }
+
+    @Test
     void shouldDefaultDraftToFalseWhenAbsent() {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
         FlowWithSource flow = builder(tenant).build();
@@ -615,6 +666,89 @@ public abstract class AbstractFlowRepositoryTest {
             assertThat(flowRepository.findById(tenant, TEST_NAMESPACE, flowId, Optional.of(draftOnly.getRevision()))).isPresent();
         } finally {
             deleteFlow(draftOnly);
+        }
+    }
+
+    @Test
+    void shouldPageFlowsWhenFindingByTriggerClassWithNoAclAndNoFlowIsDraft() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String firstId = IdUtils.create();
+        String secondId = IdUtils.create();
+        List<FlowWithSource> created = List.of(
+            flowRepository.create(createTestingMcpToolFlow(tenant, firstId, true, false)),
+            flowRepository.create(createTestingMcpToolFlow(tenant, secondId, true, false))
+        );
+
+        try {
+            ArrayListTotal<Flow> firstPage = flowRepository.findWithNoAcl(Pageable.from(1, 1), tenant, McpToolTrigger.class);
+            ArrayListTotal<Flow> secondPage = flowRepository.findWithNoAcl(Pageable.from(2, 1), tenant, McpToolTrigger.class);
+
+            assertThat(firstPage.getTotal()).isEqualTo(2);
+            assertThat(Stream.concat(firstPage.stream(), secondPage.stream()))
+                .extracting(Flow::getId)
+                .containsExactlyInAnyOrder(firstId, secondId);
+        } finally {
+            created.forEach(flowRepository::delete);
+        }
+    }
+
+    @Test
+    void shouldFindLastNonDraftRevisionBeforeWhenDraftsSitInBetween() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowRepository.create(createTestingMcpToolFlow(tenant, flowId, true, false));
+        FlowWithSource draft = flowRepository.update(createTestingMcpToolFlow(tenant, flowId, false, true), published);
+        FlowWithSource republished = flowRepository.update(createTestingMcpToolFlow(tenant, flowId, false, false), draft);
+
+        try {
+            assertThat(flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(tenant, TEST_NAMESPACE, flowId, republished.getRevision()))
+                .map(Flow::getRevision)
+                .contains(published.getRevision());
+            assertThat(flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(tenant, TEST_NAMESPACE, flowId, published.getRevision())).isEmpty();
+        } finally {
+            flowRepository.delete(republished);
+        }
+    }
+
+    @Test
+    void shouldResolveLastPublishedRevisionWhenFindingByTriggerClassWithNoAcl() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        String draftOnlyId = IdUtils.create();
+        String draftHeadId = IdUtils.create();
+        String triggerDraftedInId = IdUtils.create();
+        String triggerDraftedOutId = IdUtils.create();
+        final List<Flow> toDelete = new ArrayList<>();
+
+        try {
+            toDelete.add(flowRepository.create(createTestingMcpToolFlow(tenant, draftOnlyId, true, true)));
+
+            FlowWithSource draftHeadPublished = flowRepository.create(createTestingMcpToolFlow(tenant, draftHeadId, true, false));
+            toDelete.add(flowRepository.update(createTestingMcpToolFlow(tenant, draftHeadId, true, true), draftHeadPublished));
+
+            FlowWithSource draftedInPublished = flowRepository.create(createTestingMcpToolFlow(tenant, triggerDraftedInId, false, false));
+            toDelete.add(flowRepository.update(createTestingMcpToolFlow(tenant, triggerDraftedInId, true, true), draftedInPublished));
+
+            FlowWithSource draftedOutPublished = flowRepository.create(createTestingMcpToolFlow(tenant, triggerDraftedOutId, true, false));
+            toDelete.add(flowRepository.update(createTestingMcpToolFlow(tenant, triggerDraftedOutId, false, true), draftedOutPublished));
+
+            List<Flow> found = flowRepository.findWithNoAcl(Pageable.unpaged(), tenant, McpToolTrigger.class);
+
+            assertThat(found)
+                .extracting(Flow::getId, Flow::getRevision, Flow::isDraft)
+                .containsExactlyInAnyOrder(
+                    tuple(draftHeadId, draftHeadPublished.getRevision(), false),
+                    tuple(triggerDraftedOutId, draftedOutPublished.getRevision(), false)
+                );
+
+            ArrayListTotal<Flow> firstPage = flowRepository.findWithNoAcl(Pageable.from(1, 1), tenant, McpToolTrigger.class);
+            ArrayListTotal<Flow> secondPage = flowRepository.findWithNoAcl(Pageable.from(2, 1), tenant, McpToolTrigger.class);
+
+            assertThat(firstPage.getTotal()).isEqualTo(2);
+            assertThat(Stream.concat(firstPage.stream(), secondPage.stream()))
+                .extracting(Flow::getId)
+                .containsExactlyInAnyOrder(draftHeadId, triggerDraftedOutId);
+        } finally {
+            toDelete.forEach(this::deleteFlow);
         }
     }
 
@@ -2214,6 +2348,27 @@ public abstract class AbstractFlowRepositoryTest {
                    type: io.kestra.plugin.core.log.Log
                    message: %s
             """.formatted(id, TEST_NAMESPACE, draft, logMessage);
+        return GenericFlow.fromYaml(tenantId, source);
+    }
+
+    private static GenericFlow createTestingMcpToolFlow(String tenantId, String id, boolean withMcpToolTrigger, boolean draft) {
+        String triggers = withMcpToolTrigger ? """
+               triggers:
+                 - id: mcp
+                   type: io.kestra.plugin.core.trigger.McpToolTrigger
+                   toolName: tool-%s
+                   title: Test tool
+                   toolDescription: A test tool
+            """.formatted(id.toLowerCase()) : "";
+        String source = """
+               id: %s
+               namespace: %s
+               draft: %s
+               tasks:
+                 - id: log
+                   type: io.kestra.plugin.core.log.Log
+                   message: %s
+            """.formatted(id, TEST_NAMESPACE, draft, withMcpToolTrigger ? "tool" : "no tool") + triggers;
         return GenericFlow.fromYaml(tenantId, source);
     }
 

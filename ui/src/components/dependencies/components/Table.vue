@@ -10,6 +10,7 @@
     />
 
     <KsTable
+        data-test="components-table-nodes-table"
         :data="results"
         :emptyText="$t('dependency.search.no_results', {term: search})"
         :showHeader="false"
@@ -62,6 +63,7 @@
                             size="small"
                         />
                         <RouterLink
+                            data-test="components-table-router-link"
                             v-if="isAssetView || [FLOW, NAMESPACE, ASSET].includes(row.data.metadata.subtype)"
                             :to="isAssetView ? openRoute(row.data) : baseOpenRoute(row.data)"
                             :title="isAssetView ? $t('open') : undefined"

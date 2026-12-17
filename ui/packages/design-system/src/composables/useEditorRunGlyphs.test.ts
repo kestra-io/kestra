@@ -1,5 +1,5 @@
 import {describe, expect, test, vi} from "vitest"
-import {effectScope, nextTick, ref} from "vue"
+import {createApp, defineComponent, effectScope, nextTick, ref} from "vue"
 import type * as monaco from "monaco-editor/editor/editor.api"
 import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
 import type {KsEditorRunGlyph} from "../utils/editorTypes"
@@ -12,6 +12,7 @@ function fakeEditor() {
         removeGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.delete(w.getId())),
         layoutGlyphMarginWidget: vi.fn(),
         onDidDispose: vi.fn(),
+        createDecorationsCollection: vi.fn(() => ({set: vi.fn(), clear: vi.fn()})),
     }
     const lineOf = (id: string) => widgets.get(`ks-run-glyph-${id}`)?.getPosition().range.startLineNumber
     return {editor: editor as unknown as monaco.editor.IStandaloneCodeEditor, mock: editor, widgets, lineOf}
@@ -58,5 +59,22 @@ describe("useEditorRunGlyphs", () => {
 
         scope.stop()
         expect(widgets.size).toBe(0)
+    })
+
+    test("resolves the app's global components inside a glyph", () => {
+        const warn = vi.spyOn(console, "warn")
+        const {editor} = fakeEditor()
+        const app = createApp(defineComponent({
+            setup() {
+                useEditorRunGlyphs({glyphs: ref([glyph("a", 1)]), onRun: vi.fn()}).attach(editor)
+                return () => null
+            },
+        }))
+        app.component("KsTooltip", {setup: (_, {slots}) => () => slots.default?.()})
+        app.mount(document.createElement("div"))
+
+        expect(warn.mock.calls.flat().join(" ")).not.toContain("Failed to resolve component")
+        app.unmount()
+        warn.mockRestore()
     })
 })

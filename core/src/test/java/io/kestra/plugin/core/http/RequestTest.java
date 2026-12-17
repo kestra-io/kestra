@@ -464,6 +464,29 @@ class RequestTest {
         assertThat(streamClosed).isTrue();
     }
 
+    @Test
+    void shouldKeepMultipartFileInWorkingDirectoryWhenNameHasParentSegments() throws Exception {
+        File file = new File(Objects.requireNonNull(RequestTest.class.getClassLoader().getResource("application-test.yml")).toURI());
+        URI fileStorage = storageInterface.put(MAIN_TENANT, null, new URI("/" + IdUtils.create()), new FileInputStream(file));
+        String fileName = IdUtils.create() + ".yml";
+
+        Request task = Request.builder()
+            .id(RequestTest.class.getSimpleName())
+            .type(RequestTest.class.getName())
+            .method(Property.ofValue("POST"))
+            .contentType(Property.ofValue(MediaType.MULTIPART_FORM_DATA))
+            .uri(Property.ofValue(serverUrl() + "/post/multipart"))
+            .formData(Property.ofValue(ImmutableMap.of("hello", "world", "file", ImmutableMap.of("content", fileStorage.toString(), "name", "../" + fileName))))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(this.runContextFactory, task, ImmutableMap.of());
+
+        Request.Output output = task.run(runContext);
+
+        assertThat(output.getCode()).isEqualTo(200);
+        assertThat(runContext.workingDir().path().resolve(fileName)).exists();
+        assertThat(runContext.workingDir().path().getParent().resolve(fileName)).doesNotExist();
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void shouldCloseStorageInputStreamWhenMultipartCopyFails(boolean customFilename) throws Exception {

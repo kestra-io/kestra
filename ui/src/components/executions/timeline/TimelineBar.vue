@@ -1,6 +1,7 @@
 <template>
     <template v-if="execution">
         <KsPopover
+            data-test="timeline-bar-namespace-popover"
             v-model:visible="popoverVisible"
             trigger="click"
             :placement="popoverPlacement"
@@ -10,6 +11,7 @@
         >
             <template #reference>
                 <button
+                    data-test="timeline-bar-executions-timeline-bar-label"
                     ref="barRef"
                     type="button"
                     class="timeline-bar"
@@ -49,10 +51,10 @@
                     <span class="v">{{ formattedEnd }}</span>
                 </div>
                 <div class="popover-actions">
-                    <KsButton type="primary" @click="openExecution">
+                    <KsButton data-test="timeline-bar-open-execution" type="primary" @click="openExecution">
                         {{ $t("executionsTimeline.popover.openExecution") }}
                     </KsButton>
-                    <KsButton @click="showOnlyThisFlow">
+                    <KsButton data-test="timeline-bar-show-only-this-flow" @click="showOnlyThisFlow">
                         {{ $t("executionsTimeline.popover.showOnlyFlow") }}
                     </KsButton>
                 </div>

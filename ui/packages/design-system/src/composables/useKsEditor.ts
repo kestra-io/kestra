@@ -136,6 +136,7 @@ export function useKsEditor(
         pebbleEnabled: computed(() => pebbleEnabled.value),
         highlightLine: computed(() => mergedOptions.value.highlightLine),
         initialHighlight: computed(() => mergedOptions.value.initialHighlight),
+        runLines: computed(() => props.runLines),
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
         modifiedEditor: () => getModifiedEditor() as monaco.editor.IStandaloneCodeEditor | undefined,
     })

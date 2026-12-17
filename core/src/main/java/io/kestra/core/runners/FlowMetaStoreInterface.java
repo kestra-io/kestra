@@ -35,10 +35,9 @@ public interface FlowMetaStoreInterface {
     /**
      * Find a flow.
      * This method will check if the namespace is allowed, so it can be used inside a task.
+     * Unlike {@link #findById(String, String, String, Optional)}, it must return empty for an explicit revision when that revision or the flow was deleted.
      */
-    default Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
-        return this.findById(tenantId, namespace, id, revision);
-    }
+    Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId);
 
     /**
      * Returns the latest revision of a flow, a draft included, or empty if the flow does not exist.

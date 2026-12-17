@@ -203,7 +203,10 @@
 
     const notifiedIgnoredFilters = new Map<string, string>()
 
-    provide(IGNORED_FILTERS_INJECTION_KEY, (chartId, fields) => {
+    const LIST_SEARCH_FIELD = "q"
+
+    provide(IGNORED_FILTERS_INJECTION_KEY, (chartId, ignoredFields) => {
+        const fields = ignoredFields.filter((field) => field !== LIST_SEARCH_FIELD)
         const notified = fields.join(",")
 
         if (notifiedIgnoredFilters.get(chartId) === notified) {

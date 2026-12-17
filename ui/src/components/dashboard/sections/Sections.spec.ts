@@ -148,6 +148,18 @@ describe("dashboard Sections.vue ignored filters", () => {
         expect(warning).toHaveBeenCalledTimes(2)
         expect(warning).toHaveBeenLastCalledWith(expect.stringContaining("doesn't apply to this chart"), "Logs by level")
     })
+
+    it("does not warn about the list search, which never filters a chart", async () => {
+        mountSections([{id: "executions", type: "reporting-type", chartOptions: {width: 6, displayName: "Executions"}}])
+        await flushPromises()
+        warning.mockClear()
+
+        ignoredFiltersReporter.report?.(["q"])
+        ignoredFiltersReporter.report?.(["q", "childFilter"])
+
+        expect(warning).toHaveBeenCalledTimes(1)
+        expect(warning).toHaveBeenCalledWith(expect.not.stringMatching(/\bq\b/), "Executions")
+    })
 })
 
 describe("dashboard Sections.vue chart notice", () => {

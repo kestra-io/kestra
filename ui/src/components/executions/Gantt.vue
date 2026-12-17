@@ -534,7 +534,7 @@
 
         const barInputs = tasks.value.map(({task}) => {
             const stopTs = isClockRunning(task.state.current)
-                ? ts(new Date())
+                ? stopTimestamp.value
                 : ts(task.state.histories[task.state.histories.length - 1].date)
             return {
                 id: task.id,

@@ -231,7 +231,7 @@
         props.stoppedAt ?? now.value,
     ))
 
-    const isActivelyRunning = computed(() => breakdown.value.isRunning && lastState.value === State.RUNNING)
+    const isActivelyRunning = computed(() => breakdown.value.isRunning && props.stoppedAt === undefined && lastState.value === State.RUNNING)
     const waitingToStart = computed(() => breakdown.value.isRunning && breakdown.value.running === 0)
     const neverRan = computed(() => hasHistory.value && !breakdown.value.isRunning && breakdown.value.total === 0)
 

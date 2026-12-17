@@ -18,14 +18,16 @@ function executionProps(id: string): Execution {
     return {id, flowId: "flow-1", namespace: "ns-1", flowRevision: 1, originalId: id, metadata: {originalCreatedDate: ""}, state: state("SUCCESS")}
 }
 
-vi.mock("vue-router", () => ({
+vi.mock("vue-router", async (importOriginal) => ({
+    ...await importOriginal<typeof import("vue-router")>(),
     useRoute: vi.fn(() => ({
         params: {namespace: "ns-1"},
     })),
     useRouter: vi.fn(() => ({})),
 }))
 
-vi.mock("../../utils/toast", () => ({
+vi.mock("../../utils/toast", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../utils/toast")>(),
     useToast: vi.fn(() => ({
         confirm: vi.fn((_msg: string, callback: () => void) => callback()),
     })),

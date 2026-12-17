@@ -20,6 +20,7 @@ import java.util.Set;
  */
 public final class KotlpUtils {
     public static final String BINARY_NAME = "kotlp";
+    public static final String TRACEPARENT_ENV = "TRACEPARENT";
     public static final String WINDOWS_BINARY_NAME = "kotlp.exe";
     private static final String RESOURCE_PATH = "/kotlp/kotlp";
 

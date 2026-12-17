@@ -1,6 +1,7 @@
 <template>
     <component
         :is="component"
+        data-test="change-status-item"
         :icon="StateMachine"
         @click="visible = !visible"
         :disabled="!enabled"

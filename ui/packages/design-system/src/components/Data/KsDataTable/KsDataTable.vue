@@ -8,16 +8,16 @@
             <slot name="navbar" />
         </nav>
 
-        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" v-ks-loading="isLoading">
+        <div class="ks-data-table-body" :class="{'ks-data-table-body--fit': fitHeight}" :aria-busy="isLoading" v-ks-loading="showMask">
             <div v-if="$slots.top" class="ks-data-table-top">
                 <slot name="top" />
             </div>
 
-            <div v-if="hasTableSlot" class="ks-data-table-content ks-data-table-content--slot" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter}">
+            <div v-if="hasTableSlot" :inert="isLoading || undefined" class="ks-data-table-content ks-data-table-content--slot" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter}">
                 <slot name="table" />
             </div>
 
-            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
+            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" :inert="isLoading || undefined" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
                 <div v-if="hasSelection && data && data.length && hasBulkActions" class="bulk-select-header">
                     <KsBulkSelect
                         :selectAll="queryBulkAction"
@@ -33,8 +33,10 @@
                     <slot name="select-actions" />
                 </div>
 
+                <KsSkeleton v-if="isLoading && !data.length" class="table-skeleton" :rows="3" />
                 <KsTable
                     ref="tableRef"
+                    :class="{'pending-table': isLoading && !data.length}"
                     v-bind="$attrs"
                     :tableLayout="tableLayout"
                     :data
@@ -59,7 +61,8 @@
                                 <KsButton data-test="ks-data-table-reload" size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
                             </div>
                         </slot>
-                        <KsNoData v-else :title="noDataText" :description="noDataDescription" />
+                        <KsNoData v-else-if="showEmpty" :title="noDataText" :description="noDataDescription" />
+                        <span v-else aria-hidden="true" />
                     </template>
                 </KsTable>
             </div>
@@ -67,6 +70,7 @@
             <KsPagination
                 data-test="ks-data-table-pagination"
                 v-if="showPagination"
+                :inert="isLoading || undefined"
                 :currentPage="currentPageValue"
                 :pageSize="currentSizeValue"
                 :total
@@ -119,6 +123,7 @@
     import KsPagination from "../KsPagination.vue"
     import KsBulkSelect from "./KsBulkSelect.vue"
     import {MOBILE_COLUMNS_KEY, mobileColumnOrder, type KsDataTableMobileColumns} from "./mobileColumns"
+    import KsSkeleton from "../KsSkeleton.vue"
     import KsNoData from "../KsNoData.vue"
     import KsButton from "../../Basic/KsButton/KsButton.vue"
     import AlertCircleOutlineIcon from "vue-material-design-icons/AlertCircleOutline.vue"
@@ -262,7 +267,17 @@
         }
     })
 
-    const isLoading = ref(props.loading)
+    const isLoading = ref(props.loading || Boolean(props.loadData))
+    const showMask = ref(false)
+    const maskDelayMs = 300
+    watch(isLoading, (loading, _, onCleanup) => {
+        if (!loading) {
+            showMask.value = false
+            return
+        }
+        const timer = setTimeout(() => { showMask.value = true }, maskDelayMs)
+        onCleanup(() => clearTimeout(timer))
+    }, {immediate: true})
     const loadError = ref<unknown>()
     const isReady = ref(false)
 
@@ -399,8 +414,10 @@
         }
     }
 
+    let latestLoad = 0
     const callLoad = async () => {
         if (!props.loadData) return
+        const load = ++latestLoad
         isLoading.value = true
         loadError.value = undefined
         try {
@@ -410,18 +427,20 @@
                 sort: internalSort.value,
             })
         } catch (error) {
+            if (load !== latestLoad) return
             loadError.value = error ?? new Error("loadData failed")
             emit("load-error", error)
-        } finally {
-            isLoading.value = false
-            if (!isReady.value) {
-                isReady.value = true
-                emit("ready")
-            }
-            await nextTick()
-            if (!loadError.value) recoverPage()
-            emit("loaded")
         }
+        if (load !== latestLoad) return
+        isLoading.value = false
+        if (!isReady.value) {
+            isReady.value = true
+            emit("ready")
+        }
+        await nextTick()
+        if (load !== latestLoad) return
+        if (!loadError.value) recoverPage()
+        emit("loaded")
     }
 
     /** H2 and Postgres answer a page past the end with no total, so an empty page steps back once, then reads the total from page 1. */
@@ -681,6 +700,17 @@
         & .kel-pagination {
             margin-top: auto;
         }
+    }
+
+    .table-skeleton {
+        position: absolute;
+        inset: 0;
+        padding: var(--ks-spacing-4);
+        overflow: hidden;
+    }
+
+    .pending-table {
+        visibility: hidden;
     }
 
     .ks-data-table-content {

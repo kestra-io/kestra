@@ -144,6 +144,7 @@ async function settle() {
 }
 
 const DEFAULT_TIME_RANGE = {"filters[timeRange][EQUALS]": "PT24H"}
+const ABSOLUTE_RANGE = {"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-01-01T00:00:00.000Z", "filters[endDate][LESS_THAN_OR_EQUAL_TO]": "2026-01-02T00:00:00.000Z"}
 
 async function mountTimeline(router: Router, {query = DEFAULT_TIME_RANGE, props = {}}: {query?: Record<string, string>; props?: Record<string, unknown>} = {}) {
     await router.push({name: "executions/list", params: {tenant: "main"}, query})
@@ -558,6 +559,39 @@ describe("ExecutionsTimeline", () => {
         expect(router.currentRoute.value.query[STATE_EXCLUDE_KEY]).toBe("FAILED")
         expect(density.fetchRowDensity).toHaveBeenCalledTimes(1)
         expect(wrapper.findAll(".stub-row").map(row => row.attributes("data-total"))).toEqual(["3000", "500"])
+    })
+
+    it("should fetch the aggregated rows again once the cached ones are older than 30 seconds", async () => {
+        vi.useFakeTimers()
+        store.findExecutions.mockResolvedValue({results: [buildExecution("1", "SUCCESS")], total: 3540})
+        density.fetchRowDensity.mockResolvedValue(rowsOf(aggregatedRowPoints))
+
+        const router = createTestRouter()
+        wrapper = await mountTimeline(router, {query: ABSOLUTE_RANGE})
+        await wrapper.get("[data-test=\"legend-item-FAILED\"]").trigger("click")
+        await settle()
+        expect(density.fetchRowDensity).toHaveBeenCalledTimes(1)
+
+        await vi.advanceTimersByTimeAsync(31_000)
+        await wrapper.get("[data-test=\"legend-item-FAILED\"]").trigger("click")
+        await settle()
+
+        expect(density.fetchRowDensity).toHaveBeenCalledTimes(2)
+    })
+
+    it("should fetch the aggregated rows again on reload, even when the range has not changed", async () => {
+        store.findExecutions.mockResolvedValue({results: [buildExecution("1", "SUCCESS")], total: 3540})
+        density.fetchRowDensity.mockResolvedValue(rowsOf(aggregatedRowPoints))
+
+        const router = createTestRouter()
+        wrapper = await mountTimeline(router, {query: ABSOLUTE_RANGE})
+        expect(density.fetchRowDensity).toHaveBeenCalledTimes(1)
+
+        const exposed = wrapper.vm as unknown as {reload: () => void}
+        exposed.reload()
+        await settle()
+
+        expect(density.fetchRowDensity).toHaveBeenCalledTimes(2)
     })
 
     it("should drop the toolbar density of the previous filters when the density request fails", async () => {

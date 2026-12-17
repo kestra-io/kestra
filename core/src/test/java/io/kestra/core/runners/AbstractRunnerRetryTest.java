@@ -166,4 +166,16 @@ public abstract class AbstractRunnerRetryTest {
     void retryWithFlowableErrors(Execution execution) {
         retryCaseTest.retryWithFlowableErrors(execution);
     }
+
+    @Test
+    @ExecuteFlow(value = "flows/valids/retry-flowable-errors-task.yaml", timeout = "PT20S")
+    void shouldRetryTaskWhenItIsInFlowableErrors(Execution execution) {
+        retryCaseTest.shouldRetryTaskWhenItIsInFlowableErrors(execution);
+    }
+
+    @Test
+    @ExecuteFlow(value = "flows/valids/retry-flowable-finally-task.yaml", timeout = "PT20S")
+    void shouldRetryTaskWhenItIsInFlowableFinally(Execution execution) {
+        retryCaseTest.shouldRetryTaskWhenItIsInFlowableFinally(execution);
+    }
 }

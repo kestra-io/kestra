@@ -93,11 +93,11 @@
 
         await docStore.initResourceUrlTemplate(config.version)
 
-        apiStore.loadFeeds({
+        void apiStore.loadFeeds({
             version: config.version,
             iid: config.uuid,
             uid: uid,
-        })
+        }).catch(() => undefined)
 
         void initPosthogIfEnabled(config)
 

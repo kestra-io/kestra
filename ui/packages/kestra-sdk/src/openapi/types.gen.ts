@@ -7961,6 +7961,62 @@ export type RestartExecutionResponses = {
 
 export type RestartExecutionResponse = RestartExecutionResponses[keyof RestartExecutionResponses];
 
+export type ResubmitTaskRunData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query: {
+        /**
+         * The task run id
+         */
+        taskRunId: string;
+    };
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit';
+};
+
+export type ResubmitTaskRunErrors = {
+    /**
+     * if the task run id is missing or blank
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution or the task run is not found
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run cannot be re-submitted
+     */
+    409: ProblemDetail;
+    /**
+     * if the task definition is not found in the flow
+     */
+    500: ProblemDetail;
+};
+
+export type ResubmitTaskRunError = ResubmitTaskRunErrors[keyof ResubmitTaskRunErrors];
+
+export type ResubmitTaskRunResponses = {
+    /**
+     * On success
+     */
+    200: Execution;
+};
+
+export type ResubmitTaskRunResponse = ResubmitTaskRunResponses[keyof ResubmitTaskRunResponses];
+
 export type ResumeExecutionData = {
     /**
      * The inputs

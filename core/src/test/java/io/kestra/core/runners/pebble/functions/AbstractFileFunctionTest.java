@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
 
 import io.pebbletemplates.pebble.template.EvaluationContext;
@@ -71,6 +72,13 @@ public class AbstractFileFunctionTest {
                 .isInstanceOf(ResourceAccessDeniedException.class);
         }
         verifyNoInteractions(storage);
+    }
+
+    @Test
+    void shouldAcceptTheFilesOfItsOwnExecutionWhenTheNamespaceHasAnEmptySegment() {
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//flow/executions/exec/inputs/file/in.txt"))).isTrue();
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//_files/in.txt"))).isTrue();
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//flow/executions/other/inputs/file/in.txt"))).isFalse();
     }
 
     static ReadFileFunction function(NamespaceService namespaceService, StorageInterface storage) {

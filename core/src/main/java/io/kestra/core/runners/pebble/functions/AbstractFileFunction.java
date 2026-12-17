@@ -158,8 +158,10 @@ abstract class AbstractFileFunction implements KestraFunction {
             return false;
         }
 
-        String executionAuthorizedBasePath = "/" + namespace.replace(".", "/") + "/" + Slugify.of(flowId) + "/executions/" + executionId + "/";
-        String nsFileAuthorizedBasePath = "/" + namespace.replace(".", "/") + "/_files/";
+        // a legacy namespace may have an empty segment, which the canonical storage path no longer has
+        String namespacePath = StorageContext.canonicalPath(StorageContext.namespaceAsPath(namespace));
+        String executionAuthorizedBasePath = namespacePath + "/" + Slugify.of(flowId) + "/executions/" + executionId + "/";
+        String nsFileAuthorizedBasePath = namespacePath + "/_files/";
         return storagePath.startsWith(executionAuthorizedBasePath) || storagePath.startsWith(nsFileAuthorizedBasePath);
     }
 

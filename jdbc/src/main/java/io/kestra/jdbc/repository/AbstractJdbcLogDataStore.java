@@ -526,6 +526,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         if (!canPurge()) {
             return OptionalInt.of(0);
         }
+        accessControl.onDeleteByFilters(tenantId, filters);
         return OptionalInt.of(this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
         {
             DSLContext context = DSL.using(configuration);
@@ -542,6 +543,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         if (!canPurge() || ListUtils.isEmpty(ids)) {
             return 0;
         }
+        accessControl.onDeleteByIds(tenantId, ids);
 
         return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration ->
             DSL.using(configuration)

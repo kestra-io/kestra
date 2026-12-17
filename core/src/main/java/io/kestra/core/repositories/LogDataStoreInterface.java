@@ -24,11 +24,11 @@ import reactor.core.publisher.Flux;
 
 public interface LogDataStoreInterface extends IndexingRepository<LogEntry>, QueryBuilderInterface<Logs.Fields>, Plugin {
     /**
-     * Whether this log store supports on-demand deletion of log entries ({@code purge}/{@code deleteByQuery}/{@code deleteByFilters}).
+     * Whether this log store supports on-demand deletion of log entries ({@code purge}/{@code deleteByQuery}/{@code deleteByFilters}/{@code deleteByIds}).
      * <p>
      * Backends whose entries can only expire via retention/TTL (e.g. GCP Cloud Logging) return {@code false}.
      * When {@code false}, all purge/delete methods must no-op and return {@code 0}, and must NOT call
-     * {@link io.kestra.core.repositories.log.LogDataStoreAccessControl#onDeleteByQuery} — otherwise a delete
+     * {@link io.kestra.core.repositories.log.LogDataStoreAccessControl} delete hooks ({@code onDeleteBy*}) — otherwise a delete
      * audit event would be published for a deletion that never happened. Callers already tolerate a {@code 0} result.
      *
      * @return {@code true} by default.

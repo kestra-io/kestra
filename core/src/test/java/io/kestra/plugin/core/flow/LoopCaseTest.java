@@ -172,6 +172,28 @@ public class LoopCaseTest {
         assertThat(subExecutions).allMatch(sub -> sub.getState().getCurrent() == State.Type.FAILED);
     }
 
+    public void parallelFailFastStopsLoopIterations(String tenantId, String flowId, State.Type loopState) throws Exception {
+        Execution execution = runnerUtils.runOneUntil(
+            tenantId, "io.kestra.tests", flowId, null, null, Duration.ofSeconds(20),
+            e -> e.getState().isTerminated()
+        );
+
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("loop").getFirst().getState().getCurrent()).isEqualTo(loopState);
+
+        // the iteration sleeps 30 seconds: it must be stopped with the interrupted Loop instead of running to the end
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+            assertThat(executionRepository.findLoopSubExecutions(tenantId, execution.getId(), "loop"))
+                .isNotEmpty()
+                .allMatch(subExecution -> subExecution.getState().getCurrent() == State.Type.KILLED)
+        );
+
+        // the killed iteration reporting back must not change the parent
+        Execution parent = executionRepository.findById(tenantId, execution.getId()).orElseThrow();
+        assertThat(parent.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(parent.findTaskRunsByTaskId("loop").getFirst().getState().getCurrent()).isEqualTo(loopState);
+    }
+
     public void loopParallelUnlimited(Execution execution) throws InternalException {
         // Then — concurrencyLimit: 0 means all 3 iterations start in parallel
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);

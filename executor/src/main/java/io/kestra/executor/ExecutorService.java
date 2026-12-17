@@ -1134,6 +1134,10 @@ public class ExecutorService {
                 // A flowable task has no worker job of its own to interrupt: resolve it directly to the configured state.
                 // Its own descendants are covered independently in this same loop, since nonTerminatedChildrenTaskRuns() is already fully recursive.
                 resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
+                // A Loop runs its iterations as separate sub-executions, which no task run of this execution covers: kill them too.
+                if (descendantTask instanceof Loop) {
+                    this.killLoopIterations(descendant);
+                }
             } else {
                 leafTaskRunIds.add(descendant.getId());
             }
@@ -1163,6 +1167,16 @@ public class ExecutorService {
                 );
             } catch (QueueException e) {
                 log.error("Unable to interrupt task runs {} after child failure", leafTaskRunIds, e);
+            }
+        }
+    }
+
+    private void killLoopIterations(TaskRun loopTaskRun) {
+        for (ExecutionKilledExecution executionKilled : executionService.killLoopSubExecutions(loopTaskRun)) {
+            try {
+                killQueue.emit(executionKilled);
+            } catch (QueueException e) {
+                log.error("Unable to kill the loop sub-execution {}", executionKilled.getExecutionId(), e);
             }
         }
     }

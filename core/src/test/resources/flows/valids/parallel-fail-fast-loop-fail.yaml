@@ -1,0 +1,23 @@
+id: parallel-fail-fast-loop-fail
+namespace: io.kestra.tests
+
+tasks:
+  - id: parallel
+    type: io.kestra.plugin.core.flow.Parallel
+    tasks:
+      - id: fail_later
+        type: io.kestra.plugin.core.flow.Sequential
+        tasks:
+          - id: wait
+            type: io.kestra.plugin.core.flow.Sleep
+            duration: PT2S
+          - id: fails
+            type: io.kestra.plugin.core.execution.Fail
+
+      - id: loop
+        type: io.kestra.plugin.core.flow.Loop
+        values: ["a"]
+        tasks:
+          - id: long_sleep
+            type: io.kestra.plugin.core.flow.Sleep
+            duration: PT30S

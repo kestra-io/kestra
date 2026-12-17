@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
+import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
@@ -149,10 +150,17 @@ public class InternalStorage implements Storage {
     @Override
     public boolean deleteFile(final URI uri) throws IOException {
         uriGuard(uri);
-        checkAccess(uri);
+        checkFolderAccess(uri);
 
-        return this.storage.delete(context.getTenantId(), context.getNamespace(), uri);
+        return this.storage.delete(context.getTenantId(), context.getNamespace(), withoutQueryAndFragment(uri));
+    }
 
+    // some storages delete a folder by appending '/' to the URI, which would end up in the fragment and match its siblings too
+    private static URI withoutQueryAndFragment(URI uri) {
+        if (uri.getRawQuery() == null && uri.getRawFragment() == null) {
+            return uri;
+        }
+        return URI.create(StorageContext.KESTRA_PROTOCOL + uri.getRawPath());
     }
 
     private static void uriGuard(URI uri) {
@@ -176,6 +184,9 @@ public class InternalStorage implements Storage {
      */
     private void checkAccess(URI uri) {
         String path = canonicalPathWithoutTraversal(uri);
+        if (PATH_SEPARATOR.equals(path)) {
+            throw new IllegalArgumentException("The internal storage URI '%s' must not be the root of the storage.".formatted(uri));
+        }
         String directoryPath = path + PATH_SEPARATOR;
         if (namespaceService == null || isInOwnNamespaceFiles(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
             return;
@@ -223,6 +234,21 @@ public class InternalStorage implements Storage {
             throw new IllegalArgumentException("The internal storage URI '%s' must not contain parent directory traversal.".formatted(uri));
         }
         return path;
+    }
+
+    /**
+     * Same as {@link #checkAccess(URI)} for an operation on everything a folder holds, such as a recursive delete: the
+     * folder of a namespace also holds the ones of its child namespaces.
+     */
+    private void checkFolderAccess(URI uri) {
+        checkAccess(uri);
+
+        String namespace = StorageContext.canonicalPath(uri.getPath()).substring(1).replace(PATH_SEPARATOR, ".");
+        // the path of an execution is almost never a namespace id, which spares a lookup
+        if (namespaceService != null && NAMESPACE_ID.matcher(namespace).matches()
+            && namespaceService.hasDeniedChildNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace())) {
+            throw new ResourceAccessDeniedException("The internal storage folder '%s' holds a namespace that is not allowed.".formatted(uri));
+        }
     }
 
     private boolean isAllowedNamespace(String namespace) {
@@ -420,7 +446,7 @@ public class InternalStorage implements Storage {
 
     @Override
     public List<FileAttributes> list(URI uri) throws IOException {
-        checkAccess(uri);
+        checkFolderAccess(uri);
 
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
     }

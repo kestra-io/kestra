@@ -4,13 +4,19 @@ import type {KsBreadcrumbLoader} from "@kestra-io/design-system"
 
 let edition = "EE"
 let allowed = true
+let flowAllowed = true
+const findFlows = vi.fn()
 const list = vi.fn()
 const saveDefaults = vi.fn()
 const deleteDashboard = vi.fn()
 const load = vi.fn()
 
 vi.mock("override/stores/auth", () => ({
-    useAuthStore: () => ({user: {isAllowed: () => allowed}}),
+    useAuthStore: () => ({user: {isAllowed: (resource: string) => resource === "FLOW" ? flowAllowed : allowed}}),
+}))
+
+vi.mock("../../../stores/flow", () => ({
+    useFlowStore: () => ({findFlows}),
 }))
 
 vi.mock("override/stores/misc", () => ({
@@ -58,6 +64,10 @@ function mountHeader(dashboard?: Record<string, unknown>) {
 
 const kebabItems = (wrapper: ReturnType<typeof mountHeader>) => wrapper.find(".kebab").findAll("button").map((b) => b.text())
 
+const primaryActions = (wrapper: ReturnType<typeof mountHeader>) => wrapper.findAll("button[data-type=primary]").map((b) => b.text())
+
+const hasAction = (wrapper: ReturnType<typeof mountHeader>, label: string) => wrapper.findAll("button").some((b) => b.text() === label)
+
 const kebabAction = (wrapper: ReturnType<typeof mountHeader>, label: string) => wrapper.find(".kebab").findAll("button").find((b) => b.text() === label)!
 
 const siblingsOf = (wrapper: ReturnType<typeof mountHeader>) => wrapper.findComponent(TopNavBar).props("titleSiblings") as KsBreadcrumbLoader | undefined
@@ -66,8 +76,10 @@ describe("dashboard Header actions", () => {
     beforeEach(() => {
         edition = "EE"
         allowed = true
+        flowAllowed = true
         vi.clearAllMocks()
         list.mockResolvedValue(DASHBOARDS)
+        findFlows.mockResolvedValue(0)
     })
 
     afterEach(() => {
@@ -139,5 +151,87 @@ describe("dashboard Header actions", () => {
 
         expect(deleteDashboard).toHaveBeenCalledWith("custom")
         expect(load).toHaveBeenCalledWith("default")
+    })
+
+    it("keeps Create Flow primary and Create Dashboard in the kebab when the tenant has no flows", async () => {
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(findFlows).toHaveBeenCalledWith(expect.objectContaining({size: 1, onlyTotal: true, commit: false}))
+        expect(primaryActions(wrapper)).toEqual(["create_flow"])
+        expect(kebabItems(wrapper)).toContain("dashboards.creation.label")
+    })
+
+    it("makes Create Dashboard primary and drops Create Flow once the tenant has flows", async () => {
+        findFlows.mockResolvedValue(3)
+
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(primaryActions(wrapper)).toEqual(["dashboards.creation.label"])
+        expect(hasAction(wrapper, "create_flow")).toBe(false)
+        expect(kebabItems(wrapper)).toEqual(["dashboards.edition.label", "dashboards.set_default", "delete"])
+    })
+
+    it("drops the empty kebab on the default dashboard once the tenant has flows", async () => {
+        findFlows.mockResolvedValue(3)
+
+        const wrapper = mountHeader({id: "default"})
+        await flushPromises()
+
+        expect(wrapper.find(".kebab").exists()).toBe(false)
+        expect(primaryActions(wrapper)).toEqual(["dashboards.creation.label"])
+    })
+
+    it("counts only user flows outside the tutorial namespace", async () => {
+        mountHeader({id: "default"})
+        await flushPromises()
+
+        expect(findFlows).toHaveBeenCalledWith(expect.objectContaining({
+            "filters[scope][EQUALS]": "USER",
+            "filters[namespace][NOT_EQUALS]": "tutorial",
+        }))
+    })
+
+    it("shows no primary action until the flow count answers", async () => {
+        findFlows.mockReturnValue(new Promise(() => {}))
+
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(primaryActions(wrapper)).toEqual([])
+        expect(kebabItems(wrapper)).toContain("dashboards.creation.label")
+    })
+
+    it("falls back to Create Flow when the flow count fails", async () => {
+        findFlows.mockRejectedValue(new Error("boom"))
+
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(primaryActions(wrapper)).toEqual(["create_flow"])
+        expect(kebabItems(wrapper)).toContain("dashboards.creation.label")
+    })
+
+    it("keeps Create Flow for a user who cannot create dashboards, without counting flows", async () => {
+        allowed = false
+        findFlows.mockResolvedValue(3)
+
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(findFlows).not.toHaveBeenCalled()
+        expect(primaryActions(wrapper)).toEqual(["create_flow"])
+    })
+
+    it("keeps Create Flow in OSS without counting flows", async () => {
+        edition = "OSS"
+        findFlows.mockResolvedValue(3)
+
+        const wrapper = mountHeader({id: "custom"})
+        await flushPromises()
+
+        expect(findFlows).not.toHaveBeenCalled()
+        expect(primaryActions(wrapper)).toEqual(["create_flow"])
     })
 })

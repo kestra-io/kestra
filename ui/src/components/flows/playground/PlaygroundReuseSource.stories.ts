@@ -102,6 +102,7 @@ export const BrowseAllExecutions: Story = {
         expect(byTest(rows()[0], "playground-reuse-use")).toBeDisabled()
         expect(byTest(rows()[2], "playground-reuse-blocker")).toHaveTextContent("variables of the flow changed")
         expect(byTest(rows()[1], "playground-reuse-blocker")).toBeNull()
+        expect(rows().map(row => row.classList.contains("disabled"))).toEqual([true, false, true])
 
         await userEvent.click(byTest(rows()[1], "playground-reuse-use")!)
 

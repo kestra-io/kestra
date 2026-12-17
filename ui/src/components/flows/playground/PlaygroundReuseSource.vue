@@ -59,6 +59,7 @@
                 :data="rows"
                 :total="total"
                 :pageSizeOptions="[10, 25]"
+                :rowClassName="({row}: {row: Row}) => row.blocker ? 'disabled' : ''"
                 data-test="playground-reuse-picker"
             >
                 <KsTableColumn prop="id" :label="$t('id')">
@@ -91,7 +92,7 @@
                         </KsText>
                     </template>
                 </KsTableColumn>
-                <KsTableColumn columnKey="actions" className="row-action">
+                <KsTableColumn columnKey="actions" align="right">
                     <template #default="{row}">
                         <KsButton
                             size="small"

@@ -239,7 +239,7 @@ public class StorageContext {
      * namespace can be accessed directly, unless it cannot be a namespace id: it is most often a file.
      */
     public static List<String> candidateNamespaces(URI path) {
-        String[] segments = Arrays.stream(path.getPath().split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
+        String[] segments = Arrays.stream(logicalPath(path).split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
         List<String> namespaces = new ArrayList<>(segments.length);
         for (int end = 1; end <= segments.length; end++) {
             String namespace = String.join(".", Arrays.copyOfRange(segments, 0, end));

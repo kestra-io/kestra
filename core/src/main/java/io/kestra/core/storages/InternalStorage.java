@@ -156,12 +156,11 @@ public class InternalStorage implements Storage {
         if (uri.getScheme() != null && !StorageContext.KESTRA_SCHEME.equals(uri.getScheme())) {
             throw new IllegalArgumentException("The internal storage URI '%s' must use the '%s' scheme.".formatted(uri, StorageContext.KESTRA_SCHEME));
         }
-        String path = uri.getPath();
-        if (path == null || FileUtils.isParentTraversal(uri)) {
+        if (uri.getPath() == null || FileUtils.isParentTraversal(uri)) {
             throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(uri));
         }
 
-        String canonicalPath = StorageContext.canonicalPath(path);
+        String canonicalPath = StorageContext.canonicalPath(StorageContext.logicalPath(uri));
         if (PATH_SEPARATOR.equals(canonicalPath)) {
             throw new IllegalArgumentException("The internal storage URI '%s' must not be the root of the storage.".formatted(uri));
         }

@@ -249,6 +249,19 @@ class StorageContextTest {
             .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void shouldListCandidateNamespacesFromTheAuthorityOfACanonicalUri() {
+        // Given
+        URI canonical = URI.create("kestra://company/team/flow/executions/exec/out.ion");
+
+        // When
+        var candidates = StorageContext.candidateNamespaces(canonical);
+
+        // Then
+        assertThat(candidates).isEqualTo(StorageContext.candidateNamespaces(URI.create("kestra:///company/team/flow/executions/exec/out.ion")));
+        assertThat(candidates).startsWith("company", "company.team");
+    }
+
     private static Map<String, Object> withContext(Map<String, Object> ids, String type) {
         Map<String, Object> trigger = new HashMap<>(ids);
         trigger.put("_context", Map.of("id", "trigger", "type", type));

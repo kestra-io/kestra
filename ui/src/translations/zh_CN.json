@@ -1209,6 +1209,8 @@
     "restored revision message": "恢复版本 {revision}",
     "bulk delete": "确定要删除 <code>{executionCount}</code> 个执行吗？",
     "bulk delete logs": "您确定要删除 {count} 个 log 吗？",
+    "logs deleted": "已删除 <code>{count}</code> 条 log",
+    "logs nothing deleted": "没有匹配的 log，未删除任何内容",
     "bulk replay": "确定要重放 {executionCount} 个执行吗？",
     "bulk change state": "您确定要更改{executionCount}次执行的状态吗？",
     "bulk resume": "确定要恢复 <code>{executionCount}</code> 个执行吗？",

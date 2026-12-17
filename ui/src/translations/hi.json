@@ -1209,6 +1209,8 @@
     "restored revision message": "रिवीजन {revision} पुनर्स्थापित करें",
     "bulk delete": "क्या आप वाकई <code>{executionCount}</code> निष्पादन को हटाना चाहते हैं?",
     "bulk delete logs": "क्या आप वाकई {count} log हटाना चाहते हैं?",
+    "logs deleted": "<code>{count}</code> log हटाए गए",
+    "logs nothing deleted": "कोई log मेल नहीं खाया, कुछ भी हटाया नहीं गया",
     "bulk replay": "क्या आप वाकई {executionCount} निष्पादन को पुनः चलाना चाहते हैं?",
     "bulk change state": "क्या आप सुनिश्चित हैं कि आप {executionCount} execution(s) की स्थिति बदलना चाहते हैं?",
     "bulk resume": "क्या आप वाकई <code>{executionCount}</code> निष्पादन को फिर से शुरू करना चाहते हैं?",

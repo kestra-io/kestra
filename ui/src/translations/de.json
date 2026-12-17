@@ -1209,6 +1209,8 @@
     "restored revision message": "Revision {revision} wiederherstellen",
     "bulk delete": "Möchtest du <code>{executionCount}</code> Execution(s) wirklich löschen?",
     "bulk delete logs": "Möchtest du wirklich {count} Log(s) löschen?",
+    "logs deleted": "<code>{count}</code> Log(s) gelöscht",
+    "logs nothing deleted": "Keine Logs entsprachen den Kriterien, nichts wurde gelöscht",
     "bulk replay": "Möchtest du für {executionCount} Execution(s) wirklich einen Replay starten?",
     "bulk change state": "Möchtest du den Status von {executionCount} Execution(s) wirklich ändern?",
     "bulk resume": "Möchtest du <code>{executionCount}</code> Execution(s) wirklich fortsetzen?",

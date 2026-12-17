@@ -1,23 +1,26 @@
 <template>
     <div class="trigger-flow-wrapper">
         <span data-onboarding-target="flow-execute-button">
-            <slot name="button" :execute="onClick" :disabled="isDisabled()">
+            <slot name="button" :execute="() => onClick()" :disabled="isDisabled()">
                 <KsButton
+                    data-test="trigger-flow-execute"
                     id="execute-button"
                     :icon="PlayIcon"
                     :type="type"
                     :disabled="isDisabled()"
+                    :loading="savingDraft"
                     :square="iconOnly"
-                    :aria-label="iconOnly ? $t('execute') : undefined"
+                    :aria-label="iconOnly ? (label ?? $t('execute')) : undefined"
                     @click="onClick()"
                 >
                     <template v-if="!iconOnly" #default>
-                        {{ $t("execute") }}
+                        {{ label ?? $t("execute") }}
                     </template>
                 </KsButton>
             </slot>
         </span>
         <KsDialog
+            data-test="trigger-flow-dialog"
             id="execute-flow-dialog"
             v-model="isOpen"
             destroyOnClose
@@ -28,18 +31,29 @@
             :appendToBody="true"
             scrollable
             large
+            @opened="onOpened"
         >
             <template #header>
                 <i18n-t keypath="execute the flow" tag="span" scope="global">
                     <template #id><code>{{ flowId }}</code></template>
                 </i18n-t>
             </template>
-            <FlowRun ref="flowRunRef" :embed="true" :renderLabels="renderLabels" :replaySubmit="submit" @execution-trigger="handleExecutionStart" />
+            <FlowRun
+                ref="flowRunRef"
+                :embed="true"
+                :renderLabels="renderLabels"
+                :replaySubmit="submit"
+                :validate="publishOnSubmit ? validateDraft : validate"
+                :beforeExecute="publishOnSubmit ? publish : undefined"
+                :buttonText="publishOnSubmit ? 'publish_and_execute' : undefined"
+                @execution-trigger="handleExecutionStart"
+            />
             <template #footer>
-                <FlowRunActions :flowRun="flowRunRef" />
+                <FlowRunActions ref="flowRunActionsRef" :flowRun="flowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
         <KsDialog
+            data-test="trigger-flow-is-select-flow-open-dialog"
             v-if="isSelectFlowOpen"
             v-model="isSelectFlowOpen"
             destroyOnClose
@@ -53,8 +67,9 @@
             <KsForm
                 labelPosition="top"
             >
-                <KsFormItem :label="$t('namespace')">
+                <KsFormItem data-test="trigger-flow-namespace-field" :label="$t('namespace')">
                     <KsSelect
+                        data-test="trigger-flow-local-namespace-select"
                         v-model="localNamespace"
                     >
                         <KsOption
@@ -66,10 +81,12 @@
                     </KsSelect>
                 </KsFormItem>
                 <KsFormItem
+                    data-test="trigger-flow-field"
                     v-if="localNamespace && executionsStore.flowsExecutable.length > 0"
                     :label="$t('flow')"
                 >
                     <KsSelect
+                        data-test="trigger-flow-local-flow-select"
                         v-model="localFlow"
                         valueKey="id"
                     >
@@ -81,14 +98,14 @@
                         />
                     </KsSelect>
                 </KsFormItem>
-                <KsFormItem v-if="localFlow" :label="$t('inputs')">
+                <KsFormItem data-test="trigger-flow-inputs-field" v-if="localFlow" :label="$t('inputs')">
                     <div class="flow-inputs">
                         <FlowRun ref="selectFlowRunRef" :embed="true" @execution-trigger="handleExecutionStart" />
                     </div>
                 </KsFormItem>
             </KsForm>
             <template #footer>
-                <FlowRunActions :flowRun="selectFlowRunRef" />
+                <FlowRunActions :flowRun="selectFlowRunRef" :onCancel="reset" />
             </template>
         </KsDialog>
     </div>
@@ -100,7 +117,7 @@
     import {useI18n} from "vue-i18n"
     import {useToast} from "../../utils/toast"
     import {useApiStore} from "../../stores/api"
-    import {useExecutionsStore} from "../../stores/executions"
+    import {useExecutionsStore, type ValidationResponse} from "../../stores/executions"
     import {useFlowStore} from "../../stores/flow"
     import FlowRun, {type ReplaySubmitOptions} from "./FlowRun.vue"
     import FlowRunActions from "./FlowRunActions.vue"
@@ -112,6 +129,7 @@
     const props = withDefaults(defineProps<{
         flowId?: string
         namespace?: string
+        revision?: number
         disabled?: boolean
         type?: "default" | "primary" | "success" | "warning" | "info" | "danger" | "text" | ""
         flowSource?: string | null
@@ -119,6 +137,12 @@
         lazy?: boolean
         renderLabels?: string[]
         compact?: boolean
+        label?: string
+        answersExecuteRequest?: boolean
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
+        publishFirst?: boolean
+        saveDraft?: () => Promise<boolean>
+        publish?: () => Promise<boolean>
     }>(), {
         disabled: false,
         type: "primary",
@@ -127,6 +151,7 @@
         lazy: false,
         renderLabels: undefined,
         compact: false,
+        validate: undefined,
     })
 
     const {t} = useI18n({useScope: "global"})
@@ -140,6 +165,9 @@
     const isOpen = ref(false)
     const isSelectFlowOpen = ref(false)
     const flowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
+    const flowRunActionsRef = ref<InstanceType<typeof FlowRunActions> | null>(null)
+    const publishOnSubmit = ref(false)
+    const savingDraft = ref(false)
     const selectFlowRunRef = ref<InstanceType<typeof FlowRun> | null>(null)
     const localFlow = ref<FlowForExecution | undefined>(undefined)
     const localNamespace = ref<string | undefined>(undefined)
@@ -167,6 +195,7 @@
         await executionsStore.loadFlowForExecution({
             flowId: props.flowId!,
             namespace: props.namespace!,
+            revision: props.revision,
             store: true,
         })
     }
@@ -198,7 +227,23 @@
         isOpen.value = newValue
     }
 
-    function onClick() {
+    function validateDraft(formData?: FormData) {
+        const {namespace, id, revision} = executionsStore.flow!
+        return executionsStore.validateExecution({namespace, id, revision, formData, labels: props.renderLabels})
+    }
+
+    function onOpened() {
+        if (publishOnSubmit.value) flowRunActionsRef.value?.focusExecute()
+    }
+
+    async function onClick(publish = props.publishFirst) {
+        if (savingDraft.value || (publish && !props.publish)) return
+        publishOnSubmit.value = publish
+        if (publishOnSubmit.value && props.saveDraft) {
+            savingDraft.value = true
+            const saved = await props.saveDraft().finally(() => savingDraft.value = false)
+            if (!saved) return
+        }
         trackExecutionAction("open_modal")
         if (checkForTrigger.value) {
             toast.confirm(FlowWarningDialog, () => toggleModal(), false, false)
@@ -229,11 +274,11 @@
     watch(
         () => flowStore.executeFlow,
         (value) => {
-            if (value && !isDisabled()) {
-                flowStore.executeFlow = false
-                onClick()
-            }
+            if (!value || !props.answersExecuteRequest) return
+            flowStore.executeFlow = false
+            if (!isDisabled()) onClick(value === "publish" || props.publishFirst)
         },
+        {immediate: true},
     )
 
     watch(

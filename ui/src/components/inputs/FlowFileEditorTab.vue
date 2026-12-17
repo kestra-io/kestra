@@ -5,27 +5,33 @@
             :src="fileUrl"
             class="image-preview"
         >
-        <div v-else-if="bigFile" class="big-file-warning" data-test="big-file-warning">
-            <KsAlert type="warning" :closable="false">
-                {{ $t("file_preview.big_file_download_only", {size: humanSize}) }}
+        <div v-else-if="bigFile || binaryFile" class="file-download-warning" data-test="file-download-warning">
+            <KsAlert data-test="flow-file-editor-tab-big-file-alert" type="warning" :closable="false">
+                {{ bigFile ? $t("file_preview.big_file_download_only", {size: humanSize}) : $t("file_preview.binary_file_warning") }}
             </KsAlert>
-            <KsButton
-                type="primary"
-                tag="a"
-                :href="fileUrl"
-                :download="name"
-                :icon="Download"
-                rel="noopener noreferrer"
-            >
-                {{ $t("download") }}
-            </KsButton>
+            <KsButtonGroup>
+                <KsButton v-if="!bigFile" data-test="binary-file-open-anyway" @click="openAnyway()">
+                    {{ $t("file_preview.open_anyway") }}
+                </KsButton>
+                <KsButton
+                    data-test="flow-file-editor-tab-download"
+                    type="primary"
+                    tag="a"
+                    :href="fileUrl"
+                    :download="name"
+                    :icon="Download"
+                    rel="noopener noreferrer"
+                >
+                    {{ $t("download") }}
+                </KsButton>
+            </KsButtonGroup>
         </div>
         <template v-else>
             <!-- The editor is forced read-only while a preview is mirrored in (below) — explain
                  why and offer a way out, so the lock never reads as a dead end (kestra-io/kestra#19330
                  review). -->
             <div v-if="previewSource !== undefined" class="preview-banner" data-test="flow-preview-banner">
-                <KsAlert type="info" :closable="false">
+                <KsAlert data-test="flow-file-editor-tab-alert" type="info" :closable="false">
                     <div class="preview-banner-body">
                         <span>{{ previewBanner.message }}</span>
                         <KsButton size="small" data-test="flow-preview-dismiss" @click="previewBanner.onAction()">
@@ -36,6 +42,7 @@
             </div>
             <NamespaceFilesTip v-if="flow && previewSource === undefined && !flowStore.isReadOnly" />
             <KsEditor
+                data-test="flow-file-editor-tab-source-editor"
                 v-bind="editorBindings"
                 id="flowFileEditorTab"
                 ref="editorRefElement"
@@ -124,7 +131,7 @@
     const route = useRoute()
     const {t} = useI18n()
 
-    const {saveAsDraft} = useFlowEditorActions()
+    const {saveAsDraft, executeShortcut} = useFlowEditorActions()
     const flowStore = useFlowStore()
     const editorBindings = useEditorBindings()
 
@@ -166,11 +173,19 @@
         onAction: () => flowStore.declinePreview?.(),
     })
 
-    /** 10MB */
-    const BIG_FILE_THRESHOLD = 10 * 1024 * 1024
+    /** 1MB */
+    const BIG_FILE_THRESHOLD = 1024 * 1024
+    const BINARY_EXTENSIONS = ["pdf", "zip", "gz", "tgz", "tar", "7z", "rar", "jar", "bin", "exe", "dll", "so", "class", "xls", "xlsx", "doc", "docx", "ppt", "pptx", "odt", "ods", "parquet", "avro", "orc", "ico", "bmp", "tif", "tiff", "mp3", "mp4", "mov", "wav", "woff", "woff2", "ttf"]
 
-    const bigFile = ref(false)
     const fileSize = ref<number>()
+    const forceOpen = ref(false)
+    const bigFile = computed(() => (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD)
+    const binaryFile = computed(() => !forceOpen.value && BINARY_EXTENSIONS.includes(props.extension?.toLowerCase()))
+
+    function openAnyway() {
+        forceOpen.value = true
+        loadFile()
+    }
 
     async function loadFile() {
         if (props.dirty || isDirty.value || props.flow) return
@@ -187,8 +202,7 @@
             /** the size guard must not block the file when stats are unavailable */
             fileSize.value = undefined
         }
-        bigFile.value = (fileSize.value ?? 0) >= BIG_FILE_THRESHOLD
-        if (bigFile.value) return
+        if (bigFile.value || binaryFile.value) return
 
         const result = await namespacesStore.readFile({
             namespace: fileNamespace.value,
@@ -482,9 +496,7 @@
         }
     }
 
-    const execute = () => {
-        flowStore.executeFlow = true
-    }
+    const execute = () => executeShortcut()
 
     const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
         computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
@@ -518,7 +530,7 @@
         flex: 1;
     }
 
-    .big-file-warning {
+    .file-download-warning {
         display: flex;
         flex-direction: column;
         align-items: end;

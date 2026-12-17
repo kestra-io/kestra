@@ -28,22 +28,23 @@
             </span>
 
             <div class="zoom-controls">
-                <KsIconButton :tooltip="$t('executionsTimeline.toolbar.panBack')" placement="top" @click="emit('pan', -0.5)">
+                <KsIconButton data-test="timeline-toolbar-pan" :tooltip="$t('executionsTimeline.toolbar.panBack')" placement="top" @click="emit('pan', -0.5)">
                     <ChevronLeft />
                 </KsIconButton>
-                <KsIconButton :tooltip="$t('executionsTimeline.toolbar.zoomOut')" placement="top" @click="emit('zoom', 2)">
+                <KsIconButton data-test="timeline-toolbar-zoom" :tooltip="$t('executionsTimeline.toolbar.zoomOut')" placement="top" @click="emit('zoom', 2)">
                     <MagnifyMinusOutline />
                 </KsIconButton>
-                <KsIconButton :tooltip="$t('executionsTimeline.toolbar.zoomIn')" placement="top" @click="emit('zoom', 0.5)">
+                <KsIconButton data-test="timeline-toolbar-zoom-in" :tooltip="$t('executionsTimeline.toolbar.zoomIn')" placement="top" @click="emit('zoom', 0.5)">
                     <MagnifyPlusOutline />
                 </KsIconButton>
-                <KsIconButton :tooltip="$t('executionsTimeline.toolbar.panForward')" placement="top" @click="emit('pan', 0.5)">
+                <KsIconButton data-test="timeline-toolbar-pan-forward" :tooltip="$t('executionsTimeline.toolbar.panForward')" placement="top" @click="emit('pan', 0.5)">
                     <ChevronRight />
                 </KsIconButton>
-                <KsButton :icon="Crosshairs" size="small" @click="emit('now')">
+                <KsButton data-test="timeline-toolbar-now" :icon="Crosshairs" size="small" @click="emit('now')">
                     {{ $t("now") }}
                 </KsButton>
                 <KsIconButton
+                    data-test="timeline-toolbar-expanded"
                     :tooltip="expanded ? $t('collapse') : $t('expand')"
                     placement="top"
                     :aria-pressed="expanded"

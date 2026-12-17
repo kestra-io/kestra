@@ -12,6 +12,7 @@
         >
             <section v-if="data?.results?.length" id="table">
                 <KsDataTable
+                    data-test="sections-table"
                     :id="containerID"
                     :data="data.results"
                     :rowKey

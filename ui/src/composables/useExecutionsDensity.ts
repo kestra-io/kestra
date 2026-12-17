@@ -1,7 +1,6 @@
-import type {LocationQuery} from "vue-router"
-import {decodeSearchParams} from "@kestra-io/design-system"
 import type {QueryFilter, QueryFilterField} from "@kestra-io/kestra-sdk"
 import {useDashboardStore} from "../stores/dashboard"
+import {flattenLogicalFilters, routeQueryToQueryFilters} from "../utils/queryFilters"
 import DENSITY_CHART from "../components/executions/timeline/executions_density_chart.yaml?raw"
 import ROWS_CHART from "../components/executions/timeline/executions_timeline_rows_chart.yaml?raw"
 import {
@@ -40,7 +39,7 @@ function rangeFilters(scopeFilters: QueryFilter[], request: DensityRequest): Que
 
 function planFor(query: Record<string, unknown>, startMs: number, endMs: number, nowMs: number): {scopeFilters: QueryFilter[]; plan: DensityPlan} {
     return {
-        scopeFilters: (decodeSearchParams(query as LocationQuery) as QueryFilter[]).filter(filter => !TIME_FIELDS.has(String(filter.field))),
+        scopeFilters: flattenLogicalFilters(routeQueryToQueryFilters(query)).filter(filter => !TIME_FIELDS.has(String(filter.field))),
         plan: planDensityRequests(startMs, endMs, nowMs),
     }
 }

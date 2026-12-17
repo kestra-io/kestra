@@ -184,6 +184,7 @@ type EditorHandle = {
         getOriginalEditor?: () => unknown
         setPosition?: (position: {lineNumber: number; column: number}) => void
         setSelection?: (range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}) => void
+        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string}}[]) => unknown
     } | undefined
 }
 
@@ -388,6 +389,69 @@ export const RevalidatesFormItemOnEdit: Story = {
         await waitFor(() => expect(canvasElement.textContent).not.toContain("reason is required"))
     },
     parameters: {controls: {disable: true}, docs: {description: {story: "An edit re-runs the enclosing KsFormItem's change rules, like the Element Plus inputs do, so a required error clears as soon as a value is typed."}}},
+}
+
+export const SelectionVisibleOnReadOnlyLine: Story = {
+    render: handleStory("readonly-selection", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("readonly-selection")
+        const editor = handles["readonly-selection"]!.getEditor()!
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1},
+            options: {isWholeLine: true, className: "ks-readonly-yaml-line"},
+        }])
+        editor.setSelection?.({startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 16})
+
+        const selection = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".view-overlays .selected-text")
+            expect(element).toBeTruthy()
+            expect(canvasElement.querySelector(".view-overlays .ks-readonly-yaml-line")).toBeTruthy()
+            return element!
+        })
+
+        const box = selection.getBoundingClientRect()
+        const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const lockedLine = stack.findIndex(element => element.classList.contains("ks-readonly-yaml-line"))
+        const selected = stack.findIndex(element => element.classList.contains("selected-text"))
+        const editorBackground = stack.findIndex(element => element.classList.contains("monaco-editor-background"))
+
+        await expect(selected).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeGreaterThan(selected)
+        await expect(lockedLine).toBeLessThan(editorBackground)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A selection on a line locked by useReadOnlyYamlKeys paints above the locked-line background, so the id and namespace lines show their selection like any other line."}}},
+}
+
+export const CaretLineKeepsLockBackground: Story = {
+    render: handleStory("readonly-caret", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("readonly-caret")
+        const editor = handles["readonly-caret"]!.getEditor()!
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1},
+            options: {isWholeLine: true, className: "ks-readonly-yaml-line"},
+        }])
+        editor.setPosition?.({lineNumber: 1, column: 3})
+
+        const currentLine = await waitFor(() => {
+            const element = canvasElement.querySelector<HTMLElement>(".view-overlays .current-line")
+            expect(element).toBeTruthy()
+            expect(canvasElement.querySelector(".view-overlays .ks-readonly-yaml-line")).toBeTruthy()
+            return element!
+        })
+
+        const box = currentLine.getBoundingClientRect()
+        const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const lockedLine = stack.findIndex(element => element.classList.contains("ks-readonly-yaml-line"))
+        const current = stack.findIndex(element => element.classList.contains("current-line"))
+
+        await expect(current).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeGreaterThanOrEqual(0)
+        await expect(lockedLine).toBeLessThan(current)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A caret parked on a line locked by useReadOnlyYamlKeys keeps the lock background visible: Monaco's current-line highlight sits beneath it."}}},
 }
 
 export const RunGlyphs: Story = {

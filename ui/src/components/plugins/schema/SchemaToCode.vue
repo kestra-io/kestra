@@ -11,6 +11,7 @@
             trigger="manual"
         >
             <KsButton
+                data-test="schema-to-code-copy-to-clipboard"
                 class="copy"
                 :aria-label="$t('copy')"
                 :icon="copied ? Check : ContentCopy"

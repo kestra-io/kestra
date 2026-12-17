@@ -27,9 +27,14 @@
                     <h5 class="plugin-card__title">{{ title }}</h5>
                     <slot name="title-badge" />
                 </div>
-                <p v-if="description" class="plugin-card__description">
-                    {{ description }}
-                </p>
+                <KsTooltip v-if="description" :disabled="!descriptionClamped" placement="bottom">
+                    <template #content>
+                        <span class="plugin-card__description-full">{{ description }}</span>
+                    </template>
+                    <p ref="descriptionEl" class="plugin-card__description">
+                        {{ description }}
+                    </p>
+                </KsTooltip>
             </div>
         </header>
 
@@ -65,9 +70,10 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, useSlots} from "vue"
+    import {computed, ref, useSlots, useTemplateRef, watch} from "vue"
+    import {useResizeObserver} from "@vueuse/core"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
-    import {KsTag} from "@kestra-io/design-system"
+    import {KsTag, KsTooltip} from "@kestra-io/design-system"
     import TaskIcon, {type TaskIconData} from "./TaskIcon.vue"
 
     defineOptions({
@@ -114,6 +120,14 @@
     const hasCounts = computed(() => hasTaskCount.value || hasBlueprintCount.value)
     const hasDivider = computed(() => hasCounts.value || Boolean(slots["footer-content"] || slots.status))
     const hasFooter = computed(() => hasDivider.value || props.clickable)
+
+    const descriptionEl = useTemplateRef<HTMLElement>("descriptionEl")
+    const descriptionClamped = ref(false)
+    const measureDescription = () => {
+        descriptionClamped.value = !!descriptionEl.value && descriptionEl.value.scrollHeight > descriptionEl.value.clientHeight
+    }
+    useResizeObserver(descriptionEl, measureDescription)
+    watch(() => props.description, measureDescription, {flush: "post"})
 
     function onClick(event: Event) {
         if (!props.clickable) return
@@ -210,6 +224,11 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
         height: 2.5rem;
+    }
+
+    .plugin-card__description-full {
+        display: block;
+        max-width: 25rem;
     }
 
     .plugin-card__tags {

@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="resume-action"
         v-if="enabled"
         v-bind="$attrs"
         :icon="Play"
@@ -8,7 +9,7 @@
         {{ $t('resume') }}
     </NavBarAction>
 
-    <KsDialog v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true" scrollable>
+    <KsDialog data-test="resume-is-drawer-open-dialog" v-if="isDrawerOpen" v-model="isDrawerOpen" destroyOnClose :appendToBody="true" scrollable>
         <template #header>
             <i18n-t keypath="resumed title" tag="span" scope="global">
                 <template #id><code>{{ execution.id }}</code></template>
@@ -23,7 +24,7 @@
             />
         </KsForm>
         <template #footer>
-            <KsButton :icon="Play" type="primary" @click="resumeWithInputs(form)" nativeType="submit">
+            <KsButton data-test="resume-with-inputs" :icon="Play" type="primary" @click="resumeWithInputs(form)" nativeType="submit">
                 {{ $t('resume') }}
             </KsButton>
         </template>

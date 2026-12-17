@@ -2,6 +2,8 @@
     <component
         :is="dot ? 'span' : 'button'"
         :type="dot ? undefined : 'button'"
+        data-test="ks-execution-status"
+        :data-value="status"
         :class="classes"
         :disabled="dot ? undefined : disabled"
         :role="dot ? 'img' : undefined"
@@ -93,7 +95,7 @@
     box-sizing: border-box;
     outline: none;
     margin: 0;
-    transition: 0.1s;
+    transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard), box-shadow var(--ks-duration-fast) var(--ks-ease-standard);
     font-weight: 500;
     user-select: none;
     vertical-align: middle;

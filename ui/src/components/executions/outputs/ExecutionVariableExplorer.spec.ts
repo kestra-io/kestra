@@ -238,6 +238,16 @@ describe("ExecutionVariableExplorer", () => {
         expect(wrapper.find("[data-test=custom-viewer]").exists()).toBe(false)
     })
 
+    test("leaves the debugger out when hideDebugger is set", async () => {
+        const wrapper = mountExplorer({greeting: "Hello"})
+        await flushPromises()
+        expect(wrapper.findComponent({name: "ExpressionDebugger"}).exists()).toBe(true)
+
+        await wrapper.setProps({hideDebugger: true})
+
+        expect(wrapper.findComponent({name: "ExpressionDebugger"}).exists()).toBe(false)
+    })
+
     test("uses render for variables containing expressions", async () => {
         const wrapper = mountExplorer({
             greeting: "Hello {{ inputs.name }}",

@@ -1,11 +1,14 @@
 <template>
     <div
         v-if="!hideHeader"
+        data-test="task-run-line"
+        :data-task-run-id="currentTaskRun.id"
         class="taskrun-header"
         :style="{'--depth': depth}"
     >
         <div>
             <KsIcon
+                data-test="task-run-line-toggle-show-attempt"
                 v-if="!taskRunId && shouldDisplayChevron(currentTaskRun)"
                 @click.stop="() => emit('toggleShowAttempt', (attemptUid(currentTaskRun.id, selectedAttemptNumberByTaskRunId[currentTaskRun.id])))"
             >
@@ -65,6 +68,7 @@
 
         <div class="task-status">
             <KsExecutionStatus
+                data-test="task-run-line-navigate-to-state-filter"
                 size="small"
                 :status="currentTaskRun.state.current"
                 clickable
@@ -88,6 +92,7 @@
     </div>
     <div class="attempt-header" :class="{'attempt-header--flush': hideHeader}">
         <KsSelect
+            data-test="task-run-line-attempt-select"
             class="attempt-select"
             :modelValue="selectedAttemptNumberByTaskRunId[currentTaskRun.id]"
             @change="emit('swapDisplayedAttempt', {taskRunId: currentTaskRun.id, attemptNumber: $event})"

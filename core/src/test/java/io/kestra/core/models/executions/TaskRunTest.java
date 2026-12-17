@@ -28,7 +28,8 @@ class TaskRunTest {
         ObjectNode node = (ObjectNode) MAPPER.valueToTree(base);
         ObjectNode bundle = MAPPER.createObjectNode();
         bundle.set("inputs", MAPPER.createArrayNode().add(MAPPER.valueToTree(new AssetIdentifier("main", "ns", "asset_a", "io.kestra.plugin.ee.assets.Table"))));
-        bundle.set("outputs", MAPPER.createArrayNode().add(MAPPER.valueToTree(Custom.builder().tenantId("main").namespace("ns").id("asset_b").type("io.kestra.plugin.ee.assets.Table").build())));
+        bundle
+            .set("outputs", MAPPER.createArrayNode().add(MAPPER.valueToTree(Custom.builder().tenantId("main").namespace("ns").id("asset_b").type("io.kestra.plugin.ee.assets.Table").build())));
         node.set("assets", bundle);
         node.set("assetEmits", MAPPER.createArrayNode().add(bundle));
 

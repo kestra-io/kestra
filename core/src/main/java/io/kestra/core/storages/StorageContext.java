@@ -156,7 +156,7 @@ public class StorageContext {
             || !(trigger.get("executionId") instanceof String executionId)) {
             return null;
         }
-        return forExecution(null, namespace, flowId, executionId).getExecutionStorageURI().getPath() + "/";
+        return canonicalPath(namespaceAsPath(namespace)) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/" + executionId + "/";
     }
 
     /**

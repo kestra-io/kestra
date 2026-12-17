@@ -190,6 +190,13 @@ class StorageContextTest {
         assertThat(StorageContext.triggeringExecutionPrefix(Map.of())).isNull();
     }
 
+    @Test
+    void shouldComputeTheCanonicalPrefixOfTheTriggeringExecution() {
+        Map<String, Object> legacy = Map.of("namespace", "team.", "flowId", "flow", "executionId", "exec1");
+        assertThat(StorageContext.triggeringExecutionPrefix(Map.of("trigger", withContext(legacy, "io.kestra.plugin.core.flow.Subflow"))))
+            .isEqualTo("/team/flow/executions/exec1/");
+    }
+
     private static Map<String, Object> withContext(Map<String, Object> ids, String type) {
         Map<String, Object> trigger = new HashMap<>(ids);
         trigger.put("_context", Map.of("id", "trigger", "type", type));

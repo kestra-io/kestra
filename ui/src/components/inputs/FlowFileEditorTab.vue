@@ -67,6 +67,7 @@
                 @execute="execute"
                 @editor-warnings="onKsEditorWarnings"
                 :runGlyphs="runGlyphs"
+                :runLines="runLines"
                 @run-glyph="onRunGlyph"
             >
                 <template #absolute>
@@ -499,7 +500,7 @@
 
     const execute = () => executeShortcut()
 
-    const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
+    const {runGlyphs, runLines, onRunGlyph} = useRunTaskGlyphs(
         computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),
         source,
     )

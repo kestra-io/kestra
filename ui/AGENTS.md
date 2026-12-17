@@ -385,6 +385,7 @@ If your `<style>` block needs to exist:
 | `KsText` | Typography wrapper — preferred over raw `<span>` / `<p>` for theme-aware text; `type="secondary"` for muted text |
 | `KsScrollbar` | Custom-styled scrollbar wrapper |
 | `KsContainer` / `KsHeader` / `KsMain` | Page layout shell |
+| `KsSettingsPage` / `KsSettingsSection` / `KsSettingRow` | Settings form layout: a centred column up to 600px wide, a section per `heading` over a flush card, and a row per setting with its `label` and `description` (or `#description` slot) on the left and the control on the right; `required` puts an asterisk before the label, `stacked` puts the control under it at full width |
 | `KsRow` / `KsCol` | Responsive grid |
 | `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A splitter nested in a panel starts from the defaults rather than inheriting these, so set them on the nested splitter itself. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
 
@@ -421,7 +422,7 @@ If your `<style>` block needs to exist:
 | `KsDurationPicker` | ISO 8601 duration picker |
 | `KsCascaderPanel` | Cascading hierarchical selector |
 | `KsUpload` | File upload; `--ks-upload-dragger-padding` and `--ks-upload-dragger-bg` style the drop area, and a background set this way holds while a file is dragged over |
-| `KsEditor` | Code editor (Monaco); `runGlyphs` (`{id, line, label, disabled?}[]`) puts a run button in the glyph margin on each line and emits `run-glyph` with `{id, shiftKey}`, while `undefined` hides the margin; `--ks-editor-height` / `--ks-editor-max-height` size the editor area, `--ks-editor-overflow-x` clips it horizontally, `--ks-editor-placeholder-top` moves the placeholder |
+| `KsEditor` | Code editor (Monaco); `runGlyphs` (`{id, line, label, disabled?}[]`) puts a run button in the glyph margin on each line and emits `run-glyph` with `{id, shiftKey}`, while `undefined` hides the margin; a glyph with a `mark` (`ran` / `reused` / `failed` / `running`) has an icon of that state on the corner of its run button and its `markLabel` written after the code of its line, in the tone of the mark, and in the button's tooltip; `runLines` (`{start, end, status}[]`) tints the lines a run is on with the colour of its status (`running` / `breakpoint` / `paused`); `--ks-editor-height` / `--ks-editor-max-height` size the editor area, `--ks-editor-overflow-x` clips it horizontally, `--ks-editor-placeholder-top` moves the placeholder |
 | `KsForm` / `KsFormItem` | Form container with validation; `inline` on a `KsFormItem` puts the label and the control on one row, `stacked` puts each child of the content on its own full-width line (the no-code fields); `wideLabel` stretches the label across the row for a `#label` slot that lays out its own content; `--ks-form-item-label-font-size`, `--ks-form-item-label-font-weight` and `--ks-form-item-label-color` style the labels below where they are set; `--ks-form-item-content-width` fixes the control column of an `inline` item |
 
 ### Data Display

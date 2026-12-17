@@ -9,7 +9,7 @@
         @update:visible="open = $event"
     >
         <template #reference>
-            <span class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
+            <span data-test="log-value-actions-trigger" class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
                 <slot />
             </span>
         </template>

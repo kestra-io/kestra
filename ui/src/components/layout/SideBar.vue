@@ -93,7 +93,7 @@
     import {useI18n} from "vue-i18n"
     import {onKeyStroke, usePointerSwipe} from "@vueuse/core"
     import {useIsMobile} from "../../composables/useIsMobile"
-    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsNewBadge} from "@kestra-io/design-system"
+    import {KsSideBar, KsSideBarSection, KsSideBarItem, KsIconButton, KsBadge, KsNewBadge} from "@kestra-io/design-system"
     import DockLeft from "vue-material-design-icons/DockLeft.vue"
     import SquareEditOutline from "vue-material-design-icons/SquareEditOutline.vue"
 
@@ -139,7 +139,7 @@
     const CONTEXT_MENU_HEIGHT = 60
 
     function onContextMenu(event: MouseEvent) {
-        if ((event.target as HTMLElement).closest("a[href]")) {
+        if (!props.menu.some((section) => section.child?.length) || (event.target as HTMLElement).closest("a[href]")) {
             // contextmenu doesn't trigger the click listener that closes our menu, so close it explicitly here.
             hideContextMenu()
             return
@@ -238,6 +238,10 @@
         return Boolean(section.child?.some((child) => !child.hidden && isItemActive(child)))
     }
 
+    watch(() => props.menu.filter(sectionHasActiveChild).map(menuSectionId), (activeSectionIds) => {
+        for (const id of activeSectionIds) layoutStore.revealMenuSection(id)
+    }, {immediate: true})
+
     watch(() => $route.name, () => {
         for (const item of props.menu.flatMap((section) => section.child ?? [section])) {
             if (item.id && isItemActive(item)) featureSpotlightStore.markSeenById(item.id)
@@ -260,11 +264,32 @@
     }
 
     function getSectionCollapsed(section: MenuItem): boolean {
-        return getCollapsedById(menuSectionId(section), !sectionHasActiveChild(section))
+        const id = menuSectionId(section)
+        if (id === revealedSectionId.value) return false
+        return getCollapsedById(id, !layoutStore.revealedMenuSectionIds.has(id) && (section.defaultCollapsed ?? true))
     }
 
+    const activeSectionId = computed(() => {
+        const section = props.menu.find((candidate) => sectionHasActiveChild(candidate))
+        return section && menuSectionId(section)
+    })
+
+    let lastActiveSectionId = activeSectionId.value
+    // Shown open while the user is in it, without touching the state they saved for it.
+    const revealedSectionId = ref<string>()
+
+    watch(() => $route.path, () => {
+        const id = activeSectionId.value
+        if (id !== revealedSectionId.value) revealedSectionId.value = undefined
+        if (!id || id === lastActiveSectionId) return
+        lastActiveSectionId = id
+        revealedSectionId.value = id
+    })
+
     function onSectionCollapseChange(section: MenuItem, collapsed: boolean) {
-        layoutStore.setMenuSectionCollapsed(menuSectionId(section), collapsed)
+        const id = menuSectionId(section)
+        if (id === revealedSectionId.value) revealedSectionId.value = undefined
+        layoutStore.setMenuSectionCollapsed(id, collapsed)
     }
 
     function getDisplayedItems(section: MenuItem): MenuItem[] {
@@ -295,6 +320,8 @@
                     ...extraProps,
                 }, itemProps.isNew ? {
                     suffix: () => h(KsNewBadge, null, {default: () => t("new")}),
+                } : itemProps.item.count ? {
+                    suffix: () => h(KsBadge, {value: itemProps.item.count, max: 99, type: "primary", inline: true, size: "small"}),
                 } : undefined)
 
                 if (!hrefString.value) return itemNode()
@@ -311,6 +338,7 @@
 <style scoped>
 #side-menu {
     position: relative;
+    isolation: isolate;
     width: 215px;
     flex-shrink: 0;
     box-sizing: border-box;

@@ -168,7 +168,7 @@
 
     onUnmounted(() => {
         autosaveStore.stop()
-        playgroundStore.clearExecutions()
+        playgroundStore.reset()
     })
 
     function setTabValue(tabValue: string) {

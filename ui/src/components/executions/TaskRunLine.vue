@@ -1,6 +1,8 @@
 <template>
     <div
         v-if="!hideHeader"
+        data-test="task-run-line"
+        :data-task-run-id="currentTaskRun.id"
         class="taskrun-header"
         :style="{'--depth': depth}"
     >

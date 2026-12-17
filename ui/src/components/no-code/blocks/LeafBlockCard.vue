@@ -17,6 +17,7 @@
     >
         <DragVertical
             v-if="draggable"
+            data-test="block-card-grip"
             class="leaf-block-card-grip"
             :title="$t('block_editor.drag_reorder')"
             @mousedown.stop

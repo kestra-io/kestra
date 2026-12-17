@@ -379,9 +379,16 @@ public class ExecutorService {
      * {@code resolveWaitForNext}/{@code resolveState} implementation already returns empty/absent
      * otherwise. Checking this upfront avoids building a {@link RunContext} (and its output query)
      * on cycles that can only resolve to nothing.
+     * A flowable that runs again after a restart is always resolved, as the restart may have dropped
+     * children to create again beside ones that are still running.
      */
     private boolean canChildrenProgress(Execution execution, TaskRun parentTaskRun) {
         if (execution.getTaskRunList() == null) {
+            return true;
+        }
+
+        List<State.History> histories = parentTaskRun.getState().getHistories();
+        if (histories.size() > 1 && histories.get(histories.size() - 2).getState().isTerminated()) {
             return true;
         }
 
@@ -1133,7 +1140,9 @@ public class ExecutorService {
             if (descendantTask instanceof FlowableTask<?>) {
                 // A flowable task has no worker job of its own to interrupt: resolve it directly to the configured state.
                 // Its own descendants are covered independently in this same loop, since nonTerminatedChildrenTaskRuns() is already fully recursive.
-                resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
+                // A StatefulTask that was waiting gets no attempt: a finished one would make a restart believe that it failed by itself.
+                boolean isWaiting = descendantTask instanceof StatefulTask && (descendant.lastAttempt() == null || descendant.getState().isPaused());
+                resolvedFlowables.add(new WorkerTaskResult(isWaiting ? descendant.resetAttempts().withState(targetState) : descendant.withStateAndAttempt(targetState)));
             } else {
                 leafTaskRunIds.add(descendant.getId());
             }

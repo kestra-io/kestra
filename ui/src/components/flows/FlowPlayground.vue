@@ -33,6 +33,7 @@
                     <div class="pillTabs">
                         <button
                             data-test="flow-playground-active-tab"
+                            :data-value="tab.name"
                             v-for="tab in tabs"
                             :key="tab.name"
                             type="button"

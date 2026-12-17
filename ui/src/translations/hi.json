@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "कृपया अपने फ़िल्टर समायोजित करें, समय सीमा बदलें, या जांचें कि flow ने हाल ही में निष्पादन किया है या नहीं।",
     "no_logs_data_title": "कोई logs नहीं मिले",
+    "no_logs_in_range_title": "इस समय सीमा में कोई logs नहीं हैं।",
+    "no_logs_in_range_at_level_title": "इस समय सीमा में {level} स्तर या उससे ऊपर के कोई logs नहीं हैं।",
+    "no_logs_in_range_description": "जब कोई flow चलता है, तो logs यहाँ दिखाई देते हैं। अधिक देखने के लिए समय सीमा बढ़ाएँ या स्तर कम करें।",
+    "execution_no_logs_title": "इस निष्पादन में कोई logs नहीं हैं।",
+    "execution_no_logs_at_level_title": "इस निष्पादन में {level} स्तर या उससे ऊपर के कोई logs नहीं हैं।",
     "duration": "अवधि",
     "total_duration": "कुल अवधि",
     "running duration": "चलने की अवधि",
@@ -474,6 +479,9 @@
     "interrupt note": "यह worker के अंदर चल रहे task को समाप्त कर देगा और उसकी स्थिति निर्धारित करेगा।",
     "interrupt done": "Task रन बाधित हो गया है",
     "interrupt target state": "लक्ष्य स्थिति",
+    "resubmit": "फिर से भेजें",
+    "resubmit confirm": "क्या आप execution {id} में {task} task का task run Worker को फिर से भेजना चाहते हैं? यदि पहले से भेजा गया task अभी Worker की queue में है, तो task दो बार चल सकता है।",
+    "resubmit done": "Task run फिर से भेज दिया गया",
     "change state current state": "वर्तमान स्थिति है:",
     "change state hint": {
       "WARNING": [
@@ -2015,6 +2023,7 @@
       "false": "{count} trigger(s) सक्षम किए गए"
     },
     "no_namespaces": "कोई भी namespaces खोज मानदंड से मेल नहीं खाते।",
+    "no_namespaces_yet": "अभी तक कोई namespaces नहीं हैं। जब कोई flow किसी namespace का उपयोग करता है, तब वह बन जाता है।",
     "system_namespace": "अपने प्लेटफ़ॉर्म को सिस्टम flows के साथ नियंत्रण में रखें।",
     "system_namespace_description": "रखरखाव के tasks को स्वचालित करें, failure alerts से लेकर automated cleanups तक।",
     "secret": {

@@ -140,6 +140,11 @@ export function useTaskPicker(deps: TaskPickerDeps) {
             : deps.sectionDisplayLabel(taskPickerSection.value)
     })
 
+    const sectionId = computed(() => {
+        const parentPath = taskPickerParentPath.value
+        return parentPath && !isRootSectionPath(parentPath) ? parentPath : taskPickerSection.value
+    })
+
     function setPickerTab(tab: PickerTab) {
         pickerTab.value = tab
         appFilter.value = undefined
@@ -361,6 +366,7 @@ export function useTaskPicker(deps: TaskPickerDeps) {
         appGroups,
         displayedEntries,
         sectionLabel,
+        sectionId,
         pickerStyle,
         focusedContextEntries,
         ensurePluginData,

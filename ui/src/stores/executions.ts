@@ -332,6 +332,14 @@ export const useExecutionsStore = defineStore("executions", () => {
         })
     }
 
+    const resubmit = (options: { executionId: string; taskRunId: string }): Promise<Execution> => {
+        return axios.post<Execution>(`${apiUrl()}/executions/${options.executionId}/actions/resubmit`, null, {
+            params: {
+                taskRunId: options.taskRunId,
+            },
+        }).then(response => response.data)
+    }
+
     const waitForStateChange = async (source: Execution) => {
         const updated = await ExecutionUtils.waitForState(axios, source) as Execution
         execution.value = updated
@@ -1083,6 +1091,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         changeExecutionStatus,
         changeStatus,
         interrupt,
+        resubmit,
         waitForStateChange,
         kill,
         bulkKill,

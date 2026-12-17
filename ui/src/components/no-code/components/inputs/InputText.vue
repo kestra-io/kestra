@@ -3,6 +3,7 @@
     <label v-if="label" class="label" :for="uid">{{ label }}</label>
     <div class="wrapper" :class="[{'no-margin': props.noMargin}, props.class]">
         <KsInput
+            data-test="input-text-input"
             ref="elInputRef"
             :modelValue="(input as string | number | undefined)"
             @update:model-value="input = $event"
@@ -72,17 +73,13 @@
 }
 
 .wrapper {
+    --ks-input-icon-color: var(--ks-text-inactive);
+    width: var(--input-text-width, auto);
     margin-top: var(--ks-spacing-1);
     margin-bottom: var(--ks-spacing-2);
 }
 
 .no-margin {
     margin: 0;
-}
-
-:deep(.kel-input__icon) {
-    .lock-icon {
-        color: var(--ks-text-inactive);
-    }
 }
 </style>

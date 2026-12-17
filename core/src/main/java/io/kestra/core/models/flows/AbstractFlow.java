@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.annotations.ServerOwned;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.models.tasks.FlowWorkerSelector;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelDeserializer;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelSerializer;
@@ -31,6 +32,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @JsonDeserialize
 public abstract class AbstractFlow implements FlowInterface {
+    public static final int MESSAGE_MAX_LENGTH = 500;
     @NotNull
     @NotBlank
     @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*")
@@ -38,7 +40,7 @@ public abstract class AbstractFlow implements FlowInterface {
     String id;
 
     @NotNull
-    @Pattern(regexp = "^[a-z0-9][a-z0-9._-]*")
+    @Pattern(regexp = NamespaceInterface.ID_PATTERN)
     @Size(min = 1, max = 150)
     String namespace;
 
@@ -89,6 +91,13 @@ public abstract class AbstractFlow implements FlowInterface {
     )
     @ServerOwned
     boolean draft = false;
+
+    @Size(max = MESSAGE_MAX_LENGTH)
+    @Schema(
+        description = "Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards."
+    )
+    @ServerOwned
+    String message;
 
     @Hidden
     @TenantId

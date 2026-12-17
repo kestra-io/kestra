@@ -1,11 +1,14 @@
 <template>
     <TopNavBar v-if="topbar" :title="routeInfo.title" :breadcrumb="routeInfo.breadcrumb">
-        <template #actions v-if="displayButtons">
+        <template #actions v-if="displayButtons || $slots.actions">
             <ul>
+                <li v-if="$slots.actions">
+                    <slot name="actions" />
+                </li>
                 <template v-if="$route.name === 'executions/list'">
                     <li>
                         <NavBarActionsDropdown>
-                            <NavBarAction :icon="Download" :label="$t('export_csv')" @click="exportExecutionsAsStream()" />
+                            <NavBarAction data-test="executions-export-executions-as-stream" :icon="Download" :label="$t('export_csv')" @click="exportExecutionsAsStream()" />
                         </NavBarActionsDropdown>
                     </li>
                     <li>
@@ -17,7 +20,7 @@
                 <template v-if="routeFamily($route.name) === 'flows/update'">
                     <li>
                         <template v-if="isAllowedEdit">
-                            <KsButton :icon="Pencil" size="large" @click="editFlow" :disabled="isReadOnly">
+                            <KsButton data-test="executions-edit-flow" :icon="Pencil" size="large" @click="editFlow" :disabled="isReadOnly">
                                 {{ $t("edit flow") }}
                             </KsButton>
                         </template>
@@ -37,7 +40,7 @@
     <BottomActionBar v-if="displayButtons && $route.name === 'executions/list' && hasAnyExecute">
         <TriggerFlow>
             <template #button="{execute, disabled}">
-                <KsButton type="primary" size="large" block :icon="Play" :disabled="disabled" @click="execute">
+                <KsButton data-test="executions-execute" type="primary" size="large" block :icon="Play" :disabled="disabled" @click="execute">
                     {{ $t("execute") }}
                 </KsButton>
             </template>
@@ -45,6 +48,7 @@
     </BottomActionBar>
     <section :class="{'full-container': fitHeightResolved}">
         <KsDataTable
+            data-test="executions-change-state-table"
             ref="dataTable"
             :loadData="loadData"
             :data="executionsStore.executions"
@@ -84,6 +88,7 @@
                 >
                     <template #extra v-if="!hideChart && canViewCharts && showChart">
                         <KsSegmented
+                            data-test="executions-chart-mode-segmented"
                             :modelValue="chartMode"
                             :options="chartModeOptions"
                             size="default"
@@ -113,19 +118,27 @@
             </template>
 
             <template #bulk-actions>
-                <KsButton v-if="canUpdate" :icon="StateMachine" @click="changeStatusDialogVisible = !changeStatusDialogVisible">
-                    {{ $t("change state") }}
-                </KsButton>
-                <KsButton v-if="canRestart" :icon="Restart" @click="isOpenRestartModal = !isOpenRestartModal">
-                    {{ $t("restart") }}
-                </KsButton>
-                <KsButton v-if="canReplay" :icon="PlayBoxMultiple" @click="isOpenReplayModal = !isOpenReplayModal">
-                    {{ $t("replay") }}
-                </KsButton>
-                <KsButton v-if="canKill" :icon="StopCircleOutline" @click="killExecutions()">
-                    {{ $t("kill") }}
-                </KsButton>
-                <KsButton v-if="canDelete" :icon="Delete" @click="deleteExecutions()">
+                <KsTooltip v-if="canUpdate" :content="bulkActionTooltip(action.UPDATE)" :disabled="!bulkActionTooltip(action.UPDATE)">
+                    <KsButton data-test="executions-change-state" :icon="StateMachine" :disabled="bulkActionDisabled(action.UPDATE)" @click="changeStatusDialogVisible = !changeStatusDialogVisible">
+                        {{ $t("change state") }}
+                    </KsButton>
+                </KsTooltip>
+                <KsTooltip v-if="canRestart" :content="bulkActionTooltip(action.RESTART)" :disabled="!bulkActionTooltip(action.RESTART)">
+                    <KsButton data-test="executions-restart" :icon="Restart" :disabled="bulkActionDisabled(action.RESTART)" @click="isOpenRestartModal = !isOpenRestartModal">
+                        {{ $t("restart") }}
+                    </KsButton>
+                </KsTooltip>
+                <KsTooltip v-if="canReplay" :content="bulkActionTooltip(action.REPLAY)" :disabled="!bulkActionTooltip(action.REPLAY)">
+                    <KsButton data-test="executions-replay" :icon="PlayBoxMultiple" :disabled="bulkActionDisabled(action.REPLAY)" @click="isOpenReplayModal = !isOpenReplayModal">
+                        {{ $t("replay") }}
+                    </KsButton>
+                </KsTooltip>
+                <KsTooltip v-if="canKill" :content="bulkActionTooltip(action.KILL)" :disabled="!bulkActionTooltip(action.KILL)">
+                    <KsButton data-test="executions-kill-executions" :icon="StopCircleOutline" :disabled="bulkActionDisabled(action.KILL)" @click="killExecutions()">
+                        {{ $t("kill") }}
+                    </KsButton>
+                </KsTooltip>
+                <KsButton data-test="executions-delete-executions" v-if="canDelete" :icon="Delete" @click="deleteExecutions()">
                     {{ $t("delete") }}
                 </KsButton>
 
@@ -140,31 +153,42 @@
                     @done="() => {toggleAllUnselected(); dataTable?.resetAndReload()}"
                 />
 
-                <KsDropdown>
-                    <KsButton :aria-label="$t('bulk actions')">
+                <KsDropdown data-test="executions-bulk-actions-dropdown">
+                    <KsButton data-test="executions-bulk-actions" :aria-label="$t('bulk actions')">
                         <DotsVertical />
                     </KsButton>
                     <template #dropdown>
                         <KsDropdownMenu>
-                            <KsDropdownItem v-if="canChangeLabels" :icon="LabelMultiple" @click=" isOpenLabelsModal = !isOpenLabelsModal">
-                                {{ $t("Set labels") }}
+                            <KsDropdownItem data-test="executions-set-labels-item" v-if="canChangeLabels" :icon="LabelMultiple" :disabled="bulkActionDisabled(action.CHANGE_LABELS)" @click="isOpenLabelsModal = !isOpenLabelsModal">
+                                <KsTooltip :content="bulkActionTooltip(action.CHANGE_LABELS)" :disabled="!bulkActionTooltip(action.CHANGE_LABELS)">
+                                    <span>{{ $t("Set labels") }}</span>
+                                </KsTooltip>
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="canResume" :icon="Play" @click="resumeExecutions()">
-                                {{ $t("resume") }}
+                            <KsDropdownItem data-test="executions-resume-executions-item" v-if="canResume" :icon="Play" :disabled="bulkActionDisabled(action.RESUME)" @click="resumeExecutions()">
+                                <KsTooltip :content="bulkActionTooltip(action.RESUME)" :disabled="!bulkActionTooltip(action.RESUME)">
+                                    <span>{{ $t("resume") }}</span>
+                                </KsTooltip>
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="canPause" :icon="Pause" @click="pauseExecutions()">
-                                {{ $t("pause") }}
+                            <KsDropdownItem data-test="executions-pause-executions-item" v-if="canPause" :icon="Pause" :disabled="bulkActionDisabled(action.PAUSE)" @click="pauseExecutions()">
+                                <KsTooltip :content="bulkActionTooltip(action.PAUSE)" :disabled="!bulkActionTooltip(action.PAUSE)">
+                                    <span>{{ $t("pause") }}</span>
+                                </KsTooltip>
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="canUnqueue" :icon="QueueFirstInLastOut" @click="unqueueDialogVisible = true">
-                                {{ $t("unqueue") }}
+                            <KsDropdownItem data-test="executions-unqueue-item" v-if="canUnqueue" :icon="QueueFirstInLastOut" :disabled="bulkActionDisabled(action.UNQUEUE)" @click="unqueueDialogVisible = true">
+                                <KsTooltip :content="bulkActionTooltip(action.UNQUEUE)" :disabled="!bulkActionTooltip(action.UNQUEUE)">
+                                    <span>{{ $t("unqueue") }}</span>
+                                </KsTooltip>
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="canForceRun" :icon="RunFast" @click="forceRunExecutions()">
-                                {{ $t("force run") }}
+                            <KsDropdownItem data-test="executions-force-run-executions-item" v-if="canForceRun" :icon="RunFast" :disabled="bulkActionDisabled(action.FORCE_RUN)" @click="forceRunExecutions()">
+                                <KsTooltip :content="bulkActionTooltip(action.FORCE_RUN)" :disabled="!bulkActionTooltip(action.FORCE_RUN)">
+                                    <span>{{ $t("force run") }}</span>
+                                </KsTooltip>
                             </KsDropdownItem>
                         </KsDropdownMenu>
                     </template>
                 </KsDropdown>
                 <KsDialog
+                    data-test="executions-set-labels-dialog"
                     v-if="isOpenLabelsModal"
                     v-model="isOpenLabelsModal"
                     destroyOnClose
@@ -177,16 +201,16 @@
                     </template>
 
                     <template #footer>
-                        <KsButton @click="isOpenLabelsModal = false">
+                        <KsButton data-test="executions-set-labels-cancel" @click="isOpenLabelsModal = false">
                             {{ $t("cancel") }}
                         </KsButton>
-                        <KsButton type="primary" :disabled="hasInvalidLabels" @click="setLabels()">
+                        <KsButton data-test="executions-set-labels-confirm" type="primary" :disabled="hasInvalidLabels" @click="setLabels()">
                             {{ $t("ok") }}
                         </KsButton>
                     </template>
 
                     <KsForm labelPosition="top">
-                        <KsFormItem :label="$t('execution labels')">
+                        <KsFormItem data-test="executions-execution-labels-field" :label="$t('execution labels')">
                             <LabelInput v-model:labels="executionLabels" />
                         </KsFormItem>
                     </KsForm>
@@ -201,6 +225,7 @@
             >
                 <template #default="scope">
                     <RouterLink
+                        data-test="executions-update-link"
                         :to="{
                             name: 'executions/update',
                             params: {
@@ -239,6 +264,7 @@
                     </template>
                     <template v-else-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="executions-namespaces-update-entity-link"
                             v-if="scope.row?.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -247,6 +273,7 @@
                     </template>
                     <template v-else-if="col.prop === 'flowId'">
                         <KsEntityLink
+                            data-test="executions-flows-update-entity-link"
                             v-if="scope.row?.flowId"
                             entity="flow"
                             :value="scope.row.flowId"
@@ -262,6 +289,7 @@
                     </template>
                     <template v-else-if="col.prop === 'state.current'">
                         <KsExecutionStatus
+                            data-test="executions-execution-status"
                             :status="scope.row?.state?.current"
                             size="small"
                             :dot="isMobile"
@@ -276,7 +304,13 @@
                     <template v-else-if="col.prop === 'inputs'">
                         <KsTooltip>
                             <template #content>
-                                <pre class="inputs-preview">{{ JSON.stringify(scope.row?.inputs, null, "\t") }}</pre>
+                                <ExecutionInputsPreview
+                                    v-if="scope.row?.inputs"
+                                    :namespace="scope.row.namespace"
+                                    :flowId="scope.row.flowId"
+                                    :flowRevision="scope.row.flowRevision"
+                                    :inputs="scope.row.inputs"
+                                />
                             </template>
                             <div>
                                 <Import v-if="scope.row?.inputs" class="inputs-icon" />
@@ -296,6 +330,7 @@
                     </template>
                     <template v-else-if="col.prop === 'trigger.variables.executionId'">
                         <RouterLink
+                            data-test="executions-parent-execution-link"
                             v-if="scope.row?.trigger?.type === 'io.kestra.plugin.core.flow.Subflow' && scope.row?.trigger?.variables?.executionId"
                             :to="{
                                 name: 'executions/update',
@@ -323,7 +358,7 @@
         </KsDataTable>
     </section>
 
-    <KsDialog v-if="changeStatusDialogVisible" v-model="changeStatusDialogVisible" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
+    <KsDialog data-test="executions-change-state-dialog" v-if="changeStatusDialogVisible" v-model="changeStatusDialogVisible" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
         <template #header>
             <h5>{{ $t("confirmation") }}</h5>
         </template>
@@ -334,6 +369,7 @@
             </i18n-t>
 
             <KsSelect
+                data-test="executions-change-state-select"
                 :required="true"
                 v-model="selectedStatus"
             >
@@ -353,10 +389,11 @@
         </template>
 
         <template #footer>
-            <KsButton @click="changeStatusDialogVisible = false">
+            <KsButton data-test="executions-change-state-cancel" @click="changeStatusDialogVisible = false">
                 {{ $t('cancel') }}
             </KsButton>
             <KsButton
+                data-test="executions-change-state-confirm"
                 type="primary"
                 @click="changeStatus()"
             >
@@ -365,7 +402,7 @@
         </template>
     </KsDialog>
 
-    <KsDialog v-if="unqueueDialogVisible" v-model="unqueueDialogVisible" destroyOnClose :appendToBody="true">
+    <KsDialog data-test="executions-unqueue-dialog" v-if="unqueueDialogVisible" v-model="unqueueDialogVisible" destroyOnClose :appendToBody="true">
         <template #header>
             <h5>{{ $t("confirmation") }}</h5>
         </template>
@@ -377,6 +414,7 @@
             <p>{{ $t("unqueue multiple note") }}</p>
 
             <KsSelect
+                data-test="executions-unqueue-state-select"
                 :required="true"
                 v-model="selectedStatus"
             >
@@ -396,10 +434,11 @@
         </template>
 
         <template #footer>
-            <KsButton @click="unqueueDialogVisible = false">
+            <KsButton data-test="executions-unqueue-cancel" @click="unqueueDialogVisible = false">
                 {{ $t('cancel') }}
             </KsButton>
             <KsButton
+                data-test="executions-unqueue-confirm"
                 type="primary"
                 @click="unqueueExecutions()"
             >
@@ -408,7 +447,7 @@
         </template>
     </KsDialog>
 
-    <KsDialog v-if="isOpenReplayModal" v-model="isOpenReplayModal" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
+    <KsDialog data-test="executions-replay-dialog" v-if="isOpenReplayModal" v-model="isOpenReplayModal" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
         <template #header>
             <h5>{{ $t("confirmation") }}</h5>
         </template>
@@ -420,13 +459,14 @@
         </template>
 
         <template #footer>
-            <KsButton @click="isOpenReplayModal = false">
+            <KsButton data-test="executions-replay-cancel" @click="isOpenReplayModal = false">
                 {{ $t('cancel') }}
             </KsButton>
-            <KsButton @click="replayExecutions(true)">
+            <KsButton data-test="executions-replay-latest-revision" @click="replayExecutions(true)">
                 {{ $t('replay latest revision') }}
             </KsButton>
             <KsButton
+                data-test="executions-replay-confirm"
                 type="primary"
                 @click="replayExecutions(false)"
             >
@@ -435,7 +475,7 @@
         </template>
     </KsDialog>
 
-    <KsDialog v-if="isOpenRestartModal" v-model="isOpenRestartModal" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
+    <KsDialog data-test="executions-restart-dialog" v-if="isOpenRestartModal" v-model="isOpenRestartModal" :id="Utils.uid()" destroyOnClose :appendToBody="true" alignCenter>
         <template #header>
             <h5>{{ $t("confirmation") }}</h5>
         </template>
@@ -447,10 +487,11 @@
         </template>
 
         <template #footer>
-            <KsButton @click="isOpenRestartModal = false">
+            <KsButton data-test="executions-restart-cancel" @click="isOpenRestartModal = false">
                 {{ $t('cancel') }}
             </KsButton>
             <KsButton
+                data-test="executions-restart-confirm"
                 type="primary"
                 @click="restartExecutions"
             >
@@ -474,10 +515,12 @@
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
     import {KsFormItem, KsMessageBox, normalizeRouteTimeRangeFilter} from "@kestra-io/design-system"
     import {useExecutionDeletionDialog} from "./composables/useExecutionDeletionDialog"
+    import {bulkActionRules, isExecutionTerminated} from "./bulkActionEligibility"
 
     import Delete from "vue-material-design-icons/Delete.vue"
     import Pencil from "vue-material-design-icons/Pencil.vue"
     import Import from "vue-material-design-icons/Import.vue"
+    import ExecutionInputsPreview from "./ExecutionInputsPreview.vue"
     import Restart from "vue-material-design-icons/Restart.vue"
     import RunFast from "vue-material-design-icons/RunFast.vue"
     import Pause from "vue-material-design-icons/Pause.vue"
@@ -519,7 +562,7 @@
         widenEmptyTimeRange,
     } from "./timeRangeWiden"
     import {useExecutionsQueryScope} from "../../composables/useExecutionsQueryScope"
-    import {hasInvalidLabelKeys} from "../../utils/executionLabels"
+    import {hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
     import {useToast} from "../../utils/toast"
     import {storageKeys} from "../../utils/constants"
     import {usePageSize} from "../../composables/usePageSize"
@@ -537,7 +580,7 @@
     import {useAuthStore} from "override/stores/auth"
     import {useCanViewDashboardCharts} from "../../composables/useCanViewDashboardCharts"
     import {useMiscStore} from "override/stores/misc"
-    import {type Execution, type Label, useExecutionsStore} from "../../stores/executions"
+    import {type Execution, useExecutionsStore} from "../../stores/executions"
     import {getExtraColumns, cellComponents, bulkActionComponents} from "override/components/executions/executionsExtensions"
 
     import {useExecutionFilter} from "../filter/configurations/executionFilter"
@@ -609,7 +652,7 @@
     const miscStore = useMiscStore()
     const executionsStore = useExecutionsStore()
 
-    const executionLabels = ref<Label[]>([])
+    const executionLabels = ref<ExecutionLabelInput[]>([])
     const hasInvalidLabels = computed(() => hasInvalidLabelKeys(executionLabels.value))
     const recomputeInterval = ref(false)
     const isOpenLabelsModal = ref(false)
@@ -751,7 +794,7 @@
         }
     })
 
-    const onRowClick = (row: Execution, column: {type?: string} | undefined, event: Event) => {
+    const onRowClick = (row: Execution, column: {type?: string} | null | undefined, event: Event) => {
         if (isMobile.value && isPlainRowActivation(column, event)) router.push({name: dblClickRouteName.value, params: executionParams(row)})
     }
 
@@ -773,7 +816,7 @@
             return
         }
         const scope: Record<string, string> = {}
-        if (props.namespace) scope["filters[namespace][PREFIX]"] = props.namespace
+        if (props.namespace) scope[`filters[namespace][${props.flowId ? "IN" : "PREFIX"}]`] = props.namespace
         if (props.flowId) scope["filters[flowId][EQUALS]"] = props.flowId
         navigateToStateFilter(state, scope)
     }
@@ -859,13 +902,13 @@
     const currentPage = computed(() => props.embed ? localPage.value : urlPage.value)
     const currentSize = computed(() => props.embed ? localSize.value : urlSize.value)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         if (props.embed) {
             localPage.value = page
             localSize.value = size
         } else {
             rememberPageSize(size)
-            router.push({query: {...route.query, page: String(page), size: String(size)}})
+            router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
         }
     }
 
@@ -883,6 +926,11 @@
 
     const selection = computed(() => dataTable.value?.selection ?? [])
     const queryBulkAction = computed(() => dataTable.value?.queryBulkAction ?? false)
+    const selectedExecutions = computed(() => {
+        const ids = new Set(selection.value as string[])
+        return (executionsStore.executions ?? []).filter(e => ids.has(e.id))
+    })
+
     const toggleAllUnselected = () => dataTable.value?.toggleAllUnselected()
 
 
@@ -933,6 +981,38 @@
     const canResume = computed(() => {
         return isAllowedOnExecutions(action.RESUME)
     })
+
+    const bulkActionDisabled = (executionAction: string) => {
+        if (queryBulkAction.value) {
+            return false
+        }
+
+        const rule = bulkActionRules[executionAction]
+        if (!rule) {
+            return false
+        }
+
+        return selectedExecutions.value
+            .some(execution => !rule.allowed(execution))
+    }
+
+    const bulkActionTooltip = (executionAction: string) => {
+        if (queryBulkAction.value) {
+            return undefined
+        }
+
+        const rule = bulkActionRules[executionAction]
+        if (!rule) {
+            return undefined
+        }
+
+        const selected = selectedExecutions.value
+        const invalidCount = selected.filter(execution => !rule.allowed(execution)).length
+
+        return invalidCount > 0
+            ? t(rule.tooltipKey, {count: invalidCount, total: selected.length, ...(rule.tooltipParams ?? {})})
+            : undefined
+    }
 
     const canCheck = computed(() => {
         return [
@@ -1171,12 +1251,14 @@
         changeStatusDialogVisible.value = false
         actionOptions.value.newStatus = selectedStatus.value
 
-        await genericConfirmCallback(
+        const succeeded = await genericConfirmCallback(
             "queryChangeExecutionStatus",
             "bulkChangeExecutionStatus",
             "executions state changed",
         )
-        window.setTimeout(() => dataTable.value?.reload(), 100)
+        if (succeeded) {
+            window.setTimeout(() => dataTable.value?.reload(), 100)
+        }
     }
 
 
@@ -1184,7 +1266,14 @@
 
     const deleteExecutions = async () => {
         const count = bulkActionCount.value
-        const options = await confirmExecutionDeletion(t("bulk delete", {"executionCount": count}), {offerNonTerminated: true})
+        const nonTerminatedCount = queryBulkAction.value
+            ? 0
+            : selectedExecutions.value.filter(execution => !isExecutionTerminated(execution)).length
+        const options = await confirmExecutionDeletion(t("bulk delete", {"executionCount": count}), {
+            offerNonTerminated: true,
+            nonTerminatedCount,
+            total: selectedExecutions.value.length,
+        })
         if (!options) return
 
         Object.assign(actionOptions.value, options)
@@ -1274,10 +1363,6 @@
     margin-bottom: var(--ks-spacing-5);
 }
 
-.inputs-preview {
-    margin-bottom: 0;
-}
-
 .inputs-icon {
     font-size: var(--ks-font-size-xl);
 }
@@ -1300,35 +1385,11 @@
     box-shadow: 0px 2px 4px 0px var(--ks-shadow-element) !important;
 }
 
-.custom-warning {
-    border: 1px solid var(--ks-status-warning);
-    border-radius: 7px;
-    box-shadow: 1px 1px 3px 1px var(--ks-status-warning);
-
-    & :deep(.kel-alert__title) {
-        font-size: var(--ks-font-size-base);
-        color: var(--ks-status-warning);
-        font-weight: bold;
-    }
-
-    & :deep(.kel-alert__description) {
-        font-size: var(--ks-font-size-xs);
-    }
-
-    & :deep(.kel-alert__icon) {
-        color: var(--ks-status-warning);
-    }
-}
-
 .code-text {
     color: var(--ks-text-primary);
 }
 
-:deep(.executions-table) .kel-table__row {
-    cursor: pointer;
-}
-
-:deep(a.execution-id) code {
-    color: var(--ks-text-link);
+.execution-id {
+    --ks-id-color: var(--ks-text-link);
 }
 </style>

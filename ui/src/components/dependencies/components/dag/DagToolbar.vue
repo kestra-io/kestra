@@ -1,21 +1,25 @@
 <template>
     <div class="toolbar">
         <KsTabs
+            data-test="dag-toolbar-layout-mode-tabs"
             v-model="layoutMode"
             type="segmented"
             class="layout-toggle"
         >
             <KsTabPane
+                data-test="dag-toolbar-dependency-dag-force-tab"
                 name="force"
                 :label="$t('dependency.dag.force')"
             />
             <KsTabPane
+                data-test="dag-toolbar-dependency-dag-layered-tab"
                 name="dag"
                 :label="$t('dependency.dag.layered')"
             />
         </KsTabs>
 
         <KsSelect
+            data-test="dag-toolbar-group-field-select"
             v-model="groupField"
             class="group-select"
             size="small"
@@ -99,7 +103,7 @@
     }>()
 
     const layoutMode = defineModel<LayoutMode>("layoutMode", {required: true})
-    const groupField = defineModel<string>("groupField", {required: true})
+    const groupField = defineModel<string | undefined>("groupField", {required: true})
 
     const {t} = useI18n({useScope: "global"})
 

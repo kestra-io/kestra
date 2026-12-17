@@ -2,6 +2,7 @@
     <div class="expression-debugger">
         <h2 v-if="!hideTitle">{{ $t("eval.expression") }}</h2>
         <KsEditor
+            data-test="expression-debugger-editor-value-editor"
             v-bind="editorBindings"
             v-model="editorValue"
             :navbar="false"
@@ -12,11 +13,12 @@
             @confirm="onDebug"
         />
 
-        <KsButton type="primary" class="button" @click="onDebug">
+        <KsButton data-test="expression-debugger-debug" type="primary" class="button" @click="onDebug">
             {{ $t("eval.title") }}
         </KsButton>
 
         <KsAlert
+            data-test="expression-debugger-error-alert"
             v-if="error"
             type="error"
             :closable="false"
@@ -43,7 +45,7 @@
                         data-test="result-truncated"
                         :title="$t('large_outputs.value_truncated', {size: resultSize})"
                     >
-                        <KsButton size="small" @click="copyFullResult">
+                        <KsButton data-test="expression-debugger-copy-full-result" size="small" @click="copyFullResult">
                             {{ $t('copy') }}
                         </KsButton>
                         <KsButton size="small" :icon="Download" data-test="download-result" @click="downloadFullResult">
@@ -51,6 +53,7 @@
                         </KsButton>
                     </KsAlert>
                     <KsEditor
+                        data-test="expression-debugger-display-result-editor"
                         v-bind="editorBindings"
                         :readOnly="true"
                         :inline="true"
@@ -88,6 +91,8 @@
         /** File URI of the selected value, previewed without waiting for an evaluation. */
         fileUri?: string;
         hideTitle?: boolean;
+        /** Evaluate each suggested expression as soon as it arrives. */
+        autoEvaluate?: boolean;
     }>()
 
     const editorBindings = useEditorBindings()
@@ -103,6 +108,7 @@
         (value) => {
             editorValue.value = value ?? ""
             clear()
+            if (props.autoEvaluate) void onDebug()
         },
     )
 
@@ -156,9 +162,11 @@
         if (!executionId || !editorValue.value) return
 
         clear()
+        const body = editorValue.value
 
         try {
-            const response = await evalExpression({executionId, body: editorValue.value})
+            const response = await evalExpression({executionId, body})
+            if (body !== editorValue.value) return
 
             if (response.error) {
                 error.value = response.error
@@ -176,7 +184,8 @@
                 resultLang.value = ""
             }
         } catch (err) {
-            error.value = (err as Error).message ?? "Failed to evaluate expression"
+            if (body !== editorValue.value) return
+            error.value = (err as Error).message ?? t("eval.failed")
         }
     }
 </script>

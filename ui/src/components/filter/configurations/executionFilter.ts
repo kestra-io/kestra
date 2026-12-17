@@ -10,6 +10,7 @@ import {labelComparatorLabels} from "./labelComparatorLabels"
 import {routeFamily} from "../../../utils/routeFamily"
 import {keepTopLevelFilters} from "../../../utils/queryFilters"
 import {namespaceValueProvider} from "./namespaceValueProvider"
+import {originFilterKey} from "./originFilterKey"
 
 /**
  * Applied filters forwarded to the flowId option lookup to narrow it by what the list already shows.
@@ -98,6 +99,7 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                     visibleByDefault: true,
                     colored: true,
                 },
+                originFilterKey(t),
                 {
                     key: "scope",
                     label: t("filter.scope.label"),
@@ -109,6 +111,7 @@ export const useExecutionFilter = (): ComputedRef<FilterConfiguration> => {
                         return VALUES.SCOPES
                     },
                     showComparatorSelection: false,
+                    hidden: true,
                 },
                 {
                     key: "childFilter",

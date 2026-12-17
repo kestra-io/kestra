@@ -6,6 +6,7 @@
             class="plugin-toc-elements__item"
         >
             <router-link
+                data-test="plugin-toc-items-navigate-link"
                 class="plugin-toc-elements__link"
                 :class="{'plugin-toc-elements__link--active': route.params.cls === el.cls}"
                 :to="{name: 'plugins/view', params: {tenant: route.params.tenant, cls: el.cls}}"
@@ -89,6 +90,11 @@
         &:hover {
             background-color: var(--ks-bg-tag);
             color: var(--ks-text-primary);
+        }
+
+        &:focus-visible {
+            outline: var(--ks-border-width-base) solid var(--ks-border-focus);
+            outline-offset: calc(-1 * var(--ks-border-width-base));
         }
     }
 

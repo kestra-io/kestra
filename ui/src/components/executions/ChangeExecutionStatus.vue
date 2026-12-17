@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="change-execution-status-change-state-popover"
         v-model:visible="visible"
         :disabled="!enabled"
         trigger="click"
@@ -11,7 +12,7 @@
     >
         <template #reference>
             <slot name="trigger" :visible="visible" :enabled="enabled">
-                <KsButton :disabled="!enabled" :icon="SwapHorizontal">
+                <KsButton data-test="change-execution-status-change-state" :disabled="!enabled" :icon="SwapHorizontal">
                     {{ $t('change state') }}
                 </KsButton>
             </slot>
@@ -20,7 +21,7 @@
         <div class="change-state">
             <div class="change-state__header">
                 <span class="change-state__title">{{ $t("change state") }}</span>
-                <KsIconButton :tooltip="$t('close')" placement="top" @click="visible = false">
+                <KsIconButton data-test="change-execution-status-close" :tooltip="$t('close')" placement="top" @click="visible = false">
                     <Close />
                 </KsIconButton>
             </div>
@@ -34,6 +35,7 @@
                 <div class="change-state__row">
                     <span class="change-state__label">{{ $t("select a state") }}</span>
                     <KsSelect
+                        data-test="change-execution-status-selected-status-select"
                         v-model="selectedStatus"
                         :required="true"
                         :teleported="false"
@@ -57,10 +59,11 @@
             <div class="change-state__footer">
                 <span class="change-state__question">{{ $t("are you sure change state") }}</span>
                 <div class="change-state__actions">
-                    <KsButton @click="visible = false">
+                    <KsButton data-test="change-execution-status-cancel" @click="visible = false">
                         {{ $t('cancel') }}
                     </KsButton>
                     <KsButton
+                        data-test="change-execution-status-change-status"
                         type="primary"
                         @click="changeStatus()"
                         :disabled="!selectedStatus || selectedStatus === execution.state.current"
@@ -79,16 +82,18 @@
     import Close from "vue-material-design-icons/Close.vue"
     import SwapHorizontal from "vue-material-design-icons/SwapHorizontal.vue"
     import {State} from "@kestra-io/design-system"
+    import {asProblem} from "@kestra-io/kestra-sdk"
 
     import action from "../../models/action"
     import resource from "../../models/resource"
     import {Execution, useExecutionsStore} from "../../stores/executions"
     import {useAuthStore} from "override/stores/auth"
     import {useToast} from "../../utils/toast"
+    import {problemBulkBody, problemTitle} from "../../utils/problem"
 
     const props = defineProps<{ execution: Execution }>()
 
-    const {t} = useI18n({useScope: "global"})
+    const {t, te} = useI18n({useScope: "global"})
     const toast = useToast()
     const executionsStore = useExecutionsStore()
     const authStore = useAuthStore()
@@ -122,18 +127,24 @@
     const changeStatus = async () => {
         visible.value = false
 
-        await executionsStore.changeExecutionStatus({
-            executionId: props.execution.id,
-            state: selectedStatus.value!,
-        })
+        try {
+            await executionsStore.changeExecutionStatus({
+                executionId: props.execution.id,
+                state: selectedStatus.value!,
+            })
 
-        const execution = await executionsStore.waitForStateChange(props.execution) as Execution
+            const execution = await executionsStore.waitForStateChange(props.execution) as Execution
 
-        executionsStore.execution = execution
-        // Re-subscribe to the execution SSE stream directly via the store
-        // instead of bubbling a `follow` event up to the route component.
-        executionsStore.followExecution({id: props.execution.id}, t)
-        toast.success(t("change execution state done"))
+            executionsStore.execution = execution
+            // Re-subscribe to the execution SSE stream directly via the store
+            // instead of bubbling a `follow` event up to the route component.
+            executionsStore.followExecution({id: props.execution.id}, t)
+            toast.success(t("change execution state done"))
+        } catch (error) {
+            executionsStore.followExecution({id: props.execution.id}, t)
+            const problem = asProblem(error)
+            toast.requestError(error, problemBulkBody(problem, t, te), problemTitle(problem, t, te))
+        }
     }
 </script>
 
@@ -180,10 +191,7 @@
     .change-state__select {
         width: 120px;
         flex-shrink: 0;
-
-        & :deep(.kel-select__wrapper) {
-            padding: 4px 8px 5px 4px;
-        }
+        --ks-select-padding: 4px 8px 5px 4px;
     }
 
     .change-state__footer {

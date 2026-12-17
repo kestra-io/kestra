@@ -24,18 +24,19 @@
             </div>
 
             <div class="execution-banner__top">
-                <router-link class="execution-banner__flow" :to="createLink('flows', execution)">
+                <router-link data-test="banner-execution-banner-flow-link" v-if="canViewFlow" class="execution-banner__flow" :to="createLink('flows', execution)">
                     {{ execution.flowId }}
                 </router-link>
+                <span v-else class="execution-banner__flow">{{ execution.flowId }}</span>
 
                 <span class="execution-banner__id">
                     <code>{{ execution.id }}</code>
-                    <KsIconButton :tooltip="$t('copy')" placement="top" @click="copyId">
+                    <KsIconButton data-test="banner-copy-id" :tooltip="$t('copy')" placement="top" @click="copyId">
                         <ContentCopy />
                     </KsIconButton>
                 </span>
 
-                <router-link v-if="replayed" class="execution-banner__replay" :to="replaysLink">
+                <router-link data-test="banner-replayed-link" v-if="replayed" class="execution-banner__replay" :to="replaysLink">
                     <Replay />
                     {{ $t("replayed") }}
                 </router-link>
@@ -47,7 +48,7 @@
             </div>
 
             <div class="execution-banner__meta">
-                <router-link class="meta-item" :to="createLink('namespaces', execution)">
+                <router-link data-test="banner-folder-open-outline-link" class="meta-item" :to="createLink('namespaces', execution)">
                     <FolderOpenOutline />
                     <span>{{ execution.namespace }}</span>
                 </router-link>
@@ -98,11 +99,11 @@
             <div class="execution-banner__actions">
                 <RunTimeline :histories="execution.state.histories ?? []" />
 
-                <KsButton v-if="canAccessLogs" :icon="ContentCopy" @click="copyLogs" link>
+                <KsButton data-test="banner-copy-logs" v-if="canAccessLogs && route.meta.tab !== 'logs'" class="action" :icon="ContentCopy" @click="copyLogs" link>
                     {{ $t("copy logs") }}
                 </KsButton>
 
-                <KsButton v-if="aiEnabled && isFailed" class="fix-with-ai" :icon="Creation" @click="fixErrorWithAi">
+                <KsButton data-test="banner-fix-error-with-ai" v-if="aiEnabled && isFailed && canUseCopilot" class="action fix-with-ai" :icon="Creation" @click="fixErrorWithAi">
                     {{ $t("fix_with_ai") }}
                 </KsButton>
             </div>
@@ -115,7 +116,7 @@
                     <div class="list">
                         <SetLabels :execution />
                         <span
-                            v-for="(label, idx) in execution.labels"
+                            v-for="(label, idx) in shownLabels"
                             :key="idx"
                             class="label-tag"
                         >{{ label.key }}: {{ label.value }}</span>
@@ -175,6 +176,7 @@
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
+    import {useRoute} from "vue-router"
 
     import {dayjs, KsExecutionStatus, State} from "@kestra-io/design-system"
     import * as SearchableDataAPI from "@kestra-io/kestra-sdk/searchable-data"
@@ -221,6 +223,7 @@
     const props = defineProps<{execution: Execution}>()
 
     const {t} = useI18n({useScope: "global"})
+    const route = useRoute()
     const executionsStore = useExecutionsStore()
     const toast = useToast()
 
@@ -258,6 +261,13 @@
         useMiscStore().configs?.edition === "OSS"
             ? undefined
             : props.execution.labels?.find((label) => label.key === "system.username")?.value,
+    )
+
+    const shownLabels = computed(() =>
+        props.execution.labels?.filter((label) =>
+            !(label.key === "system.username" && username.value)
+            && !(label.key === "system.correlationId" && label.value === props.execution.id),
+        ) ?? [],
     )
 
     const taskCount = computed(() => props.execution.taskRunList?.length ?? 0)
@@ -302,6 +312,8 @@
 
     const authStore = useAuthStore()
     const canAccessLogs = computed(() => authStore.user?.isAllowed(resource.EXECUTION, action.ACCESS_LOGS, props.execution.namespace) ?? true)
+    const canViewFlow = computed(() => authStore.user?.isAllowed(resource.FLOW, action.VIEW, props.execution.namespace) ?? true)
+    const canUseCopilot = computed(() => authStore.user?.hasAny(resource.COPILOT) ?? true)
 
     const copyLogs = () => {
         executionsStore
@@ -357,7 +369,7 @@
         column-gap: var(--ks-spacing-4);
         row-gap: var(--ks-spacing-2);
         flex: 1;
-        padding: 1rem var(--ks-spacing-5);
+        padding: var(--ks-spacing-3) var(--ks-spacing-5);
         border-bottom: 1px solid var(--ks-border-default);
     }
 
@@ -366,7 +378,7 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--ks-spacing-4);
-        padding: var(--ks-spacing-4) var(--ks-spacing-5);
+        padding: var(--ks-spacing-2) var(--ks-spacing-5);
         flex-shrink: 0;
         color: var(--ks-text-secondary);
         font-size: var(--ks-font-size-sm);
@@ -440,7 +452,7 @@
         color: var(--ks-text-primary);
         text-decoration: none;
 
-        &:hover {
+        &:is(a):hover {
             color: var(--ks-text-link);
             text-decoration: underline;
         }
@@ -459,13 +471,7 @@
             overflow-wrap: anywhere;
         }
 
-        & :deep(.kel-button) {
-            color: var(--ks-text-secondary);
-
-            &:hover {
-                color: var(--ks-text-primary);
-            }
-        }
+        --ks-icon-button-color: var(--ks-text-secondary);
     }
 
     .execution-banner__replay, .execution-banner__restart {
@@ -496,7 +502,7 @@
         gap: var(--ks-spacing-2);
         flex-shrink: 0;
 
-        & :deep(.kel-button) {
+        & .action {
             color: var(--ks-text-secondary);
             font-weight: 600;
             font-size: var(--ks-font-size-sm);
@@ -506,13 +512,9 @@
             }
         }
 
-        & :deep(.fix-with-ai.kel-button) {
+        & .action.fix-with-ai {
             color: var(--ks-text-link);
             box-shadow: 0px 1px 4px 0px var(--ks-shadow-element);
-
-            .material-design-icon {
-                color: var(--ks-text-link);
-            }
         }
     }
 

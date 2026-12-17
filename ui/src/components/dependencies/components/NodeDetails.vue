@@ -1,6 +1,7 @@
 <template>
     <div class="details">
         <KsButton
+            data-test="node-details-back"
             link
             size="small"
             class="back"
@@ -19,7 +20,7 @@
                 {{ shortName }}
             </KsText>
             <span v-if="status" :class="['state', status]">
-                <KsIcon size="xs" :color="statusColor">
+                <KsIcon size="sm" :color="statusColor">
                     <component :is="statusIcon" />
                 </KsIcon>
                 {{ $t(`dependency.dag.status.${status}`) }}
@@ -29,7 +30,7 @@
         <Link :node :subtype="node.metadata.subtype" />
 
         <section v-if="hasUnloadedRelations" class="hub">
-            <KsAlert type="warning" :closable="false">
+            <KsAlert data-test="node-details-dependency-dag-hub-notice-alert" type="warning" :closable="false">
                 {{ $t("dependency.dag.hub.notice", {count: totalDegree}) }}
             </KsAlert>
             <KsButton
@@ -67,6 +68,7 @@
             </h4>
 
             <RouterLink
+                data-test="node-details-run-link"
                 v-for="run in runs"
                 :key="run.executionId"
                 class="run"

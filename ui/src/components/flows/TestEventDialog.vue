@@ -1,5 +1,5 @@
 <template>
-    <KsDialog v-model="open" destroyOnClose :appendToBody="true" width="560px" scrollable>
+    <KsDialog data-test="test-event-dialog-test-event-title-dialog" v-model="open" :dirty="isDirty" destroyOnClose :appendToBody="true" width="560px" scrollable>
         <template #header>
             <span>{{ $t("test_event.title") }}</span>
         </template>
@@ -13,8 +13,9 @@
         </p>
 
         <KsForm labelPosition="top">
-            <KsFormItem :label="$t('test_event.payload')">
+            <KsFormItem data-test="test-event-dialog-test-event-payload-field" :label="$t('test_event.payload')">
                 <KsEditor
+                    data-test="test-event-dialog-payload-editor"
                     v-bind="editorBindings"
                     v-model="payload"
                     :options="{fullHeight: false, showScroll: true}"
@@ -24,8 +25,9 @@
                 />
             </KsFormItem>
 
-            <KsFormItem :label="$t('test_event.headers')">
+            <KsFormItem data-test="test-event-dialog-test-event-headers-field" :label="$t('test_event.headers')">
                 <KsInput
+                    data-test="test-event-dialog-headers-input"
                     v-model="headers"
                     type="textarea"
                     :rows="2"
@@ -34,26 +36,26 @@
             </KsFormItem>
         </KsForm>
 
-        <KsAlert v-if="result && result.ok" type="success" :closable="false">
+        <KsAlert data-test="test-event-dialog-test-event-response-alert" v-if="result && result.ok" type="success" :closable="false">
             <template #title>
                 <span>{{ $t("test_event.response", {status: result.status}) }}</span>
-                <RouterLink v-if="result.executionId" :to="executionRoute(result.executionId)" class="test-event-link">
+                <RouterLink data-test="test-event-dialog-execution-link" v-if="result.executionId" :to="executionRoute(result.executionId)" class="test-event-link">
                     {{ $t("test_event.execution_created") }}
                 </RouterLink>
             </template>
         </KsAlert>
 
-        <KsAlert v-else-if="result" type="error" :closable="false">
+        <KsAlert data-test="test-event-dialog-test-event-failed-alert" v-else-if="result" type="error" :closable="false">
             <template #title>
                 <span>{{ $t("test_event.failed", {status: result.status}) }}</span>
             </template>
         </KsAlert>
 
         <template #footer>
-            <KsButton @click="open = false">
+            <KsButton data-test="test-event-dialog" @click="open = false">
                 {{ $t("close") }}
             </KsButton>
-            <KsButton type="primary" :disabled="sending" @click="send">
+            <KsButton data-test="test-event-dialog-send" type="primary" :disabled="sending" @click="send">
                 {{ sending ? $t("test_event.sending") : $t("test_event.send") }}
             </KsButton>
         </template>
@@ -97,6 +99,7 @@
     const headers = ref("")
     const sending = ref(false)
     const result = ref<TestEventResult | null>(null)
+    const isDirty = computed(() => result.value === null && (payload.value !== SAMPLE_TEST_EVENT_PAYLOAD || headers.value !== ""))
 
     const open = computed({
         get: () => props.modelValue,

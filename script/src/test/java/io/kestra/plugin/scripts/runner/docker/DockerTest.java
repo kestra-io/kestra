@@ -17,11 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 
+import com.github.dockerjava.api.exception.DockerException;
 import com.github.dockerjava.api.model.Container;
 
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.runners.AbstractTaskRunnerTest;
+import io.kestra.core.models.tasks.runners.DefaultLogConsumer;
 import io.kestra.core.models.tasks.runners.ScriptService;
 import io.kestra.core.models.tasks.runners.TaskException;
 import io.kestra.core.models.tasks.runners.TaskRunner;
@@ -136,6 +138,51 @@ class DockerTest extends AbstractTaskRunnerTest {
     }
 
     @Test
+    void shouldReadWorkerFileFromWorkingDirectoryWhenMounted() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        runContext.workingDir().createFile("input.txt", "hello mount".getBytes());
+        var docker = Docker.builder()
+            .image("rockylinux:9.3-minimal")
+            .fileHandlingStrategy(Property.ofValue(Docker.FileHandlingStrategy.MOUNT))
+            .build();
+        var taskCommands = new CommandsWrapper(runContext).withCommands(
+            Property.ofValue(List.of("/bin/sh", "-c", "grep -qx 'hello mount' input.txt && echo 'written by container' > output.txt"))
+        );
+
+        var result = docker.run(runContext, taskCommands, Collections.emptyList());
+
+        assertThat(result.getExitCode()).isZero();
+        Assertions.assertThat(Files.readString(runContext.workingDir().resolve(Path.of("output.txt")))).isEqualTo("written by container\n");
+    }
+
+    @Test
+    void shouldFailBeforeStartingContainerWhenMountSourceIsMissingOnDaemonHost() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var unreachableWorkingDirectory = Files.createTempDirectory("kestra-mount-test").resolve("not-visible-to-docker-daemon");
+        var docker = Docker.builder()
+            .image("rockylinux:9.3-minimal")
+            .fileHandlingStrategy(Property.ofValue(Docker.FileHandlingStrategy.MOUNT))
+            .build();
+        var taskCommands = Mockito.spy(
+            new CommandsWrapper(runContext).withCommands(Property.ofValue(List.of("/bin/sh", "-c", "echo should-not-run")))
+        );
+        Mockito.doReturn(unreachableWorkingDirectory).when(taskCommands).getWorkingDirectory();
+        Mockito.doReturn(List.of()).when(taskCommands).relativeWorkingDirectoryFilesPaths(true);
+
+        assertThatThrownBy(() -> docker.run(runContext, taskCommands, Collections.emptyList()))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("MOUNT working directory '" + unreachableWorkingDirectory + "' does not exist on the Docker daemon host")
+            .hasMessageContaining("VOLUME")
+            .hasCauseInstanceOf(DockerException.class);
+
+        Assertions.assertThat(unreachableWorkingDirectory).doesNotExist();
+        try (var client = DockerService.client(runContext, null, null, null, "rockylinux:9.3-minimal")) {
+            Map<String, String> labels = ScriptService.labels(runContext, "kestra.io/");
+            Assertions.assertThat(client.listContainersCmd().withShowAll(true).withLabelFilter(labels).exec()).isEmpty();
+        }
+    }
+
+    @Test
     void shouldNotReportOomForExitCode137WithoutDockerOomEvidence() {
         var runContext = runContext(this.runContextFactory);
         var docker = Docker.builder().image("rockylinux:9.3-minimal").build();
@@ -227,6 +274,48 @@ class DockerTest extends AbstractTaskRunnerTest {
         assertThat(result.getExitCode()).isZero();
     }
 
+    @Test
+    void shouldFailWhenTheLastLogLineWithoutNewlineCannotBeConsumed() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var commands = initScriptCommands(runContext);
+        Mockito.when(commands.getLogConsumer()).thenReturn(new DefaultLogConsumer(runContext) {
+            @Override
+            public void accept(String line, Boolean isStdErr) {
+                if ("last".equals(line)) {
+                    throw new IllegalStateException("Cannot consume the last line.");
+                }
+                super.accept(line, isStdErr);
+            }
+        });
+        Mockito.when(commands.getCommands()).thenReturn(Property.ofValue(
+            ScriptService.scriptCommands(List.of("/bin/sh", "-c"), Collections.emptyList(), List.of("printf 'first\\nlast'"))
+        ));
+
+        assertThatThrownBy(() -> taskRunner().run(runContext, commands, Collections.emptyList()))
+            .hasMessage("Cannot consume the last line.");
+    }
+
+    @Test
+    void shouldFailWhenALogLineInTheMiddleOfTheStreamCannotBeConsumed() throws Exception {
+        var runContext = runContext(this.runContextFactory);
+        var commands = initScriptCommands(runContext);
+        Mockito.when(commands.getLogConsumer()).thenReturn(new DefaultLogConsumer(runContext) {
+            @Override
+            public void accept(String line, Boolean isStdErr) {
+                if ("middle".equals(line)) {
+                    throw new IllegalStateException("Cannot consume the middle line.");
+                }
+                super.accept(line, isStdErr);
+            }
+        });
+        Mockito.when(commands.getCommands()).thenReturn(Property.ofValue(
+            ScriptService.scriptCommands(List.of("/bin/sh", "-c"), Collections.emptyList(), List.of("printf 'first\\nmiddle\\nlast\\n'"))
+        ));
+
+        assertThatThrownBy(() -> taskRunner().run(runContext, commands, Collections.emptyList()))
+            .hasMessage("Cannot consume the middle line.");
+    }
+
     public static void callOnKill(TaskRunner<?> taskRunner, Runnable runnable) throws Exception {
         Method method = TaskRunner.class.getDeclaredMethod("onKill", Runnable.class);
         method.setAccessible(true);
@@ -283,8 +372,8 @@ class DockerTest extends AbstractTaskRunnerTest {
             initialContainerThread.interrupt();
             initialContainerThread.join();
 
-            // Create a new RunContext with the same taskRunId to maintain labels AND the same method to get a similar context
-            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRunId);
+            // The executor resubmits the task run of a dead worker with an extra RESUBMITTED attempt
+            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRun(taskRunId).onRunningResend());
 
             var anotherTaskRunner = ((Docker) taskRunner())
                 .toBuilder()
@@ -303,6 +392,9 @@ class DockerTest extends AbstractTaskRunnerTest {
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Resuming existing container:"));
             LogEntry createContainerLog = TestsUtils
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Container created:"));
+            LogEntry volumeLog = TestsUtils
+                .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Volume found with name"));
+            assertThat(volumeLog).withFailMessage("the volume of the resumed container should be found").isNotNull();
 
             // Assert that the log messages are present
             assertThat(createContainerLog).withFailMessage("create container log should not be null").isNotNull();
@@ -396,8 +488,8 @@ class DockerTest extends AbstractTaskRunnerTest {
             initialContainerThread.interrupt();
             initialContainerThread.join();
 
-            // Create a new RunContext with the same taskRunId to maintain labels AND the same method to get a similar context
-            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRunId);
+            // A second worker death resubmits the task run again, so it is two attempts ahead of its container
+            RunContext anotherRunContext = runContext(this.runContextFactory, null, taskRun(taskRunId).onRunningResend().onRunningResend());
 
             var anotherTaskRunner = ((Docker) taskRunner())
                 .toBuilder()
@@ -416,6 +508,9 @@ class DockerTest extends AbstractTaskRunnerTest {
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Container created:"));
             LogEntry awaitLog = TestsUtils
                 .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Resuming existing container:"));
+            LogEntry volumeLog = TestsUtils
+                .awaitLog(logs, logEntry -> logEntry.getMessage().contains("Volume found with name"));
+            assertThat(volumeLog).withFailMessage("the volume of the resumed container should be found").isNotNull();
 
             // Assert that the log messages are present
             assertThat(createContainerLog).withFailMessage("create container log should not be null").isNotNull();

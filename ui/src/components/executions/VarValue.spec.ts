@@ -31,11 +31,13 @@ vi.mock("@kestra-io/design-system", () => ({
     KsEditor: defineComponent({
         name: "KsEditor",
         props: {modelValue: {type: String, default: ""}, options: {type: Object, default: () => ({})}},
+        inheritAttrs: false,
         template: "<div data-test=\"ks-editor\" :data-height=\"options.customHeight\">{{ modelValue }}</div>",
     }),
     KsAlert: defineComponent({
         name: "KsAlert",
         props: {title: {type: String, default: ""}},
+        inheritAttrs: false,
         template: "<div data-test=\"var-value-truncated\">{{ title }}<slot /></div>",
     }),
 }))
@@ -93,6 +95,7 @@ describe("VarValue", () => {
         "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
         "arn:aws:s3:::my-bucket",
         "mailto:someone@example.com",
+        "javascript:alert(document.cookie)",
     ])("should show %s as text without an Open link", (value) => {
         const wrapper = mountVarValue(value)
 

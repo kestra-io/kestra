@@ -28,6 +28,7 @@
 
         <section v-if="missingTasks.length" class="block">
             <KsAlert
+                data-test="blueprint-overview-missing-plugins-alert"
                 type="warning"
                 :closable="false"
                 :title="$t('blueprints.missingPlugins.title')"
@@ -50,6 +51,7 @@
         <section v-if="blueprint?.kind" class="block">
             <h4 class="label">{{ $t("blueprints.detail.links") }}</h4>
             <KsButton
+                data-test="blueprint-overview-open-in-new"
                 tag="a"
                 :href="githubUrl"
                 class="pill"
@@ -173,7 +175,7 @@
             font-size: var(--ks-font-size-xs);
             font-weight: var(--ks-font-weight-regular);
 
-            & :deep(.task-icon) {
+            & .task-icon {
                 flex-shrink: 0;
                 width: 1.5rem;
                 height: 1.5rem;
@@ -182,7 +184,7 @@
             &.missing {
                 color: var(--ks-text-secondary);
 
-                & :deep(.task-icon) {
+                & .task-icon {
                     opacity: 0.4;
                     filter: grayscale(1);
                 }
@@ -221,7 +223,7 @@
             font-size: var(--ks-font-size-xs);
             font-weight: var(--ks-font-weight-bold);
 
-            & :deep(.open-in-new-icon) {
+            & .open-in-new-icon {
                 margin-left: 0.25rem;
             }
         }

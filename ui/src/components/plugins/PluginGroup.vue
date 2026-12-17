@@ -20,6 +20,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-sub-group"
                         v-for="sub in childSubGroups"
                         :key="sub.subGroup"
                         :iconCls="sub.subGroup"
@@ -41,6 +42,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-task"
                         v-for="el in subElements"
                         :key="el.cls"
                         :iconCls="el.cls"
@@ -59,6 +61,7 @@
                 </h5>
                 <div class="plugin-group__grid">
                     <PluginCard
+                        data-test="plugin-group-open-blueprint"
                         v-for="bp in groupBlueprints"
                         :key="bp.id"
                         :title="bp.title"
@@ -188,7 +191,7 @@
 
     const isEnterpriseEdition = computed<boolean>(() => isEnterpriseEditionPlugin(groupPlugin.value?.group))
 
-    const sidebarPlugins = computed<Plugin[]>(() => pluginsStore.sidebarPluginsFor({owner: groupPlugin.value}))
+    const sidebarPlugins = computed<Plugin[]>(() => groupPlugin.value ? pluginsStore.sidebarPluginsFor({owner: groupPlugin.value}) : [])
 
     const backTo = computed(() => {
         const parent = parentGroup.value

@@ -44,7 +44,7 @@
                 </span>
             </KsButton>
             <KsDropdown v-else trigger="click" data-test="copilot-mode-selector">
-                <KsButton size="small" class="copilot-mode-trigger">
+                <KsButton data-test="copilot-composer-copilot-mode-trigger" size="small" class="copilot-mode-trigger">
                     <span class="copilot-mode-item">
                         <component :is="currentMode?.icon" :size="16" />
                         {{ currentMode?.label }}
@@ -89,13 +89,14 @@
                 </template>
                 <template v-else>
                     <KsDropdown v-if="providers?.length" trigger="click" data-test="copilot-provider-selector">
-                        <KsButton size="small" text class="copilot-provider-trigger">
+                        <KsButton data-test="copilot-composer-chevron-down" size="small" text class="copilot-provider-trigger">
                             {{ currentProviderLabel }}
                             <ChevronDown class="copilot-mode-chevron" />
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
                                 <KsDropdownItem
+                                    data-test="copilot-composer-provider-item"
                                     v-for="p in providers"
                                     :key="p.id"
                                     :class="{'copilot-mode-item--active': p.id === provider}"
@@ -116,6 +117,17 @@
                         data-test="copilot-mic"
                         @click="toggleVoiceInput"
                     />
+                    <KsTooltip v-if="usageLabel" :persistent="false">
+                        <template #content>
+                            <span>{{ usageTooltip }}</span>
+                        </template>
+                        <KsTag
+                            :type="usage?.exceeded ? 'danger' : (usage?.warning ? 'warning' : 'info')"
+                            data-test="copilot-usage"
+                        >
+                            {{ usageLabel }}
+                        </KsTag>
+                    </KsTooltip>
                     <KsButton
                         v-if="streaming"
                         circle
@@ -141,7 +153,7 @@
                                 :icon="ArrowUp"
                                 :disabled="!canSubmit"
                                 :aria-describedby="describedBy"
-                                :aria-label="$t('ai.copilot.send')"
+                                :aria-label="usage?.exceeded ? usageTooltip : $t('ai.copilot.send')"
                                 data-test="copilot-send"
                                 @click="submit"
                             />
@@ -167,7 +179,9 @@
     import ChatQuestionOutline from "vue-material-design-icons/ChatQuestionOutline.vue"
     import Wrench from "vue-material-design-icons/Wrench.vue"
     import MapOutline from "vue-material-design-icons/MapOutline.vue"
+    import {dateUtils} from "@kestra-io/design-system"
     import type {AgentMode, AiControllerAiProviderResponse} from "@kestra-io/kestra-sdk"
+    import type {AiUsageStatus} from "./useAiUsage"
 
     const props = defineProps<{
         mode: AgentMode
@@ -187,6 +201,8 @@
         providers?: AiControllerAiProviderResponse[]
         /** Currently selected provider id (v-model:provider). */
         provider?: string
+        /** This provider's standing against its spend ceiling; absent or disabled shows nothing. */
+        usage?: AiUsageStatus
     }>()
 
     const emit = defineEmits<{
@@ -223,7 +239,24 @@
     const sendFocused = ref(false)
     const sendTipVisible = computed(() => !!props.disabledReason && (sendHovered.value || sendFocused.value))
 
-    const canSubmit = computed(() => !isDisabled.value && draft.value.trim().length > 0)
+    const usageLabel = computed(() =>
+        props.usage?.enabled ? t("ai.copilot.usage.remaining", {percent: props.usage.remainingPercent}) : undefined,
+    )
+
+    const usageTooltip = computed(() => {
+        if (props.usage?.exceeded) {
+            const availableAt = props.usage.availableAt
+            return availableAt
+                ? t("ai.copilot.usage.exceededUntil", {when: dateUtils.dateFilter(availableAt)})
+                : t("ai.copilot.usage.exceeded")
+        }
+        if (props.usage?.warning) return t("ai.copilot.usage.warning")
+        return t("ai.copilot.usage.help")
+    })
+
+    const canSubmit = computed(() =>
+        !isDisabled.value && !props.usage?.exceeded && draft.value.trim().length > 0,
+    )
 
     // Grow the textarea with its content, up to the CSS max-height (then it scrolls).
     function autosize(): void {

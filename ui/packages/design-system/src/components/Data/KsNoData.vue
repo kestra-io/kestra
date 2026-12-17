@@ -1,5 +1,5 @@
 <template>
-    <div class="empty-state">
+    <div class="empty-state" data-test="no-data">
         <component :is="icon ?? FilterRemoveOutlineIcon" class="empty-icon" />
         <strong>{{ title ?? $t("ks_no_data.no_results") }}</strong>
         <p v-if="$slots.default"><slot /></p>
@@ -13,14 +13,15 @@
 </template>
 
 <script setup lang="ts">
-    import type {Component} from "vue"
+    import type {NativeAttributes} from "../../utils/nativeAttributes"
+    import type {Component, HTMLAttributes} from "vue"
     import FilterRemoveOutlineIcon from "vue-material-design-icons/FilterRemoveOutline.vue"
 
     defineProps<{
         title?: string
         description?: string
         icon?: Component
-    }>()
+    } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>()
 
 </script>
 

@@ -1,8 +1,9 @@
 <template>
     <div class="webhook-curl">
         <div v-if="webhookTriggers.length > 0">
-            <KsFormItem :label="$t('webhook.payload')" class="payload">
+            <KsFormItem data-test="webhook-curl-webhook-payload-field" :label="$t('webhook.payload')" class="payload">
                 <KsEditor
+                    data-test="webhook-curl-webhook-payload-editor"
                     v-bind="editorBindings"
                     :options="{fullHeight: false, showScroll: true}"
                     :inline="true"
@@ -18,12 +19,12 @@
                 </div>
             </div>
 
-            <KsAlert type="info" :closable="false">
+            <KsAlert data-test="webhook-curl-note-alert" type="info" :closable="false">
                 {{ $t('webhook.curl_note') }}
             </KsAlert>
         </div>
         <div v-else>
-            <KsAlert type="warning" :closable="false">
+            <KsAlert data-test="webhook-curl-webhook-no-triggers-alert" type="warning" :closable="false">
                 {{ $t('webhook.no_triggers') }}
             </KsAlert>
         </div>
@@ -105,15 +106,10 @@
     .payload {
         margin-bottom: 1rem;
 
-        & :deep(.kel-form-item__label) {
-            font-size: var(--ks-font-size-sm);
-            color: var(--ks-text-secondary);
-        }
-
-        & :deep(.editor-container) {
-            height: 50px;
-            max-height: 120px;
-        }
+        --ks-form-item-label-font-size: var(--ks-font-size-sm);
+        --ks-form-item-label-color: var(--ks-text-secondary);
+        --ks-editor-height: 3.125rem;
+        --ks-editor-max-height: 7.5rem;
     }
 
     .code {

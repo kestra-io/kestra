@@ -1,13 +1,11 @@
 <template>
     <span v-if="description">
-        <a @click="open()">
-            <HelpCircle
-                title=""
-                :id="'tooltip-desc-' + id"
-            />
+        <a data-test="markdown-tooltip-help-circle-link" :id="'tooltip-desc-' + id" @click="open()">
+            <HelpCircle title="" />
         </a>
 
         <KsDrawer
+            data-test="markdown-tooltip-drawer"
             v-if="isOpen"
             v-model="isOpen"
             :title="title"

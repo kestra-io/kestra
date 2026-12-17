@@ -2,6 +2,7 @@
     <ContextInfoContent :title="routeInfo.title" ref="contextInfoRef">
         <template v-if="isOnline && !isHomepage" #back-button>
             <KsButton
+                data-test="context-docs-go-back"
                 class="back-button"
                 nativeType="button"
                 @click="goBack"
@@ -9,11 +10,12 @@
                 :class="{disabled: !canGoBack}"
                 :aria-label="$t('common.back')"
             >
-                <ChevronLeft class="back-icon" aria-hidden="true" />
+                <ChevronLeft class="back-icon" />
             </KsButton>
         </template>
         <template #header>
             <router-link
+                data-test="context-docs-common-open-in-new-tab-link"
                 :to="{
                     name: 'docs/view',
                     params:{
@@ -38,6 +40,7 @@
                         <KsMarkdown
                             :key="renderedDocPath"
                             class="markdown"
+                            lead
                             :content="markdownContent"
                             :components="markdownComponents"
                         />
@@ -227,7 +230,7 @@
         border-radius: 8px;
         width: 30px;
         height: 32px;
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), border-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
         padding: 4px 8px;
         flex-shrink: 0;
 
@@ -274,11 +277,5 @@
         align-items: center;
         gap: 0.5rem;
         padding: 12px 28px 0;
-    }
-
-    .markdown :deep(p:first-child:not(.kel-alert *)) {
-        margin-bottom: var(--ks-spacing-4);
-        font-weight: bold;
-        font-size: var(--ks-font-size-lg);
     }
 </style>

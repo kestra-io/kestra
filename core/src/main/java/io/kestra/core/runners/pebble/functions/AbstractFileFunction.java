@@ -16,6 +16,7 @@ import io.kestra.core.runners.LocalPathFactory;
 import io.kestra.core.runners.configuration.LocalFilesConfiguration;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.*;
+import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
 
 import io.pebbletemplates.pebble.error.PebbleException;
@@ -149,7 +150,7 @@ abstract class AbstractFileFunction implements KestraFunction {
         return namespaceStorage.getFileContent(NamespaceFile.normalize(Path.of(path.getPath())));
     }
 
-    boolean isFileUriValid(String namespace, String flowId, String executionId, URI path) {
+    boolean isFileUriValid(String namespace, String flowId, String executionId, String storagePath) {
         // Internal storage URI should be: kestra:///$namespace/$flowId/executions/$executionId/tasks/$taskName/$taskRunId/$random.ion or kestra:///$namespace/$flowId/executions/$executionId/trigger/$triggerName/$random.ion
         // Namespace file URI should be: kestra:///$namespace/_files/$random'
         // We check that the file is for the given flow execution
@@ -157,22 +158,27 @@ abstract class AbstractFileFunction implements KestraFunction {
             return false;
         }
 
-        String executionAuthorizedBasePath = KESTRA_SCHEME + namespace.replace(".", "/") + "/" + Slugify.of(flowId) + "/executions/" + executionId + "/";
-        String nsFileAuthorizedBasePath = KESTRA_SCHEME + namespace.replace(".", "/") + "/_files/";
-        return path.toString().startsWith(executionAuthorizedBasePath) || path.toString().startsWith(nsFileAuthorizedBasePath);
+        String executionAuthorizedBasePath = "/" + namespace.replace(".", "/") + "/" + Slugify.of(flowId) + "/executions/" + executionId + "/";
+        String nsFileAuthorizedBasePath = "/" + namespace.replace(".", "/") + "/_files/";
+        return storagePath.startsWith(executionAuthorizedBasePath) || storagePath.startsWith(nsFileAuthorizedBasePath);
     }
 
     @SuppressWarnings("unchecked")
     private String checkAllowedFileAndReturnNamespace(EvaluationContext context, URI path) {
+        if (path.getPath() == null || FileUtils.isParentTraversal(path)) {
+            throw new IllegalArgumentException("The internal storage URI '%s' must have a path without parent directory traversal.".formatted(path));
+        }
+        // the checks must see the object the storage will reach, not the raw URI that may encode it differently
+        String storagePath = StorageContext.canonicalPath(path.getPath());
         Map<String, String> flow = (Map<String, String>) context.getVariable("flow");
         Map<String, String> execution = (Map<String, String>) context.getVariable("execution");
 
         // check if the file is from the current execution, the parent execution or an allowed namespaces
-        boolean isFileFromCurrentExecution = isFileUriValid(flow.get(NAMESPACE), flow.get(ID), execution.get(ID), path);
+        boolean isFileFromCurrentExecution = isFileUriValid(flow.get(NAMESPACE), flow.get(ID), execution.get(ID), storagePath);
         if (isFileFromCurrentExecution) {
             return flow.get(NAMESPACE);
         } else {
-            if (isFileFromParentExecution(context, path)) {
+            if (isFileFromParentExecution(context, storagePath)) {
                 Map<String, String> trigger = (Map<String, String>) context.getVariable(TRIGGER);
                 return trigger.get(NAMESPACE);
             } else {
@@ -181,13 +187,11 @@ abstract class AbstractFileFunction implements KestraFunction {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private boolean isFileFromParentExecution(EvaluationContext context, URI path) {
-        if (context.getVariable(TRIGGER) != null) {
-            // if there is a trigger of type execution, we also allow accessing a file from the parent execution
-            Map<String, String> trigger = (Map<String, String>) context.getVariable(TRIGGER);
-
-            return isFileUriValid(trigger.get(NAMESPACE), trigger.get("flowId"), trigger.get("executionId"), path);
+    private boolean isFileFromParentExecution(EvaluationContext context, String storagePath) {
+        // if there is a trigger of type execution, we also allow accessing a file from the parent execution
+        if (context.getVariable(TRIGGER) instanceof Map<?, ?> trigger
+            && StorageContext.triggeringExecutionPrefix(Map.of(TRIGGER, trigger)) != null) {
+            return isFileUriValid((String) trigger.get(NAMESPACE), (String) trigger.get("flowId"), (String) trigger.get("executionId"), storagePath);
         }
         return false;
     }
@@ -224,7 +228,7 @@ abstract class AbstractFileFunction implements KestraFunction {
     String extractNamespace(URI path) {
         // Extract namespace from the path, it should be of the form: kestra:///{namespace}/{flowId}/executions/{executionId}/tasks/{taskId}/{taskRunId}/{fileName}'
         // To extract the namespace, we must do it step by step as namespace and taskId can contain the words 'executions' and 'tasks'
-        String namespace = path.toString().substring(KESTRA_SCHEME.length());
+        String namespace = StorageContext.canonicalPath(path.getPath()).substring(1);
         if (!EXECUTION_FILE.matcher(namespace).matches()) {
             throw new IllegalArgumentException("Unable to read the file '" + path + "' as it is not an execution file");
         }

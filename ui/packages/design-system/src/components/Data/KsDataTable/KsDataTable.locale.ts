@@ -77,4 +77,10 @@ export default {
             "retry": "重试",
         },
     },
+    "tr": {
+        "ks_data_table": {
+            "load_failed": "Bu liste yüklenemedi.",
+            "retry": "Tekrar dene",
+        },
+    },
 }

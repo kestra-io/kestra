@@ -12,7 +12,7 @@
                 onlyIcon
                 class="logo"
             />
-            <KsIcon v-else size="base">
+            <KsIcon v-else size="sm">
                 <component :is="data.isFlow ? Sitemap : PackageVariantClosed" />
             </KsIcon>
         </div>
@@ -22,7 +22,7 @@
 
             <div v-if="!data.isFlow" class="meta">
                 <KsIcon
-                    size="xs"
+                    size="sm"
                     class="state"
                     :color="statusColorOf(status)"
                     :tooltip="statusLabel"
@@ -60,7 +60,7 @@
 <script setup lang="ts">
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import {stringUtils, useTaskIcon} from "@kestra-io/design-system"
     import Sitemap from "vue-material-design-icons/Sitemap.vue"
     import PackageVariantClosed from "vue-material-design-icons/PackageVariantClosed.vue"

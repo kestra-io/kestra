@@ -2,6 +2,7 @@
     <ul>
         <li>
             <KsButton
+                data-test="action-emits"
                 :type="props.type || 'primary'"
                 :icon="props.icon ?? Plus"
                 @click="emits('click')"

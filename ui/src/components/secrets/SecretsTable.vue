@@ -1,6 +1,7 @@
 <template>
     <div class="secrets-table">
         <KsDataTable
+            data-test="secrets-table-secret-is-read-only-table"
             ref="dataTable"
             :loadData="loadData"
             :data="secrets"
@@ -60,6 +61,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="secrets-table-namespaces-update-entity-link"
                             v-if="scope.row?.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -93,6 +95,7 @@
             <KsTableColumn columnKey="copy" className="row-action">
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-copy-key"
                         :tooltip="$t('copy_pebble_expression')"
                         placement="left"
                         @click="copyKey(scope.row?.key)"
@@ -109,6 +112,7 @@
             >
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-update-secret-modal"
                         v-if="canUpdate(scope.row as NamespaceSecret & {namespace?: string})"
                         :tooltip="$t('update')"
                         placement="left"
@@ -126,6 +130,7 @@
             >
                 <template #default="scope">
                     <KsIconButton
+                        data-test="secrets-table-remove-listed-secret"
                         v-if="canDelete(scope.row as NamespaceSecret & {namespace?: string})"
                         :tooltip="$t('delete')"
                         placement="left"
@@ -138,6 +143,7 @@
         </KsDataTable>
 
         <KsDialog
+            data-test="secrets-table-edit-dialog"
             v-if="addSecretDrawerVisible"
             v-model="addSecretDrawerVisible"
             :title="secretModalTitle"
@@ -147,6 +153,7 @@
         >
             <KsForm labelPosition="left" :model="secret" :rules="rules" ref="form">
                 <KsFormItem
+                    data-test="secrets-table-namespace-field"
                     v-if="namespace === undefined"
                     :label="$t('namespace')"
                     prop="namespace"
@@ -159,27 +166,30 @@
                         :readOnly="secret.update"
                     />
                 </KsFormItem>
-                <KsFormItem :label="$t('secret.key')" prop="key" required inline class="field-item">
-                    <KsInput v-model="secret.key" :disabled="secret.update" :placeholder="$t('secret.keyPlaceholder')" required />
+                <KsFormItem data-test="secrets-table-key-field" :label="$t('secret.key')" prop="key" required inline class="field-item">
+                    <KsInput data-test="secrets-table-key-input" v-model="secret.key" :disabled="secret.update" :placeholder="$t('secret.keyPlaceholder')" required />
                 </KsFormItem>
-                <KsFormItem v-if="!secret.update" :label="$t('secret.name')" prop="value" required inline class="field-item">
-                    <KsPassword v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
+                <KsFormItem data-test="secrets-table-secret-name-field" v-if="!secret.update" :label="$t('secret.name')" prop="value" required inline class="field-item">
+                    <KsPassword data-test="secrets-table-secret-value-placeholder-password" v-model="secret.value" :placeholder="$t('secret.valuePlaceholder')" />
                 </KsFormItem>
-                <KsFormItem v-if="secret.update" :label="$t('secret.name')" prop="value" inline class="field-item">
+                <KsFormItem data-test="secrets-table-field-item-field" v-if="secret.update" :label="$t('secret.name')" prop="value" inline class="field-item">
                     <div class="secret-value-control">
                         <KsPassword
+                            data-test="secrets-table-secret-password"
                             v-model="secret.value"
                             :placeholder="$t('secret.valuePlaceholder')"
                             :disabled="!secret.updateValue"
                         />
                         <KsSwitch
+                            data-test="secrets-table-update-value-switch"
                             inlinePrompt
                             v-model="secret.updateValue"
                         />
                     </div>
                 </KsFormItem>
-                <KsFormItem :label="$t('secret.description')" prop="description" labelPosition="top">
+                <KsFormItem data-test="secrets-table-description-field" :label="$t('secret.description')" prop="description" labelPosition="top">
                     <KsInput
+                        data-test="secrets-table-description-input"
                         v-model="secret.description"
                         :placeholder="$t('secret.descriptionPlaceholder')"
                         type="textarea"
@@ -187,28 +197,28 @@
                         resize="vertical"
                     />
                 </KsFormItem>
-                <KsFormItem prop="tags" labelPosition="top" class="secret-tags-item">
+                <KsFormItem data-test="secrets-table-tags-field" prop="tags" labelPosition="top" class="secret-tags-item" wideLabel>
                     <template #label>
                         <div class="secret-tags-label">
                             <span>{{ $t('secret.tags') }}</span>
-                            <KsButton :icon="Plus" @click="addSecretTag" type="default" size="small">
+                            <KsButton data-test="secrets-table-add-secret-tag" :icon="Plus" @click="addSecretTag" type="default" size="small">
                                 {{ $t('secret.addTag') }}
                             </KsButton>
                         </div>
                     </template>
                     <div class="secret-tag-row" v-for="(tag, index) in secret.tags" :key="rowKey(tag)">
-                        <KsInput class="tag-key" required v-model="tag.key" :placeholder="$t('key')" />
-                        <KsInput class="tag-value" required v-model="tag.value" :placeholder="$t('value')" />
-                        <KsButton :aria-label="$t('delete')" :icon="Delete" @click="removeSecretTag(index)" />
+                        <KsInput data-test="secrets-table-tag-key-input" class="tag-key" required v-model="tag.key" :placeholder="$t('key')" />
+                        <KsInput data-test="secrets-table-tag-input" class="tag-value" required v-model="tag.value" :placeholder="$t('value')" />
+                        <KsButton data-test="secrets-table-remove-secret-tag" :aria-label="$t('delete')" :icon="Delete" @click="removeSecretTag(index)" />
                     </div>
                 </KsFormItem>
             </KsForm>
 
             <template #footer>
-                <KsButton @click="addSecretDrawerVisible = false">
+                <KsButton data-test="secrets-table-cancel" @click="addSecretDrawerVisible = false">
                     {{ $t('cancel') }}
                 </KsButton>
-                <KsButton :icon="ContentSave" @click="saveSecret(form)" type="primary">
+                <KsButton data-test="secrets-table-save-secret" :icon="ContentSave" @click="saveSecret(form)" type="primary">
                     {{ $t('save') }}
                 </KsButton>
             </template>
@@ -247,6 +257,8 @@
     import {useNamespacesStore} from "override/stores/namespaces"
     import {useApiStore} from "../../stores/api"
     import {useSecretsFilter} from "../filter/configurations/secretsFilter"
+    import {latestRequest} from "../../utils/latestRequest"
+    import {handledIf} from "../../utils/kestraHttp"
     import {sortFromQuery, useTableColumns} from "@kestra-io/design-system"
 
     const secretsFilter = useSecretsFilter()
@@ -266,13 +278,6 @@
         namespace?: string;
         description?: string;
         tags?: {key?: string; value?: string}[];
-    }
-
-    interface SecretPayload {
-        key?: string;
-        description?: string;
-        tags?: {key?: string; value?: string}[];
-        value?: string;
     }
 
     const props = withDefaults(defineProps<{
@@ -298,6 +303,8 @@
         "update:isSecretReadOnly": [value: boolean];
         hasData: [value: boolean];
     }>()
+
+    defineSlots<{empty?: () => unknown}>()
 
     const {t} = useI18n()
     const toast = useToast()
@@ -419,9 +426,37 @@
         }
     }
 
+    /** The table only holds the current page, so the key is looked up on the server before a create overwrites it. */
+    const checkSecretKeyDuplicate = async (_rule: unknown, value: string | undefined, callback: (error?: Error) => void) => {
+        const namespace = secret.value.namespace
+        if (secret.value.update || !value || !namespace) {
+            return callback()
+        }
+        const size = 1000
+        try {
+            for (let page = 1; ; page++) {
+                const {results = [], total = 0} = await SecretsAPI.listSecrets({
+                    filters: [...namespaceFilter(namespace), {field: "q", operation: "EQUALS", value}],
+                    page,
+                    size,
+                })
+                if (results.some(s => s.key === value)) {
+                    return callback(new Error(t("secret.duplicate")))
+                }
+                if (results.length === 0 || page * size >= total) {
+                    return callback()
+                }
+            }
+        } catch (e: unknown) {
+            handledIf(e, [403, 404])
+            callback()
+        }
+    }
+
     const rules = {
         key: [
             {required: true, trigger: "change"},
+            {validator: checkSecretKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {
@@ -469,7 +504,10 @@
     const namespaceFilter = (namespace: string) =>
         [{field: "namespace" as const, operation: "EQUALS" as const, value: namespace}]
 
+    const startLoad = latestRequest()
+
     const loadData = async ({page, size, sort}: {page: number; size: number; sort?: string}) => {
+        const isLatest = startLoad()
         const activeFilters = routeQueryToQueryFilters(route.query)
         const secretsResponse = await SecretsAPI.listSecrets(loadQuery({
             size,
@@ -481,6 +519,7 @@
             ],
         }))
 
+        if (!isLatest()) return
         emit("update:isSecretReadOnly", secretsResponse.readOnly ?? false)
 
         let allSecrets = secretsResponse.results ?? []
@@ -504,6 +543,7 @@
             }
         }
 
+        if (!isLatest()) return
         hasData.value = (allSecrets.length ?? 0) !== 0
         areNamespaceSecretsReadOnly.value = secretsResponse.readOnly ?? false
         secrets.value = allSecrets
@@ -515,9 +555,9 @@
     const defaultSort = sortFromQuery(route.query.sort, {prop: "key", order: "ascending"})
     const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         rememberPageSize(size)
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     const filterQueryKey = computed(() => {
@@ -594,34 +634,30 @@
                 return
             }
 
-            const secretData: SecretPayload = {
-                key: secret.value?.key,
-                description: secret.value?.description,
-                tags: secret.value?.tags
-                    ?.map(item => item.value !== undefined ? item : {key: item.key, value: ""})
-                    ?.filter(item => item.key !== undefined),
-            }
+            const key = secret.value.key
+            if (!key) return
 
-            if (isSecretValueUpdated()) {
-                secretData.value = secret.value?.value
-            }
-
-            const actionMethod = isSecretValueUpdated()
-                ? namespacesStore.createSecrets
-                : namespacesStore.patchSecret
+            const description = secret.value.description
+            const tags = secret.value.tags
+                .filter((tag): tag is {key: string; value?: string} => tag.key !== undefined)
+                .map(tag => ({key: tag.key, value: tag.value ?? ""}))
 
             // Snapshot before the request: resetForm() swaps secret.value out when the drawer closes,
             // and the .then() would then read the flag off a different object.
-            const wasUpdate = secret.value?.update === true
-            const namespace = secret.value?.namespace
+            const wasUpdate = secret.value.update === true
+            const namespace = secret.value.namespace as string
 
-            actionMethod({namespace: namespace as string, secret: secretData})
+            const request = isSecretValueUpdated()
+                ? namespacesStore.createSecrets({namespace, secret: {key, value: secret.value.value, description, tags}})
+                : namespacesStore.patchSecret({namespace, secret: {key, description, tags}})
+
+            request
                 .then(() => {
                     apiStore.posthogEvents({
                         type: wasUpdate ? "SECRET_UPDATED" : "SECRET_CREATED",
                         secret_type: "secret",
                         namespace,
-                        has_tags: (secretData.tags?.length ?? 0) > 0,
+                        has_tags: tags.length > 0,
                     })
 
                     secret.value!.update = true
@@ -687,16 +723,12 @@
         pointer-events: none;
     }
 
-    .field-item :deep(.kel-form-item__content) {
-        flex: 0 0 260px;
-        max-width: 260px;
-    }
-
-    .field-item :deep(.kel-form-item__content) > * {
-        width: 100%;
+    .field-item {
+        --ks-form-item-content-width: 260px;
     }
 
     .secret-value-control {
+        width: 100%;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -704,10 +736,6 @@
     }
 
     .secret-value-control > :first-child {
-        width: 100%;
-    }
-
-    .secret-tags-item :deep(.kel-form-item__label) {
         width: 100%;
     }
 

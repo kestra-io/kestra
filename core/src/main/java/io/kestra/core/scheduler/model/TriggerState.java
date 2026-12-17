@@ -41,6 +41,8 @@ public final class TriggerState implements TriggerId {
     private final List<State.Type> stopAfter;
     private final boolean disabled;
     private final boolean sourceDisabled;
+    // whether the scheduler last skipped this trigger because its flow, or the trigger once governed, is disabled.
+    private final boolean suspended;
     private final int vnode;
     private final boolean locked;
     private final String workerId;
@@ -51,6 +53,10 @@ public final class TriggerState implements TriggerId {
     private final String executionId;
     private final long dispatchEpoch;
     private final Blocker blockedBy;
+    // the flow revision the trigger definition was last applied from, null for a state written before it existed.
+    private final Integer flowRevision;
+    // a hash of the governed trigger definition the state was last computed from, null for a state written before it existed.
+    private final String definitionHash;
 
     @JsonProperty
     public Long getNextEvaluationEpoch() {
@@ -79,7 +85,7 @@ public final class TriggerState implements TriggerId {
      * @return a new {@link TriggerState}
      */
     public static TriggerState of(FlowId flowId, AbstractTrigger trigger, Integer vnode) {
-        return of(TriggerId.of(flowId, trigger), trigger, vnode);
+        return of(TriggerId.of(flowId, trigger), trigger, vnode).update(null).flowRevision(flowId.getRevision()).build();
     }
 
     /**
@@ -88,7 +94,7 @@ public final class TriggerState implements TriggerId {
      * @return a new {@link TriggerState}
      */
     public static TriggerState of(TriggerId id, AbstractTrigger trigger, Integer vnode) {
-        return of(id, TriggerType.from(trigger), trigger.getStopAfter(), trigger.isDisabled(), vnode);
+        return of(id, TriggerType.from(trigger), trigger.getStopAfter(), trigger.isDisabled(), vnode, TriggerDefinitions.hash(trigger));
     }
 
     /**
@@ -97,10 +103,10 @@ public final class TriggerState implements TriggerId {
      * @return a new {@link TriggerState}
      */
     public static TriggerState of(TriggerId id, TriggerType type, List<State.Type> stopAfter, Integer vnode) {
-        return of(id, type, stopAfter, false, vnode);
+        return of(id, type, stopAfter, false, vnode, null);
     }
 
-    private static TriggerState of(TriggerId id, TriggerType type, List<State.Type> stopAfter, boolean sourceDisabled, Integer vnode) {
+    private static TriggerState of(TriggerId id, TriggerType type, List<State.Type> stopAfter, boolean sourceDisabled, Integer vnode, String definitionHash) {
         return new TriggerState(
             id.getTenantId(),
             id.getNamespace(),
@@ -113,6 +119,7 @@ public final class TriggerState implements TriggerId {
             stopAfter,
             false,
             sourceDisabled,
+            false,
             vnode,
             false,
             null,
@@ -121,7 +128,9 @@ public final class TriggerState implements TriggerId {
             null,
             null,
             0L,
-            null
+            null,
+            null,
+            definitionHash
         );
     }
 
@@ -131,12 +140,53 @@ public final class TriggerState implements TriggerId {
      * @param clock the scheduler clock.
      * @return a new {@link TriggerState}
      */
-    public TriggerState update(Clock clock, AbstractTrigger trigger) {
+    public TriggerState update(Clock clock, AbstractTrigger trigger, int flowRevision) {
         return update(clock)
             .stopAfter(trigger.getStopAfter())
             .sourceDisabled(trigger.isDisabled())
-            .type(TriggerType.from(trigger))
+            // A type written by a newer version is kept, so that saving the update is refused rather than replacing it.
+            .type(TriggerType.UNKNOWN == type ? TriggerType.UNKNOWN : TriggerType.from(trigger))
+            .flowRevision(flowRevision)
+            .definitionHash(TriggerDefinitions.hash(trigger))
             .build();
+    }
+
+    /**
+     * Records the given trigger as the definition this state was computed from, leaving the state itself unchanged.
+     *
+     * @param clock the scheduler clock.
+     * @return a new {@link TriggerState}
+     */
+    public TriggerState definitionHash(final Clock clock, final AbstractTrigger trigger) {
+        return update(clock).definitionHash(TriggerDefinitions.hash(trigger)).build();
+    }
+
+    /**
+     * Checks whether this state was computed from a definition other than the given trigger. A state with no
+     * recorded definition is never reported as changed.
+     */
+    public boolean hasDefinitionChanged(final AbstractTrigger trigger) {
+        return definitionHash != null && !definitionHash.equals(TriggerDefinitions.hash(trigger));
+    }
+
+    /**
+     * Checks whether this state is known to be computed from the given trigger. A state with no recorded definition
+     * is not, since its definition cannot be compared.
+     */
+    public boolean isDefinedBy(final AbstractTrigger trigger) {
+        return definitionHash != null && definitionHash.equals(TriggerDefinitions.hash(trigger));
+    }
+
+    public TriggerState flowRevision(final Clock clock, final int flowRevision) {
+        return update(clock).flowRevision(flowRevision).build();
+    }
+
+    /**
+     * Checks whether the trigger definition of this state was applied from a flow revision newer than the given one,
+     * so that an event computed from that revision is stale. A state with no known revision is never newer.
+     */
+    public boolean isAppliedFromRevisionNewerThan(final int revision) {
+        return flowRevision != null && flowRevision > revision;
     }
 
     /**
@@ -187,6 +237,16 @@ public final class TriggerState implements TriggerId {
      */
     public TriggerState sourceDisabled(final Clock clock, boolean sourceDisabled) {
         return update(clock).sourceDisabled(sourceDisabled).build();
+    }
+
+    /**
+     * Records whether the scheduler skips this trigger because its flow, or the trigger once governed, is disabled.
+     *
+     * @param clock the scheduler clock.
+     * @return a new {@link TriggerState}
+     */
+    public TriggerState suspended(final Clock clock, boolean suspended) {
+        return update(clock).suspended(suspended).build();
     }
 
     /**
@@ -287,7 +347,7 @@ public final class TriggerState implements TriggerId {
      * @return a new {@link TriggerState}
      */
     public TriggerState updateOnExecutionCreated(final Clock clock, final State.Type stateType) {
-        boolean disabled = getStopAfter() != null ? getStopAfter().contains(stateType) : isDisabled();
+        boolean disabled = isDisabled() || (getStopAfter() != null && getStopAfter().contains(stateType));
         return update(clock)
             .disabled(disabled)
             .lastTriggeredDate(clock.instant())
@@ -306,7 +366,7 @@ public final class TriggerState implements TriggerId {
      */
     public TriggerState updateOnExecutionTerminated(final Clock clock, final State.Type state) {
         // switch disabled automatically if the executionEndState is one of the stopAfter states
-        boolean disabled = getStopAfter() != null ? getStopAfter().contains(state) : isDisabled();
+        boolean disabled = isDisabled() || (getStopAfter() != null && getStopAfter().contains(state));
 
         return update(clock)
             .disabled(disabled)
@@ -423,12 +483,15 @@ public final class TriggerState implements TriggerId {
             .vnode(vnode)
             .disabled(disabled)
             .sourceDisabled(sourceDisabled)
+            .suspended(suspended)
             .type(type)
             .lastEventId(lastEventId)
             .lastTriggeredDate(lastTriggeredDate)
             .executionId(executionId)
             .dispatchEpoch(dispatchEpoch)
-            .blockedBy(blockedBy);
+            .blockedBy(blockedBy)
+            .flowRevision(flowRevision)
+            .definitionHash(definitionHash);
     }
 
     // Lombok hack to properly generate Javadoc

@@ -24,7 +24,6 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.FlowScope;
 import io.kestra.core.models.flows.State;
-import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.utils.DateUtils;
@@ -106,15 +105,6 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
         String triggerExecutionId) {
         var condition = field("trigger_execution_id").eq(triggerExecutionId);
         return findAsync(tenantId, condition);
-    }
-
-    /**
-     * {@inheritDoc}
-     **/
-    @Override
-    public Flux<Execution> findAllByTrigger(TriggerId trigger) {
-        var condition = field("trigger_id").eq(trigger.uid());
-        return findAsync(trigger.getTenantId(), condition);
     }
 
     /**
@@ -238,10 +228,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                     // fetchSize will fetch rows 100 by 100 even for databases where the driver loads all in memory
                     // using a stream will fetch lazily, otherwise all fetches would be done before starting emitting the items
                     try (var stream = select.fetchSize(FETCH_SIZE).stream()) {
-                        stream.map(this.jdbcRepository::map).forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
+                        stream.takeWhile(record -> !emitter.isCancelled())
+                            .map(this.jdbcRepository::map)
+                            .forEach(emitter::next);
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );
@@ -546,8 +537,8 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
             {
                 DSLContext context = DSL.using(configuration);
 
-                SelectForUpdateOfStep<Record1<Object>> from = context
-                    .select(VALUE_FIELD)
+                var from = context
+                    .select(VALUE_BYTES_FIELD)
                     .from(this.jdbcRepository.getTable())
                     .where(KEY_FIELD.eq(executionId))
                     .and(this.defaultFilter())

@@ -20,9 +20,6 @@ vi.mock("./GlobalSearch.vue", () => ({
     default: {name: "GlobalSearch", template: "<div />"},
 }))
 
-vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false}),
-}))
 
 vi.mock("override/stores/misc", () => ({
     useMiscStore: () => ({contextInfoBarOpenTab: "", lastContextTab: ""}),

@@ -35,6 +35,8 @@ public class FlowWithException extends FlowWithSource {
             .namespace(flow.getNamespace())
             .revision(flow.getRevision())
             .deleted(flow.isDeleted())
+            .draft(flow.isDraft())
+            .message(flow.getMessage())
             .disabled(flow.isDisabled())
             .exception(exception.getMessage())
             .tasks(List.of())

@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="task-enum-no-code-choose-placeholder-select"
         :modelValue="modelValue"
         @update:model-value="onInput"
         filterable
@@ -48,9 +49,3 @@
         emit("update:modelValue", collapseEmptyValues(value))
     }
 </script>
-
-<style scoped>
-:deep(.kel-select__suffix) {
-    display: flex !important;
-}
-</style>

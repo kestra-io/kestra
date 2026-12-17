@@ -1,6 +1,7 @@
 <template>
     <div class="docs-layout-container" :class="hasMenu ? 'full-height' : 'embedded'">
         <div
+            data-test="docs-layout-mobile-menu-open"
             v-if="mobileMenuOpen && $slots.menu"
             class="mobile-backdrop"
             @click="mobileMenuOpen = false"
@@ -8,13 +9,17 @@
 
         <div v-if="$slots.menu" :style="{flex: collapsed ? '0 1 0px' : '0 0 306px'}" :class="[{collapsed}, {'mobile-open': mobileMenuOpen}]" class="sidebar">
             <KsButton
+                data-test="docs-layout-docs-page-close-menu"
                 v-if="isPluginsRoute"
                 :class="['mobile-close-toggle']"
                 @click="mobileMenuOpen = false"
-                :icon="Close"
                 :aria-label="$t('docsPage.close_menu')"
                 link
-            />
+            >
+                <template #icon>
+                    <Close />
+                </template>
+            </KsButton>
             <div v-if="!collapsed" class="menu-slot-wrapper">
                 <slot name="menu" />
             </div>
@@ -22,13 +27,17 @@
         <div ref="mainContent" class="main-content-wrapper">
             <div v-if="$slots['secondary-header']" class="secondary-header">
                 <KsButton
+                    data-test="docs-layout-docs-page-open-menu"
                     v-if="$slots.menu && isPluginsRoute"
                     :class="['mobile-menu-toggle']"
                     @click="mobileMenuOpen = !mobileMenuOpen"
-                    :icon="Menu"
                     :aria-label="$t('docsPage.open_menu')"
                     link
-                />
+                >
+                    <template #icon>
+                        <Menu />
+                    </template>
+                </KsButton>
                 <slot name="secondary-header" />
             </div>
             <div class="main-container">
@@ -202,7 +211,7 @@
                     transform: scale(0.95);
                 }
 
-                & :deep(.material-design-icon) {
+                & .material-design-icon {
                     width: 24px;
                     height: 24px;
                 }
@@ -230,7 +239,7 @@
                 transform: scale(0.95);
             }
 
-            & :deep(.material-design-icon) {
+            & .material-design-icon {
                 width: 24px;
                 height: 24px;
             }
@@ -255,14 +264,14 @@
 
         .sidebar {
             position: fixed;
-            left: -100%;
+            left: 0;
             top: 0;
             height: 100vh;
             width: calc(100vw - 44px);
             max-width: 100vw;
             z-index: calc(var(--ks-z-overlay) + 1);
-            transition: left 0.3s ease-in-out;
-            box-shadow: 2px 0 8px var(--ks-shadow-elevated);
+            transform: translateX(-100%);
+            transition: transform var(--ks-duration-slow) var(--ks-ease-out);
             padding: 1rem;
             padding-top: 3.5rem;
             padding-right: 0.5rem;
@@ -271,7 +280,12 @@
             overflow: hidden;
 
             &.mobile-open {
-                left: 0;
+                transform: translateX(0);
+                box-shadow: 2px 0 8px var(--ks-shadow-elevated);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
             }
 
             & > div {

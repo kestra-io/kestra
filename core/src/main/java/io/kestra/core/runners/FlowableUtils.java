@@ -4,6 +4,8 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -221,9 +223,6 @@ public class FlowableUtils {
             );
 
             return Optional.of(allowFailure ? allowWarning ? State.Type.SUCCESS : State.Type.WARNING : State.Type.FAILED);
-        } else if (currentTasks.stream().allMatch(t -> t.getTask().getDisabled()) && !currentTasks.isEmpty()) {
-            // if all child tasks are disabled, we end in the terminal state
-            return Optional.of(terminalState);
         } else if (!currentTasks.isEmpty()) {
             // handle nominal case, tasks or errors flow are ready to be analyzed
             if (execution.isTerminated(currentTasks, parentTaskRun)) {
@@ -232,6 +231,12 @@ public class FlowableUtils {
         } else {
             // first call, the error flow is not ready, we need to notify the parent task that can be failed to init error flows
             if (execution.hasFailedNoRetry(tasks, parentTaskRun) || terminalState == State.Type.FAILED) {
+                return Optional.of(execution.computeFinalState(tasks, parentTaskRun, allowFailure, allowWarning, terminalState));
+            }
+
+            // disabled tasks are never part of currentTasks, so it is also empty when every enabled task is done and only disabled ones are left
+            List<ResolvedTask> enabledTasks = ListUtils.emptyOnNull(execution.removeDisabled(tasks));
+            if (!execution.hasFailed(tasks, parentTaskRun) && execution.isTerminated(enabledTasks, parentTaskRun)) {
                 return Optional.of(execution.computeFinalState(tasks, parentTaskRun, allowFailure, allowWarning, terminalState));
             }
         }
@@ -292,33 +297,41 @@ public class FlowableUtils {
             _finally,
             parentTaskRun,
             concurrency,
-            (nextTaskRunStream, taskRuns) -> nextTaskRunStream
-                .filter(nextTaskRun ->
-                {
-                    Task task = nextTaskRun.getTask();
-                    List<String> taskDependIds = taskDependencies
-                        .stream()
-                        .filter(
-                            taskDepend -> taskDepend
-                                .getTask()
-                                .getId()
-                                .equals(task.getId())
-                        )
-                        .findFirst()
-                        .map(Dag.DagTask::getDependsOn)
-                        .orElse(null);
+            (nextTaskRunStream, taskRuns) ->
+            {
+                Map<String, Dag.DagTask> dagTasksById = taskDependencies
+                    .stream()
+                    .collect(Collectors.toMap(dagTask -> dagTask.getTask().getId(), Function.identity(), (first, second) -> first));
+                Set<String> terminatedTaskIds = taskRuns
+                    .stream()
+                    .filter(taskRun -> taskRun.getState().isTerminated())
+                    .map(TaskRun::getTaskId)
+                    .collect(Collectors.toSet());
 
-                    // Check if have no dependencies OR all dependencies are terminated
-                    return taskDependIds == null ||
-                        new HashSet<>(
-                            taskRuns
-                                .stream()
-                                .filter(taskRun -> taskRun.getState().isTerminated())
-                                .map(TaskRun::getTaskId).toList()
-                        )
-                            .containsAll(taskDependIds);
-                })
+                return nextTaskRunStream
+                    .filter(nextTaskRun -> areDagDependenciesDone(nextTaskRun.getTask().getId(), dagTasksById, terminatedTaskIds));
+            }
         );
+    }
+
+    private static boolean areDagDependenciesDone(String taskId, Map<String, Dag.DagTask> dagTasksById, Set<String> terminatedTaskIds) {
+        Dag.DagTask dagTask = dagTasksById.get(taskId);
+        if (dagTask == null || dagTask.getDependsOn() == null) {
+            return true;
+        }
+
+        return dagTask.getDependsOn().stream().allMatch(dependId ->
+        {
+            if (terminatedTaskIds.contains(dependId)) {
+                return true;
+            }
+
+            // a disabled task never gets a task run, so it counts as done once its own dependencies are, which keeps the order around it like in Sequential
+            Dag.DagTask dependency = dagTasksById.get(dependId);
+            return dependency != null
+                && Boolean.TRUE.equals(dependency.getTask().getDisabled())
+                && areDagDependenciesDone(dependId, dagTasksById, terminatedTaskIds);
+        });
     }
 
     public static List<NextTaskRun> resolveParallelNexts(

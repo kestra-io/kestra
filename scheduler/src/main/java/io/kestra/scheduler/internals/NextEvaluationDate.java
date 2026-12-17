@@ -41,25 +41,4 @@ public abstract class NextEvaluationDate {
         }
         return workerTrigger.nextEvaluationDate(conditionContext, Optional.of(effectiveContext));
     }
-
-    /**
-     * Computes the next evaluation date for the given trigger.
-     * <p>
-     * <b>Warning:</b> this overload ignores trigger conditions and returns the next raw cron tick.
-     * Prefer {@link #get(Clock, AbstractTrigger, TriggerContext, ConditionContext)} whenever a
-     * {@link ConditionContext} can be built — only use this overload from paths where one is
-     * genuinely unavailable (e.g. error recovery after an exception).
-     *
-     * @param clock the clock
-     * @param trigger the trigger.
-     * @return the next evaluation date.
-     * @throws InvalidTriggerConfigurationException if something bad happens while computing next evaluation date.
-     */
-    public static ZonedDateTime get(Clock clock, AbstractTrigger trigger) throws InvalidTriggerConfigurationException {
-        if (!(trigger instanceof WorkerTriggerInterface workerTrigger) || trigger instanceof RealtimeTriggerInterface) {
-            return ZonedDateTime.now(clock); // real-time trigger
-        }
-
-        return workerTrigger.nextEvaluationDate();
-    }
 }

@@ -1,5 +1,5 @@
 <template>
-    <KsDropdown trigger="click" :persistent="true">
+    <KsDropdown data-test="task-run-actions-fix-with-ai-dropdown" trigger="click" :persistent="true">
         <KsIconButton
             v-if="overflow"
             :aria-label="$t('more actions')"
@@ -7,7 +7,7 @@
         >
             <DotsVertical />
         </KsIconButton>
-        <KsButton v-else type="default" class="task-run-buttons" :aria-label="$t('actions')">
+        <KsButton data-test="task-run-actions" v-else type="default" class="task-run-buttons" :aria-label="$t('actions')">
             <DotsVertical />
         </KsButton>
         <template #dropdown>
@@ -20,7 +20,8 @@
                 />
 
                 <KsDropdownItem
-                    v-if="aiEnabled && selectedAttempt?.state.current === 'FAILED'"
+                    data-test="task-run-actions-fix-error-with-ai-item"
+                    v-if="aiEnabled && canUseCopilot && selectedAttempt?.state.current === 'FAILED'"
                     @click="fixErrorWithAi"
                 >
                     <span class="fix-with-ai">
@@ -29,6 +30,7 @@
                     </span>
                 </KsDropdownItem>
                 <SubFlowLink
+                    data-test="task-run-actions-dismiss"
                     v-if="subflowExecutionId"
                     component="KsDropdownItem"
                     tabExecution="logs"
@@ -36,6 +38,7 @@
                     @click="emit('dismiss')"
                 />
                 <KsDropdownItem
+                    data-test="task-run-actions-open-iterations-item"
                     v-if="isLoop"
                     :icon="Repeat"
                     @click="openIterations"
@@ -63,7 +66,13 @@
                         :execution="execution"
                         :taskRun="currentTaskRun"
                         :attemptIndex="currentAttemptIndex"
-                        @follow="emit('follow', $event)"
+                    />
+
+                    <ReplayWithOverrides
+                        :key="`replay-overrides-${currentTaskRun.id}-${currentAttemptIndex}`"
+                        :execution="execution"
+                        :taskRun="currentTaskRun"
+                        :attemptIndex="currentAttemptIndex"
                     />
 
                     <ChangeStatus
@@ -72,7 +81,6 @@
                         :execution="execution"
                         :taskRun="currentTaskRunWithExecution"
                         :attemptIndex="currentAttemptIndex"
-                        @follow="emit('follow', $event)"
                     />
 
                     <TaskEdit
@@ -103,6 +111,7 @@
                     {{ $t("copy logs") }}
                 </KsDropdownItem>
                 <KsDropdownItem
+                    v-if="canDeleteLogs"
                     :icon="Delete"
                     data-test="task-run-delete-logs"
                     @click="deleteLogs(currentTaskRun)"
@@ -114,7 +123,6 @@
                         component="KsDropdownItem"
                         v-if="hasWorkerId"
                         :taskRun="currentTaskRun"
-                        @follow="emit('follow', $event)"
                     />
 
                     <Interrupt
@@ -164,6 +172,7 @@
     import {useMiscStore} from "override/stores/misc"
     
     import Restart from "./overview/components/actions/Restart.vue"
+    import ReplayWithOverrides from "./ReplayWithOverrides.vue"
     import Metrics from "./Metrics.vue"
     import ChangeStatus from "./ChangeStatus.vue"
     import Interrupt from "./Interrupt.vue"
@@ -240,8 +249,14 @@
         currentTaskRun.value.attempts?.find((attempt: { workerId?: string | null }) => attempt.workerId != null) !== undefined,
     )
 
+    const canUseCopilot = computed(() => authStore.user?.hasAny(resource.COPILOT) ?? true)
+
     const canReadFlow = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.VIEW, String(route.params.namespace)),
+    )
+
+    const canDeleteLogs = computed(() =>
+        authStore.user?.isAllowed(resource.EXECUTION, action.DELETE, props.execution.namespace),
     )
 
     function openIterations() {

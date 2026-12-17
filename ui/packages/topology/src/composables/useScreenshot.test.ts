@@ -44,24 +44,39 @@ describe("exportGeometry", () => {
 })
 
 describe("untilNodesMeasured", () => {
-    const measured = {dimensions: {width: 100, height: 40}}
-    const unmeasured = {dimensions: {width: 0, height: 0}}
+    const measured = {measured: {width: 100, height: 40}}
+    const unmeasured = {measured: undefined}
+
+    beforeEach(() => {
+        vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
 
     it("resolves once every rendered node carries dimensions", async () => {
         const nodes = [measured, unmeasured]
 
         const waited = untilNodesMeasured(() => nodes)
         nodes[1] = measured
+        vi.runAllTimers()
 
         await expect(waited).resolves.toBeUndefined()
     })
 
     it("resolves straight away for a graph with no nodes", async () => {
-        await expect(untilNodesMeasured(() => [])).resolves.toBeUndefined()
+        const waited = untilNodesMeasured(() => [])
+        vi.runAllTimers()
+
+        await expect(waited).resolves.toBeUndefined()
     })
 
     it("gives up after its frame budget so a node that never measures cannot block the export", async () => {
-        await expect(untilNodesMeasured(() => [unmeasured], 3)).resolves.toBeUndefined()
+        const waited = untilNodesMeasured(() => [unmeasured], 3)
+        vi.runAllTimers()
+
+        await expect(waited).resolves.toBeUndefined()
     })
 })
 
@@ -117,7 +132,7 @@ describe("useScreenshot", () => {
         container.className = "vue-flow"
         container.style.backgroundColor = "rgb(1, 2, 3)"
         pane = document.createElement("div")
-        pane.className = "vue-flow__transformationpane"
+        pane.className = "vue-flow__viewport"
         container.append(pane)
         document.body.append(container)
     })
@@ -178,8 +193,8 @@ describe("useScreenshot", () => {
     it("falls back to the on-screen container when the bounds are unusable", async () => {
         const {capture} = useScreenshot()
 
-        // `getRectOfNodes([])`: no node, so no finite box.
-        await capture(container, {type: "png", bounds: {x: Infinity, y: Infinity, width: -Infinity, height: -Infinity}})
+        // `getNodesBounds([])`: no node, so an empty box.
+        await capture(container, {type: "png", bounds: {x: 0, y: 0, width: 0, height: 0}})
         await capture(container, {type: "png"})
 
         expect(toPng).toHaveBeenCalledTimes(2)

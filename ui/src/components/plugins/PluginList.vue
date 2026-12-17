@@ -1,6 +1,7 @@
 <template>
     <div v-if="currentView !== 'documentation' || currentDocumentationPlugin" class="breadcrumb">
         <KsButton
+            data-test="plugin-list-go-back"
             v-if="navigationStack.length > 0"
             class="back-btn"
             @click="goBack"
@@ -18,6 +19,7 @@
 
     <div v-if="currentView === 'list'" class="list" ref="listRef">
         <div
+            data-test="plugin-list-open-group"
             v-for="plugin in sortedPlugins"
             :key="`${plugin.group}-${plugin.title}-${plugin.subGroup}`"
             class="item"
@@ -332,19 +334,11 @@
         padding: 0.5rem;
         display: inline-flex;
         align-items: center;
-
-        & :deep(svg) {
-            font-size: var(--ks-font-size-lg);
-        }
     }
 
     .search-field {
         width: 35%;
         margin-left: auto;
-
-        & :deep(.kel-input__inner) {
-            font-size: var(--ks-font-size-sm);
-        }
     }
 
 }
@@ -396,9 +390,7 @@
 .doc-view {
     flex: 1;
     overflow-y: auto;
+    --ks-markdown-h3-margin-top: 0;
 }
 
-:deep(.markdown h3){
-    margin-top: 0;
-}
 </style>

@@ -1,6 +1,8 @@
 <template>
     <KsDialog
+        data-test="add-trigger-modal-dialog"
         v-model="visible"
+        :dirty="isDirty"
         destroyOnClose
         appendToBody
         large
@@ -18,11 +20,11 @@
             </div>
         </template>
 
-        <KsTabs v-model="activeTab" type="segmented" class="modal-tabs">
-            <KsTabPane name="form" :label="$t('triggers_add_modal_tab_form')">
+        <KsTabs data-test="add-trigger-modal-properties-hint-tabs" v-model="activeTab" type="segmented" class="modal-tabs">
+            <KsTabPane data-test="add-trigger-modal-form-tab" name="form" :label="$t('triggers_add_modal_tab_form')">
                 <div class="form">
                     <KsForm labelPosition="left" labelWidth="122px" :model="formModel">
-                        <KsFormItem :label="$t('namespace')" required>
+                        <KsFormItem data-test="add-trigger-modal-namespace-field" :label="$t('namespace')" required>
                             <NamespaceSelect
                                 v-model="formModel.namespace"
                                 :placeholder="$t('triggers_add_modal_namespace_placeholder')"
@@ -32,8 +34,9 @@
                             />
                         </KsFormItem>
 
-                        <KsFormItem :label="$t('flow')" required>
+                        <KsFormItem data-test="add-trigger-modal-flow-field" :label="$t('flow')" required>
                             <KsSelect
+                                data-test="add-trigger-modal-flow-id-select"
                                 v-model="formModel.flowId"
                                 filterable
                                 :placeholder="$t('triggers_add_modal_flow_placeholder')"
@@ -44,8 +47,9 @@
                             </KsSelect>
                         </KsFormItem>
 
-                        <KsFormItem :label="$t('triggers_add_modal_trigger_id')" required>
+                        <KsFormItem data-test="add-trigger-modal-trigger-id-field" :label="$t('triggers_add_modal_trigger_id')" required>
                             <KsInput
+                                data-test="add-trigger-modal-trigger-id-input"
                                 v-model="formModel.triggerId"
                                 class="id-input"
                                 :placeholder="$t('triggers_add_modal_trigger_id_placeholder')"
@@ -69,9 +73,10 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane name="source" :label="$t('triggers_add_modal_tab_source')">
+            <KsTabPane data-test="add-trigger-modal-source-tab" name="source" :label="$t('triggers_add_modal_tab_source')">
                 <div class="source">
                     <KsIconButton
+                        data-test="add-trigger-modal-copy-source"
                         class="copy"
                         :aria-label="copied ? $t('copied') : $t('copy')"
                         @click="copySource"
@@ -80,6 +85,7 @@
                         <ContentCopy v-else />
                     </KsIconButton>
                     <KsEditor
+                        data-test="add-trigger-modal-source-yaml-editor"
                         v-bind="editorBindings"
                         :modelValue="sourceYaml"
                         lang="yaml"
@@ -98,7 +104,7 @@
                 </div>
             </KsTabPane>
 
-            <KsTabPane name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
+            <KsTabPane data-test="add-trigger-modal-documentation-tab" name="documentation" :label="$t('triggers_add_modal_tab_documentation')">
                 <div class="docs">
                     <PluginDocumentation
                         v-if="documentationPlugin"
@@ -112,10 +118,10 @@
 
         <template #footer>
             <div class="footer">
-                <KsButton @click="$emit('cancel')">
+                <KsButton data-test="add-trigger-modal-cancel" @click="$emit('cancel')">
                     {{ $t("cancel") }}
                 </KsButton>
-                <KsButton type="primary" :disabled="!canSubmit" @click="addTriggerToFlow">
+                <KsButton data-test="add-trigger-modal-add-trigger-to-flow" type="primary" :disabled="!canSubmit" @click="addTriggerToFlow">
                     + {{ $t("triggers_add_modal_add_button") }}
                 </KsButton>
             </div>
@@ -185,12 +191,17 @@
     }))
 
     const generateId = () => `mytrigger_${Math.floor(10000 + Math.random() * 90000)}`
-    const formModel = ref({
+    const formModel = ref<{namespace: string | undefined; flowId: string; triggerId: string}>({
         namespace: "",
         flowId: "",
         triggerId: generateId(),
     })
     const triggerPropertiesModel = ref<Record<string, unknown>>({})
+    const baseline = ref("")
+    /** The no-code switch writes `false` on mount when the schema default is the string "false", so only a real value counts. */
+    const isDirty = computed(() => JSON.stringify(formModel.value) !== baseline.value || Object.values(triggerPropertiesModel.value).some(value =>
+        value !== undefined && value !== null && value !== "" && value !== false && !(Array.isArray(value) && value.length === 0),
+    ))
 
     // Fields handled by the modal itself, not rendered through the no-code form.
     const RESERVED_FIELDS = new Set(["id", "type", "description"])
@@ -294,10 +305,11 @@
     }
 
     const addTriggerToFlow = () => {
-        if (!canSubmit.value) return
+        const namespace = formModel.value.namespace
+        if (!canSubmit.value || !namespace) return
 
         triggerDraftStore.setDraft({
-            namespace: formModel.value.namespace,
+            namespace,
             flowId: formModel.value.flowId,
             triggerYaml: triggerBlock.value,
         })
@@ -305,7 +317,7 @@
         visible.value = false
         router.push({
             name: "flows/update/edit",
-            params: {namespace: formModel.value.namespace, id: formModel.value.flowId},
+            params: {namespace, id: formModel.value.flowId},
             query: {createTrigger: "true"},
         })
     }
@@ -316,6 +328,7 @@
             copied.value = false
             formModel.value = {namespace: "", flowId: "", triggerId: generateId()}
             triggerPropertiesModel.value = {}
+            baseline.value = JSON.stringify(formModel.value)
             loadDocumentation()
         }
     }, {immediate: true})
@@ -353,21 +366,11 @@
     }
 
     .modal-tabs {
-        & :deep(.kel-tabs__header) {
-            margin: var(--ks-spacing-3) 0 var(--ks-spacing-5);
-        }
+        --ks-tabs-header-margin: var(--ks-spacing-3) 0 var(--ks-spacing-5);
     }
 
     .form {
-        & :deep(.kel-form-item):first-of-type {
-            margin-top: 0;
-        }
-
-        & :deep(.kel-form-item__label) {
-            font-weight: var(--ks-font-weight-semibold);
-        }
-
-        & :deep(.id-input .kel-input__inner) {
+        & .id-input {
             font-size: var(--ks-font-size-xs);
             font-weight: var(--ks-font-weight-regular);
         }
@@ -394,7 +397,7 @@
         color: var(--ks-text-success);
     }
 
-    .docs :deep(.plugin-doc) {
+    .docs .plugin-doc {
         max-width: 100%;
         background: transparent !important;
     }

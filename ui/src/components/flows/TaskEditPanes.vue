@@ -1,6 +1,6 @@
 <template>
-    <KsTabs paneScroll :modelValue="activeTab" @update:modelValue="(v) => emit('update:activeTab', v ?? '')">
-        <KsTabPane v-if="!readOnly" name="form">
+    <KsTabs data-test="task-edit-panes-form-tabs" paneScroll :modelValue="activeTab" @update:modelValue="(v) => emit('update:activeTab', v ?? '')">
+        <KsTabPane data-test="task-edit-panes-form-tab" v-if="!readOnly" name="form">
             <template #label>
                 <span>{{ $t("form") }}</span>
             </template>
@@ -12,24 +12,25 @@
                 />
             </div>
         </KsTabPane>
-        <KsTabPane name="source">
+        <KsTabPane data-test="task-edit-panes-source-tab" name="source">
             <template #label>
                 <span>{{ $t("source") }}</span>
             </template>
             <KsEditor
+                data-test="task-edit-panes-editor"
                 v-bind="editorBindings"
                 :readOnly="readOnly"
                 :modelValue="modelValue"
                 :schemaType="sectionSchemaType(section)"
                 :path="editorPath"
-                :options="{fullHeight: false}"
+                :options="{fullHeight: false, editor: {padding: {top: 16}}}"
                 :navbar="false"
                 lang="yaml"
                 @save="emit('save')"
                 @update:model-value="(v) => emit('input', v ?? '')"
             />
         </KsTabPane>
-        <KsTabPane v-if="pluginMarkdown" name="documentation">
+        <KsTabPane data-test="task-edit-panes-documentation-tab" v-if="pluginMarkdown" name="documentation">
             <template #label>
                 <span>{{ $t("documentation.documentation") }}</span>
             </template>

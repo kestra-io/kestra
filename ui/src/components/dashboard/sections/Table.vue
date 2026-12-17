@@ -1,6 +1,6 @@
 <template>
     <div class="table-root">
-        <TableQuickFilter :chart="props.chart" :showUpcoming @change="onQuickFilterChange" />
+        <TableQuickFilter :chart="props.chart" :showUpcoming :counts="tabCounts" @change="onQuickFilterChange" />
 
         <Motion
             as="div"
@@ -12,6 +12,7 @@
         >
             <section v-if="data?.results?.length" id="table">
                 <KsDataTable
+                    data-test="sections-table"
                     :id="containerID"
                     :data="data.results"
                     :rowKey
@@ -60,7 +61,7 @@
     import type {Chart, ChartResults, Column} from "../types.ts"
     import {isPaginationEnabled, useChartGenerator} from "../composables/useDashboards"
     import TableQuickFilter from "./TableQuickFilter.vue"
-    import {UPCOMING_TAB, hasQuickFilters, stateFilterForTab, upcomingChartFor, type TabKey} from "./quickFilters"
+    import {UPCOMING_TAB, countsByTab, hasQuickFilters, stateFilterForTab, upcomingChartFor, type TabKey} from "./quickFilters"
     import Date from "./table/columns/Date.vue"
     import Duration from "./table/columns/Duration.vue"
     import Link from "./table/columns/Link.vue"
@@ -186,6 +187,22 @@
 
     const {EMPTY_TEXT, generate} = useChartGenerator(props.dashboardId, chartSource, false)
 
+    // The counts always describe the executions chart, whichever tab is showing.
+    const {generateStateCounts} = useChartGenerator(props.dashboardId, props, false)
+
+    const tabCounts = ref<Partial<Record<TabKey, number>>>({})
+
+    const getTabCounts = async () => {
+        if (!hasQuickFilters(props.chart)) return
+
+        try {
+            const result = await generateStateCounts()
+            tabCounts.value = result ? countsByTab(result.counts) : {}
+        } catch {
+            tabCounts.value = {}
+        }
+    }
+
     // A fast All -> Upcoming -> All sequence can still resolve out of order behind the load queue,
     // so a response is only kept when the tab that asked for it is still the active one.
     let pendingRequest = 0
@@ -224,7 +241,9 @@
     }
 
     function refresh() {
-        return getData()
+        const loaded = getData()
+        loaded.then(getTabCounts, () => undefined)
+        return loaded
     }
 
     function exportParameters() {
@@ -259,15 +278,10 @@
         min-height: 200px;
     }
 
-    :deep(.ks-data-table-content) {
-        border-top: 1px solid var(--ks-border-default);
-        border-bottom: 1px solid var(--ks-border-default);
-        padding: var(--ks-spacing-2) 0;
-    }
-
-    :deep(.kel-pagination) {
-        margin-bottom: 0 !important;
-        flex-wrap: wrap;
-        row-gap: var(--ks-spacing-2);
+    #table {
+        --ks-data-table-pagination-margin-bottom: 0;
+        --ks-data-table-pagination-wrap: wrap;
+        --ks-data-table-content-border: 1px solid var(--ks-border-default);
+        --ks-data-table-content-padding-block: var(--ks-spacing-2);
     }
 </style>

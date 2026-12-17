@@ -1,6 +1,7 @@
 <template>
     <div class="wrapper">
         <KsPassword
+            data-test="task-secret-password"
             v-model="modelValue"
             :placeholder="root ?? ''"
         />
@@ -30,14 +31,6 @@
     border-radius: var(--ks-radius-base);
     border: 1px solid var(--ks-border-default);
     width: 100%;
-
-    & :deep(.kel-textarea__inner),
-    & :deep(.editor-container) {
-        box-shadow: none;
-    }
-
-    & :deep(.ks-editor) {
-        flex: 1;
-    }
+    --ks-input-border-color: transparent;
 }
 </style>

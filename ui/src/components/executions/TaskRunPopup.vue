@@ -26,11 +26,11 @@
                         <div class="popup-meta">
                             <code v-if="taskType" data-test="task-run-popup-type">{{ taskType }}</code>
                             <span v-if="histories.length" class="popup-meta-item" data-test="task-run-popup-duration">
-                                <KsIcon size="xs"><TimerOutline /></KsIcon>
+                                <KsIcon size="sm"><TimerOutline /></KsIcon>
                                 <Duration :histories="histories" :interval="100" :attemptCount="attemptCount" :subject="taskId" />
                             </span>
                             <span class="popup-meta-item" data-test="task-run-popup-attempt">
-                                <KsIcon size="xs"><SourceBranch /></KsIcon>
+                                <KsIcon size="sm"><SourceBranch /></KsIcon>
                                 {{ $t("attempt") }} {{ attemptCount }}
                             </span>
                         </div>
@@ -38,10 +38,10 @@
                 </div>
 
                 <div class="popup-actions">
-                    <KsDropdown v-if="currentTaskRuns.length > 1" trigger="click" :persistent="true">
+                    <KsDropdown data-test="task-run-popup-dropdown" v-if="currentTaskRuns.length > 1" trigger="click" :persistent="true">
                         <KsButton data-test="task-run-popup-picker">
                             {{ currentIterationLabel }}
-                            <KsIcon size="xs"><ChevronDown /></KsIcon>
+                            <KsIcon size="sm"><ChevronDown /></KsIcon>
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
@@ -62,7 +62,6 @@
                             :execution="execution"
                             :taskRun="currentTaskRun"
                             :attemptIndex="attemptIndex"
-                            @follow="emit('follow', $event)"
                         />
                     </span>
                     <span class="popup-action">
@@ -72,7 +71,6 @@
                             :execution="execution"
                             :taskRun="currentTaskRunWithExecution"
                             :attemptIndex="attemptIndex"
-                            @follow="emit('follow', $event)"
                         />
                     </span>
                     <span class="popup-action">
@@ -160,7 +158,7 @@
             </div>
 
             <KsTabs v-model="tab" type="box" class="popup-tabs" paneScroll data-test="task-run-popup-tabs">
-                <KsTabPane name="metrics" lazy>
+                <KsTabPane data-test="task-run-popup-metrics-tab" name="metrics" lazy>
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('metrics')"
@@ -178,7 +176,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="logs" lazy>
+                <KsTabPane data-test="task-run-popup-logs-tab" name="logs" lazy>
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('logs')"
@@ -190,6 +188,7 @@
                     <div class="tab-body">
                         <TaskRunLogs
                             :key="`${currentTaskRun.id}-${logsRefresh}`"
+                            v-model:level="logLevel"
                             :executionId="execution.id"
                             :taskRunIds="logTaskRunIds"
                             hideTaskHeader
@@ -201,7 +200,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="outputs" lazy class="popup-pane--fill">
+                <KsTabPane data-test="task-run-popup-outputs-tab" name="outputs" lazy class="popup-pane--fill">
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('outputs')"
@@ -214,7 +213,7 @@
                         <KsSkeleton v-if="outputs.status.value === 'loading'" animated :rows="4" data-test="task-run-popup-outputs-loading" />
                         <KsAlert v-else-if="outputs.status.value === 'error'" type="error" :closable="false" data-test="task-run-popup-outputs-error">
                             {{ $t("task_run_popup.load_error") }}
-                            <KsButton size="small" @click="dataReload">
+                            <KsButton data-test="task-run-popup-data-reload" size="small" @click="dataReload">
                                 {{ $t("task_run_popup.retry") }}
                             </KsButton>
                         </KsAlert>
@@ -234,7 +233,7 @@
                     </div>
                 </KsTabPane>
 
-                <KsTabPane name="artifacts" lazy class="popup-pane--fill">
+                <KsTabPane data-test="task-run-popup-artifacts-tab" name="artifacts" lazy class="popup-pane--fill">
                     <template #label>
                         <TaskRunPopupTabLabel
                             :label="$t('execution_artifacts.title')"
@@ -302,6 +301,8 @@
     import {useSelectedTaskRun} from "./composables/useSelectedTaskRun"
     import {useTaskRunPopupData} from "./composables/useTaskRunPopupData"
     import {iterationLabel} from "./iterationLabel"
+    import {defaultTaskRunLogLevel} from "./taskRunLogLevel"
+    import type {LevelKey} from "../../utils/logs"
 
     export type TaskRunPopupTab = "metrics" | "logs" | "outputs" | "artifacts"
 
@@ -401,6 +402,8 @@
 
     const fullscreenLabel = computed(() => t(isFullscreen.value ? "execution_artifacts.exit_fullscreen" : "execution_artifacts.fullscreen"))
 
+    const logLevel = ref<LevelKey>(defaultTaskRunLogLevel())
+
     const {metricsCount, logsCount, outputs, outputsCount, reload: dataReload} = useTaskRunPopupData({
         enabled: () => open.value,
         executionId: () => props.execution.id,
@@ -409,6 +412,7 @@
         logTaskRunId: () => currentTaskRun.value.id,
         logAttemptNumber: () => attemptIndex.value,
         logChildTaskRunIds: () => logChildTaskRunIds.value,
+        logLevel: () => logLevel.value,
         taskRunState: () => currentTaskRun.value.state.current,
     })
 

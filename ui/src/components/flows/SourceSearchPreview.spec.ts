@@ -13,20 +13,15 @@ const {
     mockCreateDecorationsCollection,
     mockGetEditor,
 } = vi.hoisted(() => {
-    const mockRevealLineInCenter = vi.fn()
-    const mockClearDecoration = vi.fn()
-    const mockCreateDecorationsCollection = vi.fn(() => ({clear: mockClearDecoration}))
-    const mockGetEditor = vi.fn(() => ({
-        revealLineInCenter: mockRevealLineInCenter,
-        createDecorationsCollection: mockCreateDecorationsCollection,
-    }))
-    const mockLoadFlow = vi.fn()
+    const revealLineInCenter = vi.fn()
+    const clearDecoration = vi.fn()
+    const createDecorationsCollection = vi.fn(() => ({clear: clearDecoration}))
     return {
-        mockLoadFlow,
-        mockRevealLineInCenter,
-        mockClearDecoration,
-        mockCreateDecorationsCollection,
-        mockGetEditor,
+        mockLoadFlow: vi.fn(),
+        mockRevealLineInCenter: revealLineInCenter,
+        mockClearDecoration: clearDecoration,
+        mockCreateDecorationsCollection: createDecorationsCollection,
+        mockGetEditor: vi.fn(() => ({revealLineInCenter, createDecorationsCollection})),
     }
 })
 
@@ -42,6 +37,7 @@ vi.mock("@kestra-io/design-system", async (importOriginal) => {
         ...actual,
         KsEditor: {
             name: "KsEditor",
+            inheritAttrs: false,
             template: "<div class=\"ks-editor-mock\" data-test=\"ks-editor\"></div>",
             props: ["modelValue", "lang", "readOnly", "navbar", "options"],
             emits: ["editorMounted"],
@@ -76,6 +72,7 @@ import en from "../../translations/en.json"
 
 const RouterLinkProbe = {
     props: ["to"],
+    inheritAttrs: false,
     template: "<a data-test=\"router-link-probe\" :data-to=\"JSON.stringify(to)\"><slot /></a>",
 }
 

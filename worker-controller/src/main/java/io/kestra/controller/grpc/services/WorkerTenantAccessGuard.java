@@ -4,14 +4,16 @@ import java.util.List;
 import java.util.function.Function;
 
 import io.kestra.controller.grpc.RequestOrResponseHeader;
+import io.kestra.controller.grpc.WorkerConnectionInfo;
+import io.kestra.core.server.ServiceInstance;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.annotation.Secondary;
 import jakarta.inject.Singleton;
 
 /**
- * Checks the tenant of the data a worker writes through a gRPC call whose payload is only known once
- * decoded, and which therefore cannot be checked by a server interceptor. Every method is called on
+ * Checks the tenant of the data a worker writes, and the identity it claims, through a gRPC call whose
+ * payload is only known once decoded, and which therefore cannot be checked by a server interceptor. Every method is called on
  * the gRPC call's thread, after the payload has been deserialized. The default (OSS) implementation
  * applies no restriction; EE restricts a worker to the tenants it is allowed to serve.
  */
@@ -39,6 +41,21 @@ public interface WorkerTenantAccessGuard {
      */
     void checkUndeclaredTenant(RequestOrResponseHeader header, String tenantId);
 
+    /**
+     * Checks the worker id and worker group a job stream claims, before the worker is registered under them.
+     *
+     * @throws io.grpc.StatusRuntimeException with {@code PERMISSION_DENIED} when the calling worker may not claim them
+     */
+    void checkStreamIdentity(WorkerConnectionInfo connectionInfo);
+
+    /**
+     * Checks that a heartbeat only reports, or changes the state of, the service instance of the calling worker.
+     *
+     * @param instance the service instance the heartbeat payload names
+     * @throws io.grpc.StatusRuntimeException with {@code PERMISSION_DENIED} when the calling worker does not own this instance
+     */
+    void checkHeartbeatIdentity(ServiceInstance instance);
+
     @Singleton
     @Requires(missingBeans = WorkerTenantAccessGuard.class)
     @Secondary
@@ -56,6 +73,14 @@ public interface WorkerTenantAccessGuard {
 
         @Override
         public void checkUndeclaredTenant(RequestOrResponseHeader header, String tenantId) {
+        }
+
+        @Override
+        public void checkStreamIdentity(WorkerConnectionInfo connectionInfo) {
+        }
+
+        @Override
+        public void checkHeartbeatIdentity(ServiceInstance instance) {
         }
     }
 }

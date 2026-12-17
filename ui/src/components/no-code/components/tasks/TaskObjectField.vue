@@ -24,6 +24,7 @@
         <div class="nested-card-head">
             <span class="nested-card-label">{{ fieldKey }}</span>
             <ClearButton
+                data-test="task-object-field-clear-button"
                 v-if="isAnyOf && !isRequired && hasSelectedASchema"
                 @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
             />
@@ -59,6 +60,7 @@
     <KsFormItem
         v-else-if="fieldKey"
         stacked
+        wideLabel
         :required="isRequired"
         for=""
         :data-test="`field-${fieldKey}`"
@@ -81,6 +83,7 @@
                     </span>
 
                     <ClearButton
+                        data-test="task-object-field-clear-any-of"
                         v-if="isAnyOf && !isRequired && hasSelectedASchema"
                         @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
                     />
@@ -115,6 +118,7 @@
                     class="inline-number"
                 />
                 <KsIconButton
+                    data-test="task-object-field-pebble-state"
                     v-if="hasToggle"
                     filled
                     class="inline-code-toggle"
@@ -307,13 +311,6 @@
 
 .kel-form-item {
     width: 100%;
-
-    & > :deep(.kel-form-item__label) {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        padding: 0;
-    }
 }
 
 .field-help {

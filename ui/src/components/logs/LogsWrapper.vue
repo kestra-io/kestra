@@ -3,6 +3,7 @@
     <section v-bind="$attrs" :class="{'container': !embed}" class="log-panel">
         <div class="log-content">
             <KsDataTable
+                data-test="logs-wrapper-previous-table"
                 ref="dataTable"
                 :loadData="loadData"
                 :currentPage="urlPage"
@@ -50,8 +51,8 @@
                             </div>
                             <div class="logs-toolbar__actions">
                                 <LogDisplaySettings />
-                                <KsButton square type="default" size="default" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="openDownload" />
-                                <KsButton square type="default" size="default" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs" />
+                                <KsButton data-test="logs-wrapper-open-download" square type="default" size="default" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="openDownload" />
+                                <KsButton data-test="logs-wrapper-copy-all-logs" square type="default" size="default" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs" />
                             </div>
                         </div>
                         <div v-if="logsStore.logs !== undefined && logsStore.logs?.length > 0" class="logs-wrapper">
@@ -82,6 +83,7 @@
                             class="logs-cursor-nav"
                         >
                             <KsButton
+                                data-test="logs-wrapper-load-previous"
                                 v-if="logsStore.hasPreviousPage"
                                 type="default"
                                 :loading="isLoading"
@@ -91,6 +93,7 @@
                                 {{ $t("previous") }}
                             </KsButton>
                             <KsButton
+                                data-test="logs-wrapper-load-next"
                                 v-if="logsStore.hasNextCursor"
                                 type="default"
                                 :loading="isLoading"
@@ -105,21 +108,21 @@
             </KsDataTable>
         </div>
 
-        <KsDialog v-model="downloadOpen" :title="$t('download logs')" destroyOnClose>
+        <KsDialog data-test="logs-wrapper-download-open-dialog" v-model="downloadOpen" :title="$t('download logs')" destroyOnClose>
             <p class="download-hint">{{ $t('download_logs_description') }}</p>
             <QuickFilters
                 :levels="VALUES.LEVELS"
                 :intervals="quickIntervals"
-                :level="downloadLevel"
+                :level="downloadLevel?.value"
                 :timeRange="downloadTimeRange"
                 :levelLabel="$t('filter.level_log_executions.label')"
                 :intervalLabel="$t('filter.timeRange_log.label')"
-                @update:level="(value: string) => (downloadLevel = value)"
+                @update:level="(value: string) => (downloadLevel = {value, direction: downloadLevel?.direction ?? 'min'})"
                 @update:time-range="(value: string) => (downloadTimeRange = value)"
             />
             <template #footer>
-                <KsButton @click="downloadOpen = false">{{ $t('cancel') }}</KsButton>
-                <KsButton type="primary" :loading="downloading" @click="downloadLogs">
+                <KsButton data-test="logs-wrapper-download-open" @click="downloadOpen = false">{{ $t('cancel') }}</KsButton>
+                <KsButton data-test="logs-wrapper-download-logs" type="primary" :loading="downloading" @click="downloadLogs">
                     {{ $t('download') }}
                 </KsButton>
             </template>
@@ -156,6 +159,7 @@
     import type {AppliedFilter} from "@kestra-io/design-system"
     import {
         hasUnsupportedRouteLevelComparator,
+        levelToRequestParams,
         normalizeRouteLevelFilter,
         readAppliedLevelFilter,
         readRouteLevelFilter,
@@ -365,14 +369,14 @@
     }
 
     const downloadOpen = ref(false)
-    const downloadLevel = ref<string | undefined>(undefined)
+    const downloadLevel = ref<LevelFilterValue | undefined>(undefined)
     const downloadTimeRange = ref<string | undefined>(undefined)
     const downloading = ref(false)
 
     const openDownload = () => {
         const level = effectiveLogLevel.value
         downloadLevel.value = level?.direction === "min" || level?.direction === "max"
-            ? level.value
+            ? level
             : undefined
         // An embedded wrapper (e.g. the dashboard drill-down) gets its own filters, so the dialog has to
         // start from their range and not from the host page's URL, or an untouched dialog would swap it.
@@ -400,9 +404,7 @@
         Object.keys(params)
             .filter((k) => k.startsWith("filters[level]"))
             .forEach((k) => delete params[k])
-        if (downloadLevel.value) {
-            params["filters[level][GREATER_THAN_OR_EQUAL_TO]"] = downloadLevel.value
-        }
+        Object.assign(params, levelToRequestParams(downloadLevel.value))
 
         // Only `filters[...]` keys reach the backend, so the dialog's range has to replace the
         // page's time filters there, the same way the level is swapped above.
@@ -489,10 +491,10 @@
 
     const pinToBottom = ref(false)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         pinToBottom.value = !props.embed
         rememberPageSize(size)
-        router.push({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
     }
 
     const onLoaded = () => {
@@ -608,9 +610,7 @@
     }
 
     .logs-toolbar {
-        & :deep(.kel-button) {
-            margin: 0;
-        }
+        --ks-button-adjacent-margin: 0;
     }
 
     .log-panel {

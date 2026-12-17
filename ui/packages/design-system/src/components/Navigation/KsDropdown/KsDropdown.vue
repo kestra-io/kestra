@@ -15,10 +15,16 @@
 </template>
 
 <script setup lang="ts">
-    import {ref} from "vue"
-    import {ElDropdown, type DropdownInstance} from "element-plus"
+    import {ref, type ExtractPublicPropTypes, type HTMLAttributes} from "vue"
+    import {ElDropdown, dropdownProps, type DropdownInstance} from "element-plus"
+    import type {NativeAttributes} from "../../../utils/nativeAttributes"
 
     defineOptions({inheritAttrs: false})
+
+    defineProps</* @vue-ignore */ (NativeAttributes<ExtractPublicPropTypes<typeof dropdownProps> & HTMLAttributes> & {
+        onCommand?: (command: never) => void
+        onVisibleChange?: (visible: boolean) => void
+    })>()
 
     const POPPER_OPTIONS = {
         modifiers: [
@@ -61,6 +67,23 @@
 
         & .kel-dropdown__caret-button.kel-button--primary:not(.is-disabled)::before {
             background: var(--kel-button-divide-border-color);
+        }
+
+        /* Split-button halves are plain ElButtons without KsButton's .is-plain, so in dark mode Element Plus falls back to light hover/active fills. */
+
+        html.dark & .kel-button-group > .kel-button:not(.kel-button--primary):not(.kel-button--success):not(.kel-button--warning):not(.kel-button--danger):not(.kel-button--info):not(.is-text):not(.is-link) {
+            --kel-button-text-color: var(--ks-text-primary);
+            --kel-button-border-color: var(--ks-btn-secondary-border-default);
+            --kel-button-bg-color: var(--ks-btn-secondary-bg-default);
+            --kel-button-hover-text-color: var(--ks-text-primary);
+            --kel-button-hover-bg-color: var(--ks-btn-secondary-bg-hover);
+            --kel-button-hover-border-color: var(--ks-btn-secondary-border-hover);
+            --kel-button-active-text-color: var(--ks-text-primary);
+            --kel-button-active-bg-color: var(--ks-btn-secondary-bg-active);
+            --kel-button-active-border-color: var(--ks-btn-secondary-border-active);
+            --kel-button-disabled-text-color: var(--ks-text-inactive);
+            --kel-button-disabled-bg-color: var(--ks-btn-secondary-bg-inactive);
+            --kel-button-disabled-border-color: var(--ks-btn-secondary-border-inactive);
         }
     }
 
@@ -117,8 +140,8 @@
 
             &.is-danger:not(.is-disabled):hover,
             &.is-danger:not(.is-disabled):focus {
-                background-color: var(--ks-bg-error);
-                color: var(--ks-text-error);
+                background-color: var(--ks-dropdown-danger-bg, var(--ks-bg-error));
+                color: var(--ks-dropdown-danger-color, var(--ks-text-error));
 
                 & i {
                     color: var(--ks-icon-error);

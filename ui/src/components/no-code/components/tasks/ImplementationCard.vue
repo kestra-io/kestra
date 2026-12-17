@@ -10,7 +10,7 @@
                 @click="expanded = !expanded"
             >
                 <ChevronRight class="implementation-card-chevron" :class="{'implementation-card-chevron--open': expanded}" />
-                <span class="implementation-card-glyph">
+                <span v-if="unresolved || isPluginClass(branch?.type)" class="implementation-card-glyph">
                     <AlertCircleOutline v-if="unresolved" />
                     <TaskIcon v-else :cls="branch?.type ?? ''" :icons="pluginsStore.icons" :loadIcon="pluginsStore.loadIcon" :onlyIcon="true" />
                 </span>
@@ -46,7 +46,7 @@
                     :title="$t('block_editor.plugin_implementation.unresolved_message', {type: storedType, count: branches.length, label: props.label})"
                     data-test="plugin-implementation-unresolved-error"
                 />
-                <KsAlert type="info" :closable="false" :title="$t('block_editor.plugin_implementation.unresolved_untouched')" />
+                <KsAlert data-test="implementation-card-plugin-implementation-unresolved-alert" type="info" :closable="false" :title="$t('block_editor.plugin_implementation.unresolved_untouched')" />
                 <p class="implementation-card-raw-label">{{ $t("block_editor.plugin_implementation.stored_value") }}</p>
                 <pre class="implementation-card-raw" data-test="plugin-implementation-raw">{{ rawValue }}</pre>
             </template>
@@ -75,6 +75,7 @@
     import TaskIcon from "../../../plugins/TaskIcon.vue"
     import TaskObject from "./TaskObject.vue"
     import {usePluginsStore} from "../../../../stores/plugins"
+    import {isPluginClass} from "../../../../utils/pluginUtils"
     import {
         branchDisplayName,
         findBranchByType,

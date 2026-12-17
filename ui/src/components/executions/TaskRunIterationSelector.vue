@@ -2,6 +2,7 @@
     <div class="iteration-selector" data-test="task-run-iteration-selector">
         <div class="search">
             <KsSearch
+                data-test="task-run-iteration-selector-query-search"
                 v-model="query"
                 :placeholder="$t('search')"
                 :aria-label="$t('iteration')"
@@ -15,7 +16,7 @@
                 @click.stop="emit('select', entry.run.id)"
             >
                 <span :class="['row', {active: entry.run.id === selectedId}]">
-                    <KsIcon size="xs" class="check">
+                    <KsIcon size="sm" class="check">
                         <Check />
                     </KsIcon>
                     <span class="name" :title="entry.label">{{ entry.label }}</span>

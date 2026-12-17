@@ -1,9 +1,9 @@
 <template>
-    <KsDropdownItem v-if="configs?.version" divided command="version">
-        <KsPopover width="max-content" trigger="hover" placement="right" :showArrow="false" :offset="24">
+    <KsDropdownItem data-test="version-menu-item-version-item" v-if="configs?.version" divided command="version">
+        <KsPopover data-test="version-menu-item-version-popover" width="max-content" trigger="hover" placement="right" :showArrow="false" :offset="24">
             <template #reference>
                 <span class="version-item">
-                    <KsIcon size="base">
+                    <KsIcon size="sm">
                         <InformationOutline />
                     </KsIcon>
                     {{ $t("version") }}
@@ -16,7 +16,17 @@
                     <div>{{ $t("version") }}: {{ configs.version }}</div>
                     <div v-if="configs.commitId">
                         {{ $t("commit_id") }}:
-                        <span class="version-item__commit">{{ configs.commitId }}</span>
+                        <KsLink
+                            data-test="version-menu-item-version-item-commit-link"
+                            v-if="configs.edition === 'OSS'"
+                            class="version-item__commit"
+                            :href="`https://github.com/kestra-io/kestra/commit/${configs.commitId}`"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {{ configs.commitId }}
+                        </KsLink>
+                        <span v-else class="version-item__commit">{{ configs.commitId }}</span>
                     </div>
                     <div v-if="configs.commitDate">
                         {{ $t("date") }}: {{ dateUtils.dateFilter(configs.commitDate) }}
@@ -30,7 +40,7 @@
 <script setup lang="ts">
     import {computed} from "vue"
     import InformationOutline from "vue-material-design-icons/InformationOutline.vue"
-    import {KsDropdownItem, KsIcon, KsPopover, dateUtils} from "@kestra-io/design-system"
+    import {KsDropdownItem, KsIcon, KsLink, KsPopover, dateUtils} from "@kestra-io/design-system"
     import {useMiscStore} from "override/stores/misc"
 
     const miscStore = useMiscStore()
@@ -65,6 +75,7 @@
 
     .version-item__commit {
         color: var(--ks-text-link);
+        font-size: inherit;
         font-family: var(--kel-font-family-monospace);
     }
 </style>

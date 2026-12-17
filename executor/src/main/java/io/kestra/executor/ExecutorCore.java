@@ -1,6 +1,7 @@
 package io.kestra.executor;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -8,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import io.kestra.core.models.flows.Flow;
-import io.kestra.core.models.tasks.retrys.AbstractRetry;
 import org.slf4j.event.Level;
 
 import io.kestra.core.exceptions.FlowNotFoundException;
@@ -23,11 +22,15 @@ import io.kestra.core.models.executions.ExecutionKilled;
 import io.kestra.core.models.executions.ExecutionKilledExecution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LoopExecutionEvent;
+import io.kestra.core.models.executions.LoopRun;
+import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.executions.statistics.ExecutionStatistic;
 import io.kestra.core.models.executions.statistics.TaskRunStatistic;
+import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.sla.ExecutionMonitoringSLA;
+import io.kestra.core.models.tasks.retrys.AbstractRetry;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.DispatchQueueInterface;
@@ -48,6 +51,7 @@ import io.kestra.core.scheduler.events.TriggerExecutionTerminated;
 import io.kestra.core.scheduler.model.TriggerType;
 import io.kestra.core.scheduler.queue.TriggerEventQueue;
 import io.kestra.core.services.ExecutionService;
+import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.Logs;
 import io.kestra.executor.handler.ExecutionCommandMessageHandler;
@@ -65,7 +69,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
-import static io.kestra.core.utils.Rethrow.throwConsumer;
 import static io.kestra.core.utils.Rethrow.throwRunnable;
 
 /**
@@ -87,6 +90,7 @@ public class ExecutorCore {
     private final ExecutionDelayProcessor executionDelayProcessor;
     private final SLAMonitorProcessor slaMonitorProcessor;
     private final RunContextFactory runContextFactory;
+    private final TaskOutputService taskOutputService;
     private final KillSwitchService killSwitchService;
     private final KillSwitchActionService killSwitchActionService;
     private final DispatchQueueInterface<Execution> executionQueue;
@@ -106,6 +110,7 @@ public class ExecutorCore {
     private final SubflowExecutionEndMessageHandler subflowExecutionEndMessageHandler;
     private final MultipleConditionEventMessageHandler multipleConditionEventMessageHandler;
     private final LoopExecutionEventMessageHandler loopExecutionEventMessageHandler;
+    private final MetricRegistry metricRegistry;
     private final Timer flowTriggerProcessingTimer;
     private final Clock clock;
 
@@ -121,6 +126,7 @@ public class ExecutorCore {
         ExecutionDelayProcessor executionDelayProcessor,
         SLAMonitorProcessor slaMonitorProcessor,
         RunContextFactory runContextFactory,
+        TaskOutputService taskOutputService,
         KillSwitchService killSwitchService,
         KillSwitchActionService killSwitchActionService,
         MetricRegistry metricRegistry,
@@ -152,6 +158,7 @@ public class ExecutorCore {
         this.executionDelayProcessor = executionDelayProcessor;
         this.slaMonitorProcessor = slaMonitorProcessor;
         this.runContextFactory = runContextFactory;
+        this.taskOutputService = taskOutputService;
         this.killSwitchService = killSwitchService;
         this.killSwitchActionService = killSwitchActionService;
         this.executionQueue = executionQueue;
@@ -172,6 +179,7 @@ public class ExecutorCore {
         this.multipleConditionEventMessageHandler = multipleConditionEventMessageHandler;
         this.loopExecutionEventMessageHandler = loopExecutionEventMessageHandler;
         this.clock = clock;
+        this.metricRegistry = metricRegistry;
         this.flowTriggerProcessingTimer = metricRegistry
             .timer(MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION, MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION_DESCRIPTION);
     }
@@ -197,7 +205,15 @@ public class ExecutorCore {
     }
 
     public void onExecutionCommand(ExecutionCommand command) {
-        executionCommandMessageHandler.handle(command).ifPresent(this::toExecution);
+        String[] tags = metricRegistry.tags(command);
+        if (command.timestamp() != null) {
+            metricRegistry
+                .timer(MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY, MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_LATENCY_DESCRIPTION, tags)
+                .record(Duration.between(command.timestamp(), clock.instant()));
+        }
+        metricRegistry
+            .timer(MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION, MetricRegistry.METRIC_EXECUTOR_EXECUTION_COMMAND_PROCESS_DURATION_DESCRIPTION, tags)
+            .record(() -> executionCommandMessageHandler.handle(command).ifPresent(this::toExecution));
     }
 
     public void onExecutionEvent(ExecutionEvent event) {
@@ -275,6 +291,10 @@ public class ExecutorCore {
                         ListUtils.isEmpty(execution.getTaskRunList())
                 ) {
                     sendTriggerExecutionTerminated(execution);
+                    FlowWithSource flow = executor.getFlow() != null
+                        ? executor.getFlow()
+                        : flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    processFlowTriggers(flow, execution);
                     this.followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.TERMINATED));
                     emitExecutionStatistic(execution);
                     notifyExecutionTerminated(execution);
@@ -348,7 +368,7 @@ public class ExecutorCore {
                     if (!ListUtils.isEmpty(loop.getOutputs())) {
                         RunContext runContext = runContextFactory.of(executor.getFlow(), executor.getExecution());
                         try {
-                            outputs = loop.computeIterationOutput(runContext, execution);
+                            outputs = loop.computeIterationOutput(runContext, execution, isLoopOverUri(executor.getExecution().getLoopRun(), taskOutputService));
                         } catch (Exception e) {
                             Logs.logExecution(
                                 executor.getExecution(),
@@ -431,6 +451,19 @@ public class ExecutorCore {
                 }
             }
         }
+    }
+
+    /**
+     * Reads how the loop iterates instead of rendering its values again: in an iteration, {@code item} is the iteration's own item.
+     */
+    static boolean isLoopOverUri(LoopRun loopRun, TaskOutputService taskOutputService) throws InternalException {
+        if (loopRun.valuesFromUri() != null) {
+            return loopRun.valuesFromUri();
+        }
+
+        // an iteration created before LoopRun carried the mode: fall back to what the loop recorded when it started
+        TaskRun loopTaskRun = loopRun.parent().findTaskRunByTaskRunId(loopRun.taskRunId());
+        return taskOutputService.getOutputs(loopTaskRun).containsKey(Loop.NEXT_OFFSET_OUTPUT);
     }
 
     /**

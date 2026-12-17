@@ -1,5 +1,6 @@
 <template>
     <KsButton
+        data-test="file-preview-drawer-selected-preview"
         size="small"
         type="primary"
         :icon="EyeOutline"
@@ -9,6 +10,7 @@
         {{ $t("preview.label") }}
     </KsButton>
     <KsDrawer
+        data-test="file-preview-drawer-is-preview-open-drawer"
         v-if="selectedPreview === value"
         v-model="isPreviewOpen"
     >
@@ -51,8 +53,3 @@
 
 
 </script>
-<style scoped>
-    :deep(.editor-container) {
-        min-height: 65px !important;
-    }
-</style>

@@ -9,7 +9,7 @@
         <KsAlert type="error" :closable="false" :title="$t('pluginPage.loadErrorTitle')" data-test="plugins-load-error">
             {{ $t("pluginPage.loadErrorDescription") }}
             <div class="plugins-load-error-action">
-                <KsButton size="small" :icon="Refresh" @click="loadPlugins">
+                <KsButton data-test="plugin-catalog-load-plugins" size="small" :icon="Refresh" @click="loadPlugins">
                     {{ $t("retry") }}
                 </KsButton>
             </div>
@@ -26,6 +26,7 @@
         <div class="filter-toolbar">
             <div class="filter-toolbar__search">
                 <KsSearch
+                    data-test="plugin-catalog-search-text-search"
                     v-model="searchText"
                     :placeholder="totalPlugins ? $t('pluginPage.search', {count: totalPlugins}) : $t('search')"
                     clearable
@@ -34,6 +35,7 @@
 
             <div class="category-tags">
                 <KsCheckTag
+                    data-test="plugin-catalog-category-tag-check-tag"
                     v-for="category in availableCategories"
                     :key="category"
                     class="category-tag"
@@ -53,7 +55,7 @@
 
                 <div class="sort-by">
                     <span class="sort-label">{{ $t("pluginPage.sortBy") }}</span>
-                    <KsSelect v-model="sortBy" size="small" class="sort-select">
+                    <KsSelect data-test="plugin-catalog-sort-by-select" v-model="sortBy" size="small" class="sort-select">
                         <KsOption
                             v-for="option in sortOptions"
                             :key="option.value"
@@ -107,6 +109,7 @@
                         </div>
                     </template>
                     <PluginCard
+                        data-test="plugin-catalog-open-group"
                         :iconCls="plugin.group"
                         :icons
                         :loadIcon="pluginsStore.loadIcon"
@@ -240,7 +243,7 @@
 
     const matchesSearch = (plugin: Plugin): boolean =>
         isPluginMatched(plugin, searchInput.value)
-        || (subGroupTitlesByName.value.get(plugin.name) ?? []).some(title => title.includes(searchInput.value))
+        || (subGroupTitlesByName.value.get(plugin.name) ?? []).some(subGroupTitle => subGroupTitle.includes(searchInput.value))
 
     const toggleCategory = (category: string) => {
         const categories = selectedCategories.value.includes(category)

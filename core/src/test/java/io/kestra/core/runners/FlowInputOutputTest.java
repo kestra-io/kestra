@@ -47,6 +47,7 @@ import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.common.EncryptedString;
 import io.kestra.core.secret.SecretNotFoundException;
 import io.kestra.core.secret.SecretService;
+import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.services.KVStoreService;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.storages.kv.InternalKVStore;
@@ -90,6 +91,9 @@ class FlowInputOutputTest {
     FlowInputOutput flowInputOutput;
 
     @Inject
+    RestrictedVariableRendererFactory restrictedVariableRendererFactory;
+
+    @Inject
     StorageInterface storageInterface;
 
     @Inject
@@ -102,8 +106,8 @@ class FlowInputOutputTest {
     String secretKey;
 
     @MockBean(SecretService.class)
-    SecretService<?> testSecretService() {
-        return new SecretService<>() {
+    SecretService testSecretService() {
+        return new SecretService() {
             @Override
             public String findSecret(String tenantId, String namespace, String key) throws SecretNotFoundException {
                 return TEST_SECRET_VALUE;
@@ -145,7 +149,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input1", "value1", "input2", "value2");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -178,7 +182,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input1", "v1", "input2", "v2", "input3", "v3");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -212,7 +216,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input1", "v1", "input2", "v2", "input3", "v3");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -246,7 +250,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input1", "value1", "input2", "value2");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -279,7 +283,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input1", "value1", "input2", "value2");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(2, values.size());
@@ -328,7 +332,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input42", "foo");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -362,7 +366,7 @@ class FlowInputOutputTest {
         Map<String, Object> data = Map.of("input42", "foo");
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(inputs, null, DEFAULT_TEST_EXECUTION, data);
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(inputs, null, DEFAULT_TEST_EXECUTION, data);
 
         // Then
         Assertions.assertEquals(
@@ -389,6 +393,183 @@ class FlowInputOutputTest {
 
         // Then
         Assertions.assertEquals("******", results.getFirst().value());
+    }
+
+    @Test
+    void shouldComputeOnRealSecretValueAndMaskOnlyTheOutputWhenValidatingInputs() {
+        // Given
+        StringInput length = StringInput.builder()
+            .id("length")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ secret('???') | length }}"))
+            .required(false)
+            .build();
+        StringInput prefixed = StringInput.builder()
+            .id("prefixed")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("prefix-{{ secret('???') }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> results = flowInputOutput.validateExecutionInputs(List.of(length, prefixed), null, DEFAULT_TEST_EXECUTION, Mono.empty()).block();
+
+        // Then
+        assertThat(results.get(0).value()).isEqualTo(String.valueOf(TEST_SECRET_VALUE.length()));
+        assertThat(results.get(1).value()).isEqualTo("prefix-******");
+    }
+
+    @Test
+    void shouldComputeOnRealSecretValueOfDependencyWhenValidatingInputs() {
+        // Given
+        StringInput dependency = StringInput.builder()
+            .id("dependency")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ secret('???') }}"))
+            .required(false)
+            .build();
+        StringInput dependent = StringInput.builder()
+            .id("dependent")
+            .type(Type.STRING)
+            .dependsOn(new DependsOn(List.of("dependency"), null))
+            .defaults(Property.ofExpression("{{ inputs.dependency | length }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> results = flowInputOutput.validateExecutionInputs(List.of(dependency, dependent), null, DEFAULT_TEST_EXECUTION, Mono.empty()).block();
+
+        // Then
+        assertThat(results.get(0).value()).isEqualTo("******");
+        assertThat(results.get(1).value()).isEqualTo(String.valueOf(TEST_SECRET_VALUE.length()));
+    }
+
+    @Test
+    void shouldMaskSecretInputsReferencedByAnotherInputWhenValidatingInputs() {
+        // Given
+        SecretInput password = SecretInput.builder()
+            .id("password")
+            .type(Type.SECRET)
+            .required(false)
+            .build();
+        StringInput dependent = StringInput.builder()
+            .id("dependent")
+            .type(Type.STRING)
+            .dependsOn(new DependsOn(List.of("password"), null))
+            .description("Password: {{ inputs.password }}")
+            .defaults(Property.ofExpression("value-{{ inputs.password }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> results = flowInputOutput.resolveResumeInputs(List.of(password, dependent), null, DEFAULT_TEST_EXECUTION, Map.of("password", "hunter2-plain"));
+
+        // Then
+        InputAndValue result = results.get(1);
+        assertThat(String.valueOf(result.value())).doesNotContain("hunter2-plain");
+        assertThat(result.input().getDescription()).doesNotContain("hunter2-plain");
+        assertThat(String.valueOf(results.get(0).value())).doesNotContain("hunter2-plain");
+    }
+
+    @Test
+    void shouldMaskSecretsInErrorMessagesWhenValidatingInputs() {
+        // Given
+        IntInput input = IntInput.builder()
+            .id("input")
+            .type(Type.INT)
+            .defaults(Property.ofExpression("{{ secret('???') }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> results = flowInputOutput.validateExecutionInputs(List.of(input), null, DEFAULT_TEST_EXECUTION, Mono.empty()).block();
+
+        // Then
+        assertThat(results.getFirst().exceptions()).isNotEmpty();
+        assertThat(results.getFirst().exceptions()).noneMatch(e -> e.getMessage().contains(TEST_SECRET_VALUE));
+    }
+
+    @Test
+    void shouldNotMaskSecretsWhenReadingExecutionInputs() {
+        // Given
+        StringInput secret = StringInput.builder()
+            .id("secret")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ secret('???') }}"))
+            .required(false)
+            .build();
+        StringInput length = StringInput.builder()
+            .id("length")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ secret('???') | length }}"))
+            .required(false)
+            .build();
+
+        // When
+        Map<String, Object> inputs = flowInputOutput.readExecutionInputs(List.of(secret, length), null, DEFAULT_TEST_EXECUTION, Mono.empty()).block();
+
+        // Then
+        assertThat(inputs).containsEntry("secret", TEST_SECRET_VALUE);
+        assertThat(inputs).containsEntry("length", String.valueOf(TEST_SECRET_VALUE.length()));
+    }
+
+    @Test
+    void shouldReadNoSecretKvOrLocalFileWhenResolvingInputsForAPreview() {
+        // Given
+        StringInput secret = StringInput.builder()
+            .id("secret")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("prefix-{{ secret('???') }}"))
+            .required(false)
+            .build();
+        StringInput kv = StringInput.builder()
+            .id("kv")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ kv('???') }}"))
+            .required(false)
+            .build();
+        FileInput file = FileInput.builder().id("file").type(Type.FILE).build();
+        ArrayInput files = ArrayInput.builder().id("files").type(Type.ARRAY).itemType(Type.FILE).build();
+        TableInput reports = TableInput.builder().id("reports").type(Type.TABLE).columns(List.of(FileInput.builder().id("report").type(Type.FILE).build())).build();
+        TableInput reportsAsJson = TableInput.builder().id("reportsAsJson").type(Type.TABLE).columns(reports.getColumns()).build();
+        Map<String, Object> data = Map.of(
+            "file", "/tmp/kestra-preview-not-read.csv",
+            "files", List.of("/tmp/kestra-preview-not-read.csv"),
+            "reports", List.of(Map.of("report", "/tmp/kestra-preview-not-read.csv")),
+            "reportsAsJson", "[{\"report\": \"/tmp/kestra-preview-not-read.csv\"}]"
+        );
+
+        // When
+        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(
+            List.of(secret, kv, file, files, reports, reportsAsJson), null, DEFAULT_TEST_EXECUTION, data, restrictedVariableRendererFactory.createOrGet()
+        );
+
+        // Then
+        assertThat(results.subList(0, 2)).allSatisfy(result -> {
+            assertThat(result.value()).isNull();
+            assertThat(result.exceptions()).singleElement().matches(InputOutputValidationException::isRenderError);
+        });
+        assertThat(results.subList(2, 6)).extracting(InputAndValue::value).containsExactly(data.get("file"), data.get("files"), data.get("reports"), data.get("reportsAsJson"));
+        assertThat(results.subList(2, 6)).allSatisfy(result -> assertThat(result.exceptions()).isNullOrEmpty());
+    }
+
+    @Test
+    void shouldMaskSecretsOnlyWhenResolvingInputsMasked() {
+        // Given
+        StringInput secret = StringInput.builder()
+            .id("secret")
+            .type(Type.STRING)
+            .defaults(Property.ofExpression("{{ secret('???') }}"))
+            .required(false)
+            .build();
+
+        // When
+        List<InputAndValue> masked = flowInputOutput.resolveInputsMasked(List.of(secret), null, DEFAULT_TEST_EXECUTION, Map.of());
+        List<InputAndValue> plain = flowInputOutput.resolveInputsWithPlainTextSecrets(List.of(secret), null, DEFAULT_TEST_EXECUTION, Map.of());
+
+        // Then
+        assertThat(masked.getFirst().value()).isEqualTo("******");
+        assertThat(plain.getFirst().value()).isEqualTo(TEST_SECRET_VALUE);
     }
 
     @ParameterizedTest
@@ -545,6 +726,31 @@ class FlowInputOutputTest {
     }
 
     @Test
+    void shouldNotSaveSearchableInputsWhenExecutionIsRejectedBeforeIndexing() {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution execution = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(tenant)
+            .flowId("test-flow")
+            .flowRevision(1)
+            .namespace("io.kestra.test")
+            .build();
+        Flow flow = Flow.builder()
+            .id("test-flow")
+            .namespace("io.kestra.test")
+            .inputs(List.of(StringInput.builder().id("orderId").type(Type.STRING).searchable(true).build()))
+            .build();
+
+        assertThatThrownBy(
+            () -> flowInputOutput.readExecutionInputs(flow.getInputs(), flow, execution, Map.of("orderId", "ORD-1"), _ ->
+            {
+                throw new IllegalStateException("rejected");
+            })
+        ).isInstanceOf(IllegalStateException.class);
+        assertThat(searchableDataRepository.findById(tenant, execution.getId(), "orderId")).isEmpty();
+    }
+
+    @Test
     void shouldSkipExpressionRenderingWhenReadingInputsWithCustomValueAllowed() {
         // Given
         Flow flow = Flow.builder()
@@ -606,7 +812,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> results = flowInputOutput.resolveInputs(List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("select", "custom"));
+        List<InputAndValue> results = flowInputOutput.resolveInputsMasked(List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("select", "custom"));
 
         // Then
         assertThat(((SelectInput) results.getFirst().input()).getValues()).extracting(ValueOption::value).containsExactly("a", "b");
@@ -768,7 +974,7 @@ class FlowInputOutputTest {
             .required(true)
             .build();
 
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(brokenExpression, brokenDefault, requiredMissing), null, DEFAULT_TEST_EXECUTION, Map.of()
         );
 
@@ -881,7 +1087,7 @@ class FlowInputOutputTest {
             .namespace("io.kestra.test")
             .outputs(
                 List.of(
-                    Output.builder().id("duck").type(Type.URI).build()
+                    Output.builder().id("duck").type(OutputType.URI).build()
                 )
             )
             .build();
@@ -905,7 +1111,7 @@ class FlowInputOutputTest {
             .namespace("io.kestra.test")
             .outputs(
                 List.of(
-                    Output.builder().id("duck").type(Type.URI).build()
+                    Output.builder().id("duck").type(OutputType.URI).build()
                 )
             )
             .build();
@@ -917,11 +1123,31 @@ class FlowInputOutputTest {
     }
 
     @Test
+    void shouldKeepTheValueOfAnOutputWhenItsTypeIsNoLongerKnown() {
+        Flow flow = YamlParser.parse("""
+            id: test-flow
+            namespace: io.kestra.test
+            tasks:
+              - id: hello
+                type: io.kestra.plugin.core.log.Log
+                message: hi
+            outputs:
+              - id: choices
+                type: MULTISELECT
+                value: "{{ outputs.hello }}"
+            """, Flow.class);
+
+        Map<String, Object> result = flowInputOutput.typedOutputs(flow, DEFAULT_TEST_EXECUTION, Map.of("choices", List.of("a", "b")));
+
+        assertThat(result.get("choices")).isEqualTo(List.of("a", "b"));
+    }
+
+    @Test
     void shouldFailWhenRequiredOutputIsNull() {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .outputs(List.of(Output.builder().id("duck").type(Type.STRING).build()))
+            .outputs(List.of(Output.builder().id("duck").type(OutputType.STRING).build()))
             .build();
 
         assertThatThrownBy(() -> flowInputOutput.typedOutputs(flow, DEFAULT_TEST_EXECUTION, Map.of()))
@@ -934,7 +1160,7 @@ class FlowInputOutputTest {
         Flow flow = Flow.builder()
             .id("test-flow")
             .namespace("io.kestra.test")
-            .outputs(List.of(Output.builder().id("duck").type(Type.STRING).required(false).build()))
+            .outputs(List.of(Output.builder().id("duck").type(OutputType.STRING).required(false).build()))
             .build();
 
         Map<String, Object> result = flowInputOutput.typedOutputs(flow, DEFAULT_TEST_EXECUTION, Map.of());
@@ -950,7 +1176,7 @@ class FlowInputOutputTest {
             .namespace("io.kestra.test")
             .outputs(
                 List.of(
-                    Output.builder().id("secret").type(Type.SECRET).build()
+                    Output.builder().id("secret").type(OutputType.SECRET).build()
                 )
             )
             .build();
@@ -1402,9 +1628,9 @@ class FlowInputOutputTest {
 
         // When resolving submitted dotted part names. resolveInputs is the synchronous core of
         // validateExecutionInputs — i.e. the /validate response the Flow Execute wizard (Part B) consumes.
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsWithPlainTextSecrets(
             flow.getInputs(), flow, DEFAULT_TEST_EXECUTION,
-            Map.of("environment.region", "EU", "api_key", "secret"), true
+            Map.of("environment.region", "EU", "api_key", "secret")
         );
 
         // Then the contract is a FLAT list keyed by dotted leaf id: no raw FORM node, no bare child id.
@@ -1427,7 +1653,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
         );
 
@@ -1448,7 +1674,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
         );
 
@@ -1469,7 +1695,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("integerValue", "")
         );
 
@@ -1491,7 +1717,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("textValue", "")
         );
 
@@ -1511,7 +1737,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("floatValue", "")
         );
 
@@ -1532,7 +1758,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of("emailValue", "")
         );
 
@@ -1553,7 +1779,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1579,7 +1805,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1602,7 +1828,7 @@ class FlowInputOutputTest {
             .build();
 
         // When
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(input),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1645,7 +1871,7 @@ class FlowInputOutputTest {
 
     @Test
     void shouldReportEveryInvalidTableCellWithItsRow() {
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(disksInput(null, null)),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1655,18 +1881,18 @@ class FlowInputOutputTest {
         assertThat(values.getFirst().exceptions())
             .extracting(Throwable::getMessage)
             .containsExactlyInAnyOrder(
-                "Invalid value for input `disks`. Cause: row 2, column `size_gb`: it must be less than `2048`",
+                "Invalid value for input `disks`. Cause: row 2, column `size_gb`: it must be at most `2048`, but received `4096`",
                 "Invalid value for input `disks`. Cause: row 2, column `mountpoint`: it must match the pattern `^/.*`",
                 "Invalid value for input `disks`. Cause: row 3: expected an object"
             );
         assertThat(values.getFirst().exceptions())
             .extracting(InputOutputValidationException::getPath, InputOutputValidationException::getDetail)
-            .contains(tuple("disks[1].size_gb", "it must be less than `2048`"), tuple("disks[2]", "expected an object"));
+            .contains(tuple("disks[1].size_gb", "it must be at most `2048`, but received `4096`"), tuple("disks[2]", "expected an object"));
     }
 
     @Test
     void shouldValidateEveryColumnOfEveryRow() {
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(disksInput(null, null)),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1682,7 +1908,7 @@ class FlowInputOutputTest {
         assertThat(values.getFirst().exceptions())
             .extracting(Throwable::getMessage)
             .containsExactlyInAnyOrder(
-                "Invalid value for input `disks`. Cause: row 1, column `size_gb`: it must be more than `10`",
+                "Invalid value for input `disks`. Cause: row 1, column `size_gb`: it must be at least `10`, but received `5`",
                 "Invalid value for input `disks`. Cause: row 1, column `mountpoint`: it must match the pattern `^/.*`",
                 "Invalid value for input `disks`. Cause: row 3, column `size_gb`: Cannot convert value 'big' to Integer",
                 "Invalid value for input `disks`. Cause: row 3, column `mountpoint`: it must match the pattern `^/.*`",
@@ -1692,7 +1918,7 @@ class FlowInputOutputTest {
 
     @Test
     void shouldRejectTableRowWithUndeclaredColumn() {
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.of(disksInput(null, null)),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1707,7 +1933,7 @@ class FlowInputOutputTest {
     @Test
     void shouldRejectTableValueThatIsNotAList() {
         for (String value : List.of("{\"size_gb\": 20}", "not json")) {
-            List<InputAndValue> values = flowInputOutput.resolveInputs(
+            List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
                 List.of(disksInput(null, null)), null, DEFAULT_TEST_EXECUTION, Map.of("disks", value)
             );
 
@@ -1719,11 +1945,11 @@ class FlowInputOutputTest {
     void shouldEnforceTableRowBounds() {
         TableInput input = disksInput(1, 2);
 
-        List<InputAndValue> tooMany = flowInputOutput.resolveInputs(
+        List<InputAndValue> tooMany = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION,
             Map.of("disks", "[{\"size_gb\": 20}, {\"size_gb\": 20}, {\"size_gb\": 20}]")
         );
-        List<InputAndValue> tooFew = flowInputOutput.resolveInputs(
+        List<InputAndValue> tooFew = flowInputOutput.resolveInputsMasked(
             List.of(input), null, DEFAULT_TEST_EXECUTION,
             Map.of("disks", "[]")
         );
@@ -1743,7 +1969,7 @@ class FlowInputOutputTest {
             .defaults(Property.ofValue(List.of(Map.of("size_gb", 10, "mountpoint", "/"))))
             .build();
 
-        List<InputAndValue> values = flowInputOutput.resolveInputs(List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of());
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(List.of(input), null, DEFAULT_TEST_EXECUTION, Map.of());
 
         assertThat(values.getFirst().exceptions()).isNull();
         assertThat(values.getFirst().isDefault()).isTrue();
@@ -1776,7 +2002,7 @@ class FlowInputOutputTest {
         MultiselectInput types = MultiselectInput.builder().id("component_types").type(Type.MULTISELECT).values(List.of(ValueOption.from("linux"), ValueOption.from("windows"))).build();
         TableInput components = componentsFilteredBy(TableFilter.Operation.IN, "{{ inputs.component_types }}");
 
-        List<InputAndValue> values = flowInputOutput.resolveInputs(List.<Input<?>>of(types, components), null, DEFAULT_TEST_EXECUTION, Map.of("component_types", List.of("linux")));
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(List.<Input<?>>of(types, components), null, DEFAULT_TEST_EXECUTION, Map.of("component_types", List.of("linux")));
 
         InputAndValue table = values.get(1);
         assertThat(table.exceptions()).isNull();
@@ -1787,7 +2013,7 @@ class FlowInputOutputTest {
 
     private List<InputAndValue> submitComponents(TableInput components, String rows) {
         MultiselectInput types = MultiselectInput.builder().id("component_types").type(Type.MULTISELECT).values(List.of(ValueOption.from("linux"), ValueOption.from("windows"))).build();
-        return flowInputOutput.resolveInputs(
+        return flowInputOutput.resolveInputsMasked(
             List.<Input<?>>of(types, components),
             null,
             DEFAULT_TEST_EXECUTION,
@@ -1848,7 +2074,7 @@ class FlowInputOutputTest {
             .columns(List.of(SelectInput.builder().id("type").type(Type.SELECT).expression("{{ inputs.component_types }}").build()))
             .build();
 
-        List<InputAndValue> values = flowInputOutput.resolveInputs(
+        List<InputAndValue> values = flowInputOutput.resolveInputsMasked(
             List.<Input<?>>of(types, components),
             null,
             DEFAULT_TEST_EXECUTION,

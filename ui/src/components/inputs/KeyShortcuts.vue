@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="key-shortcuts-dialog"
         v-model="isKeyShortcutsDialogShown"
         class="key-shortcuts-dialog"
         headerClass="dialog-header"
@@ -8,7 +9,7 @@
     >
         <template #header>
             <div class="header-title">
-                <KsIcon size="xl">
+                <KsIcon size="sm">
                     <Keyboard />
                 </KsIcon>
                 <span class="header-label">
@@ -58,6 +59,10 @@
         {
             keys: ["⌘ Cmd/Ctrl", "s"],
             description: "editor_shortcuts.save_flow",
+        },
+        {
+            keys: ["⌘ Cmd/Ctrl", "⌥ Option/Alt", "s"],
+            description: "publish",
         },
         {
             keys: ["⌘ Cmd/Ctrl", "e"],

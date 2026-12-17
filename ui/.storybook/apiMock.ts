@@ -88,6 +88,10 @@ const HANDLERS: ApiRouteHandlers = {
     "POST /namespaces/autocomplete": [],
     "GET /namespaces/search": {results: [], total: 0},
     "GET /namespaces/:namespace/files/directory": [],
+    "GET /namespaces/:namespace/files/search": [],
+    "GET /namespaces/:namespace/kv/inheritance": [],
+    "GET /namespaces/:namespace/inherited-secrets": {},
+    "GET /kv": {results: [], total: 0},
 
     // --- executions ---------------------------------------------------------------------------
     "GET /executions/search": {results: [], total: 0},
@@ -298,7 +302,9 @@ function installFetchMock(): void {
 
         return bodyPromise
             .catch(() => undefined)
-            .then((body) => jsonResponse(resolveApiRequest(method, rawUrl, {body})))
+            .then((body) => resolveApiRequest(method, rawUrl, {body}))
+            // Awaited so a handler can return a promise and hold its response until the story releases it.
+            .then(async ({status, data}) => jsonResponse({status, data: await data}))
     }
 
     wrapper.__kestraApiMock = true

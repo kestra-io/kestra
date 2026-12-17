@@ -5,6 +5,7 @@
             <p>{{ $t("feeds.subheading") }}</p>
         </header>
         <a
+            data-test="context-news-open-in-new-link"
             class="post"
             :class="{
                 topPost: index === 0,
@@ -23,13 +24,13 @@
                     {{ feed.title }}
                 </h5>
             </div>
-            <OpenInNew class="openInNewIcon" aria-hidden="true" />
+            <OpenInNew class="openInNewIcon" />
         </a>
     </ContextInfoContent>
 </template>
 
 <script setup lang="ts">
-    import {computed, onMounted, ref} from "vue"
+    import {computed, onActivated, onDeactivated, onMounted, ref, watch} from "vue"
     import {useStorage} from "@vueuse/core"
     import {useScrollMemory} from "../../composables/useScrollMemory"
 
@@ -43,11 +44,41 @@
     const apiStore = useApiStore()
 
     const contextInfoRef = ref<InstanceType<typeof ContextInfoContent> | null>(null)
-    const feeds = computed(() => apiStore.feeds)
+    const feeds = computed(() => apiStore.feeds ?? [])
 
     const lastNewsReadDate = useStorage<string | null>(storageKeys.LAST_NEWS_READ_DATE, null)
+    const isActive = ref(false)
+
+    function markLatestAsRead() {
+        const latestPublicationDate = feeds.value[0]?.publicationDate
+        if (!isActive.value || !latestPublicationDate) {
+            return
+        }
+
+        const lastReadMs = lastNewsReadDate.value ? Date.parse(lastNewsReadDate.value) : Number.NaN
+        const latestMs = Date.parse(latestPublicationDate)
+
+        if (Number.isNaN(lastReadMs) || (!Number.isNaN(latestMs) && lastReadMs < latestMs)) {
+            lastNewsReadDate.value = latestPublicationDate
+        }
+    }
+
     onMounted(() => {
-        lastNewsReadDate.value = feeds.value[0].publicationDate
+        isActive.value = true
+        markLatestAsRead()
+    })
+
+    onActivated(() => {
+        isActive.value = true
+        markLatestAsRead()
+    })
+
+    onDeactivated(() => {
+        isActive.value = false
+    })
+
+    watch(() => feeds.value[0]?.publicationDate, () => {
+        markLatestAsRead()
     })
 
     const scrollableElement = computed<HTMLElement | null>(() => contextInfoRef.value?.contentRef ?? null)
@@ -155,7 +186,7 @@
         transition: opacity 0.15s ease;
     }
 
-    :deep(.news-date) {
+    .news-date {
         font-size: var(--ks-font-size-2xs);
         font-weight: 400;
         color: var(--ks-text-secondary);

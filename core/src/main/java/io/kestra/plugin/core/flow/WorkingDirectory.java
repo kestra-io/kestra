@@ -309,6 +309,10 @@ public class WorkingDirectory extends Sequential implements NamespaceFilesInterf
     }
 
     public void preExecuteTasks(RunContext runContext) throws Exception {
+        if (this.outputFiles != null) {
+            runContext.storage().deleteFile(outputsFile(workingDirectoryContextBaseURI(runContext)));
+        }
+
         if (cache != null) {
             // May download cached file if it exists and is not expired, and extract its content
             var maybeCacheFile = runContext.storage().getCacheFile(getId(), cacheObjectId(runContext), runContext.render(cache.ttl).as(Duration.class).orElse(null));
@@ -320,7 +324,7 @@ public class WorkingDirectory extends Sequential implements NamespaceFilesInterf
                     while ((entry = archive.getNextEntry()) != null) {
                         if (!entry.isDirectory()) {
                             try {
-                                Path file = runContext.workingDir().path().resolve(entry.getName());
+                                Path file = runContext.workingDir().resolve(Path.of(entry.getName()));
                                 Files.createDirectories(file.getParent());
                                 Files.createFile(file);
                                 Files.write(file, archive.readAllBytes());

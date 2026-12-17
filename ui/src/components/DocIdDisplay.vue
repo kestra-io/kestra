@@ -1,5 +1,5 @@
 <template>
-    <button v-if="showDocId" @click="Utils.copy(text);clipboardSuccess()" class="app-id-display-box">
+    <button data-test="doc-id-display-copy" v-if="showDocId" @click="Utils.copy(text);clipboardSuccess()" class="app-id-display-box">
         {{ text }}
         <CheckCircle
             v-if="copied"

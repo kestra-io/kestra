@@ -8,7 +8,7 @@
                 :label="$t('settings.blocks.configuration.fields.default_namespace')"
                 :description="$t('settings.blocks.configuration.descriptions.default_namespace')"
             >
-                <NamespaceSelect fit :modelValue="settings.defaultNamespace ?? undefined" @update:model-value="onNamespace" />
+                <NamespaceSelect fit :autoDefault="false" :modelValue="settings.defaultNamespace ?? undefined" @update:model-value="onNamespace" />
             </SettingRow>
 
             <SettingRow
@@ -22,7 +22,7 @@
                 :label="$t('settings.blocks.configuration.fields.log_display')"
                 :description="$t('settings.blocks.configuration.descriptions.log_display')"
             >
-                <KsSelect fit :modelValue="settings.logDisplay" @update:model-value="onLogDisplay">
+                <KsSelect data-test="basic-settings-log-display-select" fit :modelValue="settings.logDisplay" @update:model-value="onLogDisplay">
                     <KsOption v-for="item in logDisplayOptions" :key="item.value" :label="item.text" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -31,7 +31,7 @@
                 :label="$t('settings.blocks.configuration.fields.editor_type')"
                 :description="$t('settings.blocks.configuration.descriptions.editor_type')"
             >
-                <KsSelect fit :modelValue="settings.editorType" @update:model-value="onEditorType">
+                <KsSelect data-test="basic-settings-editor-type-select" fit :modelValue="settings.editorType" @update:model-value="onEditorType">
                     <KsOption v-for="item in editorTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -40,7 +40,7 @@
                 :label="$t('settings.blocks.configuration.fields.topology_orientation')"
                 :description="$t('settings.blocks.configuration.descriptions.topology_orientation')"
             >
-                <KsSelect fit :modelValue="settings.topologyOrientation" @update:model-value="onTopologyOrientation">
+                <KsSelect data-test="basic-settings-topology-orientation-select" fit :modelValue="settings.topologyOrientation" @update:model-value="onTopologyOrientation">
                     <KsOption v-for="item in topologyOrientationOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -49,7 +49,7 @@
                 :label="$t('settings.blocks.configuration.fields.task_edit_default_mode')"
                 :description="$t('settings.blocks.configuration.descriptions.task_edit_default_mode')"
             >
-                <KsSelect fit :modelValue="settings.taskEditDefaultMode" @update:model-value="onTaskEditDefaultMode">
+                <KsSelect data-test="basic-settings-task-edit-default-mode-select" fit :modelValue="settings.taskEditDefaultMode" @update:model-value="onTaskEditDefaultMode">
                     <KsOption v-for="item in taskEditDefaultModeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -58,7 +58,7 @@
                 :label="$t('settings.blocks.configuration.fields.execute_flow')"
                 :description="$t('settings.blocks.configuration.descriptions.execute_flow')"
             >
-                <KsSelect fit :modelValue="settings.executeFlowBehaviour" @update:model-value="onExecuteFlowBehaviour">
+                <KsSelect data-test="basic-settings-execute-flow-behaviour-select" fit :modelValue="settings.executeFlowBehaviour" @update:model-value="onExecuteFlowBehaviour">
                     <KsOption v-for="item in executeFlowOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -67,7 +67,7 @@
                 :label="$t('settings.blocks.configuration.fields.execute_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.execute_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.executeDefaultTab" @update:model-value="onExecuteDefaultTab">
+                <KsSelect data-test="basic-settings-execute-default-tab-select" fit :modelValue="settings.executeDefaultTab" @update:model-value="onExecuteDefaultTab">
                     <KsOption v-for="item in executeDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -76,7 +76,7 @@
                 :label="$t('settings.blocks.configuration.fields.flow_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.flow_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.flowDefaultTab" @update:model-value="onFlowDefaultTab">
+                <KsSelect data-test="basic-settings-flow-default-tab-select" fit :modelValue="settings.flowDefaultTab" @update:model-value="onFlowDefaultTab">
                     <KsOption v-for="item in flowDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -85,7 +85,7 @@
                 :label="$t('settings.blocks.configuration.fields.triggers_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.triggers_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.triggersDefaultTab" @update:model-value="onTriggersDefaultTab">
+                <KsSelect data-test="basic-settings-triggers-default-tab-select" fit :modelValue="settings.triggersDefaultTab" @update:model-value="onTriggersDefaultTab">
                     <KsOption v-for="item in triggersDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -94,7 +94,7 @@
                 :label="$t('settings.blocks.configuration.fields.auto_refresh_interval')"
                 :description="$t('settings.blocks.configuration.descriptions.auto_refresh_interval')"
             >
-                <KsSelect fit :modelValue="settings.autoRefreshInterval" @update:model-value="onAutoRefreshInterval">
+                <KsSelect data-test="basic-settings-auto-refresh-interval-select" fit :modelValue="settings.autoRefreshInterval" @update:model-value="onAutoRefreshInterval">
                     <KsOption v-for="item in autoRefreshOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -104,9 +104,22 @@
                 :description="$t('settings.blocks.configuration.descriptions.playground')"
             >
                 <KsSwitch
+                    data-test="basic-settings-editor-playground-switch"
                     :aria-label="$t('settings.blocks.configuration.fields.playground')"
                     :modelValue="settings.editorPlayground"
                     @change="onEditorPlayground"
+                />
+            </SettingRow>
+
+            <SettingRow
+                :label="$t('settings.blocks.configuration.fields.open_docs_tab')"
+                :description="$t('settings.blocks.configuration.descriptions.open_docs_tab')"
+            >
+                <KsSwitch
+                    :aria-label="$t('settings.blocks.configuration.fields.open_docs_tab')"
+                    :modelValue="settings.editorOpenDocsTab"
+                    data-test="open-docs-tab-switch"
+                    @change="onEditorOpenDocsTab"
                 />
             </SettingRow>
 
@@ -163,16 +176,20 @@
             >
                 <template #description>
                     <span>{{ $t("settings.blocks.theme.descriptions.color_mode") }}</span><br>
-                    <span v-html="$t('settings.blocks.theme.descriptions.color_mode_shortcut')" />
+                    <i18n-t keypath="settings.blocks.theme.descriptions.color_mode_shortcut" tag="span" scope="global">
+                        <template #ctrl><kbd class="shortcut-key">Ctrl</kbd></template>
+                        <template #shift><kbd class="shortcut-key">Shift</kbd></template>
+                        <template #key><kbd class="shortcut-key">L</kbd></template>
+                    </i18n-t>
                 </template>
-                <KsThemePicker :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
+                <KsThemePicker data-test="basic-settings-theme-picker" :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
             </SettingRow>
 
             <SettingRow
                 :label="$t('settings.blocks.theme.fields.app_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.app_font_size')"
             >
-                <KsSelect fit :modelValue="settings.appFontSize" @update:model-value="onAppFontSize">
+                <KsSelect data-test="basic-settings-app-font-size-select" fit :modelValue="settings.appFontSize" @update:model-value="onAppFontSize">
                     <KsOption v-for="item in appFontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -181,7 +198,7 @@
                 :label="$t('settings.blocks.theme.fields.logs_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.logs_font_size')"
             >
-                <KsSelect fit :modelValue="logsFontSize" @update:model-value="onLogsFontSize">
+                <KsSelect data-test="basic-settings-logs-font-size-select" fit :modelValue="logsFontSize" @update:model-value="onLogsFontSize">
                     <KsOption v-for="item in fontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -190,7 +207,7 @@
                 :label="$t('settings.blocks.theme.fields.editor_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.editor_font_size')"
             >
-                <KsSelect fit :modelValue="effectiveEditorFontSize" @update:model-value="onFontSize">
+                <KsSelect data-test="basic-settings-effective-editor-font-size-select" fit :modelValue="effectiveEditorFontSize" @update:model-value="onFontSize">
                     <KsOption v-for="item in fontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -199,7 +216,7 @@
                 :label="$t('settings.blocks.theme.fields.editor_font_family')"
                 :description="$t('settings.blocks.theme.descriptions.editor_font_family')"
             >
-                <KsSelect fit :modelValue="settings.editorFontFamily" @update:model-value="onFontFamily">
+                <KsSelect data-test="basic-settings-editor-font-family-select" fit :modelValue="settings.editorFontFamily" @update:model-value="onFontFamily">
                     <KsOption v-for="item in fontFamilyOptions" :key="item.value" :label="item.text" :value="item.value">
                         <span :style="{fontFamily: item.value}">{{ item.text }}</span>
                     </KsOption>
@@ -229,6 +246,7 @@
                 :description="$t('settings.blocks.theme.descriptions.editor_folding_stratgy')"
             >
                 <KsSwitch
+                    data-test="basic-settings-autofold-text-editor-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_folding_stratgy')"
                     :modelValue="settings.autofoldTextEditor"
                     @change="onAutofold"
@@ -240,6 +258,7 @@
                 :description="$t('settings.blocks.theme.descriptions.editor_hover_description')"
             >
                 <KsSwitch
+                    data-test="basic-settings-hover-text-editor-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_hover_description')"
                     :modelValue="settings.hoverTextEditor"
                     @change="onHover"
@@ -251,6 +270,7 @@
                 :description="$t('settings.blocks.theme.descriptions.editor_pebble_hover')"
             >
                 <KsSwitch
+                    data-test="basic-settings-pebble-hover-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_pebble_hover')"
                     :modelValue="settings.pebbleHover"
                     @change="onPebbleHover"
@@ -262,6 +282,7 @@
                 :description="isEnvNameFromConfig ? $t('settings.blocks.theme.fields.environment_name_tooltip') : $t('settings.blocks.theme.descriptions.environment_name')"
             >
                 <KsInput
+                    data-test="basic-settings-env-name-input"
                     v-model="settings.envName"
                     @change="onEnvName"
                     :placeholder="$t('name')"
@@ -274,6 +295,7 @@
                 :description="$t('settings.blocks.theme.descriptions.environment_color')"
             >
                 <KsColorPicker
+                    data-test="basic-settings-env-color-picker"
                     :modelValue="settings.envColor"
                     @change="onEnvColor"
                     showAlpha
@@ -286,7 +308,7 @@
                 :label="$t('settings.blocks.sidebar.fields.items')"
                 :description="$t('settings.blocks.sidebar.descriptions.items')"
             >
-                <KsButton @click="showSidebarCustomize = true">
+                <KsButton data-test="basic-settings-show-sidebar-customize" @click="showSidebarCustomize = true">
                     {{ $t("customize sidebar") }}
                 </KsButton>
             </SettingRow>
@@ -297,7 +319,7 @@
                 :label="$t('settings.blocks.configuration.fields.language')"
                 :description="$t('settings.blocks.localization.descriptions.language')"
             >
-                <KsSelect fit :modelValue="settings.lang" @update:model-value="onLang">
+                <KsSelect data-test="basic-settings-lang-select" fit :modelValue="settings.lang" @update:model-value="onLang">
                     <KsOption v-for="item in langOptions" :key="item.value" :label="item.text" :value="item.value" />
                 </KsSelect>
             </SettingRow>
@@ -306,7 +328,7 @@
                 :label="$t('settings.blocks.localization.fields.time_zone')"
                 :description="$t('settings.blocks.localization.descriptions.time_zone')"
             >
-                <KsSelect fit :modelValue="settings.timezone" @update:model-value="onTimezone" filterable>
+                <KsSelect data-test="basic-settings-timezone-select" fit :modelValue="settings.timezone" @update:model-value="onTimezone" filterable>
                     <KsOption
                         v-for="item in zonesWithOffset"
                         :key="item.zone"
@@ -320,7 +342,7 @@
                 :label="$t('settings.blocks.localization.fields.date_format')"
                 :description="$t('settings.blocks.localization.descriptions.date_format')"
             >
-                <KsSelect fit :modelValue="settings.dateFormat" @update:model-value="onDateFormat" :key="localeKey">
+                <KsSelect data-test="basic-settings-date-format-select" fit :modelValue="settings.dateFormat" @update:model-value="onDateFormat" :key="localeKey">
                     <KsOption
                         v-for="item in dateFormats"
                         :key="settings.timezone + item.value"
@@ -387,6 +409,7 @@
         [storageKeys.TRIGGERS_DEFAULT_TAB]: [`${CONFIG}.fields.triggers_default_tab`, `${CONFIG}.descriptions.triggers_default_tab`],
         [storageKeys.AUTO_REFRESH_INTERVAL]: [`${CONFIG}.fields.auto_refresh_interval`, `${CONFIG}.descriptions.auto_refresh_interval`],
         [storageKeys.EDITOR_PLAYGROUND]: [`${CONFIG}.fields.playground`, `${CONFIG}.descriptions.playground`],
+        [storageKeys.EDITOR_OPEN_DOCS_TAB]: [`${CONFIG}.fields.open_docs_tab`, `${CONFIG}.descriptions.open_docs_tab`],
         [storageKeys.FLOW_TEMPLATE]: [`${CONFIG}.fields.flow_template`, `${CONFIG}.descriptions.flow_template`],
         [APP_FONT_SIZE_KEY]: [`${THEME}.fields.app_font_size`, `${THEME}.descriptions.app_font_size`],
         [storageKeys.LOGS_FONT_SIZE]: [`${THEME}.fields.logs_font_size`, `${THEME}.descriptions.logs_font_size`],
@@ -437,6 +460,7 @@
         timezone: dateUtils.currentTimezone(),
         dateFormat: localStorage.getItem(storageKeys.DATE_FORMAT_STORAGE_KEY) || "llll",
         editorPlayground: localStorage.getItem(storageKeys.EDITOR_PLAYGROUND) !== "false",
+        editorOpenDocsTab: localStorage.getItem(storageKeys.EDITOR_OPEN_DOCS_TAB) !== "false",
         envName: layoutStore.envName || miscStore.configs?.environment?.name,
         envColor: layoutStore.envColor || miscStore.configs?.environment?.color,
         flowTemplate: localStorage.getItem(storageKeys.FLOW_TEMPLATE) ?? "",
@@ -520,6 +544,7 @@
         {value: "ja", text: "Japanese"},
         {value: "ko", text: "Korean"},
         {value: "hi", text: "Hindi"},
+        {value: "tr", text: "Turkish"},
     ])
 
     const themeOptions = computed<ThemeOption[]>(() => [
@@ -791,6 +816,11 @@
         persist(storageKeys.EDITOR_PLAYGROUND, settings.editorPlayground)
     }
 
+    function onEditorOpenDocsTab(value: boolean | string | number) {
+        settings.editorOpenDocsTab = Boolean(value)
+        persist(storageKeys.EDITOR_OPEN_DOCS_TAB, settings.editorOpenDocsTab)
+    }
+
     function onEnvName() {
         layoutStore.setEnvName(settings.envName)
         notifySaved(`${THEME}.fields.environment_name`)
@@ -877,7 +907,7 @@
     margin-left: auto;
 }
 
-:deep(kbd) {
+.shortcut-key {
     display: inline-block;
     padding: 0.1em 0.4em;
     border: 1px solid var(--ks-border-default);

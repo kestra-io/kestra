@@ -1,31 +1,32 @@
 <template>
-    <FlowPlaygroundToggle
-        v-if="isEditTab && isPlaygroundAllowed && editorIsAllowedEdit && !deleted"
-    />
     <template v-if="showDashboards">
         <Dashboards @dashboard="onSelectDashboard" />
         <KsDivider direction="vertical" />
     </template>
     <NavBarActions>
         <NavBarAction
+            data-test="actions-editor-copy-flow"
             v-if="isEditTab && canEdit && !deleted && !flowStore.isCreating"
             :icon="ContentCopy"
             :label="$t('copy')"
             @click="editorCopyFlow"
         />
         <NavBarAction
+            data-test="actions-editor-export-yaml"
             v-if="isEditTab && editorIsAllowedEdit && !deleted"
             :icon="Download"
             :label="$t('flow_export')"
             @click="editorExportYaml"
         />
         <NavBarAction
+            data-test="actions-editor-delete-flow"
             v-if="isEditTab && canDelete && !deleted && !flowStore.isCreating"
             :icon="Delete"
             :label="$t('delete')"
             @click="editorDeleteFlow"
         />
         <NavBarAction
+            data-test="actions-delete-logs"
             v-if="tab === 'logs' && hasLogs"
             :icon="Delete"
             :label="$t('delete logs')"
@@ -33,34 +34,9 @@
         />
 
         <template #secondary>
-            <KsDropdown
-                v-if="isEditTab && editorIsAllowedEdit && !deleted"
-                splitButton
-                :disabled="editorIsReadOnly || (!isPublishAction && !editorCanSave)"
-                :buttonProps="{disabled: editorHasErrors}"
-                @click="editorSaveOrPublish"
-            >
-                {{ isPublishAction ? $t('publish') : $t('save') }}
-                <template #dropdown>
-                    <KsDropdownMenu>
-                        <KsDropdownItem v-if="isPublishAction" :icon="ContentSave" @click="editorSave">
-                            {{ $t('save') }}
-                        </KsDropdownItem>
-                        <KsDropdownItem :icon="FileDocumentEditOutline" @click="editorSaveAsDraft">
-                            {{ $t('save_as_draft') }}
-                        </KsDropdownItem>
-                        <KsDropdownItem
-                            v-if="editorHaveChange && !flowStore.isCreating"
-                            :icon="PlayBoxOutline"
-                            :disabled="editorHasErrors || editorIsReadOnly"
-                            @click="editorSaveAndExecute"
-                        >
-                            {{ $t('save_and_execute') }}
-                        </KsDropdownItem>
-                    </KsDropdownMenu>
-                </template>
-            </KsDropdown>
+            <FlowSaveActions v-if="isEditTab && editorIsAllowedEdit && !deleted" />
             <NavBarAction
+                data-test="actions-edit-flow"
                 v-else-if="flow && canEdit && !deleted && !flowStore.isCreating"
                 :icon="Pencil"
                 :label="$t('edit flow')"
@@ -70,6 +46,7 @@
 
         <template #primary>
             <NavBarAction
+                data-test="actions-restore-flow"
                 v-if="deleted"
                 type="primary"
                 :icon="Restore"
@@ -77,12 +54,20 @@
                 @click="restoreFlow"
             />
             <TriggerFlow
-                v-else-if="shouldShowExecute"
+                v-else-if="shouldShowExecute || shouldShowPublishAndExecute"
                 type="primary"
                 compact
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
+                :revision="flow?.draft ? flowStore.publishedRevision : undefined"
+                :label="executeLabel"
+                :disabled="flowStore.isDraftOnly && editorHasErrors"
+                :publishFirst="flowStore.isDraftOnly"
+                answersExecuteRequest
+                :saveDraft="canEdit ? editorSaveDraftForExecution : undefined"
+                :publish="canEdit ? editorPublishForExecution : undefined"
+                :data-test="flowStore.isDraftOnly ? 'flow-publish-and-execute' : undefined"
             />
         </template>
     </NavBarActions>
@@ -99,13 +84,10 @@
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import Delete from "vue-material-design-icons/Delete.vue"
-    import PlayBoxOutline from "vue-material-design-icons/PlayBoxOutline.vue"
-    import ContentSave from "vue-material-design-icons/ContentSave.vue"
-    import FileDocumentEditOutline from "vue-material-design-icons/FileDocumentEditOutline.vue"
     import NavBarActions from "../../../components/layout/NavBarActions.vue"
     import NavBarAction from "../../../components/layout/NavBarAction.vue"
-    import FlowPlaygroundToggle from "../../../components/inputs/FlowPlaygroundToggle.vue"
     import TriggerFlow from "../../../components/flows/TriggerFlow.vue"
+    import FlowSaveActions from "../../../components/flows/FlowSaveActions.vue"
     import Dashboards from "override/components/dashboard/Selector.vue"
     import {ALLOWED_CREATION_ROUTES} from "../../../components/dashboard/composables/useDashboards"
     import {useDashboardSelection} from "../../../components/dashboard/composables/useDashboardSelection"
@@ -139,20 +121,13 @@
     const authStore = useAuthStore()
 
     const {
-        haveChange: editorHaveChange,
-        canSave: editorCanSave,
-        hasErrors: editorHasErrors,
-        isReadOnly: editorIsReadOnly,
         isAllowedEdit: editorIsAllowedEdit,
-        isDraft: editorIsDraft,
-        isPlaygroundAllowed,
-        save: editorSave,
-        saveAsDraft: editorSaveAsDraft,
-        publishDraft: editorPublishDraft,
-        saveAndExecute: editorSaveAndExecute,
         exportYaml: editorExportYaml,
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,
+        hasErrors: editorHasErrors,
+        saveDraftForExecution: editorSaveDraftForExecution,
+        publishForExecution: editorPublishForExecution,
     } = useFlowEditorActions()
 
     const {selectDashboard: onSelectDashboard} = useDashboardSelection()
@@ -161,31 +136,28 @@
         !isMobile.value && tab.value === "overview" && ALLOWED_CREATION_ROUTES.includes(routeFamily(route.name)),
     )
 
-    const canExecute = computed(() =>
-        flow.value && authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value.namespace),
-    )
+    const canExecute = computed(() => flowStore.isAllowedExecute)
 
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
+        if (flowStore.isDraftOnly) return false
         return !!canExecute.value
     })
 
-    // The single save-family control: publishing is what a draft is for, saving is what an
-    // already-published flow (or a flow being created) needs. The variant not taken stays
-    // reachable in the dropdown.
-    const isPublishAction = computed(() => editorIsDraft.value && !flowStore.isCreating)
-
-    const editorSaveOrPublish = () => {
-        if (isPublishAction.value) {
-            editorPublishDraft()
-            return
-        }
-        editorSave()
-    }
+    const executeLabel = computed(() => {
+        if (flowStore.isDraftOnly) return t("publish_and_execute")
+        return flow.value?.draft && flowStore.publishedRevision !== undefined
+            ? t("execute_revision", {revision: flowStore.publishedRevision})
+            : undefined
+    })
 
     const canEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value?.namespace),
+    )
+
+    const shouldShowPublishAndExecute = computed(() =>
+        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value && !flowStore.isReadOnly,
     )
 
     const canDelete = computed(() =>

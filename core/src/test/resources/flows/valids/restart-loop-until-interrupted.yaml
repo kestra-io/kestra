@@ -1,0 +1,20 @@
+id: restart-loop-until-interrupted
+namespace: io.kestra.tests
+
+tasks:
+  - id: parallel
+    type: io.kestra.plugin.core.flow.Parallel
+    tasks:
+      - id: loop
+        type: io.kestra.plugin.core.flow.LoopUntil
+        condition: "{{ false }}"
+        checkFrequency:
+          interval: PT5S
+        tasks:
+          - id: body
+            type: io.kestra.plugin.core.log.Log
+            message: body
+      - id: slow
+        type: io.kestra.plugin.core.flow.Sleep
+        duration: PT30S
+        timeout: PT3S

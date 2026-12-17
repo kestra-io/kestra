@@ -1,5 +1,6 @@
 package io.kestra.jdbc.repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -46,6 +47,7 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import static io.kestra.jdbc.repository.AbstractJdbcRepository.KEY_FIELD;
 import static io.kestra.jdbc.repository.AbstractJdbcRepository.VALUE_FIELD;
@@ -54,6 +56,8 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
 
     private static final Condition NORMAL_KIND_CONDITION = field("execution_kind").isNull().or(field("execution_kind").eq(ExecutionKind.NORMAL.name()));
     private static final String DATE_COLUMN = "timestamp";
+    // A subscriber that stops reading the stream holds a database connection, so it is cut after this long.
+    private static final Duration STALL_TIMEOUT = Duration.ofSeconds(30);
 
     @Schema(title = "JDBC URL of a dedicated logs database; leave unset to keep logs in the main backend.")
     @PluginProperty
@@ -227,7 +231,17 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     @Override
     public Flux<LogEntry> findAsync(@Nullable String tenantId, List<QueryFilter> filters) {
         var condition = withDefaultKind(filters, this.filter(filters, DATE_COLUMN, Resource.LOG));
-        return findAsync(tenantId, condition, field(DATE_COLUMN).asc());
+        // Built on the caller's thread: the access control reads the current request, which the stream's thread does not see.
+        Condition finalCondition = this.defaultFilter(tenantId).and(condition);
+        return this.jdbcRepository
+            .getDslContextWrapper()
+            .stream(context -> context
+                .select(VALUE_FIELD)
+                .from(this.jdbcRepository.getTable())
+                .where(finalCondition)
+                .orderBy(field(DATE_COLUMN).asc()))
+            .map(record -> this.jdbcRepository.map(record))
+            .timeout(Mono.never(), log -> Mono.delay(STALL_TIMEOUT));
     }
 
     @Override
@@ -243,7 +257,7 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
         // offset), fall back to a strict timestamp lower bound (which matches the previous START_DATE behaviour).
         Field<OffsetDateTime> dateField = field(DATE_COLUMN, OffsetDateTime.class);
         Field<String> keyField = keySeekField();
-        OffsetDateTime after = afterTimestamp.atOffset(ZoneOffset.UTC);
+        OffsetDateTime after = seekTimestamp(afterTimestamp);
         Condition seek = afterKey == null
             ? dateField.gt(after)
             : DSL.row(dateField, keyField).gt(DSL.row(DSL.val(after), DSL.val(afterKey)));
@@ -269,6 +283,11 @@ public abstract class AbstractJdbcLogDataStore extends AbstractJdbcCrudRepositor
     // whose key sorts differently under the two orders is re-shipped on the next run.
     protected Field<String> keySeekField() {
         return KEY_FIELD;
+    }
+
+    // A dialect whose timestamp column is less precise than the log overrides this, or the seek skips the rest of that unit.
+    protected OffsetDateTime seekTimestamp(Instant timestamp) {
+        return timestamp.atOffset(ZoneOffset.UTC);
     }
 
     @Override

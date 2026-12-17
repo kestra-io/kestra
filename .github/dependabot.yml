@@ -62,6 +62,9 @@ updates:
       # Ignore versions of Jetty >= 12.1.0 as Wiremock didn't work with it see https://github.com/kestra-io/kestra/issues/22238
       - dependency-name: "org.eclipse.jetty:*"
         versions: [ ">=12.1.0" ]
+      # Ignore version of Pebble >= 4.2.0 as it breaks tests see https://github.com/kestra-io/kestra/issues/23562
+      - dependency-name: "io.pebbletemplates:*"
+        versions: [ ">=4.2.0"]
 
 
   # Maintain dependencies for NPM modules (core UI)

@@ -230,6 +230,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-parent.yaml", "flows/valids/restart-child.yaml" })
+    protected void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        restartCaseTest.restartSubflowShouldFailWhenChildIsDisabled();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/restart-with-finally.yaml" })
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();
@@ -245,6 +251,24 @@ public abstract class AbstractRunnerTest {
     @LoadFlows({ "flows/valids/loop-until-restart.yaml" })
     protected void restartOrReplayLoopUntil() throws Exception {
         restartCaseTest.restartOrReplayLoopUntil();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-loop-until-max-iterations.yaml" })
+    protected void restartLoopUntilThatReachedMaxIterations() throws Exception {
+        restartCaseTest.restartLoopUntilThatReachedMaxIterations();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-pause-expired.yaml" })
+    protected void restartExpiredPause() throws Exception {
+        restartCaseTest.restartExpiredPause();
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/restart-approval.yaml" })
+    protected void restartDeniedApproval() throws Exception {
+        restartCaseTest.restartDeniedApproval();
     }
 
     @Test
@@ -631,6 +655,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-outputs-auto.yaml")
     protected void loopOutputsAuto(Execution execution) throws Exception {
         loopCaseTest.loopOutputsAuto(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-nested-outputs.yaml")
+    protected void loopNestedOutputs(Execution execution) throws Exception {
+        loopCaseTest.loopNestedOutputs(execution);
     }
 
     @Test

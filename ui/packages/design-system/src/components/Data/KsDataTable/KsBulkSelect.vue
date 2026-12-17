@@ -1,6 +1,7 @@
 <template>
     <div class="ks-bulk-select">
         <KsCheckbox
+            data-test="ks-bulk-select-checkbox"
             :modelValue="selectionCount > 0"
             @change="toggle"
             :indeterminate="partialCheck"
@@ -9,7 +10,7 @@
         </KsCheckbox>
         <KsButtonGroup>
             <KsButton
-                data-test="bulk-select-all"
+                data-test="ks-bulk-select-toggle-all"
                 :type="selectAll ? 'primary' : 'default'"
                 @click="toggleAll"
                 v-if="total !== undefined && selectionCount < total"

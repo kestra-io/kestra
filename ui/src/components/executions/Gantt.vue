@@ -31,9 +31,10 @@
                     :class="{'has-panel': hasPanel}"
                     data-test="gantt-stage"
                 >
-                    <KsSplitter :layout="verticalLayout ? 'vertical' : 'horizontal'" class="gantt-splitter">
+                    <KsSplitter :layout="verticalLayout && hasPanel ? 'vertical' : 'horizontal'" class="gantt-splitter">
                         <KsSplitterPanel :min="verticalLayout ? undefined : '35%'">
                             <KsCard
+                                data-test="gantt-go-to-first-failure-card"
                                 id="gantt"
                                 class="gantt-card"
                                 :bodyStyle="hasPanel ? PANEL_CARD_BODY_STYLE : {padding: '0'}"
@@ -146,7 +147,7 @@
                                                             <p v-if="firstFailure.message.value" class="task-failure-message">
                                                                 {{ firstFailure.message.value }}
                                                             </p>
-                                                            <RouterLink class="task-failure-link" :to="firstFailure.logsRoute.value">
+                                                            <RouterLink data-test="gantt-execution-mobile-open-logs-link" class="task-failure-link" :to="firstFailure.logsRoute.value">
                                                                 {{ $t("execution_mobile.open_logs") }}
                                                                 <ArrowRight />
                                                             </RouterLink>
@@ -853,5 +854,17 @@
     .gantt-run-panel-slot {
         height: 100%;
         padding-left: var(--ks-spacing-2);
+    }
+
+    @media (max-width: 767px) {
+        .gantt-stage.has-panel .gantt-card {
+            margin-right: 0;
+            margin-bottom: var(--ks-spacing-2);
+        }
+
+        .gantt-run-panel-slot {
+            padding-left: 0;
+            padding-top: var(--ks-spacing-2);
+        }
     }
 </style>

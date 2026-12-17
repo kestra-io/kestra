@@ -1,6 +1,7 @@
 <template>
     <div ref="menuWrapper" class="docsMenuWrapper">
         <KsButton
+            data-test="context-docs-menu-open"
             @click="menuOpen = !menuOpen"
             class="menuOpener"
             :class="{'is-open': menuOpen}"
@@ -23,6 +24,7 @@
                         <RecursiveToc :parent="{children: children ?? []}">
                             <template #default="{path, sidebarTitle, title, class: childClass}">
                                 <ContextDocsLink
+                                    data-test="context-docs-menu-active-page"
                                     :href="path"
                                     useRaw
                                     :class="[{'active-page': isCurrentPage(path)}, childClass]"
@@ -128,7 +130,7 @@
         background: var(--ks-btn-secondary-bg-default);
         box-shadow: 0px 1px 4px 0px var(--ks-shadow-element);
         font-weight: 600;
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), border-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
 
         &.is-open {
             position: relative;
@@ -191,7 +193,7 @@
             display: block;
             padding: 0.25rem 0.5rem;
             border-radius: var(--docs-menu-link-radius);
-            transition: all 0.2s ease;
+            transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
             margin-bottom: 2px;
             cursor: pointer;
             width: 100%;

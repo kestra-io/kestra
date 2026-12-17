@@ -1,6 +1,6 @@
 <template>
     <div class="main-editor">
-        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs">
+        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs" :shownTabs="shownTabs">
             <div class="tabs-actions">
                 <slot name="actions" />
             </div>
@@ -100,8 +100,7 @@
             return
         }
 
-        const isShown = panels.value.some((p, i) => p.activeTab?.uid === tabValue
-            && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i))
+        const isShown = shownTabs.value.includes(tabValue)
 
         leaveFullscreenUnlessTabIsShown(tabValue)
 
@@ -150,6 +149,8 @@
     }
 
     const openTabs = computed(() => panels.value.flatMap(p => p.tabs.map(t => t.uid)))
+    const shownTabs = computed(() => panels.value.flatMap((p, i) =>
+        p.activeTab && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i) ? [p.activeTab.uid] : []))
 
     function onRemoveTab(tabValue: string) {
         const panel = panels.value.find(p => p.tabs.some(t => t.uid === tabValue))

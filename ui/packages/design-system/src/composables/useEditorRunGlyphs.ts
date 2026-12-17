@@ -1,4 +1,4 @@
-import {getCurrentScope, h, onScopeDispose, render, watch, type Ref} from "vue"
+import {getCurrentInstance, getCurrentScope, h, onScopeDispose, render, watch, type Ref} from "vue"
 import * as monaco from "monaco-editor/editor/editor.api"
 import EditorRunGlyph from "../components/Form/EditorRunGlyph.vue"
 import type {KsEditorRunGlyph} from "../utils/editorTypes"
@@ -19,6 +19,7 @@ export interface EditorRunGlyphsContext {
 /** Renders `glyphs` as buttons in the glyph margin, which is only shown while `glyphs` is defined. */
 export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
     let editor: CodeEditor | undefined
+    const appContext = getCurrentInstance()?.appContext ?? null
     const mounted = new Map<string, MountedGlyph>()
 
     function unmount(id: string) {
@@ -59,11 +60,15 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
                 entry.line = glyph.line
                 editor.layoutGlyphMarginWidget(entry.widget)
             }
-            render(h(EditorRunGlyph, {
+            const vnode = h(EditorRunGlyph, {
                 label: glyph.label,
+                "data-value": glyph.id,
                 disabled: glyph.disabled,
                 onRun: ({shiftKey}: {shiftKey: boolean}) => ctx.onRun({id: glyph.id, shiftKey}),
-            }), entry.node)
+            })
+            // render() mounts outside the app, so globally registered components need its context.
+            vnode.appContext = appContext
+            render(vnode, entry.node)
         }
     }
 

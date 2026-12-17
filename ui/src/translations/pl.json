@@ -190,6 +190,7 @@
     "publish_draft": "Opublikuj szkic",
     "draft": "Wersja robocza",
     "draft_flow_warning": "Najnowsza wersja tego Flow jest szkicem. Egzekucja zostanie uruchomiona na najnowszej opublikowanej wersji. Opublikuj szkic (lub uruchom go w Playground), aby wykonać swoje najnowsze zmiany.",
+    "draft_flow_publish_warning": "Najnowsza wersja tego Flow jest szkicem. Opublikuj i wykonaj publikuje go jako nową wersję, a następnie wykonuje tę wersję.",
     "save_draft": "Zapisz szkic",
     "flow_publish": {
       "description": "Ustawia tę wersję jako aktywną: Trigger uruchamia ją, inne Flowy mogą ją wywoływać, a jej błędy docierają do Flowów alertów.",
@@ -235,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Dostosuj filtry, zmień zakres czasu lub sprawdź, czy Flow był ostatnio uruchamiany.",
     "no_logs_data_title": "Nie znaleziono logów",
+    "no_logs_in_range_title": "Brak logów w tym przedziale czasu.",
+    "no_logs_in_range_at_level_title": "Brak logów na poziomie {level} lub wyższym w tym przedziale czasu.",
+    "no_logs_in_range_description": "Logi pojawią się tutaj po uruchomieniu flow. Poszerz przedział czasu lub obniż poziom, aby zobaczyć więcej.",
+    "execution_no_logs_title": "To wykonanie nie ma logów.",
+    "execution_no_logs_at_level_title": "To wykonanie nie ma logów na poziomie {level} lub wyższym.",
     "duration": "Czas trwania",
     "total_duration": "Całkowity czas trwania",
     "running duration": "Czas działania",
@@ -433,7 +439,7 @@
     "restart": "Uruchom ponownie",
     "restart tooltip": "Uruchom ponownie egzekucję od Taska <code>{state}</code>",
     "restarted": "Egzekucja została uruchomiona ponownie",
-    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}?",
+    "restart confirm": "Czy na pewno chcesz ponownie uruchomić egzekucję {id}? Nieudane taski zostaną uruchomione ponownie w wersji {revision}, czyli tej, w której działała ta egzekucja.",
     "restart subflow warning": "Ta egzekucja została utworzona przez nadrzędną egzekucję i powinna zostać zrestartowana z jej poziomu. Ponowne uruchomienie jej samej pozostawi nadrzędną egzekucję w stanie FAILED, a jej kolejne Taski nie zostaną uruchomione. Przejdź do {parent}, aby ją zrestartować.",
     "restart subflow warning link": "egzekucja nadrzędna",
     "replay": "Replay",
@@ -441,6 +447,17 @@
     "replay from beginning tooltip": "Utwórz podobną egzekucję, zaczynając od początku",
     "replay latest revision": "Replay z najnowszą wersją",
     "replayed": "Uruchomiono Replay egzekucji",
+    "replayOverrides": {
+      "action": "Replay z nadpisaniami",
+      "dialog_title": "Replay z {taskId} z nadpisaniami",
+      "note": "Działa na wersji {revision}. Poprzednie Taski nie są uruchamiane ponownie. Zmienione wartości zastępują ich Outputy w nowej egzekucji, dla tego Taska i każdego kolejnego Taska.",
+      "load_error": "Nie można załadować outputów odczytywanych przez ten Task.",
+      "empty_title": "Brak elementów do nadpisania",
+      "empty": "{taskId} nie odczytuje żadnych danych wyjściowych poprzedniego Taska poprzez stałą ścieżkę.",
+      "invalid_number": "Wprowadź liczbę.",
+      "invalid_boolean": "Wpisz „true” lub „false”.",
+      "invalid_json": "Wprowadź prawidłowy JSON."
+    },
     "reused_task_run": {
       "label": "Ponownie użyte",
       "tooltip": "Nie uruchomiono ponownie w tej egzekucji. Uruchomiono {date}, a jego logi i outputy pochodzą z tego uruchomienia."
@@ -462,6 +479,9 @@
     "interrupt note": "Spowoduje to zakończenie uruchomionego Taska w Workerze i ustawienie jego stanu.",
     "interrupt done": "Uruchomienie Taska zostało przerwane",
     "interrupt target state": "Stan docelowy",
+    "resubmit": "Wyślij ponownie",
+    "resubmit confirm": "Czy na pewno wysłać ponownie task run zadania {task} w wykonaniu {id}? Może to spowodować podwójne wykonanie, jeśli wcześniej wysłane zadanie nadal znajduje się w kolejce Worker.",
+    "resubmit done": "Task run został wysłany ponownie",
     "change state current state": "Aktualny status:",
     "change state hint": {
       "WARNING": [
@@ -746,9 +766,6 @@
     "executions duration (in minutes)": "Całkowity czas trwania egzekucji (w minutach)",
     "task runs": "Uruchomienia Tasków",
     "task runs duration (in minutes)": "Całkowity czas trwania Task Runów (w minutach)",
-    "last 24 hours": "ostatnie 24 godziny",
-    "last 7 days": "ostatnie 7 dni",
-    "last 30 days": "ostatnie 30 dni",
     "since {date}": "od {date}",
     "usage period": "Okres użytkowania",
     "email": "E-mail",
@@ -804,7 +821,9 @@
     "file_preview": {
       "big_file_warning": "Ten plik ma rozmiar {size}. Może to chwilę potrwać, blokując przeglądarkę. Czy chcesz go mimo to załadować?",
       "big_file_download_only": "Ten plik ma rozmiar {size}. Jest zbyt duży, aby otworzyć go w edytorze — pobierz go zamiast tego.",
+      "binary_file_warning": "Tego typu pliku nie można wyświetlić w edytorze. Pobierz go lub mimo to otwórz jako tekst.",
       "load_anyway": "Załaduj mimo to",
+      "open_anyway": "Otwórz mimo to",
       "load_error": "Nie udało się załadować podglądu pliku. Może to być problem tymczasowy lub problem z uprawnieniami.",
       "image_alt": "Podgląd output obrazu",
       "retry": "Ponów próbę",
@@ -1013,6 +1032,7 @@
     "Total": "Całkowity",
     "sub flow": "Subflow",
     "execute": "Wykonaj",
+    "execute_revision": "Wykonaj wersję {revision}",
     "execute flow behaviour": "Wykonaj Flow",
     "open in same tab": "W tej samej zakładce",
     "open in new tab": "W nowej zakładce",
@@ -1162,7 +1182,7 @@
         }
       }
     },
-    "back_to_dashboard": "Powrót do Dashboardu",
+    "back_to_home": "Wróć do strony głównej",
     "copy logs": "Kopiuj logi",
     "fix_with_ai": "Napraw za pomocą AI",
     "download logs": "Pobierz logi",
@@ -1186,6 +1206,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Ta egzekucja nadal trwa, jej usunięcie jej nie zatrzyma.<br />Musisz zabić egzekucję, aby ją zatrzymać.</div>",
     "restore": "Przywróć",
     "restore confirm": "Czy na pewno chcesz przywrócić wersję <code>{revision}</code>?",
+    "restored revision message": "Przywróć wersję {revision}",
     "bulk delete": "Czy na pewno chcesz usunąć <code>{executionCount}</code> egzekucji?",
     "bulk delete logs": "Czy na pewno chcesz usunąć {count} log(s)?",
     "bulk replay": "Czy na pewno chcesz uruchomić Replay dla {executionCount} egzekucji?",
@@ -2003,6 +2024,7 @@
       "false": "Włączono {count} Triggerów"
     },
     "no_namespaces": "Żaden namespace nie spełnia kryteriów wyszukiwania.",
+    "no_namespaces_yet": "Brak namespace'ów. Namespace jest tworzony, gdy używa go flow.",
     "system_namespace": "Zachowaj kontrolę nad swoją platformą dzięki systemowym Flowom.",
     "system_namespace_description": "Automatyzuj Taski konserwacyjne, od alertów o awariach po automatyczne porządki.",
     "secret": {
@@ -2742,7 +2764,44 @@
       "run_task_and_downstream": "Uruchom Task i downstream",
       "run_whole_flow": "Uruchom cały Flow",
       "history": "Ostatnie 10 uruchomień",
-      "clear_history": "Wyczyść historię"
+      "clear_history": "Wyczyść historię",
+      "context": "Kontekst",
+      "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "flow_triggers": {
+        "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
+        "none_would_start": "Żaden Flow by się nie uruchomił",
+        "may_start_count": "{count} może się rozpocząć | {count} mogą się rozpocząć | {count} może się rozpocząć",
+        "would_fail_count": "{count} nie uruchomi się | {count} nie uruchomią się | {count} nie uruchomi się",
+        "listening": "{count} Flow nasłuchuje tego Flow | {count} Flowy nasłuchują tego Flow | {count} Flowów nasłuchuje tego Flow",
+        "not_started": "Nie rozpoczęto",
+        "may_start": "Może się rozpocząć",
+        "would_fail": "Nie uruchomi się",
+        "ended_in": "Ta egzekucja zakończyła się w stanie {state}. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
+        "paused": "Ta egzekucja jest wstrzymana. Egzekucja Playground nigdy nie uruchamia innych Flowów.",
+        "stopped_before_end": "Ten przebieg zatrzymał się przed końcem, więc żaden Flow Trigger nie ma jeszcze zastosowania. Uruchom cały Flow, aby zobaczyć, które Flowy uruchomiłaby normalna egzekucja.",
+        "other_listeners": "{count} kolejny Flow nasłuchuje na inny rezultat | {count} kolejne Flowy nasłuchują na inny rezultat | {count} kolejnych Flowów nasłuchuje na inny rezultat",
+        "only_readable": "Wyświetlane są tylko Flowy, które możesz przeglądać.",
+        "trigger_of": "Nasłuchuje poprzez Trigger {trigger} Flow {flow}",
+        "waits_for": "Czeka również na {flows}.",
+        "time_window": "Uruchamia się tylko w swoim przedziale czasowym.",
+        "condition": "To, czy się uruchomi, zależy od warunku, którego ten podgląd nie ocenia.",
+        "input_count": "{count} input | {count} inputy | {count} inputów",
+        "no_inputs": "Brak Inputów",
+        "would_fail_reason": "Normalna egzekucja uruchomiłaby {flow} jako FAILED, ponieważ jego Inputy są nieprawidłowe.",
+        "error": "Nie można sprawdzić, które Flowy uruchomiłaby normalna egzekucja.",
+        "source": {
+          "expression": "z {expression}",
+          "trigger": "ustawione przez Trigger",
+          "default": "domyślny dla {flow}",
+          "none": "opcjonalne, bez wartości domyślnej"
+        },
+        "value": {
+          "hidden": "Ukryte",
+          "not_set": "Nie ustawiono",
+          "pending": "Rozwiązano, gdy Trigger się uruchamia"
+        }
+      }
     },
     "submit": "Wyślij",
     "accept": "Zaakceptuj",
@@ -2835,7 +2894,8 @@
     "delete revision error": "Błąd podczas usuwania wersji {revision}: {error}",
     "no_history": "Brak dostępnej historii",
     "export_as": "Eksportuj jako .{format}",
-    "save_and_execute": "Zapisz i Wykonaj",
+    "publish_and_execute": "Opublikuj i wykonaj",
+    "publish_and_execute_blocked": "Napraw błędy przed opublikowaniem i wykonaniem.",
     "welcome_copilot": {
       "button_cta": "Utwórz Flow od podstaw",
       "need_help": "Potrzebujesz pomocy?",
@@ -2926,6 +2986,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Dodaj następujące elementy do ~/.codex/config.toml:",
         "auth_basic_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_BASIC_AUTH</code> jako zmienną środowiskową zawierającą zakodowany w base64 ciąg <code>username:password</code>.",
+        "auth_basic_codex_hint": "Przed uruchomieniem Codex ustaw {variable} jako zmienną środowiskową zawierającą {scheme}, a po nim zakodowany w base64 ciąg {credentials}.",
         "auth_api_token_hint": "Przed uruchomieniem klienta ustaw <code>KESTRA_TOKEN</code> jako zmienną środowiskową.",
         "auth_oauth_client_id_hint": "Zastąp <code>&lt;client-id&gt;</code> ID klienta OAuth i zarejestruj <code>http://localhost:7777</code> jako prawidłowy URI przekierowania dla tego klienta.",
         "auth_oauth_browser_hint": "Przy pierwszym połączeniu przeglądarka otworzy stronę logowania dostawcy tożsamości."
@@ -3221,6 +3282,7 @@
         "paste": "Wklej",
         "redo": "Ponów",
         "reorder": "Zmień kolejność w górę / w dół",
+        "publish": "Opublikuj",
         "save": "Zapisz szkic",
         "step_into": "Rozwiń / wejdź do grupy",
         "step_out": "Zwiń / wyjdź do elementu nadrzędnego",

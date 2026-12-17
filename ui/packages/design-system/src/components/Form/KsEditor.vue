@@ -5,12 +5,14 @@
                 <div class="top-nav-actions">
                     <KsButtonGroup>
                         <KsButton
+                            data-test="ks-editor-auto-fold"
                             :tooltip="$t('Fold content lines')"
                             :icon="icon.UnfoldLessHorizontal"
                             @click="autoFold(true)"
                             size="small"
                         />
                         <KsButton
+                            data-test="ks-editor-unfold-all"
                             :tooltip="$t('Unfold content lines')"
                             :icon="icon.UnfoldMoreHorizontal"
                             @click="unfoldAll"
@@ -42,6 +44,7 @@
                     />
                     <div ref="datePickerWrapper" v-show="datePickerShown">
                         <KsDatePicker
+                            data-test="ks-editor-selected-date"
                             ref="datePicker"
                             type="datetime"
                             v-model="selectedDate"
@@ -60,6 +63,7 @@
                     />
                 </div>
                 <div
+                    data-test="ks-editor-placeholder-click"
                     v-show="showPlaceholder"
                     class="placeholder"
                     @click="onPlaceholderClick"
@@ -185,6 +189,11 @@
 
     .ks-readonly-yaml-line {
         background-color: var(--ks-bg-inactive);
+        z-index: -1;
+    }
+
+    .monaco-editor .view-overlays .current-line {
+        z-index: -2;
     }
 
     .editor-content-widget-content {

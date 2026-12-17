@@ -30,6 +30,8 @@ const CASES: Case[] = [
     ["KsSideBar"],
     ["KsNoData"],
     ["KsDrillRow", {label: "row"}],
+    ["KsSettingsSection", {heading: "section"}],
+    ["KsSettingRow", {label: "row"}],
     ["KsAvatar"],
     ["KsLink"],
     ["KsText"],

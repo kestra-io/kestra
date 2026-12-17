@@ -93,6 +93,9 @@ import KsColorPicker from "./components/Form/KsColorPicker.vue"
 import KsContainer from "./components/Basic/KsContainer/KsContainer.vue"
 import KsHeader from "./components/Basic/KsContainer/KsHeader.vue"
 import KsListingPage from "./components/Basic/KsContainer/KsListingPage.vue"
+import KsSettingsPage from "./components/Basic/KsContainer/KsSettingsPage.vue"
+import KsSettingsSection from "./components/Data/KsSettings/KsSettingsSection.vue"
+import KsSettingRow from "./components/Data/KsSettings/KsSettingRow.vue"
 import KsMain from "./components/Basic/KsContainer/KsMain.vue"
 import KsDatePicker from "./components/Form/KsDatePicker.vue"
 import KsDialog from "./components/Feedback/KsDialog.vue"
@@ -367,6 +370,9 @@ const components: Record<string, Component> = {
     KsContainer,
     KsHeader,
     KsListingPage,
+    KsSettingsPage,
+    KsSettingsSection,
+    KsSettingRow,
     KsMain,
     KsDatePicker,
     KsDialog,
@@ -482,6 +488,9 @@ export {
     KsContainer,
     KsHeader,
     KsListingPage,
+    KsSettingsPage,
+    KsSettingsSection,
+    KsSettingRow,
     KsMain,
     KsDatePicker,
     KsDialog,
@@ -631,6 +640,9 @@ declare module "vue" {
         KsContainer: typeof KsContainer
         KsHeader: typeof KsHeader
         KsListingPage: typeof KsListingPage
+        KsSettingsPage: typeof KsSettingsPage
+        KsSettingsSection: typeof KsSettingsSection
+        KsSettingRow: typeof KsSettingRow
         KsMain: typeof KsMain
         KsDatePicker: typeof KsDatePicker
         KsDescriptions: typeof KsDescriptions

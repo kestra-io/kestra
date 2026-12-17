@@ -46,7 +46,7 @@ export class LogsPage extends BasePage {
     }
 
     async clickOnSelectAll() {
-        await this.page.locator("[data-test=bulk-select-all]").click()
+        await this.page.locator("[data-test=ks-bulk-select-toggle-all]").click()
     }
 
     async clickOnDeleteAndConfirm() {

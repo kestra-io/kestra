@@ -315,6 +315,14 @@ export const useExecutionsStore = defineStore("executions", () => {
         })
     }
 
+    const resubmit = (options: { executionId: string; taskRunId: string }): Promise<Execution> => {
+        return axios.post<Execution>(`${apiUrl()}/executions/${options.executionId}/actions/resubmit`, null, {
+            params: {
+                taskRunId: options.taskRunId,
+            },
+        }).then(response => response.data)
+    }
+
     const waitForStateChange = async (source: Execution) => {
         const updated = await ExecutionUtils.waitForState(axios, source) as Execution
         execution.value = updated
@@ -484,12 +492,13 @@ export const useExecutionsStore = defineStore("executions", () => {
     }
 
     /** Multipart with file inputs, so it stays on the raw client. Never set Content-Type: the browser adds the boundary. */
-    const validateExecution = (options: { namespace: string; id: string; formData?: FormData; labels?: string[]; scheduleDate?: string }) => {
+    const validateExecution = (options: { namespace: string; id: string; formData?: FormData; labels?: string[]; scheduleDate?: string; revision?: number }) => {
         return axios.post<ValidationResponse>(`${apiUrl()}/executions/${options.namespace}/${options.id}/validate`, Utils.toFormData(options.formData ?? {}), {
             timeout: 60 * 60 * 1000,
             params: {
                 labels: options.labels ?? [],
                 scheduleDate: options.scheduleDate,
+                revision: options.revision,
             },
         }).then(response => response.data)
     }
@@ -1065,6 +1074,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         changeExecutionStatus,
         changeStatus,
         interrupt,
+        resubmit,
         waitForStateChange,
         kill,
         bulkKill,

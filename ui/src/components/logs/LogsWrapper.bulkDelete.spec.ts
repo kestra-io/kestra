@@ -181,7 +181,7 @@ describe("LogsWrapper bulk delete", () => {
 
         await wrapper.find("[data-test=log-row-checkbox] input").setValue(true)
         await settle()
-        await wrapper.find("[data-test=bulk-select-all]").trigger("click")
+        await wrapper.find("[data-test=ks-bulk-select-toggle-all]").trigger("click")
         await wrapper.find("[data-test=logs-bulk-delete]").trigger("click")
         await settle()
 
@@ -196,7 +196,7 @@ describe("LogsWrapper bulk delete", () => {
         const {wrapper, router} = await mountWithLogs({ids: [LOG_ID, OTHER_LOG_ID], total: 3})
         await wrapper.find("[data-test=log-row-checkbox] input").setValue(true)
         await settle()
-        await wrapper.find("[data-test=bulk-select-all]").trigger("click")
+        await wrapper.find("[data-test=ks-bulk-select-toggle-all]").trigger("click")
         expect(wrapper.find("[data-test=logs-bulk-actions]").exists()).toBe(true)
 
         await router.push({query: {...router.currentRoute.value.query, "filters[flowId][EQUALS]": "other"}})

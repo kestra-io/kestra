@@ -5,6 +5,7 @@ import {evalExpression} from "@kestra-io/kestra-sdk/executions"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 import {routedPinia} from "../../../../tests/unit/memoryRouter"
 import {useExecutionsStore, type Execution} from "../../../stores/executions"
+import * as Utils from "../../../utils/utils"
 import PlaygroundContext from "./PlaygroundContext.vue"
 
 vi.mock("@kestra-io/kestra-sdk/executions", async (importOriginal) => ({
@@ -12,9 +13,17 @@ vi.mock("@kestra-io/kestra-sdk/executions", async (importOriginal) => ({
     evalExpression: vi.fn(),
 }))
 
+vi.mock("../../../utils/utils", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../utils/utils")>()),
+    copy: vi.fn(),
+}))
+
+vi.mock("../../../utils/toast", () => ({
+    useToast: () => ({success: vi.fn()}),
+}))
+
 const stubs = {
-    KsJsonTree: {name: "KsJsonTree", props: ["value", "selectedPath", "defaultExpanded"], emits: ["select"], template: "<div />"},
-    ExpressionDebugger: {name: "ExpressionDebugger", props: ["execution", "expression"], template: "<div />"},
+    KsJsonTree: {name: "KsJsonTree", props: ["value", "defaultExpanded"], template: "<div />"},
 }
 
 function run(id: string, current: Execution["state"]["current"]): Execution {
@@ -39,6 +48,7 @@ describe("PlaygroundContext", () => {
     beforeEach(() => {
         setActivePinia(routedPinia())
         vi.mocked(evalExpression).mockReset()
+        vi.mocked(Utils.copy).mockReset()
     })
 
     test("reloads the context when the followed run changes state, not on every update", async () => {
@@ -93,7 +103,7 @@ describe("PlaygroundContext", () => {
         expect(wrapper.findComponent({name: "KsJsonTree"}).exists()).toBe(false)
     })
 
-    test("lists the roots an expression reaches for first, leaves empty ones out, and seeds the expression with a node's Pebble path", async () => {
+    test("lists the roots an expression reaches for first and leaves empty ones out", async () => {
         useExecutionsStore().execution = run("run", "SUCCESS")
         vi.mocked(evalExpression).mockResolvedValueOnce(rendered({
             addSecretConsumer: {},
@@ -104,9 +114,36 @@ describe("PlaygroundContext", () => {
 
         const wrapper = i18nMount(PlaygroundContext, {global: {stubs}})
         await flushPromises()
-        expect(Object.keys(shownContext(wrapper))).toEqual(["inputs", "outputs", "tasks"])
 
-        await wrapper.findComponent({name: "KsJsonTree"}).vm.$emit("select", ".outputs[\"my-stats\"].values.count", 42)
-        expect(wrapper.findComponent({name: "ExpressionDebugger"}).props("expression")).toBe("{{ outputs[\"my-stats\"].values.count }}")
+        expect(Object.keys(shownContext(wrapper))).toEqual(["inputs", "outputs", "tasks"])
+    })
+
+    test("copies a node's Pebble expression, and its value as text or as JSON", async () => {
+        useExecutionsStore().execution = run("run", "SUCCESS")
+        vi.mocked(evalExpression).mockResolvedValueOnce(rendered({inputs: {customer: "acme"}}))
+        const rows = [
+            {path: ".outputs[\"my-stats\"].values", value: {count: 42}},
+            {path: ".inputs.customer", value: "acme"},
+        ]
+        const KsJsonTree = {
+            name: "KsJsonTree",
+            props: ["value", "defaultExpanded"],
+            setup: () => ({rows}),
+            template: "<div><template v-for='row in rows' :key='row.path'><slot name='actions' v-bind='row' /></template></div>",
+        }
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs: {KsJsonTree}}})
+        await flushPromises()
+        const click = (test: string, index: number) => wrapper.findAll(`[data-test=${test}]`)[index].trigger("click")
+
+        await click("playground-context-copy-expression", 0)
+        await click("playground-context-copy-value", 0)
+        await click("playground-context-copy-value", 1)
+
+        expect(vi.mocked(Utils.copy).mock.calls.map(([text]) => text)).toEqual([
+            "{{ outputs[\"my-stats\"].values }}",
+            "{\n  \"count\": 42\n}",
+            "acme",
+        ])
     })
 })

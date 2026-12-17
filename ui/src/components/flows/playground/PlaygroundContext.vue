@@ -16,40 +16,50 @@
     <div v-else class="playground-context">
         <KsAlert data-test="playground-context-intro-alert" type="info" :description="$t('playground.context_intro')" class="context-intro" />
         <div class="context-tree" data-test="playground-context-tree">
-            <KsJsonTree
-                :value="context"
-                :selectedPath="selectedPath"
-                :defaultExpanded="false"
-                @select="onSelect"
-            />
+            <KsJsonTree :value="context" :defaultExpanded="false">
+                <template #actions="{path, value}">
+                    <KsIconButton
+                        :tooltip="$t('copy_pebble_expression')"
+                        placement="top"
+                        data-test="playground-context-copy-expression"
+                        @click="copy(expressionOf(path))"
+                    >
+                        <CodeBraces />
+                    </KsIconButton>
+                    <KsIconButton
+                        :tooltip="$t('copy_value')"
+                        placement="top"
+                        data-test="playground-context-copy-value"
+                        @click="copy(textOf(value))"
+                    >
+                        <ContentCopy />
+                    </KsIconButton>
+                </template>
+            </KsJsonTree>
         </div>
-        <ExpressionDebugger
-            class="context-debugger"
-            :execution="executionsStore.execution"
-            :expression="expression"
-            autoEvaluate
-        />
     </div>
 </template>
 
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
+    import CodeBraces from "vue-material-design-icons/CodeBraces.vue"
+    import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import {KsJsonTree, isPlainObject} from "@kestra-io/design-system"
     import {evalExpression} from "@kestra-io/kestra-sdk/executions"
-    import ExpressionDebugger from "../../executions/outputs/ExpressionDebugger.vue"
     import {useExecutionsStore} from "../../../stores/executions"
     import {handled} from "../../../utils/kestraHttp"
+    import {useToast} from "../../../utils/toast"
+    import * as Utils from "../../../utils/utils"
 
     const {t} = useI18n()
+    const toast = useToast()
     const executionsStore = useExecutionsStore()
 
     const FIRST_ROOTS = ["inputs", "vars", "labels", "trigger", "outputs", "execution", "flow", "tasks"]
 
     const rendered = ref<Record<string, unknown>>()
     const error = ref<string>()
-    const selectedPath = ref("")
-    const expression = ref("")
 
     const context = computed(() => {
         const value = rendered.value
@@ -62,10 +72,19 @@
         }))
     })
 
-    function onSelect(path: string) {
-        selectedPath.value = path
-        expression.value = `{{ ${path.replace(/^\./, "")} }}`
+    function expressionOf(path: string) {
+        return `{{ ${path.replace(/^\./, "")} }}`
     }
+
+    function textOf(value: unknown) {
+        return typeof value === "string" ? value : JSON.stringify(value, null, 2)
+    }
+
+    async function copy(text: string) {
+        await Utils.copy(text)
+        toast.success(t("copied"))
+    }
+
     let latestLoad = 0
 
     async function load() {
@@ -105,18 +124,15 @@
 <style scoped>
     .playground-context {
         display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
+        flex-direction: column;
         gap: var(--ks-spacing-4);
     }
 
     .context-intro {
-        flex-basis: 100%;
         margin: 0;
     }
 
     .context-tree {
-        flex: 1 1 24rem;
         min-width: 0;
         max-height: 100%;
         overflow: auto;
@@ -124,10 +140,5 @@
         border: 1px solid var(--ks-border-default);
         border-radius: var(--ks-radius-base);
         background-color: var(--ks-bg-base);
-    }
-
-    .context-debugger {
-        flex: 0 1 20rem;
-        min-width: 16rem;
     }
 </style>

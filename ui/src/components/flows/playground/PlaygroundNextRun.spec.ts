@@ -1,25 +1,22 @@
 import {reactive} from "vue"
 import {beforeEach, describe, expect, it, vi} from "vitest"
-import {i18nMount} from "../../../tests/unit/i18nMount"
+import {i18nMount} from "../../../../tests/unit/i18nMount"
 
 const store = reactive({
     available: true,
     readyToStart: true,
     latestExecution: undefined,
-    executions: [],
-    showInputPrompt: false,
     runUntilTask: vi.fn(),
-    clearExecutions: vi.fn(),
 })
 
-vi.mock("../../stores/playground", () => ({usePlaygroundStore: () => store}))
-vi.mock("../../stores/executions", () => ({useExecutionsStore: () => ({execution: undefined, closeSSE: vi.fn(), followExecution: vi.fn()})}))
+vi.mock("../../../stores/playground", () => ({usePlaygroundStore: () => store}))
+vi.mock("../../../stores/flow", () => ({useFlowStore: () => ({flow: undefined})}))
 
-import FlowPlayground from "./FlowPlayground.vue"
+import PlaygroundNextRun from "./PlaygroundNextRun.vue"
 
-const stubs = ["Gantt", "Logs", "ExecutionVariableExplorer", "ExecutionMetric", "PlaygroundLog", "Kill", "FlowRun", "FlowRunActions"]
+const stubs = ["PlaygroundReuseSource", "PlaygroundInputs"]
 
-describe("FlowPlayground", () => {
+describe("PlaygroundNextRun", () => {
     beforeEach(() => {
         vi.clearAllMocks()
         store.available = true
@@ -27,7 +24,7 @@ describe("FlowPlayground", () => {
     })
 
     it("runs every task from the Run all tasks button", async () => {
-        const wrapper = i18nMount(FlowPlayground, {global: {stubs}})
+        const wrapper = i18nMount(PlaygroundNextRun, {global: {stubs}})
 
         await wrapper.get("[data-test=playground-run-all]").trigger("click")
 
@@ -40,7 +37,7 @@ describe("FlowPlayground", () => {
     ])("disables Run all tasks while %s", (_, arrange) => {
         arrange()
 
-        const wrapper = i18nMount(FlowPlayground, {global: {stubs}})
+        const wrapper = i18nMount(PlaygroundNextRun, {global: {stubs}})
 
         expect(wrapper.get("[data-test=playground-run-all]").attributes("disabled")).toBeDefined()
     })

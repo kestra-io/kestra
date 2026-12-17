@@ -2759,6 +2759,10 @@
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
       "run_task": "Task'ı çalıştır",
       "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
+      "run_position": {
+        "breakpoint": "Çalıştırma bu Task'tan önce durduruldu",
+        "paused": "Çalıştırma bu Task üzerinde duraklatıldı"
+      },
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
       "run_whole_flow": "Tüm Flow'u çalıştır",
@@ -2800,6 +2804,58 @@
           "not_set": "Ayarlanmadı",
           "pending": "Trigger başladığında çözüldü"
         }
+      },
+      "next_run": {
+        "title": "Sonraki çalıştırma",
+        "revision": "revizyon {revision}",
+        "no_reuse": "yeniden kullanma yok",
+        "inputs_edited": "Input'lar düzenlendi, yeniden kullanım yok",
+        "reuses_last_run": "önceki Playground çalıştırmasını yeniden kullanır",
+        "reuses_execution": "{id} ({state}) çalıştırmasını yeniden kullanır",
+        "change": "Değiştir",
+        "set": "Ayarla"
+      },
+      "last_run": {
+        "title": "Son çalıştırma",
+        "none": "Henüz çalıştırma yok"
+      },
+      "reuse": {
+        "label": "Şuradan verileri yeniden kullan:",
+        "none": "Hiçbiri, her Task'ı çalıştır",
+        "last_run": "Önceki Playground çalıştırması",
+        "no_last_run": "Henüz Playground çalıştırması yok: her Task çalışır.",
+        "choose_execution": "Bir çalıştırma seç",
+        "execution_summary": "{id} çalıştırması, {state}, başlangıç {date}",
+        "execution_summary_failed": "{id} çalıştırması, {task} Task'ında {state}, başlangıç zamanı {date}",
+        "picker_title": "Bir çalıştırmadaki verileri yeniden kullan",
+        "picker_hint": "En son çalıştırdığın Task olan {task} ile karşılaştırıldı: bundan önceki Task'lar seçtiğin çalıştırmadan gelir.",
+        "picker_hint_no_task": "Çalıştırdığın Task'tan öncekiler, seçtiğin çalıştırmadan gelir.",
+        "use": "Kullan",
+        "reusable": "Yeniden kullanılabilir",
+        "blocker": {
+          "noSource": "Verilerini yeniden kullanmak için bir çalıştırma seç.",
+          "stillRunning": "{id} çalıştırması henüz bitmedi, bu nedenle sonuçları henüz yeniden kullanılamaz.",
+          "definitionsChanged": "{id} çalıştırmasından bu yana Flow'un Input'ları, Label'ları veya değişkenleri değişti, bu nedenle sonuçları yeniden kullanılamaz.",
+          "tasksChanged": "{id} çalıştırmasından bu yana {task} öncesindeki Task'lar değişti, bu yüzden sonuçları tekrar kullanılamaz.",
+          "taskDidNotRun": "{task} görevi {id} çalıştırmasında çalışmadı ve orada başarısız olan Task'tan sonra gelmiyor.",
+          "sourceUnavailable": "{id} çalıştırmasının üzerinde çalıştığı Flow revizyonu yüklenemedi, bu nedenle sonuçları kontrol edilemiyor. Tekrar dene."
+        },
+        "blocked_title": "{task} çalıştırılmadı",
+        "run_every_task": "Bunun yerine her Task'ı çalıştır",
+        "inputs_edited": "Bu Input'lar {id} çalıştırmasından farklı: hiçbir sonuç yeniden kullanılamaz, bu nedenle her Task çalışır.",
+        "inputs_reset": "Çalıştırmanın Input'larını kullan",
+        "summary_stopped": "{task} sonrasında durduruldu, {ran} çalıştırıldı, {reused} yeniden kullanıldı",
+        "summary_failed": "{task} Task'ında başarısız oldu, {ran} çalıştı, {reused} yeniden kullanıldı",
+        "summary_other": "{state}, {ran} çalıştı, {reused} yeniden kullanıldı",
+        "outputs_reused_from": "Output'lar {id} çalıştırmasından yeniden kullanıldı ({state})",
+        "mark_ran": "Çalıştırıldı",
+        "mark_reused": "{id} üzerinden yeniden kullanıldı",
+        "mark_failed": "Başarısız",
+        "mark_running": "Çalışıyor",
+        "group_playground": "Bu Playground",
+        "group_executions": "Bu Flow'un tamamlanan çalıştırmaları",
+        "group_none": "Veya",
+        "browse_all": "Tüm çalıştırmalara göz at..."
       }
     },
     "submit": "Gönder",

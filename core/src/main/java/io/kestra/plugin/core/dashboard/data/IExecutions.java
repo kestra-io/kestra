@@ -39,6 +39,11 @@ public interface IExecutions extends IData<IExecutions.Fields> {
         return GLOBAL_FILTER_FIELDS;
     }
 
+    @Override
+    default boolean appliesStartDateUpperBound() {
+        return true;
+    }
+
     default List<AbstractFilter<Fields>> whereWithGlobalFilters(List<QueryFilter> filters, ZonedDateTime startDate, ZonedDateTime endDate, List<AbstractFilter<Fields>> where) {
         List<AbstractFilter<Fields>> updatedWhere = where != null ? new ArrayList<>(where) : new ArrayList<>();
 

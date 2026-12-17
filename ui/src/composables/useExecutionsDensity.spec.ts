@@ -14,6 +14,7 @@ const row = (flowId: string, overrides: Record<string, unknown> = {}) => ({
 })
 
 const MINUTE_MS = 60_000
+const DAY_MS = 24 * HOUR_MS
 
 interface FakeExecution {flowId: string; state: string; startMs: number; endMs?: number}
 interface PreviewFilter {field: string; operation: string; value: string}
@@ -27,12 +28,25 @@ function serveExecutions(executions: FakeExecution[]) {
         const startFrom = bound("startDate", "GREATER_THAN_OR_EQUAL_TO") ?? -Infinity
         const startBefore = bound("startDate", "LESS_THAN") ?? Infinity
         const endBy = bound("endDate", "LESS_THAN_OR_EQUAL_TO")
-        const results = executions
+        const bucketMs = backendBucketMs((startBefore === Infinity ? NOW_MS : startBefore) - startFrom)
+        const buckets = new Map<string, Record<string, unknown>>()
+        executions
             .filter(execution => execution.startMs >= startFrom && execution.startMs < startBefore)
             .filter(execution => endBy === undefined || (execution.endMs !== undefined && execution.endMs <= endBy))
-            .map(execution => row(execution.flowId, {date: new Date(execution.startMs).toISOString(), state: execution.state, total: 1}))
+            .forEach(execution => {
+                const date = new Date(Math.floor(execution.startMs / bucketMs) * bucketMs).toISOString()
+                const key = [date, execution.flowId, execution.state].join("|")
+                const bucket = buckets.get(key) ?? row(execution.flowId, {date, state: execution.state, total: 0})
+                buckets.set(key, {...bucket, total: Number(bucket.total) + 1})
+            })
+        const results = [...buckets.values()]
         return Promise.resolve({results, total: results.length})
     }
+}
+
+function backendBucketMs(spanMs: number) {
+    if (Math.floor(spanMs / DAY_MS) > 1) return DAY_MS
+    return Math.floor(spanMs / HOUR_MS) > 6 ? HOUR_MS : MINUTE_MS
 }
 
 describe("useExecutionsDensity", () => {
@@ -172,7 +186,9 @@ describe("useExecutionsDensity fetchRowDensity", () => {
         const density = await useExecutionsDensity().fetchDensity(QUERY, rangeStartMs, rangeEndMs, NOW_MS)
 
         expect(dashboardStore.chartPreview.mock.calls.length).toBeGreaterThan(2)
-        expect(rows.rowPoints.map(point => [point.flowId, point.count]).sort()).toEqual([["long", 1], ["running", 1], ["short", 1]])
+        expect(rows.rowPoints.map(point => [point.flowId, point.startMs - rangeStartMs, point.count]).sort()).toEqual([
+            ["long", 30 * MINUTE_MS, 1], ["running", 7 * HOUR_MS, 1], ["short", 4 * HOUR_MS, 1],
+        ])
         expect(density.points.reduce((total, point) => total + point.count, 0)).toBe(3)
     })
 

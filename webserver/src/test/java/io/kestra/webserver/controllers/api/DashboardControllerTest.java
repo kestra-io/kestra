@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -271,6 +272,44 @@ class DashboardControllerTest {
 
         // Then
         assertThat(counts.counts()).containsOnly(Map.entry("SUCCESS", 1L), Map.entry("RUNNING", 1L));
+    }
+
+    @Test
+    void shouldGroupAPastChunkByHourWhenAStartDateFilterClosesIt() {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        ZonedDateTime chunkStart = ZonedDateTime.now().minusDays(2).truncatedTo(ChronoUnit.DAYS);
+        ZonedDateTime noon = chunkStart.plusHours(12);
+        saveExecution(namespace, State.Type.SUCCESS, noon.minusMinutes(5).toInstant(), noon.minusMinutes(4).toInstant());
+        saveExecution(namespace, State.Type.SUCCESS, noon.plusMinutes(5).toInstant(), noon.plusMinutes(6).toInstant());
+        String chartYaml = """
+            id: executions_density
+            type: io.kestra.plugin.core.dashboard.chart.TimeSeries
+            chartOptions:
+              displayName: Executions density
+              column: date
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                date:
+                  field: START_DATE
+                total:
+                  agg: COUNT
+            """;
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(namespace).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.GREATER_THAN_OR_EQUAL_TO).value(chunkStart.toInstant().toString()).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.LESS_THAN).value(chunkStart.plusDays(1).toInstant().toString()).build()
+        );
+
+        // When
+        DashboardController.ChartData chartData = client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/preview", new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(filters).build())),
+            DashboardController.ChartData.class
+        );
+
+        // Then
+        assertThat(chartData.results()).hasSize(2).allSatisfy(row -> assertThat(((Number) row.get("total")).longValue()).isEqualTo(1L));
     }
 
     private void saveExecution(String namespace, State.Type state, Instant startDate, Instant endDate) {

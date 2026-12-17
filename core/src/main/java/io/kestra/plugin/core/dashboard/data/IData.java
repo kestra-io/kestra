@@ -2,13 +2,16 @@ package io.kestra.plugin.core.dashboard.data;
 
 import java.time.ZonedDateTime;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.filters.AbstractFilter;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.TypeConverter;
 
 public interface IData<F extends Enum<F>> {
     /** Applied through the start and end dates rather than through {@link #whereWithGlobalFilters}. */
@@ -38,6 +41,26 @@ public interface IData<F extends Enum<F>> {
      */
     static boolean isStartDateUpperBound(QueryFilter filter) {
         return QueryFilter.Field.START_DATE == filter.field() && UPPER_BOUND_OPERATIONS.contains(filter.operation());
+    }
+
+    /** Whether {@link #whereWithGlobalFilters} caps the start date of the rows with the upper-bound {@code startDate} filters. */
+    default boolean appliesStartDateUpperBound() {
+        return false;
+    }
+
+    /**
+     * The earliest upper-bound {@code startDate} filter this data source applies: the window it reads ends there
+     * rather than now, which matters to the bucket size its dates are grouped by.
+     */
+    default Optional<ZonedDateTime> earliestStartDateUpperBound(List<QueryFilter> filters) {
+        if (!appliesStartDateUpperBound()) {
+            return Optional.empty();
+        }
+
+        return ListUtils.emptyOnNull(filters).stream()
+            .filter(IData::isStartDateUpperBound)
+            .map(filter -> TypeConverter.toZonedDateTime(filter.value()))
+            .min(Comparator.naturalOrder());
     }
 
     /** The dashboard filter fields this data source leaves out of its query, in the order they were requested. */

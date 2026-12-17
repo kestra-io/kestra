@@ -273,7 +273,7 @@ describe("planDensityRequests", () => {
         expect(plan.requests[0].startMs).toBe(NOW_MS - 48 * HOUR_MS)
         expect(plan.requests.at(-1)!.endMs).toBe(NOW_MS)
         plan.requests.slice(1).forEach((request, index) => expect(request.startMs).toBe(plan.requests[index].endMs))
-        plan.requests.forEach(request => expect(request.endMs - request.startMs).toBeLessThan(48 * HOUR_MS))
+        plan.requests.forEach(request => expect((request.isOpenEnded ? NOW_MS : request.endMs) - request.startMs).toBeLessThan(48 * HOUR_MS))
     })
 
     it("should bound every chunk by its own end except the one reaching now", () => {

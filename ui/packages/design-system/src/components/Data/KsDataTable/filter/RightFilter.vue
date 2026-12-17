@@ -4,6 +4,7 @@
         :class="{'filter-shrink': filter.searchInputFullWidth.value}"
     >
         <KsButton
+            data-test="right-filter-refresh-data"
             v-if="filter.tableOptions.value?.refresh?.shown"
             @click="refreshData"
             :icon="Refresh"
@@ -16,6 +17,7 @@
         </KsButton>
 
         <KsPopover
+            data-test="right-filter-saved-popover"
             v-if="filter.buttons.value?.savedFilters?.shown !== false"
             v-model:visible="isSavedFiltersVisible"
             placement="bottom-end"
@@ -27,7 +29,7 @@
             @hide="isSavedFiltersVisible = false"
         >
             <template #reference>
-                <KsButton type="default" size="default" class="saved-btn" :icon="BookmarkOutline" :disabled="filter.readOnly.value">
+                <KsButton data-test="right-filter-saved" type="default" size="default" class="saved-btn" :icon="BookmarkOutline" :disabled="filter.readOnly.value">
                     <KsTooltip :content="$t('filter.saved tooltip')" placement="top">
                         <span class="saved-content">
                             {{ $t("filter.saved") }}
@@ -45,6 +47,7 @@
             <div class="saved-filters-popover">
                 <div class="save-current-wrapper">
                     <KsButton
+                        data-test="right-filter-save-current"
                         type="primary"
                         class="save-current-btn"
                         :icon="ContentSave"
@@ -79,6 +82,7 @@
         />
 
         <KsPopover
+            data-test="right-filter-columns-popover"
             v-if="filter.tableOptions.value?.columns?.shown !== false"
             v-model:visible="isColumnsVisible"
             placement="bottom-end"
@@ -91,6 +95,7 @@
         >
             <template #reference>
                 <KsButton
+                    data-test="right-filter-customize-columns"
                     type="default"
                     size="default"
                     class="icon-btn"
@@ -110,6 +115,7 @@
         </KsPopover>
 
         <KsPopover
+            data-test="right-filter-settings-popover"
             v-if="filter.buttons.value?.tableOptions?.shown !== false"
             v-model:visible="isSettingsVisible"
             placement="bottom-end"
@@ -121,6 +127,7 @@
         >
             <template #reference>
                 <KsButton
+                    data-test="right-filter-options"
                     type="default"
                     size="default"
                     class="icon-btn"

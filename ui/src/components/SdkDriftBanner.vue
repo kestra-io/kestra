@@ -2,6 +2,7 @@
     <!-- English only, no i18n keys: this banner only ever renders in a local dev build (see the
          defineAsyncComponent guard in App.vue), never in front of a real end user. -->
     <KsAlert
+        data-test="sdk-drift-banner-alert"
         v-if="visible"
         type="warning"
         :title="message"

@@ -2,6 +2,7 @@
     <div class="switch-container">
         <div class="switch-wrapper">
             <input
+                data-test="time-range-switch-input"
                 id="time-range-switch"
                 type="checkbox"
                 :checked="modelValue === 'custom'"

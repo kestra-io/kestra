@@ -9,7 +9,7 @@ function mountSelector(taskRuns: ExecutionTaskRun[], selectedId?: string) {
     return i18nMount(TaskRunIterationSelector, {
         messages: {iteration_number: "Iteration {number}", search: "Search"},
         props: {taskRuns, selectedId},
-        global: {stubs: {KsDropdownItem: {template: "<div><slot /></div>"}, KsSearch: {props: ["modelValue"], template: "<input data-test='search' :value='modelValue' @input=\"$emit('update:modelValue', $event.target.value)\" />"}}},
+        global: {stubs: {KsDropdownItem: {template: "<div><slot /></div>"}, KsSearch: {inheritAttrs: false, props: ["modelValue"], template: "<input data-test='search' :value='modelValue' @input=\"$emit('update:modelValue', $event.target.value)\" />"}}},
     })
 }
 

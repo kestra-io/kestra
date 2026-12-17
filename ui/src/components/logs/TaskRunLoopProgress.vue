@@ -12,6 +12,7 @@
 
         <div class="pill-list">
             <KsButton
+                data-test="task-run-loop-progress-muted-pill"
                 v-for="segment in loopSegments"
                 :key="segment.key"
                 :tag="segment.filterStates ? RouterLink : 'div'"

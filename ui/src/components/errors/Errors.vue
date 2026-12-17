@@ -8,7 +8,7 @@
             <span v-html="$t('errors.' + code + '.content')" />
         </p>
 
-        <KsButton v-if="!isFullScreen()" tag="router-link" :to="{name: 'home'}" type="primary" size="large">
+        <KsButton data-test="errors-back-to-home" v-if="!isFullScreen()" tag="router-link" :to="{name: 'home'}" type="primary" size="large">
             {{ $t("back_to_home") }}
         </KsButton>
     </EmptyTemplate>

@@ -161,6 +161,17 @@ class SourceSearchMatcherTest {
     }
 
     @Test
+    void shouldFindScopedMatchWhenMatchesOutsideTheScopeExceedTheLimit() {
+        String source = "id: scoped\nnamespace: company.team\ndescription: " + "needle ".repeat(501)
+            + "\ntasks:\n  - id: log\n    type: io.kestra.plugin.core.log.Log\n    message: needle\n"
+            + "triggers:\n  - id: needle\n";
+
+        List<SourceMatch> tasksOnly = SourceSearchMatcher.findMatches(source, "needle", false, false, false, SourceSearchScope.TASKS);
+
+        assertThat(tasksOnly).containsExactly(new SourceMatch(7, 13, "    message: [mark]needle[/mark]"));
+    }
+
+    @Test
     void shouldReplaceOnlyWithinScope() {
         Pattern pattern = SourceSearchMatcher.toPattern("marker", false, false, false);
 

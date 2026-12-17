@@ -5,6 +5,7 @@
         </h2>
         <div class="card-grid">
             <router-link
+                data-test="child-card-grid-item-link"
                 :to="{path: '/' + item.path}"
                 class="card-grid-item"
                 v-for="item in navigation"

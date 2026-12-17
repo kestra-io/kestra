@@ -1,5 +1,6 @@
 <template>
     <button
+        data-test="ks-selectable-list-item"
         type="button"
         class="ks-selectable-list-item"
         :class="{'is-selected': selected, 'is-inset': inset}"

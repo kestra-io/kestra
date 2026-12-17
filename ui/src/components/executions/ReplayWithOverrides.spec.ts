@@ -1,7 +1,8 @@
 import {afterAll, describe, expect, it, vi} from "vitest"
 import {flushPromises} from "@vue/test-utils"
-import {createPinia, setActivePinia} from "pinia"
+import {setActivePinia} from "pinia"
 import {i18nMount} from "../../../tests/unit/i18nMount"
+import {routedPinia} from "../../../tests/unit/memoryRouter"
 import en from "../../translations/en.json"
 import {useFlowStore} from "../../stores/flow"
 import ReplayWithOverrides from "./ReplayWithOverrides.vue"
@@ -49,7 +50,7 @@ const flow = {
 
 async function openDialog() {
     Object.defineProperty(window, "location", {value: {href: ""}, writable: true})
-    setActivePinia(createPinia())
+    setActivePinia(routedPinia())
     const flowStore = useFlowStore()
     flowStore.loadFlow = vi.fn().mockResolvedValue(flow) as typeof flowStore.loadFlow
     taskRunOutputs.mockResolvedValue({values: {store_code: "KR-0412 ", qty_delta: -12}})

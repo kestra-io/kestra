@@ -1,6 +1,7 @@
 <template>
     <div class="docs-layout-container" :class="hasMenu ? 'full-height' : 'embedded'">
         <div
+            data-test="docs-layout-mobile-menu-open"
             v-if="mobileMenuOpen && $slots.menu"
             class="mobile-backdrop"
             @click="mobileMenuOpen = false"
@@ -8,6 +9,7 @@
 
         <div v-if="$slots.menu" :style="{flex: collapsed ? '0 1 0px' : '0 0 306px'}" :class="[{collapsed}, {'mobile-open': mobileMenuOpen}]" class="sidebar">
             <KsButton
+                data-test="docs-layout-docs-page-close-menu"
                 v-if="isPluginsRoute"
                 :class="['mobile-close-toggle']"
                 @click="mobileMenuOpen = false"
@@ -25,6 +27,7 @@
         <div ref="mainContent" class="main-content-wrapper">
             <div v-if="$slots['secondary-header']" class="secondary-header">
                 <KsButton
+                    data-test="docs-layout-docs-page-open-menu"
                     v-if="$slots.menu && isPluginsRoute"
                     :class="['mobile-menu-toggle']"
                     @click="mobileMenuOpen = !mobileMenuOpen"

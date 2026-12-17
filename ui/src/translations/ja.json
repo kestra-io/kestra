@@ -1201,6 +1201,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">このExecutionはまだ実行中です。削除しても停止しません。<br />停止するにはExecutionをkillする必要があります。</div>",
     "restore": "復元",
     "restore confirm": "リビジョン <code>{revision}</code> を復元してもよろしいですか？",
+    "restored revision message": "リビジョン {revision} を復元",
     "bulk delete": "<code>{executionCount}</code>件の実行を削除してもよろしいですか？",
     "bulk replay": "{executionCount}件の実行を再実行してもよろしいですか？",
     "bulk change state": "以下の実行の状態を変更してもよろしいですか？{executionCount} 実行。",

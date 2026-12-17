@@ -6,6 +6,7 @@
                 {{ $t("mcp.connect_tab.server_url") }}
             </h3>
             <KsInput
+                data-test="mcp-connect-server-url-input"
                 :modelValue="serverUrl"
                 readonly
                 class="url"
@@ -18,6 +19,7 @@
                         placement="top"
                     >
                         <ContentCopy
+                            data-test="mcp-connect-copy-url"
                             class="copy"
                             :title="$t('copy_to_clipboard')"
                             @click="copyUrl"
@@ -35,10 +37,12 @@
         </h3>
 
         <KsTabs
+            data-test="mcp-connect-selected-client-tabs"
             v-model="selectedClient"
             type="segmented"
         >
             <KsTabPane
+                data-test="mcp-connect-tab"
                 v-for="opt in clientOptions"
                 :key="opt.value"
                 :name="opt.value"
@@ -77,6 +81,7 @@
 
             <div class="source">
                 <KsIconButton
+                    data-test="mcp-connect-copy-snippet"
                     class="copy-btn"
                     :aria-label="copyLabel"
                     @click="copySnippet"
@@ -88,6 +93,7 @@
                     <ContentCopy v-else />
                 </KsIconButton>
                 <KsEditor
+                    data-test="mcp-connect-snippet-code-editor"
                     v-bind="editorBindings"
                     :modelValue="snippetCode"
                     :lang="snippetLang"

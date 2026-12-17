@@ -1,5 +1,6 @@
 <template>
     <KsSwitch
+        data-test="task-boolean-current-value-switch"
         :modelValue="currentValue"
         :aria-label="fieldName"
         @update:model-value="onInput"

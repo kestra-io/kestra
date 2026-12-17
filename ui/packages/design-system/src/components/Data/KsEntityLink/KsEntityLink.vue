@@ -1,6 +1,6 @@
 <template>
     <KsTooltip :content="value">
-        <RouterLink :to="to" class="ks-entity-link" @click.stop>
+        <RouterLink data-test="ks-entity-link" :to="to" class="ks-entity-link" @click.stop>
             <component :is="icon" v-if="!noIcon" aria-hidden="true" class="ks-entity-link__icon" />
             <span class="ks-entity-link__value">{{ value }}</span>
         </RouterLink>

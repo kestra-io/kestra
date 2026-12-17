@@ -5,12 +5,14 @@
                 <div class="top-nav-actions">
                     <KsButtonGroup>
                         <KsButton
+                            data-test="ks-editor-auto-fold"
                             :tooltip="$t('Fold content lines')"
                             :icon="icon.UnfoldLessHorizontal"
                             @click="autoFold(true)"
                             size="small"
                         />
                         <KsButton
+                            data-test="ks-editor-unfold-all"
                             :tooltip="$t('Unfold content lines')"
                             :icon="icon.UnfoldMoreHorizontal"
                             @click="unfoldAll"
@@ -42,6 +44,7 @@
                     />
                     <div ref="datePickerWrapper" v-show="datePickerShown">
                         <KsDatePicker
+                            data-test="ks-editor-selected-date"
                             ref="datePicker"
                             type="datetime"
                             v-model="selectedDate"
@@ -60,6 +63,7 @@
                     />
                 </div>
                 <div
+                    data-test="ks-editor-placeholder-click"
                     v-show="showPlaceholder"
                     class="placeholder"
                     @click="onPlaceholderClick"
@@ -110,6 +114,7 @@
         loadTaskIcon: undefined,
         options: undefined,
         runGlyphs: undefined,
+        runLines: undefined,
     })
 
     const emit = defineEmits<{
@@ -180,6 +185,18 @@
         background-color: color-mix(in srgb, var(--ks-status-info) 20%, transparent);
     }
 
+    .ks-editor-run-lines-running {
+        background-color: color-mix(in srgb, var(--ks-status-running) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-breakpoint {
+        background-color: color-mix(in srgb, var(--ks-status-breakpoint) 12%, transparent);
+    }
+
+    .ks-editor-run-lines-paused {
+        background-color: color-mix(in srgb, var(--ks-status-paused) 12%, transparent);
+    }
+
     /* Lines a consumer has locked via useReadOnlyYamlKeys. Styled here because the
        selector reaches into Monaco's own DOM, which a scoped feature style cannot. */
 
@@ -190,6 +207,33 @@
 
     .monaco-editor .view-overlays .current-line {
         z-index: -2;
+    }
+
+    /* The run marks of useEditorRunGlyphs, unscoped because Monaco writes them inside its own lines. */
+
+    .ks-editor .monaco-editor .ks-editor-run-mark {
+        margin-inline-start: var(--ks-spacing-6);
+        font-family: var(--ks-font-family-sans);
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
+        padding: 0 var(--ks-spacing-2);
+        border-radius: var(--ks-radius-xs);
+        background: var(--ks-bg-tag);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-ran {
+        color: var(--ks-text-success);
+        background: var(--ks-bg-success);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-failed {
+        color: var(--ks-text-error);
+        background: var(--ks-bg-error);
+    }
+
+    .ks-editor .monaco-editor .ks-editor-run-mark-running {
+        color: var(--ks-text-info);
+        background: var(--ks-bg-info);
     }
 
     .editor-content-widget-content {

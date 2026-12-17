@@ -17,7 +17,7 @@ import McpConnect from "./McpConnect.vue"
 async function snippetFor(client: string, authType: string) {
     server.authType = authType
     const wrapper = i18nMount(McpConnect, {
-        global: {plugins: [createPinia()], stubs: {KsEditor: {props: ["modelValue"], template: "<pre data-test='snippet'>{{ modelValue }}</pre>"}}},
+        global: {plugins: [createPinia()], stubs: {KsEditor: {inheritAttrs: false, props: ["modelValue"], template: "<pre data-test='snippet'>{{ modelValue }}</pre>"}}},
     })
     const tab = wrapper.findAll("[role=tab]").find((candidate) => candidate.text() === `mcp.connect_tab.${client}`)
     await tab?.trigger("click")

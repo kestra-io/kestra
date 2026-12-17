@@ -190,6 +190,7 @@
     "publish_draft": "Pubblica bozza",
     "draft": "Bozza",
     "draft_flow_warning": "L'ultima revisione di questo flow è una bozza. L'esecuzione verrà eseguita sull'ultima revisione pubblicata; pubblica la bozza (o eseguila dal Playground) per eseguire le tue ultime modifiche.",
+    "draft_flow_publish_warning": "L'ultima revisione di questo flow è una bozza. Pubblica ed esegui la pubblica come nuova revisione, quindi esegue tale revisione.",
     "save_draft": "Salva bozza",
     "flow_publish": {
       "description": "Rende questa revisione attiva: i trigger la avviano, altri Flow possono chiamarla e i suoi fallimenti raggiungono i Flow di avviso.",
@@ -235,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Prova a modificare i filtri, cambiare l'intervallo di tempo o verifica se il flow è stato eseguito di recente.",
     "no_logs_data_title": "Nessun log trovato",
+    "no_logs_in_range_title": "Nessun log in questo intervallo di tempo.",
+    "no_logs_in_range_at_level_title": "Nessun log di livello {level} o superiore in questo intervallo di tempo.",
+    "no_logs_in_range_description": "I log compaiono qui quando un flow viene eseguito. Amplia l'intervallo di tempo o abbassa il livello per vederne di più.",
+    "execution_no_logs_title": "Questa esecuzione non ha log.",
+    "execution_no_logs_at_level_title": "Questa esecuzione non ha log di livello {level} o superiore.",
     "duration": "Durata",
     "total_duration": "Durata totale",
     "running duration": "Durata in esecuzione",
@@ -433,7 +439,7 @@
     "restart": "Riavvia",
     "restart tooltip": "Riavvia l'esecuzione dal task <code>{state}</code>",
     "restarted": "L'esecuzione è Riavviata",
-    "restart confirm": "Sei sicuro di voler riavviare l'esecuzione {id}?",
+    "restart confirm": "Sei sicuro di voler riavviare l'esecuzione {id}? I task falliti vengono rieseguiti sulla revisione {revision}, quella su cui è stata eseguita questa esecuzione.",
     "restart subflow warning": "Questa esecuzione è stata creata da un'esecuzione padre e dovrebbe essere riavviata da lì. Riavviarla da sola lascia l'esecuzione padre FAILED e i suoi Task successivi non verranno eseguiti. Vai a {parent} per riavviarla.",
     "restart subflow warning link": "esecuzione padre",
     "replay": "Ripeti",
@@ -441,6 +447,17 @@
     "replay from beginning tooltip": "Crea un'esecuzione simile a partire dall'inizio",
     "replay latest revision": "Ripeti utilizzando l'ultima revisione",
     "replayed": "L'esecuzione è Ripetuta",
+    "replayOverrides": {
+      "action": "Replay con override",
+      "dialog_title": "Replay da {taskId} con override",
+      "note": "Viene eseguito sulla revisione {revision}. I Task precedenti non vengono eseguiti di nuovo. I valori che modifichi sostituiscono i loro output nella nuova esecuzione, per questo Task e per ogni Task successivo.",
+      "load_error": "Gli output letti da questo Task non possono essere caricati.",
+      "empty_title": "Niente da sovrascrivere",
+      "empty": "{taskId} non legge l'output di un Task precedente tramite un percorso fisso.",
+      "invalid_number": "Inserisci un numero.",
+      "invalid_boolean": "Inserisci vero o falso.",
+      "invalid_json": "Inserisci JSON valido."
+    },
     "reused_task_run": {
       "label": "Riutilizzato",
       "tooltip": "Non eseguito di nuovo in questa Execution. È stato eseguito il {date} e i suoi log e output provengono da quella esecuzione."
@@ -462,6 +479,9 @@
     "interrupt note": "Terminerà il Task in esecuzione all'interno del Worker e ne imposterà lo stato.",
     "interrupt done": "L'esecuzione del Task è stata interrotta",
     "interrupt target state": "Stato di destinazione",
+    "resubmit": "Invia di nuovo",
+    "resubmit confirm": "Vuoi inviare di nuovo il task run dell’attività {task} nell’esecuzione {id}? Questo può causare un’esecuzione duplicata se l’attività già inviata è ancora nella coda del Worker.",
+    "resubmit done": "Task run inviato di nuovo",
     "change state current state": "Lo stato attuale è:",
     "change state hint": {
       "WARNING": [
@@ -801,7 +821,9 @@
     "file_preview": {
       "big_file_warning": "Questo file è {size}. Potrebbe richiedere del tempo per caricarsi bloccando il tuo browser. Vuoi caricarlo comunque?",
       "big_file_download_only": "Questo file è {size}. È troppo grande per essere aperto nell'editor, scaricalo invece.",
+      "binary_file_warning": "Questo tipo di file non può essere visualizzato nell'editor. Scaricalo oppure aprilo comunque come testo.",
       "load_anyway": "Carica comunque",
+      "open_anyway": "Apri comunque",
       "load_error": "Impossibile caricare l'anteprima del file. Potrebbe trattarsi di un problema temporaneo o di autorizzazioni.",
       "image_alt": "Anteprima dell'output immagine",
       "retry": "Riprova",
@@ -1010,6 +1032,7 @@
     "Total": "Totale",
     "sub flow": "Subflow",
     "execute": "Esegui",
+    "execute_revision": "Esegui revisione {revision}",
     "execute flow behaviour": "Esegui il flow",
     "open in same tab": "Nella stessa scheda",
     "open in new tab": "In una nuova scheda",
@@ -1183,6 +1206,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Questa Execution è ancora in esecuzione, eliminarla non la fermerà.<br />Devi killare l'Execution per fermarla.</div>",
     "restore": "Ripristina",
     "restore confirm": "Sei sicuro di voler ripristinare la revisione <code>{revision}</code>?",
+    "restored revision message": "Ripristina la revisione {revision}",
     "bulk delete": "Sei sicuro di voler eliminare <code>{executionCount}</code> esecuzione/i?",
     "bulk replay": "Sei sicuro di voler ripetere {executionCount} esecuzione/i?",
     "bulk change state": "Sei sicuro di voler cambiare lo stato di {executionCount} esecuzione/i?",
@@ -1999,6 +2023,7 @@
       "false": "{count} trigger(s) abilitati"
     },
     "no_namespaces": "Nessun namespace corrisponde ai criteri di ricerca.",
+    "no_namespaces_yet": "Ancora nessun namespace. Un namespace viene creato quando un flow lo utilizza.",
     "system_namespace": "Mantieni la tua piattaforma sotto controllo con i system flows.",
     "system_namespace_description": "Automatizza le attività di manutenzione, dagli avvisi di errore alle pulizie automatiche.",
     "secret": {
@@ -2734,11 +2759,18 @@
       "play_icon_info": "Puoi anche fare clic sull'icona Play nelle viste No Code o Topology.",
       "run_task": "Esegui il task",
       "run_task_glyph": "Esegui task (Maiusc+clic per eseguire anche i task a valle)",
+      "run_position": {
+        "breakpoint": "L'esecuzione si è interrotta prima di questo task",
+        "paused": "L'esecuzione è in pausa su questo task"
+      },
       "run_this_task": "Esegui questo task",
       "run_task_and_downstream": "Esegui task e downstream",
       "run_whole_flow": "Esegui l'intero Flow",
       "history": "Ultime 10 esecuzioni",
       "clear_history": "Cancella cronologia",
+      "context": "Contesto",
+      "context_error": "Impossibile caricare il contesto di questa esecuzione.",
+      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è fermata. Fai clic su un valore per valutarlo nel campo dell'espressione.",
       "flow_triggers": {
         "would_start": "Avvierebbe {count} flow | Avvierebbe {count} flow",
         "none_would_start": "Nessun flow si avvierebbe",
@@ -2772,6 +2804,58 @@
           "not_set": "Non impostato",
           "pending": "Risolto all'avvio del trigger"
         }
+      },
+      "next_run": {
+        "title": "Prossima esecuzione",
+        "revision": "revisione {revision}",
+        "no_reuse": "nessun riutilizzo",
+        "inputs_edited": "input modificati, nessun riutilizzo",
+        "reuses_last_run": "riutilizza la precedente esecuzione del playground",
+        "reuses_execution": "riutilizza l'esecuzione {id} ({state})",
+        "change": "Modifica",
+        "set": "Imposta"
+      },
+      "last_run": {
+        "title": "Ultima esecuzione",
+        "none": "Nessuna esecuzione ancora"
+      },
+      "reuse": {
+        "label": "Riutilizza i dati da",
+        "none": "Nessuna, esegui ogni task",
+        "last_run": "L'esecuzione precedente del playground",
+        "no_last_run": "Nessuna esecuzione playground finora: ogni task viene eseguito.",
+        "choose_execution": "Scegli un'esecuzione",
+        "execution_summary": "Execution {id}, {state}, avviata il {date}",
+        "execution_summary_failed": "Execution {id}, {state} sul task {task}, avviata il {date}",
+        "picker_title": "Riutilizza i dati di un'esecuzione",
+        "picker_hint": "Verificato rispetto a {task}, l'ultimo task eseguito: i task precedenti provengono dall'esecuzione che selezioni.",
+        "picker_hint_no_task": "I task precedenti a quello eseguito provengono dall'execution selezionata.",
+        "use": "Usa",
+        "reusable": "Riutilizzabile",
+        "blocker": {
+          "noSource": "Scegli un'esecuzione da cui riutilizzare i dati.",
+          "stillRunning": "L'esecuzione {id} non è ancora terminata, quindi i suoi risultati non possono ancora essere riutilizzati.",
+          "definitionsChanged": "Gli input, i label o le variabili del flow sono cambiati rispetto all'esecuzione {id}, quindi i relativi risultati non possono essere riutilizzati.",
+          "tasksChanged": "I task precedenti a {task} sono cambiati rispetto all'esecuzione {id}, pertanto i relativi risultati non possono essere riutilizzati.",
+          "taskDidNotRun": "{task} non è stato eseguito nell'esecuzione {id} e non segue il task che è fallito in tale esecuzione.",
+          "sourceUnavailable": "Impossibile caricare la revisione del flow su cui è stata eseguita l'execution {id}, quindi non è possibile verificarne i risultati. Riprova."
+        },
+        "blocked_title": "{task} non è stato eseguito",
+        "run_every_task": "Esegui invece ogni task",
+        "inputs_edited": "Questi input differiscono dall'esecuzione {id}: nessun risultato può essere riutilizzato, quindi ogni task verrà eseguito.",
+        "inputs_reset": "Usa gli input dell'esecuzione",
+        "summary_stopped": "Interrotto dopo {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_failed": "Non riuscito in corrispondenza del task {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_other": "{state}, {ran} eseguiti, {reused} riutilizzati",
+        "outputs_reused_from": "Output riutilizzati dall'esecuzione {id} ({state})",
+        "mark_ran": "Eseguito",
+        "mark_reused": "Riutilizzato da {id}",
+        "mark_failed": "Non riuscito",
+        "mark_running": "In esecuzione",
+        "group_playground": "Questo playground",
+        "group_executions": "Esecuzioni completate di questo flow",
+        "group_none": "Oppure",
+        "browse_all": "Sfoglia tutte le esecuzioni..."
       }
     },
     "submit": "Invia",
@@ -2865,7 +2949,8 @@
     "delete revision error": "Errore durante l'eliminazione della revisione {revision} con errore {error}",
     "no_history": "Nessuna cronologia disponibile",
     "export_as": "Esporta come .{format}",
-    "save_and_execute": "Salva & Esegui",
+    "publish_and_execute": "Pubblica ed esegui",
+    "publish_and_execute_blocked": "Correggi gli errori prima di pubblicare ed eseguire.",
     "welcome_copilot": {
       "button_cta": "Crea flow da zero",
       "need_help": "Hai bisogno di aiuto?",
@@ -3252,6 +3337,7 @@
         "paste": "Incolla",
         "redo": "Ripeti",
         "reorder": "Riordina su / giù",
+        "publish": "Pubblica",
         "save": "Salva bozza",
         "step_into": "Espandi / entra in un gruppo",
         "step_out": "Comprimi / esci al genitore",

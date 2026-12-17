@@ -511,12 +511,19 @@ public class TriggerEventHandler {
                 // Kill the running instance so the updated definition is applied: its termination
                 // unlocks the state and the scheduler resubmits the trigger with the new configuration.
                 triggerKillPublisher.maySendExecutionKilled(state);
+                boolean disabledInDefinition = isDisabledIn(event, stored);
+                boolean reEnabledInDefinition = state.isSourceDisabled() && !disabledInDefinition;
                 state = state
                     .lastEventId(clock, event.eventId())
                     .update(clock, data.getRight(), event.revision())
-                    .sourceDisabled(clock, isDisabledIn(event, stored));
+                    .sourceDisabled(clock, disabledInDefinition);
                 if (TriggerType.isEvaluatedByScheduler(state.getType())) {
                     state = state.updateForNextEvaluationDate(clock, nextEvaluationDate(clock, data.getLeft(), data.getRight(), state.context()));
+                    // That date follows the last evaluation, so it predates every schedule missed while the
+                    // definition kept the trigger off: without this they would all be replayed.
+                    if (reEnabledInDefinition && data.getRight() instanceof Schedulable) {
+                        state = TriggerResumer.resume(clock, evaluationContext(data.getLeft(), data.getRight(), state));
+                    }
                 }
                 triggerStateStore.save(state);
             }

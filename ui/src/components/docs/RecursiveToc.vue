@@ -1,10 +1,11 @@
 <template>
-    <KsCollapse accordion flush v-model="openedDocs" :key="openedDocs">
+    <KsCollapse data-test="recursive-toc-opened-docs-collapse" accordion flush v-model="openedDocs" :key="openedDocs">
         <template
             :key="child.title"
             v-for="child in filteredChildren"
         >
             <KsCollapseItem
+                data-test="recursive-toc-section"
                 :name="child.path"
                 v-if="child.children"
             >
@@ -20,7 +21,7 @@
                         </span>
                     </slot>
                     <slot v-else v-bind="child" :class="`depth-${depth}`">
-                        <RouterLink :to="docRoute(child.path)" :class="`depth-${depth}`">
+                        <RouterLink data-test="recursive-toc-depth-link" :to="docRoute(child.path)" :class="`depth-${depth}`">
                             {{ child.title.capitalize() }}
                         </RouterLink>
                     </slot>
@@ -41,7 +42,7 @@
             </KsCollapseItem>
             <div v-else>
                 <slot v-bind="child" :class="`depth-${depth}`">
-                    <RouterLink :to="docRoute(child.path)" :class="`depth-${depth}`">
+                    <RouterLink data-test="recursive-toc-leaf-link" :to="docRoute(child.path)" :class="`depth-${depth}`">
                         {{ child.title.capitalize() }}
                     </RouterLink>
                 </slot>

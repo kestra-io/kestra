@@ -17,6 +17,7 @@ import io.kestra.core.exceptions.AlreadyExistsException;
 import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowBlockedException;
+import io.kestra.core.exceptions.FlowChecksFailedException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.ForbiddenException;
 import io.kestra.core.exceptions.InputOutputValidationException;
@@ -107,6 +108,7 @@ public class KestraProblemMappings extends ExceptionTypeProblemMapper {
         to.accept(InvalidQueryFiltersException.class, ProblemTypes.INVALID_QUERY_FILTERS);
         to.accept(InvalidTriggerConfigurationException.class, ProblemTypes.INVALID_ENTITY);
         to.accept(IllegalArgumentException.class, ProblemTypes.INVALID_ARGUMENT);
+        to.accept(FlowChecksFailedException.class, ProblemTypes.INVALID_ARGUMENT);
         to.accept(TypeConversionException.class, ProblemTypes.INVALID_FORMAT);
         to.accept(KVStoreException.class, ProblemTypes.INVALID_ENTITY);
         to.accept(NoMatchingWorkerQueueException.class, ProblemTypes.INVALID_ENTITY);

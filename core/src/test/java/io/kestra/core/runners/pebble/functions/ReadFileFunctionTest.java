@@ -20,7 +20,6 @@ import io.kestra.core.runners.LocalPath;
 import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
-import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -117,12 +116,10 @@ class ReadFileFunctionTest {
     }
 
     @Test
-    void readNamespaceFileFromURI() throws IllegalVariableEvaluationException, IOException {
+    void readNamespaceFileFromURI() throws IllegalVariableEvaluationException, IOException, URISyntaxException {
         String namespace = TestsUtils.randomNamespace();
         String filePath = "file.txt";
-        storageInterface.createDirectory(MAIN_TENANT, namespace, URI.create(StorageContext.namespaceFilePrefix(namespace)));
-        storageInterface
-            .put(MAIN_TENANT, namespace, URI.create(StorageContext.namespaceFilePrefix(namespace) + "/" + filePath), new ByteArrayInputStream("Hello from {{ flow.namespace }}".getBytes()));
+        upsertNsFile(filePath, false, namespace, "Hello from {{ flow.namespace }}");
 
         Map<String, Object> variables = getVariablesWithExecution(namespace);
 

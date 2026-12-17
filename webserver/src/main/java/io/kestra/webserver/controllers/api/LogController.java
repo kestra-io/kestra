@@ -75,6 +75,7 @@ public class LogController {
     @ExecuteOn(TaskExecutors.IO)
     @Get(uri = "/search")
     @Operation(tags = { "Logs" }, summary = "Search for logs")
+    @Schema(name = "CursorOrOffsetPagedResultsKeyedLog")
     public CursorOrOffsetPagedResults<KeyedLog> searchLogs(
         @Valid @RequestBean Pagination paging,
         @Parameter(description = "An opaque cursor token (from a previous response's nextCursor) for cursor-paginated log stores")

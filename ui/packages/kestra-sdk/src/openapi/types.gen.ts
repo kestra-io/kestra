@@ -780,7 +780,7 @@ export type ConcurrencyLimitControllerConcurrencyLimitUpdateRequest = {
 /**
  * Paged response for stores that may not know their exact row count (e.g. an external log store): `total` is only present when the backing store can compute it. Kept as a separate type from PagedResults rather than a shared `total` field: only this path can legitimately omit `total`, so the OpenAPI schema (and generated SDK types) can still mark `total` as required on every other, always-countable, endpoint. When `total` is absent, pagination falls back to an opaque cursor (`type`/`nextCursor`) since there is no page count to offset from.
  */
-export type CursorOrOffsetPagedResultsLogDataStoreInterfaceKeyedLog = {
+export type CursorOrOffsetPagedResultsKeyedLog = {
     results: Array<KeyedLog>;
     /**
      * Exact total row count --- present when the store can compute it (offset mode), omitted when it can't (cursor mode).
@@ -10727,7 +10727,7 @@ export type SearchLogsResponses = {
     /**
      * searchLogs 200 response
      */
-    200: CursorOrOffsetPagedResultsLogDataStoreInterfaceKeyedLog;
+    200: CursorOrOffsetPagedResultsKeyedLog;
 };
 
 export type SearchLogsResponse = SearchLogsResponses[keyof SearchLogsResponses];

@@ -130,7 +130,7 @@ describe("InputsForm copy/drag affordances", () => {
         const wrapper = mountLabels()
         await flushPromises()
 
-        expect(wrapper.find("[data-test='input-reference-copy']").exists()).toBe(true)
+        expect(wrapper.find("[data-test='inputs-form-copy-input-ref']").exists()).toBe(true)
         expect(wrapper.find(".input-label-row").attributes("draggable")).toBe("true")
     })
 
@@ -139,7 +139,7 @@ describe("InputsForm copy/drag affordances", () => {
         await flushPromises()
 
         expect(wrapper.find(".input-label-row").exists()).toBe(true)
-        expect(wrapper.find("[data-test='input-reference-copy']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='inputs-form-copy-input-ref']").exists()).toBe(false)
         expect(wrapper.find(".input-label-row").attributes("draggable")).toBeUndefined()
     })
 })

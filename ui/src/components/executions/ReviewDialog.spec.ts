@@ -120,6 +120,15 @@ describe("ReviewDialog", () => {
         expect(wrapper.find("[data-test='review-title']").text()).toBe("Deploy release 1.4 to prod")
     })
 
+    it("names the decisions as the approval request rendered them", async () => {
+        loadTaskRunOutputs.mockResolvedValue({decisionNames: {approve: "Revert the drift", deny: "Keep the drift"}})
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='review-approve']").text()).toBe("Revert the drift")
+        expect(wrapper.find("[data-test='review-deny']").text()).toBe("Keep the drift")
+    })
+
     it("validates the inputs against this approval's task run, not against whichever task resume would pick", async () => {
         mountDialog(undefined, [{id: "confirmed", type: "BOOL"}])
         await flushPromises()
@@ -190,6 +199,22 @@ describe("ReviewDialog", () => {
 
         expect(review).toHaveBeenCalledWith(expect.objectContaining({id: "e1", taskRunId: "tr1", decision: "APPROVE"}))
         expect((review.mock.calls[0][0].formData as FormData).get("kestra_review_comment")).toBe("ship it")
+    })
+
+    it("tells its caller the decision once the review is sent, and not when the server rejects it", async () => {
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        await wrapper.find("[data-test='review-deny']").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.emitted("reviewed")).toEqual([["DENY"]])
+
+        validateReview.mockResolvedValue({inputs: [{errors: [{message: "too small"}]}]})
+        await wrapper.find("[data-test='review-approve']").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.emitted("reviewed")).toEqual([["DENY"]])
     })
 
     it("labels each decision with the translated default unless the task names it", async () => {

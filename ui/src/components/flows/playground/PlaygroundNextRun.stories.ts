@@ -80,7 +80,11 @@ export const ChangeThenSet: Story = {
         const rows = await canvas.findByRole("spinbutton")
         await waitFor(() => expect(centre(reuseSelect(canvasElement)!)).toBe(centre(rows)))
 
-        await userEvent.click(canvas.getByRole("button", {name: "Set"}))
+        const set = canvas.getByRole("button", {name: "Set"})
+        expect(centre(set)).toBe(centre(rows))
+        expect(set.getBoundingClientRect().left).toBeGreaterThan(rows.getBoundingClientRect().right)
+
+        await userEvent.click(set)
         await waitFor(() => expect(reuseSelect(canvasElement)).not.toBeVisible())
         expect(canvas.getByRole("button", {name: "Change"})).toBeVisible()
     },

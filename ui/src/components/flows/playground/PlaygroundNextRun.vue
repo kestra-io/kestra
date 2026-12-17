@@ -29,11 +29,16 @@
         </div>
         <!-- Kept mounted once opened: remounting the inputs form would drop what the user edited. -->
         <div v-if="opened" v-show="expanded" class="next-run-settings">
-            <PlaygroundReuseSource />
-            <PlaygroundInputs />
-            <KsButton type="primary" size="small" class="next-run-set" data-test="playground-next-run-set" @click="expanded = false">
-                {{ $t("playground.next_run.set") }}
-            </KsButton>
+            <div class="next-run-fields">
+                <PlaygroundReuseSource />
+                <PlaygroundInputs />
+            </div>
+            <!-- A form item gives the button the fields' trailing margin, so it lines up with the last control. -->
+            <KsFormItem>
+                <KsButton type="primary" data-test="playground-next-run-set" @click="expanded = false">
+                    {{ $t("playground.next_run.set") }}
+                </KsButton>
+            </KsFormItem>
         </div>
     </div>
 </template>
@@ -116,11 +121,6 @@
         white-space: nowrap;
     }
 
-    .next-run-set {
-        grid-column: 1 / -1;
-        justify-self: end;
-    }
-
     .run-whole-flow {
         margin-left: auto;
         flex-shrink: 0;
@@ -128,9 +128,16 @@
 
     .next-run-settings {
         display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: var(--ks-spacing-3);
+        padding: 0 var(--ks-spacing-3) var(--ks-spacing-3);
+    }
+
+    .next-run-fields {
+        display: grid;
         grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
         align-items: start;
         gap: var(--ks-spacing-3);
-        padding: 0 var(--ks-spacing-3) var(--ks-spacing-3);
     }
 </style>

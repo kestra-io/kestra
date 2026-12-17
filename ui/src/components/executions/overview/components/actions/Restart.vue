@@ -1,6 +1,7 @@
 <template>
     <NavBarAction
         data-test="restart-action"
+        :data-value="isReplay ? 'replay' : 'restart'"
         v-if="trigger && asItem && hasPermission && (isReplay || enabled)"
         :icon="icon"
         :disabled="!enabled"
@@ -18,6 +19,7 @@
     >
         <component
             data-test="restart-action"
+            :data-value="isReplay ? 'replay' : 'restart'"
             v-if="component !== 'KsDropdownItem'"
             v-bind="$attrs"
             :is="component"
@@ -31,6 +33,7 @@
         <span v-else>
             <component
                 data-test="restart-action"
+                :data-value="isReplay ? 'replay' : 'restart'"
                 v-bind="$attrs"
                 :is="component"
                 :icon="icon"

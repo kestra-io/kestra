@@ -8,9 +8,6 @@
         <template v-if="$slots.header" #header="scope">
             <slot name="header" v-bind="scope" />
         </template>
-        <template v-else-if="sortable && prop" #header>
-            <span data-test="ks-table-column-sort" :data-value="prop">{{ label }}</span>
-        </template>
     </ElTableColumn>
 </template>
 

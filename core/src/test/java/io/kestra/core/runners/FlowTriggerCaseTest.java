@@ -20,6 +20,7 @@ import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.services.TaskOutputService;
+import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -182,6 +183,59 @@ public class FlowTriggerCaseTest {
             MAIN_TENANT, namespace, listenFlowId
         );
         assertThat(triggerExecution.getTaskRunList().size()).isEqualTo(1);
+    }
+
+    public void triggerPublishedRevisionUnderDraft() throws TimeoutException, QueueException, FlowProcessingException {
+        String namespace = "io.kestra.tests.trigger.draft";
+        String upstreamId = "upstream-" + IdUtils.create().toLowerCase();
+        String listenerId = "listener-" + IdUtils.create().toLowerCase();
+        String listenerSource = """
+            id: %s
+            namespace: %s
+            triggers:
+              - id: flow
+                type: io.kestra.plugin.core.trigger.Flow
+                disabled: %s
+                dependsOn:
+                  - namespace: %s
+                    flowId: %s
+            tasks:
+              - id: only
+                type: io.kestra.plugin.core.debug.Return
+                format: "It works"
+            """;
+
+        FlowWithSource published = flowService.create(
+            GenericFlow.fromYaml(MAIN_TENANT, listenerSource.formatted(listenerId, namespace, false, namespace, upstreamId))
+        );
+        FlowWithSource draft = flowService.update(
+            GenericFlow.fromYaml(MAIN_TENANT, listenerSource.formatted(listenerId, namespace, true, namespace, upstreamId)).toBuilder().draft(true).build(),
+            published
+        );
+        // flow events are consumed in order, so the upstream reaching the cache means the draft event was applied
+        FlowWithSource upstream = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: only
+                type: io.kestra.plugin.core.debug.Return
+                format: "It works"
+            """.formatted(upstreamId, namespace)));
+
+        try {
+            await().atMost(Duration.ofSeconds(10))
+                .until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(upstreamId)));
+
+            runnerUtils.runOne(MAIN_TENANT, namespace, upstreamId);
+
+            Execution triggered = runnerUtils.awaitFlowExecution(
+                e -> e.getState().getCurrent().equals(Type.SUCCESS), MAIN_TENANT, namespace, listenerId, Duration.ofSeconds(20)
+            );
+            assertThat(triggered.getFlowRevision()).isEqualTo(published.getRevision());
+        } finally {
+            flowService.delete(draft);
+            flowService.delete(upstream);
+        }
     }
 
     public void triggerWithConcurrencyLimit(String tenantId) throws QueueException, TimeoutException {

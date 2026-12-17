@@ -132,7 +132,7 @@ public abstract class AbstractLoaderExtension {
         try {
             await().atMost(Duration.ofSeconds(10)).until(() -> {
                 Collection<FlowWithSource> cached = flowMetaStore.allLastVersion();
-                return loadedFlows.stream().allMatch(flow -> cached.stream().anyMatch(
+                return loadedFlows.stream().filter(flow -> !flow.isDraft()).allMatch(flow -> cached.stream().anyMatch(
                     c -> tenantId.equals(c.getTenantId())
                         && c.getNamespace().equals(flow.getNamespace())
                         && c.getId().equals(flow.getId())

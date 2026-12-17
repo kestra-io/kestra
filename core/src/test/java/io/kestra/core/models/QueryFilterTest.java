@@ -90,6 +90,36 @@ public class QueryFilterTest {
         assertThat(QueryFilter.Resource.ASSET.supportedField()).contains(QueryFilter.Field.PARENT_ID);
     }
 
+    @Test
+    void shouldValidateTheFiltersOfSyncResources() {
+        for (Field field : List.of(Field.TYPE, Field.NAMESPACE, Field.ID, Field.SYNC, Field.PLANNED_ACTION)) {
+            for (Op op : List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN)) {
+                QueryFilter filter = QueryFilter.builder().field(field).operation(op).value("a").build();
+                assertDoesNotThrow(() -> QueryFilter.validateQueryFilters(List.of(filter), Resource.SYNC_RESOURCE));
+            }
+        }
+        for (Op op : List.of(Op.EQUALS, Op.NOT_EQUALS)) {
+            QueryFilter filter = QueryFilter.builder().field(Field.QUERY).operation(op).value("a").build();
+            assertDoesNotThrow(() -> QueryFilter.validateQueryFilters(List.of(filter), Resource.SYNC_RESOURCE));
+        }
+        for (Op op : List.of(Op.EQUALS, Op.IN)) {
+            QueryFilter filter = QueryFilter.builder().field(Field.DRAFT).operation(op).value("true").build();
+            assertDoesNotThrow(() -> QueryFilter.validateQueryFilters(List.of(filter), Resource.SYNC_RESOURCE));
+        }
+    }
+
+    @Test
+    void shouldRefuseWhatSyncResourcesDoNotSupport() {
+        QueryFilter badOp = QueryFilter.builder().field(Field.TYPE).operation(Op.STARTS_WITH).value("FL").build();
+        QueryFilter badQueryOp = QueryFilter.builder().field(Field.QUERY).operation(Op.IN).value("a").build();
+        QueryFilter badDraftOp = QueryFilter.builder().field(Field.DRAFT).operation(Op.NOT_EQUALS).value("true").build();
+        QueryFilter badField = QueryFilter.builder().field(Field.LOCKED).operation(Op.EQUALS).value(true).build();
+        for (QueryFilter filter : List.of(badOp, badQueryOp, badDraftOp, badField)) {
+            assertThrows(InvalidQueryFiltersException.class, () -> QueryFilter.validateQueryFilters(List.of(filter), Resource.SYNC_RESOURCE));
+        }
+        assertThat(Resource.SYNC_RESOURCE.supportedField()).containsExactly(Field.QUERY, Field.TYPE, Field.NAMESPACE, Field.ID, Field.DRAFT, Field.SYNC, Field.PLANNED_ACTION);
+    }
+
     static Stream<Arguments> validOperationFilters() {
         return Stream.of(
             buildQueryFiltersForOperations(

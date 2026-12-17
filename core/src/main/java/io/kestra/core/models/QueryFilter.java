@@ -570,6 +570,20 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("sync")
+        SYNC("sync") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("plannedAction")
+        PLANNED_ACTION("plannedAction") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         @JsonProperty("draft")
         DRAFT("draft") {
             @Override
@@ -985,6 +999,21 @@ public record QueryFilter(
             @Override
             public List<Field> supportedField() {
                 return List.of(Field.QUERY, Field.RESULT, Field.TRIGGER, Field.START_DATE, Field.END_DATE);
+            }
+        },
+        SYNC_RESOURCE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.TYPE, Field.NAMESPACE, Field.ID, Field.DRAFT, Field.SYNC, Field.PLANNED_ACTION);
+            }
+
+            @Override
+            public List<Op> supportedOp(Field field) {
+                return switch (field) {
+                    case QUERY -> List.of(Op.EQUALS, Op.NOT_EQUALS);
+                    case DRAFT -> List.of(Op.EQUALS, Op.IN);
+                    default -> List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+                };
             }
         },
         CASE {

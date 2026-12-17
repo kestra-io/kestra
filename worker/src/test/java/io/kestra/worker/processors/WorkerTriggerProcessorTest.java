@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.reactivestreams.Publisher;
 
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.metrics.MetricRegistry;
@@ -43,6 +44,7 @@ import io.kestra.worker.services.ExecutionKilledManager;
 import jakarta.inject.Inject;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -211,6 +213,34 @@ class WorkerTriggerProcessorTest {
     }
 
     @Test
+    void shouldPublishARealtimeEventEmittedAfterAShutdownInterrupt() throws Exception {
+        // Given
+        LateEventRealtimeTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            LateEventRealtimeTrigger.builder()
+                .id("realtime-late-event")
+                .type(LateEventRealtimeTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        WorkerTriggerProcessor processor = processor(results, serverConfig, Duration.ofMinutes(1));
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(LateEventRealtimeTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        // When
+        processor.signalShutdownInterrupt();
+        processing.get(10, TimeUnit.SECONDS);
+
+        // Then
+        WorkerTriggerResult event = results.poll(Duration.ofSeconds(5));
+        assertThat(event).as("an event the stream already delivered must not be dropped").isNotNull();
+        assertThat(event.evaluation().executionId()).isEqualTo(LateEventRealtimeTrigger.EXECUTION_ID);
+        assertThat(results.poll(Duration.ofMillis(300)))
+            .as("the end of the stream is still withheld for TriggerWorkerLost")
+            .isNull();
+    }
+
+    @Test
     void shouldEmitTriggerResultWhenShutdownInterruptsButRestartStrategyIsNever() throws Exception {
         ShutdownInterruptTrigger.started = new CountDownLatch(1);
         WorkerTrigger workerTrigger = workerTrigger(
@@ -371,6 +401,27 @@ class WorkerTriggerProcessorTest {
         @Override
         public Duration getInterval() {
             return Duration.ofSeconds(1);
+        }
+    }
+
+    @SuperBuilder
+    @NoArgsConstructor
+    public static class LateEventRealtimeTrigger extends AbstractTrigger implements RealtimeTriggerInterface {
+        static final String EXECUTION_ID = "emitted-after-shutdown";
+        static volatile CountDownLatch started = new CountDownLatch(1);
+
+        @Override
+        public Publisher<TriggerEvaluationResult> eval(ConditionContext conditionContext, TriggerContext context) {
+            return Flux.create(sink -> {
+                started.countDown();
+                try {
+                    Thread.sleep(Duration.ofMinutes(1).toMillis());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                sink.next(new TriggerEvaluationResult(EXECUTION_ID, State.Type.CREATED, null, null, null, null, Map.of()));
+                sink.complete();
+            });
         }
     }
 

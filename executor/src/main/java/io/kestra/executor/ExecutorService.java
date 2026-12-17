@@ -272,6 +272,28 @@ public class ExecutorService {
         return executor.withExecution(failedExecutionWithLog.execution(), "exception");
     }
 
+    /**
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted, so that it reports to its parent.
+     * Only its afterExecution tasks are left running: a late result of any other task would make it report twice.
+     */
+    public ExecutorContext failRetriedExecution(ExecutorContext executor, FlowWithSource flow) {
+        Execution execution = executor.getExecution();
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted.", execution.getNamespace(), execution.getFlowId());
+
+        Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
+            .flatMap(flow::allTasksWithChilds)
+            .map(Task::getId)
+            .collect(Collectors.toSet());
+        List<TaskRun> taskRuns = ListUtils.emptyOnNull(execution.getTaskRunList()).stream()
+            .map(
+                taskRun -> taskRun.getState().isTerminated() || afterExecutionTaskIds.contains(taskRun.getTaskId())
+                    ? taskRun
+                    : taskRun.withStateAndAttempt(State.Type.KILLED)
+            )
+            .toList();
+        return executor.withExecution(execution.withTaskRunList(taskRuns).withState(State.Type.FAILED), "retryDeletedFlow");
+    }
+
     private Optional<WorkerTaskResult> childWorkerTaskResult(FlowWithSource flow, Execution execution, TaskRun parentTaskRun, RunContext runContext) throws InternalException {
         Task parent = flow.findTaskByTaskId(parentTaskRun.getTaskId());
 

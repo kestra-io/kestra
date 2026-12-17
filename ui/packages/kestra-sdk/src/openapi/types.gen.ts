@@ -9174,6 +9174,10 @@ export type DisableFlowsByIdsData = {
 
 export type DisableFlowsByIdsErrors = {
     /**
+     * Validation errors
+     */
+    400: ProblemDetail;
+    /**
      * Authentication required
      */
     401: ProblemDetail;
@@ -9291,6 +9295,10 @@ export type EnableFlowsByIdsData = {
 };
 
 export type EnableFlowsByIdsErrors = {
+    /**
+     * Validation errors
+     */
+    400: ProblemDetail;
     /**
      * Authentication required
      */

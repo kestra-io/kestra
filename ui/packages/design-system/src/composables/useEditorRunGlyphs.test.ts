@@ -8,6 +8,7 @@ function fakeEditor() {
     const widgets = new Map<string, monaco.editor.IGlyphMarginWidget>()
     const editor = {
         updateOptions: vi.fn(),
+        getOption: vi.fn(() => 5),
         addGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.set(w.getId(), w)),
         removeGlyphMarginWidget: vi.fn((w: monaco.editor.IGlyphMarginWidget) => widgets.delete(w.getId())),
         layoutGlyphMarginWidget: vi.fn(),
@@ -29,14 +30,17 @@ function setup(initial: KsEditorRunGlyph[] | undefined) {
 const glyph = (id: string, line: number): KsEditorRunGlyph => ({id, line, label: "Run"})
 
 describe("useEditorRunGlyphs", () => {
-    test("hides the glyph margin only while no glyph list is given", async () => {
+    test("hides the glyph margin and narrows the line numbers only while a glyph list is given", async () => {
         const {glyphs, mock} = setup(undefined)
-        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: false})
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: false, lineNumbersMinChars: 5})
 
         glyphs.value = []
         await nextTick()
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: true, lineNumbersMinChars: 3})
 
-        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: true})
+        glyphs.value = undefined
+        await nextTick()
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: false, lineNumbersMinChars: 5})
     })
 
     test("moves a glyph whose line changed instead of recreating it", async () => {

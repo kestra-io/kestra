@@ -558,8 +558,9 @@ export const RunGlyphMarks: Story = {
         const margin = canvasElement.querySelector(".glyph-margin")!.getBoundingClientRect()
         for (const mark of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")) {
             const play = mark.previousElementSibling!.getBoundingClientRect()
+            const triangle = mark.previousElementSibling!.querySelector("path")!.getBoundingClientRect()
             const corner = mark.getBoundingClientRect()
-            await expect(play.left + play.width / 2).toBeCloseTo(margin.left + margin.width / 2, 0)
+            await expect(triangle.left - margin.left).toBeCloseTo(4, 0)
             await expect(corner.right).toBeCloseTo(play.right, 0)
             await expect(corner.bottom).toBeCloseTo(play.bottom, 0)
         }

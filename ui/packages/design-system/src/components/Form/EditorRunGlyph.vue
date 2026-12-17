@@ -52,7 +52,6 @@
         position: relative;
         display: flex;
         align-items: center;
-        justify-content: center;
         container-type: size;
         width: 100%;
         height: 100%;
@@ -68,10 +67,12 @@
         }
     }
 
-    /* Monaco sizes the glyph cell to the line height, so the icons scale with the editor font. */
+    /* Monaco sizes the glyph cell to the line height, so the icons scale with the editor font.
+       The Play triangle starts a third into its box: the margin puts it 4px from the editor's edge. */
     .run-icon {
         position: relative;
         display: flex;
+        margin-inline-start: calc(var(--ks-spacing-1) - 1em / 3);
         font-size: 125cqmin;
         --ks-material-icon-size: 1em;
     }

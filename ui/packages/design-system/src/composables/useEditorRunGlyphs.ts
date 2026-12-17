@@ -5,6 +5,9 @@ import type {KsEditorRunGlyph} from "../utils/editorTypes"
 
 type CodeEditor = monaco.editor.IStandaloneCodeEditor
 
+/** Room for a two-digit line number right after the glyph's mark, instead of Monaco's five. */
+const RUN_GLYPH_LINE_NUMBERS_MIN_CHARS = 3
+
 interface MountedGlyph {
     node: HTMLElement
     widget: monaco.editor.IGlyphMarginWidget
@@ -29,6 +32,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
     let editor: CodeEditor | undefined
     const appContext = getCurrentInstance()?.appContext ?? null
     let marks: monaco.editor.IEditorDecorationsCollection | undefined
+    let lineNumbersMinChars: number | undefined
     const mounted = new Map<string, MountedGlyph>()
 
     function unmount(id: string) {
@@ -42,7 +46,8 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
     function sync() {
         if (!editor) return
         const glyphs = ctx.glyphs.value
-        editor.updateOptions({glyphMargin: glyphs !== undefined})
+        const shown = glyphs !== undefined
+        editor.updateOptions({glyphMargin: shown, lineNumbersMinChars: shown ? RUN_GLYPH_LINE_NUMBERS_MIN_CHARS : lineNumbersMinChars})
         marks?.set(markDecorations(glyphs ?? []))
 
         const wanted = new Set((glyphs ?? []).map(glyph => glyph.id))
@@ -88,6 +93,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
         for (const id of [...mounted.keys()]) unmount(id)
         marks?.clear()
         editor = codeEditor
+        lineNumbersMinChars = codeEditor.getOption(monaco.editor.EditorOption.lineNumbersMinChars)
         marks = codeEditor.createDecorationsCollection()
         codeEditor.onDidDispose?.(() => {
             if (editor !== codeEditor) return

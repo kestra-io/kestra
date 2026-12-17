@@ -482,13 +482,13 @@
     watch(
         [executionId, executionState, streamsRawLogs],
         ([id, state, isRaw], prev) => {
-            const [prevId, prevState] = prev ?? []
+            const [prevId, prevState, prevIsRaw] = prev ?? []
             if (!id || !isRaw) {
                 closeLogsSSE()
                 return
             }
             if (state && State.isRunning(state)) {
-                if (id !== prevId || !prevState || !State.isRunning(prevState) || !logsSSE.value) {
+                if (id !== prevId || !prevIsRaw || !prevState || !State.isRunning(prevState)) {
                     streamLogs()
                 }
                 return

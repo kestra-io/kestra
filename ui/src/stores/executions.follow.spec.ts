@@ -416,4 +416,25 @@ describe("executions store follow stream", () => {
         store.closeSSE()
         expect(signals[1].aborted).toBe(true)
     })
+
+    it("resets execution-scoped caches and logs on resetExecutionState without clearing the matching flow", () => {
+        const store = useExecutionsStore()
+        const flow = {id: "flow", namespace: "ns", revision: 1} as never
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "FAILED"}} as never
+        store.flow = flow
+        store.logs = [{message: "stale log"}] as never
+        store.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        store.subflowsExecutions = {sub: {id: "sub-1"} as never}
+        store.scopedIterations = {loop: {id: "iter-1"} as never}
+        store.taskRunSelections.set("t1", "tr-1")
+
+        store.resetExecutionState()
+
+        expect(store.logs).toEqual([])
+        expect(store.flowGraph).toBeUndefined()
+        expect(store.subflowsExecutions).toEqual({})
+        expect(store.scopedIterations).toEqual({})
+        expect(store.taskRunSelections.size).toBe(0)
+        expect(store.flow).toEqual(flow)
+    })
 })

@@ -226,21 +226,27 @@ export const useExecutionsStore = defineStore("executions", () => {
     const namespaces = ref<string[]>([])
     const flowsExecutable: Ref<FlowForExecution[]> = ref([])
 
+    const clearExecutionCaches = () => {
+        flowGraph.value = undefined
+        subflowsExecutions.value = {}
+        scopedIterations.value = {}
+        taskRunSelections.value.clear()
+    }
+
+    const resetExecutionState = () => {
+        resetLogs()
+        clearExecutionCaches()
+    }
+
     watch(execution, (newExecution, oldExecution) => {
         if (!newExecution) {
-            flowGraph.value = undefined
+            clearExecutionCaches()
             flow.value = undefined
-            subflowsExecutions.value = {}
-            scopedIterations.value = {}
-            taskRunSelections.value.clear()
             return
         }
 
         if (oldExecution && newExecution.id !== oldExecution.id) {
-            flowGraph.value = undefined
-            subflowsExecutions.value = {}
-            scopedIterations.value = {}
-            taskRunSelections.value.clear()
+            clearExecutionCaches()
 
             if (
                 newExecution.namespace !== oldExecution.namespace
@@ -1163,6 +1169,7 @@ export const useExecutionsStore = defineStore("executions", () => {
         setScopedIterations,
         addProgressEvent,
         resetLogs,
+        resetExecutionState,
         reusedLogsOf,
         isReusedTaskRun,
         reusedTaskRunIdsOf,

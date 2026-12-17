@@ -321,10 +321,17 @@ describe("Restart (in-place restart and SPA replay)", () => {
         return {wrapper, executionsStore, reload, locationMock, followExecution}
     }
 
-    it("refreshes the execution in store and re-follows SSE without reloading the page on restart", async () => {
+    it("refreshes the execution in store, clears stale execution-scoped state, and re-follows SSE without reloading on restart", async () => {
         const {wrapper, executionsStore, reload, followExecution} = setupRestartMount()
         const restartedExecution = {...baseExecution, state: {current: "RESTARTED"}}
+        const currentFlow = {id: "flow1", namespace: "tests", revision: 1} as never
         executionsStore.execution = baseExecution as never
+        executionsStore.flow = currentFlow
+        executionsStore.logs = [{message: "old failure log"}] as never
+        executionsStore.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        executionsStore.subflowsExecutions = {sub: {id: "sub-exec"} as never}
+        executionsStore.scopedIterations = {loop: {id: "iter-exec"} as never}
+        executionsStore.taskRunSelections.set("task-1", "tr-old")
         executionsStore.restartExecution = vi.fn().mockResolvedValue(restartedExecution) as typeof executionsStore.restartExecution
 
         await wrapper.get("button").trigger("click")
@@ -334,6 +341,12 @@ describe("Restart (in-place restart and SPA replay)", () => {
         expect(reload).not.toHaveBeenCalled()
         expect(routerPush).not.toHaveBeenCalled()
         expect(executionsStore.execution).toEqual(restartedExecution)
+        expect(executionsStore.flow).toEqual(currentFlow)
+        expect(executionsStore.logs).toEqual([])
+        expect(executionsStore.flowGraph).toBeUndefined()
+        expect(executionsStore.subflowsExecutions).toEqual({})
+        expect(executionsStore.scopedIterations).toEqual({})
+        expect(executionsStore.taskRunSelections.size).toBe(0)
         expect(followExecution).toHaveBeenCalledWith({id: "exec1"}, expect.any(Function))
         expect(toastSuccess).toHaveBeenCalledOnce()
     })
@@ -372,6 +385,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
             errorHandler: (err) => capturedErrors.push(err),
         })
         executionsStore.execution = baseExecution as never
+        executionsStore.logs = [{message: "old failure log"}] as never
+        executionsStore.flowGraph = {nodes: [], edges: [], clusters: []} as never
         executionsStore.restartExecution = vi.fn().mockRejectedValue(new Error("boom")) as typeof executionsStore.restartExecution
 
         await wrapper.get("button").trigger("click")
@@ -384,6 +399,8 @@ describe("Restart (in-place restart and SPA replay)", () => {
         expect(followExecution).not.toHaveBeenCalled()
         expect(toastSuccess).not.toHaveBeenCalled()
         expect(executionsStore.execution).toEqual(baseExecution)
+        expect(executionsStore.logs).toEqual([{message: "old failure log"}])
+        expect(executionsStore.flowGraph).toBeDefined()
         expect(wrapper.get("button").attributes("disabled")).toBeUndefined()
     })
 

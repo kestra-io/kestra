@@ -1,6 +1,7 @@
 <template>
     <ContextInfoContent ref="contextInfoRef" :title="$t('feeds.title')">
         <div
+            data-test="context-news-post"
             class="post"
             :class="{
                 lastPost: index === 0,
@@ -46,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, onMounted, reactive, ref} from "vue";
+    import {computed, onActivated, onDeactivated, onMounted, reactive, ref, watch} from "vue";
     import {useStorage} from "@vueuse/core"
     import {useScrollMemory} from "../../composables/useScrollMemory"
 
@@ -62,13 +63,43 @@
     const apiStore = useApiStore();
 
     const contextInfoRef = ref<InstanceType<typeof ContextInfoContent> | null>(null);
-    const feeds = computed(() => apiStore.feeds);
+    const feeds = computed(() => apiStore.feeds ?? []);
 
     const expanded = reactive<Record<string, boolean>>({});
 
     const lastNewsReadDate = useStorage<string | null>("feeds", null)
+    const isActive = ref(false);
+
+    function markLatestAsRead() {
+        const latestPublicationDate = feeds.value[0]?.publicationDate;
+        if (!isActive.value || !latestPublicationDate) {
+            return;
+        }
+
+        const lastReadMs = lastNewsReadDate.value ? Date.parse(lastNewsReadDate.value) : Number.NaN;
+        const latestMs = Date.parse(latestPublicationDate);
+
+        if (Number.isNaN(lastReadMs) || (!Number.isNaN(latestMs) && lastReadMs < latestMs)) {
+            lastNewsReadDate.value = latestPublicationDate;
+        }
+    }
+
     onMounted(() => {
-        lastNewsReadDate.value = feeds.value[0].publicationDate;
+        isActive.value = true;
+        markLatestAsRead();
+    });
+
+    onActivated(() => {
+        isActive.value = true;
+        markLatestAsRead();
+    });
+
+    onDeactivated(() => {
+        isActive.value = false;
+    });
+
+    watch(() => feeds.value[0]?.publicationDate, () => {
+        markLatestAsRead();
     });
 
     const scrollableElement = computed(() => contextInfoRef.value?.contentRef || null)

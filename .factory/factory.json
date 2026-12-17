@@ -3,8 +3,8 @@
   "base": "origin/develop",
   "checks": {
     "typecheck": "cd ui && npm run check:types",
-    "lint": "cd ui && npx eslint src/components/dashboard/components/Header.vue src/components/dashboard/components/Header.spec.ts",
-    "test": "cd ui && npx vitest run --project=unit {{files}}"
+    "lint": "cd ui && npx eslint src/components/dashboard/components/Header.vue src/components/dashboard/components/Header.spec.ts src/components/dashboard/components/Header.title.spec.ts",
+    "test": "cd ui && npx vitest run --project=unit src/components/dashboard"
   },
   "timeoutMs": 900000
 }

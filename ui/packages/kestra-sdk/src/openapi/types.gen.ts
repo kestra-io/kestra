@@ -7953,6 +7953,10 @@ export type RestartExecutionErrors = {
      */
     403: ProblemDetail;
     /**
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
+    /**
      * if the execution cannot be restarted
      */
     409: ProblemDetail;
@@ -8411,6 +8415,10 @@ export type UpdateTaskRunStateErrors = {
      * Access denied
      */
     403: ProblemDetail;
+    /**
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
     /**
      * if the task run state cannot be changed
      */

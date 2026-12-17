@@ -158,7 +158,7 @@ public class InternalStorage implements Storage {
         String canonicalPath = StorageContext.canonicalPath(path);
         URI canonicalUri = toUri(canonicalPath);
         String directoryPath = canonicalPath.endsWith(PATH_SEPARATOR) ? canonicalPath : canonicalPath + PATH_SEPARATOR;
-        if (isInOwnNamespaceFiles(canonicalUri) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+        if (isInOwnNamespaceFiles(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
             return;
         }
 
@@ -166,7 +166,7 @@ public class InternalStorage implements Storage {
         boolean inOwnFlowStorage = isInOwnFlowStorage(directoryPath);
         // a parent namespace can own storage directly, so it is only exempt for URIs under the caller's own namespace
         boolean inOwnNamespace = context.getNamespace() != null
-            && directoryPath.startsWith(PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR);
+            && directoryPath.startsWith(ownNamespacePath());
 
         List<String> candidates = StorageContext.candidateNamespaces(canonicalUri);
         // a child namespace that lost its flows keeps their storage, so the namespaces above it are checked too
@@ -193,7 +193,7 @@ public class InternalStorage implements Storage {
     }
 
     private boolean isExemptOwnNamespacePath(String namespace, String directoryPath) {
-        String own = context.getNamespace();
+        String own = ownNamespace();
         if (own.equals(namespace)) {
             return true;
         }
@@ -216,7 +216,7 @@ public class InternalStorage implements Storage {
     }
 
     private boolean isChildNamespace(String namespace) {
-        return namespace.startsWith(context.getNamespace() + ".");
+        return namespace.startsWith(ownNamespace() + ".");
     }
 
     // mixed-case execution ids almost never form a namespace id, which spares a lookup per segment of an execution path
@@ -231,14 +231,23 @@ public class InternalStorage implements Storage {
             return false;
         }
 
-        String flowPath = PATH_SEPARATOR + context.getNamespaceAsPath() + PATH_SEPARATOR + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
+        String flowPath = ownNamespacePath() + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
         return directoryPath.startsWith(flowPath + StorageContext.EXECUTIONS_DIR_NAME + PATH_SEPARATOR)
             || directoryPath.startsWith(flowPath + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR)
             || (directoryPath.startsWith(flowPath) && OWN_FLOW_CACHE.matcher(directoryPath.substring(flowPath.length())).matches());
     }
 
-    private boolean isInOwnNamespaceFiles(URI uri) {
-        return context.getNamespace() != null && context.getFlowId() != null && StorageContext.isInNamespaceFiles(context.getNamespace(), uri);
+    private boolean isInOwnNamespaceFiles(String directoryPath) {
+        return context.getNamespace() != null && context.getFlowId() != null && directoryPath.startsWith(ownNamespacePath() + "_files" + PATH_SEPARATOR);
+    }
+
+    // a legacy namespace such as 'team.' shares the storage folder of 'team', and the canonical path only shows the latter
+    private String ownNamespace() {
+        return StorageContext.canonicalPath(context.getNamespaceAsPath()).substring(1).replace(PATH_SEPARATOR, ".");
+    }
+
+    private String ownNamespacePath() {
+        return StorageContext.canonicalPath(context.getNamespaceAsPath()) + PATH_SEPARATOR;
     }
 
     /**

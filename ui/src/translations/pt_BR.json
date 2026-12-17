@@ -474,6 +474,9 @@
     "interrupt note": "Isso encerrará a Task em execução dentro do Worker e definirá seu estado.",
     "interrupt done": "A execução da Task foi interrompida",
     "interrupt target state": "Estado alvo",
+    "resubmit": "Enviar novamente",
+    "resubmit confirm": "Tem certeza de que deseja enviar novamente o task run da tarefa {task} na execução {id}? Isso pode causar uma execução duplicada se a tarefa já enviada ainda estiver na fila do Worker.",
+    "resubmit done": "Task run enviado novamente",
     "change state current state": "Status atual é:",
     "change state hint": {
       "WARNING": [

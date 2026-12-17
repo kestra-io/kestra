@@ -474,6 +474,9 @@
     "interrupt note": "Spowoduje to zakończenie uruchomionego Taska w Workerze i ustawienie jego stanu.",
     "interrupt done": "Uruchomienie Taska zostało przerwane",
     "interrupt target state": "Stan docelowy",
+    "resubmit": "Wyślij ponownie",
+    "resubmit confirm": "Czy na pewno wysłać ponownie task run zadania {task} w wykonaniu {id}? Może to spowodować podwójne wykonanie, jeśli wcześniej wysłane zadanie nadal znajduje się w kolejce Worker.",
+    "resubmit done": "Task run został wysłany ponownie",
     "change state current state": "Aktualny status:",
     "change state hint": {
       "WARNING": [

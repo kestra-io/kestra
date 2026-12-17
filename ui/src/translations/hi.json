@@ -474,6 +474,9 @@
     "interrupt note": "यह worker के अंदर चल रहे task को समाप्त कर देगा और उसकी स्थिति निर्धारित करेगा।",
     "interrupt done": "Task रन बाधित हो गया है",
     "interrupt target state": "लक्ष्य स्थिति",
+    "resubmit": "फिर से भेजें",
+    "resubmit confirm": "क्या आप execution {id} में {task} task का task run Worker को फिर से भेजना चाहते हैं? यदि पहले से भेजा गया task अभी Worker की queue में है, तो task दो बार चल सकता है।",
+    "resubmit done": "Task run फिर से भेज दिया गया",
     "change state current state": "वर्तमान स्थिति है:",
     "change state hint": {
       "WARNING": [

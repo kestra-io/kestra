@@ -474,6 +474,9 @@
     "interrupt note": "Worker'da çalışan Task'ı sonlandırır ve durumunu ayarlar.",
     "interrupt done": "Task Run yarıda kesildi",
     "interrupt target state": "Hedef durum",
+    "resubmit": "Yeniden gönder",
+    "resubmit confirm": "{id} execution içindeki {task} görevinin task run kaydını yeniden göndermek istiyor musunuz? Önceden gönderilen task Worker kuyruğundaysa iki kez çalışabilir.",
+    "resubmit done": "Task run yeniden gönderildi",
     "change state current state": "Mevcut durum:",
     "change state hint": {
       "WARNING": [

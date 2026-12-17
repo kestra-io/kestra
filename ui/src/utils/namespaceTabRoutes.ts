@@ -48,16 +48,14 @@ const TAB_DOC_IDS: Record<string, string> = {
 
 /**
  * Namespace tabs render via the vertical sidebar (RouteTabsSidebar + Tabs.vue's
- * `TabBody`), not `<router-view>`, so these children carry no `component` — they
+ * `TabBody`), not `<router-view>`, so these children declare no views — they
  * only give each tab a real, named child route for URLs/links/ctrl-click.
  */
 export function createNamespaceTabRoutes(names: string[] = NAMESPACE_TAB_NAMES): RouteRecordRaw[] {
-    // These children render nothing themselves (see module doc above), so they match
-    // none of vue-router's RouteRecordRaw variants, which all require a component,
-    // children, or a redirect — cast past that since it's still a valid route record.
     return names.map((name) => ({
         name: `${NAMESPACE_PARENT_ROUTE}/${name}`,
         path: name,
+        components: {},
         meta: {tab: name, docId: TAB_DOC_IDS[name]},
-    })) as unknown as RouteRecordRaw[]
+    }))
 }

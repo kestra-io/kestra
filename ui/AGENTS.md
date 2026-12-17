@@ -275,6 +275,8 @@ Where the type comes from, in this order:
 
 For a value whose shape really is not known yet, `unknown` with a narrowing check is the honest escape hatch. `any` is not.
 
+A double cast (`as unknown as T`, `as any as T`) is `any` under another name. `tests/unit/typeCastGuard.spec.ts` fails on a new one in `src` or `packages/*/src`; the few left are listed there with their reason. When the SDK type is wrong, fix it with a patch in `packages/hey-api-plugin/src/patch.ts` and regenerate, rather than casting at the call site.
+
 **A package with no types?** Give it a small `.d.ts` shim next to `src/material-icons.d.ts`.
 
 **MANDATORY - no explicit `any`.** Type the value, or use `unknown` and narrow it. `npm run check:ts-any` counts every explicit `any`, oxlint for the `<script>` block and the Vue compiler for template expressions, and fails on a single one. The same check runs on every PR, as `Npm - check ts-any`. When you cannot type a value, stop, leave the check red and say in the PR which value defeated you and why, so a maintainer can decide.

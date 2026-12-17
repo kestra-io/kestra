@@ -69,6 +69,7 @@ const KsDataTable = defineComponent({
 const KsDialog = defineComponent({
     name: "KsDialog",
     props: ["modelValue"],
+    inheritAttrs: false,
     template: "<div v-if=\"modelValue\" data-test=\"dialog\"><slot name=\"header\" /><slot /><slot name=\"footer\" /></div>",
 })
 

@@ -150,4 +150,17 @@ describe("MultiPanelGenericEditorView with a maximized panel", () => {
         expect(wrapper.find(".panel-maximized").exists()).toBe(false)
         expect(visibleTabs(wrapper)).toEqual(["code", "topology"])
     })
+
+    test("marks each header button as shown, hidden behind the maximized panel, or closed", async () => {
+        // Given
+        const wrapper = mountEditor()
+
+        // When
+        await maximizeFirstPanel(wrapper)
+
+        // Then
+        const states = Object.fromEntries(["code", "topology", "files"]
+            .map(label => [label, headerButton(wrapper, label).attributes("data-panel-state")]))
+        expect(states).toEqual({code: "shown", topology: "hidden", files: "closed"})
+    })
 })

@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,7 +21,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.annotations.VisibleForTesting;
 
-import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InvalidTypeConstraintViolationException;
@@ -140,7 +140,9 @@ public class FlowService {
 
     @Inject
     public FlowService(ExecutorsUtils executorsUtils) {
-        this.executorService = executorsUtils.maxCachedThreadPool(KestraContext.getContext().getAllocatedCpuCores(), "flow-service");
+        // Topology computations must not overlap: each one saves a snapshot of every flow, so one that
+        // read its snapshot before a related flow was saved would delete the edge computed for that flow.
+        this.executorService = executorsUtils.singleThreadExecutor("flow-service");
     }
 
     @PreDestroy
@@ -193,6 +195,38 @@ public class FlowService {
         impactDownstreamConsumers(updated);
 
         return updated;
+    }
+
+    /**
+     * Sets the {@code disabled} flag of the flow whose latest revision is {@code latest}. When that revision is a draft,
+     * the latest published revision, the one that executes, is updated as well, then the draft is saved again on top of
+     * it, still as a draft.
+     *
+     * @return false when every revision involved was already in the requested state, so nothing was saved
+     */
+    public boolean setDisabled(FlowWithSource latest, boolean disabled) throws FlowProcessingException, QueueException {
+        if (!latest.isDraft()) {
+            if (disabled == latest.isDisabled()) {
+                return false;
+            }
+            update(withDisabled(latest, disabled), latest);
+            return true;
+        }
+
+        Optional<FlowWithSource> published = flowRepository.findByIdWithSourceForExecutionWithoutAcl(latest.getTenantId(), latest.getNamespace(), latest.getId())
+            .filter(flow -> disabled != flow.isDisabled());
+        // an unparsable draft always reads as enabled, so its source is kept as is rather than edited
+        boolean draftChanged = isParsable(latest) && disabled != latest.isDisabled();
+        if (published.isEmpty() && !draftChanged) {
+            return false;
+        }
+
+        FlowInterface previous = latest;
+        if (published.isPresent()) {
+            previous = update(withDisabled(published.get(), disabled), latest);
+        }
+        update(draftChanged ? withDisabled(latest, disabled) : toGenericFlow(latest, latest.getSource()), previous);
+        return true;
     }
 
     /**
@@ -450,6 +484,14 @@ public class FlowService {
      * @return a list of checks whose conditions evaluated to {@code false} or failed to evaluate
      */
     public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs) {
+        return getFailedChecks(flow, inputs, true);
+    }
+
+    /**
+     * @param exposeEvaluationError whether a check that cannot be evaluated reports why. Pass {@code false} when the
+     *        result goes to a caller that is not authenticated, as the cause may quote what the expression read.
+     */
+    public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs, boolean exposeEvaluationError) {
         if (!ListUtils.isEmpty(flow.getChecks())) {
             RunContext runContext = runContextFactory.get().of(flow, Map.of("inputs", inputs));
             List<Check> falseConditions = new ArrayList<>();
@@ -471,7 +513,7 @@ public class FlowService {
                     falseConditions.add(
                         Check
                             .builder()
-                            .message("Failed to evaluate check condition. Cause: " + e.getMessage())
+                            .message(exposeEvaluationError ? "Failed to evaluate check condition. Cause: " + e.getMessage() : "Failed to evaluate check condition.")
                             .behavior(Check.Behavior.BLOCK_EXECUTION)
                             .style(Check.Style.ERROR)
                             .build()
@@ -1070,6 +1112,17 @@ public class FlowService {
         return !f.uidWithoutRevision().equals(FlowId.uidWithoutRevision(execution));
     }
 
+    public List<io.kestra.plugin.core.trigger.Flow> flowTriggersReachableBy(Flow flow, Execution execution) {
+        if (!removeUnwanted(flow, execution) || flow.isDisabled() || flow instanceof FlowWithException || flow.isDraft()) {
+            return List.of();
+        }
+        return ListUtils.emptyOnNull(flow.getTriggers()).stream()
+            .filter(Predicate.not(AbstractTrigger::isDisabled))
+            .filter(io.kestra.plugin.core.trigger.Flow.class::isInstance)
+            .map(io.kestra.plugin.core.trigger.Flow.class::cast)
+            .toList();
+    }
+
     /**
      * Finds the namespace whose access restrictions prevent the Flow triggers of {@code listening} from receiving
      * the given execution. Always empty in OSS, as namespace restrictions are an EE feature.
@@ -1138,6 +1191,37 @@ public class FlowService {
         }
 
         return source + String.format("\ndisabled: %s", disabled);
+    }
+
+    private static GenericFlow withDisabled(FlowWithSource flow, boolean disabled) {
+        return toGenericFlow(flow, disabled == flow.isDisabled() ? flow.getSource() : injectDisabled(flow.getSource(), disabled));
+    }
+
+    private static boolean isParsable(FlowWithSource flow) {
+        try {
+            GenericFlow.fromYaml(flow.getTenantId(), flow.getSource());
+            return true;
+        } catch (ConstraintViolationException e) {
+            return false;
+        }
+    }
+
+    // A draft whose YAML does not parse is saved with only its identity, as the flow API saves it.
+    private static GenericFlow toGenericFlow(FlowWithSource flow, String source) {
+        try {
+            return GenericFlow.fromYaml(flow.getTenantId(), source).toBuilder().draft(flow.isDraft()).build();
+        } catch (ConstraintViolationException e) {
+            if (!flow.isDraft()) {
+                throw e;
+            }
+            return GenericFlow.builder()
+                .tenantId(flow.getTenantId())
+                .namespace(flow.getNamespace())
+                .id(flow.getId())
+                .source(source)
+                .draft(true)
+                .build();
+        }
     }
 
     // Used in Git plugin

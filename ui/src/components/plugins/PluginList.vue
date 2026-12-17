@@ -1,6 +1,7 @@
 <template>
     <div v-if="currentView !== 'documentation' || currentDocumentationPlugin" class="breadcrumb">
         <KsButton
+            data-test="plugin-list-go-back"
             v-if="navigationStack.length > 0"
             class="back-btn"
             @click="goBack"
@@ -18,6 +19,7 @@
 
     <div v-if="currentView === 'list'" class="list" ref="listRef">
         <div
+            data-test="plugin-list-open-group"
             v-for="plugin in sortedPlugins"
             :key="`${plugin.group}-${plugin.title}-${plugin.subGroup}`"
             class="item"

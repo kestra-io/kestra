@@ -1,6 +1,7 @@
 <template>
     <div v-if="canList" id="buttons" data-test="prev-next">
         <KsButton
+            data-test="prev-next-navigate"
             :icon="ChevronLeft"
             :disabled="!results.previous"
             @click="navigate('previous')"
@@ -8,7 +9,7 @@
             {{ $t("prev_execution") }}
         </KsButton>
 
-        <KsButton :disabled="!results.next" @click="navigate('next')">
+        <KsButton data-test="prev-next-execution" :disabled="!results.next" @click="navigate('next')">
             {{ $t("next_execution") }}
             <KsIcon class="next-icon">
                 <ChevronRight />

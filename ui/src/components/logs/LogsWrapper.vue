@@ -3,6 +3,7 @@
     <section v-bind="$attrs" :class="{'container': !embed}" class="log-panel">
         <div class="log-content">
             <KsDataTable
+                data-test="logs-wrapper-previous-table"
                 ref="dataTable"
                 :loadData="loadData"
                 :currentPage="urlPage"
@@ -50,8 +51,8 @@
                             </div>
                             <div class="logs-toolbar__actions">
                                 <LogDisplaySettings />
-                                <KsButton square type="default" size="default" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="openDownload" />
-                                <KsButton square type="default" size="default" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs" />
+                                <KsButton data-test="logs-wrapper-open-download" square type="default" size="default" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="openDownload" />
+                                <KsButton data-test="logs-wrapper-copy-all-logs" square type="default" size="default" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs" />
                             </div>
                         </div>
                         <div v-if="logsStore.logs !== undefined && logsStore.logs?.length > 0" class="logs-wrapper">
@@ -93,6 +94,7 @@
                             class="logs-cursor-nav"
                         >
                             <KsButton
+                                data-test="logs-wrapper-load-previous"
                                 v-if="logsStore.hasPreviousPage"
                                 type="default"
                                 :loading="isLoading"
@@ -102,6 +104,7 @@
                                 {{ $t("previous") }}
                             </KsButton>
                             <KsButton
+                                data-test="logs-wrapper-load-next"
                                 v-if="logsStore.hasNextCursor"
                                 type="default"
                                 :loading="isLoading"
@@ -116,7 +119,7 @@
             </KsDataTable>
         </div>
 
-        <KsDialog v-model="downloadOpen" :title="$t('download logs')" destroyOnClose>
+        <KsDialog data-test="logs-wrapper-download-open-dialog" v-model="downloadOpen" :title="$t('download logs')" destroyOnClose>
             <p class="download-hint">{{ $t('download_logs_description') }}</p>
             <QuickFilters
                 :levels="VALUES.LEVELS"
@@ -129,8 +132,8 @@
                 @update:time-range="(value: string) => (downloadTimeRange = value)"
             />
             <template #footer>
-                <KsButton @click="downloadOpen = false">{{ $t('cancel') }}</KsButton>
-                <KsButton type="primary" :loading="downloading" @click="downloadLogs">
+                <KsButton data-test="logs-wrapper-download-open" @click="downloadOpen = false">{{ $t('cancel') }}</KsButton>
+                <KsButton data-test="logs-wrapper-download-logs" type="primary" :loading="downloading" @click="downloadLogs">
                     {{ $t('download') }}
                 </KsButton>
             </template>
@@ -514,10 +517,10 @@
 
     const pinToBottom = ref(false)
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         pinToBottom.value = !props.embed
         rememberPageSize(size)
-        router.push({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, [pageKey]: String(page), [sizeKey]: String(size)}})
     }
 
     const onLoaded = () => {

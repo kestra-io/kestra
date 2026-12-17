@@ -1,5 +1,5 @@
 <template>
-    <RouterLink v-if="to" :to>
+    <RouterLink data-test="link-router-link" v-if="to" :to>
         <code class="link">{{ props.node.flow }}</code>
     </RouterLink>
 

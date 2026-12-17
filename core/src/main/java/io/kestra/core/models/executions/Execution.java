@@ -25,6 +25,7 @@ import io.kestra.core.models.flows.FlowInterface;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.ExecutableTask;
 import io.kestra.core.models.tasks.ResolvedTask;
+import io.kestra.core.models.tasks.retrys.AbstractRetry;
 import io.kestra.core.queues.event.DispatchEvent;
 import io.kestra.core.runners.RunContextLogger;
 import io.kestra.core.serializers.Jackson3ListOrMapOfLabelDeserializer;
@@ -457,7 +458,7 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
      * Creates a derived loop execution from the current execution and the loop task run
      * with the given iteration information (index, key and value).
      */
-    public Execution loopExecution(TaskRun taskRun, int index, @Nullable String key, String value, boolean parseValues) {
+    public Execution loopExecution(TaskRun taskRun, int index, @Nullable String key, String value, boolean parseValues, boolean valuesFromUri) {
         return new Execution(
             this.tenantId,
             IdUtils.create(),
@@ -481,7 +482,7 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             this.fixtures,
             ExecutionKind.LOOP,
             this.breakpoints,
-            new LoopRun(this, taskRun.getTaskId(), taskRun.getId(), index, key, value, computeParents(), parseValues)
+            new LoopRun(this, taskRun.getTaskId(), taskRun.getId(), index, key, value, computeParents(), parseValues, valuesFromUri)
         );
     }
 
@@ -832,7 +833,7 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             .anyMatch(taskRun -> (taskRun.getState().isFailed() && shouldNotBeRetried(resolvedTasks, parentTaskRun, taskRun)) || isKilledWithoutExecutionKill(taskRun, resolvedTasks));
     }
 
-    private static boolean shouldNotBeRetried(List<ResolvedTask> resolvedTasks, TaskRun parentTaskRun, TaskRun taskRun) {
+    private boolean shouldNotBeRetried(List<ResolvedTask> resolvedTasks, TaskRun parentTaskRun, TaskRun taskRun) {
         ResolvedTask resolvedTask = resolvedTasks.stream()
             .filter(t -> t.getTask().getId().equals(taskRun.getTaskId())).findFirst()
             .orElse(null);
@@ -846,7 +847,12 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
         if (!resolvedTask.getTask().shouldRetryOnFailure()) {
             return true;
         }
-        return !taskRun.shouldBeRetried(resolvedTask.getTask().getRetry());
+        AbstractRetry retry = resolvedTask.getTask().getRetry();
+        if (retry != null && retry.getBehavior() == AbstractRetry.Behavior.CREATE_NEW_EXECUTION) {
+            // task run attempts restart in each replacement execution, so the executor counts these retries on the execution
+            return taskRun.nextRetryDate(retry, this) == null;
+        }
+        return !taskRun.shouldBeRetried(retry);
     }
 
     public State.Type computeFinalState(Flow flow) {

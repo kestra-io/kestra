@@ -34,11 +34,13 @@ const stubs = {
     KsDropdownItem: {
         props: ["disabled"],
         emits: ["click"],
+        inheritAttrs: false,
         template: "<button data-test=\"outputs-trigger\" :disabled=\"disabled\" @click=\"$emit('click')\"><slot /></button>",
     },
     KsDrawer: {
         props: ["modelValue", "title"],
         emits: ["update:modelValue"],
+        inheritAttrs: false,
         template: "<div v-if=\"modelValue\" data-test=\"outputs-drawer\"><slot /></div>",
     },
     Vars: {

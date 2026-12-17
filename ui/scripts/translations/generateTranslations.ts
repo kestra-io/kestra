@@ -59,7 +59,7 @@ type FlatDict = {[key: string]: string};
 
 const LANGUAGE_BY_CODE: {[code: string]: string} = Object.fromEntries(LANGUAGES)
 
-const MODEL = "gemini-2.5-flash"
+const MODEL = "gemini-3.8-flash"
 
 
 // How many translation requests may be in flight at once, across every language and every file.
@@ -237,6 +237,7 @@ async function requestTranslation(client: TranslationClient, text: string, targe
         - German Imperatives Take -e: write the full imperative of weak verbs, which is the written-language form: "Stelle sicher", "Versuche es erneut", "Passe deine Filter an", "Ziehe die Griffe", "Prüfe", "Füge hinzu". Never the clipped spoken form "Stell", "Versuch", "Mach", "Zieh". Strong verbs keep their vowel-change imperative and take no -e: "Gib", "Sieh", "Nimm", "Lies".
         - German Prefers a Participle to a Short Relative Clause: when the English is a short noun phrase with a passive relative clause, put the participle in front of the noun. "Executions triggered from Playground mode" is "Im Playground-Modus ausgelöste Executions", not "Executions, die im Playground-Modus ausgelöst wurden". Keep the relative clause when the modifier is long enough that fronting it would be hard to read.
         - German Grammar and Typography: keep German word order. A translated sentence must not open with a participle where German puts the verb last, so "Removed {type} {id} from context." is "{type} {id} aus dem Kontext entfernt.", never "Entfernt {type} {id} aus dem Kontext.". Distinguish "wann" (at what time) from "wenn" (if): "When the execution finished" is "Wann die Execution abgeschlossen wurde". Write abbreviations with a space ("z. B.", not "z.B."), and match the ellipsis character of the source string.
+        - French Glossary: "Task" is the one reserved term French translates. It is "tâche" (feminine: "la tâche", "les tâches", "une tâche en échec"), never "task" or "tasks" left in English: "Run task" is "Exécuter la tâche", "Failed tasks" is "Tâches en échec". The compound "Task Run" and identifiers such as "taskRunId" stay as written.
         - Polish Form of Address: Polish UI text uses the informal second person singular ("czy chcesz…", "dostosuj", "twój"). Never use "Pan", "Pani" or "Państwo". Action labels stay in the imperative, which is standard Polish UI: "Zapisz", "Usuń", "Anuluj".
         - Polish Declension of Reserved Terms: Polish inflects nouns by case, so a reserved English term has to be declined, not left in the nominative. Add the ending directly where the stem allows it ("Taska", "Taskiem", "Tasków", "Triggera", "Workerów", "Assetów", "Artifactów", "Tenanta", "Inputy", "Blueprintów", "pluginu", "pluginów"), and use an apostrophe where the stem does not fit Polish inflection ("namespace'u", "namespace'ie", "namespace'ów"). "Flow" stays uninflected in the singular ("tego Flow", "w tym Flow") and takes a Polish plural ("Flowy", "Flowów"). "Worker Group" is feminine and uninflected in the singular ("tej Worker Group", "nowa Worker Group"), with the plural "Worker Groupy". Every other reserved term is masculine.
         - Polish Glossary, Terms That Stay English: Flow, Subflow, Task, Trigger, Worker, Namespace, Backfill, Blueprint, Input, Output, Asset, Artifact, Tenant, Dashboard, Replay, Playground, Payload, Plugin, App, Concurrency, Provisioning, Board, Fixtures, and the compounds Secret Manager, Worker Group, Worker Queue, Service Account, Task Run, Kill Switch. Never "przepływ" (Flow), "zadanie" (Task), "wyzwalacz" (Trigger), "przestrzeń nazw" (Namespace), "zasób" (Asset as the Kestra entity), "artefakt" (Artifact), "wtyczka" (Plugin), "współbieżność" (Concurrency), "plac zabaw" (Playground), "ładunek" (Payload), "pulpit nawigacyjny" (Dashboard), "bicie serca" (Heartbeat). Keep "Cron" as "Cron", never "Kron". "Impersonate" is "przejąć tożsamość", never "podszyć się". "Resolution" as an outcome is "rozwiązanie", never "rozdzielczość".
@@ -330,6 +331,7 @@ async function translateText(client: TranslationClient, key: string, text: strin
     let retryHint = ""
     for (let attempt = 0; attempt <= PLACEHOLDER_RETRIES; attempt++) {
         const translated = await requestTranslation(client, text, targetLanguage, `${pluralFormsInstruction(expectedForms)} ${retryHint}`.trim())
+        retryHint = ""
         if (translated === undefined) return undefined
 
         if (expectedForms !== undefined && pluralFormCount(translated) !== expectedForms) {
@@ -345,6 +347,7 @@ async function translateText(client: TranslationClient, key: string, text: strin
         const dottedKey = key.split(KEY_SEPARATOR).join(".")
         if (untranslatedKeys(languageCode, {[dottedKey]: translated}, {[dottedKey]: text}).length > 0) {
             console.log(`[${languageCode}] '${key}': the model returned the English text unchanged - retrying (${attempt + 1}/${PLACEHOLDER_RETRIES})`)
+            retryHint = `Your previous answer was rejected because it returned the English text unchanged: "${text}" is ordinary UI prose, not a reserved term or a name, so translate it into ${targetLanguage}.`
             continue
         }
         const registerProblems = languageCode === "tr" ? turkishRegisterProblems(translated, text) : []

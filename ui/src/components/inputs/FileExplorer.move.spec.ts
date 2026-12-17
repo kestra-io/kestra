@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
-import {defineComponent, h} from "vue"
+import {defineComponent, h, ref, type Ref} from "vue"
 import {flushPromises} from "@vue/test-utils"
 import {i18nShallowMount} from "../../../tests/unit/i18nMount"
 
@@ -37,12 +37,18 @@ vi.mock("../../stores/fileExplorer", async (importOriginal) => ({
         get fileTree() {
             return store.fileTree
         },
+        rootLoaded: true,
         getPath: (id: string) => store.paths[id],
+        findNodeByPath: (path: string) => {
+            const id = Object.keys(store.paths).find((key) => store.paths[key] === path)
+            return id ? {id} : null
+        },
         loadNodes: vi.fn(),
+        importFiles: vi.fn(),
     }),
 }))
 
-import FileExplorer, {FILES_CLOSE_TAB_INJECTION_KEY, FILES_MOVE_TABS_INJECTION_KEY, FILES_OPEN_TAB_INJECTION_KEY} from "./FileExplorer.vue"
+import FileExplorer, {FILES_ACTIVE_PATH_INJECTION_KEY, FILES_CLOSE_TAB_INJECTION_KEY, FILES_MOVE_TABS_INJECTION_KEY, FILES_OPEN_TAB_INJECTION_KEY} from "./FileExplorer.vue"
 
 const root: Node = {data: {id: "root"}}
 const docs: Node = {data: {id: "docs"}, parent: root}
@@ -75,7 +81,7 @@ const KsTree = defineComponent({
     },
 })
 
-function mountExplorer() {
+function mountExplorer(activePath?: Ref<string | undefined>) {
     return i18nShallowMount(FileExplorer, {
         global: {
             plugins: [createPinia()],
@@ -83,6 +89,7 @@ function mountExplorer() {
                 [FILES_OPEN_TAB_INJECTION_KEY as symbol]: vi.fn(),
                 [FILES_CLOSE_TAB_INJECTION_KEY as symbol]: closeTab,
                 [FILES_MOVE_TABS_INJECTION_KEY as symbol]: moveTabs,
+                ...(activePath ? {[FILES_ACTIVE_PATH_INJECTION_KEY as symbol]: activePath} : {}),
             },
             stubs: {KsTree, KsDropdown: {template: "<div><slot /></div>"}},
         },
@@ -99,6 +106,9 @@ async function select(wrapper: ReturnType<typeof mountExplorer>, ...nodes: Node[
         await hitboxes[rows.indexOf(node)].trigger("click", {metaKey: true})
     }
 }
+
+const highlighted = (wrapper: ReturnType<typeof mountExplorer>) =>
+    wrapper.findAll("[data-test='file-tree-node'][data-selected='true']").map((row) => row.find(".filename").text())
 
 async function dragAndDrop(wrapper: ReturnType<typeof mountExplorer>, node: Node, pathAfter?: string) {
     tree(wrapper).vm.$emit("node-drag-start", node)
@@ -173,6 +183,32 @@ describe("FileExplorer drag and drop", () => {
         expect(moveFileDirectory).toHaveBeenCalledTimes(1)
         expect(moveFileDirectory).toHaveBeenCalledWith({namespace: "company", old: "docs/CONTRIBUTING.md", new: "CONTRIBUTING.md"})
         expect(moveTabs).toHaveBeenCalledWith({from: "docs/CONTRIBUTING.md", to: "CONTRIBUTING.md"})
+    })
+
+    it("keeps the active file highlighted once a bulk move reloads the tree", async () => {
+        const wrapper = mountExplorer(ref("CHANGELOG.md"))
+        await flushPromises()
+        expect(highlighted(wrapper)).toEqual(["CHANGELOG.md"])
+        await wrapper.findAll(".tree-node-hitbox")[rows.indexOf(readme)].trigger("click", {metaKey: true})
+        await wrapper.findAll(".filename")[rows.indexOf(contributing)].trigger("click", {metaKey: true})
+
+        await dragAndDrop(wrapper, readme)
+
+        expect(moveFileDirectory).toHaveBeenCalledWith({namespace: "company", old: "docs/CONTRIBUTING.md", new: "CONTRIBUTING.md"})
+        expect(highlighted(wrapper)).toEqual(["CHANGELOG.md"])
+    })
+
+    it("keeps the active file highlighted once an import reloads the tree", async () => {
+        const wrapper = mountExplorer(ref("CHANGELOG.md"))
+        await flushPromises()
+        expect(highlighted(wrapper)).toEqual(["CHANGELOG.md"])
+        await wrapper.findAll(".tree-node-hitbox")[rows.indexOf(readme)].trigger("click", {metaKey: true})
+        const vm = wrapper.vm as unknown as {importFiles: (event: Event) => Promise<void>}
+
+        await vm.importFiles({target: {files: [new File(["a"], "a.txt")], value: ""}} as unknown as Event)
+        await flushPromises()
+
+        expect(highlighted(wrapper)).toEqual(["CHANGELOG.md"])
     })
 })
 

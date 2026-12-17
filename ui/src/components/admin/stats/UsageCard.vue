@@ -1,5 +1,5 @@
 <template>
-    <component :is="to ? 'router-link' : 'div'" :to="to" class="card" data-test="usage-card">
+    <component :is="to ? 'router-link' : 'div'" :to="to" class="card" :class="{flat}" data-test="usage-card">
         <span class="label" data-test="usage-card-label">{{ label }}</span>
         <span class="value" data-test="usage-card-value">{{ value }}</span>
         <span v-if="subtitle" class="subtitle">{{ subtitle }}</span>
@@ -14,6 +14,7 @@
         value: string | number;
         subtitle?: string;
         to?: RouteLocationRaw;
+        flat?: boolean;
     }>()
 </script>
 
@@ -56,6 +57,27 @@
         .subtitle {
             font-size: var(--ks-font-size-2xs);
             color: var(--ks-text-secondary);
+        }
+
+        &.flat {
+            min-height: 0;
+            padding: var(--ks-spacing-3) 0;
+            border: 0;
+            border-top: 1px solid var(--ks-border-default);
+            border-radius: 0;
+            background: none;
+            box-shadow: none;
+
+            .value {
+                margin-top: auto;
+                font-size: var(--ks-font-size-2xl);
+            }
+
+            &:is(a):hover {
+                background: none;
+                border-color: var(--ks-border-default);
+                color: var(--ks-text-link);
+            }
         }
     }
 </style>

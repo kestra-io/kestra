@@ -11,6 +11,8 @@ import {TOUR_SCENES} from "./tourScenes"
 const mocks = vi.hoisted(() => ({
     actions: {} as Record<string, ReturnType<typeof vi.fn>>,
     trackOnboarding: vi.fn(),
+    eligible: vi.fn(),
+    autoStartEligible: undefined as ReturnType<typeof vi.fn> | undefined,
 }))
 
 vi.mock("override/components/onboarding/tour/useTourVariant", async () => {
@@ -23,6 +25,8 @@ vi.mock("override/components/onboarding/tour/useTourVariant", async () => {
             scenes,
             finale: define({setup: () => () => render("div")}),
             autoStartRoute: "ai",
+            eligible: mocks.eligible,
+            ...(mocks.autoStartEligible ? {autoStartEligible: mocks.autoStartEligible} : {}),
             useActions: () => mocks.actions,
         }),
     }
@@ -44,6 +48,7 @@ const createTestRouter = () => createRouter({
     history: createMemoryHistory(),
     routes: [
         {path: "/", name: "home", component: Page},
+        {path: "/ai", name: "ai", component: Page},
         {path: "/executions/:namespace/:flowId/:id/gantt", name: "executions/update/gantt", component: Page},
         {path: "/executions/:namespace/:flowId/:id/logs", name: "executions/update/logs", component: Page},
         {path: "/executions/:namespace/:flowId/:id/outputs", name: "executions/update/outputs", component: Page},
@@ -80,8 +85,12 @@ describe("TourOverlay", () => {
             dockerUnavailable: vi.fn().mockResolvedValue(false),
             openExecution: vi.fn().mockResolvedValue(undefined),
             restoreEditorPanels: vi.fn(),
+            showDocsPanel: vi.fn(),
+            openEditorWith: vi.fn().mockResolvedValue(undefined),
         })
         mocks.trackOnboarding.mockReset()
+        mocks.eligible.mockReset().mockResolvedValue(true)
+        mocks.autoStartEligible = undefined
 
         router = createTestRouter()
         await router.push("/")
@@ -235,5 +244,149 @@ describe("TourOverlay", () => {
         expect(signal?.aborted).toBe(true)
         expect(mocks.actions.waitForExecution).toHaveBeenCalledTimes(1)
         expect(document.body.textContent).not.toContain("The wait was aborted.")
+    })
+
+    it("resumes a skipped tour at the stopped scene without deleting the report flow", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.setStep("add_task")
+        store.skip()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=resume")
+
+        expect(router.currentRoute.value.query.tour).toBeUndefined()
+        expect(store.isGuidedActive).toBe(true)
+        expect(store.state.currentStepId).toBe("add_task")
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
+        expect(mocks.actions.showDocsPanel).toHaveBeenCalledTimes(1)
+        expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
+    })
+
+    it("starts fresh from the intro when ?tour=start is navigated to after skipping", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.setStep("add_task")
+        store.skip()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=start")
+
+        expect(store.isGuidedActive).toBe(true)
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(store.state.tour.introSeen).toBe(false)
+    })
+
+    it("does not reopen a completed tour on ?tour=resume", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.complete()
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        await goTo("/?tour=resume")
+
+        expect(store.state.status).toBe("completed")
+        expect(store.isGuidedActive).toBe(false)
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
+    })
+
+    describe("on the auto-start route", () => {
+        const landOnAutoStartRoute = async () => {
+            await router.push("/ai")
+            wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+            await flushPromises()
+            return useProductTourStore()
+        }
+
+        it("does not start the tour when the variant's auto-start check answers false, even while it is eligible", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(false)
+
+            const store = await landOnAutoStartRoute()
+
+            expect(store.state.status).toBe("not_started")
+            expect(mocks.eligible).not.toHaveBeenCalled()
+        })
+
+        it("starts the tour when the variant's auto-start check answers true", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(true)
+
+            const store = await landOnAutoStartRoute()
+
+            expect(store.isGuidedActive).toBe(true)
+        })
+
+        it("does not start the tour when the variant's auto-start check fails", async () => {
+            mocks.autoStartEligible = vi.fn().mockRejectedValue(new Error("The check failed."))
+
+            const store = await landOnAutoStartRoute()
+
+            expect(store.state.status).toBe("not_started")
+        })
+
+        it("reads eligible when the variant has no auto-start check", async () => {
+            const store = await landOnAutoStartRoute()
+
+            expect(mocks.eligible).toHaveBeenCalledTimes(1)
+            expect(store.isGuidedActive).toBe(true)
+        })
+    })
+
+    describe("from a tour link", () => {
+        const openLink = async (mode: string) => {
+            await router.push(`/?tour=${mode}`)
+            wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+            await flushPromises()
+            return useProductTourStore()
+        }
+
+        it("does not start the tour from an auto link when the variant's auto-start check answers false, and drops the query", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(false)
+
+            const store = await openLink("auto")
+
+            expect(store.state.status).toBe("not_started")
+            expect(router.currentRoute.value.query.tour).toBeUndefined()
+        })
+
+        it("does not start the tour from an auto link when the variant's auto-start check fails", async () => {
+            mocks.autoStartEligible = vi.fn().mockRejectedValue(new Error("The check failed."))
+
+            const store = await openLink("auto")
+
+            expect(store.state.status).toBe("not_started")
+        })
+
+        it("starts the tour from an auto link when the variant's auto-start check answers true", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(true)
+
+            const store = await openLink("auto")
+
+            expect(store.isGuidedActive).toBe(true)
+        })
+
+        it("starts the tour from an auto link without reading eligible when the variant has no auto-start check", async () => {
+            const store = await openLink("auto")
+
+            expect(store.isGuidedActive).toBe(true)
+            expect(mocks.eligible).not.toHaveBeenCalled()
+        })
+
+        it("starts the tour from a start link whatever the variant's auto-start check answers", async () => {
+            mocks.autoStartEligible = vi.fn().mockResolvedValue(false)
+
+            const store = await openLink("start")
+
+            expect(store.isGuidedActive).toBe(true)
+            expect(mocks.autoStartEligible).not.toHaveBeenCalled()
+        })
     })
 })

@@ -109,3 +109,44 @@ export const CommandTabs: Story = {
         expect(body.getByRole("button", {name: "Prefill"})).toBeVisible()
     },
 }
+
+export const SubmitsOnceAndSkipsTheExecutionWhenBeforeExecuteFails: Story = {
+    render: () => ({
+        components: {FlowRun},
+        setup() {
+            const store = useExecutionsStore()
+            store.execution = undefined
+            store.flow = {id: "no_inputs", namespace: "company.team", disabled: false, draft: true, deleted: false, inputs: [], tasks: []}
+            const calls = ref(0)
+            const executions = ref(0)
+            mockStoryApiRoutes({
+                "POST /executions/company.team/no_inputs/validate": {inputs: []},
+                "POST /executions/company.team/no_inputs": () => {
+                    executions.value++
+                    return {id: "exec", namespace: "company.team", flowId: "no_inputs"}
+                },
+            })
+            const beforeExecute = async () => {
+                calls.value++
+                await new Promise(resolve => setTimeout(resolve, 500))
+                return false
+            }
+            return {beforeExecute, calls, executions}
+        },
+        template: "<div><FlowRun :beforeExecute=\"beforeExecute\" buttonTestId=\"execute-dialog-button\" /><output data-test=\"calls\">{{ calls }}</output><output data-test=\"executions\">{{ executions }}</output></div>",
+    }),
+    async play({canvasElement}) {
+        const button = await waitFor(() => {
+            const found = canvasElement.querySelector<HTMLButtonElement>("[data-test='execute-dialog-button']")
+            expect(found).toBeEnabled()
+            return found!
+        }, {timeout: 10000})
+        button.click()
+        button.click()
+        const calls = canvasElement.querySelector("[data-test='calls']")
+        await waitFor(() => expect(calls).toHaveTextContent("1"))
+        await new Promise(resolve => setTimeout(resolve, 700))
+        expect(calls).toHaveTextContent("1")
+        expect(canvasElement.querySelector("[data-test='executions']")).toHaveTextContent("0")
+    },
+}

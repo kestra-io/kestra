@@ -41,6 +41,7 @@
             >
                 <template #default="{data}">
                     <router-link
+                        data-test="namespaces-system-namespace-link"
                         :to="{
                             name: `namespaces/update/${data.system ? 'blueprints' : 'overview'}`,
                             params: {
@@ -59,7 +60,7 @@
                                 {{ $t("system_namespace") }}
                             </span>
                         </div>
-                        <KsButton size="small" tabindex="-1" aria-hidden="true">
+                        <KsButton data-test="namespaces-text-search" size="small" tabindex="-1" aria-hidden="true">
                             <TextSearch />
                         </KsButton>
                     </router-link>

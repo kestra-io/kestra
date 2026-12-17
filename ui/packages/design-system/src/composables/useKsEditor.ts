@@ -17,6 +17,7 @@ import {useTaskIcon} from "./taskIcon"
 import {createPebbleEntryTracker, cursorPebbleBlockKey, isCursorInPebbleBlock, isPebbleEnabled} from "../utils/pebbleBlock"
 import PlaceholderContentWidget from "./PlaceholderContentWidget"
 import {useEditorDecorations} from "./useEditorDecorations"
+import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
 import {useEditorContentWidget} from "./useEditorContentWidget"
 import {useEditorScrollMemory} from "./useEditorScrollMemory"
 import {useEditorDatePicker} from "./useEditorDatePicker"
@@ -139,6 +140,11 @@ export function useKsEditor(
         modifiedEditor: () => getModifiedEditor() as monaco.editor.IStandaloneCodeEditor | undefined,
     })
     const {highlightPebble, highlightLinesRange, clearLinesRangeHighlights, highlightInitial} = decorationsApi
+
+    const runGlyphs = useEditorRunGlyphs({
+        glyphs: computed(() => props.runGlyphs),
+        onRun: (payload) => emit("run-glyph", payload),
+    })
 
     const {showWidgetContent, addContentWidget, removeContentWidget} = useEditorContentWidget({
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
@@ -508,6 +514,7 @@ export function useKsEditor(
         const codeEditor = ed
 
         scrollMemory.restoreAndTrack(codeEditor)
+        runGlyphs.attach(codeEditor)
 
         if (!isDiff.value) {
             ed.onDidBlurEditorWidget?.(() => {

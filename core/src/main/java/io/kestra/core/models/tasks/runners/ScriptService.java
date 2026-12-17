@@ -22,6 +22,7 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.utils.ListUtils;
+import io.kestra.core.utils.PathUtil;
 import io.kestra.core.utils.Slugify;
 
 import jakarta.annotation.Nullable;
@@ -47,6 +48,7 @@ public final class ScriptService {
     public static final String ENV_WORKING_DIR = "WORKING_DIR";
     public static final String ENV_OUTPUT_DIR = "OUTPUT_DIR";
     public static final String ENV_BUCKET_PATH = "BUCKET_PATH";
+    public static final String LABEL_TASKRUN_ATTEMPT = "taskrun-attempt";
     public static final String ENV_CHECKPOINTS_PREFIX = "CHECKPOINTS_";
 
     private static final Pattern NON_ENV_NAME_CHARACTERS = Pattern.compile("[^A-Za-z0-9_]");
@@ -147,6 +149,7 @@ public final class ScriptService {
         try (Stream<Path> walk = Files.walk(outputDir)) {
             walk
                 .filter(Files::isRegularFile)
+                .filter(path -> PathUtil.isInside(outputDir, path))
                 .filter(path -> !path.startsWith("."))
                 .forEach(throwConsumer(path ->
                 {
@@ -224,7 +227,7 @@ public final class ScriptService {
             withPrefix("task-id", prefix), normalizeValue(task.get("id"), normalizeValue, lowerCase),
             withPrefix("execution-id", prefix), normalizeValue(execution.get("id"), normalizeValue, lowerCase),
             withPrefix("taskrun-id", prefix), normalizeValue(taskrun.get("id"), normalizeValue, lowerCase),
-            withPrefix("taskrun-attempt", prefix), normalizeValue(String.valueOf(taskrun.get("attemptsCount")), normalizeValue, lowerCase)
+            withPrefix(LABEL_TASKRUN_ATTEMPT, prefix), normalizeValue(String.valueOf(taskrun.get("attemptsCount")), normalizeValue, lowerCase)
         );
     }
 

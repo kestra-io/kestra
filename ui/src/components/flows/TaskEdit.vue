@@ -9,6 +9,7 @@
     >
         <span v-if="(labeled || component !== 'KsButton') && !isHidden">{{ label ?? $t("show task source") }}</span>
         <KsDrawer
+            data-test="task-edit-is-modal-open-drawer"
             v-if="isModalOpen"
             v-model="isModalOpen"
             :dirty="isDirty"
@@ -22,6 +23,7 @@
                     <ValidationError class="task-edit-validation-error" link :errors="errors" />
 
                     <KsButton
+                        data-test="task-edit-save-task"
                         :icon="ContentSave"
                         @click="saveTask"
                         v-if="canSave && !readOnly"
@@ -401,7 +403,7 @@
     )
 
     const isRunnable = computed(() =>
-        playgroundStore.enabled
+        playgroundStore.available
         && !props.readOnly
         && props.section?.toLowerCase() !== "triggers"
         && Boolean(runnableTaskId.value),

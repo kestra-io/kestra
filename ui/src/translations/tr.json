@@ -16,7 +16,9 @@
       "title": "Script'lerini Namespace dosyaları olarak yönet",
       "description": "Script'ini satır içi yazmak yerine Dosyalar panelini aç, dosya olarak ekle (örn. main.py) ve Flow'undan çalıştır:",
       "open_files": "Dosyaları aç",
-      "dont_show_again": "Tekrar gösterme"
+      "dont_show_again": "Tekrar gösterme",
+      "show_example": "Örnek göster",
+      "hide_example": "Örneği gizle"
     },
     "more actions": "Diğer eylemler",
     "recipe": {
@@ -188,22 +190,16 @@
     "publish_draft": "Taslağı yayınla",
     "draft": "Taslak",
     "draft_flow_warning": "Bu Flow'un son revizyonu taslak. Çalıştırma, onun yerine yayınlanmış son revizyonu kullanacak - son değişikliklerini çalıştırmak için taslağı yayınla (veya Playground'dan çalıştır).",
+    "draft_flow_publish_warning": "Bu Flow'un en son revizyonu bir taslaktır. Yayınla ve Çalıştır, bunu yeni bir revizyon olarak yayınlar ve ardından bu revizyonu çalıştırır.",
     "save_draft": "Taslağı kaydet",
     "flow_publish": {
       "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
-      "failed": "Bu taslak yayınlanamadı.",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Bu Flow bir taslak",
-        "description": "Yayınlanmış bir revizyonu olmadığı için Trigger'lar ve diğer Flow'lar onu başlatmaz. Playground'dan çalıştır ya da canlıya almak için yayınla."
-      },
-      "over_published": {
-        "title": "Son revizyon bir taslak",
-        "description": "Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Bu arada Flow Trigger'ları Flow'u başlatmaz."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Bu Flow bir taslak. Yayınlanmış bir revizyonu yok, bu yüzden Trigger'lar ve diğer Flow'lar bunu başlatmaz. Playground'dan çalıştır ya da canlı hale getirmek için yayınla.",
+      "over_published": "Son revizyon bir taslaktır. Bu taslağı yayınlayana kadar zamanlamalar, webhook'lar ve diğer Flow'lar yayınlanmış revizyonu çalıştırmaya devam eder. Flow Trigger'ları bu arada Flow'u başlatmaz."
     },
     "save task": "Task'ı kaydet",
     "saved": "Başarıyla kaydedildi",
@@ -443,7 +439,7 @@
     "restart": "Yeniden başlat",
     "restart tooltip": "Çalıştırmayı <code>{state}</code> Task'ından yeniden başlat",
     "restarted": "Çalıştırma yeniden başlatıldı",
-    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin?",
+    "restart confirm": "{id} çalıştırmasını yeniden başlatmak istediğine emin misin? Başarısız task'lar, bu çalıştırmanın çalıştığı revizyon olan {revision} revizyonunda yeniden çalıştırılır.",
     "restart subflow warning": "Bu çalıştırmayı bir üst çalıştırma oluşturdu; oradan yeniden başlatılmalı. Tek başına yeniden başlatırsan üst çalıştırma FAILED durumunda kalır ve sonraki Task'ları çalışmaz. Yeniden başlatmak için {parent} sayfasına git.",
     "restart subflow warning link": "üst çalıştırma",
     "replay": "Yeniden oynat",
@@ -451,6 +447,17 @@
     "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
     "replay latest revision": "Son revizyonla yeniden oynat",
     "replayed": "Çalıştırma yeniden oynatıldı",
+    "replayOverrides": {
+      "action": "Geçersiz kılmalarla tekrar oynat",
+      "dialog_title": "{taskId} öğesinden geçersiz kılmalarla Replay",
+      "note": "Revizyon {revision} üzerinde çalışır. Önceki Task'lar tekrar çalıştırılmaz. Değiştirdiğin değerler, bu Task ve sonraki her Task için yeni çalıştırmadaki Output'larını değiştirir.",
+      "load_error": "Bu Task'ın okuduğu Output'lar yüklenemedi.",
+      "empty_title": "Geçersiz kılınacak bir şey yok",
+      "empty": "{taskId} sabit bir yol aracılığıyla önceki bir Task'ın Output'unu okumuyor.",
+      "invalid_number": "Bir sayı gir.",
+      "invalid_boolean": "Doğru veya yanlış gir.",
+      "invalid_json": "Geçerli JSON gir."
+    },
     "reused_task_run": {
       "label": "Yeniden kullanıldı",
       "tooltip": "Bu çalıştırmada tekrar çalıştırılmadı. {date} tarihinde çalıştı ve Log'ları ile Output'ları o çalıştırmadan geliyor."
@@ -756,9 +763,6 @@
     "executions duration (in minutes)": "Toplam çalıştırma süresi (dakika)",
     "task runs": "Task Run'lar",
     "task runs duration (in minutes)": "Toplam Task Run süresi (dakika)",
-    "last 24 hours": "son 24 saat",
-    "last 7 days": "son 7 gün",
-    "last 30 days": "son 30 gün",
     "since {date}": "{date} tarihinden beri",
     "usage period": "Kullanım dönemi",
     "email": "E-posta",
@@ -814,7 +818,9 @@
     "file_preview": {
       "big_file_warning": "Bu dosya {size} boyutunda. Yüklenmesi biraz sürebilir ve bu sırada tarayıcın donabilir. Yine de yüklemek istiyor musun?",
       "big_file_download_only": "Bu dosya {size} boyutunda. Editörde açılamayacak kadar büyük, onun yerine indir.",
+      "binary_file_warning": "Bu dosya türü editörde gösterilemez. İndir veya yine de metin olarak aç.",
       "load_anyway": "Yine de yükle",
+      "open_anyway": "Yine de aç",
       "load_error": "Dosya önizlemesi yüklenemedi. Geçici bir sorun veya izin sorunu olabilir.",
       "image_alt": "Görsel Output önizlemesi",
       "retry": "Tekrar dene",
@@ -1023,6 +1029,7 @@
     "Total": "Toplam",
     "sub flow": "Subflow",
     "execute": "Çalıştır",
+    "execute_revision": "{revision} revizyonunu çalıştır",
     "execute flow behaviour": "Flow'u çalıştır",
     "open in same tab": "Aynı sekmede",
     "open in new tab": "Yeni sekmede",
@@ -1172,7 +1179,7 @@
         }
       }
     },
-    "back_to_dashboard": "Dashboard'a geri dön",
+    "back_to_home": "Ana sayfaya dön",
     "copy logs": "Log'ları kopyala",
     "fix_with_ai": "AI ile düzelt",
     "download logs": "Log'ları indir",
@@ -1196,6 +1203,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Bu çalıştırma hâlâ çalışıyor; silmek onu durdurmaz.<br />Durdurmak için çalıştırmayı sonlandırman gerekir.</div>",
     "restore": "Geri yükle",
     "restore confirm": "<code>{revision}</code> revizyonunu geri yüklemek istediğine emin misin?",
+    "restored revision message": "{revision} revizyonunu geri yükle",
     "bulk delete": "<code>{executionCount}</code> çalıştırma silinsin mi?",
     "bulk replay": "{executionCount} çalıştırmayı yeniden oynatmak istediğine emin misin?",
     "bulk change state": "{executionCount} çalıştırmanın durumunu değiştirmek istediğine emin misin?",
@@ -2746,14 +2754,50 @@
       "title": "Playground",
       "run_task_info": "Flow Kodu editöründe herhangi bir Task'ın üzerine gel ve Task'ı test etmek için \"Task'ı çalıştır\" düğmesine tıkla.",
       "play_icon_info": "No Code veya Topoloji görünümlerinde Oynat simgesine de tıklayabilirsin.",
-      "toggle": "Playground",
       "run_task": "Task'ı çalıştır",
+      "run_task_glyph": "Task'ı çalıştır (aşağı akış Task'larını da çalıştırmak için Shift+tıkla)",
       "run_this_task": "Bu Task'ı çalıştır",
       "run_task_and_downstream": "Task'ı ve sonraki adımları çalıştır",
-      "run_all_tasks": "Tüm Task'ları çalıştır",
+      "run_whole_flow": "Tüm Flow'u çalıştır",
       "history": "Son 10 çalıştırma",
       "clear_history": "Geçmişi temizle",
-      "tooltip_persistence": "Playground'u kapatıp tekrar açarsan, sayfada kaldığın sürece bilgiler korunur."
+      "context": "Bağlam",
+      "context_error": "Bu çalıştırmanın bağlamı yüklenemedi.",
+      "context_intro": "Bu çalıştırmanın durduğu noktada bir Pebble ifadesinin okuyabildiği her şey. Bir değeri ifade kutusunda değerlendirmek için üzerine tıkla.",
+      "flow_triggers": {
+        "would_start": "{count} Flow başlatılacak | {count} Flow başlatılacak",
+        "none_would_start": "Hiçbir Flow başlamazdı",
+        "may_start_count": "{count} başlayabilir",
+        "would_fail_count": "{count} başlatılamazdı",
+        "listening": "Bu Flow'u {count} Flow dinliyor | Bu Flow'u {count} Flow dinliyor",
+        "not_started": "Başlatılmadı",
+        "may_start": "Başlayabilir",
+        "would_fail": "Başlatılamazdı",
+        "ended_in": "Bu çalıştırma {state} durumunda sona erdi. Bir Playground çalıştırması asla başka Flow'ları başlatmaz.",
+        "paused": "Bu çalıştırma duraklatıldı. Bir Playground çalıştırması asla başka Flow'ları başlatmaz.",
+        "stopped_before_end": "Bu çalıştırma bitmeden durduruldu, bu nedenle henüz hiçbir Flow Trigger'ı uygulanmıyor. Normal bir çalıştırmanın hangi Flow'ları başlatacağını görmek için Flow'un tamamını çalıştır.",
+        "other_listeners": "{count} Flow daha başka bir sonuç bekliyor. | {count} Flow daha başka bir sonuç bekliyor.",
+        "only_readable": "Yalnızca görüntüleyebileceğin Flow'lar listelenir.",
+        "trigger_of": "{flow} Flow'unun {trigger} Trigger'ı aracılığıyla dinler",
+        "waits_for": "Ayrıca {flows} için bekler.",
+        "time_window": "Yalnızca zaman aralığı içinde başlar.",
+        "condition": "Başlayıp başlamayacağı, bu önizlemenin değerlendirmediği bir koşula bağlıdır.",
+        "input_count": "{count} Input | {count} Input",
+        "no_inputs": "Input yok",
+        "would_fail_reason": "Normal bir çalıştırma, Input'ları geçersiz olduğu için {flow} Flow'unu FAILED olarak başlatır.",
+        "error": "Normal bir çalıştırmanın hangi Flow'ları başlatacağını kontrol edemedi.",
+        "source": {
+          "expression": "{expression} kaynağından",
+          "trigger": "Trigger tarafından ayarlandı",
+          "default": "{flow} varsayılanı",
+          "none": "isteğe bağlı, varsayılan yok"
+        },
+        "value": {
+          "hidden": "Gizli",
+          "not_set": "Ayarlanmadı",
+          "pending": "Trigger başladığında çözüldü"
+        }
+      }
     },
     "submit": "Gönder",
     "accept": "Kabul et",
@@ -2846,7 +2890,8 @@
     "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
     "no_history": "Geçmiş yok",
     "export_as": ".{format} olarak dışa aktar",
-    "save_and_execute": "Kaydet ve çalıştır",
+    "publish_and_execute": "Yayınla ve çalıştır",
+    "publish_and_execute_blocked": "Yayınlamadan ve çalıştırmadan önce hataları düzelt.",
     "welcome_copilot": {
       "button_cta": "Sıfırdan Flow oluştur",
       "need_help": "Yardıma mı ihtiyacın var?",
@@ -2937,6 +2982,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Aşağıdakileri ~/.codex/config.toml dosyasına ekle:",
         "auth_basic_hint": "İstemciyi başlatmadan önce <code>KESTRA_BASIC_AUTH</code> ortam değişkenine base64 ile kodlanmış <code>username:password</code> değerini ata.",
+        "auth_basic_codex_hint": "Codex'i başlatmadan önce {variable} ortam değişkenine {scheme} ve ardından base64 ile kodlanmış {credentials} değerini ata.",
         "auth_api_token_hint": "İstemciyi başlatmadan önce <code>KESTRA_TOKEN</code> ortam değişkenini ayarla.",
         "auth_oauth_client_id_hint": "<code>&lt;client-id&gt;</code> yerine OAuth client ID'sini yaz ve <code>http://localhost:7777</code> adresini o client'ta geçerli bir redirect URI olarak kaydet.",
         "auth_oauth_browser_hint": "İlk bağlantıda tarayıcında kimlik sağlayıcının giriş sayfası açılır."
@@ -3232,6 +3278,7 @@
         "paste": "Yapıştır",
         "redo": "Yinele",
         "reorder": "Yukarı / aşağı taşı",
+        "publish": "Yayınla",
         "save": "Taslağı kaydet",
         "step_into": "Genişlet / grubun içine gir",
         "step_out": "Daralt / üst öğeye çık",
@@ -3253,8 +3300,6 @@
       "open_mode_hint": "Bu editör varsayılan olarak modal pencerede açılır. Sekmeleri {settings} bölümünden varsayılan yapabilirsin."
     },
     "blocks": "Bloklar",
-    "move_panel_to_bottom": "Paneli alta taşı",
-    "move_panel_to_side": "Paneli yana taşı",
     "pwa": {
       "install_title": "Kestra'yı kur",
       "install_description": "Daha hızlı erişim ve tam ekran deneyimi için Kestra'yı uygulama olarak kur.",

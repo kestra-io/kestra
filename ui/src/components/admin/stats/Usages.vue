@@ -28,6 +28,7 @@
                 :value="item.value"
                 :subtitle="item.subtitle"
                 :to="linkFor(item)"
+                flat
             />
             <slot name="additional-usages" />
         </div>
@@ -80,8 +81,6 @@
         {value: 30 as UsagePeriod, label: t("datepicker.30days")},
     ])
 
-    const periodLabel = computed(() => t(period.value === 1 ? "last 24 hours" : `last ${period.value} days`))
-
     const isInstance = computed(() => route.params.type === "instance")
 
     const namespaces = computed(() => usages.value?.flows?.namespacesCount ?? 0)
@@ -116,13 +115,10 @@
         return firstDay && firstDay.diff(windowStart, "day") > 1 ? firstDay : undefined
     })
 
-    const subtitle = computed(() => {
-        if (!dataStart.value) {
-            return periodLabel.value
-        }
-
-        return t("since {date}", {date: dateUtils.dateFilter(dataStart.value.toDate(), "D MMM")})
-    })
+    const subtitle = computed(() => dataStart.value
+        ? t("since {date}", {date: dateUtils.dateFilter(dataStart.value.toDate(), "D MMM")})
+        : undefined,
+    )
 
     const executionCount = computed(() =>
         dailyExecutions.value.reduce((total, day) => total + (day.duration.count ?? 0), 0),
@@ -246,12 +242,18 @@
 
 <style scoped>
     .usages {
+        padding: var(--ks-spacing-5) var(--ks-spacing-5) var(--ks-spacing-2);
+        border: 1px solid var(--ks-border-default);
+        border-radius: var(--ks-radius-base);
+        background: var(--ks-bg-surface);
+        container-type: inline-size;
+
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             width: 100%;
-            margin-bottom: var(--ks-spacing-4);
+            margin-bottom: var(--ks-spacing-2);
 
             > span {
                 font-size: var(--ks-font-size-md);
@@ -272,10 +274,16 @@
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-            grid-auto-rows: 1fr;
-            gap: var(--ks-spacing-2);
-            max-width: 593px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: var(--ks-spacing-5);
+
+            @container (min-width: 36rem) {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            @container (min-width: 60rem) {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
         }
     }
 </style>

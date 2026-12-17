@@ -9,6 +9,7 @@
             <template v-else>
                 <div class="main-filters">
                     <KsButton
+                        data-test="ks-filter-toggle-view-mode"
                         v-if="hasFilterKeys"
                         :icon="CodeTags"
                         size="default"

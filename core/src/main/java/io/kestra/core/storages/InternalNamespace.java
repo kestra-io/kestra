@@ -8,12 +8,14 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
 
@@ -34,6 +36,9 @@ import static io.kestra.core.utils.Rethrow.throwConsumer;
  */
 @Slf4j
 public class InternalNamespace implements Namespace {
+
+    // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
+    private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
 
     private final String namespace;
     private final String tenant;
@@ -146,7 +151,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<Pair<NamespaceFile, NamespaceFile>> move(Path source, Path target) throws Exception {
         final Path normalizedSource = NamespaceFile.normalize(source);
-        final Path normalizedTarget = NamespaceFile.normalize(target);
+        final Path normalizedTarget = normalizeNewPath(target);
 
         if (!normalizedTarget.equals(normalizedSource) && normalizedTarget.startsWith(normalizedSource)) {
             throw new ConflictException(
@@ -175,6 +180,12 @@ public class InternalNamespace implements Namespace {
         if (isDirectory) {
             String parentPathPrefix = normalizedSource.toString().endsWith("/") ? normalizedSource.toString() : normalizedSource + "/";
             List<NamespaceFileMetadata> descendants = stateStore.findChildren(tenant, namespace, parentPathPrefix, true);
+            Optional<String> colonPath = descendants.stream().map(NamespaceFileMetadata::getPath).filter(path -> path.contains(":")).findFirst();
+            if (colonPath.isPresent()) {
+                throw new IllegalArgumentException(
+                    "Cannot move '%s' in namespace '%s': '%s' contains ':', move it to a path without one first.".formatted(normalizedSource, namespace, colonPath.get())
+                );
+            }
             allMetas.addAll(descendants);
         }
 
@@ -359,23 +370,43 @@ public class InternalNamespace implements Namespace {
      * drifted. This keeps reads resilient to an index entry pointing at a revision whose object was
      * removed out-of-band (e.g. an object deleted/replaced directly, or a migration that left the
      * index ahead of storage), serving the latest available revision instead of failing with a 404.
+     * The fallback never goes down to a revision held before the most recent deletion of the file.
      *
-     * @throws FileNotFoundException if no revision down to the first has a backing object in storage.
+     * @throws FileNotFoundException if no revision above the most recent deletion has a backing object in storage.
      */
     private NamespaceFile resolveExistingRevision(Path normalizedPath, int revision) throws IOException {
-        for (int candidate = revision; candidate >= 1; candidate--) {
+        NamespaceFile requested = NamespaceFile.of(namespace, normalizedPath, revision);
+        if (backend.exists(tenant, requested)) {
+            return requested;
+        }
+
+        int deletedFloor = deletedFloor(normalizedPath);
+        for (int candidate = revision - 1; candidate > deletedFloor; candidate--) {
             NamespaceFile file = NamespaceFile.of(namespace, normalizedPath, candidate);
             if (backend.exists(tenant, file)) {
-                if (candidate != revision) {
-                    logger.warn(
-                        "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
-                        normalizedPath, revision, namespace, candidate
-                    );
-                }
+                logger.warn(
+                    "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
+                    normalizedPath, revision, namespace, candidate
+                );
                 return file;
             }
         }
         throw fileNotFound(normalizedPath, revision);
+    }
+
+    /**
+     * Normalizes the path of a file or directory about to be created.
+     *
+     * @throws IllegalArgumentException if the path contains a colon, which {@code LocalStorage} strips, so the object written would be another file's.
+     */
+    private Path normalizeNewPath(Path path) {
+        Path normalizedPath = NamespaceFile.normalize(path);
+        if (normalizedPath.toString().contains(":")) {
+            throw new IllegalArgumentException(
+                "Cannot create '%s' in namespace '%s': a namespace file path must not contain ':'.".formatted(normalizedPath, namespace)
+            );
+        }
+        return normalizedPath;
     }
 
     /**
@@ -426,7 +457,8 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public List<NamespaceFile> putFile(final Path path, final InputStream content, final Conflicts onAlreadyExist) throws IOException, URISyntaxException {
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        ensureValidNamespace();
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
 
@@ -547,6 +579,17 @@ public class InternalNamespace implements Namespace {
      *
      * @throws ConflictException if any ancestor of the given path is an existing file.
      */
+    /**
+     * Only writes are checked, so that the files already stored under an invalid namespace stay readable.
+     */
+    private void ensureValidNamespace() {
+        if (!VALID_NAMESPACE.matcher(namespace).matches()) {
+            throw new IllegalArgumentException(
+                "Cannot write namespace files to '%s': it is not a valid namespace id. If it comes from an expression, check that the expression is fully rendered.".formatted(namespace)
+            );
+        }
+    }
+
     private void ensureNoFileInHierarchy(Path path) throws IOException {
         List<String> ancestors = new ArrayList<>();
         String parentPath = NamespaceFileMetadata.parentPath(path.toString());
@@ -594,7 +637,8 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public NamespaceFile createDirectory(Path path) throws IOException {
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        ensureValidNamespace();
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
         mkDirs(normalizedPath.toString());

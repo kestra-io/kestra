@@ -230,6 +230,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-parent.yaml", "flows/valids/restart-child.yaml" })
+    protected void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        restartCaseTest.restartSubflowShouldFailWhenChildIsDisabled();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/restart-with-finally.yaml" })
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();
@@ -631,6 +637,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-outputs-auto.yaml")
     protected void loopOutputsAuto(Execution execution) throws Exception {
         loopCaseTest.loopOutputsAuto(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-nested-outputs.yaml")
+    protected void loopNestedOutputs(Execution execution) throws Exception {
+        loopCaseTest.loopNestedOutputs(execution);
     }
 
     @Test

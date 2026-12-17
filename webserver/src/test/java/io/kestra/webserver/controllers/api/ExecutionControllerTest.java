@@ -33,6 +33,7 @@ import io.kestra.core.junit.assertions.Problems;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.executions.Execution;
+import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.searchable.SearchableData;
 import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.models.executions.ExecutionKilled;
@@ -45,6 +46,9 @@ import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.flows.check.Check;
+import io.kestra.core.runners.FlowMetaStoreInterface;
+import io.kestra.core.services.FlowService;
+import io.kestra.core.utils.Await;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.storage.FileMetas;
 import io.kestra.core.models.tasks.TaskForExecution;
@@ -57,7 +61,10 @@ import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
+import io.kestra.core.utils.Slugify;
 import io.kestra.plugin.core.debug.Return;
+import io.kestra.plugin.core.trigger.Flow.Dependency;
+import io.kestra.webserver.controllers.api.ExecutionController.ApiFlowTriggerPreview;
 import io.kestra.webserver.errors.ProblemTypes;
 import io.kestra.webserver.models.api.ApiAsyncOperationResponse;
 import io.kestra.webserver.responses.PagedResults;
@@ -98,6 +105,12 @@ class ExecutionControllerTest {
 
     @Inject
     private FlowRepositoryInterface flowRepository;
+
+    @Inject
+    private FlowService flowService;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Inject
     private StorageInterface storageInterface;
@@ -1039,6 +1052,67 @@ class ExecutionControllerTest {
         flowRepository.update(GenericFlow.fromYaml(MAIN_TENANT, source), previous);
     }
 
+    @Test
+    void shouldListTheFlowAPlaygroundRunWouldStart() throws Exception {
+        // Given - a flow listening to the flow of a Playground run that succeeded
+        String upstreamId = "preview-upstream-" + IdUtils.create().toLowerCase();
+        String listenerId = "preview-listener-" + IdUtils.create().toLowerCase();
+        flowService.create(
+            GenericFlow.of(
+                Flow.builder()
+                    .tenantId(MAIN_TENANT)
+                    .id(listenerId)
+                    .namespace(TESTS_FLOW_NS)
+                    .tasks(List.of(Return.builder().id("only").type(Return.class.getName()).build()))
+                    .triggers(
+                        List.of(
+                            io.kestra.plugin.core.trigger.Flow.builder()
+                                .id("after_upstream")
+                                .type(io.kestra.plugin.core.trigger.Flow.class.getName())
+                                .dependsOn(List.of(Dependency.builder().namespace(TESTS_FLOW_NS).flowId(upstreamId).states(List.of(State.Type.SUCCESS)).build()))
+                                .build()
+                        )
+                    )
+                    .build()
+            )
+        );
+        Await.until(() -> flowMetaStore.allLastVersion().stream().anyMatch(flow -> listenerId.equals(flow.getId())), Duration.ofMillis(100), Duration.ofSeconds(20));
+        Execution playground = saveExecutionOf(upstreamId, ExecutionKind.PLAYGROUND);
+
+        // When
+        ApiFlowTriggerPreview preview = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + playground.getId() + "/flow-triggers"), ApiFlowTriggerPreview.class);
+
+        // Then
+        assertThat(preview.flows()).extracting(ApiFlowTriggerPreview.ApiFlow::flowId).containsExactly(listenerId);
+    }
+
+    @Test
+    void shouldRejectFlowTriggerPreviewWhenExecutionIsNotAPlaygroundRun() {
+        Execution normal = saveExecutionOf("preview-upstream-" + IdUtils.create().toLowerCase(), ExecutionKind.NORMAL);
+
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + normal.getId() + "/flow-triggers"))
+        );
+
+        assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode());
+    }
+
+    private Execution saveExecutionOf(String flowId, ExecutionKind kind) {
+        return executionRepository.save(
+            Execution.builder()
+                .id(IdUtils.create())
+                .tenantId(MAIN_TENANT)
+                .namespace(TESTS_FLOW_NS)
+                .flowId(flowId)
+                .flowRevision(1)
+                .kind(kind)
+                .state(new State().withState(State.Type.RUNNING).withState(State.Type.SUCCESS))
+                .taskRunList(Collections.emptyList())
+                .build()
+        );
+    }
+
     private Execution seedReplayExecution(String source, String replayedTaskId, State.Type state) {
         FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, source));
         Execution execution = Execution.builder()
@@ -1428,10 +1502,16 @@ class ExecutionControllerTest {
         String first = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(firstUri.toString(), StandardCharsets.UTF_8)), String.class);
         String second = client.toBlocking().retrieve(GET(filesUrl + URLEncoder.encode(secondUri.toString(), StandardCharsets.UTF_8)), String.class);
 
+        String latestPath = URLEncoder.encode("nsfile:///orders.csv", StandardCharsets.UTF_8);
+        String latest = client.toBlocking().retrieve(GET(filesUrl + latestPath), String.class);
+        FileMetas latestMetas = client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file/metas?path=" + latestPath), FileMetas.class);
+
         // Then
         assertThat(secondUri.toString()).isEqualTo("kestra:///io/kestra/test-nsfile-revision/_files/orders.csv.v2");
         assertThat(first).isEqualTo("first");
         assertThat(second).isEqualTo("second");
+        assertThat(latest).isEqualTo("second");
+        assertThat(latestMetas.getSize()).isEqualTo("second".length());
     }
 
     @Test
@@ -1448,7 +1528,14 @@ class ExecutionControllerTest {
         String filesUrl = "/api/v1/main/executions/" + execution.getId() + "/file";
 
         // When / Then
-        for (URI fileUri : List.of(firstUri, secondUri)) {
+        List<URI> fileUris = List.of(
+            firstUri,
+            secondUri,
+            URI.create("nsfile:///orders.csv"),
+            URI.create("nsfile:///orders.csv.v2"),
+            URI.create("nsfile:///orders.csv:")
+        );
+        for (URI fileUri : fileUris) {
             String encodedPath = URLEncoder.encode(fileUri.toString(), StandardCharsets.UTF_8);
             for (String endpoint : List.of("/metas", "/preview", "")) {
                 assertThatThrownBy(() -> client.toBlocking().retrieve(GET(filesUrl + endpoint + "?path=" + encodedPath), String.class))
@@ -1473,6 +1560,19 @@ class ExecutionControllerTest {
         // When / Then
         assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
             .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+    }
+
+    @Test
+    void shouldRejectFileWhenPathOnlySharesTheStateStorePrefix() {
+        Execution execution = saveSucceededExecution("io.kestra.test-state-own");
+        String flowPath = "kestra:///io/kestra/test-state-own/" + Slugify.of(execution.getFlowId());
+
+        for (String path : List.of("kestra:///io/kestra/test-state-own/states-prod/secret.txt", flowPath + "/states-prod/secret.txt")) {
+            String encodedPath = URLEncoder.encode(path, StandardCharsets.UTF_8);
+            assertThatThrownBy(() -> client.toBlocking().retrieve(GET("/api/v1/main/executions/" + execution.getId() + "/file?path=" + encodedPath), String.class))
+                .as(path)
+                .isInstanceOfSatisfying(HttpClientResponseException.class, e -> assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.getCode()));
+        }
     }
 
     private Execution saveSucceededExecution(String namespace) {

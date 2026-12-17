@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import {defineComponent, nextTick, reactive} from "vue"
 import {flushPromises, mount} from "@vue/test-utils"
+import KestraDesignSystem from "@kestra-io/design-system"
 import type {Flow} from "../../stores/flow"
 
 const route = reactive({params: {namespace: "company.team", id: "first"}, query: {}, meta: {tab: "triggers"}, name: "flows/update/triggers"})
@@ -50,6 +51,7 @@ describe("FlowRoot", () => {
         let mounts = 0
         mount(FlowRoot, {
             global: {
+                plugins: [KestraDesignSystem],
                 stubs: {
                     FlowRootTopBar: true,
                     Tabs: defineComponent({setup: () => {
@@ -82,6 +84,7 @@ describe("FlowRoot", () => {
         flowStore.hasPublishedRevision = false
         const wrapper = mount(FlowRoot, {
             global: {
+                plugins: [KestraDesignSystem],
                 stubs: {FlowRootTopBar: true, Tabs: true},
                 mocks: {$t: (key: string) => key},
             },

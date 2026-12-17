@@ -26,6 +26,8 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     // The task properties can be expressions, so the rendered values are read from the paused task run's outputs.
     const renderedCommentRequired = ref<string>()
     const title = ref<string>()
+    const assignees = ref<string[]>([])
+    const due = ref<string>()
     const commentRequired = computed(() => renderedCommentRequired.value ?? target().task.commentRequired)
     const isCommentOptional = computed(() => !((commentRequired.value ?? "") in COMMENT_HINT_KEYS))
     const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
@@ -33,6 +35,8 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     async function loadOutputs() {
         renderedCommentRequired.value = undefined
         title.value = undefined
+        assignees.value = []
+        due.value = undefined
         const {executionId, taskRunId} = target()
         const outputs = await loadTaskRunOutputs(executionId, taskRunId).catch((e: unknown): Record<string, unknown> => {
             if (!handledIf(e, [403])) throw e
@@ -44,6 +48,11 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         if (typeof outputs.title === "string") {
             title.value = outputs.title
         }
+        if (typeof outputs.due === "string") {
+            due.value = outputs.due
+        }
+        const {users, groups} = (outputs.assignment ?? {}) as {users?: string[]; groups?: string[]}
+        assignees.value = [...users ?? [], ...groups ?? []]
     }
 
     function isCommentMissing(decision: ReviewDecision) {
@@ -78,5 +87,5 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         }
     }
 
-    return {comment, submitting, title, commentHintKey, isCommentOptional, loadOutputs, isCommentMissing, send}
+    return {comment, submitting, title, assignees, due, commentHintKey, isCommentOptional, loadOutputs, isCommentMissing, send}
 }

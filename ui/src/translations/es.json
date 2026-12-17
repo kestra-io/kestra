@@ -559,7 +559,6 @@
       "inputs invalid": "Algunas entradas no son válidas: {errors}",
       "review done": "Tu revisión ha sido registrada",
       "reviewed": {
-        "title": "Solicitud de aprobación de la ejecución {id}",
         "explanation": "Esta solicitud de aprobación ya no está esperando una revisión.",
         "decision": "Decisión",
         "by": "Decidido por",
@@ -578,8 +577,7 @@
       "cancel confirm": "¿Estás seguro de que quieres cancelar la solicitud de aprobación de la ejecución {id}? No se ejecutará ninguna rama de decisión.",
       "cancel done": "La solicitud de aprobación ha sido cancelada",
       "banner": {
-        "pausing": "Esta ejecución se está pausando. La solicitud de aprobación se puede revisar tan pronto como todas las tareas onWait finalicen.",
-        "paused": "Esta ejecución está esperando una revisión. Apruébala o deniégala para continuar."
+        "pausing": "Esta ejecución se está pausando. La solicitud de aprobación se puede revisar tan pronto como todas las tareas onWait finalicen."
       }
     },
     "resume from breakpoint done": "Ejecución reanudada desde el punto de interrupción",

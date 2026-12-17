@@ -3,7 +3,7 @@
         <ExecutionSummaryCard class="overview-summary" :execution>
             <FailedTaskCard v-if="failedTaskRun" :execution />
             <ErrorAlert v-else-if="isFailed" :execution />
-            <PausedAlert v-if="execution.state.current === State.PAUSED" :execution />
+            <PausedAlert v-if="isPausedWithoutApproval" :execution />
         </ExecutionSummaryCard>
         <div v-if="!isMobile" id="alerts">
             <ErrorAlert
@@ -11,7 +11,7 @@
                 :execution
             />
             <PausedAlert
-                v-if="execution.state.current === State.PAUSED"
+                v-if="isPausedWithoutApproval"
                 :execution
             />
         </div>
@@ -56,6 +56,7 @@
     import PrevNext from "./components/main/PrevNext.vue"
     import Topology from "../Topology.vue"
     import {useIsMobile} from "../../../composables/useIsMobile"
+    import {findApprovalTaskRun} from "../../../utils/approval"
     import {useFirstFailure} from "../../../composables/useFirstFailure"
 
     const execution = computed(() => store.execution)
@@ -63,6 +64,9 @@
     const topologyRef = useTemplateRef<InstanceType<typeof Topology>>("topologyRef")
 
     const isFailed = computed(() => execution.value?.state.current === State.FAILED)
+
+    // The review panel already says what an execution waiting for an approval needs.
+    const isPausedWithoutApproval = computed(() => execution.value?.state.current === State.PAUSED && !findApprovalTaskRun(execution.value, store.flow, State.PAUSED))
 
     const {failedTaskRun} = useFirstFailure(execution, false)
 

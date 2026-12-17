@@ -559,7 +559,6 @@
       "inputs invalid": "Bazı Input'lar geçersiz: {errors}",
       "review done": "İncelemen kaydedildi",
       "reviewed": {
-        "title": "{id} çalıştırmasının onay isteği",
         "explanation": "Bu onay isteği artık inceleme beklemiyor.",
         "decision": "Karar",
         "by": "Karar veren",
@@ -578,8 +577,7 @@
       "cancel confirm": "{id} çalıştırmasının onay isteğini iptal etmek istediğine emin misin? Hiçbir karar dalı çalışmayacak.",
       "cancel done": "Onay isteği iptal edildi",
       "banner": {
-        "pausing": "Bu çalıştırma duraklatılıyor. Onay isteği, tüm onWait Task'ları biter bitmez incelenebilir.",
-        "paused": "Bu çalıştırma inceleme bekliyor. Devam etmesi için onayla veya reddet."
+        "pausing": "Bu çalıştırma duraklatılıyor. Onay isteği, tüm onWait Task'ları biter bitmez incelenebilir."
       }
     },
     "resume from breakpoint done": "Çalıştırma kesme noktasından sürdürüldü",

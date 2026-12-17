@@ -37,7 +37,7 @@ const messages = {
     },
 }
 
-function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string, afterReview?: {label: string; to: string}) {
+function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string) {
     return i18nMount(ReviewDialog, {
         messages,
         props: {
@@ -45,7 +45,6 @@ function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: Inp
             execution: {id: "e1", namespace: "ns"} as unknown as Execution,
             taskRun: {id: "tr1", taskId: "approval"},
             task: {id: "approval", type: "io.kestra.plugin.core.flow.Approval", decisions, inputs, commentRequired},
-            afterReview,
         },
         global: {
             stubs: {
@@ -81,20 +80,7 @@ describe("ReviewDialog", () => {
         loadTaskRunOutputs.mockReset().mockResolvedValue({})
     })
 
-    it("offers the given way back in the confirmation of a decision", async () => {
-        const wrapper = mountDialog(undefined, undefined, undefined, {label: "Back to Approvals", to: "/approvals?page=2"})
-        await flushPromises()
-
-        await wrapper.find("[data-test='review-approve']").trigger("click")
-        await flushPromises()
-
-        const {action} = success.mock.lastCall![2] as {action: {label: string; onClick: () => void}}
-        expect(action.label).toBe("Back to Approvals")
-        action.onClick()
-        expect(push).toHaveBeenCalledWith("/approvals?page=2")
-    })
-
-    it("confirms a decision without any action when no way back is given", async () => {
+    it("confirms a decision and closes", async () => {
         const wrapper = mountDialog()
         await flushPromises()
 
@@ -102,7 +88,7 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(success).toHaveBeenCalledOnce()
-        expect(success.mock.lastCall![2]?.action).toBeUndefined()
+        expect(wrapper.emitted("update:modelValue")).toEqual([[false]])
         expect(wrapper.emitted("reviewed")).toEqual([["APPROVE"]])
     })
 

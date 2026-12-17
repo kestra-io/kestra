@@ -1027,10 +1027,8 @@ class FlowServiceTest {
     @Test
     void shouldNotConsiderDraftFlowEdgesWhenCheckingForCycles() throws FlowProcessingException, QueueException {
         // Given flow B saved as a DRAFT, whose Flow trigger unconditionally dependsOn a not-yet-created
-        // flow A. Drafts skip the cycle check on their own save (like every other validation), but their
-        // edges must also not count when a LATER, unrelated flow is checked: the metastore cache holds
-        // B's draft shape, not its actually-active one — the same distinction
-        // DefaultFlowMetaStore.findById() already draws for a cached draft head.
+        // flow A. Drafts skip the cycle check on their own save (like every other validation), and their
+        // edges must also not count when a LATER, unrelated flow is checked.
         String flowAId = IdUtils.create();
         String flowBId = IdUtils.create();
         String draftBSource = """
@@ -1049,7 +1047,7 @@ class FlowServiceTest {
                     flowId: %s
             """.formatted(flowBId, TEST_NAMESPACE, TEST_NAMESPACE, flowAId);
         flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, draftBSource));
-        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(flowBId)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowBId).isPresent());
 
         // When flow A's Flow trigger unconditionally dependsOn B — which would close a cycle if B's
         // draft edge counted

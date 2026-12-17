@@ -64,12 +64,13 @@
     color: var(--ks-text-primary);
     font-size: var(--ks-font-size-sm);
     font-weight: var(--ks-font-weight-medium);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: none;
     cursor: pointer;
 
     &:hover {
         background-color: var(--ks-bg-hover);
         color: var(--ks-text-secondary);
+        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     /* Inset because KsSideBarSection hides overflow, which clips a ring drawn outside the item. */
@@ -81,6 +82,7 @@
     &.is-active {
         background-color: var(--ks-bg-active);
         color: var(--ks-text-link);
+        transition: none;
     }
 
     &.is-locked,

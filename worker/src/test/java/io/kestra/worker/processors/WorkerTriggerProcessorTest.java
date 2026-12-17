@@ -3,6 +3,7 @@ package io.kestra.worker.processors;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -183,6 +184,33 @@ class WorkerTriggerProcessorTest {
     }
 
     @Test
+    void shouldEmitTheEvaluationWhenItCompletesDespiteAShutdownInterrupt() throws Exception {
+        // Given
+        CompletingShutdownInterruptTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            CompletingShutdownInterruptTrigger.builder()
+                .id("shutdown-completed")
+                .type(CompletingShutdownInterruptTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        WorkerTriggerProcessor processor = processor(results, serverConfig, Duration.ofMinutes(1));
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(CompletingShutdownInterruptTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        // When
+        processor.signalShutdownInterrupt();
+        processing.get(10, TimeUnit.SECONDS);
+
+        // Then
+        WorkerTriggerResult result = results.poll(Duration.ofSeconds(5));
+        assertThat(result)
+            .as("an evaluation that completed has already consumed its event, so it must not be dropped")
+            .isNotNull();
+        assertThat(result.evaluation().executionId()).isEqualTo(CompletingShutdownInterruptTrigger.EXECUTION_ID);
+    }
+
+    @Test
     void shouldEmitTriggerResultWhenShutdownInterruptsButRestartStrategyIsNever() throws Exception {
         ShutdownInterruptTrigger.started = new CountDownLatch(1);
         WorkerTrigger workerTrigger = workerTrigger(
@@ -315,6 +343,29 @@ class WorkerTriggerProcessorTest {
                 Thread.currentThread().interrupt();
             }
             return Optional.empty();
+        }
+
+        @Override
+        public Duration getInterval() {
+            return Duration.ofSeconds(1);
+        }
+    }
+
+    @SuperBuilder
+    @NoArgsConstructor
+    public static class CompletingShutdownInterruptTrigger extends AbstractTrigger implements PollingTriggerInterface {
+        static final String EXECUTION_ID = "completed-on-shutdown";
+        static volatile CountDownLatch started = new CountDownLatch(1);
+
+        @Override
+        public Optional<TriggerEvaluationResult> eval(ConditionContext conditionContext, TriggerContext context) {
+            started.countDown();
+            try {
+                Thread.sleep(Duration.ofMinutes(1).toMillis());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Optional.of(new TriggerEvaluationResult(EXECUTION_ID, State.Type.CREATED, null, null, null, null, Map.of()));
         }
 
         @Override

@@ -125,7 +125,9 @@ public class WorkerTriggerProcessor extends AbstractWorkerJobProcessor<WorkerTri
                         // A force-stop must not report either: the result deletes the running entry, and the
                         // liveness coordinator then has nothing to turn into TriggerWorkerLost. NEVER still
                         // reports, because that strategy is not reclaimed and the trigger would stay locked.
-                        if (deferResultAfterShutdownInterrupt()) {
+                        // An evaluation that still completed with an event has consumed it, so it is reported.
+                        boolean completedWithEvent = state.equals(SUCCESS) && workerCallable.getEvaluate().isPresent();
+                        if (!completedWithEvent && deferResultAfterShutdownInterrupt()) {
                             reported.compareAndSet(false, true);
                         } else if (reported.compareAndSet(false, true)) {
                             Throwable exception = workerCallable.getException();
@@ -295,7 +297,7 @@ public class WorkerTriggerProcessor extends AbstractWorkerJobProcessor<WorkerTri
     }
 
     private void publishTriggerExecution(WorkerTrigger workerTrigger, Optional<TriggerEvaluationResult> evaluate) {
-        if (deferResultAfterShutdownInterrupt()) {
+        if (evaluate.isEmpty() && deferResultAfterShutdownInterrupt()) {
             reported.compareAndSet(false, true);
             return;
         }

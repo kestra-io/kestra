@@ -23,6 +23,7 @@ import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.*;
@@ -32,6 +33,7 @@ import io.kestra.core.runners.ExecutionEventType;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.FollowExecutionEvent;
 import io.kestra.core.runners.TestRunnerUtils;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.services.TaskOutputService;
 import io.kestra.core.utils.IdUtils;
 
@@ -58,6 +60,9 @@ class SubflowRunnerTest {
 
     @Inject
     private FlowMetaStoreInterface flowMetaStore;
+
+    @Inject
+    private FlowService flowService;
 
     @Inject
     protected BroadcastQueueInterface<FlowInterface> flowQueue;
@@ -262,6 +267,36 @@ class SubflowRunnerTest {
 
         // Then the chain is stopped rather than left to recurse forever
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    @Test
+    void shouldFailWhenPinnedRevisionBelongsToADeletedFlow() throws Exception {
+        String childId = IdUtils.create();
+        FlowWithSource child = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: return
+                type: io.kestra.plugin.core.debug.Return
+                format: hello
+            """.formatted(childId)));
+        FlowWithSource parent = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: call
+                type: io.kestra.plugin.core.flow.Subflow
+                namespace: io.kestra.tests
+                flowId: %s
+                revision: 1
+            """.formatted(IdUtils.create(), childId)));
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(childId)));
+
+        flowService.delete(child);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.allLastVersion().stream().noneMatch(f -> f.getId().equals(childId)));
+
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.FAILED);
     }
 
     @Test

@@ -13,8 +13,6 @@
             <KsOption
                 v-for="preset in options"
                 :key="preset.value"
-                data-test="date-select-option"
-                :data-value="preset.value"
                 :label="$t(preset.label)"
                 :value="preset.value"
             />

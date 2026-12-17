@@ -49,6 +49,7 @@
                                                     :is="item.kind === 'link' ? 'router-link' : 'button'"
                                                     v-bind="item.kind === 'link' ? {to: item.href} : {type: 'button'}"
                                                     class="result-link"
+                                                    data-test="global-search-result"
                                                     @click="onItemClick(item)"
                                                 >
                                                     <div class="result-title nav-item-title">

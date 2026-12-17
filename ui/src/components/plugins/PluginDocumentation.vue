@@ -126,6 +126,7 @@
             <nav class="dp-nav" :aria-label="$t('plugins.documentation_sections')">
                 <button
                     data-test="plugin-documentation-intro-section"
+                    :data-value="tab.id"
                     type="button"
                     v-for="tab in introTabs"
                     :key="tab.id"

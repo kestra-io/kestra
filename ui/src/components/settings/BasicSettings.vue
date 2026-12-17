@@ -68,7 +68,7 @@
                 :description="$t('settings.blocks.configuration.descriptions.execute_default_tab')"
             >
                 <KsSelect data-test="basic-settings-execute-default-tab-select" fit :modelValue="settings.executeDefaultTab" @update:model-value="onExecuteDefaultTab">
-                    <KsOption v-for="item in executeDefaultTabOptions" :key="item.value" data-test="basic-settings-execute-default-tab-option" :data-value="item.value" :label="item.label" :value="item.value" />
+                    <KsOption v-for="item in executeDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
             </SettingRow>
 

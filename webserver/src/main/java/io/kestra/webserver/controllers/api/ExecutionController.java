@@ -1415,6 +1415,7 @@ public class ExecutionController {
         description = "Restarts the execution from its failed task runs, on the revision it already ran on. Passing a revision creates a new execution instead, which is deprecated: use the replay action for that."
     )
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
     @ApiResponse(responseCode = "409", description = "if the execution cannot be restarted")
     public Mono<HttpResponse<Execution>> restartExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
@@ -1422,7 +1423,7 @@ public class ExecutionController {
             description = "Deprecated, will be removed in 2.2: creates a new execution on this revision, use replay instead.", deprecated = true
         ) @Nullable @QueryValue Integer revision) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
-        executionReplayService.controlRevision(execution, revision);
+        executionReplayService.controlRestart(execution, revision);
 
         if (!(execution.getState().canBeRestarted())) {
             throw new ConflictException(
@@ -1657,11 +1658,13 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/state")
     @Operation(tags = { "Executions" }, summary = "Change state for a taskrun in an execution")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
     @ApiResponse(responseCode = "409", description = "if the task run state cannot be changed")
     public Mono<HttpResponse<Execution>> updateTaskRunState(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "the taskRun id and state to apply") @Valid @Body StateRequest stateRequest) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
+        executionReplayService.controlFlowLive(execution);
 
         if (!execution.getState().canChangeStatus()) {
             throw new ConflictException("Cannot change task run state: execution must be terminated and not killed.");

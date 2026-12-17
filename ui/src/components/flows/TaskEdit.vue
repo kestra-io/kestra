@@ -93,6 +93,7 @@
         <div class="task-edit-panel-body">
             <TaskEditData
                 v-if="!outsideFlow"
+                data-test="task-edit-inputs"
                 class="task-edit-col task-edit-col-inputs"
                 :class="{'task-edit-col--collapsed': inputsCollapsed}"
                 kind="inputs"
@@ -109,7 +110,7 @@
                 @chip-activate="onChipActivate"
             />
 
-            <div class="task-edit-col task-edit-col-params">
+            <div data-test="task-edit-params" class="task-edit-col task-edit-col-params">
                 <div v-if="isRunnable" class="task-edit-params-toolbar">
                     <KsButton
                         size="small"

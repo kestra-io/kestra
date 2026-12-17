@@ -20,7 +20,7 @@
         />
         <FieldValidationErrors :errors="fieldErrors" />
     </template>
-    <div v-else-if="isNestedObject" class="nested-card">
+    <div v-else-if="isNestedObject" class="nested-card" :data-test="`field-${fieldKey}`">
         <div class="nested-card-head">
             <span class="nested-card-label">{{ fieldKey }}</span>
             <ClearButton

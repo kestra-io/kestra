@@ -22,7 +22,6 @@
         </div>
         <div class="grid">
             <UsageCard
-                data-test="usage-card"
                 :data-value="item.key"
                 v-for="item in usageItems"
                 :key="item.key"

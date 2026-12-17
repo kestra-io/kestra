@@ -100,16 +100,22 @@ describe("computeDurationBreakdown", () => {
         expect(result.isRunning).toBe(true)
     })
 
-    it("should treat a breakpoint as paused and a killing teardown as running", () => {
+    it("should leave the time stopped at a breakpoint out and count a killing teardown as running", () => {
         const breakpoint = computeDurationBreakdown([
             {date: 0, state: "RUNNING"},
-            {date: 500, state: "BREAKPOINT"},
-            {date: 2_500, state: "RUNNING"},
-            {date: 3_000, state: "SUCCESS"},
+            {date: 1_000, state: "BREAKPOINT"},
+            {date: 601_000, state: "RUNNING"},
+            {date: 604_000, state: "SUCCESS"},
         ])
 
-        expect(breakpoint.paused).toBe(2_000)
-        expect(breakpoint.running).toBe(1_000)
+        expect(breakpoint).toEqual({total: 4_000, queued: 0, running: 4_000, paused: 0, isRunning: false})
+
+        const stopped = computeDurationBreakdown([
+            {date: 0, state: "RUNNING"},
+            {date: 1_000, state: "BREAKPOINT"},
+        ], 601_000)
+
+        expect(stopped.total).toBe(1_000)
 
         const killed = computeDurationBreakdown([
             {date: 0, state: "RUNNING"},

@@ -287,3 +287,92 @@ export const MobileFailedExecution: Story = {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     },
 };
+
+const resumedAt = (offsetMs: number) => new Date(Date.parse("2026-01-01T00:00:00Z") + offsetMs).toISOString();
+
+const RESUMED_EXECUTION = {
+    id: "resumed-exec",
+    flowId: FLOW_ID,
+    namespace: NAMESPACE,
+    state: {
+        current: "SUCCESS" as const,
+        startDate: resumedAt(0),
+        histories: [
+            { state: "CREATED" as const, date: resumedAt(0) },
+            { state: "RUNNING" as const, date: resumedAt(0) },
+            { state: "BREAKPOINT" as const, date: resumedAt(1_000) },
+            { state: "RUNNING" as const, date: resumedAt(601_000) },
+            { state: "SUCCESS" as const, date: resumedAt(604_000) },
+        ],
+    },
+    taskRunList: [
+        {
+            id: "tr-extract",
+            executionId: "resumed-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "extract",
+            state: {
+                current: "SUCCESS" as const,
+                histories: [
+                    { state: "CREATED" as const, date: resumedAt(0) },
+                    { state: "RUNNING" as const, date: resumedAt(0) },
+                    { state: "SUCCESS" as const, date: resumedAt(1_000) },
+                ],
+            },
+        },
+        {
+            id: "tr-check-volume",
+            executionId: "resumed-exec",
+            namespace: NAMESPACE,
+            flowId: FLOW_ID,
+            taskId: "check_volume",
+            state: {
+                current: "SUCCESS" as const,
+                histories: [
+                    { state: "CREATED" as const, date: resumedAt(1_000) },
+                    { state: "BREAKPOINT" as const, date: resumedAt(1_000) },
+                    { state: "CREATED" as const, date: resumedAt(601_000) },
+                    { state: "RUNNING" as const, date: resumedAt(601_000) },
+                    { state: "SUCCESS" as const, date: resumedAt(604_000) },
+                ],
+            },
+        },
+    ],
+} as unknown as Execution;
+
+const RESUMED_FLOW = {
+    id: FLOW_ID,
+    namespace: NAMESPACE,
+    tasks: [
+        { id: "extract", type: "io.kestra.plugin.core.log.Log" },
+        { id: "check_volume", type: "io.kestra.plugin.core.log.Log" },
+    ],
+} as unknown as FlowForExecution;
+
+/** A run resumed after 10 minutes at a breakpoint before `check_volume`: each task's duration leaves the stop out, while the timeline keeps clock time. */
+export const ResumedFromBreakpoint: Story = {
+    args: { state: "SUCCESS" },
+    decorators: [
+        () => ({
+            setup() {
+                const executionsStore = useExecutionsStore();
+                executionsStore.execution = RESUMED_EXECUTION;
+                executionsStore.flow = RESUMED_FLOW;
+            },
+            template: "<story />",
+        }),
+    ],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement);
+
+        await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(2));
+
+        const duration = (rowKey: string) =>
+            canvasElement.querySelector(`[data-row-key='${rowKey}'] [data-test='duration-value']`)?.textContent?.trim();
+
+        await waitFor(() => expect(duration("tr:tr-extract")).toBe("1.00s"));
+        expect(duration("tr:tr-check-volume")).toBe("3.00s");
+        expect(canvasElement.querySelector("[data-test='gantt-scale']")).toHaveTextContent("10m 4s");
+    },
+};

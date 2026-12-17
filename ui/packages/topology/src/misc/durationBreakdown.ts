@@ -6,13 +6,13 @@ export interface DurationHistoryEntry {
 }
 
 export interface DurationBreakdown {
-    /** Total elapsed time in milliseconds, always equal to `queued + running + paused`. */
+    /** Total elapsed time in milliseconds, always equal to `queued + running + paused`; time stopped at a breakpoint is left out. */
     total: number;
     /** Time spent waiting to be picked up by a worker, including inter-attempt waiting. */
     queued: number;
     /** Time spent executing, including the teardown window while a run is being killed. */
     running: number;
-    /** Time spent waiting on a human, from a paused run or a debug breakpoint. */
+    /** Time spent waiting on a human in a paused run. */
     paused: number;
     /** Whether the task run has not yet reached a terminal state. */
     isRunning: boolean;
@@ -21,11 +21,10 @@ export interface DurationBreakdown {
 type Bucket = "queued" | "running" | "paused"
 
 const EXECUTING_STATES: string[] = [State.RUNNING, State.KILLING]
-const WAITING_ON_HUMAN_STATES: string[] = [State.PAUSED, State.BREAKPOINT]
-
-function bucketOf(state: string): Bucket {
+function bucketOf(state: string): Bucket | undefined {
+    if (state === State.BREAKPOINT) return undefined
     if (EXECUTING_STATES.includes(state)) return "running"
-    if (WAITING_ON_HUMAN_STATES.includes(state)) return "paused"
+    if (state === State.PAUSED) return "paused"
     return "queued"
 }
 
@@ -59,11 +58,15 @@ export function computeDurationBreakdown(
     const spans: Record<Bucket, number> = {queued: 0, running: 0, paused: 0}
 
     for (let i = 0; i < entries.length - 1; i++) {
-        spans[bucketOf(entries[i].state)] += entries[i + 1].date - entries[i].date
+        const bucket = bucketOf(entries[i].state)
+        if (bucket) {
+            spans[bucket] += entries[i + 1].date - entries[i].date
+        }
     }
 
-    if (isRunning) {
-        spans[bucketOf(last.state)] += Math.max(0, now - last.date)
+    const lastBucket = bucketOf(last.state)
+    if (isRunning && lastBucket) {
+        spans[lastBucket] += Math.max(0, now - last.date)
     }
 
     return {

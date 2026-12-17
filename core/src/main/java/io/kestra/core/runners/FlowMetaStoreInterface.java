@@ -21,7 +21,8 @@ public interface FlowMetaStoreInterface {
     boolean isNamespaceExists(String tenant, String namespace);
 
     /**
-     * Find all flows.
+     * Find all flows, each in its latest published revision: a draft never hides the revision it was saved on top of,
+     * and a flow with only drafts is left out.
      * WARNING: this method will NOT check if the namespace is allowed, so it should not be used inside a task.
      */
     Collection<FlowWithSource> allLastVersion();

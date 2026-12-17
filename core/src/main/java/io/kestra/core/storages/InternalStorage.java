@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
@@ -31,8 +32,11 @@ import static io.kestra.core.storages.NamespaceFile.toLogicalPath;
 public class InternalStorage implements Storage {
 
     private static final String PATH_SEPARATOR = "/";
+    private static final Pattern NAMESPACE_ID = Pattern.compile(NamespaceInterface.ID_PATTERN);
     // relative to the flow storage folder, where a child namespace named like the flow stores its own files too
-    private static final Pattern OWN_FLOW_STORAGE = Pattern.compile("(executions|states|[^/]+/cache)/.*", Pattern.DOTALL);
+    private static final Pattern OWN_FLOW_STORAGE = Pattern.compile(
+        "(%s|%s|[^/]+/%s)/.*".formatted(StorageContext.EXECUTIONS_DIR_NAME, StorageContext.STATES_DIR_NAME, StorageContext.CACHE_DIR_NAME), Pattern.DOTALL
+    );
 
     private final Logger logger;
     private final StorageContext context;
@@ -109,6 +113,11 @@ public class InternalStorage implements Storage {
     public boolean isFileExist(URI uri) {
         checkAccess(uri);
 
+        return exists(uri);
+    }
+
+    // only for the URIs built by the engine, which the storage of a flow of a parent or child namespace can overlap
+    boolean exists(URI uri) {
         return this.storage.exists(context.getTenantId(), context.getNamespace(), uri);
     }
 
@@ -173,42 +182,92 @@ public class InternalStorage implements Storage {
         }
 
         String directoryPath = path + PATH_SEPARATOR;
-        if (namespaceService == null || isInOwnStorage(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+        if (namespaceService == null || isInOwnNamespaceFiles(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
             return;
         }
 
-        // the full path inherits the restrictions of every namespace above it, so one lookup is enough when it is allowed
+        // the own flow storage /company/team/... may also hold the storage of a child namespace such as company.team
+        boolean inOwnFlowStorage = isInOwnFlowStorage(directoryPath);
+        // a parent namespace can own storage directly, so it is only exempt for URIs under the caller's own namespace
+        boolean inOwnNamespace = context.getNamespace() != null && directoryPath.startsWith(ownNamespacePath());
+
         List<String> candidates = StorageContext.candidateNamespaces(path);
-        if (isAllowedNamespace(candidates.getLast())) {
-            return;
-        }
-
-        // under the caller's own namespace, its parent namespaces are only a part of the path and do not own the file
-        String ownNamespace = context.getNamespace();
-        boolean inOwnNamespace = ownNamespace != null && directoryPath.startsWith(ownNamespacePath());
+        // a child namespace that lost its flows keeps their storage, so the namespaces above it are checked too
+        List<String> childHolders = inOwnFlowStorage
+            ? candidates.stream().filter(namespace -> isChildNamespace(namespace) && mayHoldChildNamespaceStorage(namespace, directoryPath)).toList()
+            : List.of();
 
         // a candidate that is not a real namespace has no restriction of its own but would inherit its parents' ones
-        candidates.stream()
-            .filter(namespace -> !(inOwnNamespace && (ownNamespace + ".").startsWith(namespace + ".")))
+        List<String> namespacesToCheck = candidates.stream()
+            .filter(
+                namespace -> inOwnFlowStorage && isChildNamespace(namespace)
+                    ? childHolders.stream().anyMatch(holder -> holder.equals(namespace) || holder.startsWith(namespace + "."))
+                    : !(inOwnNamespace && isExemptOwnNamespacePath(namespace, directoryPath))
+            )
+            .toList();
+
+        // the full path inherits the restrictions of every namespace above it, so one lookup is enough when it is allowed,
+        // except for the caller's own namespace, which always allows itself whatever its parents say
+        String fullPathNamespace = candidates.getLast();
+        if (namespacesToCheck.isEmpty() || (!fullPathNamespace.equals(context.getNamespace()) && isAllowedNamespace(fullPathNamespace))) {
+            return;
+        }
+
+        namespacesToCheck.stream()
             .filter(namespace -> !isAllowedNamespace(namespace))
             .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
-            .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), ownNamespace));
+            .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));
     }
 
     private boolean isAllowedNamespace(String namespace) {
         return namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace());
     }
 
-    private boolean isInOwnStorage(String directoryPath) {
+    private boolean isExemptOwnNamespacePath(String namespace, String directoryPath) {
+        String own = ownNamespace();
+        return own.equals(namespace) || (own.startsWith(namespace + ".") && !mayHoldFlowStorage(namespace, directoryPath));
+    }
+
+    /**
+     * Whether the directory is, or contains, the storage of a flow of the given namespace: {@code /company/team/...}
+     * is both under namespace {@code company.team} and under flow {@code team} of namespace {@code company}.
+     */
+    private static boolean mayHoldFlowStorage(String namespace, String directoryPath) {
+        String namespacePath = PATH_SEPARATOR + StorageContext.namespaceAsPath(namespace) + PATH_SEPARATOR;
+        String[] segments = directoryPath.substring(namespacePath.length()).split(PATH_SEPARATOR);
+        return segments.length < 3
+            || StorageContext.EXECUTIONS_DIR_NAME.equals(segments[1])
+            || StorageContext.STATES_DIR_NAME.equals(segments[1])
+            || StorageContext.CACHE_DIR_NAME.equals(segments[2]);
+    }
+
+    private boolean isChildNamespace(String namespace) {
+        return namespace.startsWith(ownNamespace() + ".");
+    }
+
+    // mixed-case execution ids almost never form a namespace id, which spares a lookup per segment of an execution path
+    private static boolean mayHoldChildNamespaceStorage(String namespace, String directoryPath) {
+        return NAMESPACE_ID.matcher(namespace).matches()
+            && (mayHoldFlowStorage(namespace, directoryPath)
+                || directoryPath.startsWith(PATH_SEPARATOR + StorageContext.namespaceAsPath(namespace) + PATH_SEPARATOR + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR));
+    }
+
+    private boolean isInOwnFlowStorage(String directoryPath) {
         if (context.getNamespace() == null || context.getFlowId() == null) {
             return false;
         }
 
-        String namespacePath = ownNamespacePath();
-        String flowPath = namespacePath + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
-        return directoryPath.startsWith(namespacePath + "_files" + PATH_SEPARATOR)
-            || directoryPath.startsWith(namespacePath + "states" + PATH_SEPARATOR)
-            || (directoryPath.startsWith(flowPath) && OWN_FLOW_STORAGE.matcher(directoryPath.substring(flowPath.length())).matches());
+        String flowPath = ownNamespacePath() + Slugify.of(context.getFlowId()) + PATH_SEPARATOR;
+        return directoryPath.startsWith(flowPath) && OWN_FLOW_STORAGE.matcher(directoryPath.substring(flowPath.length())).matches();
+    }
+
+    private boolean isInOwnNamespaceFiles(String directoryPath) {
+        return context.getNamespace() != null && context.getFlowId() != null && directoryPath.startsWith(ownNamespacePath() + "_files" + PATH_SEPARATOR);
+    }
+
+    // a legacy namespace such as 'team.' shares the storage folder of 'team', and the canonical path only shows the latter
+    private String ownNamespace() {
+        return StorageContext.canonicalPath(context.getNamespaceAsPath()).substring(1).replace(PATH_SEPARATOR, ".");
     }
 
     private String ownNamespacePath() {
@@ -299,12 +358,12 @@ public class InternalStorage implements Storage {
             }
         }
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(storage.get(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
+        return exists(uri) ? Optional.of(storage.get(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
     }
 
     private Optional<Long> getCacheFileLastModifiedTime(String cacheId, @Nullable String objectId) throws IOException {
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri).getLastModifiedTime()) : Optional.empty();
+        return exists(uri) ? Optional.of(this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri).getLastModifiedTime()) : Optional.empty();
     }
 
     /**
@@ -324,12 +383,12 @@ public class InternalStorage implements Storage {
     public Optional<Boolean> deleteCacheFile(String cacheId, @Nullable String objectId) throws IOException {
         StorageContext.requireNoEmptySegment(context.getNamespace());
         URI uri = context.getCacheURI(cacheId, objectId);
-        return isFileExist(uri) ? Optional.of(this.storage.delete(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
+        return exists(uri) ? Optional.of(this.storage.delete(context.getTenantId(), context.getNamespace(), uri)) : Optional.empty();
     }
 
     private URI putFileAndDelete(File file, URI uri) throws IOException {
         try (InputStream is = new FileInputStream(file)) {
-            return this.putFile(is, uri);
+            return this.storage.put(context.getTenantId(), context.getNamespace(), uri, new BufferedInputStream(is));
         } finally {
             FileUtils.deleteWithRetry(file.toPath())
                 .ifPresent(e -> logger.warn("Failed to delete temporary file '{}'", file.toPath(), e));

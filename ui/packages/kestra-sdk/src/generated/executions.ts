@@ -68,6 +68,7 @@ import type {
   RestartExecutionParams,
   RestartExecutionsByIdsParams,
   RestartExecutionsByQueryParams,
+  ResubmitTaskRunParams,
   ResumeExecutionFromBreakpointParams,
   ResumeExecutionsByQueryParams,
   ReviewExecutionParams,
@@ -1327,7 +1328,7 @@ const replayExecutionRaw = (tenant: string,
 
 
 export const replayExecution = (parameters: { tenant?: string; executionId: string } & ExecutionControllerReplayWithOverridesRequest & ReplayExecutionParams, options?: KestraCallOptions) =>
-  replayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, pickQuery(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay"));
+  replayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters, pickQuery(parameters, ["taskRunId", "revision", "breakpoints", "kind"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay"));
 
 const getReplayExecutionWithinputsUrl = (tenant: string,
     executionId: string,
@@ -1362,7 +1363,7 @@ const replayExecutionWithinputsRaw = (tenant: string,
 
 
 export const replayExecutionWithinputs = (parameters: { tenant?: string; executionId: string; body: (Blob | File)[] } & ReplayExecutionWithinputsParams, options?: KestraCallOptions) =>
-  replayExecutionWithinputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, pickQuery(parameters, ["taskRunId", "revision", "breakpoints"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs", {"bodyType":"multipart/form-data"}));
+  replayExecutionWithinputsRaw(resolveTenant(parameters?.tenant), parameters.executionId, parameters?.body, pickQuery(parameters, ["taskRunId", "revision", "breakpoints", "kind"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay-with-inputs", {"bodyType":"multipart/form-data"}));
 
 const getValidateReplayExecutionUrl = (tenant: string,
     executionId: string,
@@ -1389,7 +1390,7 @@ const validateReplayExecutionRaw = (tenant: string,
 
 
 export const validateReplayExecution = (parameters: { tenant?: string; executionId: string } & ValidateReplayExecutionParams, options?: KestraCallOptions) =>
-  validateReplayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId", "revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay/validate"));
+  validateReplayExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId", "revision", "kind"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/replay/validate"));
 
 const getRescheduleExecutionUrl = (tenant: string,
     executionId: string,
@@ -1443,6 +1444,32 @@ const restartExecutionRaw = (tenant: string,
 
 export const restartExecution = (parameters: { tenant?: string; executionId: string } & RestartExecutionParams, options?: KestraCallOptions) =>
   restartExecutionRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["revision"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/restart"));
+
+const getResubmitTaskRunUrl = (tenant: string,
+    executionId: string,
+    params: ResubmitTaskRunParams,) => {
+
+
+  const stringifiedParams = kestraQuerySerializer(params);
+
+  return stringifiedParams.length > 0 ? `/api/v1/${encodeURIComponent(String(tenant))}/executions/${encodeURIComponent(String(executionId))}/actions/resubmit?${stringifiedParams}` : `/api/v1/${encodeURIComponent(String(tenant))}/executions/${encodeURIComponent(String(executionId))}/actions/resubmit`
+}
+
+/**
+ * @summary Re-submit a submitted task run to the Worker
+ */
+const resubmitTaskRunRaw = (tenant: string,
+    executionId: string,
+    params: ResubmitTaskRunParams, options?: CallOptions) =>
+  execute<Execution>({
+    url: getResubmitTaskRunUrl(tenant,executionId,params),
+    method: 'POST',
+    ...(options !== undefined ? { options } : {}),
+  });
+
+
+export const resubmitTaskRun = (parameters: { tenant?: string; executionId: string } & ResubmitTaskRunParams, options?: KestraCallOptions) =>
+  resubmitTaskRunRaw(resolveTenant(parameters?.tenant), parameters.executionId, pickQuery(parameters, ["taskRunId"]), operationOptions(options, "/api/v1/{tenant}/executions/{executionId}/actions/resubmit"));
 
 const getResumeExecutionUrl = (tenant: string,
     executionId: string,) => {

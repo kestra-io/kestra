@@ -3909,6 +3909,8 @@ export type ReplayExecutionParams = {
    * @nullable
    */
   breakpoints?: string | null;
+  /** The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind */
+  kind?: ExecutionKind | null;
 };
 
 export type ReplayExecutionWithinputsParams = {
@@ -3927,6 +3929,8 @@ export type ReplayExecutionWithinputsParams = {
    * @nullable
    */
   breakpoints?: string | null;
+  /** The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind */
+  kind?: ExecutionKind | null;
 };
 
 export type ValidateReplayExecutionParams = {
@@ -3940,6 +3944,8 @@ export type ValidateReplayExecutionParams = {
    * @nullable
    */
   revision?: number | null;
+  /** The kind of the new execution: PLAYGROUND reuses the results of an execution of another kind in the playground, defaults to the original execution's kind */
+  kind?: ExecutionKind | null;
 };
 
 export type RescheduleExecutionParams = {
@@ -3953,6 +3959,14 @@ export type RestartExecutionParams = {
    * @nullable
    */
   revision?: number | null;
+};
+
+export type ResubmitTaskRunParams = {
+  /**
+   * The task run id
+   * @minLength 1
+   */
+  taskRunId: string;
 };
 
 export type ResumeExecutionFromBreakpointParams = {

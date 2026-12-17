@@ -1,2 +1,2 @@
-export const OPENAPI_SPEC_HASH = "a1ae5de584d5d888";
+export const OPENAPI_SPEC_HASH = "38be6bcc8c48292f";
 export { setSelectedTenant, resolveTenant, addTenantToParameters } from "@kestra-io/sdk-codegen/runtime";

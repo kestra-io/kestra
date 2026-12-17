@@ -1,6 +1,7 @@
 import {beforeEach, afterEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
 import {nextTick, reactive} from "vue"
+import {storageKeys} from "../utils/constants"
 import {ReuseBlocker, ReuseMode} from "./playgroundReuse"
 
 const graph = {nodes: [{task: {id: "b"}}], edges: []}
@@ -206,15 +207,17 @@ describe("playground reuse of earlier task results", () => {
         expect(playground.latestExecution?.id).toBe("e2")
         expect(reused.e2).toMatchObject({taskRunIds: ["tr-a2"], logs: []})
     })
-    it("runs every task by default, even when the previous run could be reused", async () => {
-        const playground = await playgroundAfterFirstRun()
-        playground.reuseMode = ReuseMode.NONE
+    it("reuses the previous playground run by default when nothing is stored", async () => {
+        const {usePlaygroundStore} = await import("./playground")
 
-        flowStore.flow = flowAt(2, "hello")
-        await playground.runUntilTask("b")
+        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.LAST_RUN)
+    })
 
-        expect(executionsStore.replayExecution).not.toHaveBeenCalled()
-        expect(executionsStore.triggerExecution).toHaveBeenCalledTimes(2)
+    it("keeps a stored choice to run every task", async () => {
+        localStorage.setItem(storageKeys.PLAYGROUND_REUSE_MODE, ReuseMode.NONE)
+        const {usePlaygroundStore} = await import("./playground")
+
+        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.NONE)
     })
 
     it("replays a chosen production execution as a playground run on the current revision", async () => {
@@ -288,7 +291,7 @@ describe("playground reuse of earlier task results", () => {
         expect(playground.reuseSource).toBeUndefined()
         expect(playground.inputsOverride).toBeUndefined()
         expect(playground.lastTaskId).toBeUndefined()
-        expect(playground.reuseMode).toBe(ReuseMode.NONE)
+        expect(playground.reuseMode).toBe(ReuseMode.LAST_RUN)
     })
 
     it("refuses an execution whose revision failed to load, and loads it again on the next check", async () => {

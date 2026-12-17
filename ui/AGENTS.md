@@ -385,6 +385,7 @@ If your `<style>` block needs to exist:
 | `KsText` | Typography wrapper — preferred over raw `<span>` / `<p>` for theme-aware text; `type="secondary"` for muted text |
 | `KsScrollbar` | Custom-styled scrollbar wrapper |
 | `KsContainer` / `KsHeader` / `KsMain` | Page layout shell |
+| `KsSettingsPage` / `KsSettingsSection` / `KsSettingRow` | Settings form layout: a centred column up to 600px wide, a section per `heading` over a flush card, and a row per setting with its `label` and `description` (or `#description` slot) on the left and the control on the right; `required` puts an asterisk before the label, `stacked` puts the control under it at full width |
 | `KsRow` / `KsCol` | Responsive grid |
 | `KsSplitter` / `KsSplitterPanel` | Resizable split-pane layout; set on the splitter, `--ks-splitter-panel-bg` paints the panels, `--ks-splitter-panel-display` / `--ks-splitter-panel-rows` lay them out, and `--ks-splitter-bar-size` gives the bars room. A splitter nested in a panel starts from the defaults rather than inheriting these, so set them on the nested splitter itself. A panel renders as a fragment, so a class on it never gets the parent's scope: style it through these variables or its `style` attribute |
 

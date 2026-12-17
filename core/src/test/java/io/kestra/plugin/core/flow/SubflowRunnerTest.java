@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.flow;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,19 +19,24 @@ import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.queues.QueueFactoryInterface;
 import io.kestra.core.queues.QueueInterface;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.FlowRepositoryInterface;
+import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.TestRunnerUtils;
+import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @KestraTest(startRunner = true)
@@ -48,6 +54,9 @@ class SubflowRunnerTest {
     @Inject
     @Named(QueueFactoryInterface.EXECUTION_NAMED)
     protected QueueInterface<Execution> executionQueue;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Test
     @LoadFlows({ "flows/valids/subflow-inherited-labels-child.yaml", "flows/valids/subflow-inherited-labels-parent.yaml" })
@@ -182,5 +191,39 @@ class SubflowRunnerTest {
         assertTrue(grandChildExecution.isPresent());
         assertThat(grandChildExecution.get().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
         assertThat(grandChildExecution.get().getTaskRunList()).hasSize(1);
+    }
+
+    @Test
+    void shouldFailWhenPinnedRevisionBelongsToADeletedFlow() throws Exception {
+        String childId = IdUtils.create();
+        FlowWithSource child = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: return
+                type: io.kestra.plugin.core.debug.Return
+                format: hello
+            """.formatted(childId)));
+        FlowWithSource parent = flowRepository.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: io.kestra.tests
+            tasks:
+              - id: call
+                type: io.kestra.plugin.core.flow.Subflow
+                namespace: io.kestra.tests
+                flowId: %s
+                revision: 1
+            """.formatted(IdUtils.create(), childId)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> isInMetaStore(childId) && isInMetaStore(parent.getId()));
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+
+        flowRepository.delete(child);
+        await().atMost(Duration.ofSeconds(10)).until(() -> !isInMetaStore(childId));
+
+        assertThat(runnerUtils.runOne(parent, null).getState().getCurrent()).isEqualTo(State.Type.FAILED);
+    }
+
+    private boolean isInMetaStore(String flowId) {
+        return flowMetaStore.allLastVersion().stream().anyMatch(flow -> flow.getId().equals(flowId));
     }
 }

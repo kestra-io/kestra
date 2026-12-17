@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,22 @@ public class AbstractFileFunctionTest {
                 .isInstanceOf(ResourceAccessDeniedException.class);
         }
         verifyNoInteractions(storage);
+    }
+
+    @Test
+    void shouldReadAnotherExecutionOfItsOwnNamespaceWhenTheNamespaceHasAnEmptySegment() throws Exception {
+        NamespaceService namespaceService = mock(NamespaceService.class);
+        doThrow(new ResourceAccessDeniedException("Namespace team is not allowed."))
+            .when(namespaceService).checkAllowedNamespace(any(), eq("team"), any(), eq("team."));
+        StorageInterface storage = mock(StorageInterface.class);
+        when(storage.get(any(), any(), any())).thenAnswer(invocation -> new ByteArrayInputStream("content".getBytes()));
+        EvaluationContext context = context(Map.of());
+        when(context.getVariable("flow")).thenReturn(Map.of("id", "flow", "namespace", "team.", "tenantId", TENANT));
+
+        Object content = function(namespaceService, storage)
+            .execute(Map.of("path", "kestra:///team//child/executions/other/tasks/task/run/out.txt"), mock(PebbleTemplate.class), context, 1);
+
+        assertThat(content).isEqualTo("content");
     }
 
     @Test

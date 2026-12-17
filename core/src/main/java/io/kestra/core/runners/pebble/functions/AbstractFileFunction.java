@@ -158,8 +158,7 @@ abstract class AbstractFileFunction implements KestraFunction {
             return false;
         }
 
-        // a legacy namespace may have an empty segment, which the canonical storage path no longer has
-        String namespacePath = StorageContext.canonicalPath(StorageContext.namespaceAsPath(namespace));
+        String namespacePath = canonicalNamespacePath(namespace);
         String executionAuthorizedBasePath = namespacePath + "/" + Slugify.of(flowId) + "/executions/" + executionId + "/";
         String nsFileAuthorizedBasePath = namespacePath + "/_files/";
         return storagePath.startsWith(executionAuthorizedBasePath) || storagePath.startsWith(nsFileAuthorizedBasePath);
@@ -200,9 +199,17 @@ abstract class AbstractFileFunction implements KestraFunction {
         return false;
     }
 
+    // a legacy namespace such as 'team.' has an empty segment, which the canonical storage path no longer has
+    private static String canonicalNamespacePath(String namespace) {
+        return StorageContext.canonicalPath(StorageContext.namespaceAsPath(namespace));
+    }
+
     private String checkIfFileFromAllowedNamespaceAndReturnIt(URI path, String tenantId, String fromNamespace) {
 
         String namespace = extractNamespace(path);
+        if (canonicalNamespacePath(namespace).equals(canonicalNamespacePath(fromNamespace))) {
+            return fromNamespace;
+        }
         namespaceService.get().checkAllowedNamespace(tenantId, namespace, tenantId, fromNamespace);
         return namespace;
     }

@@ -41,6 +41,8 @@ public class StorageContext {
 
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+    public static final String STATES_DIR_NAME = "states";
+    public static final String CACHE_DIR_NAME = "cache";
 
     // only these set namespace, flowId and executionId from the engine, a plugin trigger output could carry the same keys
     private static final Set<String> EXECUTION_TRIGGER_TYPES = Set.of(
@@ -335,7 +337,7 @@ public class StorageContext {
             paths.add(Slugify.of(getFlowId()));
         }
 
-        paths.add("states");
+        paths.add(STATES_DIR_NAME);
 
         if (id != null) {
             paths.add(id);

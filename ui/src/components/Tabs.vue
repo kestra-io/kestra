@@ -21,6 +21,7 @@
                     <component
                         :is="isEmbedded || tab.disabled ? 'a' : 'router-link'"
                         :to="isEmbedded ? undefined : toRoute(tab)"
+                        class="tab-link"
                     >
                         <KsTooltip
                             v-if="tab.disabled && (tab as Tab).props?.showTooltip"
@@ -312,6 +313,13 @@
     .sidebar {
         height: 100%;
         width: 100%;
+    }
+
+    /* Stretches the link over the tab's padding, which only the label text covered otherwise. */
+    .tab-link[href]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
     }
 
     .tab-label-wrapper {

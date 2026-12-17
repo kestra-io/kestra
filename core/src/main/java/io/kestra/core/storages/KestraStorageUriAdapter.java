@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import io.kestra.core.utils.FileUtils;
 
@@ -20,6 +21,18 @@ final class KestraStorageUriAdapter implements StorageInterface {
 
     KestraStorageUriAdapter(StorageInterface delegate) {
         this.delegate = delegate;
+    }
+
+    @Override
+    public <T> Optional<T> as(Class<T> capability) {
+        if (capability.isInstance(this)) {
+            return Optional.of(capability.cast(this));
+        }
+        if (PresignableStorage.class.equals(capability)) {
+            return delegate.as(PresignableStorage.class)
+                .map(presignable -> capability.cast((PresignableStorage) request -> presignable.presign(legacy(request))));
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -167,6 +180,18 @@ final class KestraStorageUriAdapter implements StorageInterface {
             throw new IllegalArgumentException("File should be accessed with their full path and not using relative '..' path.");
         }
         return StorageContext.legacyKestraUri(uri);
+    }
+
+    private static PresignRequest legacy(PresignRequest request) {
+        return new PresignRequest(
+            request.tenantId(),
+            request.namespace(),
+            legacy(request.uri()),
+            request.method(),
+            request.metadata(),
+            request.ttl(),
+            request.contentLength()
+        );
     }
 
     private static List<URI> userUris(List<URI> uris) {

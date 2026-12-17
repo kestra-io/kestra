@@ -4,9 +4,11 @@ import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +25,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 class KestraStorageUriAdapterTest {
 
@@ -48,6 +51,35 @@ class KestraStorageUriAdapterTest {
 
         assertThat(returned).isEqualTo(URI.create("kestra://namespace/folder/file.txt"));
         assertThat(adapter.getType()).isEqualTo("io.kestra.storage.local.LocalStorage");
+    }
+
+    @Test
+    void shouldPresignThroughTheWrappedPluginWithTheLegacyUri() throws Exception {
+        // Given
+        StorageInterface delegate = mock(StorageInterface.class, withSettings().extraInterfaces(PresignableStorage.class));
+        PresignableStorage presignable = (PresignableStorage) delegate;
+        when(delegate.as(PresignableStorage.class)).thenReturn(Optional.of(presignable));
+        PresignedRequest presigned = PresignedRequest.builder().method(PresignedRequest.Method.GET).url(URI.create("https://bucket/signed")).build();
+        when(presignable.presign(any(PresignRequest.class))).thenAnswer(invocation -> {
+            PresignRequest seen = invocation.getArgument(0);
+            assertThat(seen.uri()).isEqualTo(URI.create("kestra:///namespace/folder/file.txt"));
+            return Optional.of(presigned);
+        });
+        KestraStorageUriAdapter adapter = new KestraStorageUriAdapter(delegate);
+        PresignRequest request = PresignRequest.builder()
+            .tenantId("tenant")
+            .namespace("namespace")
+            .uri(URI.create("kestra://namespace/folder/file.txt"))
+            .method(PresignedRequest.Method.GET)
+            .ttl(Duration.ofMinutes(5))
+            .build();
+
+        // When
+        Optional<PresignedRequest> result = PresignableStorage.presign(adapter, request);
+
+        // Then
+        assertThat(result).contains(presigned);
+        assertThat(adapter.as(StorageInterface.class)).containsSame(adapter);
     }
 
     @Test

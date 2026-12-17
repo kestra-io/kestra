@@ -40,30 +40,24 @@ class H2LogDataStoreAuditTest {
 
     @Test
     void shouldNotifyAccessControlWhenDeletingByFilters() {
-        // Given
         String tenant = IdUtils.create();
         logDataStore.save(log(tenant, "audit-filters-exec"));
         List<QueryFilter> filters = List.of(executionIdEquals("audit-filters-exec"));
 
-        // When
         logDataStore.deleteByFiltersAndCount(tenant, filters);
 
-        // Then
         verify(accessControl).onDeleteByFilters(tenant, filters);
     }
 
     @Test
     void shouldNotifyAccessControlWhenDeletingByKeys() {
-        // Given
         String tenant = IdUtils.create();
         logDataStore.save(log(tenant, "audit-keys-exec"));
         List<String> keys = logDataStore.findWithKeys(Pageable.UNPAGED, tenant, List.of(executionIdEquals("audit-keys-exec")))
             .getContent().stream().map(LogDataStoreInterface.KeyedLog::key).toList();
 
-        // When
         logDataStore.deleteByIds(tenant, keys);
 
-        // Then
         verify(accessControl).onDeleteByIds(tenant, keys);
     }
 

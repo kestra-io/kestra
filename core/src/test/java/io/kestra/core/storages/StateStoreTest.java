@@ -4,14 +4,18 @@ import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 import io.kestra.core.context.TestRunContextFactory;
 import io.kestra.core.exceptions.MigrationRequiredException;
+import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.exceptions.ResourceExpiredException;
 import io.kestra.core.runners.RunContext;
+import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -20,12 +24,22 @@ import io.kestra.plugin.core.log.Log;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @MicronautTest
 public class StateStoreTest {
     @Inject
     private TestRunContextFactory runContextFactory;
+
+    @Inject
+    private StorageInterface storageInterface;
 
     @Test
     void all() throws IOException, ResourceExpiredException {
@@ -66,6 +80,44 @@ public class StateStoreTest {
             .isEqualTo("It looks like the State Store migration hasn't been run, please run the `/app/kestra sys state-store migrate` command before.");
 
         assertThat(runContext.namespaceKv(flowInfo.namespace()).getValue(key).isEmpty()).isTrue();
+    }
+
+    @Test
+    void shouldRequireTheMigrationOfAnOldStateSharedWithANamespaceThatDeniesTheCaller() throws IOException {
+        NamespaceService namespaceService = mock(NamespaceService.class);
+        when(namespaceService.isNamespaceExists(any(), any())).thenReturn(true);
+        doThrow(new ResourceAccessDeniedException("Not allowed.")).when(namespaceService).checkAllowedNamespace(any(), any(), any(), any());
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(StateStoreTest.class),
+            StorageContext.forTask(MAIN_TENANT, "company.team", "my-flow", "exec", "task", "taskrun", null),
+            storageInterface, namespaceService, mock(NamespaceFactory.class)
+        );
+        RunContext runContext = mock(RunContext.class);
+        when(runContext.storage()).thenReturn(storage);
+        when(runContext.flowInfo()).thenReturn(new RunContext.FlowInfo(MAIN_TENANT, "company.team", "my-flow", 1));
+        String state = IdUtils.create();
+
+        for (String folder : List.of("/company/team", "/company/team/my-flow")) {
+            URI uri = URI.create("kestra://" + folder + "/states/" + state + "/name");
+            storageInterface.put(MAIN_TENANT, "company.team", uri, new ByteArrayInputStream("old".getBytes()));
+
+            assertThatThrownBy(() -> storage.isFileExist(uri)).isInstanceOf(ResourceAccessDeniedException.class);
+            assertThatThrownBy(() -> new StateStore(runContext, true).getState(folder.endsWith("my-flow"), state, "name", null))
+                .isInstanceOf(MigrationRequiredException.class);
+        }
+    }
+
+    @Test
+    void shouldRejectAStateNameThatLeavesTheStatesFolder() {
+        StorageInterface storageMock = mock(StorageInterface.class);
+        RunContext runContext = mock(RunContext.class);
+        when(runContext.storage()).thenReturn(
+            new InternalStorage(StorageContext.forTask(MAIN_TENANT, "company.team", "my-flow", "exec", "task", "taskrun", null), storageMock, mock(NamespaceFactory.class))
+        );
+        when(runContext.flowInfo()).thenReturn(new RunContext.FlowInfo(MAIN_TENANT, "company.team", "my-flow", 1));
+
+        assertThatThrownBy(() -> new StateStore(runContext, true).getState("../../../../victim/flow/", null, null)).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(storageMock);
     }
 
     @Test

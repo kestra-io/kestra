@@ -63,7 +63,6 @@
                 />
 
                 <div v-if="!embed && searchQuery" class="source-row">
-                    <KsIcon :size="16"><TextBoxSearch /></KsIcon>
                     <KsText type="secondary">{{ $t("flows_matched_query", {count: flowStore.total, query: searchQuery}) }}</KsText>
                     <router-link
                         :to="{name: 'flows/search', query: sourceSearchQuery}"
@@ -362,7 +361,7 @@
     import FileDocumentRemoveOutline from "vue-material-design-icons/FileDocumentRemoveOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
 
-    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText, deepMerge} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIconButton, KsLink, KsText, deepMerge} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
     import TriggerAvatar from "./TriggerAvatar.vue"
 
@@ -821,6 +820,6 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--ks-spacing-2);
-    padding-block: var(--ks-spacing-3);
+    padding-bottom: var(--ks-spacing-3);
 }
 </style>

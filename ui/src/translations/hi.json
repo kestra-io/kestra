@@ -2770,7 +2770,7 @@
       "clear_history": "इतिहास साफ़ करें",
       "context": "संदर्भ",
       "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
-      "context_intro": "वह सब कुछ जिसे Pebble एक्सप्रेशन उस जगह पढ़ सकता है जहाँ यह रन रुका था। किसी value को एक्सप्रेशन बॉक्स में इवैल्यूएट करने के लिए उस पर क्लिक करें।",
+      "context_intro": "सब कुछ जो एक Pebble expression पढ़ सकता है जहाँ यह रन रुका था। इसके expression या स्वयं value को कॉपी करने के लिए value पर होवर करें।",
       "flow_triggers": {
         "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
         "none_would_start": "कोई Flow शुरू नहीं होगा",

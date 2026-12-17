@@ -2770,7 +2770,7 @@
       "clear_history": "기록 지우기",
       "context": "컨텍스트",
       "context_error": "이 실행의 컨텍스트를 불러올 수 없습니다.",
-      "context_intro": "이 실행이 멈춘 지점에서 Pebble 표현식이 읽을 수 있는 모든 것입니다. 값을 클릭하면 표현식 상자에서 평가할 수 있습니다.",
+      "context_intro": "이 실행이 중지된 시점에서 Pebble 표현식이 읽을 수 있는 모든 항목입니다. value에 마우스를 올리면 해당 표현식이나 value 자체를 복사할 수 있습니다.",
       "flow_triggers": {
         "would_start": "{count} Flow 시작 예정 | {count} Flow 시작 예정",
         "none_would_start": "어떤 flow도 시작되지 않음",

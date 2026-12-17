@@ -2770,7 +2770,7 @@
       "clear_history": "Cancella cronologia",
       "context": "Contesto",
       "context_error": "Impossibile caricare il contesto di questa esecuzione.",
-      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è fermata. Fai clic su un valore per valutarlo nel campo dell'espressione.",
+      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è interrotta. Passa il cursore su un value per copiare la sua espressione o il value stesso.",
       "flow_triggers": {
         "would_start": "Avvierebbe {count} flow | Avvierebbe {count} flow",
         "none_would_start": "Nessun flow si avvierebbe",

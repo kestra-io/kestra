@@ -2770,7 +2770,7 @@
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",
       "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
-      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu zatrzymania tego uruchomienia. Najedź kursorem na value, aby skopiować jej wyrażenie lub samą value.",
       "flow_triggers": {
         "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
         "none_would_start": "Żaden Flow by się nie uruchomił",

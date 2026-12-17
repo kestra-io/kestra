@@ -2770,7 +2770,7 @@
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",
       "context_error": "この実行のコンテキストを読み込めませんでした。",
-      "context_intro": "この実行が停止した時点でPebble式が読み取れるすべての情報です。値をクリックすると、式ボックスで評価できます。",
+      "context_intro": "この実行が停止した時点でPebble式が読み取ることができるすべてのデータです。valueにホバーすると、その式またはvalue自体をコピーできます。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",

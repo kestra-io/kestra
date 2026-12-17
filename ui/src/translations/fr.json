@@ -2770,7 +2770,7 @@
       "clear_history": "Effacer l'historique",
       "context": "Contexte",
       "context_error": "Le contexte de cette exécution n'a pas pu être chargé.",
-      "context_intro": "Tout ce qu'une expression Pebble peut lire à l'endroit où cette exécution s'est arrêtée. Cliquez sur une valeur pour l'évaluer dans le champ d'expression.",
+      "context_intro": "Tout ce qu'une expression Pebble peut lire là où cette exécution s'est arrêtée. Survolez une value pour copier son expression ou la value elle-même.",
       "flow_triggers": {
         "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
         "none_would_start": "Aucun flow ne démarrerait",

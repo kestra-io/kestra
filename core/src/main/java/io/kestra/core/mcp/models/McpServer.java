@@ -55,6 +55,9 @@ public record McpServer(
     /** The well-known id of the default MCP server, auto-provisioned per tenant. */
     public static final String DEFAULT_ID = "default";
 
+    /** The id of the platform MCP server, reserved so that no stored server can take it. */
+    public static final String PLATFORM_ID = "platform";
+
     /**
      * Controls the visibility of the MCP server.
      */

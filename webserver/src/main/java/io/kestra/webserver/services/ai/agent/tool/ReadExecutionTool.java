@@ -29,6 +29,7 @@ import jakarta.inject.Singleton;
  * overall state and duration plus one line per task run (with state histories for failed runs).
  */
 @Singleton
+@McpToolInfo(title = "Read execution", summary = "Returns the state, duration and task runs of an execution.")
 public class ReadExecutionTool implements McpPlatformTool {
     private final ExecutionRepositoryInterface executionRepository;
 

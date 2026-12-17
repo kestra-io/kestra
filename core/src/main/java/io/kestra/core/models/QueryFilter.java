@@ -227,6 +227,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("effect")
+        EFFECT("effect") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         @JsonProperty("labels")
         LABELS("labels") {
             @Override
@@ -935,6 +942,12 @@ public record QueryFilter(
             @Override
             public List<Field> supportedField() {
                 return List.of(Field.QUERY, Field.NAMESPACE, Field.POLICY_SCOPE, Field.ENFORCEMENT);
+            }
+        },
+        PLATFORM_MCP_TOOL {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.QUERY, Field.EFFECT, Field.RESOURCES, Field.ENABLED);
             }
         },
         CASE {

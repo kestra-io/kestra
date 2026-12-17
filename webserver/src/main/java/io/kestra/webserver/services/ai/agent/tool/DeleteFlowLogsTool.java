@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Delete flow logs", summary = "Deletes the logs of every execution and trigger of a flow.")
 public class DeleteFlowLogsTool implements McpPlatformTool {
     private final LogDataStoreInterface logRepository;
 

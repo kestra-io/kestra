@@ -55,6 +55,8 @@ class McpPlatformToolTest {
         {
             McpToolAnnotations annotations = ((McpExposedTool) entry.tool()).annotations();
             assertThat(annotations).as("annotations of %s", entry.name()).isNotNull();
+            assertThat(((McpExposedTool) entry.tool()).title()).as("title of %s", entry.name()).isNotBlank();
+            assertThat(((McpExposedTool) entry.tool()).summary()).as("summary of %s", entry.name()).isNotBlank();
             assertThat(annotations.readOnly()).as("readOnly of %s", entry.name()).isEqualTo(entry.isAuthoring() || AgentToolFamily.READ == entry.family());
             if (annotations.destructive() && !annotations.readOnly()) {
                 assertThat(entry.writePolicy()).as("writePolicy of destructive %s", entry.name()).isEqualTo(AgentWritePolicy.CONFIRM);

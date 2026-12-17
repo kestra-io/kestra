@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.*;
 import io.micronaut.http.sse.Event;
 import io.modelcontextprotocol.common.McpTransportContext;
@@ -26,6 +27,9 @@ import reactor.core.publisher.FluxSink;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * The transport of one MCP server: keep-alives, notifications and shutdown only reach the sessions opened on that server.
+ */
 public class KestraFluxStreamableServerTransportProvider implements McpStreamableServerTransportProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(KestraFluxStreamableServerTransportProvider.class);
@@ -38,6 +42,11 @@ public class KestraFluxStreamableServerTransportProvider implements McpStreamabl
 
     private final McpSessionService mcpSessionService;
 
+    @Nullable
+    private final String tenantId;
+
+    private final String serverId;
+
     private final AtomicBoolean isClosing = new AtomicBoolean(false);
 
     private static final Duration KEEP_ALIVE_INTERVAL = Duration.ofSeconds(30);
@@ -46,11 +55,17 @@ public class KestraFluxStreamableServerTransportProvider implements McpStreamabl
 
     private final KeepAliveScheduler keepAliveScheduler;
 
-    public KestraFluxStreamableServerTransportProvider(McpErrorResponseMapper mcpErrorResponseMapper, McpSessionService mcpSessionService) {
+    public KestraFluxStreamableServerTransportProvider(
+        McpErrorResponseMapper mcpErrorResponseMapper,
+        McpSessionService mcpSessionService,
+        @Nullable String tenantId,
+        String serverId) {
         this.mcpErrorResponseMapper = mcpErrorResponseMapper;
         this.mcpSessionService = mcpSessionService;
+        this.tenantId = tenantId;
+        this.serverId = serverId;
         this.keepAliveScheduler = KeepAliveScheduler
-            .builder(() -> (isClosing.get()) ? Flux.empty() : Flux.fromIterable(this.mcpSessionService.listMcpStreamableServerSession()))
+            .builder(() -> (isClosing.get()) ? Flux.empty() : Flux.fromIterable(sessions()))
             .initialDelay(KEEP_ALIVE_INTERVAL)
             .interval(KEEP_ALIVE_INTERVAL)
             .build();
@@ -64,9 +79,10 @@ public class KestraFluxStreamableServerTransportProvider implements McpStreamabl
 
     @Override
     public Mono<Void> notifyClients(String method, Object params) {
-        logger.debug("Attempting to broadcast message to {} local session(s)", mcpSessionService.listMcpStreamableServerSession().size());
+        List<McpStreamableServerSession> sessions = sessions();
+        logger.debug("Attempting to broadcast message to {} local session(s)", sessions.size());
 
-        return Flux.fromIterable(mcpSessionService.listMcpStreamableServerSession())
+        return Flux.fromIterable(sessions)
             .flatMap(
                 session -> session.sendNotification(method, params)
                     .doOnError(e -> logger.error("Failed to send message to session {}: {}", session.getId(), e.getMessage()))
@@ -80,13 +96,14 @@ public class KestraFluxStreamableServerTransportProvider implements McpStreamabl
         return Mono.defer(() ->
         {
             this.isClosing.set(true);
-            return Flux.fromIterable(mcpSessionService.listMcpStreamableServerSession())
-                .doFirst(() -> logger.debug("Initiating graceful shutdown with {} active sessions", mcpSessionService.listMcpStreamableServerSession().size()))
+            List<McpStreamableServerSession> sessions = sessions();
+            logger.debug("Initiating graceful shutdown with {} active sessions", sessions.size());
+            return Flux.fromIterable(sessions)
                 .flatMap(McpStreamableServerSession::closeGracefully)
                 .then();
         }).then().doFinally(_ ->
         {
-            mcpSessionService.clear();
+            mcpSessionService.clear(tenantId, serverId);
             this.keepAliveScheduler.shutdown();
         });
     }
@@ -359,6 +376,10 @@ public class KestraFluxStreamableServerTransportProvider implements McpStreamabl
         }
 
         return Mono.just(HttpResponse.ok());
+    }
+
+    private List<McpStreamableServerSession> sessions() {
+        return mcpSessionService.listMcpStreamableServerSession(tenantId, serverId);
     }
 
     private Mono<MutableHttpResponse<?>> buildErrorResponse(String message, HttpStatus status, int code) {

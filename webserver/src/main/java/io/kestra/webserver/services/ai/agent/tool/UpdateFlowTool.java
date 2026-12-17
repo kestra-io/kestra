@@ -18,6 +18,7 @@ import jakarta.inject.Singleton;
  * Agent tool replacing the source of an existing flow, which saves it as a new revision.
  */
 @Singleton
+@McpToolInfo(title = "Update flow", summary = "Replaces the YAML source of a flow, saving a new revision.")
 public class UpdateFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
     private final FlowService flowService;

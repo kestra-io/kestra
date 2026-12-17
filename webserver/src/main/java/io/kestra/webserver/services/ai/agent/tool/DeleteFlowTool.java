@@ -14,6 +14,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Delete flow", summary = "Deletes a flow and stops its triggers.")
 public class DeleteFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
     private final FlowService flowService;

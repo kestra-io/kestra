@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Create namespace directory", summary = "Creates a directory in a namespace's files.")
 public class CreateNamespaceDirectoryTool implements McpPlatformTool {
     private final NamespaceFactory namespaceFactory;
 

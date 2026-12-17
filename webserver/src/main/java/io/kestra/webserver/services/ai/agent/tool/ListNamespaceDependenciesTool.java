@@ -27,6 +27,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing the flows depending on the flows of a namespace and its descendants.
  */
 @Singleton
+@McpToolInfo(title = "List namespace dependencies", summary = "Lists the flows that depend on the flows of a namespace.")
 public class ListNamespaceDependenciesTool implements McpPlatformTool {
     static final int PAGE_SIZE = 100;
 

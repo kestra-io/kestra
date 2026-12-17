@@ -23,6 +23,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing flow triggers with their runtime state, matching per-field query filters.
  */
 @Singleton
+@McpToolInfo(title = "List flow triggers", summary = "Lists flow triggers with their current state.")
 public class ListTriggersTool implements McpPlatformTool {
     private static final int MAX_RESULTS = 50;
 

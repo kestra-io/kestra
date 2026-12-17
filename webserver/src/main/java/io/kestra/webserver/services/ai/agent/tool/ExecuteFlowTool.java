@@ -43,6 +43,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Singleton
+@McpToolInfo(title = "Execute flow", summary = "Starts a new execution of a flow.")
 public class ExecuteFlowTool implements McpPlatformTool {
     private final ExecutionCreationService executionCreationService;
     private final FlowInputOutput flowInputOutput;

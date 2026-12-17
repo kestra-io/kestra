@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.mcp.models.McpServer;
@@ -219,11 +221,12 @@ class McpServerControllerTest {
         assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
     }
 
-    @Test
-    void shouldReturnValidationErrorWhenCreatingMcpWithReservedId() {
-        // Given — "default" is a reserved id
+    @ParameterizedTest
+    @ValueSource(strings = { McpServer.DEFAULT_ID, McpServer.PLATFORM_ID })
+    void shouldReturnValidationErrorWhenCreatingMcpWithReservedId(String reservedId) {
+        // Given
         ApiMcpServer mcp = new ApiMcpServer(
-            McpServer.DEFAULT_ID,
+            reservedId,
             "A description", null, null, null, null, null, true, false, null, null
         );
 

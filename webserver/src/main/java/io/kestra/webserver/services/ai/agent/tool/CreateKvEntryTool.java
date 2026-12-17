@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Create KV entry", summary = "Adds an entry to a namespace's KV store.")
 public class CreateKvEntryTool implements McpPlatformTool {
     private final KVStoreService kvStoreService;
 

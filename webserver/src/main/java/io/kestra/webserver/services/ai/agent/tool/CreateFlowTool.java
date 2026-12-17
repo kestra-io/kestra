@@ -17,6 +17,7 @@ import jakarta.inject.Singleton;
  * Agent tool creating a new flow from its YAML source.
  */
 @Singleton
+@McpToolInfo(title = "Create flow", summary = "Creates a flow from its YAML source.")
 public class CreateFlowTool implements McpPlatformTool {
     private final FlowService flowService;
 

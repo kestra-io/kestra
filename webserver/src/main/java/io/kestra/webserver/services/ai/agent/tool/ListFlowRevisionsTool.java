@@ -20,6 +20,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing the revisions of a flow, newest first, without their sources.
  */
 @Singleton
+@McpToolInfo(title = "List flow revisions", summary = "Lists the revisions of a flow.")
 public class ListFlowRevisionsTool implements McpPlatformTool {
     private static final int MAX_RESULTS = 50;
 

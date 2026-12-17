@@ -15,6 +15,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Delete execution logs", summary = "Deletes the logs of one execution, keeping the execution.")
 public class DeleteExecutionLogsTool implements McpPlatformTool {
     private final LogDataStoreInterface logRepository;
     private final ExecutionRepositoryInterface executionRepository;

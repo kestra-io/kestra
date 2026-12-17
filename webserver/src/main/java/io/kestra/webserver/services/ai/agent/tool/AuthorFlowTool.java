@@ -21,6 +21,7 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 @Requires(bean = AiServiceManager.class)
+@McpToolInfo(title = "Author flow", summary = "Drafts or revises a flow from a description in plain language.")
 public class AuthorFlowTool implements AiAuthoringTool, McpExposedTool {
     /**
      * Namespace to fall back on when the agent authors a flow without one (the user's prompt carried no

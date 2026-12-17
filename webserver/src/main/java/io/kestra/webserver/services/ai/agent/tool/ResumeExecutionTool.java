@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Resume execution", summary = "Resumes a paused execution.")
 public class ResumeExecutionTool implements McpPlatformTool {
     private final ExecutionService executionService;
     private final FlowRepositoryInterface flowRepository;

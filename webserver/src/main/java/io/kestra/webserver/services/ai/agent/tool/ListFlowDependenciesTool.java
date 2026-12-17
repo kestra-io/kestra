@@ -21,6 +21,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool listing the flows a flow depends on and the flows depending on it.
  */
 @Singleton
+@McpToolInfo(title = "List flow dependencies", summary = "Lists the flows a flow depends on and the flows depending on it.")
 public class ListFlowDependenciesTool implements McpPlatformTool {
     private static final int MAX_RESULTS = 100;
 

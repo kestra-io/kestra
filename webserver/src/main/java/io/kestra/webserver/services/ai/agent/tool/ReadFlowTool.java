@@ -18,6 +18,7 @@ import jakarta.inject.Singleton;
  * Read-only agent tool returning the YAML source of a flow, optionally at a specific revision.
  */
 @Singleton
+@McpToolInfo(title = "Read flow", summary = "Returns the YAML source of a flow.")
 public class ReadFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
 

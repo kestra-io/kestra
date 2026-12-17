@@ -22,6 +22,7 @@ import jakarta.inject.Singleton;
  * deprecated paths and infos.
  */
 @Singleton
+@McpToolInfo(title = "Validate flow", summary = "Checks flow YAML for errors without saving or running it.")
 public class ValidateFlowTool implements McpPlatformTool {
     private final FlowService flowService;
 

@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Disable flow", summary = "Disables a flow so its triggers stop and it can no longer be executed.")
 public class DisableFlowTool implements McpPlatformTool {
     private final FlowRepositoryInterface flowRepository;
     private final FlowService flowService;

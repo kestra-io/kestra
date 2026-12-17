@@ -19,6 +19,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Update KV entry", summary = "Changes the value of an entry in a namespace's KV store.")
 public class UpdateKvEntryTool implements McpPlatformTool {
     private final KVStoreService kvStoreService;
 

@@ -21,6 +21,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Read namespace file", summary = "Returns the content of a file in a namespace's files.")
 public class ReadNamespaceFileTool implements McpPlatformTool {
     static final int DEFAULT_MAX_LENGTH = 20_000;
     static final int MAX_MAX_LENGTH = 100_000;

@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -13,7 +15,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.kestra.core.ai.agent.models.AgentPrincipal;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.IdUtils;
-import io.kestra.core.utils.ListUtils;
 import io.kestra.core.utils.MapUtils;
 import io.kestra.webserver.services.ai.agent.AgentCallContext;
 import io.kestra.webserver.services.ai.agent.AgentPrincipalResolver;
@@ -24,7 +25,6 @@ import io.kestra.webserver.services.ai.agent.tool.ToolCatalog;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.internal.JsonSchemaElementJsonUtils;
-import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Nullable;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -44,7 +44,7 @@ import reactor.core.scheduler.Schedulers;
  */
 @Slf4j
 @Singleton
-@Requires(property = "kestra.mcp.platform-server.enabled", value = "true")
+@RequiresPlatformMcpServer
 public class PlatformMcpToolSource implements McpToolSource {
     static final String TENANT_ARGUMENT = "tenant";
 
@@ -78,14 +78,19 @@ public class PlatformMcpToolSource implements McpToolSource {
         List<String> tenants = tenants(context.getUserId());
         Map<String, AgentPrincipal> principals = new HashMap<>();
         tenants.forEach(tenant -> principals.put(tenant, principalResolver.resolve(context.getUserId(), tenant)));
+        BiPredicate<String, String> enabled = toolFilter();
 
         List<AllowedTool> allowed = toolCatalog.entries().stream()
             .filter(entry -> entry.tool() instanceof McpExposedTool)
             .sorted(Comparator.comparing(ToolCatalog.ToolEntry::name))
-            .map(entry -> new AllowedTool(
-                entry,
-                tenants.stream().filter(tenant -> permissionEvaluator.isAllowed(entry, tenant, principals.get(tenant))).toList()
-            ))
+            .map(
+                entry -> new AllowedTool(
+                    entry,
+                    tenants.stream()
+                        .filter(tenant -> enabled.test(entry.name(), tenant) && permissionEvaluator.isAllowed(entry, tenant, principals.get(tenant)))
+                        .toList()
+                )
+            )
             .filter(tool -> !tool.tenants().isEmpty())
             .toList();
         return new PlatformToolView(this, allowed);
@@ -94,6 +99,7 @@ public class PlatformMcpToolSource implements McpToolSource {
     private McpServerFeatures.AsyncToolSpecification toolSpecification(ToolCatalog.ToolEntry entry, List<String> tenants) {
         McpSchema.Tool tool = McpSchema.Tool.builder()
             .name(entry.name())
+            .title(((McpExposedTool) entry.tool()).title())
             .description(entry.specification().description())
             .inputSchema(inputSchema(entry.specification(), tenants))
             .annotations(McpToolAnnotationsMapper.toToolAnnotations(((McpExposedTool) entry.tool()).annotations()))
@@ -109,7 +115,16 @@ public class PlatformMcpToolSource implements McpToolSource {
         Map<String, Object> arguments = new LinkedHashMap<>(MapUtils.emptyOnNull(request.arguments()));
         Object requestedTenant = arguments.remove(TENANT_ARGUMENT);
         try {
-            String tenant = tenant(requestedTenant, tenants(context.getUserId()));
+            BiPredicate<String, String> enabled = toolFilter();
+            List<String> reachable = tenants(context.getUserId());
+            List<String> usable = reachable.stream().filter(t -> enabled.test(toolName, t)).toList();
+            if (requestedTenant != null && reachable.contains(requestedTenant.toString()) && !usable.contains(requestedTenant.toString())) {
+                return error("Tool '%s' is disabled on tenant '%s'.".formatted(toolName, requestedTenant));
+            }
+            if (usable.isEmpty() && !reachable.isEmpty()) {
+                return error("Tool '%s' is disabled on every tenant you can act on.".formatted(toolName));
+            }
+            String tenant = tenant(requestedTenant, usable);
             AgentCallContext.Context callContext = AgentCallContext.Context.builder()
                 .tenant(tenant)
                 .principal(principalResolver.resolve(context.getUserId(), tenant))
@@ -131,10 +146,22 @@ public class PlatformMcpToolSource implements McpToolSource {
         }
     }
 
+    /**
+     * @return which of the tenants a caller can reach this server may act on, asked once per listing and per call
+     */
+    protected Predicate<String> tenantFilter() {
+        return config::allowsTenant;
+    }
+
+    /**
+     * @return whether a tool, by name, may be used in a tenant through this server, asked once per listing and per call
+     */
+    protected BiPredicate<String, String> toolFilter() {
+        return (toolName, tenant) -> true;
+    }
+
     private List<String> tenants(@Nullable String callerId) {
-        List<String> reachable = principalResolver.reachableTenants(callerId);
-        List<String> configured = ListUtils.emptyOnNull(config.tenants());
-        return configured.isEmpty() ? reachable : reachable.stream().filter(configured::contains).toList();
+        return principalResolver.reachableTenants(callerId).stream().filter(tenantFilter()).toList();
     }
 
     private static String tenant(@Nullable Object requested, List<String> tenants) {

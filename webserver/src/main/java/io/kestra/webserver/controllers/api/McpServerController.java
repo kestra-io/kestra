@@ -82,8 +82,8 @@ public class McpServerController {
         @RequestBody(description = "The MCP server to create") @Body @Valid ApiMcpServer mcpServer) {
         String tenantId = tenantService.resolveTenant();
 
-        if (McpServer.DEFAULT_ID.equals(mcpServer.id())) {
-            throw new InvalidException(mcpServer, "MCP id '" + McpServer.DEFAULT_ID + "' is reserved");
+        if (McpServer.DEFAULT_ID.equals(mcpServer.id()) || McpServer.PLATFORM_ID.equals(mcpServer.id())) {
+            throw new InvalidException(mcpServer, "MCP id '%s' is reserved".formatted(mcpServer.id()));
         }
 
         validateMcp(mcpServer);

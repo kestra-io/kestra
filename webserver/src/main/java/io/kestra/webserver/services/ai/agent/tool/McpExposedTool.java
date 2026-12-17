@@ -11,4 +11,20 @@ public interface McpExposedTool extends AiTool {
      * @return the hints MCP clients use to decide whether a call needs the user's approval
      */
     McpToolAnnotations annotations();
+
+    default String title() {
+        return info().title();
+    }
+
+    default String summary() {
+        return info().summary();
+    }
+
+    private McpToolInfo info() {
+        McpToolInfo info = getClass().getAnnotation(McpToolInfo.class);
+        if (info == null) {
+            throw new IllegalStateException("The MCP tool '%s' must be annotated with @McpToolInfo.".formatted(getClass().getName()));
+        }
+        return info;
+    }
 }

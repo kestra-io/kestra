@@ -21,6 +21,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Write namespace file", summary = "Writes a text file into a namespace's files.")
 public class WriteNamespaceFileTool implements McpPlatformTool {
     private final NamespaceFactory namespaceFactory;
 

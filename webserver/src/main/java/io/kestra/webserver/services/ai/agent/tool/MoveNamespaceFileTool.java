@@ -21,6 +21,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
+@McpToolInfo(title = "Move namespace file", summary = "Moves or renames a file or a directory in a namespace's files.")
 public class MoveNamespaceFileTool implements McpPlatformTool {
     private final NamespaceFactory namespaceFactory;
 

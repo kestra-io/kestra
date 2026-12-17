@@ -799,10 +799,10 @@
 
     const mobileColumns = computed(() => {
         if (props.mobileColumns) return props.mobileColumns
-        const shown = new Set(["id", ...visibleColumns.value.map((column) => column.prop)])
+        const shown = new Set([...(props.hidden?.includes("id") ? [] : ["id"]), ...visibleColumns.value.map((column) => column.prop)])
         const inFlow = routeFamily(route.name) === "flows/update"
         const pick = (prop: string) => shown.has(prop) && !(inFlow && (prop === "flowId" || prop === "namespace")) ? prop : undefined
-        const title = pick("flowId") ?? "id"
+        const title = pick("flowId") ?? pick("id") ?? visibleColumns.value[0]?.prop ?? "id"
         return {
             leading: pick("state.current"),
             title,

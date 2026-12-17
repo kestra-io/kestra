@@ -39,7 +39,8 @@ async function mountExecutions(props: Record<string, unknown> = {}) {
     await flushPromises()
     const columns = () => wrapper.findAll("[data-column]").map((column) => column.attributes("data-column"))
     const startDate = () => wrapper.find("[data-column='state.startDate']").findComponent({name: "KsDateAgo"})
-    return {columns, startDate}
+    const card = () => wrapper.findComponent(KsDataTable).vm.$attrs.mobileColumns as {title: string; meta: string[]}
+    return {columns, startDate, card}
 }
 
 describe("Executions columns set by a host page", () => {
@@ -58,6 +59,14 @@ describe("Executions columns set by a host page", () => {
     it("leaves the id column out when the host hides it", async () => {
         expect((await mountExecutions()).columns()).toContain("id")
         expect((await mountExecutions({hidden: ["id"]})).columns()).not.toContain("id")
+    })
+
+    it("keeps a hidden id out of the card a row becomes on a phone", async () => {
+        const shown = (await mountExecutions()).card()
+        const hidden = (await mountExecutions({hidden: ["id"]})).card()
+
+        expect([shown.title, ...shown.meta]).toContain("id")
+        expect([hidden.title, ...hidden.meta]).not.toContain("id")
     })
 
     it("shows the host's default columns, in the host's order", async () => {

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.plugin.core.trigger.Flow;
 import io.kestra.plugin.core.trigger.Webhook;
@@ -111,6 +112,29 @@ public class AbstractFileFunctionTest {
         Map<String, Object> flowTrigger = new HashMap<>(parent);
         flowTrigger.put("_context", Map.of("id", "on-parent", "type", Flow.class.getName()));
         assertThat(function.execute(args, mock(PebbleTemplate.class), context(flowTrigger), 1)).isEqualTo("parent output");
+    }
+
+    @Test
+    void shouldReadAnotherExecutionOfItsOwnNamespaceWhenTheNamespaceHasAnEmptySegment() throws Exception {
+        NamespaceService namespaceService = mock(NamespaceService.class);
+        doThrow(new ResourceAccessDeniedException("Namespace team is not allowed."))
+            .when(namespaceService).checkAllowedNamespace(any(), eq("team"), any(), eq("team."));
+        StorageInterface storage = mock(StorageInterface.class);
+        when(storage.get(any(), any(), any())).thenAnswer(invocation -> new ByteArrayInputStream("content".getBytes()));
+        EvaluationContext context = context(Map.of());
+        when(context.getVariable("flow")).thenReturn(Map.of("id", "flow", "namespace", "team.", "tenantId", TENANT));
+
+        Object content = function(namespaceService, storage)
+            .execute(Map.of("path", "kestra:///team//child/executions/other/tasks/task/run/out.txt"), mock(PebbleTemplate.class), context, 1);
+
+        assertThat(content).isEqualTo("content");
+    }
+
+    @Test
+    void shouldAcceptTheFilesOfItsOwnExecutionWhenTheNamespaceHasAnEmptySegment() {
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//flow/executions/exec/inputs/file/in.txt"))).isTrue();
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//_files/in.txt"))).isTrue();
+        assertThat(readFileFunction.isFileUriValid("team.", "flow", "exec", StorageContext.canonicalPath("/team//flow/executions/other/inputs/file/in.txt"))).isFalse();
     }
 
     static ReadFileFunction function(NamespaceService namespaceService, StorageInterface storage) {

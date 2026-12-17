@@ -1198,6 +1198,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Diese Execution läuft noch. Das Löschen stoppt sie nicht.<br />Du musst die Execution killen, um sie zu stoppen.</div>",
     "restore": "Wiederherstellen",
     "restore confirm": "Möchtest du die Revision <code>{revision}</code> wirklich wiederherstellen?",
+    "restored revision message": "Revision {revision} wiederherstellen",
     "bulk delete": "Möchtest du <code>{executionCount}</code> Execution(s) wirklich löschen?",
     "bulk replay": "Möchtest du für {executionCount} Execution(s) wirklich einen Replay starten?",
     "bulk change state": "Möchtest du den Status von {executionCount} Execution(s) wirklich ändern?",

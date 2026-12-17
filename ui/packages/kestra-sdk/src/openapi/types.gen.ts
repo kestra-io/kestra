@@ -1795,6 +1795,7 @@ export type LoopRun = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 export type LoopRunParent = {
@@ -3116,6 +3117,7 @@ export type LoopRunWritable = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 /**
@@ -6166,7 +6168,7 @@ export type SetLabelsOnTerminatedExecutionsByIdsResponse = SetLabelsOnTerminated
 
 export type SetLabelsOnTerminatedExecutionsByQueryData = {
     /**
-     * The labels to add to the execution
+     * The labels to add or update on each execution
      */
     body: Array<Label>;
     path: {
@@ -7614,7 +7616,7 @@ export type KillExecutionResponse = KillExecutionResponses[keyof KillExecutionRe
 
 export type SetLabelsOnTerminatedExecutionData = {
     /**
-     * The labels to add to the execution
+     * The complete list of labels of the execution: existing non-system labels that are not listed are removed
      */
     body: Array<Label>;
     path: {
@@ -7978,6 +7980,62 @@ export type RestartExecutionResponses = {
 };
 
 export type RestartExecutionResponse = RestartExecutionResponses[keyof RestartExecutionResponses];
+
+export type ResubmitTaskRunData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query: {
+        /**
+         * The task run id
+         */
+        taskRunId: string;
+    };
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit';
+};
+
+export type ResubmitTaskRunErrors = {
+    /**
+     * if the task run id is missing or blank
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution or the task run is not found
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run cannot be re-submitted
+     */
+    409: ProblemDetail;
+    /**
+     * if the task definition is not found in the flow
+     */
+    500: ProblemDetail;
+};
+
+export type ResubmitTaskRunError = ResubmitTaskRunErrors[keyof ResubmitTaskRunErrors];
+
+export type ResubmitTaskRunResponses = {
+    /**
+     * On success
+     */
+    200: Execution;
+};
+
+export type ResubmitTaskRunResponse = ResubmitTaskRunResponses[keyof ResubmitTaskRunResponses];
 
 export type ResumeExecutionData = {
     /**
@@ -9192,6 +9250,10 @@ export type DisableFlowsByIdsData = {
 
 export type DisableFlowsByIdsErrors = {
     /**
+     * Validation errors
+     */
+    400: ProblemDetail;
+    /**
      * Authentication required
      */
     401: ProblemDetail;
@@ -9309,6 +9371,10 @@ export type EnableFlowsByIdsData = {
 };
 
 export type EnableFlowsByIdsErrors = {
+    /**
+     * Validation errors
+     */
+    400: ProblemDetail;
     /**
      * Authentication required
      */
@@ -10530,7 +10596,7 @@ export type ListAllKeysResponse = ListAllKeysResponses[keyof ListAllKeysResponse
 
 export type DeleteLogsByIdsData = {
     /**
-     * The ids of the logs to delete
+     * The keys of the logs to delete, as returned in the `key` field of GET /logs/search
      */
     body: Array<string>;
     path: {

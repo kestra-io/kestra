@@ -4,7 +4,7 @@ import { addTenantToParameters, getDataOrThrow } from './shared.gen';
 import { _0292596F9, _02A5C7489, _06C136Fdf, _075A36Ca9, _21216412, _459D2D6e, _4Ca5D6B4, _74Ae0977 } from '../sdk.gen';
 
 /**
- * Delete a list of logs by their ids
+ * Delete a list of logs by their keys
  */
 export const deleteLogsByIds = (parameters: Omit<Parameters<typeof _0292596F9>[0], 'tenant'> & {
     tenant?: string;

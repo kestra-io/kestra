@@ -75,12 +75,13 @@ import Sections from "./Sections.vue"
 import en from "../../../translations/en.json"
 import type {Chart} from "../types"
 
-function mountSections(charts: Chart[]) {
+function mountSections(charts: Chart[], props: {hideListSearchWarning?: boolean} = {}) {
     return i18nMount(Sections, {
         locales: en,
         props: {
             dashboard: {id: "default", title: "", deleted: false, charts},
             charts,
+            ...props,
         },
         global: {plugins: [KestraDesignSystem]},
     })
@@ -149,8 +150,19 @@ describe("dashboard Sections.vue ignored filters", () => {
         expect(warning).toHaveBeenLastCalledWith(expect.stringContaining("doesn't apply to this chart"), "Logs by level")
     })
 
-    it("does not warn about the list search, which never filters a chart", async () => {
-        mountSections([{id: "executions", type: "reporting-type", chartOptions: {width: 6, displayName: "Executions"}}])
+    it("warns that a chart ignores the list search when the page does not hide it", async () => {
+        mountSections([{id: "logs", type: "reporting-type", chartOptions: {width: 6, displayName: "Logs by level"}}])
+        await flushPromises()
+        warning.mockClear()
+
+        ignoredFiltersReporter.report?.(["q"])
+
+        expect(warning).toHaveBeenCalledTimes(1)
+        expect(warning).toHaveBeenCalledWith(expect.stringContaining("doesn't apply to this chart"), "Logs by level")
+    })
+
+    it("does not warn about the list search when the page hides it", async () => {
+        mountSections([{id: "executions", type: "reporting-type", chartOptions: {width: 6, displayName: "Executions"}}], {hideListSearchWarning: true})
         await flushPromises()
         warning.mockClear()
 

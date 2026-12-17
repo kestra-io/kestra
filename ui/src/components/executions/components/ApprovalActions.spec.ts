@@ -76,6 +76,16 @@ describe("ApprovalActions", () => {
         expect(wrapper.find("[data-test='dialog']").attributes("data-task-run")).toBe("tr-b")
     })
 
+    it("tells its host once the request is reviewed", async () => {
+        const wrapper = mountActions()
+        await flushPromises()
+        await wrapper.find("[data-test='approval-review']").trigger("click")
+
+        wrapper.findComponent("[data-test='dialog']").vm.$emit("reviewed", "APPROVE")
+
+        expect(wrapper.emitted("reviewed")).toHaveLength(1)
+    })
+
     it("leaves the store's flow alone while the host is still loading its own", async () => {
         const wrapper = mountActions({execution, taskRun: {id: "tr-a"}, flow: null})
         await flushPromises()

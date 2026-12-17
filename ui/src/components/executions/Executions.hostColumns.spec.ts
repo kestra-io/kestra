@@ -22,7 +22,7 @@ const ROW = {id: "exec-1", namespace: "io.kestra", flowId: "flow", state: {start
 
 const KsDataTable = defineComponent({
     name: "KsDataTable",
-    setup: (_, {slots}) => () => h("div", slots.default?.()),
+    setup: (_, {slots}) => () => h("div", [slots.navbar?.(), slots.default?.()]),
 })
 
 const KsTableColumn = defineComponent({
@@ -31,16 +31,17 @@ const KsTableColumn = defineComponent({
     setup: (props, {slots}) => () => h("div", {"data-column": props.prop}, slots.default?.({row: ROW})),
 })
 
-async function mountExecutions(props: Record<string, unknown> = {}) {
+async function mountExecutions(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
     const wrapper = i18nShallowMount(Executions, {
         props: {topbar: false, filter: false, visibleCharts: false, columnsStorageKey: "hostColumnsSpec", ...props},
+        slots,
         global: {plugins: [routedPinia(), memoryRouter()], stubs: {KsDataTable, KsTableColumn}},
     })
     await flushPromises()
     const columns = () => wrapper.findAll("[data-column]").map((column) => column.attributes("data-column"))
     const startDate = () => wrapper.find("[data-column='state.startDate']").findComponent({name: "KsDateAgo"})
     const card = () => wrapper.findComponent(KsDataTable).vm.$attrs.mobileColumns as {title: string; meta: string[]}
-    return {columns, startDate, card}
+    return {wrapper, columns, startDate, card}
 }
 
 describe("Executions columns set by a host page", () => {
@@ -73,6 +74,12 @@ describe("Executions columns set by a host page", () => {
         const {columns} = await mountExecutions({hidden: ["id"], defaultColumns: ["state.startDate", "flowId", "state.current"]})
 
         expect(columns()).toEqual(["state.startDate", "flowId", "state.current"])
+    })
+
+    it("renders what the host puts under the filter bar", async () => {
+        const {wrapper} = await mountExecutions({filter: true}, {afterFilter: "<span data-test=\"host-scope\" />"})
+
+        expect(wrapper.find("[data-test=host-scope]").exists()).toBe(true)
     })
 
     it("shows the start date as time elapsed only when the host asks for it", async () => {

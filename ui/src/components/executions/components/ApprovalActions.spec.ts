@@ -37,7 +37,7 @@ const mountActions = (props: {execution: Execution; taskRun: {id: string}; flow?
             KsDropdownMenu: {template: "<div><slot /></div>"},
             KsDropdownItem: {template: "<a v-bind=\"$attrs\"><slot /></a>"},
             KsButton: {props: ["to", "tag", "icon"], template: "<button v-bind=\"$attrs\" :data-to=\"JSON.stringify(to)\"><slot /></button>"},
-            ReviewDialog: {props: ["taskRun"], template: "<div data-test=\"dialog\" :data-task-run=\"taskRun.id\" />"},
+            ReviewDialog: {name: "ReviewDialog", props: ["taskRun"], template: "<div data-test=\"dialog\" :data-task-run=\"taskRun.id\" />"},
         },
     },
 })
@@ -81,7 +81,7 @@ describe("ApprovalActions", () => {
         await flushPromises()
         await wrapper.find("[data-test='approval-review']").trigger("click")
 
-        wrapper.findComponent("[data-test='dialog']").vm.$emit("reviewed", "APPROVE")
+        wrapper.findComponent({name: "ReviewDialog"}).vm.$emit("reviewed", "APPROVE")
 
         expect(wrapper.emitted("reviewed")).toHaveLength(1)
     })

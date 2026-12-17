@@ -3,11 +3,15 @@ package io.kestra.core.storages;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -17,6 +21,9 @@ import io.kestra.core.models.flows.FlowId;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
+import io.kestra.plugin.core.flow.Subflow;
+import io.kestra.plugin.core.trigger.Flow;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
@@ -34,6 +41,9 @@ public class StorageContext {
 
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+
+    // only these set namespace, flowId and executionId from the engine, a plugin trigger output could carry the same keys
+    private static final Set<String> EXECUTION_TRIGGER_TYPES = Set.of(Flow.class.getName(), Subflow.class.getName());
 
     /** Prefix of namespace-level metadata directories ({@code _files}, {@code _kv}, …). */
     public static final String RESERVED_NAMESPACE_DIR_PREFIX = "_";
@@ -73,11 +83,54 @@ public class StorageContext {
     }
 
     /**
+     * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
+     * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     */
+    public static String canonicalPath(String path) {
+        return Arrays.stream(WindowsUtils.windowsToUnixPath(path).split("/"))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining("/", "/", ""));
+    }
+
+    /**
      * Static counterpart of {@link #getNamespaceAsPath()}.
      */
     public static String namespaceAsPath(@NotNull String namespace) {
         Objects.requireNonNull(namespace, "namespace");
         return namespace.replace(".", "/");
+    }
+
+    /**
+     * Lists every namespace the given canonical path may belong to: a namespace can contain words such as
+     * {@code executions}, so the path alone does not tell where the namespace stops.
+     */
+    static List<String> candidateNamespaces(String canonicalPath) {
+        String[] segments = canonicalPath.substring(1).split("/");
+        List<String> namespaces = new ArrayList<>(segments.length);
+        for (int end = 1; end <= segments.length; end++) {
+            namespaces.add(String.join(".", Arrays.copyOfRange(segments, 0, end)));
+        }
+        return namespaces;
+    }
+
+    /**
+     * Gets the storage path prefix of the execution that triggered the current one (parent of a subflow, upstream
+     * of a flow trigger), read from the {@code trigger} variable of a run context.
+     *
+     * @return the prefix, or {@code null} when the current execution was not triggered by another execution.
+     */
+    @Nullable
+    public static String triggeringExecutionPrefix(Map<String, Object> variables) {
+        if (!(variables.get("trigger") instanceof Map<?, ?> trigger)
+            || !(trigger.get("_context") instanceof Map<?, ?> triggerContext)
+            || !EXECUTION_TRIGGER_TYPES.contains(triggerContext.get("type"))
+            || !(trigger.get("namespace") instanceof String namespace)
+            || !(trigger.get("flowId") instanceof String flowId)
+            || !(trigger.get("executionId") instanceof String executionId)
+            || "/".equals(canonicalPath(executionId))) {
+            return null;
+        }
+        return canonicalPath(forExecution(null, namespace, flowId, executionId).getExecutionStorageURI().getPath()) + "/";
     }
 
     /**

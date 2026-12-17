@@ -1,6 +1,7 @@
 package io.kestra.core.storages;
 
 import java.net.URI;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -136,5 +137,25 @@ class StorageContextTest {
                     .build()
             ).getCacheURI("taskid", "value")
         ).isEqualTo(URI.create("/namespace/flowid/taskid/cache/7d04fd3bbbc0946dc06caf7356fdf051/cache.zip"));
+    }
+
+    @Test
+    void shouldOnlyTrustTheTriggeringExecutionSetByAFlowOrSubflowTrigger() {
+        assertThat(triggeringExecutionPrefix("io.kestra.plugin.core.flow.Subflow")).isEqualTo("/company/team/my-flow/executions/exec1/");
+        assertThat(triggeringExecutionPrefix("io.kestra.plugin.core.trigger.Flow")).isEqualTo("/company/team/my-flow/executions/exec1/");
+        assertThat(triggeringExecutionPrefix("io.kestra.plugin.core.trigger.Webhook")).isNull();
+        assertThat(StorageContext.triggeringExecutionPrefix(Map.of())).isNull();
+        // it would otherwise be the prefix of every execution of the flow
+        assertThat(triggeringExecutionPrefix("io.kestra.plugin.core.flow.Subflow", ":")).isNull();
+    }
+
+    private static String triggeringExecutionPrefix(String type) {
+        return triggeringExecutionPrefix(type, "exec1");
+    }
+
+    private static String triggeringExecutionPrefix(String type, String executionId) {
+        return StorageContext.triggeringExecutionPrefix(
+            Map.of("trigger", Map.of("namespace", "company.team", "flowId", "My Flow", "executionId", executionId, "_context", Map.of("id", "trigger", "type", type)))
+        );
     }
 }

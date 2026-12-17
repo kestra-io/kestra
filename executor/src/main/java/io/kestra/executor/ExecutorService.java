@@ -729,6 +729,21 @@ public class ExecutorService {
                                 } else {
                                     executor.withExecution(executor.getExecution().withTaskRun(taskRun), "handleWaitFor");
                                 }
+                            } else {
+                                // a child that never terminates must not keep the loop past its maxDuration
+                                RunContext runContext = runContextFactory.of(executor.getFlow(), task, executor.getExecution(), taskRun);
+                                Optional<Instant> maxDurationDate = waitFor.maxDurationDate(runContext, taskRun);
+                                if (maxDurationDate.isPresent()) {
+                                    executionDelays.add(
+                                        ExecutionDelay.builder()
+                                            .taskRunId(taskRun.getId())
+                                            .executionId(executor.getExecution().getId())
+                                            .date(maxDurationDate.get())
+                                            .state(State.Type.RUNNING)
+                                            .delayType(ExecutionDelay.DelayType.LOOP_UNTIL_MAX_DURATION)
+                                            .build()
+                                    );
+                                }
                             }
                         }
                         case Pause pause when pause.getOnPause() != null -> {
@@ -1107,6 +1122,42 @@ public class ExecutorService {
     }
 
     /**
+     * Ends a {@link LoopUntil} whose {@code checkFrequency.maxDuration} expired while one of its child task runs was still running:
+     * the remaining children are cancelled, and the loop fails when {@code failOnMaxReached} is true, or succeeds otherwise.
+     * A loop whose children all terminated is left to its usual evaluation.
+     */
+    public ExecutorContext handleLoopUntilMaxDuration(ExecutorContext executor, String taskRunId) throws InternalException, IllegalVariableEvaluationException {
+        Optional<TaskRun> loopTaskRun = executor.getExecution().findTaskRunByTaskRunIdIfPresent(taskRunId);
+        if (loopTaskRun.isEmpty() || loopTaskRun.get().getState().getCurrent() != State.Type.RUNNING) {
+            return executor;
+        }
+
+        TaskRun taskRun = loopTaskRun.get();
+        if (!(executor.getFlow().findTaskByTaskIdOrNull(taskRun.getTaskId()) instanceof LoopUntil loopUntil)
+            || loopUntil.childTaskRunExecuted(executor.getExecution(), taskRun)) {
+            return executor;
+        }
+
+        RunContext runContext = runContextFactory.of(executor.getFlow(), loopUntil, executor.getExecution(), taskRun);
+        Optional<Instant> maxDurationDate = loopUntil.maxDurationDate(runContext, taskRun);
+        if (maxDurationDate.isEmpty() || maxDurationDate.get().isAfter(Instant.now())) {
+            return executor;
+        }
+
+        runContext.logger().warn("Max duration reached");
+
+        List<TaskRun> nonTerminated = executor.getExecution().findAllChildren(taskRun).stream()
+            .filter(child -> !child.getState().isTerminated())
+            .toList();
+        this.interruptTaskRuns(executor, taskRun, nonTerminated, State.Type.CANCELLED, "Task cancelled because the loop reached its max duration");
+
+        boolean failOnMaxReached = Boolean.TRUE.equals(runContext.render(loopUntil.getFailOnMaxReached()).as(Boolean.class).orElseThrow());
+        this.addWorkerTaskResults(executor, List.of(new WorkerTaskResult(taskRun.withState(failOnMaxReached ? State.Type.FAILED : State.Type.SUCCESS))));
+
+        return executor;
+    }
+
+    /**
      * Interrupts every still-running task run in the task subtree so they don't keep executing on an already-failed branch.
      * Send an {@link ExecutionKilledTaskRuns} event to the Worker to interrupt the non-terminated task runs.
      */
@@ -1123,8 +1174,15 @@ public class ExecutorService {
             return;
         }
 
-        State.Type targetState = config.toTaskRunState();
         String failedSibling = failedChildTaskId(executor.getExecution(), parentTaskRun);
+        this.interruptTaskRuns(executor, parentTaskRun, nonTerminated, config.toTaskRunState(), "Task terminated because sibling task '" + failedSibling + "' failed");
+    }
+
+    /**
+     * Interrupts the given non-terminated descendants of {@code parentTaskRun}, moving them to {@code targetState}.
+     * Flowable descendants are resolved directly, the others are interrupted on the Worker with an {@link ExecutionKilledTaskRuns} event.
+     */
+    private void interruptTaskRuns(ExecutorContext executor, TaskRun parentTaskRun, List<TaskRun> nonTerminated, State.Type targetState, String reason) throws InternalException {
         List<String> leafTaskRunIds = new ArrayList<>();
         List<WorkerTaskResult> resolvedFlowables = new ArrayList<>();
 
@@ -1133,6 +1191,9 @@ public class ExecutorService {
             if (descendantTask instanceof FlowableTask<?>) {
                 // A flowable task has no worker job of its own to interrupt: resolve it directly to the configured state.
                 // Its own descendants are covered independently in this same loop, since nonTerminatedChildrenTaskRuns() is already fully recursive.
+                resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
+            } else if (descendant.getState().isRetrying()) {
+                // A task run waiting for its retry has no worker job either; resolving it stops the pending retry from reviving it.
                 resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
             } else {
                 leafTaskRunIds.add(descendant.getId());
@@ -1143,11 +1204,17 @@ public class ExecutorService {
             RunContext childRunContext = descendantTask != null
                 ? runContextFactory.of(executor.getFlow(), descendantTask, executor.getExecution(), descendant)
                 : runContextFactory.of(executor.getFlow(), executor.getExecution());
-            childRunContext.logger().warn("Task terminated because sibling task '{}' failed", failedSibling);
+            childRunContext.logger().warn(reason);
         }
 
         if (!resolvedFlowables.isEmpty()) {
             this.addWorkerTaskResults(executor, resolvedFlowables);
+
+            // the execution was moved to RETRYING by a retry that will now never run: put it back to RUNNING so it can end
+            Execution execution = executor.getExecution();
+            if (execution.getState().isRetrying() && ListUtils.emptyOnNull(execution.getTaskRunList()).stream().noneMatch(taskRun -> taskRun.getState().isRetrying())) {
+                executor.withExecution(execution.withState(State.Type.RUNNING), "interruptRetryingTaskRuns");
+            }
         }
 
         if (!leafTaskRunIds.isEmpty()) {
@@ -1162,7 +1229,7 @@ public class ExecutorService {
                         .build()
                 );
             } catch (QueueException e) {
-                log.error("Unable to interrupt task runs {} after child failure", leafTaskRunIds, e);
+                log.error("Unable to interrupt task runs {}", leafTaskRunIds, e);
             }
         }
     }

@@ -151,19 +151,8 @@ public class LoopUntil extends AbstractBranch<LoopUntil.Output> {
             }
             return true;
         }
-        Instant creationDate = parentTaskRun.getState()
-            .getHistories()
-            .reversed()
-            .stream()
-            .filter(history -> history.getState().isCreated())
-            .findFirst().get()
-            .getDate();
-        Optional<Duration> maxDuration = runContext.render(this.getCheckFrequency().getMaxDuration()).as(Duration.class);
-        if (
-            maxDuration.isPresent()
-                && creationDate != null
-                && creationDate.plus(maxDuration.get()).isBefore(Instant.now())
-        ) {
+        Optional<Instant> maxDurationDate = this.maxDurationDate(runContext, parentTaskRun);
+        if (maxDurationDate.isPresent() && maxDurationDate.get().isBefore(Instant.now())) {
             if (printLog) {
                 logger.warn("Max duration reached");
             }
@@ -172,6 +161,25 @@ public class LoopUntil extends AbstractBranch<LoopUntil.Output> {
         }
 
         return false;
+    }
+
+    /**
+     * The date at which {@code checkFrequency.maxDuration} is reached, measured from the last creation of the task run.
+     * The executor uses it to end the loop even when a child task run never terminates.
+     */
+    public Optional<Instant> maxDurationDate(RunContext runContext, TaskRun parentTaskRun) throws IllegalVariableEvaluationException {
+        Optional<Duration> maxDuration = runContext.render(this.getCheckFrequency().getMaxDuration()).as(Duration.class);
+        if (maxDuration.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return parentTaskRun.getState()
+            .getHistories()
+            .reversed()
+            .stream()
+            .filter(history -> history.getState().isCreated())
+            .findFirst()
+            .map(history -> history.getDate().plus(maxDuration.get()));
     }
 
     @Override

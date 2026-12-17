@@ -44,6 +44,8 @@ public class ExecutionKilledManager {
 
     private static final Duration KILLED_CACHE_TTL = Duration.ofHours(24);
 
+    private static final Duration FINISHED_TASK_RUNS_TTL = Duration.ofMinutes(10);
+
     /**
      * Cache of killed execution IDs with TTL auto-eviction.
      */
@@ -54,6 +56,12 @@ public class ExecutionKilledManager {
      * applied as soon as {@link #register} sees a matching job.
      */
     private final Cache<String, State.Type> pendingTaskRunInterrupts;
+
+    /**
+     * Task runs whose job recently finished on this worker. An interrupt arriving after the job ended is not kept as
+     * pending: a restart reuses the task run id, and the new attempt must not be interrupted by it.
+     */
+    private final Cache<String, Boolean> finishedTaskRuns;
 
     /**
      * Trigger kills received before the matching trigger was registered on this worker, keyed by trigger uid
@@ -79,6 +87,9 @@ public class ExecutionKilledManager {
             .build();
         this.pendingTaskRunInterrupts = Caffeine.newBuilder()
             .expireAfterWrite(KILLED_CACHE_TTL)
+            .build();
+        this.finishedTaskRuns = Caffeine.newBuilder()
+            .expireAfterWrite(FINISHED_TASK_RUNS_TTL)
             .build();
         this.pendingTriggerKills = Caffeine.newBuilder()
             .expireAfterWrite(KILLED_CACHE_TTL)
@@ -138,7 +149,9 @@ public class ExecutionKilledManager {
             log.info("[tenant: {}] [execution: {}] Received task run interrupt command for {}", killedTaskRuns.getTenantId(), killedTaskRuns.getExecutionId(), killedTaskRuns.getTaskRunIds());
 
             // Store all pending task run interrupts in the cache so, if they arrive later, they will still be interrupted.
-            killedTaskRuns.getTaskRunIds().forEach(taskRunId -> pendingTaskRunInterrupts.put(taskRunId, killedTaskRuns.getTaskRunState()));
+            killedTaskRuns.getTaskRunIds().stream()
+                .filter(taskRunId -> finishedTaskRuns.getIfPresent(taskRunId) == null)
+                .forEach(taskRunId -> pendingTaskRunInterrupts.put(taskRunId, killedTaskRuns.getTaskRunState()));
 
             runningJobs.forEach((_, killableJob) ->
             {
@@ -166,6 +179,8 @@ public class ExecutionKilledManager {
         runningJobs.put(jobUid, new KillableJob(job, interruptAction));
 
         if (job instanceof WorkerTask workerTask && workerTask.getTaskRun().getId() != null) {
+            // the task run runs again (e.g. after a restart): interrupts sent from now on target this attempt
+            finishedTaskRuns.invalidate(workerTask.getTaskRun().getId());
             State.Type pendingState = pendingTaskRunInterrupts.asMap().remove(workerTask.getTaskRun().getId());
             if (pendingState != null) {
                 Logs.logTaskRun(workerTask.getTaskRun(), Level.INFO, "Cancelling running task");
@@ -185,7 +200,10 @@ public class ExecutionKilledManager {
      * @param jobUid the unique identifier of the job
      */
     public void unregister(String jobUid) {
-        runningJobs.remove(jobUid);
+        var removed = runningJobs.remove(jobUid);
+        if (removed != null && removed.job() instanceof WorkerTask workerTask && workerTask.getTaskRun().getId() != null) {
+            finishedTaskRuns.put(workerTask.getTaskRun().getId(), true);
+        }
     }
 
     /**

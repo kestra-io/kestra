@@ -8,6 +8,7 @@ import {useLogsStore} from "../../stores/logs"
 import {Me, useAuthStore} from "override/stores/auth"
 import {createMemoryHistory, createRouter} from "vue-router"
 import KestraDesignSystem, {KsMessageBox} from "@kestra-io/design-system"
+import action from "../../models/action"
 
 interface SearchLogsParams {
     size?: number
@@ -25,7 +26,8 @@ vi.mock("@kestra-io/kestra-sdk/logs", () => ({
     deleteLogsFromFlow: vi.fn(),
 }))
 
-vi.mock("../../utils/toast", () => ({useToast: () => ({deleted: vi.fn(), success: vi.fn(), error: vi.fn()})}))
+const toast = vi.hoisted(() => ({deleted: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn()}))
+vi.mock("../../utils/toast", () => ({useToast: () => toast}))
 
 import LogsWrapper from "./LogsWrapper.vue"
 
@@ -50,19 +52,28 @@ const logEntry = (key: string) => ({
     message: "hello",
 })
 
-interface MountOptions {
-    ids?: string[]
-    total?: number
-    canDelete?: boolean
-    namespace?: string
+interface Grants {
+    global?: string[]
+    namespaces?: Record<string, string[]>
 }
 
-const deniedUser = (allowedNamespace?: string) => Object.assign(new Me(), {
-    isAllowed: (_resource: string, _action: string, namespace?: string) => namespace === allowedNamespace,
+const userWith = ({global = [], namespaces = {}}: Grants) => Object.assign(new Me(), {
+    isAllowedGlobal: (_resource: string, permission: string) => global.includes(permission),
+    getNamespacesForAction: (_resource: string, permission: string) =>
+        Object.keys(namespaces).filter((namespace) => namespaces[namespace].includes(permission)),
+    isAllowed: (_resource: string, permission: string, namespace?: string) =>
+        global.includes(permission) || (namespace !== undefined && (namespaces[namespace] ?? []).includes(permission)),
     hasAnyActionOnAnyNamespace: () => false,
 })
 
-async function mountWithLogs({ids = [LOG_ID], total = ids.length, canDelete = true, namespace}: MountOptions = {}) {
+interface MountOptions {
+    ids?: string[]
+    total?: number
+    user?: Me
+    namespace?: string
+}
+
+async function mountWithLogs({ids = [LOG_ID], total = ids.length, user, namespace}: MountOptions = {}) {
     let deleted = false
     searchLogs.mockImplementation((params: SearchLogsParams) => {
         if (params.size === 1) {
@@ -85,11 +96,12 @@ async function mountWithLogs({ids = [LOG_ID], total = ids.length, canDelete = tr
     await router.push({name: "logs/list", params: {tenant: "main"}})
     await router.isReady()
     const pinia = createPinia()
-    if (!canDelete) {
-        useAuthStore(pinia).user = deniedUser()
+    if (user) {
+        useAuthStore(pinia).user = user
     }
     const wrapper = i18nMount(LogsWrapper, {
         props: {namespace},
+        messages: {"logs deleted": "<code>{count}</code> log(s) deleted", "logs nothing deleted": "No log matched, nothing was deleted"},
         global: {
             plugins: [pinia, router, KestraDesignSystem],
             stubs: {Sections: {template: "<div/>", methods: {refreshCharts: () => undefined}}, TopNavBar: true},
@@ -106,6 +118,7 @@ describe("LogsWrapper bulk delete", () => {
         window.sessionStorage.clear()
         window.localStorage.clear()
         searchLogs.mockReset()
+        Object.values(toast).forEach((mock) => mock.mockReset())
         deleteLogsByIds.mockReset()
         deleteLogsByQuery.mockReset()
         deleteLogsByQuery.mockResolvedValue({count: 3})
@@ -212,7 +225,7 @@ describe("LogsWrapper bulk delete", () => {
     })
 
     it("hides the row checkboxes and the bulk bar when the user cannot delete executions", async () => {
-        const {wrapper, logsStore} = await mountWithLogs({canDelete: false})
+        const {wrapper, logsStore} = await mountWithLogs({user: userWith({})})
 
         expect(wrapper.find("[data-test=log-row]").exists()).toBe(true)
         expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(false)
@@ -222,11 +235,64 @@ describe("LogsWrapper bulk delete", () => {
         expect(wrapper.find("[data-test=logs-bulk-actions]").exists()).toBe(false)
     })
 
-    it("checks the delete permission against the namespace prop when one is given", async () => {
-        const {wrapper, pinia} = await mountWithLogs({canDelete: false, namespace: "ns"})
-        useAuthStore(pinia).user = deniedUser("ns")
-        await settle()
+    it("hides the delete actions when a namespace whose logs the user reads does not grant the delete permission", async () => {
+        const user = userWith({namespaces: {a: [action.ACCESS_LOGS, action.DELETE], b: [action.ACCESS_LOGS]}})
+        const {wrapper} = await mountWithLogs({user, namespace: "a"})
+
+        expect(wrapper.find("[data-test=log-row]").exists()).toBe(true)
+        expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(false)
+    })
+
+    it("hides the delete actions when logs are readable globally but deletable only in some namespaces", async () => {
+        const user = userWith({global: [action.ACCESS_LOGS], namespaces: {a: [action.DELETE]}})
+        const {wrapper} = await mountWithLogs({user, namespace: "a"})
+
+        expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(false)
+    })
+
+    it("offers the delete actions when every namespace whose logs the user reads grants the delete permission", async () => {
+        const user = userWith({namespaces: {a: [action.ACCESS_LOGS, action.DELETE], b: [action.ACCESS_LOGS, action.DELETE]}})
+        const {wrapper} = await mountWithLogs({user})
 
         expect(wrapper.find("[data-test=log-row-checkbox]").exists()).toBe(true)
+    })
+
+    it("reports the number of deleted logs", async () => {
+        const {wrapper} = await mountWithLogs()
+
+        await wrapper.find("[data-test=log-row-checkbox] input").setValue(true)
+        await wrapper.find("[data-test=logs-bulk-delete]").trigger("click")
+        await settle()
+
+        expect(toast.success).toHaveBeenCalledWith("<code>1</code> log(s) deleted")
+        expect(toast.deleted).not.toHaveBeenCalled()
+    })
+
+    it("warns when the deletion removed no log", async () => {
+        deleteLogsByQuery.mockResolvedValue({count: 0})
+        const {wrapper} = await mountWithLogs({ids: [LOG_ID, OTHER_LOG_ID], total: 3})
+
+        await wrapper.find("[data-test=log-row-checkbox] input").setValue(true)
+        await settle()
+        await wrapper.find("[data-test=ks-bulk-select-toggle-all]").trigger("click")
+        await wrapper.find("[data-test=logs-bulk-delete]").trigger("click")
+        await settle()
+
+        expect(toast.warning).toHaveBeenCalledWith("No log matched, nothing was deleted")
+        expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it("falls back to a generic confirmation when the store cannot count the deleted logs", async () => {
+        deleteLogsByQuery.mockResolvedValue({})
+        const {wrapper} = await mountWithLogs({ids: [LOG_ID, OTHER_LOG_ID], total: 3})
+
+        await wrapper.find("[data-test=log-row-checkbox] input").setValue(true)
+        await settle()
+        await wrapper.find("[data-test=ks-bulk-select-toggle-all]").trigger("click")
+        await wrapper.find("[data-test=logs-bulk-delete]").trigger("click")
+        await settle()
+
+        expect(toast.deleted).toHaveBeenCalledTimes(1)
+        expect(toast.success).not.toHaveBeenCalled()
     })
 })

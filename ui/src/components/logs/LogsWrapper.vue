@@ -218,8 +218,7 @@
     import * as Utils from "../../utils/utils"
     import {useToast} from "../../utils/toast"
     import {useAuthStore} from "override/stores/auth"
-    import action from "../../models/action"
-    import resource from "../../models/resource"
+    import {canDeleteLogs} from "../../utils/logs"
     import Download from "vue-material-design-icons/Download.vue"
     import ContentCopy from "vue-material-design-icons/ContentCopy.vue"
     import LogDisplaySettings from "./LogDisplaySettings.vue"
@@ -321,11 +320,17 @@
             },
         ).then(() => {
             const promise = queryBulkAction.value
-                ? logsStore.queryDeleteLogs(loadQuery({minLevel: props.filters ? null : effectiveLogLevel.value}))
+                ? logsStore.queryDeleteLogs(loadQuery({}))
                 : logsStore.bulkDeleteLogs(selection.value)
 
-            return promise.then(() => {
-                toast.deleted(t("logs"))
+            return promise.then(({count: deleted}) => {
+                if (deleted === undefined) {
+                    toast.deleted(t("logs"))
+                } else if (deleted === 0) {
+                    toast.warning(t("logs nothing deleted"))
+                } else {
+                    toast.success(t("logs deleted", {count: deleted}))
+                }
                 toggleAllUnselected()
                 lastCountedKey = ""
                 refresh()
@@ -346,15 +351,7 @@
     const isFlowEdit = computed(() => routeFamily(route.name) === "flows/update")
     const isNamespaceEdit = computed(() => routeFamily(route.name) === "namespaces/update")
     const authStore = useAuthStore()
-    const deleteScopeNamespace = computed(() => {
-        if (props.namespace) return props.namespace
-        if (isFlowEdit.value) return String(route.params.namespace)
-        if (isNamespaceEdit.value) return String(route.params.id)
-        return undefined
-    })
-    const canDelete = computed(() => deleteScopeNamespace.value
-        ? authStore.user?.isAllowed(resource.EXECUTION, action.DELETE, deleteScopeNamespace.value)
-        : authStore.user?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.DELETE))
+    const canDelete = computed(() => canDeleteLogs(authStore.user))
     const hasLevelFilterUI = computed(() => !props.embed || props.showFilters)
     const defaultLogLevel = computed(() =>
         typeof window !== "undefined"

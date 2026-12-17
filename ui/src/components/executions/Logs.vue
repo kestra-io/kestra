@@ -47,11 +47,11 @@
                             @close="logCursor = undefined"
                         />
                     </template>
-                    <KsButton v-if="!merged" class="logs-toolbar__text-btn" @click="expandCollapseAll()" :disabled="raw_view" :icon="logDisplayButtonIcon">
+                    <KsButton data-test="logs-expand-collapse-all" v-if="!merged" class="logs-toolbar__text-btn" @click="expandCollapseAll()" :disabled="raw_view" :icon="logDisplayButtonIcon">
                         {{ logDisplayButtonText }}
                     </KsButton>
                     <KsTooltip v-if="!merged" :content="!raw_view ? $t('logs_view.raw_details') : $t('logs_view.compact_details')">
-                        <KsButton class="logs-toolbar__text-btn" @click="toggleViewType" :icon="logViewTypeButtonIcon">
+                        <KsButton data-test="logs-toggle-view-type" class="logs-toolbar__text-btn" @click="toggleViewType" :icon="logViewTypeButtonIcon">
                             {{ !raw_view ? $t('logs_view.raw') : $t('logs_view.compact') }}
                         </KsButton>
                     </KsTooltip>
@@ -70,8 +70,8 @@
                         :tooltip="fullscreenModalOpen ? $t('logs_view.exit_fullscreen') : $t('logs_view.fullscreen')"
                         @click="toggleFullscreenModal"
                     />
-                    <KsButton square type="default" size="default" :disabled="merged" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="downloadContent()" />
-                    <KsButton square type="default" size="default" :disabled="merged" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs()" />
+                    <KsButton data-test="logs-download-content" square type="default" size="default" :disabled="merged" :icon="Download" :aria-label="$t('download logs')" :tooltip="$t('download logs')" @click="downloadContent()" />
+                    <KsButton data-test="logs-copy-all-logs" square type="default" size="default" :disabled="merged" :icon="ContentCopy" :aria-label="$t('copy logs')" :tooltip="$t('copy logs')" @click="copyAllLogs()" />
                 </div>
             </div>
 
@@ -102,6 +102,7 @@
                 @scroller-update="restoreLogScroll"
             />
             <KsCard
+                data-test="logs-attempt-wrapper-card"
                 v-else
                 class="attempt-wrapper"
                 :class="{'fullscreen-attempt-wrapper': fullscreenModalOpen}"
@@ -139,6 +140,7 @@
                             :key="asLog(item).uid"
                         >
                             <LogLine
+                                data-test="logs-log-cursor"
                                 @click="logCursor = asLog(item).index.toString()"
                                 class="line"
                                 :dimmed="!!cursorLogLevel && cursorLogLevel !== asLog(item).level"
@@ -158,7 +160,7 @@
 
 <script setup lang="ts">
     import {computed, nextTick, ref, watch, useTemplateRef, onUnmounted, type CSSProperties} from "vue"
-    import {useRoute} from "vue-router"
+    import {useRoute, useRouter, type LocationQueryRaw} from "vue-router"
     import {useIsMobile} from "../../composables/useIsMobile"
     import {useI18n} from "vue-i18n"
     import {useLogExecutionsFilter} from "../filter/configurations/logExecutionsFilter"
@@ -263,14 +265,17 @@
 
     type LogsMode = "execution" | "merged"
 
+    const router = useRouter()
     const hasLoopIterations = computed(() => !props.playground && flowHasLoop(executionsStore.flow))
-    const modeOverride = ref<LogsMode>()
+    const modeInUrl = route.query.mode === "execution" || route.query.mode === "merged" ? route.query.mode as LogsMode : undefined
+    const modeOverride = ref<LogsMode | undefined>(modeInUrl)
     const mode = computed<LogsMode>(() => modeOverride.value ?? (hasLoopIterations.value ? "merged" : "execution"))
     const merged = computed(() => hasLoopIterations.value && mode.value === "merged")
     const selectedMode = computed({
         get: () => mode.value,
         set: (value: string) => {
             modeOverride.value = value as LogsMode
+            router.replace({query: {...route.query, mode: value}})
         },
     })
     const modeOptions = computed(() => [
@@ -284,7 +289,8 @@
         () => localStorage.getItem(storageKeys.DEFAULT_LOG_LEVEL) || "INFO",
     )
 
-    const levelInUrlAtMount = readRouteLevelFilter(route.query) !== undefined
+    const ERRORS_ONLY: LevelFilterValue = {value: "ERROR", direction: "min"}
+    const levelAtMount = readRouteLevelFilter(route.query)
 
     const {
         routeValue: routeLevel,
@@ -296,7 +302,10 @@
         applyDefaultIfMissing: () => true,
         fallbackValue: () => ({value: "TRACE", direction: "min" as const}),
         readFromRoute: readRouteLevelFilter,
-        writeToRoute: normalizeRouteLevelFilter,
+        writeToRoute: (query: LocationQueryRaw, level: LevelFilterValue | undefined) => ({
+            ...normalizeRouteLevelFilter(query, level),
+            ...(modeOverride.value ? {mode: modeOverride.value} : {}),
+        }),
         hasUnsupportedRouteValue: hasUnsupportedRouteLevelComparator,
         readFromAppliedFilters: readAppliedLevelFilter,
     })
@@ -305,17 +314,16 @@
     const effectiveLevelValue = computed(() => effectiveLevel.value as LevelFilterValue | undefined)
     const routeLevelValue = computed(() => routeLevel.value as LevelFilterValue | undefined)
 
-    const ERRORS_ONLY: LevelFilterValue = {value: "ERROR", direction: "min"}
     const defaultLevelValue = (): LevelFilterValue => ({value: defaultLogLevel.value, direction: "min"})
-    const levelPicked = ref(levelInUrlAtMount)
-    let levelBeforeErrorsOnly: LevelFilterValue | undefined = !levelInUrlAtMount && merged.value ? defaultLevelValue() : undefined
+    const levelPicked = ref(levelAtMount !== undefined && !(modeInUrl !== "execution" && levelAtMount.value === ERRORS_ONLY.value))
+    let levelBeforeErrorsOnly: LevelFilterValue | undefined = !levelPicked.value && merged.value ? defaultLevelValue() : undefined
     const mergedUsesDefaultLevel = computed(() => merged.value && !levelPicked.value)
     const mergedLevelParams = computed(() => levelToRequestParams(mergedUsesDefaultLevel.value ? ERRORS_ONLY : effectiveLevelValue.value))
 
     watch(merged, (isMerged) => {
         if (levelPicked.value) return
         if (isMerged) {
-            levelBeforeErrorsOnly = routeLevelValue.value ?? defaultLevelValue()
+            levelBeforeErrorsOnly = routeLevelValue.value && routeLevelValue.value.value !== ERRORS_ONLY.value ? routeLevelValue.value : defaultLevelValue()
             if (routeLevelValue.value?.value !== ERRORS_ONLY.value) setRouteLevel(ERRORS_ONLY)
         } else if (levelBeforeErrorsOnly) {
             setRouteLevel(levelBeforeErrorsOnly)

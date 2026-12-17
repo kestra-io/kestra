@@ -6,6 +6,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -41,6 +45,9 @@ public class PluginInstallCommand extends AbstractCommand {
 
     @Option(names = { "--all" }, description = "Install all available plugins")
     boolean all = false;
+
+    @Option(names = { "--concurrency" }, description = "Number of plugins installed in parallel with --all")
+    int concurrency = 4;
 
     @Parameters(index = "0..*", description = "Plugins to install. Represented as Maven artifact coordinates (i.e., <groupId>:<artifactId>:(<version>|LATEST)")
     List<String> dependencies = new ArrayList<>();
@@ -127,15 +134,7 @@ public class PluginInstallCommand extends AbstractCommand {
 
             List<PluginArtifact> installed;
             if (all) {
-                installed = new ArrayList<>(pluginArtifacts.size());
-                for (PluginArtifact pluginArtifact : pluginArtifacts) {
-                    try {
-                        installed.add(pluginManager.install(pluginArtifact, repositoryConfigs, false, pluginsPath));
-                    } catch (KestraRuntimeException e) {
-                        String cause = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
-                        stdErr("Failed to install plugin {0}. Cause: {1}", pluginArtifact, cause);
-                    }
-                }
+                installed = installAll(pluginManager, pluginArtifacts, repositoryConfigs);
             } else {
                 installed = pluginManager.install(pluginArtifacts, repositoryConfigs, false, pluginsPath);
             }
@@ -143,6 +142,54 @@ public class PluginInstallCommand extends AbstractCommand {
             List<URI> uris = installed.stream().map(PluginArtifact::uri).toList();
             stdOut("Successfully installed plugins {0} into {1}", pluginArtifacts, uris);
             return CommandLine.ExitCode.OK;
+        }
+    }
+
+    private List<PluginArtifact> installAll(
+        final PluginManager pluginManager,
+        final List<PluginArtifact> artifacts,
+        final List<MavenPluginRepositoryConfig> repositoryConfigs) throws InterruptedException {
+        try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, concurrency))) {
+            List<Future<PluginArtifact>> futures = artifacts.stream()
+                .map(artifact -> executor.submit(() -> installOne(pluginManager, artifact, repositoryConfigs)))
+                .toList();
+
+            List<PluginArtifact> installed = new ArrayList<>(artifacts.size());
+            for (Future<PluginArtifact> future : futures) {
+                try {
+                    PluginArtifact artifact = future.get();
+                    if (artifact != null) {
+                        installed.add(artifact);
+                    }
+                } catch (ExecutionException e) {
+                    executor.shutdownNow();
+                    Throwable cause = e.getCause();
+                    if (cause instanceof RuntimeException runtimeException) {
+                        throw runtimeException;
+                    }
+                    if (cause instanceof Error error) {
+                        throw error;
+                    }
+                    throw new KestraRuntimeException(cause);
+                } catch (InterruptedException e) {
+                    executor.shutdownNow();
+                    throw e;
+                }
+            }
+            return installed;
+        }
+    }
+
+    private PluginArtifact installOne(
+        final PluginManager pluginManager,
+        final PluginArtifact artifact,
+        final List<MavenPluginRepositoryConfig> repositoryConfigs) {
+        try {
+            return pluginManager.install(artifact, repositoryConfigs, false, pluginsPath);
+        } catch (KestraRuntimeException e) {
+            String cause = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
+            stdErr("Failed to install plugin {0}. Cause: {1}", artifact, cause);
+            return null;
         }
     }
 

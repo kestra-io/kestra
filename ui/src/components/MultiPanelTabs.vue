@@ -51,6 +51,7 @@
                 </template>
                 <div class="editor-tabs-container">
                     <KsButton
+                        data-test="multi-panel-tabs-dots-grid"
                         :icon="DotsGrid"
                         link
                         class="tab-icon drag-handle"
@@ -72,6 +73,7 @@
                             :key="tab.uid"
                         >
                             <button
+                                data-test="multi-panel-tabs-tab-click"
                                 v-if="!tab.potential"
                                 class="editor-tab"
                                 role="tab"
@@ -135,11 +137,12 @@
                             </svg>
                         </button>
 
-                        <KsDropdown trigger="click" placement="bottom-end">
-                            <KsButton :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
+                        <KsDropdown data-test="multi-panel-tabs-move-right-dropdown" trigger="click" placement="bottom-end">
+                            <KsButton data-test="multi-panel-tabs-panel-actions" :icon="DotsVertical" link class="tab-icon panel-actions-button" :aria-label="$t('panel actions')" />
                             <template #dropdown>
                                 <KsDropdownMenu>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-move-panel-item"
                                         :icon="DockRight"
                                         :disabled="panelIndex === panels.length - 1"
                                         @click="movePanel(panelIndex, 'right')"
@@ -149,6 +152,7 @@
                                         </span>
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-move-left-item"
                                         :icon="DockLeft"
                                         :disabled="panelIndex === 0"
                                         @click="movePanel(panelIndex, 'left')"
@@ -157,17 +161,18 @@
                                             {{ $t("multi_panel_editor.move_left") }}
                                         </span>
                                     </KsDropdownItem>
-                                    <KsDropdownItem v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panelIndex)">
+                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-tabs-item" v-if="panel.tabs.length > 1" :icon="Close" @click="closeAllTabs(panelIndex)">
                                         <span class="small-text">
                                             {{ $t("multi_panel_editor.close_all_tabs") }}
                                         </span>
                                     </KsDropdownItem>
-                                    <KsDropdownItem :icon="Close" @click="closeAllPanels()">
+                                    <KsDropdownItem data-test="multi-panel-tabs-close-all-panels-item" :icon="Close" @click="closeAllPanels()">
                                         <span class="small-text">
                                             {{ $t("multi_panel_editor.close_all_panels") }}
                                         </span>
                                     </KsDropdownItem>
                                     <KsDropdownItem
+                                        data-test="multi-panel-tabs-show-key-shortcuts-item"
                                         v-if="panel.activeTab?.uid === 'code'"
                                         :icon="Keyboard"
                                         @click="showKeyShortcuts()"
@@ -230,9 +235,9 @@
 </template>
 
 <script setup lang="ts">
-    import {nextTick, ref, watch, provide, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
+    import {nextTick, ref, watch, provide, inject, computed, defineComponent, h, markRaw, onMounted, onBeforeUnmount, useTemplateRef, type Component} from "vue"
 
-    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY} from "./no-code/injectionKeys"
+    import {VISIBLE_PANELS_INJECTION_KEY, PANEL_MAXIMIZED_INJECTION_KEY, PANEL_TAB_CLICK_INJECTION_KEY} from "./no-code/injectionKeys"
     import {useKeyShortcuts} from "../utils/useKeyShortcuts"
     import {useElementSize} from "@vueuse/core"
 
@@ -361,10 +366,13 @@
     const leftPanelDragover = ref(false)
     const rightPanelDragover = ref(false)
 
+    const onTabClick = inject(PANEL_TAB_CLICK_INJECTION_KEY, undefined)
+
     const handleTabClick = (panelIndex: number, panel: Panel, tab: Tab) => {
         trackTabOpen(tab)
 
         panel.activeTab = tab
+        onTabClick?.(tab.uid)
 
         nextTick(() => ensureActiveTabVisible(panelIndex, tab.uid))
     }
@@ -1070,7 +1078,7 @@
         align-items: center;
         justify-content: center;
         background-color: color-mix(in srgb, var(--ks-border-focus) 15%, transparent);
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-base) var(--ks-ease-standard), border-color var(--ks-duration-base) var(--ks-ease-standard);
         border: 2px dashed var(--ks-border-default);
         border-radius: 4px;
         margin: 8px;

@@ -1,6 +1,7 @@
 package io.kestra.core.reporter.reports;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -75,29 +76,29 @@ public class PluginMetricReport extends AbstractReportable<PluginMetricReport.Pl
     }
 
     private Optional<PluginMetric> taskMetric(String type) {
-        Timer duration = metricRegistry.find(MetricRegistry.METRIC_WORKER_ENDED_DURATION).tag(MetricRegistry.TAG_TASK_TYPE, type).timer();
-        return fromTimer(type, duration);
+        Collection<Timer> durations = metricRegistry.find(MetricRegistry.METRIC_WORKER_ENDED_DURATION).tag(MetricRegistry.TAG_TASK_TYPE, type).timers();
+        return fromTimers(type, durations);
     }
 
     private Optional<PluginMetric> triggerMetric(String type) {
-        Timer duration = metricRegistry.find(MetricRegistry.METRIC_WORKER_TRIGGER_DURATION).tag(MetricRegistry.TAG_TRIGGER_TYPE, type).timer();
+        Collection<Timer> durations = metricRegistry.find(MetricRegistry.METRIC_WORKER_TRIGGER_DURATION).tag(MetricRegistry.TAG_TRIGGER_TYPE, type).timers();
 
-        if (duration == null) {
+        if (durations.isEmpty()) {
             // this may be because this is a trigger executed by the scheduler, we search there instead
-            duration = metricRegistry.find(MetricRegistry.METRIC_SCHEDULER_TRIGGER_EVALUATION_DURATION).tag(MetricRegistry.TAG_TRIGGER_TYPE, type).timer();
+            durations = metricRegistry.find(MetricRegistry.METRIC_SCHEDULER_TRIGGER_EVALUATION_DURATION).tag(MetricRegistry.TAG_TRIGGER_TYPE, type).timers();
         }
-        return fromTimer(type, duration);
+        return fromTimers(type, durations);
     }
 
-    private Optional<PluginMetric> fromTimer(String type, Timer timer) {
-        if (timer == null || timer.count() == 0) {
+    // one timer exists per tag combination (flow, namespace, worker group, tenant), so they must be summed
+    private Optional<PluginMetric> fromTimers(String type, Collection<Timer> timers) {
+        double count = timers.stream().mapToDouble(Timer::count).sum();
+        if (count == 0) {
             return Optional.empty();
         }
 
-        double count = timer.count();
-        double totalTime = timer.totalTime(TimeUnit.MILLISECONDS);
-        double meanTime = timer.mean(TimeUnit.MILLISECONDS);
+        double totalTime = timers.stream().mapToDouble(timer -> timer.totalTime(TimeUnit.MILLISECONDS)).sum();
 
-        return Optional.of(new PluginMetric(type, count, totalTime, meanTime));
+        return Optional.of(new PluginMetric(type, count, totalTime, totalTime / count));
     }
 }

@@ -13,6 +13,7 @@ import io.kestra.core.models.Label;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.ResolvedTask;
+import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.plugin.core.debug.Return;
 
@@ -248,6 +249,40 @@ class ExecutionTest {
                     .build()
             )
         ).isTrue();
+    }
+
+    @Test
+    void hasTaskRunJoinableLateResultAfterTheExecutorEndedIt() {
+        Execution execution = Execution.builder()
+            .taskRunList(
+                Collections.singletonList(
+                    TaskRun.builder()
+                        .id("test")
+                        .state(
+                            new State(
+                                State.Type.FAILED, new State()
+                                    .withState(State.Type.SUBMITTED)
+                            )
+                        )
+                        .build()
+                )
+            )
+            .build();
+
+        assertThat(
+            execution.hasTaskRunJoinable(
+                TaskRun.builder()
+                    .id("test")
+                    .state(
+                        new State(
+                            State.Type.SUCCESS, new State()
+                                .withState(State.Type.SUBMITTED)
+                                .withState(State.Type.RUNNING)
+                        )
+                    )
+                    .build()
+            )
+        ).isFalse();
     }
 
     @Test
@@ -519,4 +554,17 @@ class ExecutionTest {
             .build();
     }
 
+    @Test
+    void shouldKeepTheLoopModeAcrossSerializationAndLeaveItUnsetForALoopRunStoredWithoutIt() throws Exception {
+        TaskRun loopTaskRun = TaskRun.builder().id(IdUtils.create()).taskId("loop").executionId(IdUtils.create()).state(new State()).build();
+        Execution parent = Execution.builder().id(loopTaskRun.getExecutionId()).namespace("io.kestra.tests").flowId("loop").state(new State()).build();
+        String json = JacksonMapper.ofJson().writeValueAsString(parent.loopExecution(loopTaskRun, 0, null, "a", false, true));
+
+        Execution current = JacksonMapper.ofJson().readValue(json, Execution.class);
+        Execution storedWithoutTheMode = JacksonMapper.ofJson().readValue(json.replace(",\"valuesFromUri\":true", ""), Execution.class);
+
+        assertThat(json).contains(",\"valuesFromUri\":true");
+        assertThat(current.getLoopRun().valuesFromUri()).isTrue();
+        assertThat(storedWithoutTheMode.getLoopRun().valuesFromUri()).isNull();
+    }
 }

@@ -34,7 +34,7 @@
             />
         </div>
         <div v-if="!props.short && canExpand" class="chart-footer">
-            <KsButton text size="small" :aria-expanded="expanded" @click="expanded = !expanded">
+            <KsButton data-test="bar-expanded" text size="small" :aria-expanded="expanded" @click="expanded = !expanded">
                 <span class="expand-toggle">
                     {{ expanded ? $t("showLess") : `${$t("dashboards.viewAll")} (${totalNamespaces})` }}
                     <component :is="expanded ? ChevronUp : ChevronDown" :size="14" />
@@ -80,7 +80,7 @@
     const theme = useTheme()
     const {t} = useI18n()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const expanded = ref(false)
 

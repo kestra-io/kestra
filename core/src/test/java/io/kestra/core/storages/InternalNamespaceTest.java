@@ -365,6 +365,46 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldNotServeARevisionFromBeforeTheDeletionWhenLatestRevisionObjectIsMissing() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/a.txt"), new ByteArrayInputStream("before deletion".getBytes()));
+        namespace.delete(Path.of("/a.txt"));
+        namespace.putFile(Path.of("/a.txt"), new ByteArrayInputStream("after deletion".getBytes()));
+        URI recreatedRevisionUri = namespace.get(Path.of("/a.txt")).storagePath().toUri();
+        storageInterface.delete(MAIN_TENANT, namespaceId, recreatedRevisionUri);
+
+        assertThatThrownBy(() -> namespace.getFileContent(Path.of("/a.txt"), null)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
+    void shouldRefuseToCreateAPathContainingAColon() throws IOException, URISyntaxException {
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, TestsUtils.randomNamespace(), storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/a.txt"), new ByteArrayInputStream("a".getBytes()));
+
+        assertThatThrownBy(() -> namespace.putFile(Path.of("/a.txt:"), new ByteArrayInputStream("b".getBytes()))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> namespace.createDirectory(Path.of("/dir:"))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> namespace.move(Path.of("/a.txt"), Path.of("/b.txt:"))).isInstanceOf(IllegalArgumentException.class);
+        try (InputStream is = namespace.getFileContent(Path.of("/a.txt"))) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("a");
+        }
+    }
+
+    @Test
+    void shouldRefuseToMoveADirectoryHoldingAPathWithAColon() throws IOException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.createDirectory(Path.of("/dir"));
+        // Saved directly, as a file created before colons were refused, or on a storage that keeps them.
+        namespaceFileMetadataStateStore.save(NamespaceFileMetadata.builder().tenantId(MAIN_TENANT).namespace(namespaceId).path("/dir/a:b.txt").size(1L).build());
+
+        assertThatThrownBy(() -> namespace.move(Path.of("/dir"), Path.of("/moved")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("/dir/a:b.txt");
+        assertThat(namespace.exists(Path.of("/moved"))).isFalse();
+    }
+
+    @Test
     void shouldRefuseToReadAFileOfAnotherNamespace() throws IOException, URISyntaxException {
         final String otherNamespaceId = TestsUtils.randomNamespace();
         final InternalNamespace otherNamespace = new InternalNamespace(log, MAIN_TENANT, otherNamespaceId, storageInterface, namespaceFileMetadataStateStore);
@@ -624,6 +664,32 @@ class InternalNamespaceTest {
      * Writes a directory entry straight to the index, as an object-storage folder marker picked up by a
      * metadata back-fill would, then soft-deletes it as a deletion through the API does.
      */
+    @Test
+    void shouldRejectPutFileGivenAnUnrenderedNamespaceWithoutPersistingAnything() {
+        // Given
+        final String unrenderedNamespace = "{{ flow.namespace | default('" + TestsUtils.randomNamespace() + "') }}";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, unrenderedNamespace, storageInterface, namespaceFileMetadataStateStore);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.putFile(Path.of("/sub/file.txt"), new ByteArrayInputStream("1".getBytes())))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(unrenderedNamespace);
+        assertThat(namespaceFileMetadataStateStore.findAll(MAIN_TENANT, unrenderedNamespace, null)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectCreateDirectoryGivenAnInvalidNamespaceWithoutPersistingAnything() {
+        // Given
+        final String invalidNamespace = "Invalid Namespace";
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, invalidNamespace, storageInterface, namespaceFileMetadataStateStore);
+
+        // When / Then
+        assertThatThrownBy(() -> namespace.createDirectory(Path.of("my-directory")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(invalidNamespace);
+        assertThat(namespaceFileMetadataStateStore.findAll(MAIN_TENANT, invalidNamespace, null)).isEmpty();
+    }
+
     private void seedDeletedDirectoryAtCollidingPath(String namespaceId) {
         NamespaceFileMetadata directory = namespaceFileMetadataStateStore.save(
             NamespaceFileMetadata.builder()

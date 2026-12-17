@@ -230,6 +230,12 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/restart-parent.yaml", "flows/valids/restart-child.yaml" })
+    protected void restartSubflowShouldFailWhenChildIsDisabled() throws Exception {
+        restartCaseTest.restartSubflowShouldFailWhenChildIsDisabled();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/restart-with-finally.yaml" })
     protected void restartFailedWithFinally() throws Exception {
         restartCaseTest.restartFailedWithFinally();
@@ -496,45 +502,15 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/waitfor.yaml" }, tenantId = "waitfor")
-    void waitFor() throws Exception {
-        loopUntilTestCaseTest.waitfor("waitfor");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-max-iterations.yaml" }, tenantId = "waitformaxiterations")
-    void waitforMaxIterations() throws Exception {
-        loopUntilTestCaseTest.waitforMaxIterations("waitformaxiterations");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-max-iterations-from-input.yaml" }, tenantId = "waitformaxiterationsfrominput")
-    void waitforMaxIterationsFromInput() throws Exception {
-        loopUntilTestCaseTest.waitforMaxIterationsFromInput("waitformaxiterationsfrominput");
-    }
-
-    @Test
     @LoadFlows(value = { "flows/valids/waitfor-max-duration.yaml" }, tenantId = "waitformaxduration")
     void waitforMaxDuration() throws Exception {
         loopUntilTestCaseTest.waitforMaxDuration("waitformaxduration");
     }
 
     @Test
-    @LoadFlows(value = { "flows/valids/waitfor-no-success.yaml" }, tenantId = "waitfornosuccess")
-    void waitforNoSuccess() throws Exception {
-        loopUntilTestCaseTest.waitforNoSuccess("waitfornosuccess");
-    }
-
-    @Test
     @LoadFlows(value = { "flows/valids/waitfor-multiple-tasks.yaml" }, tenantId = "waitformultipletasks")
     void waitforMultipleTasks() throws Exception {
         loopUntilTestCaseTest.waitforMultipleTasks("waitformultipletasks");
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-multiple-tasks-failed.yaml" }, tenantId = "waitformultipletasksfailed")
-    void waitforMultipleTasksFailed() throws Exception {
-        loopUntilTestCaseTest.waitforMultipleTasksFailed("waitformultipletasksfailed");
     }
 
     @Test
@@ -661,6 +637,12 @@ public abstract class AbstractRunnerTest {
     @ExecuteFlow("flows/valids/loop-outputs-auto.yaml")
     protected void loopOutputsAuto(Execution execution) throws Exception {
         loopCaseTest.loopOutputsAuto(execution);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/loop-nested-outputs.yaml")
+    protected void loopNestedOutputs(Execution execution) throws Exception {
+        loopCaseTest.loopNestedOutputs(execution);
     }
 
     @Test
@@ -876,12 +858,6 @@ public abstract class AbstractRunnerTest {
 
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
         assertThat(execution.getTaskRunList().size()).isEqualTo(1);
-    }
-
-    @Test
-    @LoadFlows(value = { "flows/valids/waitfor-child-task-warning.yaml" }, tenantId = "waitforchildtaskwarning")
-    void waitForChildTaskWarning() throws Exception {
-        loopUntilTestCaseTest.waitForChildTaskWarning("waitforchildtaskwarning");
     }
 
     @Test

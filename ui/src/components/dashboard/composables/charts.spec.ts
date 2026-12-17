@@ -88,6 +88,43 @@ describe("chartDrillDownTarget — chart where and clicked dimensions", () => {
         expect(result?.query["filters[state][IN]"]).toBe("FAILED,WARNING")
     })
 
+    it("keeps the flow or namespace scope the chart was generated with", () => {
+        const flowScope = chartDrillDownTarget({data: {type: EXEC}}, [{column: {field: "STATE"}, value: "FAILED"}], {
+            filters: [
+                {field: "namespace", operation: "EQUALS", value: "company.team"},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(flowScope?.query).toEqual({
+            "filters[namespace][IN]": "company.team",
+            "filters[flowId][IN]": "retry",
+            "filters[state][IN]": "FAILED",
+        })
+
+        const namespaceScope = chartDrillDownTarget({data: {type: FLOWS}}, [], {
+            filters: [
+                {field: "namespace", operation: "PREFIX", value: "company"},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(namespaceScope?.query).toEqual({"filters[namespace][PREFIX]": "company"})
+    })
+
+    it("drops a labels scope filter and keeps flowId as EQUALS on a Logs target", () => {
+        const result = chartDrillDownTarget({data: {type: LOGS}}, [], {
+            filters: [
+                {field: "labels", operation: "EQUALS", value: {team: "data"}},
+                {field: "flowId", operation: "EQUALS", value: "retry"},
+            ],
+        })
+        expect(result?.query).toEqual({"filters[flowId][EQUALS]": "retry"})
+
+        const executions = chartDrillDownTarget({data: {type: EXEC}}, [], {
+            filters: [{field: "labels", operation: "EQUALS", value: {team: "data"}}],
+        })
+        expect(executions?.query).toEqual({})
+    })
+
     it("routes a Flows chart to the flows list, carrying a namespace where", () => {
         const chart = {
             data: {

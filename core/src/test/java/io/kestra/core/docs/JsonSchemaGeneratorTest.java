@@ -5,7 +5,9 @@ import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +53,7 @@ import io.kestra.core.plugins.RegisteredPlugin;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.test.TestSuite;
+import io.kestra.core.test.flow.Assertion;
 import io.kestra.plugin.core.dashboard.data.Executions;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Dag;
@@ -342,6 +345,20 @@ class JsonSchemaGeneratorTest {
             assertThat(List.of("source", "deleted"), everyItem(not(in(testSuiteProperties.keySet()))));
             assertThat(testSuiteProperties.keySet(), hasItems("id", "flowId", "testCases"));
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void assertionOperatorsShouldFormARequiredGroup() {
+        var definitions = (Map<String, Map<String, Object>>) jsonSchemaGenerator.schemas(TestSuite.class).get("definitions");
+        var assertion = definitions.get(Assertion.class.getName());
+        var assertionProperties = properties(assertion);
+
+        assertThat((List<String>) assertion.get("$requiredGroups"), contains(Assertion.OPERATORS_GROUP));
+        Arrays.stream(Assertion.Operator.values()).forEach(operator ->
+            assertThat(operator.key, assertionProperties.get(operator.key).get("$group"), is(Assertion.OPERATORS_GROUP))
+        );
+        assertThat(assertionProperties.get("description").containsKey("$group"), is(false));
     }
 
     @SuppressWarnings("unchecked")
@@ -692,13 +709,13 @@ class JsonSchemaGeneratorTest {
 
             String executionTimeSeriesColumnDescriptorExecutionFieldsKey = "io.kestra.plugin.core.dashboard.data.Executions_io.kestra.plugin.core.dashboard.chart.timeseries.TimeSeriesColumnDescriptor_io.kestra.plugin.core.dashboard.data.IExecutions-Fields__";
             assertThat(
-                properties(
+                ((List<Map<String, Object>>) properties(
                     definitions.get(
                         "io.kestra.plugin.core.dashboard.chart.TimeSeries_io.kestra.plugin.core.dashboard.data.IExecutions-Fields.io.kestra.plugin.core.dashboard.data.Executions_io.kestra.plugin.core.dashboard.chart.timeseries.TimeSeriesColumnDescriptor_io.kestra.plugin.core.dashboard.data.IExecutions-Fields___"
                     )
                 )
                     .get("data")
-                    .get("$ref"),
+                    .get("allOf")).getFirst().get("$ref"),
                 Matchers.is("#/definitions/" + executionTimeSeriesColumnDescriptorExecutionFieldsKey)
             );
 
@@ -728,6 +745,42 @@ class JsonSchemaGeneratorTest {
                 Matchers.arrayContainingInAnyOrder(Arrays.stream(Executions.Fields.values()).map(Object::toString).toArray())
             );
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void shouldDocumentEveryPropertyOfADashboardAndItsCorePlugins() {
+        RegisteredPlugin core = pluginRegistry.plugins().stream()
+            .filter(plugin -> plugin.getCharts().stream().anyMatch(cls -> cls.getName().startsWith("io.kestra.plugin.core.dashboard")))
+            .findFirst()
+            .orElseThrow();
+
+        List<Class<?>> dashboardPlugins = new ArrayList<>();
+        dashboardPlugins.addAll(core.getCharts());
+        dashboardPlugins.addAll(core.getDataFilters());
+        dashboardPlugins.addAll(core.getDataFiltersKPI());
+
+        Map<String, Map<String, Object>> schemas = new HashMap<>();
+        schemas.put(Dashboard.class.getName(), jsonSchemaGenerator.properties(null, Dashboard.class));
+        for (Class<?> cls : dashboardPlugins) {
+            schemas.put(cls.getName(), jsonSchemaGenerator.properties(core.baseClass(cls.getName()), cls));
+        }
+
+        List<String> undocumented = new ArrayList<>();
+        for (Map.Entry<String, Map<String, Object>> schema : schemas.entrySet()) {
+            Map<String, Map<String, Object>> owners = new HashMap<>((Map<String, Map<String, Object>>) schema.getValue().getOrDefault("$defs", Map.of()));
+            owners.put(schema.getKey(), schema.getValue());
+            for (Map.Entry<String, Map<String, Object>> owner : owners.entrySet()) {
+                var properties = (Map<String, Map<String, Object>>) owner.getValue().getOrDefault("properties", Map.of());
+                for (Map.Entry<String, Map<String, Object>> property : properties.entrySet()) {
+                    if (!property.getValue().containsKey("title") && !property.getValue().containsKey("description")) {
+                        undocumented.add(owner.getKey() + "." + property.getKey());
+                    }
+                }
+            }
+        }
+
+        assertThat(undocumented.stream().distinct().sorted().toList(), is(empty()));
     }
 
     @SuppressWarnings("unchecked")

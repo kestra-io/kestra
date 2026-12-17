@@ -7,22 +7,29 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.reactivestreams.Publisher;
+import org.slf4j.LoggerFactory;
 
 import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.exceptions.FlowBlockedException;
@@ -41,6 +48,8 @@ import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.scheduler.SchedulerClock;
 import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.core.scheduler.events.SetDisableTrigger;
+import io.kestra.core.scheduler.events.TriggerFlowRevisionUpdated;
+import io.kestra.core.scheduler.events.TriggerUpdated;
 import io.kestra.core.scheduler.model.Blocker;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.scheduler.model.TriggerType;
@@ -57,6 +66,10 @@ import io.kestra.scheduler.utils.InMemoryFlowMetaStore;
 import io.kestra.scheduler.utils.InMemoryTriggerStateStore;
 
 import io.micrometer.core.instrument.Timer;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import lombok.AllArgsConstructor;
@@ -67,6 +80,7 @@ import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 @MicronautTest
 class TriggerSchedulerTest {
@@ -843,6 +857,165 @@ class TriggerSchedulerTest {
             .isEqualTo(lastMissedDate.toInstant());
     }
 
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenTriggerIsReEnabledInFlowSource(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(recoverMissedSchedules);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN `disabled: true` is removed from the flow source
+        flowMetaStore.add(scheduleFlow(recoverMissedSchedules, false, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    @Test
+    void shouldRecoverOnlyLastMissedScheduleWhenTriggerIsReEnabledInFlowSourceBeforeItsEventIsHandled() {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules.LAST);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN `disabled: true` is removed from the flow source and the scheduling loop runs before the trigger event
+        flowMetaStore.add(scheduleFlow(RecoverMissedSchedules.LAST, false, 2));
+        List<PublishedExecution> executions = new ArrayList<>(runSchedulingLoop(scheduler, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+        executions.addAll(runSchedulingLoop(scheduler, 10));
+
+        // THEN
+        assertThat(executions).hasSize(1);
+    }
+
+    @Test
+    void shouldRecoverOnlyLastMissedScheduleWhenTriggerIsReEnabledInFlowSourceWithAnotherCron() {
+        // GIVEN a schedule that missed 8 dates while its flow source kept it disabled
+        InMemoryFlowMetaStore flowMetaStore = flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules.LAST);
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(125));
+
+        // WHEN the same save removes `disabled: true` and changes the cron
+        flowMetaStore.add(
+            Fixtures.flowWithSchedulePT15M(
+                TEST_TZ, builder -> builder.recoverMissedSchedules(RecoverMissedSchedules.LAST).cron("*/10 * * * *").build()
+            ).toBuilder().revision(2).build()
+        );
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenFlowIsReEnabled(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while its flow was disabled
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .flowRevision(SchedulerClock.getClock(), 1)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+        );
+        InMemoryFlowMetaStore flowMetaStore = new InMemoryFlowMetaStore(
+            1, List.of(scheduleFlow(recoverMissedSchedules, false, 1).toBuilder().disabled(true).build())
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(flowMetaStore, triggerWorkerJobPublisher);
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(20));
+        assertThat(runSchedulingLoop(scheduler, 1)).isEmpty();
+        SchedulerClock.offset(Duration.ofMinutes(105));
+
+        // WHEN the flow is enabled again
+        flowMetaStore.add(scheduleFlow(recoverMissedSchedules, false, 2));
+        newTriggerEventHandler(flowMetaStore).handle(SchedulerClock.getClock(), 0, new TriggerFlowRevisionUpdated(Fixtures.triggerId(), 2));
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LAST, 1", "NONE, 0", "ALL, 8"})
+    void shouldRecoverMissedSchedulesAsConfiguredWhenGovernanceNoLongerDisablesTheTrigger(RecoverMissedSchedules recoverMissedSchedules, int expectedExecutions) {
+        // GIVEN a schedule that missed 8 dates while a governance policy kept it disabled
+        AtomicBoolean disabledByGovernance = new AtomicBoolean(false);
+        FlowParsingService governance = Fixtures.governedAs(
+            () -> builder -> builder.recoverMissedSchedules(recoverMissedSchedules).disabled(disabledByGovernance.get()).build()
+        );
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(
+            List.of(Fixtures.defaultFlow(builder -> builder.recoverMissedSchedules(recoverMissedSchedules).build())), governance
+        );
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        disabledByGovernance.set(true);
+        scheduler.onGovernanceChanged(SchedulerClock.getClock(), NODES_ASSIGNMENTS, flow -> true);
+        SchedulerClock.offset(Duration.ofMinutes(20));
+        assertThat(runSchedulingLoop(scheduler, 1)).isEmpty();
+        SchedulerClock.offset(Duration.ofMinutes(105));
+
+        // WHEN the policy no longer disables the trigger
+        disabledByGovernance.set(false);
+        scheduler.onGovernanceChanged(SchedulerClock.getClock(), NODES_ASSIGNMENTS, flow -> true);
+
+        // THEN
+        assertThat(runSchedulingLoop(scheduler, 10)).hasSize(expectedExecutions);
+    }
+
+    private TriggerEventHandler newTriggerEventHandler(InMemoryFlowMetaStore flowMetaStore) {
+        return new TriggerEventHandler(
+            triggerStateStore,
+            flowMetaStore,
+            triggerExecutionPublisher,
+            runContextFactory,
+            conditionService,
+            new TriggerKillPublisher(executionKilledQueue),
+            new AsyncOperationService(Mockito.mock(BroadcastQueueInterface.class)),
+            flowParsingService
+        );
+    }
+
+    private InMemoryFlowMetaStore flowMetaStoreWithScheduleDisabledInSource(RecoverMissedSchedules recoverMissedSchedules) {
+        triggerStateStore.save(
+            TriggerState
+                .of(Fixtures.triggerId(), TriggerType.SCHEDULE, List.of(), 0)
+                .flowRevision(SchedulerClock.getClock(), 1)
+                .evaluatedAt(SchedulerClock.getClock(), SchedulerClock.now())
+                .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now().plusMinutes(15))
+                .sourceDisabled(SchedulerClock.getClock(), true)
+        );
+        return new InMemoryFlowMetaStore(1, List.of(scheduleFlow(recoverMissedSchedules, true, 1)));
+    }
+
+    private static FlowWithSource scheduleFlow(RecoverMissedSchedules recoverMissedSchedules, boolean disabled, int revision) {
+        return Fixtures.flowWithSchedulePT15M(
+            TEST_TZ, builder -> builder.recoverMissedSchedules(recoverMissedSchedules).disabled(disabled).build()
+        ).toBuilder().revision(revision).build();
+    }
+
+    private List<PublishedExecution> runSchedulingLoop(TriggerScheduler scheduler, int iterations) {
+        List<PublishedExecution> executions = new ArrayList<>();
+        IntStream.range(0, iterations).forEach(i ->
+        {
+            scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+            executions.addAll(triggerExecutionPublisher.executions());
+            triggerExecutionPublisher.executions().clear();
+            completeExecution();
+            SchedulerClock.offset(Duration.ofSeconds(1));
+        });
+        return executions;
+    }
+
     @Test
     void shouldRecoverMissingScheduleGivenNONE() {
         // region [GIVEN]
@@ -921,23 +1094,60 @@ class TriggerSchedulerTest {
         assertThat(triggerExecutionPublisher.executions().getFirst().triggerId().getFlowId()).isEqualTo(Fixtures.TEST_FLOW_ID);
     }
 
-    @Test
-    void shouldSendFailedExecutionGivenWhenInvalidExpression() {
-        // region [GIVEN]
-        // A malformed Pebble expression throws during render, which causes the scheduler
-        // to catch the exception and send a FAILED execution (same path as any trigger evaluation error)
-        FlowWithSource flow = Fixtures.defaultFlow(builder -> builder.when("{{ invalid-pebble-expression() }}").build());
-        TriggerScheduler scheduler = newTriggerScheduler(List.of(flow));
+    @ParameterizedTest
+    @MethodSource("flowsWithFailingWhenExpression")
+    void shouldSendOneFailedExecutionPerScheduledDateWhenWhenExpressionFailsToRender(Function<ZonedDateTime, FlowWithSource> flowStartingAt) {
+        ZonedDateTime start = SchedulerClock.now();
+        TriggerScheduler scheduler = newTriggerScheduler(List.of(flowStartingAt.apply(start)));
         scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
-        // endregion [GIVEN]
 
-        // WHEN
-        SchedulerClock.offset(Duration.ofMinutes(15));
+        SchedulerClock.offset(Duration.ofMinutes(15).plusSeconds(20));
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(1));
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        SchedulerClock.offset(Duration.ofMinutes(14));
         scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
 
-        // THEN - a FAILED execution is sent due to the render exception
-        assertThat(triggerExecutionPublisher.executions().size()).isEqualTo(1);
-        assertThat(triggerExecutionPublisher.executions().getFirst().evaluation().stateType()).isEqualTo(State.Type.FAILED);
+        assertThat(triggerExecutionPublisher.executions())
+            .extracting(execution -> execution.evaluation().stateType(), execution -> execution.evaluation().scheduleDate())
+            .containsExactly(
+                tuple(State.Type.FAILED, start.plusMinutes(15).toInstant()),
+                tuple(State.Type.FAILED, start.plusMinutes(30).toInstant())
+            );
+        assertThat(triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId()).orElseThrow().isDisabled()).isFalse();
+    }
+
+    static Stream<Named<Function<ZonedDateTime, FlowWithSource>>> flowsWithFailingWhenExpression() {
+        String failingWhen = "{{ invalid-pebble-expression() }}";
+        return Stream.of(
+            Named.of("Schedule", start -> Fixtures.defaultFlow(builder -> builder.when(failingWhen).build())),
+            Named.of("ScheduleOnDates", start -> Fixtures.flowWithScheduleOnDate(
+                TEST_TZ,
+                List.of(start.plusMinutes(15), start.plusMinutes(30), start.plusMinutes(45)),
+                builder -> builder.when(failingWhen).build()
+            ))
+        );
+    }
+
+    @Test
+    void shouldSendFailedExecutionAndKeepPollingTriggerEnabledWhenWhenExpressionFailsToRender() {
+        FlowWithSource flow = Fixtures.flowWithTrigger(
+            TestPollingTrigger.builder()
+                .id("polling")
+                .type(TestPollingTrigger.class.getName())
+                .interval(Duration.ofMinutes(30))
+                .when("{{ invalid-pebble-expression() }}")
+                .build()
+        );
+        TriggerScheduler scheduler = newTriggerScheduler(List.of(flow));
+        scheduler.onStart(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+
+        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+
+        assertThat(triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId("polling")).orElseThrow().isDisabled()).isFalse();
+        assertThat(triggerExecutionPublisher.executions())
+            .extracting(execution -> execution.evaluation().stateType())
+            .containsExactly(State.Type.FAILED);
     }
 
     @Test
@@ -1202,13 +1412,25 @@ class TriggerSchedulerTest {
         TriggerState existing = TriggerState.of(flow, flow.getTriggers().getFirst(), 0)
             .updateForNextEvaluationDate(SchedulerClock.getClock(), SchedulerClock.now());
         triggerStateStore.save(existing);
+        Logger rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        rootLogger.addAppender(appender);
 
-        scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        try {
+            scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
+        } finally {
+            rootLogger.detachAppender(appender);
+        }
 
         TriggerState state = triggerStateStore.findByIdWithoutAcl(Fixtures.triggerId()).orElse(null);
         assertThat(state).isNotNull();
         assertThat(state.isDisabled()).isTrue();
         assertThat(triggerExecutionPublisher.executions().size()).isEqualTo(0);
+        assertThat(appender.list)
+            .filteredOn(event -> Level.WARN.equals(event.getLevel()))
+            .extracting(ILoggingEvent::getFormattedMessage)
+            .anyMatch(message -> message.contains("Disabled: the trigger configuration is invalid"));
 
         scheduler.onSchedule(SchedulerClock.getClock(), SchedulerClock.now().toInstant(), NODES_ASSIGNMENTS);
 
@@ -1315,7 +1537,7 @@ class TriggerSchedulerTest {
             workerJobPublisher,
             new TriggerKillPublisher(executionKilledQueue),
             triggerExecutionPublisher,
-            new SchedulerConfiguration(1, Duration.ZERO, 100)
+            new SchedulerConfiguration(1, Duration.ZERO, 100, Duration.ofMinutes(5))
         );
     }
 

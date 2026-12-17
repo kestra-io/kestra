@@ -2,6 +2,7 @@
     <div ref="vueFlow" class="vueflow">
         <slot name="top-bar" />
         <Topology
+            ref="topology"
             :key="`topology-${!!executionsStore.execution?.id}`"
             :id="vueflowId"
             :isHorizontal="isHorizontal"
@@ -17,7 +18,7 @@
             :loadIcon="pluginsStore.loadIcon"
             :execution="executionsStore.execution"
             :subflowsExecutions="executionsStore.graphExecutions"
-            :playgroundEnabled="playgroundStore.enabled"
+            :playgroundEnabled="playgroundStore.available"
             :playgroundReadyToStart="playgroundStore.readyToStart"
             :replayEnabled="replayEnabled"
             :validationIssuesByTask="validationIssuesByTask"
@@ -135,21 +136,22 @@
             @close="commandMenuOpen = false"
         />
 
-        <KsDrawer v-if="isDrawerOpen && selectedTask" v-model="isDrawerOpen">
+        <KsDrawer data-test="low-code-editor-is-drawer-open-drawer" v-if="isDrawerOpen && selectedTask" v-model="isDrawerOpen">
             <template #header>
                 <code>{{ selectedTask.id }}</code>
             </template>
-            <KsTabs v-if="isInspectOpen" v-model="inspectTab" type="box" class="inspect-tabs">
-                <KsTabPane :label="$t('logs')" name="logs">
+            <KsTabs data-test="low-code-editor-no-outputs-available-tabs" v-if="isInspectOpen" v-model="inspectTab" type="box" class="inspect-tabs">
+                <KsTabPane data-test="low-code-editor-logs-tab" :label="$t('logs')" name="logs">
                     <div class="tab-body">
                         <TaskRunLogs
+                            v-model:level="inspectLogLevel"
                             :executionId="selectedTask.execution?.id"
                             :taskRunIds="(selectedTask.taskRuns ?? []).map(taskRun => taskRun.id)"
                             @follow="emit('follow', $event)"
                         />
                     </div>
                 </KsTabPane>
-                <KsTabPane :label="$t('outputs')" name="outputs">
+                <KsTabPane data-test="low-code-editor-outputs-tab" :label="$t('outputs')" name="outputs">
                     <div class="tab-body outputs-view">
                         <section
                             v-for="taskRun in selectedTask.taskRuns"
@@ -172,7 +174,7 @@
                         </section>
                     </div>
                 </KsTabPane>
-                <KsTabPane :label="$t('metrics')" name="metrics" lazy>
+                <KsTabPane data-test="low-code-editor-metrics-tab" :label="$t('metrics')" name="metrics" lazy>
                     <div class="tab-body outputs-view">
                         <section v-for="taskRun in selectedTask.taskRuns" :key="taskRun.id" class="taskrun-card">
                             <div v-if="selectedTask.taskRuns && selectedTask.taskRuns.length > 1" class="taskrun-card__header">
@@ -193,7 +195,7 @@
                 <div v-for="taskRun in selectedTask.taskRuns" :key="taskRun.id" class="replay-picker__item">
                     <KsExecutionStatus size="small" :status="taskRun.state.current" />
                     <code class="replay-picker__value">{{ taskRun.value ?? taskRun.id }}</code>
-                    <KsButton size="small" :icon="PlayBoxMultiple" @click="openReplayDialog(selectedTask.execution, taskRun)">
+                    <KsButton data-test="low-code-editor-open-replay-dialog" size="small" :icon="PlayBoxMultiple" @click="openReplayDialog(selectedTask.execution, taskRun)">
                         {{ $t("replay") }}
                     </KsButton>
                 </div>
@@ -205,6 +207,7 @@
             </div>
             <div v-if="isShowConditionOpen">
                 <KsEditor
+                    data-test="low-code-editor-run-if-editor"
                     v-bind="editorBindings"
                     :readOnly="true"
                     :inline="true"
@@ -251,9 +254,10 @@
     import {useStorage} from "@vueuse/core"
     import {useRouter} from "vue-router"
     import {storageKeys, topologyOrientations} from "../../utils/constants"
-    import {useVueFlow} from "@vue-flow/core"
 
     import TaskRunLogs from "../executions/TaskRunLogs.vue"
+    import {defaultTaskRunLogLevel} from "../executions/taskRunLogLevel"
+    import type {LevelKey} from "../../utils/logs"
     import Vars from "../executions/Vars.vue"
     import MetricsTable from "../executions/MetricsTable.vue"
     import Restart from "../executions/overview/components/actions/Restart.vue"
@@ -374,7 +378,7 @@
     const router = useRouter()
 
     const vueflowId = ref(Math.random().toString())
-    const {fitView, getNodes} = useVueFlow(vueflowId.value)
+    const topology = ref<InstanceType<typeof Topology>>()
 
     const topologyClick = inject(TOPOLOGY_CLICK_INJECTION_KEY, ref())
 
@@ -435,7 +439,7 @@
     const flowSource = computed(() => flowStore.flowYaml || props.source)
 
     const effectiveFlowGraph = computed(() =>
-        playgroundStore.enabled ? (executionsStore.scopedFlowGraph ?? props.flowGraph) : props.flowGraph,
+        playgroundStore.latestExecution ? (executionsStore.scopedFlowGraph ?? props.flowGraph) : props.flowGraph,
     )
 
     const isTask = (value: unknown): value is FlowTask & Task =>
@@ -613,6 +617,7 @@
     const inspectTab = ref<"logs" | "outputs" | "metrics">("logs")
     const isReplayPickerOpen = ref(false)
     const selectedTask = ref<DrawerTaskInspection | null>(null)
+    const inspectLogLevel = ref<LevelKey>(defaultTaskRunLogLevel())
     const taskRunOutputsById = ref<Record<string, Record<string, unknown>>>({})
     const loadingOutputsTaskRunIds = ref<Set<string>>(new Set())
     const replayExecution = ref<Execution>()
@@ -694,12 +699,13 @@
                     }
                     return
                 }
-                const taskType = flowParsed?.tasks?.find((e) => e.id === event.id)?.type
+                const taskType = section === SECTIONS.TRIGGERS.toLowerCase()
+                    ? flowParsed?.triggers?.find((e) => e.id === event.id)?.type
+                    : flowParsed?.tasks?.find((e) => e.id === event.id)?.type
                 deleteWithUndo(event.id, () => {
                     const source = flowSource.value ?? ""
-                    // A trigger is not a task, so it resolves to no task lane and takes the section path.
                     const updatedYmlSource =
-                        removeTaskById(source, event.id) ??
+                        (section === SECTIONS.TRIGGERS.toLowerCase() ? undefined : removeTaskById(source, event.id)) ??
                         YAML_UTILS.deleteBlock({source, section, key: event.id})
                     applyGraphYaml(updatedYmlSource)
                     trackAuthoringAction("task_deleted", "topology", {task_type: taskType})
@@ -866,7 +872,7 @@
     const flowPropertiesOpen = ref(false)
 
     const parsedFlowSummary = computed(() =>
-        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? ""),
+        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? "", false),
     )
     const flowDescription = computed(() => flowDescriptionOf(parsedFlowSummary.value))
     const flowLabels = computed(() => flowLabelEntriesOf(parsedFlowSummary.value))
@@ -1104,14 +1110,7 @@
         saveFlow: () => saveFlow(),
     })
 
-    const FOCUS_MAX_ZOOM = 1
-
-    function focusTask(taskId: string) {
-        const node = getNodes.value.find((candidate) => candidate.id.split(".").at(-1) === taskId)
-        if (node) fitView({nodes: [node.id], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
-    }
-
-    defineExpose({focusTask})
+    defineExpose({focusTask: (taskId: string) => topology.value?.focusTask(taskId)})
 
     const toggleOrientation = () => {
         isHorizontal.value = !isHorizontal.value

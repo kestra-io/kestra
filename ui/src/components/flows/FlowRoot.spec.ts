@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import {defineComponent, nextTick, reactive} from "vue"
 import {flushPromises, mount} from "@vue/test-utils"
+import KestraDesignSystem from "@kestra-io/design-system"
 import type {Flow} from "../../stores/flow"
 
 const route = reactive({params: {namespace: "company.team", id: "first"}, query: {}, meta: {tab: "triggers"}, name: "flows/update/triggers"})
@@ -23,6 +24,8 @@ vi.mock("../../stores/flow", async () => {
         loadFlow: vi.fn(() => Promise.resolve()),
         loadGraph: vi.fn(),
         loadHasPublishedRevision: vi.fn(() => Promise.resolve()),
+        hasPublishedRevision: false as boolean | undefined,
+        publishDraft: vi.fn(),
         isCreating: false,
     })
     return {useFlowStore: () => flowStore}
@@ -48,9 +51,9 @@ describe("FlowRoot", () => {
         let mounts = 0
         mount(FlowRoot, {
             global: {
+                plugins: [KestraDesignSystem],
                 stubs: {
                     FlowRootTopBar: true,
-                    FlowDraftBanner: true,
                     Tabs: defineComponent({setup: () => {
                         mounts++
                         return () => null
@@ -72,5 +75,23 @@ describe("FlowRoot", () => {
         route.params = {namespace: "company.team", id: "second"}
         await flushPromises()
         expect(mounts).toBe(2)
+    })
+
+    it("leaves publishing to the top bar instead of rendering a draft banner with its own Publish button", async () => {
+        const flowStore = useFlowStore()
+        route.params = {namespace: "company.team", id: "draft"}
+        flowStore.flow = {id: "draft", namespace: "company.team", source: "", draft: true}
+        flowStore.hasPublishedRevision = false
+        const wrapper = mount(FlowRoot, {
+            global: {
+                plugins: [KestraDesignSystem],
+                stubs: {FlowRootTopBar: true, Tabs: true},
+                mocks: {$t: (key: string) => key},
+            },
+        })
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='flow-draft-banner']").exists()).toBe(false)
+        expect(wrapper.findAll("button").filter(button => button.text() === "publish")).toHaveLength(0)
     })
 })

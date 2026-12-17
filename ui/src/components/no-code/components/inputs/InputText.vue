@@ -3,6 +3,7 @@
     <label v-if="label" class="label" :for="uid">{{ label }}</label>
     <div class="wrapper" :class="[{'no-margin': props.noMargin}, props.class]">
         <KsInput
+            data-test="input-text-input"
             ref="elInputRef"
             :modelValue="(input as string | number | undefined)"
             @update:model-value="input = $event"

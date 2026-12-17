@@ -2,11 +2,13 @@
     <div
         ref="sidebar"
         class="sidebar"
+        data-test="file-explorer"
         @contextmenu.prevent="onTabContextMenu"
         @click="onRootClick"
     >
         <div class="toolbar">
             <KsSelect
+                data-test="file-explorer-filter-select"
                 v-model="filter"
                 :placeholder="$t('namespace files.filter')"
                 filterable
@@ -18,6 +20,7 @@
                     <Magnify />
                 </template>
                 <KsOption
+                    data-test="file-explorer-choose-search-results"
                     v-for="item in filesStore.searchResults"
                     :key="item"
                     :label="item"
@@ -30,6 +33,7 @@
                     :content="canManageFiles ? $t('namespace files.create.file') : $t('namespace files.read_only')"
                 >
                     <KsButton
+                        data-test="file-explorer-toggle-dialog"
                         class="toolbar-button"
                         :aria-label="$t('namespace files.create.file')"
                         :disabled="!canManageFiles"
@@ -42,6 +46,7 @@
                     :content="canManageFiles ? $t('namespace files.create.folder') : $t('namespace files.read_only')"
                 >
                     <KsButton
+                        data-test="file-explorer-namespace-files-create-folder"
                         class="toolbar-button"
                         :aria-label="$t('namespace files.create.folder')"
                         :disabled="!canManageFiles"
@@ -51,6 +56,7 @@
                     </KsButton>
                 </KsTooltip>
                 <input
+                    data-test="file-explorer-hidden-input"
                     ref="filePicker"
                     type="file"
                     multiple
@@ -58,6 +64,7 @@
                     @change="importFiles"
                 >
                 <input
+                    data-test="file-explorer-folder-input"
                     ref="folderPicker"
                     type="file"
                     webkitdirectory
@@ -67,16 +74,17 @@
                 <KsTooltip
                     :content="canManageFiles ? $t('import') : $t('namespace files.read_only')"
                 >
-                    <KsDropdown :disabled="!canManageFiles">
-                        <KsButton class="toolbar-button" :aria-label="$t('import')" :disabled="!canManageFiles">
+                    <KsDropdown data-test="file-explorer-import-files-dropdown" :disabled="!canManageFiles">
+                        <KsButton data-test="file-explorer-import" class="toolbar-button" :aria-label="$t('import')" :disabled="!canManageFiles">
                             <Upload />
                         </KsButton>
                         <template #dropdown>
                             <KsDropdownMenu>
-                                <KsDropdownItem @click="filePicker?.click()">
+                                <KsDropdownItem data-test="file-explorer-namespace-files-import-files-item" @click="filePicker?.click()">
                                     {{ $t("namespace files.import.files") }}
                                 </KsDropdownItem>
                                 <KsDropdownItem
+                                    data-test="file-explorer-namespace-files-import-folder-item"
                                     @click="folderPicker?.click()"
                                 >
                                     {{ $t("namespace files.import.folder") }}
@@ -88,7 +96,7 @@
                 <KsTooltip
                     :content="$t('namespace files.export')"
                 >
-                    <KsButton class="toolbar-button" :aria-label="$t('namespace files.export')" @click="exportFiles()">
+                    <KsButton data-test="file-explorer-export-files" class="toolbar-button" :aria-label="$t('namespace files.export')" @click="exportFiles()">
                         <FolderDownloadOutline />
                     </KsButton>
                 </KsTooltip>
@@ -121,6 +129,7 @@
             </template>
             <template #default="{data, node}">
                 <KsDropdown
+                    data-test="file-explorer-create-file-dropdown"
                     :ref="(el) => setDropdownRef(data.id as string, el)"
                     @contextmenu.prevent.stop="toggleDropdown(data.id)"
                     trigger="contextmenu"
@@ -128,11 +137,14 @@
                 >
                     <div
                         class="tree-node-hitbox"
+                        data-test="file-tree-node"
+                        :data-selected="selectedNodes.includes(data.id)"
                         @mousedown.stop
                         @click.stop="(e) => { if(!selectionMode) onRowClickWrapper(data, node, e) }"
                     >
                         <div class="item-line">
                             <KsCheckbox
+                                data-test="file-explorer-item-prefix-checkbox"
                                 v-if="selectionMode"
                                 class="item-prefix"
                                 :modelValue="selectedNodes.includes(data.id)"
@@ -145,12 +157,13 @@
                                 :folder="!data.leaf"
                                 class="item-prefix"
                             />
-                            <span class="filename" @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }">{{ data.fileName }}</span>
+                            <span data-test="file-explorer-if" class="filename" @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }">{{ data.fileName }}</span>
                         </div>
                     </div>
                     <template #dropdown>
                         <KsDropdownMenu>
                             <KsDropdownItem
+                                data-test="file-explorer-toggle-dialog-item"
                                 v-if="!data.leaf && !multiSelected"
                                 :disabled="!canManageFiles"
                                 @click="toggleDialog(true, 'file', node)"
@@ -158,22 +171,24 @@
                                 {{ $t("namespace files.create.file") }}
                             </KsDropdownItem>
                             <KsDropdownItem
+                                data-test="file-explorer-namespace-files-create-folder-item"
                                 v-if="!data.leaf && !multiSelected"
                                 :disabled="!canManageFiles"
                                 @click="toggleDialog(true, 'folder', node)"
                             >
                                 {{ $t("namespace files.create.folder") }}
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="data.leaf && !multiSelected" @click="showRevisionsHistory(data)">
+                            <KsDropdownItem data-test="file-explorer-show-revisions-history-item" v-if="data.leaf && !multiSelected" @click="showRevisionsHistory(data)">
                                 {{ $t("namespace files.revisions.history") }}
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="!multiSelected" @click="copyPath(data)">
+                            <KsDropdownItem data-test="file-explorer-copy-path-item" v-if="!multiSelected" @click="copyPath(data)">
                                 {{ $t("namespace files.path.copy") }}
                             </KsDropdownItem>
-                            <KsDropdownItem v-if="data.leaf && !multiSelected" @click="exportFile(data)">
+                            <KsDropdownItem data-test="file-explorer-export-file-item" v-if="data.leaf && !multiSelected" @click="exportFile(data)">
                                 {{ $t("namespace files.export_single") }}
                             </KsDropdownItem>
                             <KsDropdownItem
+                                data-test="file-explorer-toggle-rename-dialog-item"
                                 v-if="data.leaf && !multiSelected"
                                 :disabled="!canManageFiles"
                                 @click="
@@ -193,7 +208,7 @@
                                     )
                                 }}
                             </KsDropdownItem>
-                            <KsDropdownItem :disabled="!canManageFiles" @click="removeSelectedFiles(data, node)">
+                            <KsDropdownItem data-test="file-explorer-remove-selected-files-item" :disabled="!canManageFiles" @click="removeSelectedFiles(data, node)">
                                 {{
                                     selectedNodes.length <= 1 ? $t(
                                         `namespace files.delete.${
@@ -214,6 +229,7 @@
 
         <!-- Creation dialog -->
         <KsDialog
+            data-test="file-explorer-create-dialog"
             v-model="dialog.visible"
             :title="
                 dialog.type === 'file'
@@ -231,6 +247,7 @@
                 </span>
             </div>
             <KsInput
+                data-test="file-explorer-name-input"
                 ref="creation_name"
                 v-model="dialog.name"
                 size="large"
@@ -243,6 +260,7 @@
                 </span>
             </div>
             <KsSelect
+                data-test="file-explorer-folder-select"
                 v-model="dialog.folder"
                 clearable
                 size="large"
@@ -257,10 +275,11 @@
             </KsSelect>
             <template #footer>
                 <div>
-                    <KsButton @click="toggleDialog(false)">
+                    <KsButton data-test="file-explorer-cancel" @click="toggleDialog(false)">
                         {{ $t("cancel") }}
                     </KsButton>
                     <KsButton
+                        data-test="file-explorer-dialog-handler"
                         type="primary"
                         :disabled="!dialog.name?.trim()"
                         @click="dialogHandler"
@@ -273,6 +292,7 @@
 
         <!-- Renaming dialog -->
         <KsDialog
+            data-test="file-explorer-cancel-dialog"
             v-model="renameDialog.visible"
             :title="$t(`namespace files.rename.${renameDialog.type}`)"
             @keydown.enter.prevent="renameItem()"
@@ -284,6 +304,7 @@
                 </span>
             </div>
             <KsInput
+                data-test="file-explorer-dialog-field-input"
                 ref="renaming_name"
                 v-model="renameDialog.name"
                 size="large"
@@ -291,10 +312,11 @@
             />
             <template #footer>
                 <div>
-                    <KsButton @click="toggleRenameDialog(false)">
+                    <KsButton data-test="file-explorer-toggle-rename-dialog" @click="toggleRenameDialog(false)">
                         {{ $t("cancel") }}
                     </KsButton>
                     <KsButton
+                        data-test="file-explorer-rename-item"
                         type="primary"
                         :disabled="!renameDialog.name || isRenaming"
                         :loading="isRenaming"
@@ -307,6 +329,7 @@
         </KsDialog>
 
         <KsDialog
+            data-test="file-explorer-delete-dialog"
             v-model="confirmation.visible"
             :title="$t('namespace files.dialog.deletion.title')"
             @keydown.enter.prevent="removeItems()"
@@ -318,10 +341,10 @@
             </i18n-t>
             <template #footer>
                 <div>
-                    <KsButton @click="confirmation.visible = false">
+                    <KsButton data-test="file-explorer-delete-cancel" @click="confirmation.visible = false">
                         {{ $t("cancel") }}
                     </KsButton>
-                    <KsButton type="primary" @click="removeItems()">
+                    <KsButton data-test="file-explorer-remove-items" type="primary" @click="removeItems()">
                         {{ $t("namespace files.dialog.deletion.confirm") }}
                     </KsButton>
                 </div>
@@ -329,6 +352,7 @@
         </KsDialog>
 
         <KsDialog
+            data-test="file-explorer-revisions-history-dialog"
             v-model="revisionsHistory.visible"
             :title="$t('namespace files.revisions.history')"
             top="10vh"
@@ -352,16 +376,19 @@
 
         <KsMenu
             v-if="tabContextMenu.visible"
+            ref="tabContextMenuEl"
             :style="{
                 left: `${tabContextMenu.x}px`,
                 top: `${tabContextMenu.y}px`,
             }"
             class="tabs-context"
+            data-test="file-explorer-context-menu"
+            @click="hideTabContextMenu"
         >
-            <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
+            <KsMenuItem index="create-file" data-test="file-explorer-namespace-files-create-file" :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
             </KsMenuItem>
-            <KsMenuItem :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
+            <KsMenuItem index="create-folder" data-test="file-explorer-create-folder" :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
                 {{ $t("namespace files.create.folder") }}
             </KsMenuItem>
         </KsMenu>
@@ -369,7 +396,7 @@
 </template>
 
 <script lang="ts">
-    import {InjectionKey} from "vue"
+    import {InjectionKey, Ref} from "vue"
     import {EditorTabProps} from "./FlowFileEditorTab.vue"
 
     export const FILES_OPEN_TAB_INJECTION_KEY = Symbol("files-open-tab-injection-key") as InjectionKey<(tab: EditorTabProps) => void>
@@ -377,11 +404,13 @@
     export const FILES_CLOSE_TAB_INJECTION_KEY = Symbol("files-close-tab-injection-key") as InjectionKey<(tab: {path: string; folder?: boolean}) => boolean>
     /** Points the tabs open at `from`, or under it when it is a folder, at `to`, keeping unsaved edits. */
     export const FILES_MOVE_TABS_INJECTION_KEY = Symbol("files-move-tabs-injection-key") as InjectionKey<(move: {from: string; to: string}) => void>
+    export const FILES_ACTIVE_PATH_INJECTION_KEY = Symbol("files-active-path-injection-key") as InjectionKey<Readonly<Ref<string | undefined>>>
 </script>
 
 <script lang="ts" setup>
-    import {ref, computed, inject, watch} from "vue"
+    import {ref, computed, inject, watch, useTemplateRef} from "vue"
     import {useRoute} from "vue-router"
+    import {onClickOutside, onKeyStroke} from "@vueuse/core"
     import {apiUrl} from "override/utils/route"
     import {useNamespacesStore} from "override/stores/namespaces"
     import {safePath} from "../../composables/useBaseNamespaces"
@@ -436,6 +465,7 @@
     const closeTab = inject(FILES_CLOSE_TAB_INJECTION_KEY)
     const moveTabs = inject(FILES_MOVE_TABS_INJECTION_KEY, undefined)
     const refreshTabContent = inject(FILES_REFRESH_CONTENT_INJECTION_KEY, undefined)
+    const activePath = inject(FILES_ACTIVE_PATH_INJECTION_KEY, undefined)
 
     // exposed so parents (e.g. the dedicated empty state) can reuse the
     // create dialog instead of duplicating file-creation logic
@@ -496,6 +526,7 @@
         path: string;
     }>()
     const tabContextMenu = ref<{ visible: boolean; x: number; y: number }>({visible: false, x: 0, y: 0})
+    const tabContextMenuEl = useTemplateRef("tabContextMenuEl")
     const selectedNodes = ref<string[]>([])
     const selectionMode = computed(() => selectedNodes.value.length > 1)
     const lastClickedIndex = ref<number | null>(null)
@@ -683,6 +714,36 @@
         }
     }
 
+    let revealRequest = 0
+
+    async function revealActiveFile(path: string | undefined) {
+        const request = ++revealRequest
+        const segments = path?.split("/") ?? []
+        for (let depth = 1; depth < segments.length; depth++) {
+            const folder = filesStore.findNodeByPath(segments.slice(0, depth).join("/"))
+            const node = folder ? tree.value?.getNode(folder.id) : undefined
+            if (!node) break
+            if (!node.expanded) {
+                await new Promise<void>(resolve => node.expand(resolve))
+                if (request !== revealRequest) return
+            }
+        }
+        const file = path ? filesStore.findNodeByPath(path) : null
+        selectedNodes.value = file ? [file.id] : []
+        lastClickedIndex.value = file ? flatTree.value.findIndex(i => i.id === file.id) : null
+        syncTreeCurrentKey()
+    }
+
+    watch(
+        () => [activePath?.value, filesStore.rootLoaded, tree.value] as const,
+        ([path, rootLoaded, treeRef]) => {
+            if (activePath && rootLoaded && treeRef) {
+                revealActiveFile(path)
+            }
+        },
+        {immediate: true, flush: "post"},
+    )
+
     function toggleCheckboxSelection(checked: boolean, node: ElTreeNode) {
         const path = filesStore.getPath(node.data.id) ?? ""
         const nodeId = node.data.id
@@ -768,6 +829,7 @@
     }
 
     function toggleDropdown(id: string) {
+        hideTabContextMenu()
         const path = filesStore.getPath(id) ?? ""
         if (!selectedNodes.value.includes(id)) {
             selectedNodes.value = [id]
@@ -961,8 +1023,7 @@
         }))
 
         await filesStore.loadNodes()
-        selectedNodes.value = []
-        lastClickedIndex.value = null
+        revealActiveFile(activePath?.value)
 
         const failedCount = results.filter(r => r.status === "rejected").length
 
@@ -1004,9 +1065,7 @@
         } finally {
             (event.target as HTMLInputElement).value = ""
             dialog.value = {...DIALOG_DEFAULTS}
-            selectedNodes.value = []
-            lastClickedIndex.value = null
-            syncTreeCurrentKey()
+            revealActiveFile(activePath?.value)
         }
     }
 
@@ -1145,13 +1204,17 @@
             x: event.clientX,
             y: event.clientY,
         }
-        document.addEventListener("click", hideTabContextMenu)
     }
 
     function hideTabContextMenu() {
         tabContextMenu.value.visible = false
-        document.removeEventListener("click", hideTabContextMenu)
     }
+
+    onClickOutside(() => tabContextMenuEl.value?.$el, hideTabContextMenu)
+
+    onKeyStroke("Escape", () => {
+        if (tabContextMenu.value.visible) hideTabContextMenu()
+    })
 
 </script>
 

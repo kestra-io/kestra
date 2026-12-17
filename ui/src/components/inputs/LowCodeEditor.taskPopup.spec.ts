@@ -21,7 +21,7 @@ vi.mock("../../stores/flow", () => ({
 }))
 vi.mock("../../stores/executions", () => ({useExecutionsStore: () => executionsStore}))
 vi.mock("../../stores/playground", () => ({
-    usePlaygroundStore: () => ({enabled: false, readyToStart: false, runUntilTask: vi.fn()}),
+    usePlaygroundStore: () => ({available: false, readyToStart: false, runUntilTask: vi.fn()}),
 }))
 vi.mock("../../stores/core", () => ({useCoreStore: () => ({message: undefined})}))
 vi.mock("../../stores/plugins", () => ({

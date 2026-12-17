@@ -2,11 +2,13 @@ package io.kestra.plugin.core.namespace;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -79,6 +81,68 @@ public class UploadFilesTest {
         ) {
             assertThat(uploaded).hasSameContentAs(source);
         }
+    }
+
+    @Test
+    void shouldThrowExceptionWhenSourceFileIsMissing() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+
+        URI validFile = addToStorage("application-test.yml");
+        URI missingFile = addToStorage("logback.xml");
+
+        assertThat(
+            storageInterface.delete(
+                MAIN_TENANT, null, missingFile
+            )
+        ).isTrue();
+
+        Map<String, Object> filesMap = new LinkedHashMap<>();
+        filesMap.put("valid.txt", validFile.toString());
+        filesMap.put("missing.txt", missingFile.toString());
+
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(filesMap)
+            .namespace(Property.ofValue(namespace))
+            .destination(Property.ofValue("/reports"))
+            .build();
+
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of()
+        );
+
+        var exception = assertThrows(
+            FileNotFoundException.class,
+            () -> uploadFile.run(runContext)
+        );
+
+        assertThat(exception).hasMessageContaining(missingFile.toString());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenSourceFilenameIsMissing() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        String missingFile = IdUtils.create() + ".txt";
+
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(Map.of("missing.txt", missingFile))
+            .namespace(Property.ofValue(namespace))
+            .destination(Property.ofValue("/reports"))
+            .build();
+
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of()
+        );
+
+        var exception = assertThrows(
+            FileNotFoundException.class,
+            () -> uploadFile.run(runContext)
+        );
+
+        assertThat(exception).hasMessageContaining(missingFile);
     }
 
     @Test

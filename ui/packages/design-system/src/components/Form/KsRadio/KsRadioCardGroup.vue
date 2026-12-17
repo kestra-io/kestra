@@ -7,6 +7,7 @@
             :class="{selected: modelValue === option.value, disabled: option.disabled}"
         >
             <input
+                data-test="ks-radio-card-group-input"
                 :checked="modelValue === option.value"
                 type="radio"
                 :name="name"
@@ -71,7 +72,7 @@
             background: var(--ks-bg-inactive);
             color: var(--ks-text-primary);
             cursor: pointer;
-            transition: all 0.15s;
+            transition: border-color var(--ks-duration-fast) var(--ks-ease-standard), background-color var(--ks-duration-fast) var(--ks-ease-standard);
 
             & input[type="radio"] {
                 appearance: none;

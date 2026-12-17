@@ -1,6 +1,7 @@
 <template>
     <div class="triggers-manage">
         <KsDataTable
+            data-test="triggers-manage-enable-table"
             ref="dataTable"
             :loadData="loadData"
             :data="triggersMerged"
@@ -39,25 +40,25 @@
             </template>
 
             <template #bulk-actions>
-                <KsButton @click="setDisabledTriggers(false)">
+                <KsButton data-test="triggers-manage-set-disabled-triggers" @click="setDisabledTriggers(false)">
                     {{ $t("enable") }}
                 </KsButton>
-                <KsButton @click="setDisabledTriggers(true)">
+                <KsButton data-test="triggers-manage-disable" @click="setDisabledTriggers(true)">
                     {{ $t("disable") }}
                 </KsButton>
-                <KsButton @click="unlockTriggers()">
+                <KsButton data-test="triggers-manage-unlock-triggers" @click="unlockTriggers()">
                     {{ $t("unlock") }}
                 </KsButton>
-                <KsButton @click="pauseBackfills()">
+                <KsButton data-test="triggers-manage-pause-backfills" @click="pauseBackfills()">
                     {{ $t("pause backfills") }}
                 </KsButton>
-                <KsButton @click="unpauseBackfills()">
+                <KsButton data-test="triggers-manage-unpause-backfills" @click="unpauseBackfills()">
                     {{ $t("continue backfills") }}
                 </KsButton>
-                <KsButton @click="deleteBackfills()">
+                <KsButton data-test="triggers-manage-delete-backfills" @click="deleteBackfills()">
                     {{ $t("delete backfills") }}
                 </KsButton>
-                <KsButton @click="deleteTriggers()">
+                <KsButton data-test="triggers-manage-delete-triggers" @click="deleteTriggers()">
                     {{ $t("delete triggers") }}
                 </KsButton>
             </template>
@@ -128,6 +129,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'flowId'">
                         <KsEntityLink
+                            data-test="triggers-manage-flows-update-entity-link"
                             v-if="scope.row.namespace && scope.row.flowId"
                             entity="flow"
                             :value="scope.row.flowId"
@@ -143,6 +145,7 @@
                     </template>
                     <template v-else-if="col.prop === 'namespace'">
                         <KsEntityLink
+                            data-test="triggers-manage-namespaces-update-entity-link"
                             v-if="scope.row.namespace"
                             entity="namespace"
                             :value="scope.row.namespace"
@@ -154,6 +157,7 @@
                     </template>
                     <template v-else-if="col.prop === 'executionId'">
                         <router-link
+                            data-test="triggers-manage-executions-update-link"
                             v-if="scope.row.executionId && scope.row.namespace && scope.row.flowId"
                             class="execution-link"
                             :to="{name: 'executions/update', params: {tenant: route.params?.tenant, namespace: scope.row.namespace, flowId: scope.row.flowId, id: scope.row.executionId}}"
@@ -208,6 +212,7 @@
                     </template>
                     <template v-else-if="isSchedule(scope.row.type) && authStore.user?.hasAnyAction(resource.TRIGGER, action.BACKFILL)">
                         <KsButton
+                            data-test="triggers-manage-set-backfill-modal"
                             :icon="CalendarCollapseHorizontalOutline"
                             @click="setBackfillModal(scope.row as TriggerRow, true)"
                             size="small"
@@ -231,6 +236,7 @@
                         <!-- update:modelValue (not change) keeps the switch prop-controlled: the knob only
                              moves when the row data changes, so cancelling the enable dialog leaves it intact. -->
                         <KsSwitch
+                            data-test="triggers-manage-switch"
                             :modelValue="!(scope.row.disabled || scope.row.codeDisabled)"
                             @update:modelValue="(value: string | number | boolean | undefined) => setDisabled(scope.row as TriggerRow, Boolean(value))"
                             :disabled="!!notToggleableReason(scope.row as TriggerRow)"
@@ -248,8 +254,9 @@
                 className="row-action"
             >
                 <template #default="scope">
-                    <KsDropdown trigger="click" placement="bottom-end">
+                    <KsDropdown data-test="triggers-manage-details-dropdown" trigger="click" placement="bottom-end">
                         <KsButton
+                            data-test="triggers-manage-actions"
                             :icon="DotsVertical"
                             link
                             size="small"
@@ -257,10 +264,11 @@
                         />
                         <template #dropdown>
                             <KsDropdownMenu>
-                                <KsDropdownItem :icon="TextSearch" @click="openDetails(scope.row as TriggerRow)">
+                                <KsDropdownItem data-test="triggers-manage-open-details-item" :icon="TextSearch" @click="openDetails(scope.row as TriggerRow)">
                                     {{ $t("details") }}
                                 </KsDropdownItem>
                                 <KsDropdownItem
+                                    data-test="triggers-manage-restart-item"
                                     v-if="authStore.user?.hasAnyAction(resource.TRIGGER, action.RESTART)"
                                     :disabled="!scope.row.locked"
                                     :icon="Restart"
@@ -269,6 +277,7 @@
                                     {{ $t("restart") }}
                                 </KsDropdownItem>
                                 <KsDropdownItem
+                                    data-test="triggers-manage-unlock-item"
                                     v-if="authStore.user?.hasAnyAction(resource.TRIGGER, action.UNLOCK) && scope.row.kind !== 'REALTIME'"
                                     :disabled="!scope.row.locked"
                                     :icon="LockOff"
@@ -281,11 +290,12 @@
                                     :content="$t('delete trigger still declared')"
                                     effect="light"
                                 >
-                                    <KsDropdownItem divided class="danger" disabled :icon="Delete">
+                                    <KsDropdownItem data-test="triggers-manage-delete-item" divided class="danger" disabled :icon="Delete">
                                         {{ $t("delete") }}
                                     </KsDropdownItem>
                                 </KsTooltip>
                                 <KsDropdownItem
+                                    data-test="triggers-manage-confirm-delete-trigger-item"
                                     v-else-if="authStore.user?.hasAnyAction(resource.TRIGGER, action.DELETE)"
                                     divided
                                     class="danger"
@@ -301,7 +311,7 @@
             </KsTableColumn>
         </KsDataTable>
 
-        <KsDrawer v-if="isDetailsOpen" v-model="isDetailsOpen">
+        <KsDrawer data-test="triggers-manage-is-details-open-drawer" v-if="isDetailsOpen" v-model="isDetailsOpen">
             <template #header>
                 <code>{{ detailsKey?.triggerId }}</code>
             </template>
@@ -310,6 +320,7 @@
         </KsDrawer>
 
         <KsDialog
+            data-test="triggers-manage-is-backfill-open-dialog"
             v-model="isBackfillOpen"
             destroyOnClose
             :appendToBody="true"
@@ -323,8 +334,9 @@
             <KsForm :model="backfill" labelPosition="top">
                 <div class="pickers">
                     <div class="small-picker">
-                        <KsFormItem :label="$t('start date')">
+                        <KsFormItem data-test="triggers-manage-start-date-field" :label="$t('start date')">
                             <KsDatePicker
+                                data-test="triggers-manage-start-date"
                                 v-model="backfill.start"
                                 type="datetime"
                                 :placeholder="$t('start date')"
@@ -333,8 +345,9 @@
                         </KsFormItem>
                     </div>
                     <div class="small-picker">
-                        <KsFormItem :label="$t('end date')">
+                        <KsFormItem data-test="triggers-manage-end-date-field" :label="$t('end date')">
                             <KsDatePicker
+                                data-test="triggers-manage-end-date"
                                 v-model="backfill.end"
                                 type="datetime"
                                 :placeholder="$t('end date')"
@@ -354,6 +367,7 @@
             />
             <template #footer>
                 <KsButton
+                    data-test="triggers-manage-post-backfill"
                     type="primary"
                     @click="postBackfill()"
                     :disabled="checkBackfill"
@@ -655,9 +669,9 @@
     const urlPage = computed(() => Number(route.query.page) || 1)
     const {pageSize: urlSize, rememberPageSize} = usePageSize(computed(() => route.query.size))
 
-    const onPageChanged = ({page, size}: {page: number; size: number}) => {
+    const onPageChanged = ({page, size, replace}: {page: number; size: number; replace?: boolean}) => {
         rememberPageSize(size)
-        router.push({query: {...route.query, page: String(page), size: String(size)}})
+        router[replace ? "replace" : "push"]({query: {...route.query, page: String(page), size: String(size)}})
     }
 
     const defaultSort = sortFromQuery(route.query.sort, {prop: "triggerId", order: "ascending"})

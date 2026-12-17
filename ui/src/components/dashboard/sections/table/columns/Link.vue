@@ -1,5 +1,6 @@
 <template>
     <KsEntityLink
+        data-test="link-flows-update-entity-link"
         v-if="linkData && props.flow"
         entity="flow"
         :value="label"
@@ -8,6 +9,7 @@
     />
 
     <RouterLink
+        data-test="link-executions-update-link"
         v-else-if="linkData && props.execution"
         :to="{
             name: 'executions/update',

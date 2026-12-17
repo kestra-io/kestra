@@ -304,7 +304,7 @@ public class NotificationService {
             .flatMapIterable(events -> latestEventByNotification(userId, events))
             .flatMap(this::toEvent)
             .map(this::withProgress)
-            .timeout(Duration.ofHours(1));
+            .timeout(Duration.ofHours(1), Flux.empty());
 
         return new FollowSubscription(flux, () -> notificationStreamingService.unregisterSubscriber(userId, subscriberId));
     }

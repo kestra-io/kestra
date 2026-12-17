@@ -1,5 +1,6 @@
 <template>
     <KsAlert
+        data-test="version-upgrade-notice-message-alert"
         v-if="visible"
         type="info"
         closable
@@ -12,6 +13,7 @@
                     {{ $t("versionUpgradeNotice.message", {version: notice!.to}) }}
                 </span>
                 <KsButton
+                    data-test="version-upgrade-notice-cta"
                     v-if="migrationGuideUrl"
                     type="primary"
                     size="small"

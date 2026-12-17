@@ -1,5 +1,6 @@
 <template>
     <a
+        data-test="download-logo-pack-download-logos-link"
         download
         :href="docStore.resourceUrl('kestra-logo-kit.zip')"
     >

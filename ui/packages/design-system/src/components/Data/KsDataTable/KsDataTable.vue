@@ -17,7 +17,7 @@
                 <slot name="table" />
             </div>
 
-            <div v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
+            <div data-test="ks-data-table-is-shift-pressed" v-else ref="container" class="ks-data-table-content" :class="{'no-selection-gutter': !hasSelectionColumn && !noFirstColumnGutter, 'ks-data-table-content--cards': mobileColumns, 'ks-data-table-content--leading': mobileColumns?.leading}" @click.capture="(e: MouseEvent) => isShiftPressed = e.shiftKey">
                 <div v-if="hasSelection && data && data.length && hasBulkActions" class="bulk-select-header">
                     <KsBulkSelect
                         :selectAll="queryBulkAction"
@@ -56,7 +56,7 @@
                             <div class="load-error">
                                 <AlertCircleOutlineIcon class="load-error-icon" />
                                 <strong>{{ $t("ks_data_table.load_failed") }}</strong>
-                                <KsButton size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
+                                <KsButton data-test="ks-data-table-reload" size="small" @click="reload">{{ $t("ks_data_table.retry") }}</KsButton>
                             </div>
                         </slot>
                         <KsNoData v-else :title="noDataText" :description="noDataDescription" />
@@ -65,6 +65,7 @@
             </div>
 
             <KsPagination
+                data-test="ks-data-table-pagination"
                 v-if="showPagination"
                 :currentPage="currentPageValue"
                 :pageSize="currentSizeValue"
@@ -183,7 +184,7 @@
 
 
     const emit = defineEmits<{
-        "page-changed": [payload: {page: number; size: number}]
+        "page-changed": [payload: {page: number; size: number; replace?: boolean}]
         "update:currentPage": [page: number]
         "update:pageSize": [size: number]
         "sort-change": [sort: SortItem]
@@ -418,8 +419,31 @@
                 emit("ready")
             }
             await nextTick()
+            if (!loadError.value) recoverPage()
             emit("loaded")
         }
+    }
+
+    /** H2 and Postgres answer a page past the end with no total, so an empty page steps back once, then reads the total from page 1. */
+    let pageRecovery: "stepped" | "seeking" | undefined
+
+    const recoverPage = () => {
+        const page = currentPageValue.value
+        const lastPage = Math.ceil(props.total / currentSizeValue.value)
+        const recovery = pageRecovery
+        pageRecovery = undefined
+        let target: number | undefined
+        if (props.data.length > 0 || page === 1) {
+            if (recovery === "seeking" && lastPage > page) target = lastPage
+        } else if (lastPage > 0) {
+            if (lastPage < page) target = lastPage
+        } else {
+            target = recovery === "stepped" ? 1 : page - 1
+            pageRecovery = recovery === "stepped" ? "seeking" : "stepped"
+        }
+        if (target === undefined) return
+        emit("update:currentPage", target)
+        emit("page-changed", {page: target, size: currentSizeValue.value, replace: true})
     }
 
     /** Coalesces same-tick load triggers into one post-flush load, never with a stale page size. */

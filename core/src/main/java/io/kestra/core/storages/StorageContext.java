@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
@@ -20,6 +21,7 @@ import io.kestra.core.models.flows.FlowId;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 import io.kestra.plugin.core.flow.Subflow;
 import io.kestra.plugin.core.trigger.Flow;
 
@@ -39,6 +41,8 @@ public class StorageContext {
 
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+    public static final String STATES_DIR_NAME = "states";
+    public static final String CACHE_DIR_NAME = "cache";
 
     /** Prefix of namespace-level metadata directories ({@code _files}, {@code _kv}, …). */
     public static final String RESERVED_NAMESPACE_DIR_PREFIX = "_";
@@ -80,6 +84,22 @@ public class StorageContext {
         Objects.requireNonNull(flowId, "flowId");
         requireNoEmptySegment(namespace);
         return URI.create(KESTRA_PROTOCOL + "/" + namespaceAsPath(namespace) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/");
+    }
+
+    /**
+     * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
+     * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     *
+     * @throws IllegalArgumentException if the path has a parent directory segment once resolved, such as {@code ..:}
+     */
+    public static String canonicalPath(String path) {
+        String unixPath = WindowsUtils.windowsToUnixPath(path);
+        if (FileUtils.isParentTraversal(unixPath)) {
+            throw new IllegalArgumentException("The storage path '%s' must not contain parent directory traversal.".formatted(path));
+        }
+        return Arrays.stream(unixPath.split("/"))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining("/", "/", ""));
     }
 
     /**
@@ -326,7 +346,7 @@ public class StorageContext {
             paths.add(Slugify.of(getFlowId()));
         }
 
-        paths.add("states");
+        paths.add(STATES_DIR_NAME);
 
         if (id != null) {
             paths.add(id);

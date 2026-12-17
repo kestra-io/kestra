@@ -31,8 +31,9 @@ html.dark {
     cursor: pointer;
 }
 
+/* Vue Flow paints this on the canvas and again on its background pattern. */
 .vue-flow {
-    background-color: var(--ks-bg-base);
+    --xy-background-color: var(--ks-bg-base);
 }
 
 .vue-flow .material-design-icon {
@@ -62,6 +63,8 @@ html.dark {
 }
 
 .vue-flow .vue-flow__controls-button {
+    width: 1.5rem;
+    height: 1.5rem;
     padding: var(--ks-spacing-1);
     border: none;
     border-radius: var(--ks-radius-xs);
@@ -103,12 +106,13 @@ html.dark {
 }
 
 .vue-flow__container {
-    & .vue-flow__node.topology-node-hovered {
+    & .vue-flow__node:has(.topology-node-hovered) {
         outline: none !important;
     }
 
-    & .vue-flow__node.topology-node-hovered .node-wrapper {
-        border-color: var(--ks-border-default) !important;
+    & .vue-flow__node:not(.vue-flow__node-cluster),
+    & .vue-flow__edge {
+        transition: opacity var(--ks-duration-fast) var(--ks-ease-standard);
     }
 
     & .top-button-div {
@@ -148,6 +152,23 @@ html.dark {
     & .ks-topology-errors-border {
         background-color: var(--ks-topology-bg-errors);
         border: 1px solid var(--ks-topology-border-errors);
+    }
+}
+
+/* The node and edge components mark themselves, so the path is matched from the wrapper Vue Flow owns. */
+.vue-flow.topology-tracing-path {
+    & .vue-flow__node:not(.vue-flow__node-cluster):not(:has(.topology-path-linked)),
+    & .vue-flow__edge:not(:has(.topology-path-linked)) {
+        opacity: 0.3;
+    }
+
+    & .vue-flow__edge-path.topology-path-linked:not(.edge-diff-added, .edge-diff-removed) {
+        stroke-width: 2;
+        stroke-dasharray: none;
+    }
+
+    & .vue-flow__edge-path.topology-path-linked:not(.stroke-danger, .stroke-error, .stroke-warning, .edge-diff-added, .edge-diff-removed) {
+        stroke: var(--ks-border-focus);
     }
 }
 

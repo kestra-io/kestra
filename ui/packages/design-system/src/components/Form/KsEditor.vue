@@ -5,12 +5,14 @@
                 <div class="top-nav-actions">
                     <KsButtonGroup>
                         <KsButton
+                            data-test="ks-editor-auto-fold"
                             :tooltip="$t('Fold content lines')"
                             :icon="icon.UnfoldLessHorizontal"
                             @click="autoFold(true)"
                             size="small"
                         />
                         <KsButton
+                            data-test="ks-editor-unfold-all"
                             :tooltip="$t('Unfold content lines')"
                             :icon="icon.UnfoldMoreHorizontal"
                             @click="unfoldAll"
@@ -42,6 +44,7 @@
                     />
                     <div ref="datePickerWrapper" v-show="datePickerShown">
                         <KsDatePicker
+                            data-test="ks-editor-selected-date"
                             ref="datePicker"
                             type="datetime"
                             v-model="selectedDate"
@@ -60,6 +63,7 @@
                     />
                 </div>
                 <div
+                    data-test="ks-editor-placeholder-click"
                     v-show="showPlaceholder"
                     class="placeholder"
                     @click="onPlaceholderClick"
@@ -109,6 +113,7 @@
         configureLanguage: undefined,
         loadTaskIcon: undefined,
         options: undefined,
+        runGlyphs: undefined,
     })
 
     const emit = defineEmits<{
@@ -123,6 +128,7 @@
         (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
         (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
         (e: "editor-warnings", warnings: {line: number, message: string}[]): void
+        (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
     }>()
 
     const editorRef = ref<HTMLDivElement | null>(null)
@@ -183,6 +189,11 @@
 
     .ks-readonly-yaml-line {
         background-color: var(--ks-bg-inactive);
+        z-index: -1;
+    }
+
+    .monaco-editor .view-overlays .current-line {
+        z-index: -2;
     }
 
     .editor-content-widget-content {

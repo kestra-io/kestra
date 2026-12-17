@@ -1,10 +1,11 @@
 <template>
     <div>
         <teleport to="body">
-            <div v-if="isOpen" class="search-overlay" :style="{zIndex: topLayer}" @click="closeSearch">
-                <div class="search-modal" role="dialog" aria-modal="true" @click.stop>
+            <div data-test="global-search-close-search" v-if="isOpen" class="search-overlay" :style="{zIndex: topLayer}" @click="closeSearch">
+                <div data-test="global-search-to-close" class="search-modal" role="dialog" aria-modal="true" @click.stop>
                     <div class="search-container" :aria-label="$t('jump to...')">
                         <KsSearch
+                            data-test="global-search-query-search"
                             ref="searchInput"
                             v-model="query"
                             :placeholder="$t('jump to...')"
@@ -90,6 +91,7 @@
                                                     </span>
                                                 </component>
                                                 <KsButton
+                                                    data-test="global-search-open-executions"
                                                     v-if="index === activeIndex && item.executionsHref"
                                                     link
                                                     size="small"
@@ -728,6 +730,7 @@
         }
 
         .result-match {
+            padding: 0;
             background: transparent;
             color: var(--ks-text-link);
             font-weight: var(--ks-font-weight-semibold);

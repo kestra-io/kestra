@@ -1,6 +1,7 @@
 <template>
     <div class="search-container" ref="searchContainer">
         <KsSearch
+            data-test="context-docs-search-query-search"
             v-model="searchQuery"
             :placeholder="$t('search_docs')"
             class="search-input"
@@ -15,6 +16,7 @@
         <div v-if="showResults" class="search-results">
             <template v-if="searchResults.length > 0">
                 <ContextDocsLink
+                    data-test="context-docs-search-reset-search"
                     v-for="(result, index) in searchResults"
                     :key="result.parsedUrl"
                     class="search-result"

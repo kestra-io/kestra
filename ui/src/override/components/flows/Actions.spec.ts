@@ -4,11 +4,12 @@ import {type VueWrapper} from "@vue/test-utils"
 import KestraDesignSystem from "@kestra-io/design-system"
 
 const publish = vi.fn().mockResolvedValue(undefined)
+const saveDraftForExecution = vi.fn()
+const publishForExecution = vi.fn()
 
 const routeState = {tab: "edit"}
-const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false}
+const flowState = {deleted: false, exists: true, isCreating: false, isDraftOnly: false, isReadOnly: false, publishedRevision: undefined as number | undefined}
 const editorState = {isAllowedEdit: true}
-const playgroundState = {enabled: false}
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({params: {tab: routeState.tab}, query: {}}),
@@ -26,12 +27,11 @@ vi.mock("../../../stores/flow", () => ({
             : undefined,
         isCreating: flowState.isCreating,
         isDraftOnly: flowState.isDraftOnly,
+        isReadOnly: flowState.isReadOnly,
+        publishedRevision: flowState.publishedRevision,
+        isAllowedExecute: true,
         createFlow: vi.fn(),
     }),
-}))
-
-vi.mock("../../../stores/playground", () => ({
-    usePlaygroundStore: () => playgroundState,
 }))
 
 vi.mock("../../../stores/unsavedChanges", () => ({
@@ -62,25 +62,26 @@ vi.mock("../../../components/flows/useFlowEditorActions", () => ({
             return editorState.isAllowedEdit
         },
         isDraft: computed(() => true),
-        isPlaygroundAllowed: false,
         publish,
         saveAsDraft: vi.fn(),
-        saveAndExecute: vi.fn(),
+        saveDraftForExecution,
+        publishForExecution,
         exportYaml: vi.fn(),
         copyFlow: vi.fn(),
         deleteFlow: vi.fn(),
-        togglePlayground: vi.fn(),
     }),
 }))
 
 import Actions from "./Actions.vue"
+import TriggerFlow from "../../../components/flows/TriggerFlow.vue"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
 
 const messages = {
     restore: "Restore",
     "edit flow": "Edit flow",
     "delete logs": "Delete logs",
-    save_and_execute: "Save & Execute",
+    publish_and_execute: "Publish & Execute",
+    execute_revision: "Execute revision {revision}",
     copy: "Copy",
     flow_export: "Export flow",
     delete: "Delete",
@@ -103,7 +104,7 @@ function mountActions() {
         messages,
         global: {
             plugins: [KestraDesignSystem],
-            stubs: {TriggerFlow: true, Dashboards: true, FlowPlaygroundToggle: true},
+            stubs: {TriggerFlow: true, Dashboards: true},
         },
     })
 
@@ -127,7 +128,8 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         flowState.exists = true
         flowState.isCreating = false
         flowState.isDraftOnly = false
-        playgroundState.enabled = false
+        flowState.isReadOnly = false
+        flowState.publishedRevision = undefined
         editorState.isAllowedEdit = true
     })
 
@@ -151,19 +153,32 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         },
     )
 
-    it.each(["edit", "overview", "executions"])("offers no Execute on the %s tab of a flow with only drafts", (tab) => {
+    it.each(["edit", "overview", "executions"])("turns Execute into Publish & Execute on the %s tab of a flow with only drafts", (tab) => {
         routeState.tab = tab
         flowState.isDraftOnly = true
+
+        expect(mountActions().findComponent(TriggerFlow).props()).toMatchObject({
+            label: "Publish & Execute",
+            publishFirst: true,
+            saveDraft: saveDraftForExecution,
+            publish: publishForExecution,
+        })
+    })
+
+    it("offers no Publish & Execute on a read-only flow with only drafts", () => {
+        flowState.isDraftOnly = true
+        flowState.isReadOnly = true
 
         expect(findExecute(mountActions()).exists()).toBe(false)
     })
 
-    it("keeps the Playground's Run all tasks on a flow with only drafts", () => {
-        routeState.tab = "edit"
-        flowState.isDraftOnly = true
-        playgroundState.enabled = true
+    it("names and loads the published revision Execute runs on a draft over it", () => {
+        flowState.publishedRevision = 4
 
-        expect(findExecute(mountActions()).exists()).toBe(true)
+        const execute = findExecute(mountActions())
+
+        expect(execute.attributes("label")).toBe("Execute revision 4")
+        expect(execute.attributes("revision")).toBe("4")
     })
 
     it("offers no Edit flow on the create page, where there is no flow to edit yet", () => {

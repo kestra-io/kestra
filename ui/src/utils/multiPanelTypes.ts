@@ -7,6 +7,8 @@ export interface Tab {
         label: string
         disabled?: boolean
         disabledTooltip?: string
+        /** Separates this tab from the ones before it in the editor's tab bar. */
+        divided?: boolean
     },
     component: Component
 }

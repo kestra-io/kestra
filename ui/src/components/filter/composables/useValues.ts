@@ -6,6 +6,7 @@ import {FilterValue} from "@kestra-io/design-system"
 import {ALL_TIME_RANGE, State} from "@kestra-io/design-system"
 import resource from "../../../models/resource"
 import action from "../../../models/action"
+import {ExecutionOrigin} from "../../../utils/executionOrigin"
 
 const capitalize = (str: string): string => {
     return str.charAt(0).toUpperCase() + str.slice(1)
@@ -81,6 +82,18 @@ export function useValues(label: string | undefined, t?: ReturnType<typeof useI1
                 label: t("scope_filter.system", {label: SCOPE_LABEL}),
                 description: t("scope_filter.system_description", {label: SCOPE_LABEL}),
                 value: "SYSTEM",
+            },
+        ],
+        ORIGINS: [
+            {
+                label: t("filter.origin.manual"),
+                description: t("filter.origin.manual_description"),
+                value: ExecutionOrigin.MANUAL,
+            },
+            {
+                label: t("filter.origin.triggered"),
+                description: t("filter.origin.triggered_description"),
+                value: ExecutionOrigin.TRIGGERED,
             },
         ],
         CHILDS: [

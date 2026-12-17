@@ -687,6 +687,7 @@
         --gantt-duration-width: 9rem;
         --gantt-state-width: 8rem;
         --ks-card-header-padding: 0;
+        container: gantt-card / inline-size;
         padding: 0;
 
         &.is-compact {
@@ -767,6 +768,20 @@
 
     .no-border {
         border: none !important;
+    }
+
+    @container gantt-card (width < 56rem) {
+        .kel-card:not(.is-compact) .gantt-header,
+        .kel-card:not(.is-compact) .gantt-scroller {
+            --gantt-offset-width: 4rem;
+            --gantt-bar-width: 6rem;
+            --gantt-duration-width: 5rem;
+            --gantt-state-width: 3rem;
+            --gantt-task-icon-display: none;
+            --gantt-task-name-white-space: nowrap;
+            --gantt-state-label-display: none;
+            --gantt-state-icon-display: inline-flex;
+        }
     }
 
     @media (max-width: 767px) {

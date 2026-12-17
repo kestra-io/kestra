@@ -54,7 +54,17 @@
             <slot name="duration" />
         </div>
         <div class="row-state" role="gridcell">
-            <KsExecutionStatus :status="state" :dot="compact" />
+            <KsExecutionStatus v-if="compact" :status="state" dot />
+            <template v-else>
+                <span class="state-label" data-test="gantt-row-state-label">
+                    <KsExecutionStatus :status="state" />
+                </span>
+                <span class="state-icon" data-test="gantt-row-state-icon">
+                    <KsTooltip :content="stateName" placement="top">
+                        <KsExecutionStatus :status="state" iconOnly />
+                    </KsTooltip>
+                </span>
+            </template>
         </div>
         <div data-test="gantt-row-actions" class="row-actions" role="gridcell" @click.stop @keydown.stop>
             <slot name="actions" />
@@ -69,7 +79,7 @@
     import {computed} from "vue"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
-    import {KsExecutionStatus, KsIcon} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIcon, KsTooltip} from "@kestra-io/design-system"
     import {useGanttTree, type Ancestor} from "./ganttTree"
 
     const props = withDefaults(defineProps<{
@@ -96,6 +106,7 @@
 
     const depth = computed(() => props.ancestors.length)
     const guides = computed(() => props.ancestors)
+    const stateName = computed(() => props.state.charAt(0) + props.state.slice(1).toLowerCase())
 </script>
 
 <style scoped>
@@ -263,6 +274,14 @@
     .row-state {
         flex: 0 0 var(--gantt-state-width);
         padding: 0 var(--ks-spacing-1);
+    }
+
+    .state-label {
+        display: var(--gantt-state-label-display, inline-flex);
+    }
+
+    .state-icon {
+        display: var(--gantt-state-icon-display, none);
     }
 
     .row-actions {

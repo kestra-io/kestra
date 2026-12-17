@@ -287,3 +287,56 @@ export const MobileFailedExecution: Story = {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     },
 };
+
+function failedExecutionAtWidth(width: string) {
+    return () => ({
+        setup() {
+            const executionsStore = useExecutionsStore();
+            executionsStore.execution = MOBILE_FAILED_EXECUTION;
+            executionsStore.flow = MOBILE_FAILED_FLOW;
+        },
+        template: `<div style='width: ${width}'><story /></div>`,
+    });
+}
+
+// The splitter sizes its panel one tick after mount, so wait for the card to fill the wrapper.
+async function failedRowOnceSized(canvasElement: HTMLElement, minCardWidth: number) {
+    const card = canvasElement.querySelector("#gantt") as HTMLElement;
+    await waitFor(() => {
+        expect(within(canvasElement).getAllByRole("row")).toHaveLength(2);
+        expect(card.getBoundingClientRect().width).toBeGreaterThan(minCardWidth);
+    });
+    return canvasElement.querySelector("[data-row-key='tr:tr-fail']") as HTMLElement;
+}
+
+/** Playground panel width (~600px on a 14-inch screen): the task id stays on one line with an ellipsis and the status shrinks to its icon. */
+export const NarrowPanel: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("37.5rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 500);
+        const taskName = failedRow.querySelector("[data-test='gantt-task-name']") as HTMLElement;
+        const lineHeight = parseFloat(getComputedStyle(taskName).lineHeight);
+
+        expect(taskName.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+        expect(taskName.clientWidth).toBeGreaterThan(100);
+        expect(taskName.scrollWidth).toBeGreaterThan(taskName.clientWidth);
+        expect(getComputedStyle(taskName).textOverflow).toBe("ellipsis");
+
+        expect(within(failedRow).getByRole("button", { name: "Failed" }).innerText.trim()).toBe("");
+        expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(false);
+        expect(failedRow.querySelector(".task-icon-box")?.checkVisibility() ?? false).toBe(false);
+    },
+};
+
+/** Execution page width: the row keeps the full status tag. */
+export const WideCard: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("75rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 1000);
+
+        expect(failedRow.querySelector("[data-test='gantt-row-state-icon']")?.checkVisibility()).toBe(false);
+        expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(true);
+    },
+};

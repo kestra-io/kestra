@@ -19,6 +19,7 @@ import io.kestra.core.runners.ExecutionDelay;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.ExecutionService.ExecutionWithTaskRun;
+import io.kestra.core.services.FlowService;
 
 import io.kestra.executor.handler.LoopExecutionEventMessageHandler;
 import jakarta.inject.Inject;
@@ -44,6 +45,7 @@ public class ExecutionDelayProcessor {
     private final ExecutionDelayStateStore executionDelayStateStore;
     private final ExecutionStateStore executionStateStore;
     private final FlowMetaStoreInterface flowMetaStore;
+    private final FlowService flowService;
     private final ExecutionService executionService;
     private final ExecutorService executorService;
     private final MetricRegistry metricRegistry;
@@ -54,6 +56,7 @@ public class ExecutionDelayProcessor {
         ExecutionDelayStateStore executionDelayStateStore,
         ExecutionStateStore executionStateStore,
         FlowMetaStoreInterface flowMetaStore,
+        FlowService flowService,
         ExecutionService executionService,
         ExecutorService executorService,
         MetricRegistry metricRegistry,
@@ -61,6 +64,7 @@ public class ExecutionDelayProcessor {
         this.executionDelayStateStore = executionDelayStateStore;
         this.executionStateStore = executionStateStore;
         this.flowMetaStore = flowMetaStore;
+        this.flowService = flowService;
         this.executionService = executionService;
         this.executorService = executorService;
         this.metricRegistry = metricRegistry;
@@ -162,6 +166,11 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                 ) {
                     FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
+                    if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+                        // the execution was marked RETRIED in anticipation of its replacement, so anything else means it was changed since
+                        return State.Type.RETRIED == execution.getState().getCurrent() ? executorService.failRetriedExecution(executor, flow) : null;
+                    }
+
                     Execution newExecution = executionService.replay(executor.getExecution(), flow, null, null, Optional.empty());
                     executor = executor.withExecution(newExecution, "retryFailedFlow");
                 }

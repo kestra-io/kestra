@@ -1440,12 +1440,13 @@ public class ExecutionController {
     @Post(uri = "/{executionId}/actions/restart")
     @Operation(tags = { "Executions" }, summary = "Restart a new execution from an old one")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
     @ApiResponse(responseCode = "409", description = "if the execution cannot be restarted")
     public Mono<HttpResponse<Execution>> restartExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
-        this.controlRevision(execution, revision);
+        this.controlRestart(execution, revision);
 
         if (!(execution.getState().canBeRestarted())) {
             throw new ConflictException(
@@ -1682,33 +1683,52 @@ public class ExecutionController {
         }
     }
 
-    private void controlRevision(Execution execution, Integer revision) {
+    private void controlRestart(Execution execution, Integer revision) {
         if (revision != null) {
-            Optional<Flow> flowRevision = this.flowRepository.findById(
-                execution.getTenantId(),
-                execution.getNamespace(),
-                execution.getFlowId(),
-                Optional.of(revision)
-            );
-
-            if (flowRevision.isEmpty()) {
-                throw new NoSuchElementException(
-                    "Unable to find revision " + revision +
-                        " on flow " + execution.getNamespace() + "." + execution.getFlowId()
-                );
-            }
+            controlRevision(execution, revision);
+        } else {
+            controlFlowLive(execution);
         }
+    }
+
+    private void controlFlowLive(Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new NoSuchElementException(
+                "Cannot run execution '%s' again: flow '%s.%s' was not found.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
+    }
+
+    private void controlRevision(Execution execution, Integer revision) {
+        if (revision != null && !isLiveRevision(execution, revision)) {
+            throw new NoSuchElementException(
+                "Unable to find revision " + revision +
+                    " on flow " + execution.getNamespace() + "." + execution.getFlowId()
+            );
+        }
+    }
+
+    private boolean isLiveRevision(Execution execution, Integer revision) {
+        Optional<Flow> latest = this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
+        if (latest.isEmpty() || revision.equals(latest.get().getRevision())) {
+            return latest.isPresent();
+        }
+        return this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.of(revision))
+            .filter(flow -> !flow.isDeleted())
+            .isPresent();
     }
 
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/actions/state")
     @Operation(tags = { "Executions" }, summary = "Change state for a taskrun in an execution")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
+    @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
     @ApiResponse(responseCode = "409", description = "if the task run state cannot be changed")
     public Mono<HttpResponse<Execution>> updateTaskRunState(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "the taskRun id and state to apply") @Body StateRequest stateRequest) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
+        this.controlFlowLive(execution);
 
         if (!execution.getState().canChangeStatus()) {
             throw new ConflictException("Cannot change task run state: execution must be terminated and not killed.");

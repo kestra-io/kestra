@@ -38,6 +38,8 @@
             >
                 <template #label>
                     <span
+                        data-test="inputs-form-label"
+                        :data-value="input.id"
                         class="input-label-row"
                         draggable="true"
                         @dragstart="onInputDragStart($event, input.id)"

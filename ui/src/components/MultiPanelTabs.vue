@@ -77,6 +77,7 @@
                                 v-if="!tab.potential"
                                 class="editor-tab"
                                 role="tab"
+                                :aria-selected="tab.uid === panel.activeTab?.uid"
                                 :class="{active: tab.uid === panel.activeTab?.uid}"
                                 draggable="true"
                                 @dragstart="(e) => {
@@ -187,6 +188,7 @@
                     </div>
                 </div>
                 <div
+                    data-test="multi-panel-content"
                     class="content-panel"
                     :data-panel-index="panelIndex"
                     @drop="drop"
@@ -217,6 +219,7 @@
         class="absolute-drop-zones-container"
     >
         <div
+            data-test="multi-panel-drop-left"
             class="new-panel-drop-zone left-drop-zone"
             :class="{'panel-dragover': leftPanelDragover}"
             @dragover.prevent="leftPanelDragOver"
@@ -225,6 +228,7 @@
         />
 
         <div
+            data-test="multi-panel-drop-right"
             class="new-panel-drop-zone right-drop-zone"
             :class="{'panel-dragover': rightPanelDragover}"
             @dragover.prevent="rightPanelDragOver"

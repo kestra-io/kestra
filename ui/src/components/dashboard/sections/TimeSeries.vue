@@ -48,16 +48,19 @@
                     :transition="{duration: 0.15, ease: 'easeOut'}"
                 >
                     <div
+                        data-test="time-series-brush-start"
                         class="brush-edge"
                         @mousedown.left.stop="startEdgeDrag('left', $event)"
                     />
                     <div
+                        data-test="time-series-brush-band"
                         class="brush-label"
                         @mousedown.left.stop="startBandDrag($event)"
                     >
                         <span v-if="brushLabel">{{ brushLabel }}</span>
                     </div>
                     <div
+                        data-test="time-series-brush-end"
                         class="brush-edge"
                         @mousedown.left.stop="startEdgeDrag('right', $event)"
                     />

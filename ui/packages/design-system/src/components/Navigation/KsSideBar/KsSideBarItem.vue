@@ -1,6 +1,7 @@
 <template>
     <component
         :is="disabled ? 'span' : 'a'"
+        data-test="ks-sidebar-item"
         class="ks-sidebar-item"
         :class="{'is-active': active, 'is-locked': locked, 'is-disabled': disabled}"
         :href="disabled ? undefined : (href || undefined)"

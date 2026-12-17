@@ -10,6 +10,7 @@
                 >
                     <button
                         data-test="multi-panel-editor-tabs-set-tab-value"
+                        :data-tab-id="element.uid"
                         :data-panel-state="panelState(element.uid)"
                         :aria-pressed="openTabs.includes(element.uid)"
                         :disabled="element.button.disabled"
@@ -36,6 +37,7 @@
                 <KsDropdownMenu>
                     <KsDropdownItem
                         data-test="multi-panel-editor-tabs-set-tab-value-item"
+                        :data-tab-id="element.uid"
                         v-for="element of tabs"
                         :key="element.uid"
                         :disabled="element.button.disabled"

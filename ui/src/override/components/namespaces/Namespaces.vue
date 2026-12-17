@@ -2,6 +2,7 @@
     <Navbar :title="routeInfo.title">
         <template #actions>
             <Action
+                data-test="namespaces-create"
                 v-if="!isOSS && canCreate"
                 :label="$t('create')"
                 :to="{name: 'namespaces/create', params: {tab: 'edit'}}"

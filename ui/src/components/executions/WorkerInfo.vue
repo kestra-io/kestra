@@ -1,5 +1,5 @@
 <template>
-    <component :is="component" :icon="Server" @click="visible = !visible">
+    <component :is="component" data-test="worker-info-item" :icon="Server" @click="visible = !visible">
         <span v-if="labeled || component !== 'KsButton'">
             {{ label ?? $t("worker information") }}
         </span>

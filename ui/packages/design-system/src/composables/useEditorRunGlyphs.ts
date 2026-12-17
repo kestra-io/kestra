@@ -62,6 +62,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
             }
             const vnode = h(EditorRunGlyph, {
                 label: glyph.label,
+                "data-value": glyph.id,
                 disabled: glyph.disabled,
                 onRun: ({shiftKey}: {shiftKey: boolean}) => ctx.onRun({id: glyph.id, shiftKey}),
             })

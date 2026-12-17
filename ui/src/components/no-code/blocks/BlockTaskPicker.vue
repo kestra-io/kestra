@@ -16,7 +16,7 @@
                 @click.stop
                 @keydown="onPickerKeydown"
             >
-                <p class="block-editor-picker-context">{{ $t('block_editor.inserting_into', {section: sectionLabel}) }}</p>
+                <p class="block-editor-picker-context" data-test="block-editor-picker-context" :data-section="sectionId">{{ $t('block_editor.inserting_into', {section: sectionLabel}) }}</p>
 
                 <KsInput
                     :ref="setSearchInput"
@@ -156,6 +156,7 @@
         appGroups,
         displayedEntries,
         sectionLabel,
+        sectionId,
         pickerStyle,
         setPickerTab,
         insertTask,

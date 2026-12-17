@@ -5,6 +5,7 @@
     />
 
     <Action
+        data-test="actions-create-flow"
         v-if="tab === 'flows'"
         :label="$t('create_flow')"
         :to="createFlowTarget"

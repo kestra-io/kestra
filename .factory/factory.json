@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "base": "origin/develop",
+  "checks": {
+    "typecheck": "cd ui && npm run check:types",
+    "lint": "cd ui && npx eslint src/components/dashboard/components/Header.vue src/components/dashboard/components/Header.spec.ts",
+    "test": "cd ui && npx vitest run --project=unit {{files}}"
+  },
+  "timeoutMs": 900000
+}

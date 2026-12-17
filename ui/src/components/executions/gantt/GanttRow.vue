@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="gantt-row-select"
         class="gantt-row"
         :class="{'is-selected': selected, 'is-compact': compact}"
         role="row"
@@ -55,7 +56,7 @@
         <div class="row-state" role="gridcell">
             <KsExecutionStatus :status="state" :dot="compact" />
         </div>
-        <div class="row-actions" role="gridcell" @click.stop @keydown.stop>
+        <div data-test="gantt-row-actions" class="row-actions" role="gridcell" @click.stop @keydown.stop>
             <slot name="actions" />
         </div>
         <div v-if="$slots.failure" class="row-failure" role="gridcell">

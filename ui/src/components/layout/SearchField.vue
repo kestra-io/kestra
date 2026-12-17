@@ -1,5 +1,6 @@
 <template>
     <KsSearch
+        data-test="search-field-search"
         v-model="search"
         @input="onInput"
         :placeholder="$t(placeholder)"

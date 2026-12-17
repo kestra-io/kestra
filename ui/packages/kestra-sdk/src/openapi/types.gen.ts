@@ -29,6 +29,10 @@ export type AbstractFlow = {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     variables?: {
         [key: string]: unknown;
@@ -1269,6 +1273,10 @@ export type Flow = AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
@@ -1370,6 +1378,10 @@ export type FlowForExecution = AbstractFlow & {
      */
     draft: boolean;
     /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
+    /**
      * Labels as a list of Label (key/value pairs) or as a map of string to string.
      */
     labels?: MapObjectObject;
@@ -1434,6 +1446,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
     disabled?: boolean;
     deleted?: boolean;
     draft?: boolean;
+    message?: string;
     labels?: Array<Label>;
     inputs?: Array<InputObject>;
     outputs?: Array<Output>;
@@ -1563,6 +1576,10 @@ export type FlowWithSource = Flow & AbstractFlow & {
      * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
      */
     draft: boolean;
+    /**
+     * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
+     */
+    message?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
@@ -8930,6 +8947,10 @@ export type CreateFlowData = {
          * Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.
          */
         draft?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows';
 };
@@ -8981,6 +9002,10 @@ export type BulkUpdateFlowsData = {
          * If namespace child should are allowed to be updated
          */
         allowNamespaceChild?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows/bulk';
 };
@@ -9996,6 +10021,10 @@ export type UpdateFlowsInNamespaceData = {
          */
         delete?: boolean;
         /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
+        /**
          * If namespace of all provided flows should be overridden
          */
         override?: boolean;
@@ -10149,6 +10178,10 @@ export type UpdateFlowData = {
          * Save the flow as a draft. Drafts are not picked up by webhooks, schedules or subflows and are not validated for constraint violations.
          */
         draft?: boolean;
+        /**
+         * Why the flow changed, stored on the revision this save creates. A save that changes nothing creates no revision, so its message is not stored.
+         */
+        message?: string | null;
     };
     url: '/api/v1/{tenant}/flows/{namespace}/{id}';
 };

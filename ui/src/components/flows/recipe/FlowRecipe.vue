@@ -9,7 +9,7 @@
                 </KsSteps>
             </div>
 
-            <KsCard class="wizard-body" shadow="never">
+            <KsCard data-test="flow-recipe-steps-trigger-heading-card" class="wizard-body" shadow="never">
                 <div v-if="activeStep === 0" class="wizard-step" data-test="recipe-step-trigger">
                     <KsText tag="h2" class="wizard-heading">{{ $t("recipe.steps.trigger_heading") }}</KsText>
                     <span class="wizard-sub">{{ $t("recipe.when.subtitle") }}</span>

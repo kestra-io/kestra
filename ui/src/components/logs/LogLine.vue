@@ -6,6 +6,7 @@
         :style="rowStyle"
     >
         <span
+            data-test="log-line-filter-level"
             class="log-level"
             :class="{'log-level--clickable': clickableLevel}"
             :style="{color: `var(--ks-log-${levelLower})`}"

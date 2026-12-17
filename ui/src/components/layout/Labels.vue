@@ -12,6 +12,7 @@
             <span class="label-text" :title="wrap ? undefined : text(label)">{{ text(label) }}</span>
         </KsCheckTag>
         <KsPopover
+            data-test="labels-popover"
             v-if="hiddenLabels.length"
             trigger="click"
             placement="top"

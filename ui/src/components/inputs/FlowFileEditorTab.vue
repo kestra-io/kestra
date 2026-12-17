@@ -6,7 +6,7 @@
             class="image-preview"
         >
         <div v-else-if="bigFile || binaryFile" class="file-download-warning" data-test="file-download-warning">
-            <KsAlert type="warning" :closable="false">
+            <KsAlert data-test="flow-file-editor-tab-big-file-alert" type="warning" :closable="false">
                 {{ bigFile ? $t("file_preview.big_file_download_only", {size: humanSize}) : $t("file_preview.binary_file_warning") }}
             </KsAlert>
             <KsButtonGroup>
@@ -14,6 +14,7 @@
                     {{ $t("file_preview.open_anyway") }}
                 </KsButton>
                 <KsButton
+                    data-test="flow-file-editor-tab-download"
                     type="primary"
                     tag="a"
                     :href="fileUrl"
@@ -30,7 +31,7 @@
                  why and offer a way out, so the lock never reads as a dead end (kestra-io/kestra#19330
                  review). -->
             <div v-if="previewSource !== undefined" class="preview-banner" data-test="flow-preview-banner">
-                <KsAlert type="info" :closable="false">
+                <KsAlert data-test="flow-file-editor-tab-alert" type="info" :closable="false">
                     <div class="preview-banner-body">
                         <span>{{ previewBanner.message }}</span>
                         <KsButton size="small" data-test="flow-preview-dismiss" @click="previewBanner.onAction()">
@@ -41,6 +42,7 @@
             </div>
             <NamespaceFilesTip v-if="flow && previewSource === undefined && !flowStore.isReadOnly" />
             <KsEditor
+                data-test="flow-file-editor-tab-source-editor"
                 v-bind="editorBindings"
                 id="flowFileEditorTab"
                 ref="editorRefElement"
@@ -129,7 +131,7 @@
     const route = useRoute()
     const {t} = useI18n()
 
-    const {saveAsDraft} = useFlowEditorActions()
+    const {saveAsDraft, executeShortcut} = useFlowEditorActions()
     const flowStore = useFlowStore()
     const editorBindings = useEditorBindings()
 
@@ -494,9 +496,7 @@
         }
     }
 
-    const execute = () => {
-        flowStore.executeFlow = true
-    }
+    const execute = () => executeShortcut()
 
     const {runGlyphs, onRunGlyph} = useRunTaskGlyphs(
         computed(() => props.flow && !flowStore.isReadOnly && previewSource.value === undefined),

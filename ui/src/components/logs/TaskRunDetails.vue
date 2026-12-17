@@ -49,6 +49,7 @@
                 :data-index="currentTaskRunIndex"
             >
                 <KsCard
+                    data-test="task-run-details-collapse-card"
                     class="attempt-wrapper"
                     shadow="never"
                     :class="{'attempt-wrapper--transparent': hideTaskHeader, 'fullscreen-attempt': fullHeight}"
@@ -131,6 +132,7 @@
                                         :excludeMetas="excludeMetas"
                                     />
                                     <button
+                                        data-test="task-run-details-toggle-group"
                                         type="button"
                                         class="log-group-more"
                                         :style="{borderLeftColor: `var(--ks-log-border-${item.level?.toLowerCase()})`, fontSize: `${logsFontSize}px`}"
@@ -148,6 +150,7 @@
                                     <Teleport v-if="item.logFile" to="#buttons">
                                         <KsButtonGroup class="line">
                                             <KsButton
+                                                data-test="task-run-details-download"
                                                 type="primary"
                                                 tag="a"
                                                 :href="fileUrl(item.logFile)"
@@ -163,6 +166,7 @@
                                                 :executionId="followedExecution.id"
                                             />
                                             <KsButton
+                                                data-test="task-run-details"
                                                 disabled
                                                 size="small"
                                                 type="primary"
@@ -265,6 +269,7 @@
                     class="loop-progress"
                 >
                     <KsButton
+                        data-test="task-run-details-iterations"
                         :tag="RouterLink"
                         :to="loopIterationsRoute(followedExecution, asTaskRun(currentTaskRun).taskId)"
                         size="small"

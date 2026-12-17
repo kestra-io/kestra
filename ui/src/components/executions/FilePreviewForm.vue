@@ -1,5 +1,6 @@
 <template>
     <KsAlert
+        data-test="file-preview-form-file-preview-truncated-alert"
         v-if="truncated"
         type="warning"
         :closable="false"
@@ -9,8 +10,9 @@
     </KsAlert>
 
     <KsForm class="ks-horizontal max-size file-preview-form">
-        <KsFormItem :label="$t('row count')">
+        <KsFormItem data-test="file-preview-form-row-count-field" :label="$t('row count')">
             <KsSelect
+                data-test="file-preview-form-max-rows-select"
                 v-model="maxRows"
                 filterable
                 clearable
@@ -25,8 +27,9 @@
             </KsSelect>
         </KsFormItem>
 
-        <KsFormItem :label="$t('encoding')">
+        <KsFormItem data-test="file-preview-form-encoding-field" :label="$t('encoding')">
             <KsSelect
+                data-test="file-preview-form-encoding-select"
                 v-model="encoding"
                 filterable
                 clearable
@@ -41,8 +44,9 @@
             </KsSelect>
         </KsFormItem>
 
-        <KsFormItem :label="($t('preview.view'))">
+        <KsFormItem data-test="file-preview-form-preview-view-field" :label="($t('preview.view'))">
             <KsSwitch
+                data-test="file-preview-form-force-editor-switch"
                 v-model="forceEditor"
                 :activeText="$t('preview.force-editor')"
                 :inactiveText="$t('preview.auto-view')"

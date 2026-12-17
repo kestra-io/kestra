@@ -1,116 +1,117 @@
 <template>
     <TopNavBar :title="routeInfo.title" />
 
-    <Wrapper>
-        <Block :heading="$t('settings.blocks.configuration.label')">
-            <SettingRow
+    <KsSettingsPage>
+        <KsSettingsSection :heading="$t('settings.blocks.configuration.label')">
+            <KsSettingRow
                 v-if="allowDefaultNamespace"
                 :label="$t('settings.blocks.configuration.fields.default_namespace')"
                 :description="$t('settings.blocks.configuration.descriptions.default_namespace')"
             >
                 <NamespaceSelect fit :autoDefault="false" :modelValue="settings.defaultNamespace ?? undefined" @update:model-value="onNamespace" />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.log_level')"
                 :description="$t('settings.blocks.configuration.descriptions.log_level')"
             >
                 <LogLevelSelector fit :value="settings.defaultLogLevel" @update:model-value="onLogLevel" />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.log_display')"
                 :description="$t('settings.blocks.configuration.descriptions.log_display')"
             >
-                <KsSelect fit :modelValue="settings.logDisplay" @update:model-value="onLogDisplay">
+                <KsSelect data-test="basic-settings-log-display-select" fit :modelValue="settings.logDisplay" @update:model-value="onLogDisplay">
                     <KsOption v-for="item in logDisplayOptions" :key="item.value" :label="item.text" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.editor_type')"
                 :description="$t('settings.blocks.configuration.descriptions.editor_type')"
             >
-                <KsSelect fit :modelValue="settings.editorType" @update:model-value="onEditorType">
+                <KsSelect data-test="basic-settings-editor-type-select" fit :modelValue="settings.editorType" @update:model-value="onEditorType">
                     <KsOption v-for="item in editorTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.topology_orientation')"
                 :description="$t('settings.blocks.configuration.descriptions.topology_orientation')"
             >
-                <KsSelect fit :modelValue="settings.topologyOrientation" @update:model-value="onTopologyOrientation">
+                <KsSelect data-test="basic-settings-topology-orientation-select" fit :modelValue="settings.topologyOrientation" @update:model-value="onTopologyOrientation">
                     <KsOption v-for="item in topologyOrientationOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.task_edit_default_mode')"
                 :description="$t('settings.blocks.configuration.descriptions.task_edit_default_mode')"
             >
-                <KsSelect fit :modelValue="settings.taskEditDefaultMode" @update:model-value="onTaskEditDefaultMode">
+                <KsSelect data-test="basic-settings-task-edit-default-mode-select" fit :modelValue="settings.taskEditDefaultMode" @update:model-value="onTaskEditDefaultMode">
                     <KsOption v-for="item in taskEditDefaultModeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.execute_flow')"
                 :description="$t('settings.blocks.configuration.descriptions.execute_flow')"
             >
-                <KsSelect fit :modelValue="settings.executeFlowBehaviour" @update:model-value="onExecuteFlowBehaviour">
+                <KsSelect data-test="basic-settings-execute-flow-behaviour-select" fit :modelValue="settings.executeFlowBehaviour" @update:model-value="onExecuteFlowBehaviour">
                     <KsOption v-for="item in executeFlowOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.execute_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.execute_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.executeDefaultTab" @update:model-value="onExecuteDefaultTab">
+                <KsSelect data-test="basic-settings-execute-default-tab-select" fit :modelValue="settings.executeDefaultTab" @update:model-value="onExecuteDefaultTab">
                     <KsOption v-for="item in executeDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.flow_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.flow_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.flowDefaultTab" @update:model-value="onFlowDefaultTab">
+                <KsSelect data-test="basic-settings-flow-default-tab-select" fit :modelValue="settings.flowDefaultTab" @update:model-value="onFlowDefaultTab">
                     <KsOption v-for="item in flowDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.triggers_default_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.triggers_default_tab')"
             >
-                <KsSelect fit :modelValue="settings.triggersDefaultTab" @update:model-value="onTriggersDefaultTab">
+                <KsSelect data-test="basic-settings-triggers-default-tab-select" fit :modelValue="settings.triggersDefaultTab" @update:model-value="onTriggersDefaultTab">
                     <KsOption v-for="item in triggersDefaultTabOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.auto_refresh_interval')"
                 :description="$t('settings.blocks.configuration.descriptions.auto_refresh_interval')"
             >
-                <KsSelect fit :modelValue="settings.autoRefreshInterval" @update:model-value="onAutoRefreshInterval">
+                <KsSelect data-test="basic-settings-auto-refresh-interval-select" fit :modelValue="settings.autoRefreshInterval" @update:model-value="onAutoRefreshInterval">
                     <KsOption v-for="item in autoRefreshOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.playground')"
                 :description="$t('settings.blocks.configuration.descriptions.playground')"
             >
                 <KsSwitch
+                    data-test="basic-settings-editor-playground-switch"
                     :aria-label="$t('settings.blocks.configuration.fields.playground')"
                     :modelValue="settings.editorPlayground"
                     @change="onEditorPlayground"
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.open_docs_tab')"
                 :description="$t('settings.blocks.configuration.descriptions.open_docs_tab')"
             >
@@ -120,9 +121,9 @@
                     data-test="open-docs-tab-switch"
                     @change="onEditorOpenDocsTab"
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 stacked
                 :label="$t('settings.blocks.configuration.fields.flow_template')"
                 :description="$t('settings.blocks.configuration.descriptions.flow_template')"
@@ -165,11 +166,11 @@
                         </KsButton>
                     </div>
                 </div>
-            </SettingRow>
-        </Block>
+            </KsSettingRow>
+        </KsSettingsSection>
 
-        <Block :heading="$t('settings.blocks.theme.label')">
-            <SettingRow
+        <KsSettingsSection :heading="$t('settings.blocks.theme.label')">
+            <KsSettingRow
                 stacked
                 :label="$t('settings.blocks.theme.fields.color_mode')"
             >
@@ -181,148 +182,153 @@
                         <template #key><kbd class="shortcut-key">L</kbd></template>
                     </i18n-t>
                 </template>
-                <KsThemePicker :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
-            </SettingRow>
+                <KsThemePicker data-test="basic-settings-theme-picker" :modelValue="settings.theme" :options="themeOptions" @update:model-value="onTheme" />
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.app_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.app_font_size')"
             >
-                <KsSelect fit :modelValue="settings.appFontSize" @update:model-value="onAppFontSize">
+                <KsSelect data-test="basic-settings-app-font-size-select" fit :modelValue="settings.appFontSize" @update:model-value="onAppFontSize">
                     <KsOption v-for="item in appFontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.logs_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.logs_font_size')"
             >
-                <KsSelect fit :modelValue="logsFontSize" @update:model-value="onLogsFontSize">
+                <KsSelect data-test="basic-settings-logs-font-size-select" fit :modelValue="logsFontSize" @update:model-value="onLogsFontSize">
                     <KsOption v-for="item in fontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_font_size')"
                 :description="$t('settings.blocks.theme.descriptions.editor_font_size')"
             >
-                <KsSelect fit :modelValue="effectiveEditorFontSize" @update:model-value="onFontSize">
+                <KsSelect data-test="basic-settings-effective-editor-font-size-select" fit :modelValue="effectiveEditorFontSize" @update:model-value="onFontSize">
                     <KsOption v-for="item in fontSizeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_font_family')"
                 :description="$t('settings.blocks.theme.descriptions.editor_font_family')"
             >
-                <KsSelect fit :modelValue="settings.editorFontFamily" @update:model-value="onFontFamily">
+                <KsSelect data-test="basic-settings-editor-font-family-select" fit :modelValue="settings.editorFontFamily" @update:model-value="onFontFamily">
                     <KsOption v-for="item in fontFamilyOptions" :key="item.value" :label="item.text" :value="item.value">
                         <span :style="{fontFamily: item.value}">{{ item.text }}</span>
                     </KsOption>
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_dark_theme')"
                 :description="$t('settings.blocks.theme.descriptions.editor_dark_theme')"
             >
                 <KsSelect fit data-test="editor-dark-theme" :modelValue="editorDarkTheme ?? MATCH_APP_THEME" @update:model-value="onEditorDarkTheme">
                     <KsOption v-for="item in editorThemeOptions('dark')" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_light_theme')"
                 :description="$t('settings.blocks.theme.descriptions.editor_light_theme')"
             >
                 <KsSelect fit data-test="editor-light-theme" :modelValue="editorLightTheme ?? MATCH_APP_THEME" @update:model-value="onEditorLightTheme">
                     <KsOption v-for="item in editorThemeOptions('light')" :key="item.value" :label="item.label" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_folding_stratgy')"
                 :description="$t('settings.blocks.theme.descriptions.editor_folding_stratgy')"
             >
                 <KsSwitch
+                    data-test="basic-settings-autofold-text-editor-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_folding_stratgy')"
                     :modelValue="settings.autofoldTextEditor"
                     @change="onAutofold"
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_hover_description')"
                 :description="$t('settings.blocks.theme.descriptions.editor_hover_description')"
             >
                 <KsSwitch
+                    data-test="basic-settings-hover-text-editor-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_hover_description')"
                     :modelValue="settings.hoverTextEditor"
                     @change="onHover"
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.editor_pebble_hover')"
                 :description="$t('settings.blocks.theme.descriptions.editor_pebble_hover')"
             >
                 <KsSwitch
+                    data-test="basic-settings-pebble-hover-switch"
                     :aria-label="$t('settings.blocks.theme.fields.editor_pebble_hover')"
                     :modelValue="settings.pebbleHover"
                     @change="onPebbleHover"
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.environment_name')"
                 :description="isEnvNameFromConfig ? $t('settings.blocks.theme.fields.environment_name_tooltip') : $t('settings.blocks.theme.descriptions.environment_name')"
             >
                 <KsInput
+                    data-test="basic-settings-env-name-input"
                     v-model="settings.envName"
                     @change="onEnvName"
                     :placeholder="$t('name')"
                     clearable
                 />
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.theme.fields.environment_color')"
                 :description="$t('settings.blocks.theme.descriptions.environment_color')"
             >
                 <KsColorPicker
+                    data-test="basic-settings-env-color-picker"
                     :modelValue="settings.envColor"
                     @change="onEnvColor"
                     showAlpha
                 />
-            </SettingRow>
-        </Block>
+            </KsSettingRow>
+        </KsSettingsSection>
 
-        <Block :heading="$t('settings.blocks.sidebar.label')">
-            <SettingRow
+        <KsSettingsSection :heading="$t('settings.blocks.sidebar.label')">
+            <KsSettingRow
                 :label="$t('settings.blocks.sidebar.fields.items')"
                 :description="$t('settings.blocks.sidebar.descriptions.items')"
             >
-                <KsButton @click="showSidebarCustomize = true">
+                <KsButton data-test="basic-settings-show-sidebar-customize" @click="showSidebarCustomize = true">
                     {{ $t("customize sidebar") }}
                 </KsButton>
-            </SettingRow>
-        </Block>
+            </KsSettingRow>
+        </KsSettingsSection>
 
-        <Block :heading="$t('settings.blocks.localization.label')">
-            <SettingRow
+        <KsSettingsSection :heading="$t('settings.blocks.localization.label')">
+            <KsSettingRow
                 :label="$t('settings.blocks.configuration.fields.language')"
                 :description="$t('settings.blocks.localization.descriptions.language')"
             >
-                <KsSelect fit :modelValue="settings.lang" @update:model-value="onLang">
+                <KsSelect data-test="basic-settings-lang-select" fit :modelValue="settings.lang" @update:model-value="onLang">
                     <KsOption v-for="item in langOptions" :key="item.value" :label="item.text" :value="item.value" />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.localization.fields.time_zone')"
                 :description="$t('settings.blocks.localization.descriptions.time_zone')"
             >
-                <KsSelect fit :modelValue="settings.timezone" @update:model-value="onTimezone" filterable>
+                <KsSelect data-test="basic-settings-timezone-select" fit :modelValue="settings.timezone" @update:model-value="onTimezone" filterable>
                     <KsOption
                         v-for="item in zonesWithOffset"
                         :key="item.zone"
@@ -330,13 +336,13 @@
                         :value="item.zone"
                     />
                 </KsSelect>
-            </SettingRow>
+            </KsSettingRow>
 
-            <SettingRow
+            <KsSettingRow
                 :label="$t('settings.blocks.localization.fields.date_format')"
                 :description="$t('settings.blocks.localization.descriptions.date_format')"
             >
-                <KsSelect fit :modelValue="settings.dateFormat" @update:model-value="onDateFormat" :key="localeKey">
+                <KsSelect data-test="basic-settings-date-format-select" fit :modelValue="settings.dateFormat" @update:model-value="onDateFormat" :key="localeKey">
                     <KsOption
                         v-for="item in dateFormats"
                         :key="settings.timezone + item.value"
@@ -344,9 +350,9 @@
                         :value="item.value"
                     />
                 </KsSelect>
-            </SettingRow>
-        </Block>
-    </Wrapper>
+            </KsSettingRow>
+        </KsSettingsSection>
+    </KsSettingsPage>
 
     <SidebarCustomizeModal v-model="showSidebarCustomize" :menu="menu" />
 </template>
@@ -376,9 +382,6 @@
     import TopNavBar from "../../components/layout/TopNavBar.vue"
     import NamespaceSelect from "../../components/namespaces/components/NamespaceSelect.vue"
     import LogLevelSelector from "../../components/logs/LogLevelSelector.vue"
-    import Wrapper from "./components/Wrapper.vue"
-    import Block from "./components/block/Block.vue"
-    import SettingRow from "./components/block/SettingRow.vue"
     import {KsThemePicker, type ThemeOption} from "@kestra-io/design-system"
     import SidebarCustomizeModal from "../layout/SidebarCustomizeModal.vue"
     import {KsButton} from "@kestra-io/design-system"

@@ -346,8 +346,9 @@ public final class UriAccessGuard {
      * {@code /v1/reports/daily}, not {@code /v1/reports-admin}, and the comparison is case-sensitive. A request path
      * the server may read differently is never resolved here: with a {@code .} or {@code ..} segment, a backslash
      * or a remaining percent-encoding, it matches a path-scoped entry only when {@code deniedEntry} is true, which
-     * fails closed for a denied list. A denied entry also ignores empty segments ({@code //admin}). Path parameters
-     * ({@code /admin;x=1}) are ignored, as servlet containers do.
+     * fails closed for a denied list. A denied entry also ignores empty segments ({@code //admin}) and path parameters
+     * ({@code /admin;x=1}), as servlet containers do. An allowed entry keeps path parameters, so {@code /safe;x} does not match
+     * {@code /safe}, since a server that does not strip them reads another resource.
      */
     static boolean isListEntryMatch(String entry, URI uri, boolean deniedEntry) {
         ResolvedAuthority requestAuthority = resolveAuthority(uri);
@@ -395,14 +396,18 @@ public final class UriAccessGuard {
 
         String entryPath = entryUri.getPath();
         if (entryPath != null && !entryPath.isEmpty() && !"/".equals(entryPath)) {
-            String path = withoutPathParameters(uri.getPath() == null ? "" : uri.getPath());
-            if (hasDotSegment(path.replace('\\', '/')) || path.contains("%") || !deniedEntry && path.contains("\\")) {
+            String rawPath = uri.getPath() == null ? "" : uri.getPath();
+            String path = withoutPathParameters(rawPath);
+            if (hasDotSegment(path.replace('\\', '/')) || hasDotSegment(rawPath.replace('\\', '/'))
+                || rawPath.contains("%") || !deniedEntry && rawPath.contains("\\")) {
                 return deniedEntry;
             }
 
             if (deniedEntry) {
                 path = path.replace('\\', '/').replaceAll("/{2,}", "/");
                 entryPath = entryPath.replaceAll("/{2,}", "/");
+            } else {
+                path = rawPath;
             }
 
             if (!isPathPrefix(entryPath, path)) {

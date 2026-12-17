@@ -4,6 +4,7 @@
             <div class="unknown-head">
                 <span class="label">{{ fieldKey }}</span>
                 <KsIconButton
+                    data-test="task-unknown-field-remove"
                     :tooltip="$t('no_code.remove.default')"
                     :aria-label="$t('no_code.remove.default')"
                     @click="emit('remove')"

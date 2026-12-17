@@ -5,7 +5,7 @@
                 <slot name="header" />
             </div>
             <div class="label-input-header-actions">
-                <KsButton class="label-input-add" :icon="Plus" @click="addItem">
+                <KsButton data-test="label-input-add-item" class="label-input-add" :icon="Plus" @click="addItem">
                     {{ $t("add label") }}
                 </KsButton>
                 <slot name="header-end" />
@@ -19,6 +19,7 @@
         >
             <div class="label-input-row">
                 <KsInput
+                    data-test="label-input-key-input"
                     class="label-input-field"
                     :placeholder="$t('key')"
                     :modelValue="(label.key as string | undefined)"
@@ -26,12 +27,14 @@
                     @update:model-value="update(index, $event, 'key')"
                 />
                 <KsInput
+                    data-test="label-input-field-input"
                     class="label-input-field"
                     :placeholder="$t('value')"
                     :modelValue="(label.value as string | undefined)"
                     @update:model-value="update(index, $event, 'value')"
                 />
                 <KsButton
+                    data-test="label-input-remove-item"
                     :icon="Minus"
                     :tooltip="$t('remove label')"
                     @click="removeItem(index)"

@@ -44,7 +44,7 @@
             <template v-else-if="showIntro">
                 <div class="guide-top">
                     <span class="guide-step">{{ $t(translationKey("intro.kicker")) }}</span>
-                    <KsButton link class="guide-skip" @click="skipTour">
+                    <KsButton data-test="tour-overlay-skip-tour" link class="guide-skip" @click="skipTour">
                         {{ $t(translationKey("intro.skip")) }}
                     </KsButton>
                 </div>
@@ -68,7 +68,7 @@
 
                 <div class="guide-actions">
                     <span class="guide-spacer" />
-                    <KsButton type="primary" @click="beginTour">
+                    <KsButton data-test="tour-overlay-begin-tour" type="primary" @click="beginTour">
                         {{ $t(translationKey("intro.start")) }}
                     </KsButton>
                 </div>
@@ -141,6 +141,7 @@
                 />
 
                 <KsAlert
+                    data-test="tour-overlay-notify-alert"
                     v-if="error"
                     type="error"
                     :closable="false"
@@ -186,11 +187,12 @@
                 />
 
                 <div class="guide-actions">
-                    <KsButton v-if="sceneIndex > 0" :disabled="isBusy" @click="back">
+                    <KsButton data-test="tour-overlay-back" v-if="sceneIndex > 0" :disabled="isBusy" @click="back">
                         {{ $t(translationKey("actions.back")) }}
                     </KsButton>
                     <span class="guide-spacer" />
                     <KsButton
+                        data-test="tour-overlay-finish-tour"
                         v-if="scene.offersExit"
                         :disabled="isWorking"
                         @click="finishTour"

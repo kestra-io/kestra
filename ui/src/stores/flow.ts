@@ -4,6 +4,7 @@ import {routeQueryToQueryFilters} from "../utils/queryFilters"
 import resource from "../models/resource"
 import action from "../models/action"
 import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
+import {useExecutionsStore} from "./executions"
 import {useCoreStore} from "./core"
 import {useUnsavedChangesStore} from "./unsavedChanges"
 import {defineStore} from "pinia"
@@ -24,7 +25,7 @@ import type {
     SourceSearchScope,
     Task as SdkTask,
 } from "@kestra-io/kestra-sdk"
-import {asProblem, isProblemType, ProblemTypes} from "@kestra-io/kestra-sdk"
+import {asProblem, isProblemType, ProblemTypes, type ExecutionControllerLastExecutionResponse} from "@kestra-io/kestra-sdk"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import * as MetricsAPI from "@kestra-io/kestra-sdk/metrics"
 import {defaultNamespace} from "../composables/useNamespaces"
@@ -93,6 +94,7 @@ type FlowSearchOptions = Record<string, unknown> & {
     /** `false` returns the page without replacing the store's `flows`/`total`. */
     commit?: boolean;
     onlyTotal?: boolean;
+    includeLatestExecutions?: boolean;
 }
 
 /**
@@ -145,6 +147,7 @@ export function isSuccessfulFlowSaveOutcome(
 export const useFlowStore = defineStore("flow", () => {
     /** A search result row: unlike the open `flow`, it carries no `source`. */
     const flows = ref<SdkFlow[]>()
+    const flowsLatestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
     const flow = ref<Flow>()
     const search = ref<SourceSearchResult[]>()
     const total = ref<number>(0)
@@ -534,7 +537,7 @@ export const useFlowStore = defineStore("flow", () => {
     function findFlows(options: FlowSearchOptions & { onlyTotal: true }): Promise<number>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow>
     function findFlows(options: FlowSearchOptions): Promise<PagedResultsFlow | number> {
-        const isLatestSearch = options.commit === false ? undefined : startFlowSearch()
+        const isLatestSearch = options.commit === false || options.onlyTotal ? undefined : startFlowSearch()
         return FlowsAPI.searchFlows(toFlowSearchParams(options)).then(response => {
             if (options.onlyTotal) {
                 return response.total
@@ -544,6 +547,19 @@ export const useFlowStore = defineStore("flow", () => {
                 if (isLatestSearch?.()) {
                     flows.value = response.results
                     total.value = response.total ?? 0
+                    if (options.includeLatestExecutions && response.results.length) {
+                        const flowFilters = response.results.map(({id, namespace}) => ({id, namespace}))
+                        useExecutionsStore().loadLatestExecutions({flowFilters}).then(
+                            executions => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = executions
+                            },
+                            () => {
+                                if (isLatestSearch()) flowsLatestExecutions.value = []
+                            },
+                        )
+                    } else {
+                        flowsLatestExecutions.value = []
+                    }
                 }
 
                 return response
@@ -1104,6 +1120,17 @@ function deleteFlowAndDependencies(router: Router) {
     }
 
     const authStore = useAuthStore()
+    const userIdentity = computed(() => {
+        const user = authStore.user
+        return user && "id" in user ? user.id : user
+    })
+
+    watch([() => route?.params?.tenant, userIdentity], () => {
+        startFlowSearch()
+        flows.value = undefined
+        flowsLatestExecutions.value = []
+        total.value = 0
+    }, {flush: "sync"})
 
     watch(() => authStore.user, () => {
         if (isCreating.value && flowYaml.value) {
@@ -1193,6 +1220,7 @@ function deleteFlowAndDependencies(router: Router) {
     })
 
     return {
+        flowsLatestExecutions,
         creationId,
         isAllowedEdit,
         isAllowedExecute,

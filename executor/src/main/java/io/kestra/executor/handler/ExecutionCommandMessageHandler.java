@@ -137,6 +137,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                     case RestartWorkingDirectory restartWorkingDirectoryCommand ->
                         executionService.restartWorkingDirectory(execution, flow, restartWorkingDirectoryCommand.workingDirectoryTaskRunId(), restartWorkingDirectoryCommand.lostTaskRunId())
                             .orElse(null);
+                    case ResubmitTaskRun resubmitCommand ->
+                        executionService.resubmitTaskRun(execution, flow, resubmitCommand.taskRunId());
                     case ChangeTaskRunState changeTaskRunStateCommand ->
                         executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
                     case UpdateLabels updateLabels ->
@@ -262,7 +264,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
             }
 
             // Apply inputs override if the controller merged new inputs before emitting the command
-            final var sourceExecution = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var withInputs = command.inputs() != null ? raw.withInputs(command.inputs()) : raw;
+            final var sourceExecution = command.kind() != null ? withInputs.toBuilder().kind(command.kind()).build() : withInputs;
 
             FlowWithSource flow;
             if (command.revision() != null) {

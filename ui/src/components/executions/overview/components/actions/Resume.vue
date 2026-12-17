@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="resume-action"
         v-if="enabled"
         v-bind="$attrs"
         :icon="Play"

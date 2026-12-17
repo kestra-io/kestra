@@ -535,10 +535,12 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
      */
     public TaskRun findTaskRunByTaskRunId(String id) throws InternalException {
         return findTaskRunByTaskRunIdIfPresent(id)
-            .orElseThrow(() -> new InternalException(
-                "Can't find taskrun with taskrunId '" + id + "' on execution '" + this.id + "' "
-                    + this.toStringState()
-            ));
+            .orElseThrow(
+                () -> new InternalException(
+                    "Can't find taskrun with taskrunId '" + id + "' on execution '" + this.id + "' "
+                        + this.toStringState()
+                )
+            );
     }
 
     /**
@@ -810,7 +812,8 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
     }
 
     /**
-     * A killed executable task run (e.g. Subflow) in an execution that is not being killed is a failure transmitted from its child execution; worker task runs are excluded as a worker can kill them before the execution is KILLING.
+     * A killed executable task run (e.g. Subflow) in an execution that is not being killed is a failure transmitted from its child execution; worker task runs are excluded as a worker can
+     * kill them before the execution is KILLING.
      */
     private boolean isKilledWithoutExecutionKill(TaskRun taskRun, List<ResolvedTask> resolvedTasks) {
         if (!taskRun.getState().getCurrent().isKilled() || resolvedTasks == null) {
@@ -915,8 +918,9 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             .findFirst()
             .orElse(null);
 
+        // a restart may have dropped the task run while it was still running, and joining its late result would fail the execution
         if (current == null) {
-            return true;
+            return false;
         }
 
         // attempts & retry need to be saved

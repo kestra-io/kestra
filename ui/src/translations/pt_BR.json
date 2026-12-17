@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Tente ajustar seus filtros, alterar o intervalo de tempo ou verificar se o flow foi executado recentemente.",
     "no_logs_data_title": "Nenhum log encontrado",
+    "no_logs_in_range_title": "Não há logs neste intervalo de tempo.",
+    "no_logs_in_range_at_level_title": "Não há logs de nível {level} ou superior neste intervalo de tempo.",
+    "no_logs_in_range_description": "Os logs aparecem aqui quando um flow é executado. Amplie o intervalo de tempo ou diminua o nível para ver mais.",
+    "execution_no_logs_title": "Esta execução não tem logs.",
+    "execution_no_logs_at_level_title": "Esta execução não tem logs de nível {level} ou superior.",
     "duration": "Duração",
     "total_duration": "Duração total",
     "running duration": "Duração em execução",
@@ -474,6 +479,9 @@
     "interrupt note": "Isso encerrará a Task em execução dentro do Worker e definirá seu estado.",
     "interrupt done": "A execução da Task foi interrompida",
     "interrupt target state": "Estado alvo",
+    "resubmit": "Enviar novamente",
+    "resubmit confirm": "Tem certeza de que deseja enviar novamente o task run da tarefa {task} na execução {id}? Isso pode causar uma execução duplicada se a tarefa já enviada ainda estiver na fila do Worker.",
+    "resubmit done": "Task run enviado novamente",
     "change state current state": "Status atual é:",
     "change state hint": {
       "WARNING": [
@@ -2015,6 +2023,7 @@
       "false": "{count} trigger(s) ativado(s)"
     },
     "no_namespaces": "Nenhum namespace corresponde aos critérios de busca.",
+    "no_namespaces_yet": "Ainda não há namespaces. Um namespace é criado quando um flow o utiliza.",
     "system_namespace": "Mantenha sua plataforma sob controle com system flows.",
     "system_namespace_description": "Automatize tarefas de manutenção, desde alertas de falha até limpezas automatizadas.",
     "secret": {
@@ -2750,6 +2759,10 @@
       "play_icon_info": "Você também pode clicar no ícone de Play nas visualizações No Code ou Topology.",
       "run_task": "Executar task",
       "run_task_glyph": "Executar task (Shift+clique para também executar tasks downstream)",
+      "run_position": {
+        "breakpoint": "A execução parou antes desta task",
+        "paused": "A execução está pausada nesta task"
+      },
       "run_this_task": "Execute esta task",
       "run_task_and_downstream": "Executar task & downstream",
       "run_whole_flow": "Executar Flow completo",
@@ -2791,6 +2804,58 @@
           "not_set": "Não definido",
           "pending": "Resolvido quando o Trigger inicia"
         }
+      },
+      "next_run": {
+        "title": "Próxima execução",
+        "revision": "revisão {revision}",
+        "no_reuse": "sem reutilização",
+        "inputs_edited": "inputs editados, sem reutilização",
+        "reuses_last_run": "reutiliza a execução anterior do playground",
+        "reuses_execution": "reutiliza a execução {id} ({state})",
+        "change": "Alterar",
+        "set": "Definir"
+      },
+      "last_run": {
+        "title": "Última execução",
+        "none": "Nenhuma execução ainda"
+      },
+      "reuse": {
+        "label": "Reutilizar dados de",
+        "none": "Nada, executar todas as tasks",
+        "last_run": "A execução anterior do playground",
+        "no_last_run": "Nenhuma execução no playground ainda: toda task é executada.",
+        "choose_execution": "Escolha uma execução",
+        "execution_summary": "Execução {id}, {state}, iniciada em {date}",
+        "execution_summary_failed": "Execução {id}, {state} na task {task}, iniciada em {date}",
+        "picker_title": "Reutilizar dados de uma execução",
+        "picker_hint": "Comparado com {task}, a última task que você executou: as tasks anteriores vêm da execution selecionada.",
+        "picker_hint_no_task": "As tasks anteriores à que você executa vêm da execução selecionada.",
+        "use": "Usar",
+        "reusable": "Reutilizável",
+        "blocker": {
+          "noSource": "Escolha uma execução para reutilizar os dados.",
+          "stillRunning": "A execução {id} não foi finalizada, portanto seus resultados ainda não podem ser reutilizados.",
+          "definitionsChanged": "Os inputs, labels ou variáveis do flow foram alterados desde a execução {id}, portanto seus resultados não podem ser reutilizados.",
+          "tasksChanged": "As tasks anteriores a {task} foram alteradas desde a execução {id}, portanto seus resultados não podem ser reutilizados.",
+          "taskDidNotRun": "{task} não foi executada na execução {id} e não vem depois da task que falhou lá.",
+          "sourceUnavailable": "A revisão do flow em que a execução {id} foi executada não pôde ser carregada, portanto seus resultados não podem ser verificados. Tente novamente."
+        },
+        "blocked_title": "A {task} não foi executada",
+        "run_every_task": "Executar cada task em vez disso",
+        "inputs_edited": "Estes inputs diferem da execução {id}: nenhum resultado pode ser reutilizado, portanto todas as tasks serão executadas.",
+        "inputs_reset": "Usar os inputs da execução",
+        "summary_stopped": "Parou após a {task}, {ran} executadas, {reused} reutilizadas",
+        "summary_failed": "Falhou em {task}, {ran} executadas, {reused} reutilizadas",
+        "summary_other": "{state}, {ran} executados, {reused} reutilizados",
+        "outputs_reused_from": "Outputs reutilizados da execução {id} ({state})",
+        "mark_ran": "Executado",
+        "mark_reused": "Reutilizado de {id}",
+        "mark_failed": "Falhou",
+        "mark_running": "Em execução",
+        "group_playground": "Este playground",
+        "group_executions": "Execuções finalizadas deste flow",
+        "group_none": "Ou",
+        "browse_all": "Navegar por todas as execuções..."
       }
     },
     "submit": "Enviar",

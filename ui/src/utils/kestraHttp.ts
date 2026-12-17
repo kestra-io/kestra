@@ -4,9 +4,16 @@ import {configureClient, useClient, asProblem, type ProblemDetail} from "@kestra
 import {markServerReachable, markServerUnreachable} from "../composables/useServerReachability"
 import {isReauthOpen, recheckReauth} from "../composables/useReauthDialog"
 
+export const PROGRESS_DELAY_MS = 300
+
+type ProgressBar = {state: "hidden"} | {state: "waiting"} | {state: "delayed", timer: ReturnType<typeof setTimeout>} | {state: "shown"}
+
+const PROGRESS_IDLE_MS = 50
+let idleTimer: ReturnType<typeof setTimeout> | undefined
 let pendingRoute = false
 let requestsTotal = 0
 let requestsCompleted = 0
+let progressBar: ProgressBar = {state: "hidden"}
 
 const SKIP_PROGRESS = "__kestraSkipProgress"
 
@@ -24,31 +31,41 @@ function skipProgress(opts: unknown): boolean {
     return Boolean((opts as Record<string, unknown> | undefined)?.[SKIP_PROGRESS])
 }
 
+function setProgress(value: number) {
+    if (progressBar.state === "shown") NProgress.set(value)
+}
+
 function progressComplete() {
-    pendingRoute = false
+    idleTimer = undefined
     requestsTotal = 0
     requestsCompleted = 0
-    NProgress.done()
+    if (progressBar.state === "delayed") clearTimeout(progressBar.timer)
+    if (progressBar.state === "shown") NProgress.done()
+    progressBar = {state: "hidden"}
+}
+
+function showProgress() {
+    if (requestsCompleted >= requestsTotal) {
+        progressBar = {state: "waiting"}
+        return
+    }
+    progressBar = {state: "shown"}
+    NProgress.start()
+    NProgress.set(requestsCompleted / requestsTotal)
 }
 
 function initProgress() {
+    clearTimeout(idleTimer)
     requestsTotal++
-    if (requestsTotal === 1) {
-        setTimeout(() => {
-            NProgress.start()
-            NProgress.set(requestsCompleted / requestsTotal)
-        }, 0)
-    } else {
-        NProgress.set(requestsCompleted / requestsTotal)
-    }
+    if (progressBar.state === "waiting") return showProgress()
+    if (progressBar.state === "hidden") progressBar = {state: "delayed", timer: setTimeout(showProgress, PROGRESS_DELAY_MS)}
+    setProgress(requestsCompleted / requestsTotal)
 }
 
 function increaseProgress() {
-    setTimeout(() => {
-        requestsCompleted++
-        if (requestsCompleted >= requestsTotal) progressComplete()
-        else NProgress.set(requestsCompleted / requestsTotal - 0.1)
-    }, 50)
+    requestsCompleted++
+    if (requestsCompleted >= requestsTotal) idleTimer = setTimeout(progressComplete, PROGRESS_IDLE_MS)
+    else setProgress(requestsCompleted / requestsTotal)
 }
 
 export interface KestraHttpError extends Error {

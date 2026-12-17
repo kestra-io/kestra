@@ -2,6 +2,8 @@
     <component
         :is="dot ? 'span' : 'button'"
         :type="dot ? undefined : 'button'"
+        data-test="ks-execution-status"
+        :data-value="status"
         :class="classes"
         :disabled="dot ? undefined : disabled"
         :role="dot ? 'img' : undefined"

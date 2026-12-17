@@ -16,10 +16,19 @@ export interface EditorRunGlyphsContext {
     onRun: (payload: {id: string, shiftKey: boolean}) => void
 }
 
+/** Writes each marked glyph's `markLabel` after the code of its line. */
+function markDecorations(glyphs: KsEditorRunGlyph[]): monaco.editor.IModelDeltaDecoration[] {
+    return glyphs.flatMap(({line, mark, markLabel}) => mark && markLabel ? [{
+        range: new monaco.Range(line, 1, line, Number.MAX_SAFE_INTEGER),
+        options: {after: {content: markLabel, inlineClassName: `ks-editor-run-mark ks-editor-run-mark-${mark}`, inlineClassNameAffectsLetterSpacing: true}},
+    }] : [])
+}
+
 /** Renders `glyphs` as buttons in the glyph margin, which is only shown while `glyphs` is defined. */
 export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
     let editor: CodeEditor | undefined
     const appContext = getCurrentInstance()?.appContext ?? null
+    let marks: monaco.editor.IEditorDecorationsCollection | undefined
     const mounted = new Map<string, MountedGlyph>()
 
     function unmount(id: string) {
@@ -34,6 +43,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
         if (!editor) return
         const glyphs = ctx.glyphs.value
         editor.updateOptions({glyphMargin: glyphs !== undefined})
+        marks?.set(markDecorations(glyphs ?? []))
 
         const wanted = new Set((glyphs ?? []).map(glyph => glyph.id))
         for (const id of [...mounted.keys()]) {
@@ -62,7 +72,10 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
             }
             const vnode = h(EditorRunGlyph, {
                 label: glyph.label,
+                "data-value": glyph.id,
                 disabled: glyph.disabled,
+                mark: glyph.mark,
+                markLabel: glyph.markLabel,
                 onRun: ({shiftKey}: {shiftKey: boolean}) => ctx.onRun({id: glyph.id, shiftKey}),
             })
             // render() mounts outside the app, so globally registered components need its context.
@@ -73,10 +86,13 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
 
     function attach(codeEditor: CodeEditor) {
         for (const id of [...mounted.keys()]) unmount(id)
+        marks?.clear()
         editor = codeEditor
+        marks = codeEditor.createDecorationsCollection()
         codeEditor.onDidDispose?.(() => {
             if (editor !== codeEditor) return
             editor = undefined
+            marks = undefined
             for (const id of [...mounted.keys()]) unmount(id)
         })
         sync()
@@ -86,6 +102,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
 
     if (getCurrentScope()) {
         onScopeDispose(() => {
+            marks?.clear()
             for (const id of [...mounted.keys()]) unmount(id)
         })
     }

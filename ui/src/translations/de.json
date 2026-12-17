@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Passe deine Filter an, ändere den Zeitraum oder prüfe, ob der Flow kürzlich ausgeführt wurde.",
     "no_logs_data_title": "Keine Logs gefunden",
+    "no_logs_in_range_title": "Keine Logs in diesem Zeitraum.",
+    "no_logs_in_range_at_level_title": "Keine Logs ab Level {level} in diesem Zeitraum.",
+    "no_logs_in_range_description": "Logs erscheinen hier, sobald ein Flow ausgeführt wird. Erweitern Sie den Zeitraum oder senken Sie das Level, um mehr zu sehen.",
+    "execution_no_logs_title": "Diese Ausführung hat keine Logs.",
+    "execution_no_logs_at_level_title": "Diese Ausführung hat keine Logs ab Level {level}.",
     "duration": "Dauer",
     "total_duration": "Gesamtdauer",
     "running duration": "Laufzeit",
@@ -474,6 +479,9 @@
     "interrupt note": "Dadurch wird der laufende Task im Worker beendet und sein Status festgelegt.",
     "interrupt done": "Task Run wurde unterbrochen",
     "interrupt target state": "Ziel-Status",
+    "resubmit": "Erneut senden",
+    "resubmit confirm": "Möchtest du den Task Run für den Task {task} in der Execution {id} wirklich erneut an den Worker senden? Dies kann zu einer doppelten Task-Ausführung führen, wenn der bereits eingereichte Task noch in der Worker-Warteschlange liegt.",
+    "resubmit done": "Der Task Run wurde erneut gesendet",
     "change state current state": "Aktueller Status:",
     "change state hint": {
       "WARNING": [
@@ -2015,6 +2023,7 @@
       "false": "{count} Trigger aktiviert"
     },
     "no_namespaces": "Keine Namespaces entsprechen den Suchkriterien.",
+    "no_namespaces_yet": "Noch keine Namespaces. Ein Namespace wird erstellt, sobald ein Flow ihn verwendet.",
     "system_namespace": "Behalte deine Plattform mit System-Flows im Blick.",
     "system_namespace_description": "Automatisiere Wartungsaufgaben, von Fehler-Alerts bis zu automatisierten Bereinigungen.",
     "secret": {
@@ -2750,6 +2759,10 @@
       "play_icon_info": "Du kannst auch auf das Play-Symbol in der No-Code- oder Topologie-Ansicht klicken.",
       "run_task": "Task ausführen",
       "run_task_glyph": "Task ausführen (Umschalt+Klick, um auch nachgelagerte Tasks auszuführen)",
+      "run_position": {
+        "breakpoint": "Der Run wurde vor diesem Task gestoppt",
+        "paused": "Die Execution ist bei diesem Task pausiert"
+      },
       "run_this_task": "Diesen Task ausführen",
       "run_task_and_downstream": "Task & Downstream ausführen",
       "run_whole_flow": "Ganzen Flow ausführen",
@@ -2791,6 +2804,58 @@
           "not_set": "Nicht gesetzt",
           "pending": "Aufgelöst, wenn der Trigger startet"
         }
+      },
+      "next_run": {
+        "title": "Nächster Run",
+        "revision": "Revision {revision}",
+        "no_reuse": "Keine Wiederverwendung",
+        "inputs_edited": "Inputs bearbeitet, keine Wiederverwendung",
+        "reuses_last_run": "verwendet den vorherigen Playground-Run wieder",
+        "reuses_execution": "verwendet Execution {id} ({state}) wieder",
+        "change": "Ändern",
+        "set": "Setzen"
+      },
+      "last_run": {
+        "title": "Letzter Run",
+        "none": "Noch kein Durchlauf"
+      },
+      "reuse": {
+        "label": "Daten wiederverwenden aus",
+        "none": "Nichts, jeden Task ausführen",
+        "last_run": "Der vorherige Playground-Run",
+        "no_last_run": "Noch kein Playground-Run: Jeder Task wird ausgeführt.",
+        "choose_execution": "Execution auswählen",
+        "execution_summary": "Execution {id}, {state}, gestartet am {date}",
+        "execution_summary_failed": "Execution {id}, {state} bei {task}, gestartet am {date}",
+        "picker_title": "Daten aus einer Execution wiederverwenden",
+        "picker_hint": "Geprüft anhand von {task}, dem zuletzt von dir ausgeführten Task: Die Tasks davor stammen aus der von dir ausgewählten Execution.",
+        "picker_hint_no_task": "Die Tasks vor dem von dir ausgeführten Task stammen aus der von dir ausgewählten Execution.",
+        "use": "Verwenden",
+        "reusable": "Wiederverwendbar",
+        "blocker": {
+          "noSource": "Wähle eine Execution aus, deren Daten wiederverwendet werden sollen.",
+          "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",
+          "definitionsChanged": "Die Inputs, Labels oder Variablen des Flows haben sich seit der Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
+          "tasksChanged": "Die Tasks vor {task} haben sich seit Execution {id} geändert, daher können ihre Ergebnisse nicht wiederverwendet werden.",
+          "taskDidNotRun": "{task} wurde in Execution {id} nicht ausgeführt und folgt nicht auf den dort fehlgeschlagenen Task.",
+          "sourceUnavailable": "Die Flow-Revision, auf der die Execution {id} lief, konnte nicht geladen werden, daher können ihre Ergebnisse nicht überprüft werden. Versuche es erneut."
+        },
+        "blocked_title": "{task} wurde nicht ausgeführt",
+        "run_every_task": "Stattdessen jeden Task ausführen",
+        "inputs_edited": "Diese Inputs weichen von Execution {id} ab: Kein Ergebnis kann wiederverwendet werden, daher wird jeder Task ausgeführt.",
+        "inputs_reset": "Inputs der Execution verwenden",
+        "summary_stopped": "Gestoppt nach {task}, {ran} ausgeführt, {reused} wiederverwendet",
+        "summary_failed": "Fehlgeschlagen bei {task}, {ran} ausgeführt, {reused} wiederverwendet",
+        "summary_other": "{state}, {ran} ausgeführt, {reused} wiederverwendet",
+        "outputs_reused_from": "Wiederverwendete Outputs aus Execution {id} ({state})",
+        "mark_ran": "Ausgeführt",
+        "mark_reused": "Wiederverwendet von {id}",
+        "mark_failed": "Fehlgeschlagen",
+        "mark_running": "Wird ausgeführt",
+        "group_playground": "Dieser Playground",
+        "group_executions": "Abgeschlossene Executions dieses Flows",
+        "group_none": "Oder",
+        "browse_all": "Alle Executions durchsuchen..."
       }
     },
     "submit": "Absenden",

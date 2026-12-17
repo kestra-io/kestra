@@ -7,6 +7,8 @@ import io.kestra.core.runners.RunContext;
 
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.trace.SpanContext;
+import jakarta.annotation.Nullable;
 
 public final class TraceUtils {
     public static final AttributeKey<String> ATTR_UID = AttributeKey.stringKey("kestra.uid");
@@ -16,6 +18,8 @@ public final class TraceUtils {
     public static final AttributeKey<String> ATTR_FLOW_ID = AttributeKey.stringKey("kestra.flowId");
     public static final AttributeKey<String> ATTR_EXECUTION_ID = AttributeKey.stringKey("kestra.executionId");
     public static final AttributeKey<String> ATTR_TASK_ID = AttributeKey.stringKey("kestra.taskId");
+    public static final AttributeKey<String> ATTR_TASK_RUN_ID = AttributeKey.stringKey("kestra.taskRunId");
+    public static final AttributeKey<String> ATTR_ID = AttributeKey.stringKey("kestra.id");
     public static final AttributeKey<String> ATTR_STATE = AttributeKey.stringKey("kestra.state");
 
     public static final AttributeKey<String> ATTR_SOURCE = AttributeKey.stringKey("kestra.source");
@@ -60,6 +64,17 @@ public final class TraceUtils {
         }
 
         return builder.build();
+    }
+
+    /**
+     * Formats a span context as a W3C {@code traceparent}, or returns {@code null} if it is not valid (tracing disabled).
+     */
+    @Nullable
+    public static String traceParent(SpanContext spanContext) {
+        if (!spanContext.isValid()) {
+            return null;
+        }
+        return "00-" + spanContext.getTraceId() + "-" + spanContext.getSpanId() + "-" + spanContext.getTraceFlags().asHex();
     }
 
     public static Attributes attributesFrom(Class<?> clazz) {

@@ -23,6 +23,79 @@ const SAMPLE_DATA = [
 ]
 
 describe("KsDataTable", () => {
+    test("shows the empty result only after the first request resolves", async () => {
+        let finish!: () => void
+        const loadData = () => new Promise<void>((resolve) => { finish = resolve })
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, loadData, noDataText: "No flows found"},
+        })
+
+        expect(wrapper.text()).not.toContain("No flows found")
+        await flushPromises()
+        expect(wrapper.text()).not.toContain("No flows found")
+        expect(wrapper.find(".pending-table").exists()).toBe(true)
+        expect(wrapper.find(".table-skeleton").exists()).toBe(true)
+
+        finish()
+        await flushPromises()
+        expect(wrapper.text()).toContain("No flows found")
+        expect(wrapper.find(".pending-table").exists()).toBe(false)
+        expect(wrapper.find(".table-skeleton").exists()).toBe(false)
+    })
+
+    test.each(["success", "failure"])("ignores an older %s while the next load is pending", async outcome => {
+        let finishFirst!: () => void
+        let finishLatest!: () => void
+        const first = new Promise<void>((resolve, reject) => {
+            finishFirst = () => outcome === "success" ? resolve() : reject(new Error("stale"))
+        })
+        const latest = new Promise<void>(resolve => { finishLatest = resolve })
+        const loadData = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(latest)
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: [], total: 0, loadData, noDataText: "No flows found"},
+        })
+
+        const pending = wrapper.vm.reload()
+        finishFirst()
+        await flushPromises()
+        expect(wrapper.vm.isLoading).toBe(true)
+        expect(wrapper.emitted("loaded")).toBeUndefined()
+        expect(wrapper.emitted("load-error")).toBeUndefined()
+        expect(wrapper.text()).not.toContain("No flows found")
+
+        finishLatest()
+        await pending
+        expect(wrapper.vm.isLoading).toBe(false)
+        expect(wrapper.emitted("loaded")).toHaveLength(1)
+        expect(wrapper.text()).toContain("No flows found")
+    })
+
+    test("blocks stale rows immediately but delays the refresh mask", async () => {
+        vi.useFakeTimers()
+        try {
+            const wrapper = i18nMount(KsDataTable, {
+                props: {data: SAMPLE_DATA, total: 3, loading: true},
+            })
+            expect(wrapper.get(".ks-data-table-content").attributes("inert")).toBeDefined()
+            await vi.advanceTimersByTimeAsync(299)
+            expect(wrapper.find(".kel-loading-mask").exists()).toBe(false)
+            await vi.advanceTimersByTimeAsync(1)
+            expect(wrapper.find(".kel-loading-mask").exists()).toBe(true)
+            await wrapper.setProps({loading: false})
+            expect(wrapper.get(".ks-data-table-content").attributes("inert")).toBeUndefined()
+            wrapper.unmount()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    test("keeps existing rows visible during refresh", () => {
+        const wrapper = i18nMount(KsDataTable, {
+            props: {data: SAMPLE_DATA, total: 3, loading: true},
+        })
+        expect(wrapper.find(".pending-table").exists()).toBe(false)
+    })
+
     test("renders table element", () => {
         const wrapper = i18nMount(KsDataTable, {
             props: {data: SAMPLE_DATA, total: 3},

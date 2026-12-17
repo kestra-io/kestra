@@ -79,11 +79,16 @@
     const lastNewsReadDate = useStorage<string | null>("feeds", null)
 
     const hasUnread = computed(() => {
-        const feeds = apiStore.feeds
-        return (
-            lastNewsReadDate.value === null ||
-            (feeds?.[0] && (new Date(lastNewsReadDate.value) < new Date(feeds[0].publicationDate)))
-        )
+        const latestPublicationDate = apiStore.feeds?.[0]?.publicationDate
+        if (!latestPublicationDate) {
+            return false
+        }
+        if (!lastNewsReadDate.value) {
+            return true
+        }
+        const lastReadMs = Date.parse(lastNewsReadDate.value)
+        const latestMs = Date.parse(latestPublicationDate)
+        return Number.isNaN(lastReadMs) || (!Number.isNaN(latestMs) && lastReadMs < latestMs)
     })
 
     const props = defineProps({

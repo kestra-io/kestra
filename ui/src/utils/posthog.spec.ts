@@ -114,6 +114,18 @@ describe("posthog queue", () => {
         now.mockRestore()
     })
 
+    it("captures an exception first raised before the configs load once PostHog is ready", async () => {
+        const {capturePosthogException, initPosthogIfEnabled} = await import("./posthog")
+        const configs = {isUiAnonymousUsageEnabled: true}
+
+        capturePosthogException(undefined, new Error("early crash"), {handler: "vue"})
+        await initPosthogIfEnabled(configs)
+        capturePosthogException(configs, new Error("early crash"), {handler: "vue"})
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(posthogMock.captureException).toHaveBeenCalledTimes(1)
+    })
+
     it("forwards Vue errors with the handler and the Vue info", async () => {
         const {createPosthogVueErrorHandler, initPosthogIfEnabled} = await import("./posthog")
         const configs = {isUiAnonymousUsageEnabled: true}

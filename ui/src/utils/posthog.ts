@@ -190,7 +190,7 @@ export function capturePosthogException(
     error: unknown,
     properties?: Record<string, unknown>,
 ) {
-    if (isPosthogDisabled(configs)) return
+    if (!isPosthogEnabled(configs)) return
     if (isRepeatedException(exceptionKey(error, properties))) return
 
     void ensurePosthogClient(configs)

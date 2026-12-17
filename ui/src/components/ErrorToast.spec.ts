@@ -20,13 +20,7 @@ const mountToast = (message: ToastMessage) => i18nMount(ErrorToast, {props: {mes
 describe("ErrorToast", () => {
     beforeEach(() => events.mockReset())
 
-    it("does not report a success toast as an error event", () => {
-        mountToast({variant: "success", title: "Saved", content: "Flow saved"})
-
-        expect(events).not.toHaveBeenCalled()
-    })
-
-    it.each(["warning", "info", "primary"] as const)("does not report a %s toast as an error event", (variant) => {
+    it.each(["success", "warning", "info", "primary"] as const)("does not report a %s toast as an error event", (variant) => {
         mountToast({variant, title: "Heads up", content: "Something to know"})
 
         expect(events).not.toHaveBeenCalled()

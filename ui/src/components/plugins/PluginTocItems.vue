@@ -68,7 +68,7 @@
         margin: 0;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 0.125rem;
         padding: var(--ks-spacing-1) var(--ks-spacing-4) ;
     }
 

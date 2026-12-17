@@ -1317,7 +1317,7 @@
 
         & li {
             height: 30px;
-            padding: 16px;
+            padding: var(--ks-spacing-4);
             font-size: var(--ks-font-size-sm);
             color: var(--ks-text-primary);
         }

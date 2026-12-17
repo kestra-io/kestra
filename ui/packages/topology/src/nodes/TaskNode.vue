@@ -432,11 +432,11 @@
     z-index: 1;
     border: none;
     background-color: var(--ks-bg-surface);
-    border-radius: 3px;
+    border-radius: 0.1875rem;
     height: 1rem;
     width: 1rem;
     padding: .1rem;
-    margin: 6px;
+    margin: 0.375rem;
     font-size: var(--ks-font-size-sm);
 }
 

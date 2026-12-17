@@ -1185,7 +1185,7 @@
         top: -12px;
         width: 8px;
         height: 14px;
-        border-radius: 2px;
+        border-radius: 0.125rem;
         pointer-events: none;
         animation-name: tourConfettiFall;
         animation-timing-function: linear;

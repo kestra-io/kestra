@@ -166,9 +166,9 @@
     text-transform: capitalize;
     font-weight: 500;
     border: 1px solid var(--ks-border-default);
-    border-radius: 4px;
+    border-radius: var(--ks-radius-xs);
     display: inline-block;
-    padding: 6px 10px;
+    padding: 0.375rem 0.625rem;
 }
 
 .kel-tag::after {

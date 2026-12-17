@@ -134,8 +134,8 @@
     color: var(--ks-text-primary);
     font-size: var(--ks-font-size-xs);
     line-height: 1;
-    padding: 4px 6px;
-    border-radius: 6px;
+    padding: var(--ks-spacing-1) 0.375rem;
+    border-radius: var(--ks-radius-sm);
     font-weight: 400;
     white-space: nowrap;
     display: inline-flex;

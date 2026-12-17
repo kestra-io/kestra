@@ -50,7 +50,7 @@
         text-align: left;
         padding: .3rem .5rem;
         font-size: var(--ks-font-size-sm);
-        border-radius: 5px;
+        border-radius: 0.3125rem;
         grid-template-columns: 1fr 80px;
         grid-template-rows: 1fr 1fr;
         grid-template-areas:

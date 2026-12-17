@@ -760,7 +760,7 @@
 
             &::-webkit-scrollbar-thumb {
                 background: var(--ks-border-default);
-                border-radius: 5px;
+                border-radius: 0.3125rem;
             }
         }
     }

@@ -172,7 +172,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: var(--ks-spacing-px);
 }
 
 .implementation-picker-option-name {

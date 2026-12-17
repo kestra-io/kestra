@@ -792,7 +792,7 @@
       font-family: var(--ks-font-family-mono);
       font-size: 0.9em;
       background: var(--ks-bg-surface);
-      padding: 1px 5px;
+      padding: var(--ks-spacing-px) 0.3125rem;
       border-radius: var(--ks-radius-xs);
     }
   }
@@ -800,7 +800,7 @@
   .dp-intro-callout-icon {
     color: var(--ks-status-info);
     flex: none;
-    margin-top: 1px;
+    margin-top: var(--ks-spacing-px);
   }
 
   .dp-intro-search-wrap {
@@ -875,7 +875,7 @@
     height: 20px;
     flex: none;
     align-self: flex-start;
-    border-radius: 999px;
+    border-radius: 50%;
     background: var(--ks-bg-tag-active);
     color: var(--ks-text-link);
     display: grid;
@@ -896,7 +896,7 @@
     font-size: var(--ks-font-size-sm);
     font-weight: var(--ks-font-weight-semibold);
     color: var(--ks-text-primary);
-    margin: 0 0 2px;
+    margin: 0 0 0.125rem;
     transition: color var(--ks-duration-fast) ease;
   }
 
@@ -911,7 +911,7 @@
       font-family: var(--ks-font-family-mono);
       font-size: 0.9em;
       background: var(--ks-bg-tag);
-      padding: 1px 5px;
+      padding: var(--ks-spacing-px) 0.3125rem;
       border-radius: var(--ks-radius-xs);
       color: var(--ks-text-dim);
     }
@@ -1047,7 +1047,7 @@
   .dp-intro-fn-desc {
     font-size: var(--ks-font-size-sm);
     color: var(--ks-text-secondary);
-    margin-top: 3px;
+    margin-top: 0.1875rem;
     line-height: 1.45;
   }
 
@@ -1068,8 +1068,8 @@
   .dp-intro-fn-name mark,
   .dp-intro-fn-desc mark {
     background: color-mix(in srgb, var(--ks-primary-500) 18%, transparent);
-    border-radius: 3px;
-    padding: 0 2px;
+    border-radius: 0.1875rem;
+    padding: 0 0.125rem;
     color: inherit;
     font-style: normal;
   }

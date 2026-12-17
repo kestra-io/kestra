@@ -184,7 +184,7 @@
 
         & ul {
             margin-bottom: 0;
-            padding-left: 10px;
+            padding-left: 0.625rem;
         }
     }
 </style>

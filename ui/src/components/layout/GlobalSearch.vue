@@ -703,11 +703,11 @@
 
         .results-list {
             margin: 0;
-            padding: 8px;
+            padding: var(--ks-spacing-2);
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 0.375rem;
         }
 
         .result-heading {
@@ -778,8 +778,8 @@
 
         .result-link {
             font-size: var(--ks-font-size-sm);
-            padding: 6px 10px;
-            border-radius: 6px;
+            padding: 0.375rem 0.625rem;
+            border-radius: var(--ks-radius-sm);
             color: var(--ks-text-primary);
             text-decoration: none;
             display: flex;
@@ -841,7 +841,7 @@
         }
 
         .empty {
-            padding: 12px 16px;
+            padding: var(--ks-spacing-3) var(--ks-spacing-4);
             color: var(--ks-text-secondary);
             font-size: var(--ks-font-size-sm);
         }

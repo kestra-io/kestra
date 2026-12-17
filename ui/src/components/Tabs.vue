@@ -318,7 +318,7 @@
     .tab-label-wrapper {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: var(--ks-spacing-2);
         font-weight: var(--ks-font-weight-regular);
     }
 </style>

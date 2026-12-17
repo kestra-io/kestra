@@ -72,7 +72,7 @@
         color: var(--ks-text-secondary);
         font-family: var(--ks-font-family-sans);
         font-size: var(--ks-font-size-sm);
-        padding: 2px var(--ks-spacing-2);
+        padding: 0.125rem var(--ks-spacing-2);
         cursor: pointer;
         transition: color 0.15s ease, border-color 0.15s ease, scale 0.1s ease;
 

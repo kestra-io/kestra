@@ -201,7 +201,7 @@
     .task-edit-data-head-text {
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: var(--ks-spacing-px);
         min-width: 0;
     }
 

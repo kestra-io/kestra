@@ -138,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, onBeforeUnmount, ref, watch} from "vue"
+    import {computed, inject, onBeforeUnmount, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import {
         dayjs,
@@ -159,6 +159,7 @@
     import * as Utils from "../utils/utils"
     import type {GraphExecution} from "../utils/vueFlowUtils"
     import {computeDurationBreakdown} from "./durationBreakdown"
+    import {BREAKPOINT_STOPS_INJECTION_KEY} from "../injectionKeys"
 
     const TIER1_POPPER_STYLE = {
         padding: "0.75rem",
@@ -223,9 +224,12 @@
     const now = ref(Date.now())
     let refreshHandler: ReturnType<typeof setInterval> | undefined
 
+    const stops = inject(BREAKPOINT_STOPS_INJECTION_KEY, undefined)
+
     const breakdown = computed(() => computeDurationBreakdown(
         filteredHistories.value.map((h) => ({date: h.date.valueOf(), state: h.state})),
         now.value,
+        stops?.value,
     ))
 
     const isActivelyRunning = computed(() => breakdown.value.isRunning && lastState.value === State.RUNNING)

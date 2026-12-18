@@ -4,6 +4,7 @@ import {useVueFlow, type VueFlowInstance} from "@xyflow/vue"
 import Topology from "./Topology.vue"
 import {NODE_DETAILS_PEEK} from "./utils/constants"
 import {TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
+import Duration from "./misc/Duration.vue"
 import type {FlowGraph} from "./utils/vueFlowUtils"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
@@ -447,5 +448,36 @@ describe("Topology dependency path on hover", () => {
         await nextTick()
 
         expect(wrapper.find(`.${TRACING_CLASS}`).exists()).toBe(true)
+    })
+})
+
+describe("Topology durations", () => {
+    it("should leave the run's breakpoint stops out of a parent that never stopped itself", () => {
+        const at = (offsetMs: number) => new Date(Date.parse("2026-01-01T00:00:00Z") + offsetMs).toISOString()
+        const VueFlow = defineComponent({
+            setup: () => () => h(Duration, {histories: [
+                {date: at(0), state: "RUNNING"},
+                {date: at(604_000), state: "SUCCESS"},
+            ]}),
+        })
+
+        const wrapper = i18nMount(Topology, {
+            props: {
+                id: "vfid",
+                source: "",
+                flowGraph: EMPTY_GRAPH,
+                isReadOnly: true,
+                isAllowedEdit: false,
+                execution: {id: "run", state: {current: "SUCCESS", histories: [
+                    {date: at(0), state: "RUNNING"},
+                    {date: at(1_000), state: "BREAKPOINT"},
+                    {date: at(601_000), state: "RUNNING"},
+                    {date: at(604_000), state: "SUCCESS"},
+                ]}},
+            },
+            global: {stubs: {VueFlow, Background: true, Panel: true, Controls: true, ControlButton: true}},
+        })
+
+        expect(wrapper.find("[data-test='duration-value']").text()).toBe("4.00s")
     })
 })

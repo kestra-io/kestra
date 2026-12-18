@@ -304,6 +304,8 @@ For a value whose shape really is not known yet, `unknown` with a narrowing chec
 npm run check:types && npm run test:unit && npm run lint
 ```
 
+For a user-visible change, `npm run evidence -- --label <name> /flows /executions` signs in to a running UI (`E2E_BASE_URL`, `E2E_USERNAME`, `E2E_PASSWORD`) and writes a screenshot and a Playwright trace per route in light and dark, plus a `report.json` of console errors, under `.evidence/<name>/`.
+
 `npm run lint` is not optional. Without it, one PR comment per eslint violation is posted by reviewdog (missing trailing commas, mostly) and the human review is buried underneath them.
 
 `npm run check:ts-any` fails on any explicit `any`, so type the value or use `unknown` and narrow it.

@@ -9,10 +9,12 @@
         @mousedown.stop
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
-        <KsIcon size="lg" class="run-icon"><Play /></KsIcon>
-        <KsIcon v-if="mark" size="xs" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
-            <component :is="MARK_ICONS[mark]" />
-        </KsIcon>
+        <span class="run-icon">
+            <KsIcon><Play /></KsIcon>
+            <KsIcon v-if="mark" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
+                <component :is="MARK_ICONS[mark]" />
+            </KsIcon>
+        </span>
     </button>
 </template>
 
@@ -50,6 +52,7 @@
         position: relative;
         display: flex;
         align-items: center;
+        container-type: size;
         width: 100%;
         height: 100%;
         padding: 0;
@@ -64,15 +67,22 @@
         }
     }
 
+    /* Monaco sizes the glyph cell to the line height, so the icons scale with the editor font.
+       The Play triangle starts a third into its box: the margin puts it 4px from the editor's edge. */
     .run-icon {
-        margin-inline-start: calc(-1 * var(--ks-spacing-2));
+        position: relative;
+        display: flex;
+        margin-inline-start: calc(var(--ks-spacing-1) - 1em / 3);
+        font-size: 125cqmin;
+        --ks-material-icon-size: 1em;
     }
 
     .mark-icon {
         position: absolute;
         z-index: 1;
-        inset-block-end: calc(-1 * var(--ks-spacing-1));
-        inset-inline-end: calc(-1 * var(--ks-spacing-1) / 2);
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        font-size: 0.5em;
         color: var(--ks-icon-success);
         stroke: var(--code-background, var(--ks-bg-input));
         stroke-width: 5;

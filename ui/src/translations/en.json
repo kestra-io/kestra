@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Are you sure you want to delete all logs?",
     "delete_log": "Are you sure you want to delete the log?",
     "copied": "Copied",
+    "copy_failed": "Could not copy to the clipboard. Check that the browser allows clipboard access and try again.",
     "tags": "Tags",
     "disabled flow title": "This flow is disabled",
     "disabled flow desc": "This flow is disabled, please enable it in order to execute it.",
@@ -2770,7 +2771,7 @@
       "clear_history": "Clear history",
       "context": "Context",
       "context_error": "The context of this run could not be loaded.",
-      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Hover a value to copy its expression or the value itself.",
       "flow_triggers": {
         "would_start": "Would start {count} flow | Would start {count} flows",
         "none_would_start": "No flow would start",
@@ -2813,7 +2814,8 @@
         "reuses_last_run": "reuses the previous playground run",
         "reuses_execution": "reuses execution {id} ({state})",
         "change": "Change",
-        "set": "Set"
+        "set": "Set",
+        "edit_inputs": "Edit inputs"
       },
       "last_run": {
         "title": "Last run",
@@ -2832,6 +2834,7 @@
         "picker_hint_no_task": "The tasks before the one you run come from the execution you pick.",
         "use": "Use",
         "reusable": "Reusable",
+        "none_reusable": "None of the executions on this page can be reused.",
         "blocker": {
           "noSource": "Choose an execution to reuse data from.",
           "stillRunning": "Execution {id} has not ended, so its results cannot be reused yet.",

@@ -1190,6 +1190,7 @@
     "delete_all_logs": "すべてのLogsを削除してもよろしいですか？",
     "delete_log": "ログを削除してもよろしいですか？",
     "copied": "コピーされました",
+    "copy_failed": "クリップボードにコピーできませんでした。ブラウザでクリップボードへのアクセスが許可されていることを確認し、もう一度お試しください。",
     "tags": "タグ",
     "disabled flow title": "このFlowは無効です",
     "disabled flow desc": "このFlowは無効です。実行するには有効にしてください。",
@@ -2770,7 +2771,7 @@
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",
       "context_error": "この実行のコンテキストを読み込めませんでした。",
-      "context_intro": "この実行が停止した時点でPebble式が読み取れるすべての情報です。値をクリックすると、式ボックスで評価できます。",
+      "context_intro": "この実行が停止した時点でPebble式が読み取ることができるすべてのデータです。valueにホバーすると、その式またはvalue自体をコピーできます。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",
@@ -2813,7 +2814,8 @@
         "reuses_last_run": "前回のPlayground実行を再利用します",
         "reuses_execution": "実行 {id} ({state}) を再利用します",
         "change": "変更",
-        "set": "設定"
+        "set": "設定",
+        "edit_inputs": "inputを編集"
       },
       "last_run": {
         "title": "最終実行",
@@ -2832,6 +2834,7 @@
         "picker_hint_no_task": "実行するtaskより前のtaskは、選択したexecutionのものになります。",
         "use": "使用",
         "reusable": "再利用可能",
+        "none_reusable": "このページのどの実行も再利用できません。",
         "blocker": {
           "noSource": "データを再利用する実行を選択してください。",
           "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",

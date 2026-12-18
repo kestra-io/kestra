@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Czy na pewno chcesz usunąć wszystkie logi?",
     "delete_log": "Czy na pewno chcesz usunąć log?",
     "copied": "Skopiowano",
+    "copy_failed": "Nie udało się skopiować do schowka. Sprawdź, czy przeglądarka zezwala na dostęp do schowka, i spróbuj ponownie.",
     "tags": "Tagi",
     "disabled flow title": "Ten Flow jest wyłączony",
     "disabled flow desc": "Ten Flow jest wyłączony. Włącz go, aby móc go uruchomić.",
@@ -2770,7 +2771,7 @@
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",
       "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
-      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu zatrzymania tego uruchomienia. Najedź kursorem na value, aby skopiować jej wyrażenie lub samą value.",
       "flow_triggers": {
         "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
         "none_would_start": "Żaden Flow by się nie uruchomił",
@@ -2813,7 +2814,8 @@
         "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
         "reuses_execution": "ponownie używa egzekucji {id} ({state})",
         "change": "Zmień",
-        "set": "Ustaw"
+        "set": "Ustaw",
+        "edit_inputs": "Edytuj Inputy"
       },
       "last_run": {
         "title": "Ostatnie uruchomienie",
@@ -2832,6 +2834,7 @@
         "picker_hint_no_task": "Taski poprzedzające uruchamiany Task pochodzą z wybranej egzekucji.",
         "use": "Użyj",
         "reusable": "Wielokrotnego użytku",
+        "none_reusable": "Żadna z egzekucji na tej stronie nie może zostać ponownie użyta.",
         "blocker": {
           "noSource": "Wybierz egzekucję, z której dane chcesz wykorzystać ponownie.",
           "stillRunning": "Egzekucja {id} jeszcze się nie zakończyła, więc jej wyników nie można jeszcze ponownie wykorzystać.",

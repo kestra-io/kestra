@@ -1190,6 +1190,7 @@
     "delete_all_logs": "¿Estás seguro de que quieres eliminar todos los logs?",
     "delete_log": "¿Está seguro de que desea eliminar el log?",
     "copied": "Copiado",
+    "copy_failed": "No se pudo copiar al portapapeles. Comprueba que el navegador permite el acceso al portapapeles e inténtalo de nuevo.",
     "tags": "Etiquetas",
     "disabled flow title": "Este flujo está deshabilitado",
     "disabled flow desc": "Este flujo está deshabilitado, por favor habilítalo para poder ejecutarlo.",
@@ -2770,7 +2771,7 @@
       "clear_history": "Borrar historial",
       "context": "Contexto",
       "context_error": "No se pudo cargar el contexto de esta ejecución.",
-      "context_intro": "Todo lo que una expresión Pebble puede leer en el punto donde se detuvo esta ejecución. Haz clic en un valor para evaluarlo en el cuadro de expresión.",
+      "context_intro": "Todo lo que una expresión de Pebble puede leer donde se detuvo esta ejecución. Pasa el cursor sobre un value para copiar su expresión o el value mismo.",
       "flow_triggers": {
         "would_start": "Se iniciaría {count} flow | Se iniciarían {count} flows",
         "none_would_start": "Ningún Flow se iniciaría",
@@ -2813,7 +2814,8 @@
         "reuses_last_run": "reutiliza la ejecución previa del playground",
         "reuses_execution": "reutiliza la ejecución {id} ({state})",
         "change": "Cambiar",
-        "set": "Establecer"
+        "set": "Establecer",
+        "edit_inputs": "Editar los inputs"
       },
       "last_run": {
         "title": "Última ejecución",
@@ -2832,6 +2834,7 @@
         "picker_hint_no_task": "Las tasks anteriores a la que ejecutas provienen de la ejecución que elijas.",
         "use": "Usar",
         "reusable": "Reutilizable",
+        "none_reusable": "Ninguna de las ejecuciones de esta página se puede reutilizar.",
         "blocker": {
           "noSource": "Elige una ejecución para reutilizar sus datos.",
           "stillRunning": "La ejecución {id} no ha finalizado, por lo que sus resultados aún no se pueden reutilizar.",

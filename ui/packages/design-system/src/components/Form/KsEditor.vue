@@ -209,7 +209,7 @@
         z-index: -2;
     }
 
-    .monaco-editor .monaco-resizable-hover:has(.rendered-markdown .codicon-lock) > .monaco-sash {
+    .monaco-editor .monaco-resizable-hover:has(.hover-row:only-child .rendered-markdown .codicon-lock) > .monaco-sash {
         display: none;
     }
 

@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {ref, watchEffect} from "vue"
 import {themes} from "@kestra-io/plumage"
-import {expect, waitFor} from "storybook/test"
+import {expect, waitFor, within} from "storybook/test"
 import KsEditor from "./KsEditor.vue"
 import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
@@ -259,16 +259,17 @@ async function hoverOnLine(handle: EditorHandle, lineNumber: number, text: strin
     })
 }
 
-async function settledHoverCopyButton(hover: HTMLElement): Promise<HTMLElement> {
-    let previous: HTMLElement | null = null
+async function settledHoverRow(hover: HTMLElement, text: string): Promise<{row: HTMLElement; copyButton: HTMLElement}> {
+    let previous: HTMLElement | undefined
     const deadline = Date.now() + 5000
     while (Date.now() < deadline) {
-        const current = hover.querySelector<HTMLElement>(".hover-copy-button")
-        if (current && current === previous) return current
-        previous = current
+        const row = [...hover.querySelectorAll<HTMLElement>(".hover-row")].find(candidate => candidate.textContent?.includes(text))
+        const copyButton = row?.querySelector<HTMLElement>(".hover-copy-button") ?? undefined
+        if (row && copyButton && copyButton === previous) return {row, copyButton}
+        previous = copyButton
         await new Promise(resolve => setTimeout(resolve, 100))
     }
-    throw new Error("the hover kept re-rendering its copy button for 5s")
+    throw new Error(`the hover kept re-rendering its '${text}' row for 5s`)
 }
 
 async function toleratingMonacoCancelledOnDispose(run: () => void): Promise<void> {
@@ -531,22 +532,43 @@ export const LockedLineHoverIsPlainNotice: Story = {
                 range: wholeLine(4),
                 options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: "An ordinary hover."}},
             },
+            {
+                range: wholeLine(6),
+                options: {
+                    isWholeLine: true,
+                    className: "ks-readonly-yaml-line",
+                    hoverMessage: {value: "$(lock) A locked notice sharing its hover.", supportThemeIcons: true},
+                },
+            },
+            {
+                range: wholeLine(6),
+                options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: "A second row sharing its hover."}},
+            },
         ])
 
         const display = (element: Element) => getComputedStyle(element).display
         const visibleSashes = (hover: HTMLElement) => [...hover.querySelectorAll(":scope > .monaco-sash")].filter(sash => display(sash) !== "none")
 
         const ordinary = await hoverOnLine(handle, 4, "An ordinary hover.")
-        await expect(display(ordinary.querySelector(".hover-copy-button")!)).not.toBe("none")
+        const ordinaryRow = await settledHoverRow(ordinary, "An ordinary hover.")
+        await expect(display(ordinaryRow.copyButton)).not.toBe("none")
         await expect(visibleSashes(ordinary).length).toBeGreaterThan(0)
 
         const locked = await hoverOnLine(handle, 2, "cannot be changed")
-        await expect(locked.querySelector(".rendered-markdown .codicon-lock")).toBeTruthy()
-        await expect(display(locked.querySelector(".hover-copy-button")!)).toBe("none")
-        await expect(getComputedStyle(locked.querySelector(".hover-row")!).paddingRight).toBe("0px")
+        const lockedRow = await settledHoverRow(locked, "cannot be changed")
+        await expect(lockedRow.row.querySelector(".rendered-markdown .codicon-lock")).toBeTruthy()
+        await expect(display(lockedRow.copyButton)).toBe("none")
+        await expect(getComputedStyle(lockedRow.row).paddingRight).toBe("0px")
         await expect(visibleSashes(locked)).toHaveLength(0)
+
+        const shared = await hoverOnLine(handle, 6, "sharing its hover")
+        const sharedLockedRow = await settledHoverRow(shared, "A locked notice")
+        const sharedSecondRow = await settledHoverRow(shared, "A second row")
+        await expect(display(sharedLockedRow.copyButton)).toBe("none")
+        await expect(display(sharedSecondRow.copyButton)).not.toBe("none")
+        await expect(visibleSashes(shared).length).toBeGreaterThan(0)
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "The hover of a line locked by useReadOnlyYamlKeys opens with a lock icon and is a plain notice: no copy button, no room reserved for one, no resize handles. Any other hover keeps Monaco's copy button and handles."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "The hover of a line locked by useReadOnlyYamlKeys opens with a lock icon and is a plain notice: no copy button, no room reserved for one, no resize handles. Any other hover keeps Monaco's copy button and handles, and so does a row that shares its hover with a locked notice."}}},
 }
 
 export const HoverButtonLabelIsNotClipped: Story = {
@@ -566,8 +588,8 @@ export const HoverButtonLabelIsNotClipped: Story = {
         }])
 
         const hover = await hoverOnLine(handle, 5, message)
-        const copyButton = await settledHoverCopyButton(hover)
-        const editorBox = canvasElement.querySelector("[data-testid='editor-column']")!.getBoundingClientRect()
+        const {copyButton} = await settledHoverRow(hover, message)
+        const editorBox = within(canvasElement).getByTestId("editor-column").getBoundingClientRect()
         await expect(copyButton.getBoundingClientRect().left).toBeGreaterThan(editorBox.right)
 
         copyButton.dispatchEvent(new MouseEvent("mouseover"))

@@ -54,6 +54,19 @@ const firstStringValue = (
 const nonEmpty = (value: string | undefined) =>
     value && value.length > 0 ? value : undefined
 
+const joinedStringValues = (value:
+    | LocationQueryValue
+    | LocationQueryValueRaw
+    | (LocationQueryValue | LocationQueryValueRaw)[]
+    | undefined) => {
+    const values = Array.isArray(value) ? value : [value]
+    return nonEmpty(
+        values
+            .filter((item): item is string => typeof item === "string" && item.length > 0)
+            .join(","),
+    )
+}
+
 export const readRouteLevelFilter = (query: LocationQuery | LocationQueryRaw): LevelFilterValue | undefined => {
     const lte = nonEmpty(firstStringValue(query[LEVEL_LTE_FILTER_KEY]))
     if (lte) {
@@ -65,12 +78,12 @@ export const readRouteLevelFilter = (query: LocationQuery | LocationQueryRaw): L
         return {value: gte, direction: "min"}
     }
 
-    const notIn = nonEmpty(firstStringValue(query[LEVEL_NOT_IN_FILTER_KEY]))
+    const notIn = joinedStringValues(query[LEVEL_NOT_IN_FILTER_KEY])
     if (notIn) {
         return {value: notIn, direction: "not_in"}
     }
 
-    const inValues = nonEmpty(firstStringValue(query[LEVEL_IN_FILTER_KEY]))
+    const inValues = joinedStringValues(query[LEVEL_IN_FILTER_KEY])
     if (inValues) {
         return {value: inValues, direction: "in"}
     }

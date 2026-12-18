@@ -206,7 +206,7 @@ describe("KsEchart", () => {
         expect(wrapper.findComponent({name: "KsTooltip"}).props("content") as string).toContain(">~10<")
     })
 
-    test("external tooltip shows the seriesLabel text of a series, escaped, and keeps the default for the others", async () => {
+    test("external tooltip shows the seriesLabel text of a series, escaped, and the others as they are", async () => {
         const options = {
             ...BASE_OPTIONS,
             series: [
@@ -226,7 +226,7 @@ describe("KsEchart", () => {
 
         const content = wrapper.findComponent({name: "KsTooltip"}).props("content") as string
         expect(content).toContain("&lt;b&gt;Critical&lt;/b&gt;")
-        expect(content).toContain("By_priority.low")
+        expect(content).toContain(">by_priority.low<")
     })
 
     test("external tooltip escapes HTML in names, values and colors", async () => {

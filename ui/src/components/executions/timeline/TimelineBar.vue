@@ -16,7 +16,7 @@
                     :class="{dimmed}"
                     :data-state="execution.state"
                     :style="barStyle"
-                    :aria-label="$t('executionsTimeline.bar.label', {flow: execution.flowId, state: categoryLabel(execution.state)})"
+                    :aria-label="$t('executionsTimeline.bar.label', {flow: execution.flowId, state: stringUtils.enumLabel(execution.state)})"
                     @mouseenter="tooltipVisible = true"
                     @mouseleave="tooltipVisible = false"
                     @focus="tooltipVisible = true"
@@ -82,7 +82,7 @@
             <div class="timeline-bar-tooltip">
                 <strong>{{ $t("executionsTimeline.row.runsCount", {count: bucket.total}) }}</strong>
                 <span v-for="[state, count] in Object.entries(bucket.byState)" :key="state">
-                    {{ $t("executionsTimeline.bucket.stateCount", {state: categoryLabel(state), count}) }}
+                    {{ $t("executionsTimeline.bucket.stateCount", {state: stringUtils.enumLabel(state), count}) }}
                 </span>
                 <span class="hint">{{ $t("executionsTimeline.bucket.hint") }}</span>
             </div>
@@ -99,7 +99,7 @@
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
     import {useRouter} from "vue-router"
-    import {categoryLabel, dateUtils, durationUtils} from "@kestra-io/design-system"
+    import {dateUtils, durationUtils, stringUtils} from "@kestra-io/design-system"
     import {stateChartColor, type StateBucket, type TimelineExecution} from "../../../utils/executionsTimeline"
 
     const props = defineProps<{

@@ -1,15 +1,31 @@
 <template>
     <template v-if="flowLoaded">
-        <Review v-if="pausedOnApproval" :execution />
-        <Resume v-else :execution />
+        <template v-if="approval">
+            <NavBarAction v-if="enabled" :icon="ClipboardCheckOutline" data-test="playground-review" @click="openReview">
+                {{ $t("approval.review") }}
+            </NavBarAction>
+            <ReviewDialog
+                v-if="opened"
+                v-model="dialogOpen"
+                :execution
+                :taskRun="opened.taskRun"
+                :task="opened.task"
+                @closed="opened = undefined"
+            />
+        </template>
+        <Resume v-else-if="paused" :execution />
     </template>
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
-    import Review from "../../executions/overview/components/actions/Review.vue"
+    import {computed, ref} from "vue"
+    import {State} from "@kestra-io/design-system"
+    import ClipboardCheckOutline from "vue-material-design-icons/ClipboardCheckOutline.vue"
+    import NavBarAction from "../../layout/NavBarAction.vue"
+    import ReviewDialog from "../../executions/ReviewDialog.vue"
     import Resume from "../../executions/overview/components/actions/Resume.vue"
-    import {findApprovalTaskRun} from "../../../utils/approval"
+    import {useApprovalReviewer} from "../../../composables/useApprovalReviewer"
+    import type {ApprovalTask, ApprovalTaskRun} from "../../../utils/approval"
     import {useExecutionsStore, type Execution} from "../../../stores/executions"
 
     const props = defineProps<{
@@ -25,5 +41,14 @@
             && flow.namespace === props.execution.namespace && flow.revision === props.execution.flowRevision
     })
 
-    const pausedOnApproval = computed(() => findApprovalTaskRun(props.execution, executionsStore.flow, "PAUSED") !== undefined)
+    const paused = computed(() => State.isPaused(props.execution.state.current))
+    const {approval, enabled} = useApprovalReviewer(() => props.execution)
+
+    const dialogOpen = ref(false)
+    const opened = ref<{taskRun: ApprovalTaskRun; task: ApprovalTask}>()
+
+    function openReview() {
+        opened.value = approval.value
+        dialogOpen.value = true
+    }
 </script>

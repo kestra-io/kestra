@@ -124,6 +124,8 @@ export interface FilePreview {
 export type Execution = Omit<Optional<SDKExecution, "deleted" | "metadata" | "originalId">, "taskRunList"> & {
     tenantId?: string;
     taskRunList?: Optional<TaskRun, "namespace" | "executionId" | "flowId">[];
+    // Only the list endpoints return this: they map to ApiLightExecution, which carries a last-task-run summary instead of the whole taskRunList.
+    lastTaskRun?: {taskId: string; attempts: number};
     inputs?: Record<string, unknown>;
     variables?: Record<string, unknown>;
 }

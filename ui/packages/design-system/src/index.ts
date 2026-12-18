@@ -107,7 +107,7 @@ import type KsEditorSfc from "./components/Form/KsEditor.vue"
 const KsEditor = asyncComponent("KsEditor",
     () => import("./components/Form/KsEditor.vue"),
 ) as unknown as typeof KsEditorSfc
-export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions, KsEditorRunGlyph} from "./utils/editorTypes"
+export type {KsEditorSchemaType, KsEditorExposes, EditorOptions, KsEditorOptions, KsEditorRunGlyph, KsEditorRunLines} from "./utils/editorTypes"
 export {TASK_ICON_INJECTION_KEY, useTaskIcon} from "./composables/taskIcon"
 export type {TaskIconProps, PluginIconData, PluginIconMap} from "./composables/taskIcon"
 export {findDuplicateTaskIds} from "./utils/yamlValidation"
@@ -237,7 +237,7 @@ export {Comparators} from "./components/Data/KsDataTable/filter/utils/filterType
 export {ALL_TIME_RANGE} from "./components/Data/KsDataTable/filter/utils/constants"
 export {normalizeRelativeDate} from "./components/Data/KsDataTable/filter/utils/relativeDates"
 export type {InputInstance, FormItemRule, FormRules, FormInstance, CascaderOption, CascaderProps} from "element-plus"
-export {TooltipType, ChartRenderer, ChartFeature, categoryLabel} from "./utils/chart"
+export {TooltipType, ChartRenderer, ChartFeature} from "./utils/chart"
 export {designSystemLocale, setDesignSystemLocale, registerDesignSystemI18n} from "./i18n"
 
 let i18nRegistration: Promise<void> = Promise.resolve()

@@ -54,6 +54,7 @@
                                 :aria-disabled="item.disabled"
                                 :disabled="item.disabled"
                                 data-test="block-command-menu-item"
+                                :data-command-id="item.id"
                                 @click="run(item)"
                                 @mouseenter="activeIndex = index"
                             >

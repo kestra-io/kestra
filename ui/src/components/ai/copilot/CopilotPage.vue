@@ -11,6 +11,7 @@
             <template #actions>
                 <NavBarActions>
                     <NavBarAction
+                        data-test="copilot-page-create-flow"
                         v-if="canCreateFlow"
                         :icon="Plus"
                         :label="$t('welcome_copilot.button_cta')"

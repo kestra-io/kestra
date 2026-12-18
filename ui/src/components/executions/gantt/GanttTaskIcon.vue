@@ -19,7 +19,7 @@
     .task-icon-box {
         box-sizing: content-box;
         flex-shrink: 0;
-        display: inline-flex;
+        display: var(--gantt-task-icon-display, inline-flex);
         align-items: center;
         justify-content: center;
         width: 1.5rem;

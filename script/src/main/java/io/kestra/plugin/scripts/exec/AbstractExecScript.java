@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.kestra.plugin.scripts.exec.scripts.runners.KotlpOptions;
 import org.apache.commons.lang3.SystemUtils;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
@@ -139,6 +140,12 @@ public abstract class AbstractExecScript extends Task implements NamespaceFilesI
     protected Property<Boolean> durable = Property.ofValue(false);
 
     @Schema(
+        title = "Kotlp options.",
+        description = "Kotlp is a wrapper on top of any script interpreter that forward OpenTelemetry telemetry data to Kestra (logs, metrics and traces), disabled by default"
+    )
+    private KotlpOptions kotlp;
+
+    @Schema(
         title = "The task runner container image, only used if the task runner is container-based."
     )
     public abstract Property<String> getContainerImage();
@@ -187,7 +194,8 @@ public abstract class AbstractExecScript extends Task implements NamespaceFilesI
             .withTargetOS(runContext.render(this.getTargetOS()).as(TargetOS.class).orElseThrow())
             .withFailFast(runContext.render(this.getFailFast()).as(Boolean.class).orElse(false))
             .withExecutionContext(runContext.render(this.getExecutionContext()).as(Boolean.class).orElse(false))
-            .withDurable(runContext.render(this.getDurable()).as(Boolean.class).orElse(false));
+            .withDurable(runContext.render(this.getDurable()).as(Boolean.class).orElse(false))
+            .withKotlp(this.getKotlp());
     }
 
     /**

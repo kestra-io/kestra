@@ -56,6 +56,10 @@
                     {{ row.display }}
                 </span>
             </span>
+
+            <span v-if="$slots.actions" class="json-tree__actions" @click.stop>
+                <slot name="actions" :path="row.path" :value="row.value" />
+            </span>
         </div>
     </div>
 </template>
@@ -79,6 +83,10 @@
 
     defineEmits<{
         (e: "select", path: string, value: unknown): void;
+    }>()
+
+    defineSlots<{
+        actions?: (props: {path: string; value: unknown}) => unknown;
     }>()
 
     interface TreeRow {
@@ -225,6 +233,25 @@
 
     &:hover {
         background-color: var(--ks-border-default);
+    }
+}
+
+.json-tree__actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 var(--ks-spacing-2);
+    opacity: 0;
+}
+
+.json-tree__row:hover .json-tree__actions,
+.json-tree__row:focus-within .json-tree__actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .json-tree__actions {
+        opacity: 1;
     }
 }
 

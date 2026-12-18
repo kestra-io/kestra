@@ -272,6 +272,28 @@ public class ExecutorService {
         return executor.withExecution(failedExecutionWithLog.execution(), "exception");
     }
 
+    /**
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted or disabled, so that it reports to its parent.
+     * Only its afterExecution tasks are left running: a late result of any other task would make it report twice.
+     */
+    public ExecutorContext failRetriedExecution(ExecutorContext executor, FlowWithSource flow) {
+        Execution execution = executor.getExecution();
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted or disabled.", execution.getNamespace(), execution.getFlowId());
+
+        Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
+            .flatMap(flow::allTasksWithChilds)
+            .map(Task::getId)
+            .collect(Collectors.toSet());
+        List<TaskRun> taskRuns = ListUtils.emptyOnNull(execution.getTaskRunList()).stream()
+            .map(
+                taskRun -> taskRun.getState().isTerminated() || afterExecutionTaskIds.contains(taskRun.getTaskId())
+                    ? taskRun
+                    : taskRun.withStateAndAttempt(State.Type.KILLED)
+            )
+            .toList();
+        return executor.withExecution(execution.withTaskRunList(taskRuns).withState(State.Type.FAILED), "retryDeletedFlow");
+    }
+
     private Optional<WorkerTaskResult> childWorkerTaskResult(FlowWithSource flow, Execution execution, TaskRun parentTaskRun, RunContext runContext) throws InternalException {
         Task parent = flow.findTaskByTaskId(parentTaskRun.getTaskId());
 
@@ -379,9 +401,16 @@ public class ExecutorService {
      * {@code resolveWaitForNext}/{@code resolveState} implementation already returns empty/absent
      * otherwise. Checking this upfront avoids building a {@link RunContext} (and its output query)
      * on cycles that can only resolve to nothing.
+     * A flowable that runs again after a restart is always resolved, as the restart may have dropped
+     * children to create again beside ones that are still running.
      */
     private boolean canChildrenProgress(Execution execution, TaskRun parentTaskRun) {
         if (execution.getTaskRunList() == null) {
+            return true;
+        }
+
+        List<State.History> histories = parentTaskRun.getState().getHistories();
+        if (histories.size() > 1 && histories.get(histories.size() - 2).getState().isTerminated()) {
             return true;
         }
 
@@ -1133,7 +1162,9 @@ public class ExecutorService {
             if (descendantTask instanceof FlowableTask<?>) {
                 // A flowable task has no worker job of its own to interrupt: resolve it directly to the configured state.
                 // Its own descendants are covered independently in this same loop, since nonTerminatedChildrenTaskRuns() is already fully recursive.
-                resolvedFlowables.add(new WorkerTaskResult(descendant.withStateAndAttempt(targetState)));
+                // A StatefulTask that was waiting gets no attempt: a finished one would make a restart believe that it failed by itself.
+                boolean isWaiting = descendantTask instanceof StatefulTask && (descendant.lastAttempt() == null || descendant.getState().isPaused());
+                resolvedFlowables.add(new WorkerTaskResult(isWaiting ? descendant.resetAttempts().withState(targetState) : descendant.withStateAndAttempt(targetState)));
             } else {
                 leafTaskRunIds.add(descendant.getId());
             }

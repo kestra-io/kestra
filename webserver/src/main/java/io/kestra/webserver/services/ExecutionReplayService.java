@@ -53,33 +53,105 @@ public class ExecutionReplayService {
      * @throws IllegalArgumentException if the revision is a draft and the execution is not a playground one
      */
     public Flow validateReplay(final Execution execution, @Nullable final String taskRunId, @Nullable final Integer revision) throws InternalException {
+        return validateReplay(execution, taskRunId, revision, null);
+    }
+
+    /**
+     * Same as {@link #validateReplay(Execution, String, Integer)}, for a replay created as {@code kind} rather than as the
+     * source execution's kind.
+     *
+     * @throws IllegalArgumentException if {@code kind} differs from the source execution's kind and is not {@link ExecutionKind#PLAYGROUND}
+     */
+    public Flow validateReplay(final Execution execution, @Nullable final String taskRunId, @Nullable final Integer revision, @Nullable final ExecutionKind kind)
+        throws InternalException {
+        ExecutionKind override = kindOverride(execution, kind);
         controlRevision(execution, revision);
         controlReplayable(execution, taskRunId, revision);
 
         Flow flow = flowService.getFlowIfExecutableOrThrow(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision));
-        ExecutionCreationService.controlDraftExecutableAs(flow, execution.getKind());
+        ExecutionCreationService.controlDraftExecutableAs(flow, override != null ? override : execution.getKind());
         return flow;
     }
 
     /**
-     * @throws NoSuchElementException if {@code revision} is set and is not a revision of the execution's flow
+     * @return {@code kind} when it differs from the source execution's kind, {@code null} when the replay keeps the source's kind
+     * @throws IllegalArgumentException if {@code kind} differs from the source execution's kind and is not {@link ExecutionKind#PLAYGROUND}
      */
-    public void controlRevision(final Execution execution, @Nullable final Integer revision) {
-        if (revision != null) {
-            Optional<Flow> flowRevision = this.flowRepository.findById(
-                execution.getTenantId(),
-                execution.getNamespace(),
-                execution.getFlowId(),
-                Optional.of(revision)
-            );
-
-            if (flowRevision.isEmpty()) {
-                throw new NoSuchElementException(
-                    "Unable to find revision " + revision +
-                        " on flow " + execution.getNamespace() + "." + execution.getFlowId()
-                );
-            }
+    @Nullable
+    public static ExecutionKind kindOverride(final Execution execution, @Nullable final ExecutionKind kind) {
+        if (kind == null || kind == Objects.requireNonNullElse(execution.getKind(), ExecutionKind.NORMAL)) {
+            return null;
         }
+        // Only the playground may reuse another kind's results: anything else would turn a test run into a production one.
+        if (ExecutionKind.PLAYGROUND != kind) {
+            throw new IllegalArgumentException(
+                "Cannot replay execution '%s' as a %s execution: only a PLAYGROUND replay may change the kind of the replayed execution.".formatted(execution.getId(), kind)
+            );
+        }
+        return kind;
+    }
+
+    /**
+     * Rejects a restart of {@code execution}, onto {@code revision} when set.
+     *
+     * @throws NoSuchElementException if the flow was deleted, or {@code revision} is set and does not exist or was deleted
+     * @throws ConflictException if the flow is disabled
+     */
+    public void controlRestart(final Execution execution, @Nullable final Integer revision) {
+        if (revision != null) {
+            controlRevision(execution, revision);
+        } else {
+            controlFlowLive(execution);
+        }
+        controlFlowEnabled(execution, revision);
+    }
+
+    /**
+     * Rejects running {@code execution} again when its flow is disabled: {@code revision} when set, or else the latest published revision.
+     *
+     * @throws ConflictException if the flow is disabled
+     */
+    public void controlFlowEnabled(final Execution execution, @Nullable final Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException(
+                "Cannot run execution '%s' again: flow '%s.%s' is disabled.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
+    }
+
+    /**
+     * Rejects running {@code execution} again when its flow was deleted.
+     *
+     * @throws NoSuchElementException if the flow was deleted
+     */
+    public void controlFlowLive(final Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new NoSuchElementException(
+                "Cannot run execution '%s' again: flow '%s.%s' was not found.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
+    }
+
+    /**
+     * @throws NoSuchElementException if {@code revision} is set and is not a revision of the execution's flow, or that revision or the flow was deleted
+     */
+    private void controlRevision(final Execution execution, @Nullable final Integer revision) {
+        if (revision != null && !isLiveRevision(execution, revision)) {
+            throw new NoSuchElementException(
+                "Unable to find revision " + revision +
+                    " on flow " + execution.getNamespace() + "." + execution.getFlowId()
+            );
+        }
+    }
+
+    private boolean isLiveRevision(Execution execution, Integer revision) {
+        Optional<Flow> latest = this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
+        if (latest.isEmpty() || revision.equals(latest.get().getRevision())) {
+            return latest.isPresent();
+        }
+        return this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.of(revision))
+            .filter(flow -> !flow.isDeleted())
+            .isPresent();
     }
 
     private void controlReplayable(Execution execution, @Nullable String taskRunId, @Nullable Integer revision) throws InternalException {

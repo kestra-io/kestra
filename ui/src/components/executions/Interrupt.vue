@@ -1,6 +1,7 @@
 <template>
     <component
         :is="component"
+        data-test="interrupt-item"
         :icon="Stop"
         @click="visible = !visible"
         :disabled="!enabled"

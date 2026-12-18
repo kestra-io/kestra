@@ -1195,6 +1195,7 @@
     "delete_all_logs": "Are you sure you want to delete all logs?",
     "delete_log": "Are you sure you want to delete the log?",
     "copied": "Copied",
+    "copy_failed": "Could not copy to the clipboard. Check that the browser allows clipboard access and try again.",
     "tags": "Tags",
     "disabled flow title": "This flow is disabled",
     "disabled flow desc": "This flow is disabled, please enable it in order to execute it.",
@@ -2802,7 +2803,7 @@
       "clear_history": "Clear history",
       "context": "Context",
       "context_error": "The context of this run could not be loaded.",
-      "context_intro": "Everything a Pebble expression can read where this run stopped. Click a value to evaluate it in the expression box.",
+      "context_intro": "Everything a Pebble expression can read where this run stopped. Hover a value to copy its expression or the value itself.",
       "flow_triggers": {
         "would_start": "Would start {count} flow | Would start {count} flows",
         "none_would_start": "No flow would start",

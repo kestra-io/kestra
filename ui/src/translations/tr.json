@@ -1188,6 +1188,7 @@
     "delete_all_logs": "Tüm Log'ları silmek istediğine emin misin?",
     "delete_log": "Log'u silmek istediğine emin misin?",
     "copied": "Kopyalandı",
+    "copy_failed": "Panoya kopyalanamadı. Tarayıcının pano erişimine izin verdiğini kontrol et ve tekrar dene.",
     "tags": "Etiketler",
     "disabled flow title": "Bu Flow devre dışı",
     "disabled flow desc": "Bu Flow devre dışı; çalıştırmak için önce etkinleştir.",
@@ -2797,7 +2798,7 @@
       "clear_history": "Geçmişi temizle",
       "context": "Bağlam",
       "context_error": "Bu çalıştırmanın bağlamı yüklenemedi.",
-      "context_intro": "Bu çalıştırmanın durduğu noktada bir Pebble ifadesinin okuyabildiği her şey. Bir değeri ifade kutusunda değerlendirmek için üzerine tıkla.",
+      "context_intro": "Bir Pebble ifadesinin bu çalıştırmanın durduğu noktada okuyabileceği her şey. İfadesini veya değerin kendisini kopyalamak için bir değerin üzerine gel.",
       "flow_triggers": {
         "would_start": "{count} Flow başlatılacak | {count} Flow başlatılacak",
         "none_would_start": "Hiçbir Flow başlamazdı",

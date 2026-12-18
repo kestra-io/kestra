@@ -93,6 +93,9 @@ import reactor.core.publisher.Mono;
 
 import static io.kestra.core.utils.Rethrow.*;
 
+/**
+ * Whether an action is allowed on an execution of a deleted or disabled flow is described on {@link Execution}.
+ */
 @Singleton
 @Slf4j
 public class ExecutionService {
@@ -212,7 +215,8 @@ public class ExecutionService {
             if (maybeParentTaskRun.isPresent()) {
                 TaskRun parentTaskRun = maybeParentTaskRun.get();
                 Task parentTask = flow.findTaskByTaskId(parentTaskRun.getTaskId());
-                if (parentTask instanceof FlowableTask<?> flowableTask) {
+                // a retried errors or finally task keeps the task runs of its own block, as it is one of them
+                if (parentTask instanceof FlowableTask<?> flowableTask && !isErrorsOrFinallyTask(flowableTask, taskRun)) {
                     if (flowableTask.getErrors() != null) {
                         List<Task> allErrors = Stream.concat(
                             flowableTask.getErrors().stream()
@@ -241,6 +245,11 @@ public class ExecutionService {
         }
 
         return execution.withTaskRunList(taskRunList).withTaskRun(taskRun).withState(State.Type.RUNNING);
+    }
+
+    private static boolean isErrorsOrFinallyTask(FlowableTask<?> flowableTask, TaskRun taskRun) {
+        return Stream.concat(ListUtils.emptyOnNull(flowableTask.getErrors()).stream(), ListUtils.emptyOnNull(flowableTask.getFinally()).stream())
+            .anyMatch(task -> task.getId().equals(taskRun.getTaskId()));
     }
 
     /**
@@ -1192,11 +1201,12 @@ public class ExecutionService {
                 }
 
                 if (purgeStorage) {
-                    executions.forEach(throwConsumer(execution ->
-                    {
+                    int storagesCount = 0;
+                    for (Execution execution : executions) {
                         URI uri = StorageContext.forExecution(execution).getExecutionStorageURI(StorageContext.KESTRA_SCHEME);
-                        builder.storagesCount(storageInterface.deleteByPrefix(execution.getTenantId(), execution.getNamespace(), uri).size());
-                    }));
+                        storagesCount += storageInterface.deleteByPrefix(execution.getTenantId(), execution.getNamespace(), uri).size();
+                    }
+                    builder.storagesCount(storagesCount);
                 }
 
                 return (PurgeResult) builder.build();
@@ -1211,6 +1221,7 @@ public class ExecutionService {
                     .executionOutputsCount(a.getExecutionOutputsCount() + b.getExecutionOutputsCount())
                     .taskOutputsCount(a.getTaskOutputsCount() + b.getTaskOutputsCount())
                     .checkpointsCount(a.getCheckpointsCount() + b.getCheckpointsCount())
+                    .searchableOutputsCount(a.getSearchableOutputsCount() + b.getSearchableOutputsCount())
                     .build()
             )
             .block();
@@ -1228,6 +1239,10 @@ public class ExecutionService {
         boolean deleteMetrics,
         boolean deleteStorage) throws IOException {
         this.executionRepository.purge(execution);
+        this.taskOutputService.purge(List.of(execution));
+        this.executionOutputService.purge(List.of(execution));
+        this.checkpointRepository.purge(List.of(execution));
+        this.searchableDataRepository.purge(List.of(execution));
 
         // A deleted execution never terminates, so release the trigger lock it may still hold.
         if (!execution.getState().isTerminated()) {

@@ -1188,6 +1188,7 @@
     "delete_all_logs": "确定要删除所有日志吗？",
     "delete_log": "您确定要删除这个log吗？",
     "copied": "已复制",
+    "copy_failed": "无法复制到剪贴板。请检查浏览器是否允许访问剪贴板，然后重试。",
     "tags": "标签",
     "disabled flow title": "此流程已禁用",
     "disabled flow desc": "此流程已禁用，请启用以执行。",
@@ -2797,7 +2798,7 @@
       "clear_history": "清除历史记录",
       "context": "上下文",
       "context_error": "无法加载此运行的上下文。",
-      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
+      "context_intro": "Pebble 表达式在本次运行停止处可读取的所有内容。将鼠标悬停在 value 上可复制其表达式或该 value 本身。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",

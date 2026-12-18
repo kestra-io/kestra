@@ -11,7 +11,8 @@
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
         <KsIcon class="run-icon"><Play /></KsIcon>
-        <KsIcon v-if="mark && MARK_ICONS[mark]" class="mark-icon" data-test="ks-editor-run-glyph-mark">
+        <span v-if="mark === 'running'" class="mark-icon running-ring" data-test="ks-editor-run-glyph-mark" />
+        <KsIcon v-else-if="mark && MARK_ICONS[mark]" class="mark-icon" data-test="ks-editor-run-glyph-mark">
             <component :is="MARK_ICONS[mark]" />
         </KsIcon>
     </button>
@@ -19,17 +20,15 @@
 
 <script setup lang="ts">
     import type {Component} from "vue"
-    import Cached from "vue-material-design-icons/Cached.vue"
     import Close from "vue-material-design-icons/Close.vue"
-    import Loading from "vue-material-design-icons/Loading.vue"
     import Play from "vue-material-design-icons/Play.vue"
+    import Sync from "vue-material-design-icons/Sync.vue"
     import KsIcon from "../Basic/KsIcon.vue"
     import type {KsEditorRunGlyph} from "../../utils/editorTypes"
 
     const MARK_ICONS: Partial<Record<NonNullable<KsEditorRunGlyph["mark"]>, Component>> = {
-        reused: Cached,
+        reused: Sync,
         failed: Close,
-        running: Loading,
     }
 
     defineProps<{
@@ -48,8 +47,8 @@
     /* Monaco sizes the glyph cell to the line height; the badge is inset from the editor's edge and
        overflows into the line numbers, which useEditorRunGlyphs widens by one character for it. */
     .ks-editor-run-glyph {
-        --run-glyph-bg: var(--ks-btn-bg-success);
-        --run-glyph-color: var(--ks-icon-success);
+        --run-glyph-color: var(--ks-status-success);
+        --run-glyph-bg: color-mix(in srgb, var(--run-glyph-color) 12%, transparent);
         position: relative;
         display: block;
         container-type: size;
@@ -63,7 +62,7 @@
         &::before {
             content: "";
             position: absolute;
-            inset-block: 0;
+            inset-block: 5cqmin;
             inset-inline-start: var(--ks-spacing-1);
             aspect-ratio: 1;
             border-radius: 50%;
@@ -71,19 +70,16 @@
         }
 
         &:disabled {
-            --run-glyph-bg: var(--ks-btn-primary-bg-inactive);
             --run-glyph-color: var(--ks-icon-inactive);
             cursor: not-allowed;
         }
 
         &[data-mark="reused"],
         &[data-mark="running"] {
-            --run-glyph-bg: var(--ks-btn-bg-primary);
             --run-glyph-color: var(--ks-icon-active);
         }
 
         &[data-mark="failed"] {
-            --run-glyph-bg: var(--ks-bg-error);
             --run-glyph-color: var(--ks-icon-error);
         }
 
@@ -97,13 +93,13 @@
     .run-icon,
     .mark-icon {
         position: absolute;
-        inset-block-start: 0;
+        inset-block-start: 5cqmin;
         inset-inline-start: var(--ks-spacing-1);
-        width: 100cqmin;
-        height: 100cqmin;
+        width: 90cqmin;
+        height: 90cqmin;
         color: var(--run-glyph-color);
-        --ks-icon-box-size: 75cqmin;
-        --ks-icon-glyph-size: 75cqmin;
+        --ks-icon-box-size: 60cqmin;
+        --ks-icon-glyph-size: 60cqmin;
     }
 
     .ks-editor-run-glyph:has(.mark-icon) .run-icon,
@@ -115,11 +111,24 @@
         display: flex;
     }
 
-    .ks-editor-run-glyph[data-mark="running"] .mark-icon {
-        animation: ks-editor-run-glyph-spin 1s linear infinite;
+    .running-ring {
+        display: flex;
+        align-items: center;
+        justify-content: center;
 
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
+        &::after {
+            content: "";
+            box-sizing: border-box;
+            width: 55%;
+            height: 55%;
+            border: 14cqmin solid currentColor;
+            border-inline-end-color: transparent;
+            border-radius: 50%;
+            animation: ks-editor-run-glyph-spin 1s linear infinite;
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
         }
     }
 

@@ -13,13 +13,16 @@ import jakarta.annotation.Nullable;
  * The {@code state} field drives how the parent reacts: a {@link State.Type#PAUSED} state pauses the
  * parent loop task run, a {@link State.Type#RESTARTED} restart from a pause;
  * any terminated state ends or advances the loop iteration.
+ * {@code replacedState} is the terminal state this iteration had already reported before it ran again after a
+ * restart or a replay, so that the parent can replace that outcome instead of counting the iteration twice.
  */
 public record LoopExecutionEvent(
     LoopRun loopRun,
     String executionId,
     State.Type state,
     @Nullable Map<String, Object> outputs,
-    @Nullable TaskRunStatistic taskRunStatistic) implements DispatchEvent {
+    @Nullable TaskRunStatistic taskRunStatistic,
+    @Nullable State.Type replacedState) implements DispatchEvent {
 
     @Override
     public String key() {

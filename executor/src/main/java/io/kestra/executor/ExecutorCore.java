@@ -362,7 +362,8 @@ public class ExecutorCore {
 
                 // Send a terminated loop execution message to the parent execution.
                 // Exclude RETRIED executions as they are replaced by a new one, which will report to the parent itself.
-                if (State.Type.RETRIED != execution.getState().getCurrent() && executor.getExecution().getKind() == ExecutionKind.LOOP) {
+                // Only the cycle that terminated the iteration reports, so a later cycle on an already terminal iteration does not count it again.
+                if (terminatedByThisCycle && State.Type.RETRIED != execution.getState().getCurrent() && executor.getExecution().getKind() == ExecutionKind.LOOP) {
                     var loop = (Loop) executor.getFlow().findTaskByTaskId(executor.getExecution().getLoopRun().taskId());
                     Map<String, Object> outputs = null;
                     if (!ListUtils.isEmpty(loop.getOutputs())) {
@@ -392,7 +393,12 @@ public class ExecutorCore {
                     }
                     TaskRunStatistic taskRunStatistic = TaskRunStatistic.of(execution.getTaskRunList())
                         .plus(execution.getMetadata().getTaskRunStatistic());
-                    loopExecutionEventQueue.emit(new LoopExecutionEvent(execution.getLoopRun(), execution.getId(), execution.getState().getCurrent(), outputs, taskRunStatistic));
+                    loopExecutionEventQueue.emit(
+                        new LoopExecutionEvent(
+                            execution.getLoopRun(), execution.getId(), execution.getState().getCurrent(), outputs, taskRunStatistic,
+                            execution.getState().terminalStateBeforeLastRestart().orElse(null)
+                        )
+                    );
                 }
 
                 // purge SLA monitors

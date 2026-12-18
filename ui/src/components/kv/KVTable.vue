@@ -212,6 +212,7 @@
                     v-else-if="kv.type === 'DATETIME'"
                     v-model="kv.value"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
                 />
                 <KsDatePicker
                     data-test="kv-table-kv-date"

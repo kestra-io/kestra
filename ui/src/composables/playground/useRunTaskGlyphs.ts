@@ -22,6 +22,7 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
         if (mark === TaskMark.RAN) return t("playground.reuse.mark_ran")
         if (mark === TaskMark.FAILED) return t("playground.reuse.mark_failed")
         if (mark === TaskMark.RUNNING) return t("playground.reuse.mark_running")
+        if (mark === TaskMark.SKIPPED) return t("playground.reuse.mark_skipped")
         if (mark !== TaskMark.REUSED) return undefined
         const reusedFrom = executionsStore.reusedTaskRunSourceOf(playgroundStore.latestExecution?.id)
         return reusedFrom ? t("playground.reuse.mark_reused", {id: reusedFrom.id.slice(0, 8)}) : t("reused_task_run.label")

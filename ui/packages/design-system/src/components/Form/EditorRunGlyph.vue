@@ -20,6 +20,7 @@
 
 <script setup lang="ts">
     import type {Component} from "vue"
+    import Cancel from "vue-material-design-icons/Cancel.vue"
     import Close from "vue-material-design-icons/Close.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import Sync from "vue-material-design-icons/Sync.vue"
@@ -29,6 +30,7 @@
     const MARK_ICONS: Partial<Record<NonNullable<KsEditorRunGlyph["mark"]>, Component>> = {
         reused: Sync,
         failed: Close,
+        skipped: Cancel,
     }
 
     defineProps<{
@@ -81,6 +83,10 @@
 
         &[data-mark="failed"] {
             --run-glyph-color: var(--ks-icon-error);
+        }
+
+        &[data-mark="skipped"] {
+            --run-glyph-color: var(--ks-status-neutral);
         }
 
         &:enabled:is(:hover, :focus-visible) {

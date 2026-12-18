@@ -524,6 +524,7 @@ const REUSED_LABEL = "Reused from 3fRt9BqL"
 const RAN_LABEL = "Ran"
 const FAILED_LABEL = "Failed"
 const RUNNING_LABEL = "Running"
+const SKIPPED_LABEL = "Skipped"
 
 export const RunGlyphMarks: Story = {
     render: () => ({
@@ -534,7 +535,7 @@ export const RunGlyphMarks: Story = {
                 {id: "extract", line: 4, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
                 {id: "transform", line: 7, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
                 {id: "checks", line: 11, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
-                {id: "load", line: 15, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
+                {id: "load", line: 15, label: "Run task", mark: "skipped", markLabel: SKIPPED_LABEL},
                 {id: "alert", line: 19, label: "Run task"},
                 {id: "report", line: 22, label: "Run task", mark: "running", markLabel: RUNNING_LABEL},
             ] satisfies KsEditorRunGlyph[]
@@ -551,7 +552,8 @@ export const RunGlyphMarks: Story = {
             .map(text => text.slice(0, -label.length).trim())
         await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract"]), {timeout: 15000})
         await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
-        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
+        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks"])
+        await expect(linesEndingWith(SKIPPED_LABEL)).toEqual(["- id: load"])
         await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
         await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(4)
 
@@ -567,7 +569,7 @@ export const RunGlyphMarks: Story = {
             await expect(badge.right).toBeLessThanOrEqual(number.getBoundingClientRect().right - 3 * digitWidth)
         }
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and its run button shows that state: a reused, failed or running task gets its own icon and tint, a task that ran or never did keeps the play button. The badge is inset from the editor's edge and leaves room for a three-digit line number."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and its run button shows that state: a reused, failed, skipped or running task gets its own icon and tint, a task that ran or never did keeps the play button. The badge is inset from the editor's edge and leaves room for a three-digit line number."}}},
 }
 
 const RUN_SAMPLE = `id: orders

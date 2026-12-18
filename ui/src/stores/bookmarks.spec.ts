@@ -155,4 +155,49 @@ describe("bookmarks store", () => {
         expect(store.pages).toEqual([{path: spaceCanonicalPath, label: "Search", custom: false}])
         expect(store.isBookmarked(spaceEncodedPath)).toBe(true)
     })
+    const dashboardParts = [{key: "dashboards.labels.plural"}, "Ops"]
+
+    it("should keep the label parts a bookmark was created with", () => {
+        const store = useBookmarksStore()
+
+        store.add({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
+
+        expect(store.pages).toEqual([{path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts, custom: false}])
+    })
+
+    it("should refresh the text and the parts of a derived bookmark when the page is visited", () => {
+        const store = useBookmarksStore()
+        store.add({path: "/dashboards/ops", label: "Tableaux de bord: Ops"})
+
+        store.refreshLabel({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
+
+        expect(store.pages[0]).toMatchObject({label: "Dashboards: Ops", labelParts: dashboardParts, custom: false})
+    })
+
+    it("should drop the label parts when the user renames the bookmark", () => {
+        const store = useBookmarksStore()
+        store.add({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
+
+        store.rename({path: "/dashboards/ops", label: "Ops board"})
+
+        expect(store.pages[0]).toEqual({path: "/dashboards/ops", label: "Ops board", custom: true})
+    })
+
+    it("should give a text-only bookmark label parts when its text matches the page", () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([{path: "/dashboards/ops", label: "Dashboards: Ops"}]))
+        const store = useBookmarksStore()
+
+        store.refreshLabel({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
+
+        expect(store.pages[0]).toEqual({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts, custom: false})
+    })
+
+    it("should leave a text-only bookmark alone when its text differs from the page", () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([{path: "/dashboards/ops", label: "My ops board"}]))
+        const store = useBookmarksStore()
+
+        store.refreshLabel({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
+
+        expect(store.pages[0]).toEqual({path: "/dashboards/ops", label: "My ops board"})
+    })
 })

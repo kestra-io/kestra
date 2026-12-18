@@ -24,6 +24,7 @@ import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.repositories.LogDataStoreInterface;
 import io.kestra.core.scheduler.model.TriggerState;
 import io.kestra.core.scheduler.store.TriggerStateStore;
+import io.kestra.core.services.ChartDataService;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.webserver.models.ChartFiltersOverrides;
@@ -117,6 +118,37 @@ class DashboardControllerTest {
         byte[] csvBytes = client.toBlocking().retrieve(POST(DASHBOARD_PATH + "/charts/export", previewRequest), Argument.of(byte[].class));
         var csv = new String(csvBytes, StandardCharsets.UTF_8);
         assertThat(csv).isEqualTo("chart_namespace,chart_execution_id\r\n%s,%s\r\n".formatted(fakeNamespace, fakeExecutionId));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldLinkExecutionsInChartDataButNotInTheExport() {
+        String namespace = TestsUtils.randomNamespace();
+        executionRepository.save(Execution.builder().tenantId(MAIN_TENANT).id(IdUtils.create()).namespace(namespace).flowId("flow").state(new State()).build());
+        String chartYaml = """
+            id: executions_without_flow
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                id:
+                  field: ID
+              where:
+                - field: NAMESPACE
+                  type: EQUAL_TO
+                  value: "%s"
+            """.formatted(namespace);
+        var previewRequest = new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(Collections.emptyList()).build());
+
+        PagedResults<Map<String, Object>> chartData = client.toBlocking().retrieve(POST(DASHBOARD_PATH + "/charts/preview", previewRequest), PagedResults.class);
+        assertThat(chartData.getResults()).singleElement()
+            .extracting(row -> row.get(ChartDataService.EXECUTION_LINK_KEY))
+            .isEqualTo(Map.of("namespace", namespace, "flowId", "flow"));
+
+        byte[] ion = client.toBlocking().retrieve(POST(DASHBOARD_PATH + "/charts/export?format=ION", previewRequest), Argument.of(byte[].class));
+        assertThat(new String(ion, StandardCharsets.UTF_8))
+            .contains(String.valueOf(chartData.getResults().getFirst().get("id")))
+            .doesNotContain(ChartDataService.EXECUTION_LINK_KEY);
     }
 
     @Test

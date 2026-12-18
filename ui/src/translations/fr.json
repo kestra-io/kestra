@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Êtes-vous sûr de vouloir supprimer tous les journaux ?",
     "delete_log": "Êtes-vous sûr de vouloir supprimer le log ?",
     "copied": "Copié",
+    "copy_failed": "Impossible de copier dans le presse-papiers. Vérifiez que le navigateur autorise l'accès au presse-papiers et réessayez.",
     "tags": "Tags",
     "disabled flow title": "Ce flow est désactivé",
     "disabled flow desc": "Ce flow est désactivé, veuillez le réactiver pour l'exécuter.",

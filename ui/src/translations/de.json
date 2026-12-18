@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Möchtest du wirklich alle Logs löschen?",
     "delete_log": "Möchtest du das Log wirklich löschen?",
     "copied": "Kopiert",
+    "copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen. Stelle sicher, dass der Browser den Zugriff auf die Zwischenablage erlaubt, und versuche es erneut.",
     "tags": "Tags",
     "disabled flow title": "Dieser Flow ist deaktiviert",
     "disabled flow desc": "Dieser Flow ist deaktiviert. Aktiviere ihn, um ihn auszuführen.",

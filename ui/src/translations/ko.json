@@ -1190,6 +1190,7 @@
     "delete_all_logs": "모든 logs를 삭제하시겠습니까?",
     "delete_log": "로그를 삭제하시겠습니까?",
     "copied": "복사됨",
+    "copy_failed": "클립보드에 복사할 수 없습니다. 브라우저에서 클립보드 접근을 허용하는지 확인한 후 다시 시도해 주세요.",
     "tags": "태그들",
     "disabled flow title": "이 flow는 비활성화되었습니다.",
     "disabled flow desc": "이 flow는 비활성화되어 있습니다. 실행하려면 활성화하세요.",

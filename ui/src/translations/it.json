@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Sei sicuro di voler eliminare tutti i logs?",
     "delete_log": "Sei sicuro di voler eliminare il log?",
     "copied": "Copiato",
+    "copy_failed": "Impossibile copiare negli appunti. Verifica che il browser consenta l'accesso agli appunti e riprova.",
     "tags": "Tag",
     "disabled flow title": "Questo flow è disabilitato",
     "disabled flow desc": "Questo flow è disabilitato, per favore abilitalo per eseguirlo.",

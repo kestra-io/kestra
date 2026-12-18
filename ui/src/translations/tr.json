@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Tüm Log'ları silmek istediğine emin misin?",
     "delete_log": "Log'u silmek istediğine emin misin?",
     "copied": "Kopyalandı",
+    "copy_failed": "Panoya kopyalanamadı. Tarayıcının pano erişimine izin verdiğini kontrol et ve tekrar dene.",
     "tags": "Etiketler",
     "disabled flow title": "Bu Flow devre dışı",
     "disabled flow desc": "Bu Flow devre dışı; çalıştırmak için önce etkinleştir.",

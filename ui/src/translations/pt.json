@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Tem certeza de que deseja deletar todos os logs?",
     "delete_log": "Tem certeza de que deseja excluir o log?",
     "copied": "Copiado",
+    "copy_failed": "Não foi possível copiar para a área de transferência. Verifique se o navegador permite o acesso à área de transferência e tente novamente.",
     "tags": "Tags",
     "disabled flow title": "Este flow está desativado",
     "disabled flow desc": "Este flow está desativado, por favor, ative-o para executá-lo.",

@@ -1190,6 +1190,7 @@
     "delete_all_logs": "确定要删除所有日志吗？",
     "delete_log": "您确定要删除这个log吗？",
     "copied": "已复制",
+    "copy_failed": "无法复制到剪贴板。请检查浏览器是否允许访问剪贴板，然后重试。",
     "tags": "标签",
     "disabled flow title": "此流程已禁用",
     "disabled flow desc": "此流程已禁用，请启用以执行。",

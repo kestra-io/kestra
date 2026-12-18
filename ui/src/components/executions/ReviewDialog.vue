@@ -34,10 +34,10 @@
 
         <template #footer>
             <KsButton :loading="submitting" @click="submit('DENY')" data-test="review-deny">
-                {{ decisionLabel(task.decisions?.deny) ?? $t("approval.deny") }}
+                {{ renderedDecisions.deny ?? decisionLabel(task.decisions?.deny) ?? $t("approval.deny") }}
             </KsButton>
             <KsButton type="primary" :loading="submitting" @click="submit('APPROVE')" data-test="review-approve">
-                {{ decisionLabel(task.decisions?.approve) ?? $t("approval.approve") }}
+                {{ renderedDecisions.approve ?? decisionLabel(task.decisions?.approve) ?? $t("approval.approve") }}
             </KsButton>
         </template>
     </KsDialog>
@@ -54,7 +54,7 @@
     import {loadTaskRunOutputs} from "../../composables/useTaskRunOutputs"
     import {handledIf} from "../../utils/kestraHttp"
     import {useToast} from "../../utils/toast"
-    import type {FormInstance} from "@kestra-io/design-system"
+    import {isPlainObject, type FormInstance} from "@kestra-io/design-system"
 
     const props = defineProps<{
         execution: Execution;
@@ -90,6 +90,7 @@
     // The task properties can be expressions, so the rendered values are read from the paused task run's outputs.
     const renderedCommentRequired = ref<string>()
     const title = ref<string>()
+    const renderedDecisions = ref<{approve?: string; deny?: string}>({})
     const commentRequired = computed(() => renderedCommentRequired.value ?? props.task.commentRequired)
     const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
 
@@ -109,6 +110,7 @@
     async function loadOutputs() {
         renderedCommentRequired.value = undefined
         title.value = undefined
+        renderedDecisions.value = {}
         const outputs = await loadTaskRunOutputs(props.execution.id, props.taskRun.id).catch((e: unknown): Record<string, unknown> => {
             if (!handledIf(e, [403])) throw e
             return {}
@@ -118,6 +120,13 @@
         }
         if (typeof outputs.title === "string") {
             title.value = outputs.title
+        }
+        if (isPlainObject(outputs.decisions)) {
+            const {approve, deny} = outputs.decisions
+            renderedDecisions.value = {
+                approve: typeof approve === "string" ? approve : undefined,
+                deny: typeof deny === "string" ? deny : undefined,
+            }
         }
     }
 

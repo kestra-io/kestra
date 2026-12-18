@@ -31,7 +31,7 @@ import {InputType} from "../utils/inputs"
 import {executionLocation, isExampleFlow} from "../utils/analytics/activation"
 import {useCoreStore} from "./core"
 import {useApiStore} from "./api"
-import {handled, sseData} from "../utils/kestraHttp"
+import {handled} from "../utils/kestraHttp"
 import {toFlowGraph} from "../utils/flowGraph"
 import {latestRequest} from "../utils/latestRequest"
 
@@ -660,22 +660,14 @@ export const useExecutionsStore = defineStore("executions", () => {
                 idleTimer = setTimeout(() => controller.abort(), FOLLOW_IDLE_TIMEOUT_MS)
             }
             armIdleTimeout()
-            const {stream} = await ExecutionsAPI.followExecution(
-                {executionId},
-                {
-                    signal: controller.signal,
-                    sseMaxRetryAttempts: 1,
-                    onSseEvent: (event: { id?: string }) => {
-                        armIdleTimeout()
-                        if (event.id === "end") receivedEnd = true
-                    },
-                },
-            )
-            for await (const executionEvent of sseData(stream)) {
+            const stream = await ExecutionsAPI.followExecution({executionId}, {signal: controller.signal, reconnect: false})
+            for await (const event of stream) {
+                armIdleTimeout()
+                if (event.id === "end") receivedEnd = true
                 if (closed) break
-                if (!executionEvent.state) continue
+                if (!event.data?.state) continue
                 receivedExecution = true
-                handlers.onExecution(executionEvent)
+                handlers.onExecution(event.data)
             }
             return receivedEnd
         }
@@ -848,7 +840,7 @@ export const useExecutionsStore = defineStore("executions", () => {
     }
 
     const fetchGraph = (options: GraphOptions): Promise<FlowGraph> => {
-        return ExecutionsAPI.executionFlowGraph({executionId: options.id, subflows: options.params?.subflows}, {withCredentials: true}).then(toFlowGraph)
+        return ExecutionsAPI.executionFlowGraph({executionId: options.id, subflows: options.params?.subflows}).then(toFlowGraph)
     }
 
     function loadGraph(options: GraphOptions) {

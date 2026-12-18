@@ -75,7 +75,7 @@ charts/kestra-starter/charts/
 .gstack/
 
 # Generated OpenAPI spec (produced by :webserver:generateOpenapiSpec; the committed SDK under
-# ui/packages/kestra-sdk/src/openapi is the source of truth, not this transient spec file).
+# ui/packages/kestra-sdk/src/generated is the source of truth, not this transient spec file).
 /openapi.yml
 
 # Local dev server data (embedded H2, namespace files, KV) — never commit

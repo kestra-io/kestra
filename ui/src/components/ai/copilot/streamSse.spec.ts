@@ -7,7 +7,7 @@ const streamMock = vi.fn()
 vi.mock("@kestra-io/kestra-sdk", async () => {
     // parseProblem is a pure function with no transport dependency, so use the real one: the point of
     // these tests is that a problem body reaches SseHttpError.detail as prose, not as raw JSON.
-    const {parseProblem} = await import("../../../../packages/hey-api-plugin/src/problem")
+    const {parseProblem} = await import("../../../../packages/sdk-codegen/src/problem")
     return {useClient: () => ({stream: streamMock}), parseProblem}
 })
 

@@ -1,0 +1,79 @@
+name: Release sdk-codegen
+
+# Releases @kestra-io/sdk-codegen as a GitHub Release tarball, not to npm. The OSS and EE UIs consume it
+# as an npm workspace; only client-sdk consumes the tarball, by URL.
+#
+# The release lands in kestra-io/sdk-codegen, a repository with no source of its own: this repo's tags
+# and Releases page are reserved for product releases.
+#
+# The released version is the one in ui/packages/sdk-codegen/package.json: bump it in a normal commit,
+# then dispatch this workflow. It fails when the tag already exists.
+on:
+  workflow_dispatch:
+    inputs:
+      skip-test:
+        description: "Skip typecheck"
+        required: false
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.x"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        if: inputs.skip-test != 'true'
+        run: npm run check:types --workspace @kestra-io/sdk-codegen
+
+      - name: Read version
+        id: version
+        run: echo "value=$(npm pkg get version --workspace @kestra-io/sdk-codegen | jq -r '.["@kestra-io/sdk-codegen"]')" >> "$GITHUB_OUTPUT"
+
+      - name: Pack (prepack builds dist)
+        # Deterministic tarball name (npm pack: <scope>-<name>-<version>.tgz); avoids parsing
+        # `npm pack --json`, whose stdout is polluted by the prepack build logs.
+        run: npm pack --workspace @kestra-io/sdk-codegen --pack-destination .
+
+      - name: Generate GitHub App token for sdk-codegen release
+        id: sdk-codegen-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: kestra-io
+          repositories: sdk-codegen
+          permission-contents: write
+
+      - name: Create GitHub Release with the tarball
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ steps.sdk-codegen-token.outputs.token }}
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          tarball="ui/kestra-io-sdk-codegen-${version}.tgz"
+          gh release create "v${version}" "$tarball" \
+            --repo kestra-io/sdk-codegen \
+            --title "@kestra-io/sdk-codegen v${version}" \
+            --notes "Shared Kestra SDK generator preset and fetch runtime, built from kestra-io/kestra's ui/packages/sdk-codegen. Consumed by client-sdk via this release tarball; the OSS and EE UIs consume the same source directly as an npm workspace. Not published to npm."

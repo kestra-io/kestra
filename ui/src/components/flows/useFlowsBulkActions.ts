@@ -43,14 +43,14 @@ export default function useFlowsBulkActions(options: {
             () => {
                 const flowCount = queryBulkAction.value ? flowStore.total : selection.value.length
                 if (queryBulkAction.value) {
-                    return FlowsAPI.exportFlowsByQuery({filters: routeQueryToQueryFilters(loadQuery())}, {responseType: "blob"}).then(data => {
+                    return FlowsAPI.exportFlowsByQuery({filters: routeQueryToQueryFilters(loadQuery())}).then(data => {
                         Utils.downloadBlob(new Blob([data], {type: "application/octet-stream"}), "flows.zip")
                     }).then(() => {
                         toast.success(t("flows exported", {count: flowCount}))
                         toggleAllUnselected()
                     })
                 } else {
-                    return FlowsAPI.exportFlowsByIds({body: selectionIds.value}, {responseType: "blob"}).then(data => {
+                    return FlowsAPI.exportFlowsByIds({body: selectionIds.value}).then(data => {
                         Utils.downloadBlob(new Blob([data], {type: "application/octet-stream"}), "flows.zip")
                     }).then(() => {
                         toast.success(t("flows exported", {count: flowCount}))

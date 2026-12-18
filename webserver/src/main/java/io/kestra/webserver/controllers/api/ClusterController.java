@@ -39,7 +39,7 @@ public class ClusterController {
     @ExecuteOn(TaskExecutors.IO)
     @Get("/metrics/{serviceType}")
     @Operation(tags = { "Services" }, summary = "Get metrics for running services")
-    public Set<Metric> metrics(@QueryValue ServiceType serviceType) {
+    public Set<Metric> metrics(@PathVariable ServiceType serviceType) {
         return repository.find(
             Pageable.unpaged(),
             Service.ServiceState.allRunningStates(),

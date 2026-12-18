@@ -39,6 +39,7 @@ vi.mock("monaco-editor/editor/editor.api", () => ({
     Uri: {file: (path: string) => ({toString: () => path})},
     editor: {
         EditorType: {ICodeEditor: "vs.editor.ICodeEditor"},
+        EditorOption: {lineNumbersMinChars: 0},
         onDidChangeMarkers,
         getModelMarkers,
         create: vi.fn(() => ({
@@ -67,6 +68,8 @@ vi.mock("monaco-editor/editor/editor.api", () => ({
             onMouseLeave: vi.fn(() => ({dispose: vi.fn()})),
             onDidChangeModelContent: vi.fn(() => ({dispose: vi.fn()})),
             updateOptions: vi.fn(),
+            getOption: vi.fn(() => 5),
+            createDecorationsCollection: vi.fn(() => ({set: vi.fn(), clear: vi.fn()})),
             layout: vi.fn(),
         })),
         createModel: vi.fn(() => ({

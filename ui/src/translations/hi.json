@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "कृपया अपने फ़िल्टर समायोजित करें, समय सीमा बदलें, या जांचें कि flow ने हाल ही में निष्पादन किया है या नहीं।",
     "no_logs_data_title": "कोई logs नहीं मिले",
+    "no_logs_in_range_title": "इस समय सीमा में कोई logs नहीं हैं।",
+    "no_logs_in_range_at_level_title": "इस समय सीमा में {level} स्तर या उससे ऊपर के कोई logs नहीं हैं।",
+    "no_logs_in_range_description": "जब कोई flow चलता है, तो logs यहाँ दिखाई देते हैं। अधिक देखने के लिए समय सीमा बढ़ाएँ या स्तर कम करें।",
+    "execution_no_logs_title": "इस निष्पादन में कोई logs नहीं हैं।",
+    "execution_no_logs_at_level_title": "इस निष्पादन में {level} स्तर या उससे ऊपर के कोई logs नहीं हैं।",
     "duration": "अवधि",
     "total_duration": "कुल अवधि",
     "running duration": "चलने की अवधि",
@@ -474,6 +479,9 @@
     "interrupt note": "यह worker के अंदर चल रहे task को समाप्त कर देगा और उसकी स्थिति निर्धारित करेगा।",
     "interrupt done": "Task रन बाधित हो गया है",
     "interrupt target state": "लक्ष्य स्थिति",
+    "resubmit": "फिर से भेजें",
+    "resubmit confirm": "क्या आप execution {id} में {task} task का task run Worker को फिर से भेजना चाहते हैं? यदि पहले से भेजा गया task अभी Worker की queue में है, तो task दो बार चल सकता है।",
+    "resubmit done": "Task run फिर से भेज दिया गया",
     "change state current state": "वर्तमान स्थिति है:",
     "change state hint": {
       "WARNING": [
@@ -1182,6 +1190,7 @@
     "delete_all_logs": "क्या आप वाकई सभी Logs हटाना चाहते हैं?",
     "delete_log": "क्या आप वाकई log को हटाना चाहते हैं?",
     "copied": "कॉपी किया गया",
+    "copy_failed": "क्लिपबोर्ड पर कॉपी नहीं किया जा सका। जांचें कि ब्राउज़र क्लिपबोर्ड एक्सेस की अनुमति देता है और पुनः प्रयास करें।",
     "tags": "टैग्स",
     "disabled flow title": "यह flow अक्षम है",
     "disabled flow desc": "यह flow अक्षम है, कृपया इसे निष्पादित करने के लिए सक्षम करें।",
@@ -2015,6 +2024,7 @@
       "false": "{count} trigger(s) सक्षम किए गए"
     },
     "no_namespaces": "कोई भी namespaces खोज मानदंड से मेल नहीं खाते।",
+    "no_namespaces_yet": "अभी तक कोई namespaces नहीं हैं। जब कोई flow किसी namespace का उपयोग करता है, तब वह बन जाता है।",
     "system_namespace": "अपने प्लेटफ़ॉर्म को सिस्टम flows के साथ नियंत्रण में रखें।",
     "system_namespace_description": "रखरखाव के tasks को स्वचालित करें, failure alerts से लेकर automated cleanups तक।",
     "secret": {
@@ -2750,6 +2760,10 @@
       "play_icon_info": "आप No Code या Topology दृश्य में Play आइकन पर भी क्लिक कर सकते हैं।",
       "run_task": "Task चलाएँ",
       "run_task_glyph": "Task चलाएँ (डाउनस्ट्रीम Task चलाने के लिए Shift+क्लिक भी करें)",
+      "run_position": {
+        "breakpoint": "इस task से पहले रन रुक गया",
+        "paused": "इस task पर निष्पादन रोका गया है"
+      },
       "run_this_task": "इस task को चलाएं",
       "run_task_and_downstream": "टास्क चलाएं और डाउनस्ट्रीम",
       "run_whole_flow": "पूरा Flow चलाएँ",
@@ -2757,7 +2771,7 @@
       "clear_history": "इतिहास साफ़ करें",
       "context": "संदर्भ",
       "context_error": "इस रन का संदर्भ लोड नहीं किया जा सका।",
-      "context_intro": "वह सब कुछ जिसे Pebble एक्सप्रेशन उस जगह पढ़ सकता है जहाँ यह रन रुका था। किसी value को एक्सप्रेशन बॉक्स में इवैल्यूएट करने के लिए उस पर क्लिक करें।",
+      "context_intro": "सब कुछ जो एक Pebble expression पढ़ सकता है जहाँ यह रन रुका था। इसके expression या स्वयं value को कॉपी करने के लिए value पर होवर करें।",
       "flow_triggers": {
         "would_start": "{count} Flow शुरू होगा | {count} Flow शुरू होंगे",
         "none_would_start": "कोई Flow शुरू नहीं होगा",
@@ -2791,6 +2805,58 @@
           "not_set": "सेट नहीं है",
           "pending": "ट्रिगर शुरू होने पर हल किया गया"
         }
+      },
+      "next_run": {
+        "title": "अगला रन",
+        "revision": "रिवीजन {revision}",
+        "no_reuse": "पुनः उपयोग नहीं",
+        "inputs_edited": "input संपादित किए गए, कोई पुन: उपयोग नहीं",
+        "reuses_last_run": "पिछले Playground रन का पुनः उपयोग करता है",
+        "reuses_execution": "execution {id} ({state}) का पुनः उपयोग करता है",
+        "change": "बदलें",
+        "set": "सेट करें"
+      },
+      "last_run": {
+        "title": "अंतिम रन",
+        "none": "अभी तक कोई रन नहीं हुआ"
+      },
+      "reuse": {
+        "label": "से डेटा का पुन: उपयोग करें",
+        "none": "कुछ नहीं, प्रत्येक task चलाएं",
+        "last_run": "पिछला Playground रन",
+        "no_last_run": "कोई Playground रन अभी तक नहीं: प्रत्येक task चलता है।",
+        "choose_execution": "एक execution चुनें",
+        "execution_summary": "Execution {id}, {state}, {date} को शुरू हुआ",
+        "execution_summary_failed": "Execution {id}, {task} पर {state}, {date} को शुरू हुआ",
+        "picker_title": "किसी execution से डेटा का पुन: उपयोग करें",
+        "picker_hint": "{task} (आपके द्वारा चलाए गए अंतिम task) के विरुद्ध जाँचा गया: इसके पहले के tasks आपके द्वारा चुनी गई execution से आते हैं।",
+        "picker_hint_no_task": "आपके द्वारा चुने गए execution से वे tasks आते हैं जो आपके द्वारा चलाए जाने वाले से पहले हैं।",
+        "use": "उपयोग करें",
+        "reusable": "पुनः प्रयोज्य",
+        "blocker": {
+          "noSource": "डेटा का पुन: उपयोग करने के लिए एक execution चुनें।",
+          "stillRunning": "Execution {id} अभी समाप्त नहीं हुआ है, इसलिए इसके परिणामों का अभी पुनः उपयोग नहीं किया जा सकता है।",
+          "definitionsChanged": "execution {id} के बाद से flow के input, label या चर (variables) बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
+          "tasksChanged": "{task} से पहले के tasks निष्पादन {id} के बाद बदल गए हैं, इसलिए इसके परिणामों का पुनः उपयोग नहीं किया जा सकता है।",
+          "taskDidNotRun": "{task} execution {id} में नहीं चला, और उस task के बाद नहीं आता जो वहां विफल हुआ था।",
+          "sourceUnavailable": "वह flow revision जिस पर execution {id} चला था, लोड नहीं किया जा सका, इसलिए इसके परिणामों की जाँच नहीं की जा सकती। पुनः प्रयास करें।"
+        },
+        "blocked_title": "{task} नहीं चलाया गया تھا",
+        "run_every_task": "इसके बजाय प्रत्येक task चलाएं",
+        "inputs_edited": "ये inputs निष्पादन {id} से भिन्न हैं: किसी भी परिणाम का पुन: उपयोग नहीं किया जा सकता, इसलिए प्रत्येक task चलेगा।",
+        "inputs_reset": "execution के input का उपयोग करें",
+        "summary_stopped": "{task} के बाद रोका गया, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "summary_failed": "{task} पर विफल रहा, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "summary_other": "{state}, {ran} चले, {reused} पुन: उपयोग किए गए",
+        "outputs_reused_from": "निष्पादन {id} ({state}) से पुनः उपयोग किए गए Output",
+        "mark_ran": "चलाया गया",
+        "mark_reused": "{id} से पुन: उपयोग किया गया",
+        "mark_failed": "विफल",
+        "mark_running": "चल रहा है",
+        "group_playground": "यह Playground",
+        "group_executions": "इस flow के पूर्ण निष्पादन (executions)",
+        "group_none": "या",
+        "browse_all": "सभी executions ब्राउज़ करें..."
       }
     },
     "submit": "प्रस्तुत करें",

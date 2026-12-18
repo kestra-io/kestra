@@ -2,6 +2,8 @@
     <component
         :is="dot ? 'span' : 'button'"
         :type="dot ? undefined : 'button'"
+        data-test="ks-execution-status"
+        :data-value="status"
         :class="classes"
         :disabled="dot ? undefined : disabled"
         :role="dot ? 'img' : undefined"
@@ -27,6 +29,7 @@
     import type {NativeAttributes} from "../../../utils/nativeAttributes"
     import {computed, useAttrs, type HTMLAttributes} from "vue"
     import {EXECUTION_STATUSES, type ExecutionStatus} from "./types"
+    import {enumLabel} from "../../../utils/string"
 
     defineOptions({inheritAttrs: false})
 
@@ -60,7 +63,7 @@
     })
 
     const displayText = computed(() => {
-        return props.title ?? (props.status.charAt(0).toUpperCase() + props.status.slice(1).toLowerCase())
+        return props.title ?? enumLabel(props.status)
     })
 
     // Built from the status name, so the token lint cannot see them: KsExecutionStatus.test.ts checks both exist.

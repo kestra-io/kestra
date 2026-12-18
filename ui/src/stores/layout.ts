@@ -30,6 +30,7 @@ export const useLayoutStore = defineStore("layout", () => {
     const menuSectionsCollapsed = ref<Record<string, boolean>>(readObject<Record<string, boolean>>(MENU_SECTIONS_COLLAPSED_KEY))
     const menuItemVisibility = ref<Record<string, boolean>>(readObject<Record<string, boolean>>(MENU_ITEM_VISIBILITY_KEY))
     const menuItemOrder = ref<Record<string, string[]>>(readObject<Record<string, string[]>>(MENU_ITEM_ORDER_KEY))
+    const revealedMenuSectionIds = ref(new Set<string>())
 
     function setTopNavbar(value: unknown) {
         topNavbar.value = value
@@ -78,6 +79,10 @@ export const useLayoutStore = defineStore("layout", () => {
         localStorage.setItem(MENU_SECTIONS_COLLAPSED_KEY, JSON.stringify(menuSectionsCollapsed.value))
     }
 
+    function revealMenuSection(id: string) {
+        revealedMenuSectionIds.value.add(id)
+    }
+
     function setMenuItemVisibility(id: string, visible: boolean) {
         menuItemVisibility.value = {...menuItemVisibility.value, [id]: visible}
         localStorage.setItem(MENU_ITEM_VISIBILITY_KEY, JSON.stringify(menuItemVisibility.value))
@@ -103,12 +108,14 @@ export const useLayoutStore = defineStore("layout", () => {
         menuSectionsCollapsed,
         menuItemVisibility,
         menuItemOrder,
+        revealedMenuSectionIds,
         setTopNavbar,
         setEnvName,
         setEnvColor,
         setSideMenuCollapsed,
         restoreSideMenuCollapsed,
         setMenuSectionCollapsed,
+        revealMenuSection,
         setMenuItemVisibility,
         setMenuItemOrder,
         resetMenuCustomization,

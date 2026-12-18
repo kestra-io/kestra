@@ -10,20 +10,21 @@
             :animate="{opacity: 1, y: 0}"
             :transition="{duration: 0.15, ease: 'easeOut'}"
         >
-            <section v-if="data?.results?.length" id="table">
+            <section id="table">
                 <KsDataTable
+                    ref="dataTable"
+                    v-model:currentPage="currentPage"
+                    v-model:pageSize="pageSize"
                     data-test="sections-table"
                     :id="containerID"
-                    :data="data.results"
+                    :data="data?.results ?? []"
                     :rowKey
-                    :total="isPaginationEnabled(activeChart) ? data.total : 0"
-                    :currentPage="pageNumber"
-                    :pageSize="pageSize"
+                    :total="isPaginationEnabled(activeChart) ? data?.total ?? 0 : 0"
+                    :loadData
                     :height="240"
                     tableLayout="fixed"
                     noPaginationGutter
                     noFirstColumnGutter
-                    @page-changed="handlePageChange"
                 >
                     <KsTableColumn
                         v-for="[key, value] in Object.entries(activeChart.data?.columns ?? {})"
@@ -44,20 +45,20 @@
                             />
                         </template>
                     </KsTableColumn>
+                    <template #empty>
+                        <KsNoData :title="EMPTY_TEXT" class="empty" />
+                    </template>
                 </KsDataTable>
             </section>
-
-            <KsNoData v-else :title="EMPTY_TEXT" class="empty" />
         </Motion>
     </div>
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch, type Ref} from "vue"
-    import {useRoute} from "vue-router"
+    import {computed, ref, useTemplateRef, watch, type Ref} from "vue"
 
     import {Motion} from "motion-v"
-    import {KsExecutionStatus} from "@kestra-io/design-system"
+    import {KsExecutionStatus, type KsDataTableInstance} from "@kestra-io/design-system"
 
     import type {Chart, ChartResults, Column} from "../types.ts"
     import {isPaginationEnabled, useChartGenerator} from "../composables/useDashboards"
@@ -84,8 +85,6 @@
         filters: () => [],
         showDefault: false,
     })
-
-    const route = useRoute()
 
     const containerID = `${props.chart.id}__${Math.random()}`
 
@@ -159,9 +158,10 @@
         }
     }
 
+    const dataTable = useTemplateRef<KsDataTableInstance>("dataTable")
     const data = ref<ChartResults>()
     const stateFilter: Ref<QueryFilter | null> = ref(stateFilterForTab(props.chart, "all"))
-    const pageNumber = ref(1)
+    const currentPage = ref(1)
 
     const pageSizeKey = computed(() => `dashboard-page-size:${props.dashboardId ?? "default"}:${activeChart.value.id}`)
     const pageSize = ref(readStoredPageSize())
@@ -186,7 +186,7 @@
         },
     }
 
-    const {EMPTY_TEXT, generate} = useChartGenerator(props.dashboardId, chartSource, false)
+    const {EMPTY_TEXT, generate, requestFilters} = useChartGenerator(props.dashboardId, chartSource, false)
 
     // The counts always describe the executions chart, whichever tab is showing.
     const {generateStateCounts} = useChartGenerator(props.dashboardId, props, false)
@@ -207,49 +207,38 @@
     // A fast All -> Upcoming -> All sequence can still resolve out of order behind the load queue,
     // so a response is only kept when the tab that asked for it is still the active one.
     let pendingRequest = 0
+    let countsOutdated = true
 
-    const getData = async () => {
+    const loadData = async ({page, size}: {page: number; size: number}) => {
         const requestId = ++pendingRequest
-        const pagination = isPaginationEnabled(activeChart.value)
-            ? {pageNumber: pageNumber.value, pageSize: pageSize.value}
-            : undefined
+        const pagination = isPaginationEnabled(activeChart.value) ? {pageNumber: page, pageSize: size} : undefined
         const append = stateFilter.value ? [stateFilter.value] : undefined
         const results = await generate(pagination, undefined, append)
         if (requestId !== pendingRequest) return
         data.value = results
+
+        if (countsOutdated) {
+            countsOutdated = false
+            getTabCounts()
+        }
     }
 
+    // The table remounts under the Motion key, and loads the new tab's first page on mount.
     const onQuickFilterChange = (filter: QueryFilter | null, tab: TabKey) => {
         stateFilter.value = filter
         activeTab.value = tab
-        pageNumber.value = 1
+        currentPage.value = 1
         pageSize.value = readStoredPageSize()
-        getData()
-    }
-
-    const handlePageChange = (options: { page?: number; size?: number | string }) => {
-        if (pageNumber.value === options.page && pageSize.value === options.size) return
-
-        pageNumber.value = options.page ?? 1
-        const sizeNumber = typeof options.size === "string" ? parseInt(options.size, 10) : options.size
-        if (sizeNumber && isNaN(sizeNumber)) {
-            pageSize.value = 25
-            return
-        }
-        pageSize.value = sizeNumber ?? 25
-
-        return getData()
     }
 
     function refresh() {
-        const loaded = getData()
-        loaded.then(getTabCounts, () => undefined)
-        return loaded
+        countsOutdated = true
+        return dataTable.value?.reload()
     }
 
     function exportParameters() {
         return {
-            ...(isPaginationEnabled(activeChart.value) ? {pageNumber: pageNumber.value, pageSize: pageSize.value} : {}),
+            ...(isPaginationEnabled(activeChart.value) ? {pageNumber: currentPage.value, pageSize: pageSize.value} : {}),
             filters: stateFilter.value ? [stateFilter.value] : [],
         }
     }
@@ -260,7 +249,12 @@
 
     defineExpose({refresh, exportParameters, exportChart})
 
-    watch(() => route.fullPath, () => refresh(), {immediate: true})
+    const requestFiltersKey = computed(() => JSON.stringify(requestFilters.value))
+
+    watch(requestFiltersKey, () => {
+        countsOutdated = true
+        dataTable.value?.resetAndReload()
+    })
 </script>
 
 <style scoped>

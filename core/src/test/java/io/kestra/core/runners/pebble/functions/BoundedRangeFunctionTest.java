@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 
@@ -13,6 +14,7 @@ import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 @MicronautTest
 class BoundedRangeFunctionTest {
@@ -63,6 +65,24 @@ class BoundedRangeFunctionTest {
             () -> variableRenderer.render("{{ range(start, end) }}", Map.of("start", Long.MIN_VALUE, "end", Long.MAX_VALUE))
         ).isInstanceOf(IllegalVariableEvaluationException.class)
             .hasMessageContaining("cannot produce more than 1000000 elements, but this call would produce 18446744073709551616.");
+    }
+
+    @Test
+    void shouldRenderRangeWhenEndIsLongMax() {
+        String result = assertTimeoutPreemptively(
+            Duration.ofSeconds(2),
+            () -> variableRenderer.render("{{ range(9223372036854775800, 9223372036854775807, 5) }}", Collections.emptyMap())
+        );
+        assertThat(result).isEqualTo("[9223372036854775800,9223372036854775805]");
+    }
+
+    @Test
+    void shouldRenderDescendingRangeWhenEndIsLongMin() {
+        String result = assertTimeoutPreemptively(
+            Duration.ofSeconds(2),
+            () -> variableRenderer.render("{{ range(start, end, -1) }}", Map.of("start", Long.MIN_VALUE + 1, "end", Long.MIN_VALUE))
+        );
+        assertThat(result).isEqualTo("[-9223372036854775807,-9223372036854775808]");
     }
 
     @Test

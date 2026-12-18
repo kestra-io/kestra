@@ -81,8 +81,12 @@
     }
 
     async function copy(text: string) {
-        await Utils.copy(text)
-        toast.success(t("copied"))
+        try {
+            await Utils.copy(text)
+            toast.success(t("copied"))
+        } catch {
+            toast.error(t("copy_failed"))
+        }
     }
 
     let latestLoad = 0

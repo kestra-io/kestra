@@ -18,8 +18,10 @@ vi.mock("../../../utils/utils", async (importOriginal) => ({
     copy: vi.fn(),
 }))
 
+const toast = vi.hoisted(() => ({success: vi.fn(), error: vi.fn()}))
+
 vi.mock("../../../utils/toast", () => ({
-    useToast: () => ({success: vi.fn()}),
+    useToast: () => toast,
 }))
 
 const stubs = {
@@ -49,6 +51,8 @@ describe("PlaygroundContext", () => {
         setActivePinia(routedPinia())
         vi.mocked(evalExpression).mockReset()
         vi.mocked(Utils.copy).mockReset()
+        toast.success.mockReset()
+        toast.error.mockReset()
     })
 
     test("reloads the context when the followed run changes state, not on every update", async () => {
@@ -145,5 +149,24 @@ describe("PlaygroundContext", () => {
             "{\n  \"count\": 42\n}",
             "acme",
         ])
+    })
+
+    test("reports a copy the browser refused instead of confirming it", async () => {
+        useExecutionsStore().execution = run("run", "SUCCESS")
+        vi.mocked(evalExpression).mockResolvedValueOnce(rendered({inputs: {customer: "acme"}}))
+        vi.mocked(Utils.copy).mockRejectedValueOnce(new DOMException("Document is not focused.", "NotAllowedError"))
+        const KsJsonTree = {
+            name: "KsJsonTree",
+            props: ["value", "defaultExpanded"],
+            template: "<div><slot name='actions' path='.inputs.customer' value='acme' /></div>",
+        }
+
+        const wrapper = i18nMount(PlaygroundContext, {global: {stubs: {KsJsonTree}}})
+        await flushPromises()
+        await wrapper.find("[data-test=playground-context-copy-value]").trigger("click")
+        await flushPromises()
+
+        expect(toast.error).toHaveBeenCalledWith("copy_failed")
+        expect(toast.success).not.toHaveBeenCalled()
     })
 })

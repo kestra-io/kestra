@@ -303,7 +303,7 @@
             </KsSettingRow>
         </KsSettingsSection>
 
-        <KsSettingsSection :heading="$t('settings.blocks.sidebar.label')">
+        <KsSettingsSection v-if="menu.some((section) => section.child?.length)" :heading="$t('settings.blocks.sidebar.label')">
             <KsSettingRow
                 :label="$t('settings.blocks.sidebar.fields.items')"
                 :description="$t('settings.blocks.sidebar.descriptions.items')"

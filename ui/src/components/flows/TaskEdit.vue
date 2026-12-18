@@ -1,5 +1,6 @@
 <template>
     <component
+        data-test="task-edit-open"
         v-if="presentation !== 'panel'"
         :is="component"
         :icon="CodeTags"
@@ -108,7 +109,7 @@
                 @chip-activate="onChipActivate"
             />
 
-            <div class="task-edit-col task-edit-col-params">
+            <div data-test="task-edit-params" class="task-edit-col task-edit-col-params">
                 <div v-if="isRunnable" class="task-edit-params-toolbar">
                     <KsButton
                         size="small"

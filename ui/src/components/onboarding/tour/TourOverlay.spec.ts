@@ -266,6 +266,21 @@ describe("TourOverlay", () => {
         expect(mocks.actions.openEditorWith).toHaveBeenCalledTimes(1)
     })
 
+    it("waits for a click before running the saved step of a tour resumed from a link", async () => {
+        const store = useProductTourStore()
+        store.startGuided({id: "product_tour", scenes: TOUR_SCENES})
+        store.setTourState({introSeen: true})
+        store.skip()
+        await router.push("/?tour=resume")
+
+        wrapper = i18nMount(TourOverlay, {global: {plugins: [router]}, attachTo: document.body})
+        await flushPromises()
+
+        expect(store.isGuidedActive).toBe(true)
+        expect(store.state.currentStepId).toBe("copilot")
+        expect(mocks.actions.removeReportFlow).not.toHaveBeenCalled()
+    })
+
     it("starts fresh from the intro when ?tour=start is navigated to after skipping", async () => {
         const store = useProductTourStore()
         store.startGuided({id: "product_tour", scenes: TOUR_SCENES})

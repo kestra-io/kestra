@@ -38,6 +38,8 @@
             >
                 <template #label>
                     <span
+                        data-test="inputs-form-label"
+                        :data-value="input.id"
                         class="input-label-row"
                         draggable="true"
                         @dragstart="onInputDragStart($event, input.id)"
@@ -1237,6 +1239,7 @@
 .inputs-form-footer {
     position: sticky;
     bottom: 0;
+    z-index: var(--ks-z-sticky);
     background: var(--ks-bg-surface);
 }
 

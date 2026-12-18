@@ -393,10 +393,112 @@ export const StoppedOnBreakpoint: Story = {
             (row.querySelector("[data-test='gantt-task-bar']") as HTMLElement).getBoundingClientRect().width;
 
         await waitFor(() => expect(finishedRow.querySelector("[data-test='duration-value']")).not.toBeNull());
-        expect(within(waitingRow).getByText("Breakpoint")).toBeInTheDocument();
+        expect(within(waitingRow).getAllByText("Breakpoint").length).toBeGreaterThan(0);
         expect(waitingRow.querySelector("[data-test='duration-value']")).toBeNull();
         expect(barWidth(waitingRow)).toBeLessThan(barWidth(finishedRow));
         expect(parentRow.querySelector("[data-test='duration-value']")).toHaveTextContent("1.95s");
         expect(canvasElement.querySelector("[data-test='gantt-scale']")).toHaveTextContent("0s2s");
+    },
+};
+
+function failedExecutionAtWidth(width: string) {
+    return () => ({
+        setup() {
+            const executionsStore = useExecutionsStore();
+            executionsStore.execution = MOBILE_FAILED_EXECUTION;
+            executionsStore.flow = MOBILE_FAILED_FLOW;
+        },
+        template: `<div style='width: ${width}'><story /></div>`,
+    });
+}
+
+function expectScaleOverBars(canvasElement: HTMLElement, row: HTMLElement) {
+    const scale = canvasElement.querySelector("[data-test='gantt-scale']") as HTMLElement;
+    const bar = (row.querySelector("[data-test='gantt-task-bar']") as HTMLElement).parentElement as HTMLElement;
+    const centre = (element: HTMLElement) => element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2;
+    expect(Math.abs(centre(scale) - centre(bar))).toBeLessThanOrEqual(2);
+}
+
+// The splitter sizes its panel one tick after mount, so wait for the card to fill the wrapper.
+async function failedRowOnceSized(canvasElement: HTMLElement, minCardWidth: number) {
+    const card = canvasElement.querySelector("#gantt") as HTMLElement;
+    await waitFor(() => {
+        expect(within(canvasElement).getAllByRole("row")).toHaveLength(2);
+        expect(card.getBoundingClientRect().width).toBeGreaterThan(minCardWidth);
+    });
+    return canvasElement.querySelector("[data-row-key='tr:tr-fail']") as HTMLElement;
+}
+
+/** Playground panel width (~600px on a 14-inch screen): the task id stays on one line with an ellipsis and the status shrinks to its icon. */
+export const NarrowPanel: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("37.5rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 500);
+        const taskName = failedRow.querySelector("[data-test='gantt-task-name']") as HTMLElement;
+        const lineHeight = parseFloat(getComputedStyle(taskName).lineHeight);
+
+        expect(taskName.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+        expect(taskName.clientWidth).toBeGreaterThan(100);
+        expect(taskName.scrollWidth).toBeGreaterThan(taskName.clientWidth);
+        expect(getComputedStyle(taskName).textOverflow).toBe("ellipsis");
+
+        const stateIcon = within(failedRow).getByRole("button", { name: "Failed" });
+        expect(stateIcon.innerText.trim()).toBe("");
+        stateIcon.focus();
+        await waitFor(() => expect(within(document.body).getByRole("tooltip", { name: "Failed" })).toBeVisible());
+        expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(false);
+        expect(failedRow.querySelector(".task-icon-box")?.checkVisibility() ?? false).toBe(false);
+        expect(failedRow.querySelector(".chevron-spacer")?.checkVisibility()).toBe(false);
+        expect(failedRow.scrollWidth).toBeLessThanOrEqual(failedRow.clientWidth);
+        expectScaleOverBars(canvasElement, failedRow);
+    },
+};
+
+/** Execution page width: the row keeps the full status tag and the chevron spacer. */
+export const WideCard: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("75rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 1000);
+
+        expect(failedRow.querySelector("[data-test='gantt-row-state-icon']")?.checkVisibility()).toBe(false);
+        expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(true);
+        expect(failedRow.querySelector(".chevron-spacer")?.checkVisibility()).toBe(true);
+        expectScaleOverBars(canvasElement, failedRow);
+    },
+};
+
+/** A card squeezed to ~330px by the run panel: every column still fits, with the status icon clear of the actions. */
+export const NarrowestPanel: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("20.5rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 300);
+        const stateIcon = failedRow.querySelector("[data-test='gantt-row-state-icon']") as HTMLElement;
+        const actions = failedRow.querySelector("[data-test='gantt-row-actions']") as HTMLElement;
+        const duration = failedRow.querySelector(".row-duration") as HTMLElement;
+
+        expect(failedRow.scrollWidth).toBeLessThanOrEqual(failedRow.clientWidth);
+        expect(stateIcon.checkVisibility()).toBe(true);
+        expect(stateIcon.getBoundingClientRect().right).toBeLessThanOrEqual(actions.getBoundingClientRect().left);
+        expect(duration.getBoundingClientRect().right).toBeLessThanOrEqual(stateIcon.getBoundingClientRect().left);
+        expect(failedRow.querySelector("[data-test='gantt-task-offset']")?.checkVisibility()).toBe(false);
+        expectScaleOverBars(canvasElement, failedRow);
+    },
+};
+
+/** Below the width the columns need, the name gives way instead of pushing the status under the actions. */
+export const SqueezedPastTheColumns: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("16rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 200);
+        const stateIcon = failedRow.querySelector("[data-test='gantt-row-state-icon']") as HTMLElement;
+        const actions = failedRow.querySelector("[data-test='gantt-row-actions']") as HTMLElement;
+
+        expect(failedRow.scrollWidth).toBeLessThanOrEqual(failedRow.clientWidth);
+        expect(stateIcon.getBoundingClientRect().right).toBeLessThanOrEqual(actions.getBoundingClientRect().left);
+        expectScaleOverBars(canvasElement, failedRow);
     },
 };

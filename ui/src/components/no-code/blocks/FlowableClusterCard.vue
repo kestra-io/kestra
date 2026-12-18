@@ -22,6 +22,7 @@
         >
             <DragVertical
                 v-if="draggable"
+                data-test="block-card-grip"
                 class="flowable-cluster-grip"
                 :title="$t('block_editor.drag_reorder')"
                 @mousedown.stop

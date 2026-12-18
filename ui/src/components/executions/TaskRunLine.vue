@@ -1,6 +1,8 @@
 <template>
     <div
         v-if="!hideHeader"
+        data-test="task-run-line"
+        :data-task-run-id="currentTaskRun.id"
         class="taskrun-header"
         :style="{'--depth': depth}"
     >
@@ -57,9 +59,15 @@
         </div>
 
         <div v-if="executionsStore.isReusedTaskRun(followedExecution.id, currentTaskRun.id)">
-            <KsTooltip :content="$t('reused_task_run.tooltip', {date: formatAttemptDate(currentTaskRun.state.startDate)})">
-                <KsTag size="small" data-test="task-run-reused">
-                    {{ $t("reused_task_run.label") }}
+            <KsTooltip>
+                <template #content>
+                    <div v-if="reusedSource">
+                        {{ $t("playground.reuse.outputs_reused_from", reusedSource) }}
+                    </div>
+                    <div>{{ $t("reused_task_run.tooltip", {date: formatAttemptDate(currentTaskRun.state.startDate)}) }}</div>
+                </template>
+                <KsTag size="small" truncate data-test="task-run-reused">
+                    {{ reusedSource ? $t("playground.reuse.outputs_reused_from", {...reusedSource, id: reusedSource.id.slice(0, 8)}) : $t("reused_task_run.label") }}
                 </KsTag>
             </KsTooltip>
         </div>
@@ -183,6 +191,8 @@
     }>()
 
     // computed
+    const reusedSource = computed(() => executionsStore.reusedTaskRunSourceOf(props.followedExecution?.id))
+
     const currentTaskRuns = computed(() =>
         props.followedExecution?.taskRunList?.filter((tr) => props.taskRunId ? tr.id === props.taskRunId : true) ?? [],
     )

@@ -67,6 +67,7 @@
     import {useFlowStore, type ParsedFlow} from "../../stores/flow"
     import {usePluginsStore, type JsonSchemaDef} from "../../stores/plugins"
     import {useKeyboardSave} from "./utils/useKeyboardSave"
+    import {useFlowEditorActions} from "../flows/useFlowEditorActions"
     import {deepEqual} from "../../utils/utils"
     import {useScrollMemory} from "../../composables/useScrollMemory"
     import {defaultNamespace} from "../../composables/useNamespaces"
@@ -109,6 +110,7 @@
     } = useFlowFields(lastValidFlowYaml)
 
     useKeyboardSave()
+    const {saveAsDraft} = useFlowEditorActions()
 
     const flowStore = useFlowStore()
     const flowYaml = computed<string>(() => flowStore.flowYaml ?? "")
@@ -161,7 +163,7 @@
     provide(PARENT_PATH_INJECTION_KEY, props.parentPath ?? "")
     provide(REF_PATH_INJECTION_KEY, props.refPath)
     provide(POSITION_INJECTION_KEY, props.position ?? "after")
-    provide(CREATING_FLOW_INJECTION_KEY, flowStore.isCreating ?? false)
+    provide(CREATING_FLOW_INJECTION_KEY, Boolean(flowStore.isCreating || flowStore.isDraftOnly))
     provide(DEFAULT_NAMESPACE_INJECTION_KEY, computed(() => flowStore.flow?.namespace ?? defaultNamespace() ?? "company.team"))
     provide(CREATING_TASK_INJECTION_KEY, props.creatingTask)
     provide(EDITING_TASK_INJECTION_KEY, props.editingTask)
@@ -193,7 +195,7 @@
     })
 
     provide(SAVE_FLOW_FUNCTION_INJECTION_KEY, () => {
-        flowStore.save?.(true)
+        saveAsDraft()
     })
 
     provide(CREATE_TASK_FUNCTION_INJECTION_KEY, (parentPath, blockSchemaPath, refPath) => {

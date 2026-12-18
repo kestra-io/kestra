@@ -1238,10 +1238,16 @@ public class JsonSchemaGenerator {
                 return;
             }
 
-            properties.set(
-                property, withDocumentationOf(properties.get(property), context.getGeneratorConfig().createObjectNode())
-                    .put("const", defaultValue)
-            );
+            ObjectNode typeNode = context.getGeneratorConfig().createObjectNode()
+                .put("title", "Set to `%s` to select this option.".formatted(defaultValue));
+            properties.set(property, withDocumentationOf(properties.get(property), typeNode).put("type", "string").put("const", defaultValue));
+
+            if (jsonTypeInfo.defaultImpl() == JsonTypeInfo.class) {
+                ArrayNode required = collectedTypeAttributes.withArrayProperty("required");
+                if (required.valueStream().map(JsonNode::asText).noneMatch(property::equals)) {
+                    required.add(property);
+                }
+            }
         });
     }
 

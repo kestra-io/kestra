@@ -165,6 +165,15 @@ describe("playground run summary", () => {
         expect(taskMarks(skipped, [])).toEqual(new Map([["extract", TaskMark.RAN], ["notify", TaskMark.SKIPPED]]))
         expect(runSummary(skipped, [])).toMatchObject({ran: 1, reused: 0})
     })
+
+    it("says the run failed at the failed task, not at a skipped one before it", () => {
+        const failedAfterSkip = {
+            state: {current: "FAILED"},
+            taskRunList: [run("r-1", "notify", "SKIPPED"), run("r-2", "publish", "FAILED")],
+        } as unknown as Execution
+
+        expect(runSummary(failedAfterSkip, [])).toMatchObject({taskId: "publish"})
+    })
 })
 
 describe("playground run position", () => {

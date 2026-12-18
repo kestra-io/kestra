@@ -63,7 +63,8 @@ export function definitionsChanged(source: ReuseContext["sourceFlow"], current: 
 /** Runs that failed themselves, rather than through a failed child, in the order they started. */
 export function failedLeaves(execution: Pick<Execution, "taskRunList">): TaskRun[] {
     const taskRuns = execution.taskRunList ?? []
-    const failed = taskRuns.filter(taskRun => State.isFailed(taskRun.state.current))
+    // The design system counts SKIPPED as failed; a task its runIf skipped did not fail.
+    const failed = taskRuns.filter(taskRun => State.isFailed(taskRun.state.current) && State.SKIPPED !== taskRun.state.current)
     const failedParents = new Set(failed.map(taskRun => taskRun.parentTaskRunId).filter(Boolean))
     return failed
         .filter(taskRun => !failedParents.has(taskRun.id))

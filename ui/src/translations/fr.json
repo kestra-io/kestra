@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Êtes-vous sûr de vouloir supprimer tous les journaux ?",
     "delete_log": "Êtes-vous sûr de vouloir supprimer le log ?",
     "copied": "Copié",
+    "copy_failed": "Impossible de copier dans le presse-papiers. Vérifiez que le navigateur autorise l'accès au presse-papiers et réessayez.",
     "tags": "Tags",
     "disabled flow title": "Ce flow est désactivé",
     "disabled flow desc": "Ce flow est désactivé, veuillez le réactiver pour l'exécuter.",
@@ -2770,7 +2771,7 @@
       "clear_history": "Effacer l'historique",
       "context": "Contexte",
       "context_error": "Le contexte de cette exécution n'a pas pu être chargé.",
-      "context_intro": "Tout ce qu'une expression Pebble peut lire à l'endroit où cette exécution s'est arrêtée. Cliquez sur une valeur pour l'évaluer dans le champ d'expression.",
+      "context_intro": "Tout ce qu'une expression Pebble peut lire là où cette exécution s'est arrêtée. Survolez une value pour copier son expression ou la value elle-même.",
       "flow_triggers": {
         "would_start": "Démarrerait {count} Flow | Démarrerait {count} Flows",
         "none_would_start": "Aucun flow ne démarrerait",

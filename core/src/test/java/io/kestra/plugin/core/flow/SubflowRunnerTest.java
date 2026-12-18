@@ -337,8 +337,8 @@ class SubflowRunnerTest {
         flowQueue.emit(draftChild);
         flowQueue.emit(draftParent);
         await().atMost(Duration.ofSeconds(10)).until(
-            () -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(childId))
-                && flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(parent.getId()))
+            () -> flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", childId).isPresent()
+                && flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", parent.getId()).isPresent()
         );
         return draftParent;
     }

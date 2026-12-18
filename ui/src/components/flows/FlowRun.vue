@@ -55,6 +55,7 @@
                             data-test="flow-run-schedule-date"
                             v-model="scheduleDate"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :disabledDate="isScheduleDayDisabled"
                         />
                     </KsFormItem>

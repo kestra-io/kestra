@@ -9,6 +9,7 @@ import org.slf4j.event.Level;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent;
 import io.kestra.core.async.AsyncOperationService;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.FlowNotFoundException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.executor.command.*;
@@ -38,6 +39,7 @@ import io.kestra.executor.ExecutorContext;
 import io.kestra.executor.ExecutorMessageHandler;
 import io.kestra.executor.KillSwitchActionService;
 
+import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -112,6 +114,8 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 var executorContext = new ExecutorContext(execution, flow);
                 var newExecution = switch (message) {
                     case Restart restartCommand -> {
+                        ensureFlowIsLive(execution);
+                        ensureFlowIsEnabled(execution, restartCommand.revision());
                         // an existing execution cannot be created as failed, so any failing check refuses the restart
                         List<Check> failed = failedChecks(flow, execution);
                         if (!Check.Behavior.CREATE_EXECUTION.equals(Check.resolveBehavior(failed))) {
@@ -125,8 +129,11 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                         executionService.unqueue(execution, unqueueCommand.state());
                     case ForceRun ignored ->
                         executionService.forceRun(execution, executorContext.getFlow());
-                    case ChangeTaskRunState changeTaskRunStateCommand ->
-                        executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    case ChangeTaskRunState changeTaskRunStateCommand -> {
+                        ensureFlowIsLive(execution);
+                        ensureFlowIsEnabled(execution, null);
+                        yield executionService.changeTaskRunState(execution, flow, changeTaskRunStateCommand.taskRunId(), changeTaskRunStateCommand.state());
+                    }
                     case UpdateLabels updateLabels ->
                         executionService.updateLabels(execution, updateLabels.labels());
                     case UpdateStatus updateStatusCommand ->
@@ -151,6 +158,19 @@ public class ExecutionCommandMessageHandler implements ExecutorMessageHandler<Ex
                 asyncOperationService.emitProcessedIfAsync(message, message.tenantId(), message.executionId(), outcome, error);
             }
         });
+    }
+
+    // the revision of an execution still resolves once its flow was deleted
+    private void ensureFlowIsLive(Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new FlowNotFoundException(execution.getNamespace(), execution.getFlowId());
+        }
+    }
+
+    private void ensureFlowIsEnabled(Execution execution, @Nullable Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException("Flow '%s.%s' is disabled.".formatted(execution.getNamespace(), execution.getFlowId()));
+        }
     }
 
     private List<Check> failedChecks(Flow flow, Execution execution) {

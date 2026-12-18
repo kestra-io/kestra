@@ -13,6 +13,7 @@ import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.services.AsyncOperationWaiter;
+import io.kestra.webserver.services.ExecutionReplayService;
 import io.kestra.webserver.services.ai.agent.AgentCallContext;
 
 import dev.langchain4j.agent.tool.P;
@@ -26,17 +27,20 @@ public class RestartExecutionTool implements AiPlatformTool {
     private final DispatchQueueInterface<ExecutionCommand> executionCommandQueue;
     private final AsyncOperationWaiter asyncOperationWaiter;
     private final AsyncOperationsConfiguration asyncOperationsConfiguration;
+    private final ExecutionReplayService executionReplayService;
 
     @Inject
     public RestartExecutionTool(
         final ExecutionRepositoryInterface executionRepository,
         final DispatchQueueInterface<ExecutionCommand> executionCommandQueue,
         final AsyncOperationWaiter asyncOperationWaiter,
-        final AsyncOperationsConfiguration asyncOperationsConfiguration) {
+        final AsyncOperationsConfiguration asyncOperationsConfiguration,
+        final ExecutionReplayService executionReplayService) {
         this.executionRepository = executionRepository;
         this.executionCommandQueue = executionCommandQueue;
         this.asyncOperationWaiter = asyncOperationWaiter;
         this.asyncOperationsConfiguration = asyncOperationsConfiguration;
+        this.executionReplayService = executionReplayService;
     }
 
     @Override
@@ -69,6 +73,7 @@ public class RestartExecutionTool implements AiPlatformTool {
                     .formatted(executionId, execution.getState().getCurrent())
             );
         }
+        executionReplayService.controlRestart(execution, revision);
 
         AsyncOperationProcessedEvent processed;
         try {

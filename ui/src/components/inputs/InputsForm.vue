@@ -1239,6 +1239,7 @@
 .inputs-form-footer {
     position: sticky;
     bottom: 0;
+    z-index: var(--ks-z-sticky);
     background: var(--ks-bg-surface);
 }
 

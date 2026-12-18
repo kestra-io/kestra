@@ -31,7 +31,11 @@ vi.mock("override/stores/auth", () => ({
 const reviewReturn = vi.hoisted(() => ({value: undefined as undefined | {label: string; to: string}}))
 vi.mock("override/components/executions/overview/OverviewExtensions", async () => {
     const {ref} = await import("vue")
-    return {useReviewReturn: () => () => reviewReturn.value, useApprovalLink: () => ref(undefined)}
+    return {
+        useReviewReturn: () => () => reviewReturn.value,
+        useApprovalLink: () => ref(undefined),
+        approvalReviewDetailsComponent: {props: ["taskRun", "outputs"], template: "<span data-test=\"approval-details\">{{ taskRun.id }} {{ outputs.title }}</span>"},
+    }
 })
 
 import ReviewPanel from "./ReviewPanel.vue"
@@ -45,7 +49,6 @@ const executionWith = (...taskRuns: [id: string, state: string, taskId?: string]
     taskRunList: taskRuns.map(([id, current, taskId = "approval"]) => ({id, taskId, state: {current}})),
 }) as unknown as Execution
 
-// Holds `open` as the execution page does.
 const Host = defineComponent({
     components: {ReviewPanel},
     props: {execution: {type: Object, required: true}},
@@ -62,7 +65,7 @@ function mountPanel(execution: Execution) {
                     props: ["taskRun", "readonly", "afterReview"],
                     emits: ["reviewed"],
                     template: `<div data-test="form" :data-task-run="taskRun.id" :data-readonly="readonly" :data-after-review="afterReview?.label">
-                        <input><button @click="$emit('reviewed', 'APPROVE')" /><slot :assignees="['alice', 'ops']" />
+                        <input><button @click="$emit('reviewed', 'APPROVE')" /><slot :outputs="{title: 'Deploy'}" />
                     </div>`,
                 },
                 ReviewOutcome: {props: ["taskRun"], template: "<div data-test=\"outcome\" :data-task-run=\"taskRun.id\" />"},
@@ -124,13 +127,13 @@ describe("ReviewPanel", () => {
         expect((form().find("input").element as HTMLInputElement).value).toBe("half written")
     })
 
-    it("names the assignees, without the form, to a user who can't review", async () => {
+    it("shows who decides, without the form, to a user who can't review", async () => {
         isReviewAllowed.mockResolvedValue(false)
         mountPanel(executionWith(["tr1", "PAUSED"]))
         await flushPromises()
 
         expect(form().attributes("data-readonly")).toBe("true")
-        expect(page.find("[data-test='review-assignees']").text()).toBe("alice, ops")
+        expect(page.find("[data-test='approval-details']").text()).toBe("tr1 Deploy")
         expect(page.find("[data-test='review-panel-refused']").exists()).toBe(true)
     })
 

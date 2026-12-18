@@ -131,6 +131,7 @@ public final class ExecutorTestHarness {
     private final LoopExecutionEventMessageHandler loopExecutionEventMessageHandler;
     private final MultipleConditionEventMessageHandler multipleConditionEventMessageHandler;
     private final ExecutionDelayProcessor executionDelayProcessor;
+    private final FlowService flowService;
     private final ConcurrencySlotReleaseProcessor concurrencySlotReleaseProcessor;
     private final SLAMonitorProcessor slaMonitorProcessor;
     private final List<Runnable> loops = new ArrayList<>();
@@ -327,8 +328,9 @@ public final class ExecutorTestHarness {
         // a real FlowTriggerService so a full executor cycle actually evaluates flow-trigger `when` conditions
         // and emits the executions they produce; the only dependency the harness cannot provide for real is
         // FlowService, and the trigger paths only use removeUnwanted() (recursion guard) — stub it to allow processing
-        FlowService flowService = Mockito.mock(FlowService.class);
+        this.flowService = Mockito.mock(FlowService.class);
         Mockito.when(flowService.removeUnwanted(Mockito.any(), Mockito.any())).thenReturn(true);
+        Mockito.when(flowService.isLive(Mockito.any(), Mockito.any(), Mockito.any())).thenReturn(true);
         this.flowTriggerService = new FlowTriggerService(
             new ConditionService(),
             runContextFactory,
@@ -448,6 +450,7 @@ public final class ExecutorTestHarness {
             executionDelayStateStore,
             executionStateStore,
             flowMetaStore,
+            flowService,
             executionService,
             executorService,
             metricRegistry,
@@ -628,6 +631,16 @@ public final class ExecutorTestHarness {
         int from = journal.size();
         queue.deliverNext();
         return emittedSince(from);
+    }
+
+    /** Deletes {@code flow} the way production does: its revisions still resolve, but it is no longer live. */
+    public void deleteFlow(FlowWithSource flow) {
+        Mockito.when(flowService.isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())).thenReturn(false);
+    }
+
+    /** Disables {@code flow}: its latest published revision is disabled. */
+    public void disableFlow(FlowWithSource flow) {
+        Mockito.when(flowService.isDisabled(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.empty())).thenReturn(true);
     }
 
     /** Fires the execution-delay loop at {@code now}. */

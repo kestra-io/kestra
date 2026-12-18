@@ -137,6 +137,22 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
     }
 
     @Override
+    public Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
+        if (revision.isEmpty()) {
+            return findById(tenantId, namespace, id, revision);
+        }
+
+        // A delete only flags the last revision, so the older ones still resolve when named explicitly.
+        return isLive(tenantId, namespace, id) ? findById(tenantId, namespace, id, revision).filter(flow -> !flow.isDeleted()) : Optional.empty();
+    }
+
+    private boolean isLive(String tenantId, String namespace, String id) {
+        // A flow missing from the cache was either deleted, or created too recently for its event to be received.
+        return cache.containsKey(FlowId.uidWithoutRevision(tenantId, namespace, id))
+            || flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()).filter(flow -> !flow.isDeleted()).isPresent();
+    }
+
+    @Override
     public Optional<Integer> findLatestRevision(String tenantId, String namespace, String id) {
         return Optional.ofNullable(cache.get(FlowId.uidWithoutRevision(tenantId, namespace, id))).map(FlowInterface::getRevision);
     }

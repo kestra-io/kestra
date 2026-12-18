@@ -6,6 +6,7 @@
             </template>
         </ExecutionRootTopBar>
         <Tabs
+            :key="loadedExecutionKey"
             :routeName="routeName"
             :tabs="tabs"
         />
@@ -28,7 +29,7 @@
 
     const executionsStore = useExecutionsStore()
 
-    const {routeInfo, routeName, ready, tabs, executionArtifacts, setupLifecycle} = useExecutionRoot()
+    const {routeInfo, routeName, ready, loadedExecutionKey, tabs, executionArtifacts, setupLifecycle} = useExecutionRoot()
     provide(EXECUTION_ARTIFACTS_KEY, executionArtifacts)
     const activeTab = useActiveTab()
     const secondaryAction = computed(() => activeTab.value ? secondaryActionComponents[activeTab.value] : undefined)

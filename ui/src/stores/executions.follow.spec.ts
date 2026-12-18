@@ -349,4 +349,92 @@ describe("executions store follow stream", () => {
         expect(store.execution?.state?.current).toBe("SUCCESS")
         expect(store.flow).toMatchObject(flow)
     })
+
+    it("clears execution-scoped state synchronously when switching to a different execution id, without wiping newly loaded data", async () => {
+        const store = useExecutionsStore()
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "FAILED"}} as never
+
+        const initialFlow = {id: "flow", namespace: "ns", revision: 1} as never
+        store.flow = initialFlow
+        store.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        store.subflowsExecutions = {sub: {id: "sub-1"} as never}
+        store.scopedIterations = {loop: {id: "iter-1"} as never}
+        store.taskRunSelections.set("t1", "tr-1")
+
+        // Same id (e.g. restart in place): keep execution-scoped caches intact.
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "RESTARTED"}} as never
+        expect(store.flow).toEqual(initialFlow)
+        expect(store.flowGraph).toBeDefined()
+        expect(store.subflowsExecutions).toEqual({sub: {id: "sub-1"}})
+        expect(store.scopedIterations).toEqual({loop: {id: "iter-1"}})
+        expect(store.taskRunSelections.size).toBe(1)
+
+        // Different id, same flow/revision (e.g. replay on original revision): clear execution caches, keep matching flow.
+        store.execution = {id: "exec-2", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "CREATED"}} as never
+        expect(store.flow).toEqual(initialFlow)
+        expect(store.flowGraph).toBeUndefined()
+        expect(store.subflowsExecutions).toEqual({})
+        expect(store.scopedIterations).toEqual({})
+        expect(store.taskRunSelections.size).toBe(0)
+
+        // Different flow revision (e.g. replay on latest revision): clear stale flow too, before subsequent loads populate the new flow.
+        store.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        store.execution = {id: "exec-3", namespace: "ns", flowId: "flow", flowRevision: 2, state: {current: "CREATED"}} as never
+        expect(store.flow).toBeUndefined()
+        expect(store.flowGraph).toBeUndefined()
+
+        const nextFlow = {id: "flow", namespace: "ns", revision: 2} as never
+        store.flow = nextFlow
+        await Promise.resolve()
+        expect(store.flow).toEqual(nextFlow)
+    })
+
+    it("closes any prior follow stream before opening a new one on repeated followExecution calls", async () => {
+        const signals: AbortSignal[] = []
+        followExecutionMock.mockImplementation((_params: unknown, options: {signal: AbortSignal}) => {
+            signals.push(options.signal)
+            return Promise.resolve({
+                stream: (async function* () {
+                    yield {id: "exec-1", state: {current: "RUNNING"}}
+                    await new Promise(() => {})
+                })(),
+            })
+        })
+
+        const store = useExecutionsStore()
+        store.execution = {id: "exec-1", state: {current: "RESTARTED"}} as never
+
+        store.followExecution({id: "exec-1"}, (key) => key)
+        await vi.waitFor(() => expect(signals).toHaveLength(1))
+        expect(signals[0].aborted).toBe(false)
+
+        store.followExecution({id: "exec-1"}, (key) => key)
+        await vi.waitFor(() => expect(signals).toHaveLength(2))
+        expect(signals[0].aborted).toBe(true)
+        expect(signals[1].aborted).toBe(false)
+
+        store.closeSSE()
+        expect(signals[1].aborted).toBe(true)
+    })
+
+    it("resets execution-scoped caches and logs on resetExecutionState without clearing the matching flow", () => {
+        const store = useExecutionsStore()
+        const flow = {id: "flow", namespace: "ns", revision: 1} as never
+        store.execution = {id: "exec-1", namespace: "ns", flowId: "flow", flowRevision: 1, state: {current: "FAILED"}} as never
+        store.flow = flow
+        store.logs = [{message: "stale log"}] as never
+        store.flowGraph = {nodes: [], edges: [], clusters: []} as never
+        store.subflowsExecutions = {sub: {id: "sub-1"} as never}
+        store.scopedIterations = {loop: {id: "iter-1"} as never}
+        store.taskRunSelections.set("t1", "tr-1")
+
+        store.resetExecutionState()
+
+        expect(store.logs).toEqual([])
+        expect(store.flowGraph).toBeUndefined()
+        expect(store.subflowsExecutions).toEqual({})
+        expect(store.scopedIterations).toEqual({})
+        expect(store.taskRunSelections.size).toBe(0)
+        expect(store.flow).toEqual(flow)
+    })
 })

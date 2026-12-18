@@ -214,6 +214,10 @@
         margin-right: calc(-1 * var(--ks-spacing-1));
     }
 
+    .chevron-spacer {
+        display: var(--gantt-chevron-spacer-display, block);
+    }
+
     .chevron {
         display: grid;
         place-items: center;

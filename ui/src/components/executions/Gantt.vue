@@ -40,7 +40,7 @@
                                 :bodyStyle="hasPanel ? PANEL_CARD_BODY_STYLE : {padding: '0'}"
                                 data-onboarding-target="execution-gantt"
                                 shadow="never"
-                                :class="{'no-border': !hasValidDate, 'is-compact': verticalLayout}"
+                                :class="{'no-border': !hasValidDate, 'is-compact': verticalLayout, 'has-expandable-rows': hasExpandableRows}"
                             >
                                 <template #header v-if="hasValidDate">
                                     <div class="gantt-header">
@@ -417,6 +417,7 @@
     })
 
     const nodeOf = (serie: SeriesItem): TaskRunNode => nodeByTaskRunId.value.get(serie.id)!
+    const hasExpandableRows = computed(() => series.value.some(serie => nodeOf(serie)?.kind === "loop"))
 
     const taskTypeByTaskRunId = computed<Record<string, string | undefined>>(() => {
         return Object.fromEntries(series.value.map(serie => [serie.task.id, taskType(serie.task)]))
@@ -768,6 +769,10 @@
 
     .no-border {
         border: none !important;
+    }
+
+    .kel-card:not(.has-expandable-rows) .gantt-scroller {
+        --gantt-chevron-spacer-display: none;
     }
 
     @container gantt-card (width < 56rem) {

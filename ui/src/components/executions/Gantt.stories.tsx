@@ -329,6 +329,7 @@ export const NarrowPanel: Story = {
         await waitFor(() => expect(within(document.body).getByRole("tooltip", { name: "Failed" })).toBeVisible());
         expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(false);
         expect(failedRow.querySelector(".task-icon-box")?.checkVisibility() ?? false).toBe(false);
+        expect(failedRow.querySelector(".chevron-spacer")?.checkVisibility()).toBe(false);
     },
 };
 

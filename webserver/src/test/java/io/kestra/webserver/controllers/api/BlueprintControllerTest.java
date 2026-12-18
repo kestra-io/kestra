@@ -81,6 +81,7 @@ class BlueprintControllerTest {
                 .withQueryParam("q", equalTo("someTitle"))
                 .withQueryParam("tags", equalTo("3"))
                 .withQueryParam("ee", equalTo("false"))
+                .withQueryParam("verified", equalTo("true"))
                 .withQueryParam("page", equalTo("1"))
                 .withQueryParam("size", equalTo("5"))
                 .withQueryParam("sort", equalTo("title:asc"))
@@ -148,6 +149,7 @@ class BlueprintControllerTest {
         wireMock.verifyThat(
             getRequestedFor(urlPathEqualTo(String.format(API_BLUEPRINT_SEARCH_KIND_FLOW, KIND_FLOW, versionProvider.getVersion())))
                 .withQueryParam("ee", equalTo("false"))
+                .withQueryParam("verified", equalTo("true"))
                 .withoutQueryParam("q")
                 .withoutQueryParam("tags")
         );
@@ -256,6 +258,7 @@ class BlueprintControllerTest {
         wireMock.verifyThat(
             getRequestedFor(urlPathEqualTo(String.format(API_BLUEPRINT_GET_TAGS_PATH, KIND_FLOW, versionProvider.getVersion())))
                 .withQueryParam("q", equalTo("someQuery"))
+                .withQueryParam("verified", equalTo("true"))
         );
     }
 
@@ -279,6 +282,7 @@ class BlueprintControllerTest {
         WireMock wireMock = wmRuntimeInfo.getWireMock();
         wireMock.verifyThat(
             getRequestedFor(urlPathEqualTo(String.format(API_BLUEPRINT_GET_TAGS_PATH, KIND_FLOW, versionProvider.getVersion())))
+                .withQueryParam("verified", equalTo("true"))
                 .withoutQueryParam("q")
         );
     }

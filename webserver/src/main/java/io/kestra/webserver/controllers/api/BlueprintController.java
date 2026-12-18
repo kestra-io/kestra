@@ -123,9 +123,9 @@ public class BlueprintController {
 
     /**
      * Translates {@link QueryFilter} entries for the BLUEPRINT resource into the legacy
-     * {@code q} / {@code tags} query string params the downstream community API expects.
+     * {@code q} / {@code tags} query string params the downstream community API expects,
+     * and always asks it for verified blueprints only.
      * Validates field/operation pairs against {@link QueryFilter.Resource#BLUEPRINT}.
-     * Returns an empty map when no relevant filters are present.
      */
     protected static Map<String, Object> blueprintFilterQueryParams(@Nullable List<QueryFilter> filters) {
         QueryFilter.validateQueryFilters(filters, QueryFilter.Resource.BLUEPRINT);
@@ -133,6 +133,7 @@ public class BlueprintController {
         String q = parseQueryFiltersForBlueprint(filters);
         List<String> tags = parseTagsFromQueryFiltersForBlueprint(filters);
         Map<String, Object> params = new LinkedHashMap<>();
+        params.put("verified", true);
         if (q != null && !q.isEmpty()) {
             params.put("q", q);
         }

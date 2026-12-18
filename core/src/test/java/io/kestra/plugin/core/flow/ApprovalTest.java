@@ -362,6 +362,16 @@ public class ApprovalTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/approval-comment-expression.yaml" })
+    void shouldExposeTheRenderedDecisionNamesWhileWaitingForADecision() throws Exception {
+        Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-comment-expression", null, null, Duration.ofSeconds(30));
+
+        Map<String, Object> outputs = taskOutputService.getOutputs(execution.findTaskRunsByTaskId("approval").getFirst());
+
+        assertThat(outputs.get(Approval.DECISION_NAMES_OUTPUT)).isEqualTo(Map.of("approve", "Ship it", "deny", "ON_DENY"));
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/approval-comment-from-onwait.yaml" })
     void shouldKeepTheOutputsAndRenderCommentRequiredAfterOnWaitWhenItReadsAnOnWaitOutput() throws Exception {
         Execution execution = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-comment-from-onwait", null, null, Duration.ofSeconds(30));

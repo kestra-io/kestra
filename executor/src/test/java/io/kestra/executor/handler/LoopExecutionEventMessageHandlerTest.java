@@ -295,6 +295,40 @@ class LoopExecutionEventMessageHandlerTest {
     }
 
     @Test
+    void shouldNotLogIterationsKilledByTheUserWhenExecutionIsKilling() throws InternalException {
+        // Given
+        var flow = flowRepository.create(GenericFlow.of(loopFlow()));
+        var execution = Execution.newExecution(flow, Collections.emptyList()).withState(State.Type.KILLING);
+        String loopTaskRunId = IdUtils.create();
+        var loopTaskRun = loopTaskRun(loopTaskRunId, execution);
+        executionRepository.save(execution.withTaskRunList(List.of(loopTaskRun)));
+        taskOutputService.saveOutputs(
+            loopTaskRun, Map.of(
+                Loop.ITERATION_COUNT_OUTPUT, 3,
+                Loop.RUNNING_ITERATIONS_OUTPUT, 1,
+                Loop.TERMINATED_ITERATIONS_OUTPUT, Collections.emptyMap()
+            )
+        );
+        List<LogEntry> logs = new CopyOnWriteArrayList<>();
+        logQueue.addListener(logs::add);
+
+        // When
+        var loopRun = new LoopRun(execution, "loop", loopTaskRunId, 0, null, "a", null, false);
+        var maybeExecutor = handler.handle(new LoopExecutionEvent(loopRun, "sub-execution-id", State.Type.KILLED, null, null));
+
+        // Then
+        assertThat(maybeExecutor).isEmpty();
+        assertThat(taskOutputService.getOutputs(loopTaskRun))
+            .containsEntry(Loop.TERMINATED_ITERATIONS_OUTPUT, Map.of("KILLED", 1))
+            .containsEntry(Loop.RUNNING_ITERATIONS_OUTPUT, 0);
+        assertThat(TestsUtils.awaitLogs(
+            logs,
+            log -> log.getLevel() == Level.ERROR && log.getMessage().contains("Loop iteration"),
+            1
+        )).isEmpty();
+    }
+
+    @Test
     void shouldAccumulateTerminatedIterationsPerStateWhenTransmitFailedIsDisabled() throws InternalException {
         // Given — transmitFailed disabled: a failing iteration is counted per-state instead of
         // immediately terminating the loop

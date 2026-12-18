@@ -1,5 +1,5 @@
 import {reactive} from "vue"
-import {describe, expect, it, vi} from "vitest"
+import {beforeEach, describe, expect, it, vi} from "vitest"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
 const playgroundStore = reactive({
@@ -43,6 +43,8 @@ const activeTab = (wrapper: ReturnType<typeof i18nMount>) =>
     wrapper.get("[data-test=flow-playground-active-tab].activeTab").attributes("data-value")
 
 describe("FlowPlayground", () => {
+    beforeEach(() => vi.clearAllMocks())
+
     it("goes back to the Gantt tab and follows the run when a new run starts, not when the same run updates", async () => {
         playgroundStore.latestExecution = {id: "first"}
         const wrapper = i18nMount(FlowPlayground, {global: {stubs}})

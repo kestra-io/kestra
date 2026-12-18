@@ -296,6 +296,11 @@ public abstract class AbstractRunnerTest {
     }
 
     @Test
+    void flowTriggerPublishedRevisionUnderDraft() throws Exception {
+        flowTriggerCaseTest.triggerPublishedRevisionUnderDraft();
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/flow-trigger-paused-listen.yaml", "flows/valids/flow-trigger-paused-flow.yaml" })
     void flowTriggerOnPaused() throws Exception {
         multipleConditionTriggerCaseTest.flowTriggerOnPaused();

@@ -2833,6 +2833,7 @@
         "picker_hint_no_task": "Las tasks anteriores a la que ejecutas provienen de la ejecución que elijas.",
         "use": "Usar",
         "reusable": "Reutilizable",
+        "none_reusable": "Ninguna de las ejecuciones de esta página se puede reutilizar.",
         "blocker": {
           "noSource": "Elige una ejecución para reutilizar sus datos.",
           "stillRunning": "La ejecución {id} no ha finalizado, por lo que sus resultados aún no se pueden reutilizar.",

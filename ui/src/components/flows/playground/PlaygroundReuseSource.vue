@@ -52,6 +52,20 @@
                     ? $t("playground.reuse.picker_hint", {task: playgroundStore.lastTaskId})
                     : $t("playground.reuse.picker_hint_no_task") }}
             </KsText>
+            <KsAlert
+                v-if="noneReusable"
+                type="info"
+                showIcon
+                class="picker-none-reusable"
+                :title="$t('playground.reuse.none_reusable')"
+                data-test="playground-reuse-none-reusable"
+            >
+                <template #action>
+                    <KsButton size="small" data-test="playground-reuse-run-every-task" @click="runEveryTask">
+                        {{ $t("playground.reuse.run_every_task") }}
+                    </KsButton>
+                </template>
+            </KsAlert>
             <KsDataTable
                 v-model:currentPage="currentPage"
                 v-model:pageSize="pageSize"
@@ -59,6 +73,7 @@
                 :data="rows"
                 :total="total"
                 :pageSizeOptions="[10, 25]"
+                :rowClassName="({row}: {row: Row}) => row.blocker ? 'disabled' : ''"
                 data-test="playground-reuse-picker"
             >
                 <KsTableColumn prop="id" :label="$t('id')">
@@ -91,11 +106,12 @@
                         </KsText>
                     </template>
                 </KsTableColumn>
-                <KsTableColumn columnKey="actions" className="row-action">
+                <KsTableColumn columnKey="actions" align="right">
                     <template #default="{row}">
                         <KsButton
                             size="small"
                             :disabled="Boolean(row.blocker)"
+                            :tooltip="row.blocker ? blockerMessage(row.blocker, row.execution.id, playgroundStore.lastTaskId) : undefined"
                             data-test="playground-reuse-use"
                             @click="use(row.execution.id)"
                         >
@@ -150,6 +166,7 @@
     const pageSize = ref(10)
     const rows = ref<Row[]>([])
     const total = ref(0)
+    const noneReusable = computed(() => rows.value.length > 0 && rows.value.every(row => row.blocker))
 
     async function onSelect(value: string) {
         if (value === BROWSE) {
@@ -217,6 +234,12 @@
         if (await playgroundStore.chooseReuseExecution(executionId)) pickerOpen.value = false
     }
 
+    function runEveryTask() {
+        playgroundStore.reuseMode = ReuseMode.NONE
+        playgroundStore.reuseBlocked = undefined
+        pickerOpen.value = false
+    }
+
     function executionLabel(execution: Execution): string {
         const params = {
             id: execution.id.slice(0, 8),
@@ -249,5 +272,9 @@
 
     .picker-hint {
         margin: 0 0 var(--ks-spacing-3);
+    }
+
+    .picker-none-reusable {
+        margin-bottom: var(--ks-spacing-3);
     }
 </style>

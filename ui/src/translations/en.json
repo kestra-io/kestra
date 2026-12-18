@@ -2833,6 +2833,7 @@
         "picker_hint_no_task": "The tasks before the one you run come from the execution you pick.",
         "use": "Use",
         "reusable": "Reusable",
+        "none_reusable": "None of the executions on this page can be reused.",
         "blocker": {
           "noSource": "Choose an execution to reuse data from.",
           "stillRunning": "Execution {id} has not ended, so its results cannot be reused yet.",

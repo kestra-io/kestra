@@ -2833,6 +2833,7 @@
         "picker_hint_no_task": "所运行 task 之前的 task 均来自你所选择的 execution。",
         "use": "使用",
         "reusable": "可复用",
+        "none_reusable": "此页面上的执行均无法复用。",
         "blocker": {
           "noSource": "选择要复用数据的 execution。",
           "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",

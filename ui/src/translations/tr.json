@@ -2833,6 +2833,7 @@
         "picker_hint_no_task": "Çalıştırdığın Task'tan öncekiler, seçtiğin çalıştırmadan gelir.",
         "use": "Kullan",
         "reusable": "Yeniden kullanılabilir",
+        "none_reusable": "Bu sayfadaki çalıştırmaların hiçbiri yeniden kullanılamaz.",
         "blocker": {
           "noSource": "Verilerini yeniden kullanmak için bir çalıştırma seç.",
           "stillRunning": "{id} çalıştırması henüz bitmedi, bu nedenle sonuçları henüz yeniden kullanılamaz.",

@@ -98,6 +98,7 @@ import io.kestra.webserver.models.api.ApiLightExecution;
 import io.kestra.webserver.responses.BulkResponse;
 import io.kestra.webserver.responses.PagedResults;
 import io.kestra.webserver.services.ExecutionDependenciesStreamingService;
+import io.kestra.webserver.services.ExecutionReplayService;
 import io.kestra.webserver.services.FileRendererService;
 import io.kestra.webserver.services.MicronautHttpService;
 import io.kestra.webserver.services.SseConnectionMetrics;
@@ -174,6 +175,9 @@ public class ExecutionController {
 
     @Inject
     private FlowService flowService;
+
+    @Inject
+    private ExecutionReplayService executionReplayService;
 
     @Inject
     private NamespaceService namespaceService;
@@ -1446,7 +1450,7 @@ public class ExecutionController {
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @Parameter(description = "The flow revision to use for new execution") @Nullable @QueryValue Integer revision) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
-        this.controlRestart(execution, revision);
+        executionReplayService.controlRestart(execution, revision);
 
         if (!(execution.getState().canBeRestarted())) {
             throw new ConflictException(
@@ -1538,7 +1542,7 @@ public class ExecutionController {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
         controlReplayable(execution);
-        this.controlRevision(execution, revision);
+        executionReplayService.controlRevision(execution, revision);
 
         Flow flow = flowService.getFlowIfExecutableOrThrow(tenantService.resolveTenant(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision));
         controlDraftExecutableAs(flow, execution.getKind());
@@ -1580,7 +1584,7 @@ public class ExecutionController {
             Execution current = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
 
             controlReplayable(current);
-            this.controlRevision(current, revision);
+            executionReplayService.controlRevision(current, revision);
 
             Flow flow = flowService.getFlowIfExecutableOrThrow(tenantService.resolveTenant(), current.getNamespace(), current.getFlowId(), Optional.ofNullable(revision));
             controlDraftExecutableAs(flow, current.getKind());
@@ -1683,41 +1687,6 @@ public class ExecutionController {
         }
     }
 
-    private void controlRestart(Execution execution, Integer revision) {
-        if (revision != null) {
-            controlRevision(execution, revision);
-        } else {
-            controlFlowLive(execution);
-        }
-    }
-
-    private void controlFlowLive(Execution execution) {
-        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
-            throw new NoSuchElementException(
-                "Cannot run execution '%s' again: flow '%s.%s' was not found.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
-            );
-        }
-    }
-
-    private void controlRevision(Execution execution, Integer revision) {
-        if (revision != null && !isLiveRevision(execution, revision)) {
-            throw new NoSuchElementException(
-                "Unable to find revision " + revision +
-                    " on flow " + execution.getNamespace() + "." + execution.getFlowId()
-            );
-        }
-    }
-
-    private boolean isLiveRevision(Execution execution, Integer revision) {
-        Optional<Flow> latest = this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
-        if (latest.isEmpty() || revision.equals(latest.get().getRevision())) {
-            return latest.isPresent();
-        }
-        return this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.of(revision))
-            .filter(flow -> !flow.isDeleted())
-            .isPresent();
-    }
-
     @ExecuteOn(TaskExecutors.IO)
     @Post(uri = "/{executionId}/actions/state")
     @Operation(tags = { "Executions" }, summary = "Change state for a taskrun in an execution")
@@ -1728,7 +1697,7 @@ public class ExecutionController {
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "the taskRun id and state to apply") @Body StateRequest stateRequest) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
-        this.controlFlowLive(execution);
+        executionReplayService.controlFlowLive(execution);
 
         if (!execution.getState().canChangeStatus()) {
             throw new ConflictException("Cannot change task run state: execution must be terminated and not killed.");

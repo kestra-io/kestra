@@ -3,6 +3,7 @@ package io.kestra.webserver.services.ai.agent.tool;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -14,9 +15,12 @@ import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.runners.TestRunnerUtils;
+import io.kestra.core.services.FlowService;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.webserver.services.ai.agent.AgentCallContext;
 
@@ -45,6 +49,9 @@ class RestartExecutionToolTest {
 
     @Inject
     private TestRunnerUtils runnerUtils;
+
+    @Inject
+    private FlowService flowService;
 
     @Test
     void shouldExposeActConfirmMetadata() {
@@ -94,6 +101,30 @@ class RestartExecutionToolTest {
         assertThatThrownBy(() -> tool.restartExecution(executionId, null, CONTEXT))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("cannot be restarted");
+    }
+
+    @Test
+    void shouldRefuseToRestartOnADeletedRevisionOfALiveFlow() throws Exception {
+        String flowId = IdUtils.create();
+        String source = """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: fail
+                type: io.kestra.plugin.core.execution.Fail
+                errorMessage: %s
+            """;
+        FlowWithSource first = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, source.formatted(flowId, NAMESPACE, "first")));
+        FlowWithSource second = flowService.update(GenericFlow.fromYaml(MAIN_TENANT, source.formatted(flowId, NAMESPACE, "second")), first);
+        FlowWithSource third = flowService.update(GenericFlow.fromYaml(MAIN_TENANT, source.formatted(flowId, NAMESPACE, "third")), second);
+        Execution failedExecution = runnerUtils.runOne(
+            MAIN_TENANT, NAMESPACE, flowId, null, (BiFunction<FlowInterface, Execution, Map<String, Object>>) null
+        );
+        assertThat(failedExecution.getFlowRevision()).isEqualTo(3);
+        flowService.deleteRevisions(third, List.of(2));
+
+        assertThatThrownBy(() -> tool.restartExecution(failedExecution.getId(), 2, CONTEXT))
+            .isInstanceOf(NoSuchElementException.class);
     }
 
     private String save(final State.Type stateType) {

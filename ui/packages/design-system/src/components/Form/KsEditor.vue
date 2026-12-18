@@ -209,6 +209,18 @@
         z-index: -2;
     }
 
+    .monaco-editor .monaco-resizable-hover:has(.hover-row:only-child .rendered-markdown .codicon-lock) > .monaco-sash {
+        display: none;
+    }
+
+    .monaco-editor .monaco-hover .hover-row.hover-row-with-copy:has(.rendered-markdown .codicon-lock) {
+        padding-right: 0;
+    }
+
+    .monaco-editor .monaco-hover .hover-row:has(.rendered-markdown .codicon-lock) > .hover-copy-button {
+        display: none;
+    }
+
     /* The run marks of useEditorRunGlyphs, unscoped because Monaco writes them inside its own lines. */
 
     .ks-editor .monaco-editor .ks-editor-run-mark {
@@ -254,6 +266,14 @@
 
     :not(.blueprint-container) .ks-editor {
         z-index: 1;
+    }
+
+    .ks-editor:has(.context-view > .workbench-hover-container) {
+        z-index: auto;
+    }
+
+    .ks-editor .context-view:has(> .workbench-hover-container) {
+        position: fixed !important;
     }
 
     .kel-form .ks-editor {

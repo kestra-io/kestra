@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from "vitest"
-import {ref} from "vue"
+import {ref, toRaw} from "vue"
 import {setActivePinia} from "pinia"
 import {routedPinia} from "../../../../tests/unit/memoryRouter"
 import {useExecutionsStore} from "../../../stores/executions"
@@ -273,12 +273,12 @@ describe("currentAttemptIndex", () => {
         })
 
         expect(currentAttemptIndex.value).toBe(0)
-        expect(selectedAttempt.value).toBe(first)
+        expect(toRaw(selectedAttempt.value)).toBe(first)
 
         run.value = taskRun({state: {current: "RUNNING", histories: []}, attempts: [first, second]})
 
         expect(currentAttemptIndex.value).toBe(1)
-        expect(selectedAttempt.value).toBe(second)
+        expect(toRaw(selectedAttempt.value)).toBe(second)
     })
 
     it("respects an explicit older attemptIndex when multiple attempts exist", () => {

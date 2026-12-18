@@ -76,13 +76,16 @@
             cursor: not-allowed;
         }
 
-        &[data-mark="reused"],
-        &[data-mark="running"] {
+        &[data-mark="reused"] {
             --run-glyph-color: var(--ks-icon-active);
         }
 
+        &[data-mark="running"] {
+            --run-glyph-color: var(--ks-status-running);
+        }
+
         &[data-mark="failed"] {
-            --run-glyph-color: var(--ks-icon-error);
+            --run-glyph-color: var(--ks-status-error);
         }
 
         &[data-mark="skipped"] {

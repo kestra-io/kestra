@@ -1143,14 +1143,23 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         if (previous != null && !previous.isDeleted() && last != null && last.isDeleted()) {
             throw new ConflictException("Flow '%s' in namespace '%s' was deleted while it was being updated.".formatted(flow.getId(), flow.getNamespace()));
         }
-        final int revision = last == null ? 1 : last.getRevision() + 1;
+        // A save over a draft head replaces it: autosave keeps one draft on top, and publishing turns that draft into the revision.
+        final boolean collapseDraft = last != null && last.isDraft() && !last.isDeleted();
+        final int revision = last == null ? 1 : collapseDraft ? last.getRevision() : last.getRevision() + 1;
 
-        flow = flow.toBuilder().revision(revision).updated(Instant.now()).build();
+        final String draftId = flow.getDraftId() != null || last == null || last.isDeleted() ? flow.getDraftId() : last.getDraftId();
+
+        flow = flow.toBuilder().revision(revision).draftId(draftId).updated(Instant.now()).build();
 
         Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(flow);
         fields.put(field("source_code"), flow.getSource());
 
-        if (!this.insertRevision(flow, fields)) {
+        if (collapseDraft) {
+            String expectedSource = previous instanceof FlowWithSource withSource ? withSource.getSource() : null;
+            if (!this.replaceRevision(flow, fields, expectedSource)) {
+                throw concurrentWrite(flow);
+            }
+        } else if (!this.insertRevision(flow, fields)) {
             throw CrudEventType.CREATE == crudEventType
                 ? AlreadyExistsException.of("Flow", flow.getId(), flow.getNamespace())
                 : concurrentWrite(flow);
@@ -1158,10 +1167,11 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
 
         eventPublisher.publishEvent(new CrudEvent<>(flow, nullOrExisting, crudEventType));
 
-        // draft and message are not part of the YAML source so parsing loses them; restore from the original flow.
+        // draft, draftId and message are not part of the YAML source so parsing loses them; restore from the original flow.
         return flowWithSource.toBuilder()
             .revision(revision)
             .draft(flow.isDraft())
+            .draftId(flow.getDraftId())
             .message(flow.getMessage())
             .build();
     }
@@ -1249,6 +1259,31 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
             log.debug("Revision {} of flow '{}' in namespace '{}' already exists: {}", flow.getRevision(), flow.getId(), flow.getNamespace(), e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Replaces a revision in place, but only while its source is still {@code expectedSource} when one is given.
+     * The row is locked between the check and the write, so two saves started from the same source cannot both pass.
+     */
+    private boolean replaceRevision(FlowInterface flow, Map<Field<Object>, Object> fields, @Nullable String expectedSource) {
+        String key = this.jdbcRepository.key(flow);
+        return this.jdbcRepository.getDslContextWrapper().transactionResult(configuration -> {
+            DSLContext context = DSL.using(configuration);
+            if (expectedSource != null) {
+                String currentSource = context.select(field("source_code", String.class))
+                    .from(this.jdbcRepository.getTable())
+                    .where(KEY_FIELD.eq(key))
+                    .forUpdate()
+                    .fetchOne(field("source_code", String.class));
+                if (!expectedSource.equals(currentSource)) {
+                    return false;
+                }
+            }
+            return context.update(this.jdbcRepository.getTable())
+                .set(fields)
+                .where(KEY_FIELD.eq(key))
+                .execute() == 1;
+        });
     }
 
     private boolean keyExists(String key) {

@@ -191,9 +191,7 @@
     "draft": "Taslak",
     "draft_flow_warning": "Bu Flow'un son revizyonu taslak. Çalıştırma, onun yerine yayınlanmış son revizyonu kullanacak - son değişikliklerini çalıştırmak için taslağı yayınla (veya Playground'dan çalıştır).",
     "draft_flow_publish_warning": "Bu Flow'un en son revizyonu bir taslaktır. Yayınla ve Çalıştır, bunu yeni bir revizyon olarak yayınlar ve ardından bu revizyonu çalıştırır.",
-    "save_draft": "Taslağı kaydet",
     "flow_publish": {
-      "description": "Bu revizyonu canlıya alır: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır.",
       "done_title": "Yayınlandı",
       "done": "{name} Flow'unun {revision} revizyonu yayında: Trigger'lar onu başlatır, diğer Flow'lar onu çağırabilir ve hataları uyarı Flow'larına ulaşır."
     },
@@ -1239,6 +1237,35 @@
     "export": "Dışa aktar",
     "export_csv": "CSV olarak dışa aktar",
     "flow_export": "Flow'u dışa aktar",
+    "flowAutosave": {
+      "savedLocally": {
+        "banner": "Flow değişikliklerin bu tarayıcıda tutulur ve sunucu yanıt verdiğinde taslak olarak kaydedilir. Bu banner, sunucu yanıt verdiğinde kaybolur."
+      },
+      "conflictDialog": {
+        "title": "Flow sunucuda değişti",
+        "description": "Senin değişikliklerin yerelde tutulurken biri bu Flow'u kaydetti. Hangi sürümü tutacağını seç: diğeri atılacak.",
+        "keepLocal": "Değişikliklerimi kaydet",
+        "takeServer": "Sunucu sürümünü kullan"
+      },
+      "restoreNew": {
+        "title": "Kaydedilmemiş Flow'unu geri yükle?",
+        "message": "Bu tarayıcıda yazdığın bir Flow hiç oluşturulmadı. Geri yükle ya da bu Flow'dan başlayıp diğerini at.",
+        "restore": "Geri yükle",
+        "discard": "İptal et"
+      }
+    },
+    "flowSaveStatus": {
+      "upToDate": "{revision} revizyonu ile güncel",
+      "saving": "Taslak kaydediliyor...",
+      "draft": "Taslak kaydedildi · revizyon {revision} ile farklılık gösteriyor",
+      "draftUnpublished": "Taslak kaydedildi · henüz yayınlanmadı",
+      "invalid": "Taslak kaydedildi · Yayınlamadan önce düzeltilmesi gereken {count} hata | Taslak kaydedildi · Yayınlamadan önce düzeltilmesi gereken {count} hata",
+      "offline": "Yalnızca bu tarayıcıya kaydedildi · yeniden deneniyor",
+      "published": "Revizyon {revision} olarak yayınlandı",
+      "viewChanges": "Değişiklikleri görüntüle",
+      "discard": "Taslağı at",
+      "discardConfirm": "Taslağı at ve {revision} revizyonuna geri dön? Yayınlanmamış değişikliklerin kaybolacak."
+    },
     "flow export": "<code>{flowCount}</code> Flow'u dışa aktarmak istediğine emin misin?",
     "flows exported": "<code>{count}</code> Flow dışa aktarıldı",
     "import": "İçe aktar",
@@ -3312,10 +3339,6 @@
       "required_unset_jump": "İlkine atla",
       "required_unset_plural": "{count} zorunlu alan henüz ayarlanmadı",
       "required_unset_singular": "1 zorunlu alan henüz ayarlanmadı",
-      "save_blocked": {
-        "message": "Kaydetmeden önce hataları düzelt.",
-        "title": "Flow kaydedilemiyor"
-      },
       "schema_default_tooltip": "Alan ayarlanmadığında kullanılan varsayılan değer",
       "search_task_placeholder": "Task ara veya tarif et…",
       "shortcuts": {

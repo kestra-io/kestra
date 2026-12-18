@@ -54,6 +54,7 @@ function mountFlowRootTopBar() {
                         </div>
                     `,
                 },
+                FlowSaveStatus: true,
                 Badge: {
                     props: ["label", "tooltip", "tooltipPlacement", "tooltipShowAfter"],
                     template: "<span class=\"badge\" :data-tooltip=\"tooltip\" :data-placement=\"tooltipPlacement\" :data-show-after=\"tooltipShowAfter\">{{ label }}</span>",

@@ -104,6 +104,9 @@ export const BrowseAllExecutions: Story = {
         expect(byTest(rows()[1], "playground-reuse-blocker")).toBeNull()
         expect(rows().map(row => row.classList.contains("disabled"))).toEqual([true, false, true])
 
+        await userEvent.hover(byTest(rows()[0], "playground-reuse-use")!)
+        expect(await within(canvasElement.ownerDocument.body).findByRole("tooltip")).toHaveTextContent("has not ended")
+
         await userEvent.click(byTest(rows()[1], "playground-reuse-use")!)
 
         await waitFor(() => expect(usePlaygroundStore().reuseExecution?.id).toBe(failed.id))

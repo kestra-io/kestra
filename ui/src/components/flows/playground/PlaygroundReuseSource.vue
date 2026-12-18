@@ -97,6 +97,7 @@
                         <KsButton
                             size="small"
                             :disabled="Boolean(row.blocker)"
+                            :tooltip="row.blocker ? blockerMessage(row.blocker, row.execution.id, playgroundStore.lastTaskId) : undefined"
                             data-test="playground-reuse-use"
                             @click="use(row.execution.id)"
                         >

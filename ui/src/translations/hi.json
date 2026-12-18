@@ -2855,6 +2855,7 @@
         "mark_reused": "{id} से पुन: उपयोग किया गया",
         "mark_failed": "विफल",
         "mark_running": "चल रहा है",
+        "mark_skipped": "छोड़ा गया",
         "group_playground": "यह Playground",
         "group_executions": "इस flow के पूर्ण निष्पादन (executions)",
         "group_none": "या",

@@ -2855,6 +2855,7 @@
         "mark_reused": "Reutilizado de {id}",
         "mark_failed": "Fallido",
         "mark_running": "En ejecución",
+        "mark_skipped": "Omitido",
         "group_playground": "Este playground",
         "group_executions": "Ejecuciones finalizadas de este flow",
         "group_none": "O",

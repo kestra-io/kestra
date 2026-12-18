@@ -16,6 +16,15 @@ public interface ExecutionStateStore {
     Optional<ExecutorContext> lock(String executionId, Function<Execution, ExecutorContext> function);
 
     /**
+     * Runs the action in a single transaction shared by every {@link #lock} and every queue emit it performs,
+     * so that either all of them are committed or none is. Joins the current transaction when there is one.
+     * Stores that cannot make queue emits transactional keep the default, which runs the action as is.
+     */
+    default void inTransaction(Runnable action) {
+        action.run();
+    }
+
+    /**
      * Create an execution.
      */
     Execution create(Execution execution);

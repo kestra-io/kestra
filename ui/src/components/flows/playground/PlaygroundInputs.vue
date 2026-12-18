@@ -1,7 +1,7 @@
 <template>
     <div v-if="flowInputs.length" class="playground-inputs" data-test="playground-inputs">
         <KsAlert
-            v-if="playgroundStore.inputsOverride && reusing"
+            v-if="edited && reusing"
             type="warning"
             :closable="false"
             showIcon
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, nextTick, ref, watch} from "vue"
+    import {computed, nextTick, ref} from "vue"
     import {getPath} from "@kestra-io/design-system"
     import InputsForm from "../../inputs/InputsForm.vue"
     import {usePlaygroundStore} from "../../../stores/playground"
@@ -43,39 +43,42 @@
     const model = ref<Record<string, unknown>>({})
     const formKey = ref(0)
     const baseline = ref<string>()
+    const keepOverride = ref(true)
     const inputsFormRef = ref<InstanceType<typeof InputsForm> | null>(null)
 
     const flowInputs = computed(() => flowStore.flow?.inputs ?? [])
     const reusing = computed(() => playgroundStore.reuseMode !== ReuseMode.NONE && Boolean(playgroundStore.reuseSource))
-    /** The run the form starts from: the reuse source, or the last playground run as a fresh run would. */
-    const prefillSource = computed(() => playgroundStore.reuseSource ?? playgroundStore.latestExecution)
 
     const normalized = () => normalizeInputValues(flattenInputs(flowInputs.value), model.value) ?? {}
 
-    async function prefill() {
-        const values = prefillSource.value?.inputs ?? {}
+    /** The values when they differ from the run they started from, else undefined. */
+    const edited = computed(() => {
+        if (baseline.value === undefined) return undefined
+        const current = normalized()
+        return JSON.stringify(current) === baseline.value ? undefined : current
+    })
+
+    function apply(values: Record<string, unknown>) {
         for (const leaf of flattenInputs(flowInputs.value)) {
             const value = getPath(values, leaf.id)
             if (value !== undefined) inputsFormRef.value?.prefillInputValue(leaf, value)
         }
+    }
+
+    async function prefill() {
+        apply(playgroundStore.inputsSource?.inputs ?? {})
         await nextTick()
         baseline.value = JSON.stringify(normalized())
-        playgroundStore.inputsOverride = undefined
+        if (keepOverride.value && playgroundStore.inputsOverride) apply(playgroundStore.inputsOverride)
     }
 
     function reset() {
         baseline.value = undefined
-        playgroundStore.inputsOverride = undefined
+        keepOverride.value = false
         formKey.value++
     }
 
-    watch(model, () => {
-        if (baseline.value === undefined) return
-        const current = normalized()
-        playgroundStore.inputsOverride = JSON.stringify(current) === baseline.value ? undefined : current
-    }, {deep: true})
-
-    watch(() => prefillSource.value?.id, reset)
+    defineExpose({edited, values: normalized})
 </script>
 
 <style scoped>

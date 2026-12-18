@@ -2813,7 +2813,8 @@
         "reuses_last_run": "reuses the previous playground run",
         "reuses_execution": "reuses execution {id} ({state})",
         "change": "Change",
-        "set": "Set"
+        "set": "Set",
+        "edit_inputs": "Edit inputs"
       },
       "last_run": {
         "title": "Last run",

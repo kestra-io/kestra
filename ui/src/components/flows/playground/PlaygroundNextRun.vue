@@ -12,9 +12,20 @@
                 size="small"
                 class="next-run-fixed"
                 data-test="playground-next-run-toggle"
-                @click="open"
+                @click="expanded = true"
             >
                 {{ $t("playground.next_run.change") }}
+            </KsButton>
+            <KsButton
+                v-if="flowStore.flow?.inputs?.length"
+                link
+                type="primary"
+                size="small"
+                class="next-run-fixed"
+                data-test="playground-next-run-edit-inputs"
+                @click="playgroundStore.inputsDialog = {}"
+            >
+                {{ $t("playground.next_run.edit_inputs") }}
             </KsButton>
             <KsButton
                 size="small"
@@ -27,13 +38,14 @@
                 {{ $t("playground.run_whole_flow") }}
             </KsButton>
         </div>
-        <!-- Kept mounted once opened: remounting the inputs form would drop what the user edited. -->
-        <div v-if="opened" v-show="expanded" class="next-run-settings">
+        <div v-if="expanded" class="next-run-settings">
             <PlaygroundReuseSource />
-            <PlaygroundInputs />
-            <KsButton type="primary" size="small" class="next-run-set" data-test="playground-next-run-set" @click="expanded = false">
-                {{ $t("playground.next_run.set") }}
-            </KsButton>
+            <!-- A form item gives the button the select's trailing margin, so the two line up. -->
+            <KsFormItem>
+                <KsButton type="primary" data-test="playground-next-run-set" @click="expanded = false">
+                    {{ $t("playground.next_run.set") }}
+                </KsButton>
+            </KsFormItem>
         </div>
     </div>
 </template>
@@ -44,7 +56,6 @@
     import {getPath} from "@kestra-io/design-system"
     import Play from "vue-material-design-icons/Play.vue"
     import PlaygroundReuseSource from "./PlaygroundReuseSource.vue"
-    import PlaygroundInputs from "./PlaygroundInputs.vue"
     import {usePlaygroundStore} from "../../../stores/playground"
     import {useFlowStore} from "../../../stores/flow"
     import {ReuseMode} from "../../../stores/playgroundReuse"
@@ -55,15 +66,9 @@
     const flowStore = useFlowStore()
 
     const expanded = ref(false)
-    const opened = ref(false)
-
-    function open() {
-        expanded.value = true
-        opened.value = true
-    }
 
     const inputParts = computed(() => {
-        const values = playgroundStore.inputsOverride ?? (playgroundStore.reuseSource ?? playgroundStore.latestExecution)?.inputs ?? {}
+        const values = playgroundStore.inputsOverride ?? playgroundStore.inputsSource?.inputs ?? {}
         return flattenInputs(flowStore.flow?.inputs ?? []).flatMap(input => {
             const value = getPath(values, input.id) ?? input.defaults
             return value === undefined ? [] : [`${input.id} = ${typeof value === "object" ? JSON.stringify(value) : String(value)}`]
@@ -116,11 +121,6 @@
         white-space: nowrap;
     }
 
-    .next-run-set {
-        grid-column: 1 / -1;
-        justify-self: end;
-    }
-
     .run-whole-flow {
         margin-left: auto;
         flex-shrink: 0;
@@ -128,8 +128,8 @@
 
     .next-run-settings {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
         gap: var(--ks-spacing-3);
         padding: 0 var(--ks-spacing-3) var(--ks-spacing-3);
     }

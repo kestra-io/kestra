@@ -6,7 +6,6 @@ import {normalize} from "../utils/inputs"
 import {useRoute, useRouter} from "vue-router"
 import {State} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
-import type {FlowForExecution} from "@kestra-io/kestra-sdk"
 import {useFileExplorerStore} from "./fileExplorer"
 import {useProductTourStore} from "./productTour"
 import type {KestraHttpError} from "../utils/kestraHttp"
@@ -23,15 +22,6 @@ const graphUtils = () => import("@kestra-io/topology/vue-flow-utils")
 export interface ExecutionWithGraph extends Execution {
     graph?: FlowGraph;
 }
-
-/** The execution store's flow requires the flags and tasks that the flow store leaves optional. */
-const forExecution = (flow: Flow): FlowForExecution => ({
-    ...flow,
-    disabled: flow.disabled ?? false,
-    draft: flow.draft ?? false,
-    deleted: flow.deleted ?? false,
-    tasks: flow.tasks ?? [],
-})
 
 interface PendingRun {
     namespace?: string;
@@ -142,8 +132,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         let formData = customFormData
         if (!formData) {
             formData = {}
-            const lastExecution = executions.value.length ? executions.value[0] : undefined
-            const lastInputs = lastExecution?.inputs || {}
+            const lastInputs = inputsSource.value?.inputs || {}
 
             for (const input of (flow.inputs || [])) {
                 const {type, defaults, id} = input
@@ -282,6 +271,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
     }
 
     const latestExecution = computed(() => executions.value[0])
+    /** The run whose inputs a fresh run starts from: the reuse source, else the last playground run. */
+    const inputsSource = computed(() => reuseSource.value ?? latestExecution.value)
 
     const nonFinalStates: string[] = [
         State.KILLING,
@@ -314,8 +305,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
     const starting = ref(false)
     const readyToStart = computed(() => !starting.value && readyToStartPure.value && executionSettled.value)
 
-    const showInputPrompt = ref(false)
-    const actionOptions = ref<{taskId?: string, runDownstreamTasks?: boolean}>()
+    /** Open while the inputs dialog shows; `run` is the run it was opened for, absent when only editing. */
+    const inputsDialog = ref<{run?: {taskId?: string, runDownstreamTasks: boolean}}>()
 
     // Ensure Files panel reflects changes after Playground executions (e.g., Namespace/Tenant sync tasks)
     // When an execution transitions from a non-final state to a final state, refresh the files tree
@@ -390,24 +381,10 @@ export const usePlaygroundStore = defineStore("playground", () => {
         const plan: ReusePlan | undefined = reuse && "plan" in reuse ? reuse.plan : undefined
         const formData = customFormData ?? inputsOverride.value
 
-        if (!plan && !formData && flowStore.flow) {
-            // Check if we need to prompt for inputs
-            let hasMissing = false
-            for (const input of (flowStore.flow.inputs || [])) {
-                if (input.required && input.defaults === undefined) {
-                    const lastExecution = executions.value.length ? executions.value[0] : undefined
-                    if (!lastExecution || lastExecution.inputs?.[input.id] === undefined) {
-                        hasMissing = true
-                        break
-                    }
-                }
-            }
-            if (hasMissing) {
-                actionOptions.value = {taskId, runDownstreamTasks}
-                executionsStore.flow = forExecution(flowStore.flow)
-                showInputPrompt.value = true
-                return
-            }
+        // A first run has no earlier inputs to start from, so the user sees and confirms them.
+        if (!plan && !formData && flowStore.flow?.inputs?.length && !inputsSource.value) {
+            inputsDialog.value = {run: {taskId, runDownstreamTasks}}
+            return
         }
 
         const breakpoints = runDownstreamTasks ? undefined : nextTasksIds
@@ -426,10 +403,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
             }
         } catch (error: unknown) {
             if ((error as KestraHttpError | undefined)?.response?.status === 422) {
-                if (!plan && !customFormData && flowStore.flow && flowStore.flow.inputs?.length) {
-                    actionOptions.value = {taskId, runDownstreamTasks}
-                    executionsStore.flow = forExecution(flowStore.flow)
-                    showInputPrompt.value = true
+                if (!plan && !customFormData && flowStore.flow?.inputs?.length) {
+                    inputsDialog.value = {run: {taskId, runDownstreamTasks}}
                     return
                 }
             }
@@ -486,8 +461,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
         openTabRequest,
         panelOpen,
         dropdownOpened,
-        showInputPrompt,
-        actionOptions,
+        inputsDialog,
+        inputsSource,
         readyToStart,
         executions,
         latestExecution,

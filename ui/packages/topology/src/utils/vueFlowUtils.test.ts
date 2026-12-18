@@ -814,30 +814,22 @@ describe("generateGraph triggers lane join dot", () => {
     const laneMembers = (elements: GeneratedElement[]) =>
         elements.filter((element) => element.parentId === TRIGGERS_CLUSTER).map((element) => element.id).sort()
 
-    test("drops the flow root dot so one joint sits between the trigger and the first task", () => {
+    test("drops both join dots so the trigger connects straight to the first task", () => {
         const elements = generateTriggered(triggeredFlowGraph())
 
         expect(elements.map((element) => element.id)).not.toContain(FLOW_ROOT)
+        expect(elements.map((element) => element.id)).not.toContain(TRIGGERS_END)
         expect(edgePairs(elements)).toEqual([
             `${TRIGGERS_START}|${TRIGGER_UID}`,
-            `${TRIGGER_UID}|${TRIGGERS_END}`,
-            `${TRIGGERS_END}|root.notify_team`,
+            `${TRIGGER_UID}|root.notify_team`,
             `root.notify_team|${FLOW_END}`,
         ])
-    })
-
-    test("keeps the lane's own end dot, so the box keeps the member that sizes it", () => {
-        const elements = generateTriggered(triggeredFlowGraph())
-
-        const laneEnd = elements.find((element) => element.id === TRIGGERS_END)
-        expect(laneEnd?.type).toBe("dot")
-        expect(laneEnd?.parentId).toBe(TRIGGERS_CLUSTER)
-        expect(laneMembers(elements)).toEqual([TRIGGERS_START, TRIGGER_UID, TRIGGERS_END].sort())
+        expect(laneMembers(elements)).toEqual([TRIGGERS_START, TRIGGER_UID].sort())
     })
 
     test("leaves the triggers lane the same size whether or not the flow root is folded", () => {
-        // `withErrorAndFinally` branches at the flow root, so no fold happens there — it is the
-        // untouched baseline the folded graph's lane has to match.
+        // `withErrorAndFinally` branches at the flow root and keeps that dot, while the lane end
+        // folds in both graphs, so the lane itself has to match.
         const folded = generateTriggered(triggeredFlowGraph())
         const baseline = generateTriggered(withErrorAndFinally())
 
@@ -854,6 +846,7 @@ describe("generateGraph triggers lane join dot", () => {
             expect(elements.filter((element) => element.type === "edge")
                 .some((edge) => edge.source === edge.target)).toBe(false)
             expect(elements.map((element) => element.id)).not.toContain(`${TRIGGERS_END}|${TRIGGERS_END}`)
+            expect(elements.map((element) => element.id)).not.toContain(`${TRIGGER_UID}|${TRIGGER_UID}`)
         }
     })
 
@@ -908,8 +901,9 @@ describe("generateGraph triggers lane join dot", () => {
         // The root is a junction here, so it is not folded and nothing moves into the lane.
         expect(elements.map((element) => element.id)).toContain(FLOW_ROOT)
         expect(elements.find((element) => element.id === FLOW_ROOT)?.parentId).toBeUndefined()
+        expect(elements.map((element) => element.id)).not.toContain(TRIGGERS_END)
         expect(edgePairs(elements)).toEqual(expect.arrayContaining([
-            `${TRIGGERS_END}|${FLOW_ROOT}`,
+            `${TRIGGER_UID}|${FLOW_ROOT}`,
             `${FLOW_ROOT}|root.notify_team`,
             `${FLOW_ROOT}|root.handle_error`,
         ]))
@@ -956,12 +950,11 @@ describe("generateGraph triggers lane join dot", () => {
         const flowRoot = elements.find((element) => element.id === REAL_FLOW_ROOT)
         expect(flowRoot?.type).toBe("dot")
         expect(edgePairs(elements)).toEqual(expect.arrayContaining([
-            `${REAL_TRIGGERS_END}|${REAL_FLOW_ROOT}`,
+            `root.Triggers.on_infra_failure|${REAL_FLOW_ROOT}`,
             `${REAL_FLOW_ROOT}|root.notify_team`,
             `${REAL_FLOW_ROOT}|root.handle_error`,
         ]))
-        // The lane keeps its own end marker, so the box is unchanged.
-        expect(elements.find((element) => element.id === REAL_TRIGGERS_END)?.parentId).toBe(TRIGGERS_CLUSTER)
+        expect(elements.map((element) => element.id)).not.toContain(REAL_TRIGGERS_END)
     })
 
     // The red Errors lane is synthesized by withSyntheticErrorsLane for flow-level `errors:` tasks
@@ -985,18 +978,21 @@ describe("generateGraph triggers lane join dot", () => {
         ]))
     })
 
-    test("folds the flow root onto the lane end for one trigger and for several", () => {
-        for (const flowGraph of [triggeredFlowGraph(), withSecondTrigger()]) {
-            expect(VueFlowUtils.getTriggersJoinAlias(flowGraph.clusters, flowGraph.nodes, flowGraph.edges))
-                .toEqual({[FLOW_ROOT]: TRIGGERS_END})
-        }
+    test("folds both join dots onto a single trigger and the flow root onto the lane end for several", () => {
+        const single = triggeredFlowGraph()
+        expect(VueFlowUtils.getTriggersJoinAlias(single.clusters, single.nodes, single.edges))
+            .toEqual({[TRIGGERS_END]: TRIGGER_UID, [FLOW_ROOT]: TRIGGER_UID})
+
+        const several = withSecondTrigger()
+        expect(VueFlowUtils.getTriggersJoinAlias(several.clusters, several.nodes, several.edges))
+            .toEqual({[FLOW_ROOT]: TRIGGERS_END})
     })
 
-    test("aliases nothing when the flow root branches", () => {
+    test("keeps a branching flow root while folding the lane end onto a single trigger", () => {
         const flowGraph = withErrorAndFinally()
 
         expect(VueFlowUtils.getTriggersJoinAlias(flowGraph.clusters, flowGraph.nodes, flowGraph.edges))
-            .toEqual({})
+            .toEqual({[TRIGGERS_END]: TRIGGER_UID})
     })
 
     test("aliases nothing when the triggers lane is collapsed", () => {
@@ -1082,7 +1078,7 @@ describe("generateGraph triggers lane join dot", () => {
         } as unknown as VueFlowUtils.FlowGraphCluster)
 
         const edge = generateTriggered(flowGraph).find((element) =>
-            element.type === "edge" && element.source === TRIGGERS_END && element.target === "root.seq.root-2",
+            element.type === "edge" && element.source === TRIGGER_UID && element.target === "root.seq.root-2",
         )
 
         expect(edge).toBeDefined()
@@ -1127,10 +1123,10 @@ describe("generateGraph triggers lane join dot", () => {
         const elements = generateTriggered(withFlowable)
         const ids = elements.map((element) => element.id)
 
-        // Neither alias map clobbers the other: both redundant nodes are gone, the lane keeps its own.
+        // Neither alias map clobbers the other and every redundant node is gone.
         expect(ids).not.toContain(FLOW_ROOT)
         expect(ids).not.toContain("root.seq")
-        expect(ids).toContain(TRIGGERS_END)
+        expect(ids).not.toContain(TRIGGERS_END)
         expect(elements.find((element) => element.id === "root.seq.child")?.parentId)
             .toBe(CLUSTER_PREFIX + "root.seq")
     })

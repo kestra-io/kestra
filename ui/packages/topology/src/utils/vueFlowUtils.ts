@@ -480,19 +480,30 @@ export function getTriggersJoinAlias(
     if (!triggers?.end || collapsed.has(TRIGGERS_NODE_UID)) return {}
     if (edgeReplacer[triggers.cluster.uid] || edgeReplacer[triggers.end]) return {}
 
-    const flowRoot = edges.find(
-        (edge) =>
-            edge.source === triggers.end &&
-            nodes.find((node) => node.uid === edge.target)?.type.endsWith("GraphClusterRoot"),
+    const outgoing = edges.filter((edge) => edge.source === triggers.end)
+    const flowRoot = outgoing.find(
+        (edge) => nodes.find((node) => node.uid === edge.target)?.type.endsWith("GraphClusterRoot"),
     )?.target
     if (!flowRoot) return {}
 
-    // The lane's end feeds it and the first task leaves it; a third edge means something branches
-    // there, so the dot carries meaning and stays.
-    const touching = edges.filter((edge) => edge.source === flowRoot || edge.target === flowRoot)
-    if (touching.length > 2) return {}
+    // With one trigger the lane end joins nothing, so the trigger card carries the outgoing edge.
+    const incoming = edges.filter((edge) => edge.target === triggers.end)
+    const singleTrigger = incoming.length === 1 && outgoing.length === 1
+        && nodes.find((node) => node.uid === incoming[0].source)?.type.endsWith("GraphTrigger")
+        ? incoming[0].source
+        : undefined
 
-    return {[flowRoot]: triggers.end}
+    const aliases: Record<string, string> = {}
+    if (singleTrigger) {
+        aliases[triggers.end] = singleTrigger
+    }
+
+    const touching = edges.filter((edge) => edge.source === flowRoot || edge.target === flowRoot)
+    if (touching.length <= 2) {
+        aliases[flowRoot] = singleTrigger ?? triggers.end
+    }
+
+    return aliases
 }
 
 /** The task ids of a lane's direct children — real tasks and nested lanes alike, each counted

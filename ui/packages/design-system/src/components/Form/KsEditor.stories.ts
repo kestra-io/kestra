@@ -553,19 +553,21 @@ export const RunGlyphMarks: Story = {
         await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
         await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
         await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
-        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
+        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(4)
 
         const margin = canvasElement.querySelector(".glyph-margin")!.getBoundingClientRect()
-        for (const mark of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")) {
-            const play = mark.previousElementSibling!.getBoundingClientRect()
-            const triangle = mark.previousElementSibling!.querySelector("path")!.getBoundingClientRect()
-            const corner = mark.getBoundingClientRect()
-            await expect(triangle.left - margin.left).toBeCloseTo(4, 0)
-            await expect(corner.right).toBeCloseTo(play.right, 0)
-            await expect(corner.bottom).toBeCloseTo(play.bottom, 0)
+        const numbers = [...canvasElement.querySelectorAll(".line-numbers")]
+        for (const glyph of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph']")) {
+            const badge = (glyph.querySelector("[data-test='ks-editor-run-glyph-mark']") ?? glyph.firstElementChild)!.getBoundingClientRect()
+            const number = numbers.find(line => Math.abs(line.getBoundingClientRect().top - badge.top) < 1)!
+            const digits = document.createRange()
+            digits.selectNodeContents(number)
+            const digitWidth = digits.getBoundingClientRect().width / (number.textContent ?? "").trim().length
+            await expect(badge.left - margin.left).toBeCloseTo(4, 0)
+            await expect(badge.right).toBeLessThanOrEqual(number.getBoundingClientRect().right - 3 * digitWidth)
         }
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and its run button shows that state: a reused, failed or running task gets its own icon and tint, a task that ran or never did keeps the play button. The badge is inset from the editor's edge and leaves room for a three-digit line number."}}},
 }
 
 const RUN_SAMPLE = `id: orders

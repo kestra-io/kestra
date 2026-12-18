@@ -2,6 +2,7 @@
     <button
         type="button"
         class="ks-editor-run-glyph"
+        :data-mark="mark"
         :disabled="disabled"
         :aria-label="label"
         :title="markLabel ? `${markLabel}\n${label}` : label"
@@ -9,30 +10,26 @@
         @mousedown.stop
         @click="emit('run', {shiftKey: $event.shiftKey})"
     >
-        <span class="run-icon">
-            <KsIcon><Play /></KsIcon>
-            <KsIcon v-if="mark" class="mark-icon" :class="`mark-${mark}`" data-test="ks-editor-run-glyph-mark">
-                <component :is="MARK_ICONS[mark]" />
-            </KsIcon>
-        </span>
+        <KsIcon class="run-icon"><Play /></KsIcon>
+        <KsIcon v-if="mark && MARK_ICONS[mark]" class="mark-icon" data-test="ks-editor-run-glyph-mark">
+            <component :is="MARK_ICONS[mark]" />
+        </KsIcon>
     </button>
 </template>
 
 <script setup lang="ts">
     import type {Component} from "vue"
     import Cached from "vue-material-design-icons/Cached.vue"
-    import CheckCircle from "vue-material-design-icons/CheckCircle.vue"
-    import CloseOctagon from "vue-material-design-icons/CloseOctagon.vue"
+    import Close from "vue-material-design-icons/Close.vue"
+    import Loading from "vue-material-design-icons/Loading.vue"
     import Play from "vue-material-design-icons/Play.vue"
-    import TimerSand from "vue-material-design-icons/TimerSand.vue"
     import KsIcon from "../Basic/KsIcon.vue"
     import type {KsEditorRunGlyph} from "../../utils/editorTypes"
 
-    const MARK_ICONS: Record<NonNullable<KsEditorRunGlyph["mark"]>, Component> = {
-        ran: CheckCircle,
+    const MARK_ICONS: Partial<Record<NonNullable<KsEditorRunGlyph["mark"]>, Component>> = {
         reused: Cached,
-        failed: CloseOctagon,
-        running: TimerSand,
+        failed: Close,
+        running: Loading,
     }
 
     defineProps<{
@@ -48,57 +45,87 @@
 </script>
 
 <style scoped>
+    /* Monaco sizes the glyph cell to the line height; the badge is inset from the editor's edge and
+       overflows into the line numbers, which useEditorRunGlyphs widens by one character for it. */
     .ks-editor-run-glyph {
+        --run-glyph-bg: var(--ks-btn-bg-success);
+        --run-glyph-color: var(--ks-icon-success);
         position: relative;
-        display: flex;
-        align-items: center;
+        display: block;
         container-type: size;
         width: 100%;
         height: 100%;
         padding: 0;
         border: none;
         background: none;
-        color: var(--ks-icon-success);
         cursor: pointer;
 
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: var(--ks-spacing-1);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--run-glyph-bg);
+        }
+
         &:disabled {
-            color: var(--ks-icon-inactive);
+            --run-glyph-bg: var(--ks-btn-primary-bg-inactive);
+            --run-glyph-color: var(--ks-icon-inactive);
             cursor: not-allowed;
+        }
+
+        &[data-mark="reused"],
+        &[data-mark="running"] {
+            --run-glyph-bg: var(--ks-btn-bg-primary);
+            --run-glyph-color: var(--ks-icon-active);
+        }
+
+        &[data-mark="failed"] {
+            --run-glyph-bg: var(--ks-bg-error);
+            --run-glyph-color: var(--ks-icon-error);
+        }
+
+        &:enabled:is(:hover, :focus-visible) {
+            --run-glyph-bg: var(--ks-status-success);
+            --run-glyph-color: var(--code-background, var(--ks-bg-input));
+            outline: none;
         }
     }
 
-    /* Monaco sizes the glyph cell to the line height, so the icons scale with the editor font.
-       The Play triangle starts a third into its box: the margin puts it 4px from the editor's edge. */
-    .run-icon {
-        position: relative;
-        display: flex;
-        margin-inline-start: calc(var(--ks-spacing-1) - 1em / 3);
-        font-size: 125cqmin;
-        --ks-material-icon-size: 1em;
-    }
-
+    .run-icon,
     .mark-icon {
         position: absolute;
-        z-index: 1;
-        inset-block-end: 0;
-        inset-inline-end: 0;
-        font-size: 0.5em;
-        color: var(--ks-icon-success);
-        stroke: var(--code-background, var(--ks-bg-input));
-        stroke-width: 5;
-        stroke-linejoin: round;
-        paint-order: stroke;
+        inset-block-start: 0;
+        inset-inline-start: var(--ks-spacing-1);
+        width: 100cqmin;
+        height: 100cqmin;
+        color: var(--run-glyph-color);
+        --ks-icon-box-size: 75cqmin;
+        --ks-icon-glyph-size: 75cqmin;
     }
 
-    .mark-reused {
-        color: var(--ks-icon-muted);
+    .ks-editor-run-glyph:has(.mark-icon) .run-icon,
+    .ks-editor-run-glyph:enabled:is(:hover, :focus-visible) .mark-icon {
+        display: none;
     }
 
-    .mark-failed {
-        color: var(--ks-icon-error);
+    .ks-editor-run-glyph:enabled:is(:hover, :focus-visible) .run-icon {
+        display: flex;
     }
 
-    .mark-running {
-        color: var(--ks-icon-info);
+    .ks-editor-run-glyph[data-mark="running"] .mark-icon {
+        animation: ks-editor-run-glyph-spin 1s linear infinite;
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    @keyframes ks-editor-run-glyph-spin {
+        to {
+            transform: rotate(1turn);
+        }
     }
 </style>

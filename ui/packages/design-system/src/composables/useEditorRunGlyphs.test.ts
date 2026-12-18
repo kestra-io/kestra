@@ -36,7 +36,7 @@ describe("useEditorRunGlyphs", () => {
 
         glyphs.value = []
         await nextTick()
-        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: true, lineNumbersMinChars: 3})
+        expect(mock.updateOptions).toHaveBeenLastCalledWith({glyphMargin: true, lineNumbersMinChars: 4})
 
         glyphs.value = undefined
         await nextTick()

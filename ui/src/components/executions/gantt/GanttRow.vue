@@ -60,7 +60,7 @@
                     <KsExecutionStatus :status="state" />
                 </span>
                 <span class="state-icon" data-test="gantt-row-state-icon">
-                    <KsTooltip :content="stateName" placement="top">
+                    <KsTooltip :content="stateName" placement="top" :trigger="['hover', 'focus']">
                         <KsExecutionStatus :status="state" iconOnly />
                     </KsTooltip>
                 </span>

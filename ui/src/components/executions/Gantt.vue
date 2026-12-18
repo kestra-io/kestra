@@ -779,6 +779,7 @@
             --gantt-state-width: 3rem;
             --gantt-task-icon-display: none;
             --gantt-task-name-white-space: nowrap;
+            --gantt-loop-total-display: none;
             --gantt-state-label-display: none;
             --gantt-state-icon-display: inline-flex;
         }

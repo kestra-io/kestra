@@ -323,7 +323,10 @@ export const NarrowPanel: Story = {
         expect(taskName.scrollWidth).toBeGreaterThan(taskName.clientWidth);
         expect(getComputedStyle(taskName).textOverflow).toBe("ellipsis");
 
-        expect(within(failedRow).getByRole("button", { name: "Failed" }).innerText.trim()).toBe("");
+        const stateIcon = within(failedRow).getByRole("button", { name: "Failed" });
+        expect(stateIcon.innerText.trim()).toBe("");
+        stateIcon.focus();
+        await waitFor(() => expect(within(document.body).getByRole("tooltip", { name: "Failed" })).toBeVisible());
         expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(false);
         expect(failedRow.querySelector(".task-icon-box")?.checkVisibility() ?? false).toBe(false);
     },

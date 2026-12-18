@@ -2855,6 +2855,7 @@
         "mark_reused": "{id} üzerinden yeniden kullanıldı",
         "mark_failed": "Başarısız",
         "mark_running": "Çalışıyor",
+        "mark_skipped": "Atlandı",
         "group_playground": "Bu Playground",
         "group_executions": "Bu Flow'un tamamlanan çalıştırmaları",
         "group_none": "Veya",

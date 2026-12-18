@@ -2855,6 +2855,7 @@
         "mark_reused": "{id} から再利用",
         "mark_failed": "失敗",
         "mark_running": "実行中",
+        "mark_skipped": "スキップ済み",
         "group_playground": "このPlayground",
         "group_executions": "このflowの完了した実行",
         "group_none": "または",

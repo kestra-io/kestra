@@ -22,6 +22,7 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
         if (mark === TaskMark.RAN) return t("playground.reuse.mark_ran")
         if (mark === TaskMark.FAILED) return t("playground.reuse.mark_failed")
         if (mark === TaskMark.RUNNING) return t("playground.reuse.mark_running")
+        if (mark === TaskMark.SKIPPED) return t("playground.reuse.mark_skipped")
         if (mark !== TaskMark.REUSED) return undefined
         const reusedFrom = executionsStore.reusedTaskRunSourceOf(playgroundStore.latestExecution?.id)
         return reusedFrom ? t("playground.reuse.mark_reused", {id: reusedFrom.id.slice(0, 8)}) : t("reused_task_run.label")
@@ -31,7 +32,7 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
         ? YAML_UTILS.getTasksLines(source.value)
         : undefined)
 
-    /** Where the latest playground run is, for as long as the Playground panel is open to follow it. */
+    /** Where the latest playground run is, and the labels after the code, only while the Playground tab is open, even behind another tab. */
     const positions = computed(() => runPositions(playgroundStore.panelOpen ? playgroundStore.latestExecution : undefined))
 
     const runGlyphs = computed<KsEditorRunGlyph[] | undefined>(() => {
@@ -45,7 +46,8 @@ export default function useRunTaskGlyphs(enabled: Ref<boolean>, source: Ref<stri
                 label: t("playground.run_task_glyph"),
                 disabled: !playgroundStore.readyToStart,
                 mark,
-                markLabel: position && RunPosition.RUNNING !== position ? t(`playground.run_position.${position}`) : markLabel(mark),
+                markLabel: !playgroundStore.panelOpen ? undefined
+                    : position && RunPosition.RUNNING !== position ? t(`playground.run_position.${position}`) : markLabel(mark),
             }
         })
     })

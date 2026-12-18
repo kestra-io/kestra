@@ -65,12 +65,27 @@ public class ExecutionReplayService {
      * Rejects a restart of {@code execution}, onto {@code revision} when set.
      *
      * @throws NoSuchElementException if the flow was deleted, or {@code revision} is set and does not exist or was deleted
+     * @throws ConflictException if the flow is disabled
      */
     public void controlRestart(final Execution execution, @Nullable final Integer revision) {
         if (revision != null) {
             controlRevision(execution, revision);
         } else {
             controlFlowLive(execution);
+        }
+        controlFlowEnabled(execution, revision);
+    }
+
+    /**
+     * Rejects running {@code execution} again when its flow is disabled: {@code revision} when set, or else the latest published revision.
+     *
+     * @throws ConflictException if the flow is disabled
+     */
+    public void controlFlowEnabled(final Execution execution, @Nullable final Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException(
+                "Cannot run execution '%s' again: flow '%s.%s' is disabled.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
         }
     }
 

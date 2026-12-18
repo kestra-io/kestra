@@ -182,6 +182,22 @@ describe("KsEchart", () => {
         }
     })
 
+    test("external tooltip shows a series or a slice name as it is, unless seriesLabel names it", async () => {
+        const options = {...BASE_OPTIONS, series: [{name: "AB0309", type: "bar", data: [3]}]}
+        const seriesLabel = (name: string) => name === "SUCCESS" ? "Success" : undefined
+        const wrapper = mount(KsEchart, {props: {options, tooltipType: "external", seriesLabel}, global: globalConfig})
+        const opt = wrapper.findComponent({name: "VChart"}).props("option") as {tooltip: {formatter: (params: unknown) => string}}
+        const tooltipContent = async (params: unknown) => {
+            opt.tooltip.formatter(params)
+            await wrapper.vm.$nextTick()
+            return wrapper.findComponent({name: "KsTooltip"}).props("content") as string
+        }
+
+        expect(await tooltipContent([{seriesName: "AB0309", seriesType: "bar", seriesIndex: 0, name: "Jan", value: 3}])).toContain(">AB0309<")
+        expect(await tooltipContent({seriesName: "Runs", seriesType: "pie", name: "myABC_id", value: 3, percent: 100})).toContain(">myABC_id<")
+        expect(await tooltipContent({seriesName: "Runs", seriesType: "pie", name: "SUCCESS", value: 3, percent: 100})).toContain(">Success<")
+    })
+
     // ── loading ────────────────────────────────────────────────────────────────
 
     test("applies v-ks-loading directive when loading is true", () => {

@@ -5,7 +5,7 @@ vi.mock("override/stores/misc", () => ({
 }))
 
 import {buildFullQuery, chartDrillDownTarget, registerDrillDown} from "../../../src/components/dashboard/composables/chartDrillDown"
-import {DEFAULT_BAR_CATEGORY_LIMIT, MAX_FILLED_TIME_BUCKETS, fillTimeBucketLabels, rankStackedBars} from "../../../src/components/dashboard/composables/charts"
+import {DEFAULT_BAR_CATEGORY_LIMIT, MAX_FILLED_TIME_BUCKETS, categoryDisplayName, fillTimeBucketLabels, rankStackedBars} from "../../../src/components/dashboard/composables/charts"
 import {getDateGrouping} from "../../../src/utils/utils"
 
 const EXEC = "io.kestra.plugin.core.dashboard.data.Executions"
@@ -439,5 +439,28 @@ describe("fillTimeBucketLabels", () => {
         )
         expect(labels.length).toBe(MAX_FILLED_TIME_BUCKETS + 1)
         expect(labels).toContain("2026-08-19 20:00")
+    })
+})
+
+describe("categoryDisplayName", () => {
+    it("keeps a data value as the API returned it", () => {
+        const flow = [{field: "FLOW_ID"}]
+
+        expect(categoryDisplayName("AB0309", flow)).toBeUndefined()
+        expect(categoryDisplayName("myABC_id", flow)).toBeUndefined()
+        expect(categoryDisplayName("etl.Customers", flow)).toBeUndefined()
+        expect(categoryDisplayName("SUCCESS", [{field: "LABELS"}])).toBeUndefined()
+    })
+
+    it("labels a state, a log level or an asset type the way the rest of the UI shows it", () => {
+        expect(categoryDisplayName("SUCCESS", [{field: "STATE"}])).toBe("Success")
+        expect(categoryDisplayName("ERROR", [{field: "LEVEL"}])).toBe("Error")
+        expect(categoryDisplayName("io.kestra.plugin.ee.assets.VM", [{field: "TYPE"}])).toBe("VM")
+        expect(categoryDisplayName("custom_type", [{field: "TYPE"}])).toBeUndefined()
+    })
+
+    it("labels each part of a stacked value by its own column", () => {
+        expect(categoryDisplayName("AB0309, SUCCESS", [{field: "FLOW_ID"}, {field: "STATE"}])).toBe("AB0309, Success")
+        expect(categoryDisplayName("SUCCESS, AB0309", [{field: "STATE"}])).toBeUndefined()
     })
 })

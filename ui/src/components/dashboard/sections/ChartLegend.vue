@@ -8,7 +8,7 @@
             @click="toggle(item.label)"
         >
             <span :style="swatchStyle(item.color)" />
-            {{ displayLabel(item.label) }} ({{ formatCount(item.count) }})
+            {{ item.displayName ?? item.label }} ({{ formatCount(item.count) }})
         </span>
 
         <KsTooltip v-if="hidden.length" placement="top">
@@ -21,7 +21,7 @@
                         @click="toggle(item.label)"
                     >
                         <span :style="swatchStyle(item.color)" />
-                        <span style="flex:1;">{{ displayLabel(item.label) }}</span>
+                        <span style="flex:1;">{{ item.displayName ?? item.label }}</span>
                         <span>{{ formatCount(item.count) }}</span>
                     </span>
                 </div>
@@ -36,7 +36,7 @@
             @click="toggle(durationLabel)"
         >
             <span class="line" />
-            {{ displayLabel(durationLabel) }}
+            {{ durationLabel }}
         </span>
     </div>
 </template>
@@ -50,6 +50,7 @@
         label: string;
         color: string;
         count: number;
+        displayName?: string;
     }
 
     const props = withDefaults(defineProps<{
@@ -72,7 +73,7 @@
     const aggregated = computed<ChartLegendItem[]>(() => {
         const byLabel = new Map<string, ChartLegendItem>()
         for (const item of props.items) {
-            const entry = byLabel.get(item.label) ?? {label: item.label, color: item.color, count: 0}
+            const entry = byLabel.get(item.label) ?? {...item, count: 0}
             entry.count += item.count || 0
             byLabel.set(item.label, entry)
         }
@@ -94,9 +95,6 @@
     }
 
     const formatCount = (count: number) => props.formatValue?.(count) ?? String(count)
-
-    const displayLabel = (label: string) =>
-        label.replace(/\w\S*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
 
     const swatchStyle = (color: string) => ({
         width: "10px",

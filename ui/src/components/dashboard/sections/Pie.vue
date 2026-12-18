@@ -12,6 +12,7 @@
                 :options="pieOptions"
                 :disableFeatures="[ChartFeature.LEGEND]"
                 :tooltipType="TooltipType.EXTERNAL"
+                :seriesLabel="seriesLabel"
                 @echarts-click="onSegmentClick"
             />
             <div class="pie-center-label">
@@ -40,7 +41,7 @@
     import {KsPie, KsSkeleton, ChartFeature, TooltipType, durationUtils, type KsChartSeriesItem} from "@kestra-io/design-system"
 
     import {Chart, useChartGenerator} from "../composables/useDashboards"
-    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, getConsistentHEXColor} from "../composables/charts"
+    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, categoryDisplayName, getConsistentHEXColor} from "../composables/charts"
     import {useChartDrillDown} from "../composables/chartDrillDown"
     import ChartLegend from "./ChartLegend.vue"
     import {QueryFilter} from "@kestra-io/kestra-sdk"
@@ -114,11 +115,14 @@
         return ((success / total.value) * 100).toFixed(1)
     })
 
+    const seriesLabel = (name: string) => categoryDisplayName(name, [columns[aggregator.field?.key ?? ""]])
+
     const legendItems = computed(() =>
         pieData.value.map((item) => ({
             label: String(item.name),
             color: (item.itemStyle as {color?: string} | undefined)?.color ?? "",
             count: Number(item.value),
+            displayName: seriesLabel(String(item.name)),
         })),
     )
 

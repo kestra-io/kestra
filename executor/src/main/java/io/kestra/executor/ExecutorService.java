@@ -107,6 +107,9 @@ public class ExecutorService {
     @Inject
     private RunContextInitializer runContextInitializer;
 
+    @Inject
+    private RunContextLoggerFactory runContextLoggerFactory;
+
     protected FlowMetaStoreInterface flowExecutorInterface() {
         // bean is injected late, so we need to wait
         if (this.flowExecutorInterface == null) {
@@ -1467,6 +1470,28 @@ public class ExecutorService {
      *      <p>
      *      WARNING: ATM, only the first violation will update the execution.
      */
+    /**
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted or disabled.
+     * Only its afterExecution tasks are left running.
+     */
+    public Executor failRetriedExecution(Executor executor, FlowWithSource flow) {
+        Execution execution = executor.getExecution();
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted or disabled.", execution.getNamespace(), execution.getFlowId());
+
+        Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
+            .flatMap(flow::allTasksWithChilds)
+            .map(Task::getId)
+            .collect(Collectors.toSet());
+        List<TaskRun> taskRuns = ListUtils.emptyOnNull(execution.getTaskRunList()).stream()
+            .map(
+                taskRun -> taskRun.getState().isTerminated() || afterExecutionTaskIds.contains(taskRun.getTaskId())
+                    ? taskRun
+                    : taskRun.withStateAndAttempt(State.Type.KILLED)
+            )
+            .toList();
+        return executor.withExecution(execution.withTaskRunList(taskRuns).withState(State.Type.FAILED), "retryDeletedFlow");
+    }
+
     public Executor handleExecutionChangedSLA(Executor executor) throws QueueException {
         if (executor.getFlow() == null || ListUtils.isEmpty(executor.getFlow().getSla()) || executor.getExecution().getState().isTerminated()) {
             return executor;

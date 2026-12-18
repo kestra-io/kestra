@@ -621,6 +621,32 @@ public class FlowService {
     }
 
     /**
+     * Whether the flow exists and was not deleted, bypassing ACL checks.
+     */
+    public boolean isLive(String tenantId, String namespace, String id) {
+        if (flowRepository.isEmpty()) {
+            throw noRepositoryException();
+        }
+
+        return flowRepository.get().findByIdWithoutAcl(tenantId, namespace, id, Optional.empty())
+            .filter(latest -> !latest.isDeleted())
+            .isPresent();
+    }
+
+    /**
+     * Whether {@code revision} when set, or else the latest revision, is disabled, bypassing ACL checks.
+     */
+    public boolean isDisabled(String tenantId, String namespace, String id, Optional<Integer> revision) {
+        if (flowRepository.isEmpty()) {
+            throw noRepositoryException();
+        }
+
+        return flowRepository.get().findByIdWithoutAcl(tenantId, namespace, id, revision)
+            .filter(Flow::isDisabled)
+            .isPresent();
+    }
+
+    /**
      * Gets the executable flow for the given namespace, id, and revision.
      * Warning: this method bypasses ACL so someone with only execution right can create a flow execution
      *

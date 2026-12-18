@@ -33,6 +33,7 @@ import com.google.common.annotations.VisibleForTesting;
 import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.events.CrudEventType;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.Label;
@@ -136,6 +137,9 @@ import static io.kestra.core.models.Label.SYSTEM_PREFIX;
 import static io.kestra.core.utils.Rethrow.throwConsumer;
 import static io.kestra.core.utils.Rethrow.throwFunction;
 
+/**
+ * Whether an action is allowed on an execution of a deleted or disabled flow is described on {@link Execution}.
+ */
 @Slf4j
 @Validated
 @Controller("/api/v1/{tenant}/executions")
@@ -1079,7 +1083,7 @@ public class ExecutionController {
         if (execution.isEmpty()) {
             return null;
         }
-        this.controlRevision(execution.get(), revision);
+        this.controlRestart(execution.get(), revision);
 
         Execution restart = executionService.restart(execution.get(), revision);
         executionQueue.emit(restart);
@@ -1115,6 +1119,26 @@ public class ExecutionController {
                 invalids.add(
                     ManualConstraintViolation.of(
                         "execution not found",
+                        executionId,
+                        String.class,
+                        "execution",
+                        executionId
+                    )
+                );
+            } else if (!flowService.isLive(execution.get().getTenantId(), execution.get().getNamespace(), execution.get().getFlowId())) {
+                invalids.add(
+                    ManualConstraintViolation.of(
+                        "flow not found",
+                        executionId,
+                        String.class,
+                        "execution",
+                        executionId
+                    )
+                );
+            } else if (flowService.isDisabled(execution.get().getTenantId(), execution.get().getNamespace(), execution.get().getFlowId(), Optional.empty())) {
+                invalids.add(
+                    ManualConstraintViolation.of(
+                        "flow disabled",
                         executionId,
                         String.class,
                         "execution",
@@ -1267,22 +1291,48 @@ public class ExecutionController {
         return replay;
     }
 
-    private void controlRevision(Execution execution, Integer revision) {
+    private void controlRestart(Execution execution, @Nullable Integer revision) {
         if (revision != null) {
-            Optional<Flow> flowRevision = this.flowRepository.findById(
-                execution.getTenantId(),
-                execution.getNamespace(),
-                execution.getFlowId(),
-                Optional.of(revision)
-            );
-
-            if (flowRevision.isEmpty()) {
-                throw new NoSuchElementException(
-                    "Unable to find revision " + revision +
-                        " on flow " + execution.getNamespace() + "." + execution.getFlowId()
-                );
-            }
+            controlRevision(execution, revision);
+        } else {
+            controlFlowLive(execution);
         }
+        controlFlowEnabled(execution, revision);
+    }
+
+    private void controlFlowEnabled(Execution execution, @Nullable Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException(
+                "Cannot run execution '%s' again: flow '%s.%s' is disabled.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
+    }
+
+    private void controlFlowLive(Execution execution) {
+        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+            throw new NoSuchElementException(
+                "Cannot run execution '%s' again: flow '%s.%s' was not found.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
+    }
+
+    private void controlRevision(Execution execution, Integer revision) {
+        if (revision != null && !isLiveRevision(execution, revision)) {
+            throw new NoSuchElementException(
+                "Unable to find revision " + revision +
+                    " on flow " + execution.getNamespace() + "." + execution.getFlowId()
+            );
+        }
+    }
+
+    private boolean isLiveRevision(Execution execution, Integer revision) {
+        Optional<Flow> latest = this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty());
+        if (latest.isEmpty() || revision.equals(latest.get().getRevision())) {
+            return latest.isPresent();
+        }
+        return this.flowRepository.findById(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.of(revision))
+            .filter(flow -> !flow.isDeleted())
+            .isPresent();
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1295,6 +1345,8 @@ public class ExecutionController {
         if (execution.isEmpty()) {
             return null;
         }
+        controlFlowLive(execution.get());
+        controlFlowEnabled(execution.get(), null);
 
         Flow flow = flowRepository.findByExecution(execution.get());
 

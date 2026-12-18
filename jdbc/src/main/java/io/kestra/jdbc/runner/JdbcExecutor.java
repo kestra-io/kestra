@@ -165,6 +165,9 @@ public class JdbcExecutor implements ExecutorInterface {
     private ExecutionService executionService;
 
     @Inject
+    private FlowService flowService;
+
+    @Inject
     private AbstractJdbcExecutionDelayStorage executionDelayStorage;
 
     @Inject
@@ -1549,8 +1552,20 @@ public class JdbcExecutor implements ExecutorInterface {
                     }
                     // Handle failed flow retries
                     else if (executionDelay.getDelayType().equals(ExecutionDelay.DelayType.RESTART_FAILED_FLOW)) {
-                        Execution newExecution = executionService.replay(executor.getExecution(), findFlowOrThrow(executor.getExecution()), null, null);
-                        executor = executor.withExecution(newExecution, "retryFailedFlow");
+                        Execution execution = executor.getExecution();
+                        FlowWithSource flow = findFlowOrThrow(execution);
+                        if (
+                            !flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())
+                                || flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty())
+                        ) {
+                            // the execution was marked RETRIED in anticipation of its replacement, so anything else means it was changed since
+                            if (State.Type.RETRIED == execution.getState().getCurrent()) {
+                                executor = executorService.failRetriedExecution(executor, flow);
+                            }
+                        } else {
+                            Execution newExecution = executionService.replay(execution, flow, null, null);
+                            executor = executor.withExecution(newExecution, "retryFailedFlow");
+                        }
                     }
                     // Handle WaitFor — skip if the execution is over (killed while it waited): it must never be revived
                     else if (

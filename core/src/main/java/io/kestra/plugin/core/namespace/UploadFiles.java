@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -195,7 +196,9 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
             Path resolve = Paths.get("/").resolve(runContext.workingDir().path().relativize(file.toPath()));
 
             Path targetFilePath = Path.of(destination, resolve.toString());
-            storageNamespace.putFile(targetFilePath, new FileInputStream(file), runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow());
+            try (InputStream content = new FileInputStream(file)) {
+                storageNamespace.putFile(targetFilePath, content, runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow());
+            }
         }
     }
 
@@ -212,11 +215,13 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
                     );
                 }
 
-                storageNamespace.putFile(
-                    Path.of(destination, targetFilePath),
-                    runContext.storage().getFile(sourceFileURI),
-                    runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
-                );
+                try (InputStream content = runContext.storage().getFile(sourceFileURI)) {
+                    storageNamespace.putFile(
+                        Path.of(destination, targetFilePath),
+                        content,
+                        runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
+                    );
+                }
             } else {
                 throw new IllegalArgumentException("filesMap must be a Map<String, String>");
             }

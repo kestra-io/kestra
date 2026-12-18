@@ -4,10 +4,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextFactory;
 import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFile;
+import io.kestra.core.storages.Storage;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -36,7 +39,12 @@ import jakarta.inject.Inject;
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 @KestraTest
 public class UploadFilesTest {
@@ -327,6 +335,40 @@ public class UploadFilesTest {
         Namespace namespaceStorage = runContext.storage().namespace(namespace);
         List<NamespaceFile> namespaceFiles = namespaceStorage.all();
         assertThat(namespaceFiles.size()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SKIP, false", "ERROR, false", "SKIP, true", "ERROR, true"})
+    void shouldCloseSourceStreamWhenFileAlreadyExists(Namespace.Conflicts conflict, boolean fromFilesMap) throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        UploadFiles.UploadFilesBuilder<?, ?> builder = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .namespace(Property.ofValue(namespace))
+            .conflict(Property.ofValue(conflict))
+            .destination(Property.ofValue("/folder"));
+        UploadFiles uploadFile = fromFilesMap
+            ? builder.filesMap(Map.of("/upload.txt", addToStorage("application-test.yml").toString())).build()
+            : builder.files(Property.ofValue(List.of("glob:**upload.txt"))).build();
+
+        RunContext runContext = spy(TestsUtils.mockRunContext(this.runContextFactory, uploadFile, ImmutableMap.of()));
+        runContext.workingDir().createFile("upload.txt");
+        uploadFile.run(runContext);
+
+        Storage storage = spy(runContext.storage());
+        Namespace namespaceStorage = spy(storage.namespace(namespace));
+        doReturn(storage).when(runContext).storage();
+        doReturn(namespaceStorage).when(storage).namespace(namespace);
+        List<InputStream> uploaded = new ArrayList<>();
+        doAnswer(invocation -> {
+            uploaded.add(invocation.getArgument(1));
+            return invocation.callRealMethod();
+        }).when(namespaceStorage).putFile(any(Path.class), any(InputStream.class), any(Namespace.Conflicts.class));
+
+        catchThrowable(() -> uploadFile.run(runContext));
+
+        assertThat(uploaded).hasSize(1);
+        assertThatThrownBy(() -> uploaded.getFirst().read()).isInstanceOf(IOException.class);
     }
 
     private URI addToStorage(String fileToLoad) throws IOException, URISyntaxException {

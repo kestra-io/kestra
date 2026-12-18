@@ -10,11 +10,13 @@ const playgroundStore = reactive({
     panelOpen: false,
 })
 
+const followExecution = vi.fn()
+
 vi.mock("../../stores/playground", () => ({usePlaygroundStore: () => playgroundStore}))
 vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({
         execution: undefined,
-        followExecution: vi.fn(),
+        followExecution,
         closeSSE: vi.fn(),
         reusedTaskRunIdsOf: () => new Map(),
     }),
@@ -41,7 +43,7 @@ const activeTab = (wrapper: ReturnType<typeof i18nMount>) =>
     wrapper.get("[data-test=flow-playground-active-tab].activeTab").attributes("data-value")
 
 describe("FlowPlayground", () => {
-    it("goes back to the Gantt tab when a new run starts, not when the same run updates", async () => {
+    it("goes back to the Gantt tab and follows the run when a new run starts, not when the same run updates", async () => {
         playgroundStore.latestExecution = {id: "first"}
         const wrapper = i18nMount(FlowPlayground, {global: {stubs}})
         await wrapper.get("[data-test=flow-playground-active-tab][data-value=outputs]").trigger("click")
@@ -49,9 +51,12 @@ describe("FlowPlayground", () => {
         playgroundStore.latestExecution = {id: "first"}
         await wrapper.vm.$nextTick()
         expect(activeTab(wrapper)).toBe("outputs")
+        expect(followExecution).not.toHaveBeenCalled()
 
         playgroundStore.latestExecution = {id: "second"}
         await wrapper.vm.$nextTick()
         expect(activeTab(wrapper)).toBe("gantt")
+        expect(followExecution).toHaveBeenCalledOnce()
+        expect(followExecution.mock.calls[0][0]).toEqual({id: "second"})
     })
 })

@@ -278,7 +278,7 @@ export const FilterChangeReturnsToFirstPage: StoryObj<typeof Table> = {
         const tableA = within(byTest(canvasElement, "table-a"));
         const tableB = within(byTest(canvasElement, "table-b"));
         const goToPage = async (table: HTMLElement, page: string) =>
-            userEvent.click(within(byTest(table, "ks-data-table-pagination")).getByText(page));
+            userEvent.click(within(table).getByText(page, {selector: "li"}));
 
         await tableA.findByText("team 1", {}, {timeout: 5000});
         await tableB.findByText("team 1", {}, {timeout: 5000});
@@ -298,9 +298,10 @@ export const FilterChangeReturnsToFirstPage: StoryObj<typeof Table> = {
 
         const beforeFilter = chartRequests.length;
         await userEvent.click(byTest(canvasElement, "filter-ops"));
+        await waitFor(() => expect(requestedPages(chartRequests.slice(beforeFilter))).toEqual(["runs_a:1", "runs_b:1"]), {timeout: 3000});
         await tableA.findByText("ops 1", {}, {timeout: 3000});
-        await tableB.findByText("ops 1", {}, {timeout: 3000});
-        await expect(tableA.getByText("ops 15")).toBeVisible();
+        await tableB.findByText("ops 15", {}, {timeout: 3000});
+        await expect(tableB.queryByText("team 26")).toBeNull();
         await expect(requestedPages(chartRequests.slice(beforeFilter))).toEqual(["runs_a:1", "runs_b:1"]);
     },
 };

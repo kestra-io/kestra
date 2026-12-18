@@ -87,6 +87,7 @@
             </template>
 
             <KsAlert
+                data-test="branch-lane-then-required-warning-alert"
                 v-else-if="laneName === 'then'"
                 type="warning"
                 :title="$t('block_editor.then_required_warning')"

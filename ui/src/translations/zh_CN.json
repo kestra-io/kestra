@@ -190,6 +190,7 @@
     "publish_draft": "发布草稿",
     "draft": "草稿",
     "draft_flow_warning": "此 flow 的最新修订版本为草稿。执行将改为基于最新已发布的修订版本运行——发布草稿（或在 Playground 中运行）以执行您的最新更改。",
+    "draft_flow_publish_warning": "此 flow 的最新版本为草稿。“发布并执行”会将其发布为新版本，然后执行该版本。",
     "save_draft": "保存草稿",
     "flow_publish": {
       "description": "使此 Revision 生效：Trigger 将启动它，其他 Flow 可以调用它，并且它的失败将触发警报 Flow。",
@@ -235,6 +236,11 @@
     "logs": "日志",
     "no_logs_data_description": "请尝试调整过滤器、更改时间范围，或检查flow最近是否已执行。",
     "no_logs_data_title": "未找到日志",
+    "no_logs_in_range_title": "此时间范围内没有日志。",
+    "no_logs_in_range_at_level_title": "此时间范围内没有 {level} 及以上级别的日志。",
+    "no_logs_in_range_description": "flow 运行后，日志将显示在这里。扩大时间范围或降低级别以查看更多。",
+    "execution_no_logs_title": "此次执行没有日志。",
+    "execution_no_logs_at_level_title": "此次执行没有 {level} 及以上级别的日志。",
     "duration": "持续时间",
     "total_duration": "总持续时间",
     "running duration": "运行时间",
@@ -473,6 +479,9 @@
     "interrupt note": "它将终止 Worker 中正在运行的 Task 并设置其状态。",
     "interrupt done": "Task 运行已被中断",
     "interrupt target state": "目标状态",
+    "resubmit": "重新提交",
+    "resubmit confirm": "确定要重新提交执行 {id} 中任务 {task} 的 task run 吗？如果已提交的 task 仍在 Worker 队列中，可能会导致 task 重复执行。",
+    "resubmit done": "Task run 已重新提交",
     "change state current state": "当前状态是：",
     "change state hint": {
       "WARNING": [
@@ -1023,6 +1032,7 @@
     "Total": "总计",
     "sub flow": "子流程",
     "execute": "执行",
+    "execute_revision": "执行版本 {revision}",
     "execute flow behaviour": "执行流程",
     "open in same tab": "在同一标签页打开",
     "open in new tab": "在新标签页打开",
@@ -1180,6 +1190,7 @@
     "delete_all_logs": "确定要删除所有日志吗？",
     "delete_log": "您确定要删除这个log吗？",
     "copied": "已复制",
+    "copy_failed": "无法复制到剪贴板。请检查浏览器是否允许访问剪贴板，然后重试。",
     "tags": "标签",
     "disabled flow title": "此流程已禁用",
     "disabled flow desc": "此流程已禁用，请启用以执行。",
@@ -1196,6 +1207,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">此 execution 仍在运行，删除它不会停止它。<br />您需要 kill 该 execution 才能停止它。</div>",
     "restore": "恢复",
     "restore confirm": "您确定要恢复修订版 <code>{revision}</code> 吗？",
+    "restored revision message": "恢复版本 {revision}",
     "bulk delete": "确定要删除 <code>{executionCount}</code> 个执行吗？",
     "bulk replay": "确定要重放 {executionCount} 个执行吗？",
     "bulk change state": "您确定要更改{executionCount}次执行的状态吗？",
@@ -2012,6 +2024,7 @@
       "false": "{count} 个触发器已启用"
     },
     "no_namespaces": "没有符合搜索条件的命名空间。",
+    "no_namespaces_yet": "暂无 namespace。当 flow 使用某个 namespace 时，它会被创建。",
     "system_namespace": "保持您的平台通过系统flows进行检查。",
     "system_namespace_description": "自动化维护任务，从故障警报到自动清理。",
     "secret": {
@@ -2747,6 +2760,10 @@
       "play_icon_info": "您还可以在无代码或拓扑视图中点击播放图标。",
       "run_task": "运行 task",
       "run_task_glyph": "运行 Task（Shift+点击可同时运行下游 Task）",
+      "run_position": {
+        "breakpoint": "运行在此 task 之前已停止",
+        "paused": "运行已在此 task 暂停"
+      },
       "run_this_task": "运行此task",
       "run_task_and_downstream": "运行 task 和下游",
       "run_whole_flow": "运行整个 Flow",
@@ -2754,7 +2771,7 @@
       "clear_history": "清除历史记录",
       "context": "上下文",
       "context_error": "无法加载此运行的上下文。",
-      "context_intro": "Pebble 表达式在此运行停止处可以读取的所有内容。点击某个值即可在表达式框中对其求值。",
+      "context_intro": "Pebble 表达式在本次运行停止处可读取的所有内容。将鼠标悬停在 value 上可复制其表达式或该 value 本身。",
       "flow_triggers": {
         "would_start": "将启动 {count} 个 Flow",
         "none_would_start": "没有 Flow 会启动",
@@ -2788,6 +2805,58 @@
           "not_set": "未设置",
           "pending": "当 trigger 启动时解决"
         }
+      },
+      "next_run": {
+        "title": "下次运行",
+        "revision": "版本 {revision}",
+        "no_reuse": "不复用",
+        "inputs_edited": "input 已编辑，不复用",
+        "reuses_last_run": "复用上一次 Playground 运行结果",
+        "reuses_execution": "复用 execution {id} ({state})",
+        "change": "更改",
+        "set": "设置"
+      },
+      "last_run": {
+        "title": "上次运行",
+        "none": "尚未运行"
+      },
+      "reuse": {
+        "label": "复用以下数据：",
+        "none": "无，运行每个 task",
+        "last_run": "上一次 Playground 运行",
+        "no_last_run": "尚无 playground 运行：每个 task 都会运行。",
+        "choose_execution": "选择一个 execution",
+        "execution_summary": "执行 {id}，{state}，开始于 {date}",
+        "execution_summary_failed": "Execution {id}，处于 {task} 阶段时为 {state}，开始于 {date}",
+        "picker_title": "复用执行中的数据",
+        "picker_hint": "已对照你上次运行的 task {task} 进行核对：其前面的 task 均来自你所选的 execution。",
+        "picker_hint_no_task": "所运行 task 之前的 task 均来自你所选择的 execution。",
+        "use": "使用",
+        "reusable": "可复用",
+        "blocker": {
+          "noSource": "选择要复用数据的 execution。",
+          "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",
+          "definitionsChanged": "自 execution {id} 以来，flow 的 input、label 或变量已发生变更，因此其结果无法复用。",
+          "tasksChanged": "{task} 之前的 task 自 execution {id} 以来已发生更改，因此其结果无法复用。",
+          "taskDidNotRun": "{task} 未在 execution {id} 中运行，且不在该 execution 中失败的 task 之后。",
+          "sourceUnavailable": "无法加载 execution {id} 运行时所在的 flow 版本，因此无法检查其结果。请重试。"
+        },
+        "blocked_title": "{task} 未运行",
+        "run_every_task": "改为运行每个 task",
+        "inputs_edited": "这些 input 与 execution {id} 不同：无法复用任何结果，因此将运行每个 task。",
+        "inputs_reset": "使用该执行的 input",
+        "summary_stopped": "已在 {task} 后停止，已运行 {ran} 个，已复用 {reused} 个",
+        "summary_failed": "失败于 {task}，已运行 {ran}，已复用 {reused}",
+        "summary_other": "{state}，已运行 {ran} 个，已复用 {reused} 个",
+        "outputs_reused_from": "复用自 execution {id} ({state}) 的 output",
+        "mark_ran": "已运行",
+        "mark_reused": "复用于 {id}",
+        "mark_failed": "失败",
+        "mark_running": "运行中",
+        "group_playground": "此 playground",
+        "group_executions": "此 flow 已完成的 execution",
+        "group_none": "或",
+        "browse_all": "浏览所有 execution..."
       }
     },
     "submit": "提交",
@@ -2881,7 +2950,8 @@
     "delete revision error": "删除修订版 {revision} 时出错，错误信息 {error}",
     "no_history": "无可用历史记录",
     "export_as": "导出为.{format}",
-    "save_and_execute": "保存并执行",
+    "publish_and_execute": "发布并执行",
+    "publish_and_execute_blocked": "在发布和执行之前修复错误。",
     "welcome_copilot": {
       "button_cta": "从头创建flow",
       "need_help": "需要帮助？",
@@ -3268,6 +3338,7 @@
         "paste": "粘贴",
         "redo": "重做",
         "reorder": "上移 / 下移",
+        "publish": "发布",
         "save": "保存草稿",
         "step_into": "展开/进入组",
         "step_out": "收起 / 退出到父级",

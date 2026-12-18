@@ -40,6 +40,11 @@ public class InMemoryFlowMetaStore implements FlowMetaStoreInterface {
     }
 
     @Override
+    public Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
+        return findById(tenantId, namespace, id, revision);
+    }
+
+    @Override
     public Optional<Integer> findLatestRevision(String tenantId, String namespace, String id) {
         return Optional.ofNullable(flows.get(key(tenantId, namespace, id))).map(FlowInterface::getRevision);
     }

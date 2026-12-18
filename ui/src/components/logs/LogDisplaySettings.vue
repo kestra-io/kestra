@@ -1,30 +1,31 @@
 <template>
-    <KsPopover placement="bottom-end" trigger="click" :title="$t('display_settings')" width="300">
+    <KsPopover data-test="log-display-settings-popover" placement="bottom-end" trigger="click" :title="$t('display_settings')" width="300">
         <template #reference>
-            <KsButton square type="default" size="default" :icon="Cog" :aria-label="$t('display_settings')" />
+            <KsButton data-test="log-display-settings" square type="default" size="default" :icon="Cog" :aria-label="$t('display_settings')" />
         </template>
         <template #default>
             <div class="log-display-settings">
                 <div class="row row--stack">
                     <span class="row-label">{{ $t('density') }}</span>
-                    <KsSegmented v-model="logsDensity" :options="densityOptions" block class="density-segmented" />
+                    <KsSegmented data-test="log-display-settings-logs-density-segmented" v-model="logsDensity" :options="densityOptions" block class="density-segmented" />
                 </div>
                 <div class="row">
                     <span class="row-label">{{ $t('font size') }}</span>
-                    <KsInputNumber v-model="logsFontSize" :min="10" :max="24" :step="1" controlsPosition="right" class="row-number" />
+                    <KsInputNumber data-test="log-display-settings-logs-font-size-input" v-model="logsFontSize" :min="10" :max="24" :step="1" controlsPosition="right" class="row-number" />
                 </div>
                 <div class="row">
                     <span class="row-label">{{ $t('pretty_json') }}</span>
-                    <KsSwitch v-model="logsPrettyJson" />
+                    <KsSwitch data-test="log-display-settings-logs-pretty-json-switch" v-model="logsPrettyJson" />
                 </div>
                 <div class="row">
                     <span class="row-label">{{ $t('expand_by_default') }}</span>
-                    <KsSwitch v-model="logsExpandByDefault" :disabled="!logsPrettyJson" />
+                    <KsSwitch data-test="log-display-settings-logs-expand-by-default-switch" v-model="logsExpandByDefault" :disabled="!logsPrettyJson" />
                 </div>
                 <div class="row">
                     <span class="row-label">{{ $t('body_line_clamp') }}</span>
                     <div class="clamp-control">
                         <KsInputNumber
+                            data-test="log-display-settings-clamp-model-input"
                             v-model="clampModel"
                             :disabled="!clampEnabled"
                             :min="1"
@@ -33,7 +34,7 @@
                             controlsPosition="right"
                             class="row-number"
                         />
-                        <KsSwitch v-model="clampEnabled" />
+                        <KsSwitch data-test="log-display-settings-clamp-enabled-switch" v-model="clampEnabled" />
                     </div>
                 </div>
             </div>

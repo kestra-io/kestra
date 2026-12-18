@@ -1,6 +1,7 @@
 <template>
     <nav class="field-nav-breadcrumb" :aria-label="$t('no_code.nav.breadcrumb_aria')">
         <button
+            data-test="field-nav-breadcrumb-back"
             type="button"
             class="field-nav-back"
             :aria-label="$t('no_code.nav.back')"
@@ -12,13 +13,14 @@
 
         <span class="field-nav-sep">/</span>
 
-        <button type="button" class="field-nav-crumb" @click="emit('navigate', -1)">
+        <button data-test="field-nav-breadcrumb-navigate" type="button" class="field-nav-crumb" @click="emit('navigate', -1)">
             {{ rootLabel }}
         </button>
 
         <template v-for="(frame, index) in frames" :key="frame.path">
             <ChevronRight class="field-nav-chevron" :size="14" />
             <button
+                data-test="field-nav-breadcrumb-field-nav-crumb"
                 type="button"
                 class="field-nav-crumb"
                 :class="{'field-nav-crumb--current': index === frames.length - 1}"

@@ -6,6 +6,7 @@ import {i18nMount} from "../../../../../tests/unit/i18nMount"
 import TaskDict from "./TaskDict.vue"
 import TaskExpression from "./TaskExpression.vue"
 import TaskString from "./TaskString.vue"
+import TaskSecret from "./TaskSecret.vue"
 import InputText from "../inputs/InputText.vue"
 import Add from "../Add.vue"
 import {taskComponentsReady} from "./useBlockComponent"
@@ -121,5 +122,22 @@ describe("TaskDict", () => {
         expect(wrapper.getComponent(TaskExpression).props("modelValue")).toBeNull()
         await wrapper.setProps({modelValue: null})
         expect(wrapper.findComponent(InputText).exists()).toBe(false)
+    })
+    it("masks each value of a secret dict instead of collapsing the map into one field", async () => {
+        const wrapper = mountDict(
+            {Authorization: "Bearer {{ secret('TOKEN') }}", "X-Team": "data"},
+            {type: "object", additionalProperties: {type: "string"}, $secret: true},
+        )
+        await taskComponentsReady()
+        await flushPromises()
+        const keys = wrapper.findAllComponents(InputText).map(input => input.props("modelValue"))
+        expect(keys).toEqual(["Authorization", "X-Team"])
+        const values = wrapper.findAllComponents(TaskSecret)
+        expect(values.map(value => value.props("modelValue"))).toEqual(["Bearer {{ secret('TOKEN') }}", "data"])
+        expect(wrapper.findComponent(TaskString).exists()).toBe(false)
+
+        values[1].vm.$emit("update:modelValue", "platform")
+        await vi.advanceTimersByTimeAsync(200)
+        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([{Authorization: "Bearer {{ secret('TOKEN') }}", "X-Team": "platform"}])
     })
 })

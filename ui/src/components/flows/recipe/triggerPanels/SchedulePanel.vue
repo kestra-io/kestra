@@ -1,6 +1,6 @@
 <template>
     <KsForm class="schedule-panel" labelPosition="top" @submit.prevent>
-        <KsFormItem :label="$t('recipe.schedule.frequency')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-frequency-field" :label="$t('recipe.schedule.frequency')">
             <KsSegmented
                 v-model="selectedFrequency"
                 :options="frequencyOptions"
@@ -8,7 +8,7 @@
             />
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.schedule.cron')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-cron-field" :label="$t('recipe.schedule.cron')">
             <KsInput
                 v-model="cron"
                 class="cron-input"
@@ -18,7 +18,7 @@
             <span v-if="cronHint" class="hint">{{ cronHint }}</span>
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.schedule.timezone')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-timezone-field" :label="$t('recipe.schedule.timezone')">
             <KsSelect
                 v-model="timezone"
                 filterable

@@ -4,7 +4,7 @@
             <slot />
             <ExecutionProgress :execution class="execution-progress--mobile" />
         </MobileSummary>
-        <KsCard v-else shadow="always" :bodyStyle="BODY_STYLE" class="card">
+        <KsCard data-test="execution-summary-card-banner-card" v-else shadow="always" :bodyStyle="BODY_STYLE" class="card">
             <Banner :execution />
             <ExecutionProgress :execution />
         </KsCard>

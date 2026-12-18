@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="plugin-select-no-code-select-default-select"
         v-model="modelValue"
         :placeholder="$te(`no_code.select.${blockType}`) ? $t(`no_code.select.${blockType}`) : $t('no_code.select.default')"
         filterable

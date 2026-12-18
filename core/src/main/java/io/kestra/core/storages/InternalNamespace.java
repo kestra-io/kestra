@@ -151,7 +151,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<Pair<NamespaceFile, NamespaceFile>> move(Path source, Path target) throws Exception {
         final Path normalizedSource = NamespaceFile.normalize(source);
-        final Path normalizedTarget = NamespaceFile.normalize(target);
+        final Path normalizedTarget = normalizeNewPath(target);
 
         if (!normalizedTarget.equals(normalizedSource) && normalizedTarget.startsWith(normalizedSource)) {
             throw new ConflictException(
@@ -180,6 +180,12 @@ public class InternalNamespace implements Namespace {
         if (isDirectory) {
             String parentPathPrefix = normalizedSource.toString().endsWith("/") ? normalizedSource.toString() : normalizedSource + "/";
             List<NamespaceFileMetadata> descendants = stateStore.findChildren(tenant, namespace, parentPathPrefix, true);
+            Optional<String> colonPath = descendants.stream().map(NamespaceFileMetadata::getPath).filter(path -> path.contains(":")).findFirst();
+            if (colonPath.isPresent()) {
+                throw new IllegalArgumentException(
+                    "Cannot move '%s' in namespace '%s': '%s' contains ':', move it to a path without one first.".formatted(normalizedSource, namespace, colonPath.get())
+                );
+            }
             allMetas.addAll(descendants);
         }
 
@@ -364,23 +370,43 @@ public class InternalNamespace implements Namespace {
      * drifted. This keeps reads resilient to an index entry pointing at a revision whose object was
      * removed out-of-band (e.g. an object deleted/replaced directly, or a migration that left the
      * index ahead of storage), serving the latest available revision instead of failing with a 404.
+     * The fallback never goes down to a revision held before the most recent deletion of the file.
      *
-     * @throws FileNotFoundException if no revision down to the first has a backing object in storage.
+     * @throws FileNotFoundException if no revision above the most recent deletion has a backing object in storage.
      */
     private NamespaceFile resolveExistingRevision(Path normalizedPath, int revision) throws IOException {
-        for (int candidate = revision; candidate >= 1; candidate--) {
+        NamespaceFile requested = NamespaceFile.of(namespace, normalizedPath, revision);
+        if (backend.exists(tenant, requested)) {
+            return requested;
+        }
+
+        int deletedFloor = deletedFloor(normalizedPath);
+        for (int candidate = revision - 1; candidate > deletedFloor; candidate--) {
             NamespaceFile file = NamespaceFile.of(namespace, normalizedPath, candidate);
             if (backend.exists(tenant, file)) {
-                if (candidate != revision) {
-                    logger.warn(
-                        "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
-                        normalizedPath, revision, namespace, candidate
-                    );
-                }
+                logger.warn(
+                    "Namespace file '{}' revision {} is missing from storage in namespace '{}' (metadata/storage drift); serving the latest available revision {} instead.",
+                    normalizedPath, revision, namespace, candidate
+                );
                 return file;
             }
         }
         throw fileNotFound(normalizedPath, revision);
+    }
+
+    /**
+     * Normalizes the path of a file or directory about to be created.
+     *
+     * @throws IllegalArgumentException if the path contains a colon, which {@code LocalStorage} strips, so the object written would be another file's.
+     */
+    private Path normalizeNewPath(Path path) {
+        Path normalizedPath = NamespaceFile.normalize(path);
+        if (normalizedPath.toString().contains(":")) {
+            throw new IllegalArgumentException(
+                "Cannot create '%s' in namespace '%s': a namespace file path must not contain ':'.".formatted(normalizedPath, namespace)
+            );
+        }
+        return normalizedPath;
     }
 
     /**
@@ -432,7 +458,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public List<NamespaceFile> putFile(final Path path, final InputStream content, final Conflicts onAlreadyExist) throws IOException, URISyntaxException {
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
 
@@ -612,7 +638,7 @@ public class InternalNamespace implements Namespace {
     @Override
     public NamespaceFile createDirectory(Path path) throws IOException {
         ensureValidNamespace();
-        final Path normalizedPath = NamespaceFile.normalize(path);
+        final Path normalizedPath = normalizeNewPath(path);
 
         ensureNoFileInHierarchy(normalizedPath);
         mkDirs(normalizedPath.toString());

@@ -958,6 +958,10 @@
             commandMenuOpen.value = false
             return
         }
+        if (modalTarget.value && id === "clear") {
+            closeModal()
+            return
+        }
         if (props.isReadOnly || !props.isAllowedEdit) return false
         // Checked here rather than through a watch: watching the order would re-parse the whole
         // flow on every keystroke in the code editor, which shares this source.

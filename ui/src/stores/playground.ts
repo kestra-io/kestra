@@ -2,7 +2,7 @@ import {computed, ref, watch, type Ref} from "vue"
 import {defineStore} from "pinia"
 import type {FlowGraph} from "@kestra-io/topology/vue-flow-utils"
 import {Execution, useExecutionsStore} from "./executions"
-import {normalize} from "../utils/inputs"
+import {flattenInputs, normalize} from "../utils/inputs"
 import {useRoute, useRouter} from "vue-router"
 import {State} from "@kestra-io/design-system"
 import {Flow, isSuccessfulFlowSaveOutcome, useFlowStore} from "./flow"
@@ -381,8 +381,9 @@ export const usePlaygroundStore = defineStore("playground", () => {
         const plan: ReusePlan | undefined = reuse && "plan" in reuse ? reuse.plan : undefined
         const formData = customFormData ?? inputsOverride.value
 
-        // A first run has no earlier inputs to start from, so the user sees and confirms them.
-        if (!plan && !formData && flowStore.flow?.inputs?.length && !inputsSource.value) {
+        // Only a required input with no default and no earlier run to take it from needs the user.
+        const missingRequired = flattenInputs(flowStore.flow?.inputs).some(input => input.required !== false && input.defaults === undefined)
+        if (!plan && !formData && missingRequired && !inputsSource.value) {
             inputsDialog.value = {run: {taskId, runDownstreamTasks}}
             return
         }

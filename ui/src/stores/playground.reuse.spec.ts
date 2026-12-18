@@ -302,10 +302,22 @@ describe("playground reuse of earlier task results", () => {
         expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "prod"}}))
     })
 
-    it("asks for the inputs before the first run, then runs with what was confirmed", async () => {
+    it("runs a first run straight away when every required input has a default", async () => {
         const {usePlaygroundStore} = await import("./playground")
         const playground = usePlaygroundStore()
-        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING", defaults: "default"}]}
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING", required: true, defaults: "default"}]}
+        executionsStore.triggerExecution.mockResolvedValueOnce(runningExecution)
+
+        await playground.runUntilTask("b")
+
+        expect(playground.inputsDialog).toBeUndefined()
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "default"}}))
+    })
+
+    it("asks for a required input with no default before the first run, then runs with what was confirmed", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING", required: true}]}
 
         await playground.runUntilTask("b")
 

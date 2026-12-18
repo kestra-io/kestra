@@ -39,10 +39,10 @@
                     @run="(id: string) => emit('run', id)"
                     @add-at-path="(parentPath: string, refIndex: number, evt?: Event, position?: 'before' | 'after') => emit('addAtPath', parentPath, refIndex, evt, position)"
                     @update-depends-on="(itemPath: string, dependsOn: string[]) => emit('updateDependsOn', itemPath, dependsOn)"
-                    @drag-start="onItemDragStart($event, index)"
+                    @block-drag-start="onItemDragStart($event, index)"
                     @drag-over="onItemDragOver($event, index)"
                     @drop="onItemDrop($event, index)"
-                    @drag-end="onDragEnd"
+                    @block-drag-end="onDragEnd"
                 />
                 <BlockCard
                     v-else
@@ -60,10 +60,10 @@
                     @duplicate="emit('duplicate', block.id)"
                     @open-split="emit('openSplit', block)"
                     @run="emit('run', String(block.id))"
-                    @drag-start="onItemDragStart($event, index)"
+                    @block-drag-start="onItemDragStart($event, index)"
                     @drag-over="onItemDragOver($event, index)"
                     @drop="onItemDrop($event, index)"
-                    @drag-end="onDragEnd"
+                    @block-drag-end="onDragEnd"
                 />
             </template>
 

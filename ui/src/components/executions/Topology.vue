@@ -23,7 +23,7 @@
     </KsCard>
 </template>
 <script setup lang="ts">
-    import {ref, computed, watch, onMounted, onUnmounted, useTemplateRef} from "vue"
+    import {ref, computed, watch, onMounted, onUnmounted, useTemplateRef, shallowReactive} from "vue"
     import {stringUtils, State, throttle} from "@kestra-io/design-system"
     import {isLoopTaskType} from "@kestra-io/topology"
     import LowCodeEditor from "../inputs/LowCodeEditor.vue"
@@ -62,10 +62,12 @@
     type TaskRun = NonNullable<Execution["taskRunList"]>[number]
 
     const CHILD_PAGE_SIZE = 100
+    const MAX_CHILD_PAGES = 5
     const MAX_LOOKUP_DELAY = 10_000
 
     const childLookups = new Map<string, number>()
     const lookupAttempts = new Map<string, number>()
+    const followedTaskRunIds = shallowReactive(new Map<string, string>())
 
     const throttledExecutionUpdate = throttle(function(subflow: string, subflowExecution: Execution) {
         const previousExecution = executionsStore.subflowsExecutions[subflow]
@@ -97,6 +99,7 @@
     function closeSSE(subflow: string) {
         sseBySubflow.value[subflow].close()
         delete sseBySubflow.value[subflow]
+        followedTaskRunIds.delete(subflow)
         executionsStore.removeSubflowExecution(subflow)
     }
 
@@ -143,6 +146,7 @@
     function handleSubflowsSSE() {
         Object.keys(sseBySubflow.value).filter(subflow => !expandedSubflows.value.includes(subflow))
             .forEach(closeSSE)
+        forgetCollapsedFollowedTaskRuns()
 
         // resolve parent subflows' execution first
         const subflowsWithoutSSE = expandedSubflows.value.filter(subflow => !(subflow in sseBySubflow.value))
@@ -151,6 +155,12 @@
         subflowsWithoutSSE.forEach(subflow => {
             addSSE(subflow, true)
         })
+    }
+
+    function forgetCollapsedFollowedTaskRuns() {
+        [...followedTaskRunIds.keys()]
+            .filter(subflow => !expandedSubflows.value.includes(subflow))
+            .forEach(subflow => followedTaskRunIds.delete(subflow))
     }
 
     function delaySSE(generateGraphBeforeDelay: boolean, subflow: string, delay = 500) {
@@ -169,33 +179,26 @@
             return
         }
 
-        const parentPath = deepestEnclosingPath(subflow, [
-            ...expandedSubflows.value.filter(expandedSubflow => subflow.includes(expandedSubflow + ".")),
-            ...loopUids.value,
-        ])
-
-        if (parentPath && loopUids.value.includes(parentPath) && !executionsStore.scopedIterations[parentPath]) {
+        const parentExecution = parentExecutionOf(subflow)
+        if (parentExecution === "unscoped-loop") {
             return
         }
-
-        const parentExecution: Execution | undefined = !parentPath
-            ? execution.value
-            : executionsStore.subflowsExecutions[parentPath] ?? executionsStore.scopedIterations[parentPath]
 
         if (!parentExecution) {
             delaySSE(!!generateGraphOnWaiting, subflow)
             return
         }
 
-        const taskRun = (parentExecution.taskRunList ?? []).find(run => run.taskId === stringUtils.afterLastDot(subflow))
+        const taskRun = followedTaskRun(parentExecution, subflow)
         if (!taskRun) {
             delaySSE(!!generateGraphOnWaiting, subflow)
             return
         }
 
+        followedTaskRunIds.set(subflow, taskRun.id)
         const lookup = (childLookups.get(subflow) ?? 0) + 1
         childLookups.set(subflow, lookup)
-        const isTaskRunning = !taskRun.state?.current || !!State.isRunning(taskRun.state.current)
+        const isTaskRunning = isRunning(taskRun)
         findChildExecutionId(taskRun, taskRun.executionId ?? parentExecution.id, isTaskRunning)
             .catch(() => undefined)
             .then(executionId => {
@@ -217,13 +220,45 @@
             })
     }
 
-    // A running subflow's child is among the newest, so only a finished task run pages through older children.
+    function parentExecutionOf(subflow: string): Execution | "unscoped-loop" | undefined {
+        const parentPath = deepestEnclosingPath(subflow, [
+            ...expandedSubflows.value.filter(expandedSubflow => subflow.includes(expandedSubflow + ".")),
+            ...loopUids.value,
+        ])
+
+        if (parentPath && loopUids.value.includes(parentPath) && !executionsStore.scopedIterations[parentPath]) {
+            return "unscoped-loop"
+        }
+
+        return !parentPath
+            ? execution.value
+            : executionsStore.subflowsExecutions[parentPath] ?? executionsStore.scopedIterations[parentPath]
+    }
+
+    function isRunning(taskRun: TaskRun) {
+        return !taskRun.state?.current || !!State.isRunning(taskRun.state.current)
+    }
+
+    function startTime(taskRun: TaskRun) {
+        const startDate = taskRun.state?.startDate
+        return startDate ? new Date(startDate).getTime() : 0
+    }
+
+    function followedTaskRun(parentExecution: Execution, subflow: string): TaskRun | undefined {
+        const taskId = stringUtils.afterLastDot(subflow)
+        const runs = (parentExecution.taskRunList ?? []).filter(run => run.taskId === taskId)
+        const running = runs.filter(isRunning)
+        const candidates = running.length ? running : runs
+        return candidates.reduce<TaskRun | undefined>((latest, run) => !latest || startTime(run) >= startTime(latest) ? run : latest, undefined)
+    }
+
     async function findChildExecutionId(taskRun: TaskRun, parentExecutionId: string, isTaskRunning: boolean): Promise<string | undefined> {
         const kind = execution.value?.kind
-        for (let page = 1; ; page++) {
+        for (let page = 1; page <= MAX_CHILD_PAGES; page++) {
             const response = await executionsStore.findExecutions({
                 "filters[triggerExecutionId][EQUALS]": parentExecutionId,
                 "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": taskRun.state?.startDate,
+                "filters[endDate][LESS_THAN_OR_EQUAL_TO]": isTaskRunning ? undefined : taskRun.state?.endDate,
                 "filters[kind][IN]": kind && kind !== "NORMAL" ? kind : undefined,
                 sort: "state.startDate:desc",
                 page,
@@ -236,6 +271,7 @@
                 return child?.id
             }
         }
+        return undefined
     }
 
     function subscribeToSubflow(subflow: string, executionId: string) {
@@ -266,19 +302,40 @@
 
     watch(scopedIterationsKey, () => {
         const subflowsInLoops = expandedSubflows.value.filter(subflow => loopUids.value.some(uid => subflow.startsWith(uid + ".")))
-        if (!subflowsInLoops.length) return
+        resolveAgain(subflowsInLoops)
+    })
 
-        subflowsInLoops.forEach(subflow => {
+    const switchedSubflowsKey = computed(() => expandedSubflows.value
+        .filter(subflow => {
+            const followedTaskRunId = followedTaskRunIds.get(subflow)
+            const parent = parentExecutionOf(subflow)
+            if (!followedTaskRunId || !parent || parent === "unscoped-loop") return false
+            const followed = parent.taskRunList?.find(run => run.id === followedTaskRunId)
+            if (followed && isRunning(followed)) return false
+            const taskRun = followedTaskRun(parent, subflow)
+            return !!taskRun && taskRun.id !== followedTaskRunId
+        })
+        .join("|"))
+
+    watch(switchedSubflowsKey, (key) => {
+        if (key) resolveAgain(key.split("|"))
+    })
+
+    function resolveAgain(subflows: string[]) {
+        if (!subflows.length) return
+
+        subflows.forEach(subflow => {
             clearTimeout(sseRetries.get(subflow))
             sseRetries.delete(subflow)
             childLookups.set(subflow, (childLookups.get(subflow) ?? 0) + 1)
             lookupAttempts.delete(subflow)
+            followedTaskRunIds.delete(subflow)
             closeSubExecutionSSE(subflow)
             executionsStore.removeSubflowExecution(subflow)
         })
         loadGraph(true)
-        subflowsInLoops.forEach(subflow => addSSE(subflow))
-    })
+        subflows.forEach(subflow => addSSE(subflow))
+    }
 
     function closeSubExecutionSSE(subflow: string) {
         const sse = sseBySubflow.value[subflow]

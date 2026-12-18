@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.*;
 
@@ -180,10 +181,10 @@ public class CommandsWrapper implements TaskCommands {
         Map<String, Object> variables = new TreeMap<>(runContext.getVariables());
         EXECUTION_CONTEXT_EXCLUDED_VARIABLES.forEach(variables::remove);
 
-        Files.write(
-            this.workingDirectory.resolve(WorkingDir.EXECUTION_CONTEXT_FILE_NAME),
-            JacksonMapper.ofJson().writeValueAsBytes(variables)
-        );
+        // A previous task in a shared WorkingDirectory may have left a symbolic link here: replace it rather than write through it.
+        Path file = this.workingDirectory.resolve(WorkingDir.EXECUTION_CONTEXT_FILE_NAME);
+        Files.deleteIfExists(file);
+        Files.write(file, JacksonMapper.ofJson().writeValueAsBytes(variables), StandardOpenOption.CREATE_NEW);
     }
 
     public <T extends TaskRunnerDetailResult> ScriptOutput run() throws Exception {

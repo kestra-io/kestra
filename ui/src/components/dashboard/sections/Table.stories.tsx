@@ -186,3 +186,75 @@ export const TriggerId: StoryObj<typeof Table> = {
         await expect(cell.closest("a")).toBeNull();
     },
 }
+
+const ALIGNMENT_RESULTS = MOCK_RESULTS.map((row, index) => ({...row, total: (index + 1) * 120}));
+
+type Alignment = "left" | "center" | "right" | "unaligned";
+
+const alignmentOf = (cell: HTMLTableCellElement): Alignment => {
+    const content = cell.firstElementChild as HTMLElement;
+    const rects = [...content.childNodes].flatMap((node) => {
+        if (node instanceof Element) return [node.getBoundingClientRect()];
+        if (node instanceof Text && node.textContent?.trim()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [range.getBoundingClientRect()];
+        }
+        return [];
+    });
+    const box = content.getBoundingClientRect();
+    const style = getComputedStyle(content);
+    const start = Math.min(...rects.map((rect) => rect.left)) - box.left - parseFloat(style.paddingLeft);
+    const end = box.right - parseFloat(style.paddingRight) - Math.max(...rects.map((rect) => rect.right));
+    if (start <= 2) return "left";
+    if (end <= 2) return "right";
+    return Math.abs(start - end) <= 2 ? "center" : "unaligned";
+};
+
+export const ColumnAlignment: StoryObj<typeof Table> = {
+    render: () => ({
+        setup() {
+            useDashboardStore().generate = async () => ({results: ALIGNMENT_RESULTS, total: ALIGNMENT_RESULTS.length});
+
+            const chart: Chart = {
+                id: "column_alignment",
+                type: "io.kestra.plugin.core.dashboard.chart.Table",
+                chartOptions: {displayName: "Column alignment", pagination: {enabled: true}},
+                data: {
+                    columns: {
+                        id: {field: "ID", displayName: "Execution ID"},
+                        flow: {field: "FLOW_ID", displayName: "Flow", columnAlignment: "LEFT"},
+                        state: {field: "STATE", displayName: "State", columnAlignment: "CENTER"},
+                        namespace: {field: "NAMESPACE", displayName: "Namespace", columnAlignment: "RIGHT"},
+                        start_date: {field: "START_DATE", displayName: "Start date", columnAlignment: "CENTER"},
+                        duration: {field: "DURATION", displayName: "Duration", columnAlignment: "RIGHT"},
+                        total: {agg: "COUNT", displayName: "Total", columnAlignment: "RIGHT"},
+                    },
+                },
+            };
+            return () => <div style="width: 1600px"><Table chart={chart} dashboardId="default" /></div>;
+        },
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement);
+        const expected: Record<string, Alignment> = {
+            "Execution ID": "left",
+            "Flow": "left",
+            "State": "center",
+            "Namespace": "right",
+            "Start date": "center",
+            "Duration": "right",
+            "Total": "right",
+        };
+
+        await waitFor(async () => {
+            await expect(canvas.getByText("2wJlDoXR…")).toBeVisible();
+            const firstRow = canvasElement.querySelector("tbody tr") as HTMLTableRowElement;
+            const actual = Object.fromEntries(Object.keys(expected).map((label) => {
+                const header = canvas.getByText(label).closest("th") as HTMLTableCellElement;
+                return [label, {header: alignmentOf(header), cell: alignmentOf(firstRow.cells[header.cellIndex])}];
+            }));
+            await expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([label, alignment]) => [label, {header: alignment, cell: alignment}])));
+        }, {timeout: 5000, interval: 100});
+    },
+};

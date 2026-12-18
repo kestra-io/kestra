@@ -28,6 +28,7 @@
                         v-for="[key, value] in Object.entries(activeChart.data?.columns ?? {})"
                         :key
                         :label="value.displayName || key"
+                        :align="value.columnAlignment?.toLowerCase()"
                         :width="value.field === 'STATE' ? 140 : undefined"
                         :minWidth="ENTITY_LINK_FIELDS.includes(value.field ?? '') ? 140 : undefined"
                     >

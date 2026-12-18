@@ -416,6 +416,8 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
         if(execution)
             addExecution(execution, graph)
+        // The new run carries the edited inputs, so they become the source; a chosen execution still does not.
+        if (execution && reuseMode.value !== ReuseMode.EXECUTION) inputsOverride.value = undefined
 
         if (plan && execution) {
             await carryOverReusedTaskRuns(plan.source, execution)

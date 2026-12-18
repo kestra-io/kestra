@@ -40,7 +40,6 @@
         </div>
         <div v-if="expanded" class="next-run-settings">
             <PlaygroundReuseSource />
-            <!-- A form item gives the button the select's trailing margin, so the two line up. -->
             <KsFormItem>
                 <KsButton type="primary" data-test="playground-next-run-set" @click="expanded = false">
                     {{ $t("playground.next_run.set") }}

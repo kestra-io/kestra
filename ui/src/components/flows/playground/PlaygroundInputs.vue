@@ -14,13 +14,14 @@
                 </KsButton>
             </template>
         </KsAlert>
-        <KsForm labelPosition="top" :model="model" @submit.prevent="false">
+        <KsForm ref="formRef" labelPosition="top" :model="model" @submit.prevent="false">
             <InputsForm
                 :key="formKey"
                 ref="inputsFormRef"
                 v-model="model"
                 :initialInputs="flowInputs"
                 :flow="flowStore.flow"
+                :submitAttempted
                 @ready="prefill"
             />
         </KsForm>
@@ -45,6 +46,8 @@
     const baseline = ref<string>()
     const keepOverride = ref(true)
     const inputsFormRef = ref<InstanceType<typeof InputsForm> | null>(null)
+    const formRef = ref<{validate: (callback: (valid: boolean) => void) => unknown} | null>(null)
+    const submitAttempted = ref(false)
 
     const flowInputs = computed(() => flowStore.flow?.inputs ?? [])
     const reusing = computed(() => playgroundStore.reuseMode !== ReuseMode.NONE && Boolean(playgroundStore.reuseSource))
@@ -78,7 +81,15 @@
         formKey.value++
     }
 
-    defineExpose({edited, values: normalized})
+    function validate(): Promise<boolean> {
+        submitAttempted.value = true
+        if (!formRef.value) return Promise.resolve(true)
+        return new Promise(resolve => formRef.value!.validate(resolve))
+    }
+
+    const ready = computed(() => baseline.value !== undefined)
+
+    defineExpose({edited, ready, values: normalized, validate})
 </script>
 
 <style scoped>

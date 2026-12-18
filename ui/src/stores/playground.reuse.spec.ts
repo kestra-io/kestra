@@ -273,6 +273,22 @@ describe("playground reuse of earlier task results", () => {
         expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "edited"}, kind: "PLAYGROUND"}))
     })
 
+    it("reuses the run made with edited inputs, since those inputs are now the previous run's", async () => {
+        const playground = await playgroundAfterFirstRun()
+        playground.inputsOverride = {name: "edited"}
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2"})
+        await playground.runUntilTask("b")
+        executionsStore.execution = {...runningExecution, id: "e2", state: {current: "SUCCESS"}, taskRunList: [{id: "tr-b2", taskId: "b"}]}
+        await nextTick()
+        await vi.advanceTimersByTimeAsync(1000)
+        executionsStore.replayExecution.mockResolvedValueOnce({...runningExecution, id: "e3"})
+
+        await playground.runUntilTask("b")
+
+        expect(playground.inputsOverride).toBeUndefined()
+        expect(executionsStore.replayExecution).toHaveBeenCalledTimes(1)
+    })
+
     it("runs the whole flow with the inputs of the chosen execution, not those of the last playground run", async () => {
         const playground = await playgroundAfterFirstRun()
         playground.latestExecution!.inputs = {name: "last run"}

@@ -56,7 +56,8 @@ type Story = StoryObj<typeof meta>
 const body = () => within(document.body)
 
 async function typeRows(value: string) {
-    const rows = await body().findByRole("spinbutton")
+    await waitFor(() => expect(body().getByRole("button", {name: /Execute|Save/})).toBeEnabled())
+    const rows = body().getByRole("spinbutton")
     await userEvent.clear(rows)
     await userEvent.type(rows, value)
     await userEvent.tab()
@@ -81,12 +82,46 @@ export const ExecuteFirstRun: Story = {
         const run = spyOn(playgroundStore, "runUntilTask").mockResolvedValue(undefined)
         playgroundStore.inputsDialog = {run: {taskId: "extract", runDownstreamTasks: false}}
 
-        await waitFor(() => expect(body().getByRole("spinbutton")).toHaveValue(3))
+        await waitFor(() => expect(body().getByRole("button", {name: "Execute"})).toBeEnabled())
         await userEvent.click(body().getByRole("button", {name: "Execute"}))
 
-        // Untouched defaults stay out of the form data: the backend applies them.
-        expect(run).toHaveBeenCalledWith("extract", false, {})
+        await waitFor(() => expect(run).toHaveBeenCalledWith("extract", false, {rows: 3}))
         expect(playgroundStore.inputsOverride).toBeUndefined()
+        run.mockRestore()
+    },
+}
+
+export const RequiredInputLeftEmpty: Story = {
+    async play() {
+        const playgroundStore = usePlaygroundStore()
+        const run = spyOn(playgroundStore, "runUntilTask").mockResolvedValue(undefined)
+        playgroundStore.inputsDialog = {run: {runDownstreamTasks: false}}
+
+        await waitFor(() => expect(body().getByRole("button", {name: "Execute"})).toBeEnabled())
+        const rows = body().getByRole("spinbutton")
+        await userEvent.clear(rows)
+        await userEvent.tab()
+        await userEvent.click(body().getByRole("button", {name: "Execute"}))
+
+        await body().findByText("rows is required")
+        expect(run).not.toHaveBeenCalled()
+        expect(playgroundStore.inputsDialog).toBeDefined()
+        run.mockRestore()
+    },
+}
+
+export const RefusedRunKeepsTheValues: Story = {
+    async play() {
+        const playgroundStore = usePlaygroundStore()
+        const run = spyOn(playgroundStore, "runUntilTask").mockRejectedValue({response: {status: 422}})
+        playgroundStore.inputsDialog = {run: {runDownstreamTasks: false}}
+
+        await typeRows("9")
+        await userEvent.click(body().getByRole("button", {name: "Execute"}))
+
+        await waitFor(() => expect(run).toHaveBeenCalled())
+        expect(playgroundStore.inputsDialog).toEqual({run: {runDownstreamTasks: false}})
+        expect(body().getByRole("spinbutton")).toHaveValue(9)
         run.mockRestore()
     },
 }

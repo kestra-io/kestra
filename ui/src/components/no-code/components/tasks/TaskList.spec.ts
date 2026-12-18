@@ -63,7 +63,7 @@ function mountList(root = "then") {
                 LeafBlockCard: {
                     name: "LeafBlockCard",
                     props: ["block", "path", "label", "draggable", "dragOver", "runnable", "showDuplicate", "icons"],
-                    emits: ["select", "open-split", "delete", "duplicate", "run", "drag-start", "drag-over", "drop", "drag-end"],
+                    emits: ["select", "open-split", "delete", "duplicate", "run", "block-drag-start", "drag-over", "drop", "block-drag-end"],
                     template: "<div class='leaf-card' :data-path='path' />",
                 },
             },
@@ -114,7 +114,7 @@ describe("TaskList (properties-panel sub-task list)", () => {
     test("drag-and-drop reorders the sub-tasks in the YAML", async () => {
         const {wrapper, updateYaml} = mountList()
         const cards = wrapper.findAllComponents({name: "LeafBlockCard"})
-        await cards[0].vm.$emit("drag-start", dragEvent())
+        await cards[0].vm.$emit("block-drag-start", dragEvent())
         await cards[1].vm.$emit("drop", dragEvent())
         expect(updateYaml).toHaveBeenCalledTimes(1)
         const newYaml = updateYaml.mock.calls[0][0] as string

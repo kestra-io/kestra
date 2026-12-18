@@ -1,5 +1,5 @@
 import {describe, it, expect} from "vitest"
-import {resolveSubflowLinks} from "./subflowReferences"
+import {isValidFlowId, isValidNamespace, parseRevision, resolveSubflowLinks, toSubflowReference} from "./subflowReferences"
 
 describe("resolveSubflowLinks", () => {
     it("links the flowId value of a Subflow task to the referenced flow", () => {
@@ -239,5 +239,140 @@ describe("resolveSubflowLinks", () => {
             flowId: "child_flow",
         })
         expect(source.slice(links[0].range[0], links[0].range[1])).toBe("child_flow")
+    })
+})
+function subflowSource(lines: string[]) {
+    return [
+        "id: parent",
+        "namespace: company.team",
+        "",
+        "tasks:",
+        "  - id: child",
+        "    type: io.kestra.plugin.core.flow.Subflow",
+        ...lines,
+    ].join("\n")
+}
+
+describe("resolveSubflowLinks revision", () => {
+    it.each([
+        ["revision: 3", 3],
+        ["revision: \"7\"", 7],
+    ])("pins the literal %s", (revisionLine, expected) => {
+        const links = resolveSubflowLinks(subflowSource([
+            "    namespace: other.namespace",
+            "    flowId: child_flow",
+            `    ${revisionLine}`,
+        ]))
+
+        expect(links[0].target).toEqual({namespace: "other.namespace", flowId: "child_flow", revision: expected})
+    })
+
+    it("links the latest revision when the task templates the revision", () => {
+        const links = resolveSubflowLinks(subflowSource([
+            "    namespace: other.namespace",
+            "    flowId: child_flow",
+            "    revision: \"{{ inputs.revision }}\"",
+        ]))
+
+        expect(links).toHaveLength(1)
+        expect(links[0].target).toEqual({namespace: "other.namespace", flowId: "child_flow"})
+        expect(links[0].target).not.toHaveProperty("revision")
+    })
+
+    it.each(["revision:", "revision: null", "revision: ~"])("links the latest revision when the task sets %s", (revisionLine) => {
+        const links = resolveSubflowLinks(subflowSource([
+            "    namespace: other.namespace",
+            "    flowId: child_flow",
+            `    ${revisionLine}`,
+        ]))
+
+        expect(links).toHaveLength(1)
+        expect(links[0].target).not.toHaveProperty("revision")
+    })
+
+    it.each([
+        "revision: 0",
+        "revision: -2",
+        "revision: 1.5",
+        "revision: 1.0",
+        "revision: 1e1",
+        "revision: 0x10",
+        "revision: 010",
+        "revision: +5",
+        "revision: \"01\"",
+        "revision: latest",
+        "revision: 99999999999999999999",
+        "revision: *r",
+    ])("emits no link when the task sets the invalid literal %s", (revisionLine) => {
+        const links = resolveSubflowLinks(subflowSource([
+            "    namespace: other.namespace",
+            "    flowId: child_flow",
+            `    ${revisionLine}`,
+        ]))
+
+        expect(links).toHaveLength(0)
+    })
+})
+
+describe("resolveSubflowLinks target validation", () => {
+    it.each([
+        ["namespace: ../admin", "flowId: child_flow"],
+        ["namespace: .hidden", "flowId: child_flow"],
+        ["namespace: company..team", "flowId: child_flow"],
+        ["namespace: company/team", "flowId: child_flow"],
+        ["namespace: Company.Team", "flowId: child_flow"],
+        ["namespace: other.namespace", "flowId: \"..\""],
+        ["namespace: other.namespace", "flowId: child..flow"],
+        ["namespace: other.namespace", "flowId: .child"],
+        ["namespace: other.namespace", "flowId: a/b"],
+        ["namespace: other.namespace", "flowId: \"%2e%2e\""],
+    ])("skips the malformed target %s / %s", (namespaceLine, flowIdLine) => {
+        expect(resolveSubflowLinks(subflowSource([`    ${namespaceLine}`, `    ${flowIdLine}`]))).toEqual([])
+    })
+})
+
+describe("subflow reference validation", () => {
+    it.each(["company", "company.team", "a-b_c.d1", "0team"])("accepts the namespace %s", (namespace) => {
+        expect(isValidNamespace(namespace)).toBe(true)
+    })
+
+    it.each(["", ".", "..", ".company", "company.", "company..team", "a/b", "%2e%2e", "Upper", "{{ x }}", "a".repeat(151), 3])(
+        "rejects the namespace %s",
+        (namespace) => {
+            expect(isValidNamespace(namespace)).toBe(false)
+        },
+    )
+
+    it.each(["child", "Child_Flow-1", "a.b"])("accepts the flowId %s", (flowId) => {
+        expect(isValidFlowId(flowId)).toBe(true)
+    })
+
+    it.each(["", ".", "..", "a..b", ".child", "-child", "a/b", "%2e%2e", "{{ x }}", "a".repeat(101), undefined])(
+        "rejects the flowId %s",
+        (flowId) => {
+            expect(isValidFlowId(flowId)).toBe(false)
+        },
+    )
+
+    it.each([
+        [1, 1],
+        ["12", 12],
+        [0, undefined],
+        [-1, undefined],
+        [2.5, undefined],
+        ["1e3", undefined],
+        [" 2", undefined],
+        ["99999999999999999999", undefined],
+        [null, undefined],
+    ])("parses the revision %s as %s", (value, expected) => {
+        expect(parseRevision(value)).toBe(expected)
+    })
+
+    it("drops a revision that is not a positive integer", () => {
+        expect(toSubflowReference({namespace: "a", flowId: "b", revision: "latest"})).toEqual({namespace: "a", flowId: "b"})
+    })
+
+    it("rejects a reference whose flowId is malformed", () => {
+        expect(toSubflowReference({namespace: "a", flowId: "../b"})).toBeUndefined()
     })
 })

@@ -45,7 +45,7 @@ describe("openFlowInNewTab", () => {
                 id: "child_flow",
                 tenant: "main",
             },
-        }).href, "_blank")
+        }).href, "_blank", "noopener")
     })
 
     it("opens the execution topology when an executionId is given", async () => {
@@ -75,7 +75,7 @@ describe("openFlowInNewTab", () => {
                 id: "exec-123",
                 tenant: "main",
             },
-        }).href, "_blank")
+        }).href, "_blank", "noopener")
     })
 
     it("still opens a new tab when there is no tenant (OSS)", async () => {
@@ -100,6 +100,6 @@ describe("openFlowInNewTab", () => {
                 id: "child_flow",
                 tenant: undefined,
             },
-        }).href, "_blank")
+        }).href, "_blank", "noopener")
     })
 })

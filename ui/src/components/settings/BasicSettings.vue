@@ -542,6 +542,7 @@
         {value: "ko", text: "Korean"},
         {value: "hi", text: "Hindi"},
         {value: "tr", text: "Turkish"},
+        {value: "sv", text: "Swedish"},
     ])
 
     const themeOptions = computed<ThemeOption[]>(() => [

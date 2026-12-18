@@ -2814,7 +2814,8 @@
         "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
         "reuses_execution": "ponownie używa egzekucji {id} ({state})",
         "change": "Zmień",
-        "set": "Ustaw"
+        "set": "Ustaw",
+        "edit_inputs": "Edytuj Inputy"
       },
       "last_run": {
         "title": "Ostatnie uruchomienie",

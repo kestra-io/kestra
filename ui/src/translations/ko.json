@@ -2814,7 +2814,8 @@
         "reuses_last_run": "이전 Playground 실행 재사용",
         "reuses_execution": "실행 {id} 재사용 ({state})",
         "change": "변경",
-        "set": "설정"
+        "set": "설정",
+        "edit_inputs": "input 편집"
       },
       "last_run": {
         "title": "최근 실행",

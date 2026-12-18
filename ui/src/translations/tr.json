@@ -2814,7 +2814,8 @@
         "reuses_last_run": "önceki Playground çalıştırmasını yeniden kullanır",
         "reuses_execution": "{id} ({state}) çalıştırmasını yeniden kullanır",
         "change": "Değiştir",
-        "set": "Ayarla"
+        "set": "Ayarla",
+        "edit_inputs": "Input'ları düzenle"
       },
       "last_run": {
         "title": "Son çalıştırma",

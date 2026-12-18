@@ -2814,7 +2814,8 @@
         "reuses_last_run": "повторно использует предыдущий запуск playground",
         "reuses_execution": "повторно использует исполнение {id} ({state})",
         "change": "Изменить",
-        "set": "Задать"
+        "set": "Задать",
+        "edit_inputs": "Изменить input"
       },
       "last_run": {
         "title": "Последний запуск",

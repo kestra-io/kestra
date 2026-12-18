@@ -2,6 +2,8 @@ package io.kestra.core.runners;
 
 import java.util.Optional;
 
+import io.kestra.core.exceptions.MissingSdkCredentialsException;
+
 import io.micronaut.context.annotation.ConfigurationProperties;
 
 /**
@@ -16,11 +18,45 @@ public interface SDK {
      */
     Optional<Auth> defaultAuthentication();
 
+    /**
+     * Returns the {@link #defaultAuthentication()} for a task that has no credentials of its own.
+     *
+     * @return the default authentication, which always {@linkplain Auth#hasCredentials() has credentials}
+     * @throws MissingSdkCredentialsException when no default authentication with credentials resolves, with {@link #missingCredentialsMessage()} as message
+     */
+    default Auth requireDefaultAuthentication() {
+        return defaultAuthentication()
+            .filter(Auth::hasCredentials)
+            .orElseThrow(() -> new MissingSdkCredentialsException(missingCredentialsMessage()));
+    }
+
+    /**
+     * @return the message of the {@link MissingSdkCredentialsException} thrown by {@link #requireDefaultAuthentication()},
+     *         naming where this edition reads default SDK credentials from.
+     *         Edition extension point: plugins call {@link #requireDefaultAuthentication()} instead.
+     */
+    default String missingCredentialsMessage() {
+        return "No Kestra API credentials found for this task. Set the `auth` property of the task, or set default SDK credentials with the "
+            + "`kestra.tasks.sdk.authentication` configuration properties. To call a Kestra API that requires no authentication, set `auth.auto` to false and set `kestraUrl` to that API. "
+            + "See https://kestra.io/docs/configuration/sdk-credentials";
+    }
+
     @ConfigurationProperties("kestra.tasks.sdk.authentication")
     record Auth(
         Optional<String> url,
         Optional<String> apiToken,
         Optional<String> username,
         Optional<String> password) {
+
+        /**
+         * @return {@code true} when this authentication holds a non-blank API token, or both a non-blank username and password
+         */
+        public boolean hasCredentials() {
+            return isSet(apiToken) || (isSet(username) && isSet(password));
+        }
+
+        private static boolean isSet(Optional<String> value) {
+            return value.filter(it -> !it.isBlank()).isPresent();
+        }
     }
 }

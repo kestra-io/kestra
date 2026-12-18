@@ -26,6 +26,7 @@ public class RunContextSDKFactory {
                 .filter(url -> !url.isBlank()); // to avoid Optional.of("")
 
             this.sdkAuthentication = applicationContext.getProperty(API_TOKEN_PROP, String.class)
+                .filter(apiToken -> !apiToken.isBlank())
                 .map(it -> new SDK.Auth(maybeUrl, Optional.of(it), Optional.empty(), Optional.empty()))
                 .orElseGet(() ->
                 {

@@ -511,7 +511,31 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         Map<String, Object> outputs = new HashMap<>();
         delay.ifPresent(d -> outputs.put("due", d.getDate().toString()));
         outputs.put("commentRequired", runContext.render(this.commentRequired).as(CommentRequired.class).orElse(CommentRequired.NEVER).name());
+        Map<String, String> decisions = this.renderDecisions(runContext);
+        if (!decisions.isEmpty()) {
+            outputs.put("decisions", decisions);
+        }
         return outputs;
+    }
+
+    // A name that fails to render is left out, so the dialog falls back to Approve or Deny instead of failing the task.
+    private Map<String, String> renderDecisions(RunContext runContext) {
+        if (this.decisions == null) {
+            return Map.of();
+        }
+        Map<String, String> rendered = new HashMap<>(2);
+        this.renderDecision(runContext, "approve", this.decisions.getApprove()).ifPresent(name -> rendered.put("approve", name));
+        this.renderDecision(runContext, "deny", this.decisions.getDeny()).ifPresent(name -> rendered.put("deny", name));
+        return rendered;
+    }
+
+    private Optional<String> renderDecision(RunContext runContext, String decision, Property<String> name) {
+        try {
+            return runContext.render(name).as(String.class);
+        } catch (IllegalVariableEvaluationException e) {
+            runContext.logger().warn("Cannot render the name of the '{}' decision: {}", decision, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -554,6 +578,9 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
 
         @Schema(title = "The rendered `commentRequired`, while the request waits for a decision.")
         private CommentRequired commentRequired;
+
+        @Schema(title = "The rendered names of the decisions, while the request waits for a decision.")
+        private Map<String, String> decisions;
     }
 
     @Builder

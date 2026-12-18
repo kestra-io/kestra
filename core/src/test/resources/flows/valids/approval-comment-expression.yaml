@@ -10,3 +10,6 @@ tasks:
   - id: approval
     type: io.kestra.plugin.core.flow.Approval
     commentRequired: "{{ inputs.commentRequired }}"
+    decisions:
+      approve: "{{ 'Ship it' }}"
+      deny: "{{ inputs.commentRequired }}"

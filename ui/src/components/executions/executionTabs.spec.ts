@@ -1,18 +1,12 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {createMemoryHistory, createRouter} from "vue-router"
+import {afterEach, beforeEach, describe, expect, it} from "vitest"
 
 import {
     DEFAULT_EXECUTION_TAB,
-    EXECUTION_BY_ID_ROUTE,
     EXECUTION_PARENT_ROUTE,
     EXECUTION_ROUTE,
     EXECUTION_TAB_ROUTES,
 } from "./executionTabs"
 import {storageKeys} from "../../utils/constants"
-
-const loadExecution = vi.hoisted(() => vi.fn())
-
-vi.mock("../../stores/executions", () => ({useExecutionsStore: () => ({loadExecution})}))
 
 // The redirect is a pure function of `to` plus localStorage, so it can be called directly.
 const redirectTo = (params: Record<string, string> = {}, query: Record<string, string> = {}) => {
@@ -58,35 +52,6 @@ describe("EXECUTION_ROUTE redirect", () => {
 
         expect(resolved.params).toEqual({namespace: "company.team", flowId: "etl", id: "abc"})
         expect(resolved.query).toEqual({page: "2"})
-    })
-})
-
-describe("EXECUTION_BY_ID_ROUTE", () => {
-    const enter = (params: Record<string, string>) =>
-        (EXECUTION_BY_ID_ROUTE.beforeEnter as (to: unknown) => Promise<unknown>)({params, query: {page: "2"}, hash: ""})
-
-    it("should only take a URL with no namespace or flow id", () => {
-        const router = createRouter({history: createMemoryHistory(), routes: [EXECUTION_ROUTE, EXECUTION_BY_ID_ROUTE]})
-
-        expect(router.resolve("/main/executions/abc").name).toBe(EXECUTION_BY_ID_ROUTE.name)
-        expect(router.resolve("/main/executions/company.team/etl/abc").matched[0].name).toBe(EXECUTION_PARENT_ROUTE)
-    })
-
-    it("should send an execution known only by its id to its own page", async () => {
-        loadExecution.mockResolvedValue({id: "abc", namespace: "company.team", flowId: "etl"})
-
-        expect(await enter({tenant: "main", id: "abc"})).toEqual({
-            name: EXECUTION_PARENT_ROUTE,
-            params: {tenant: "main", id: "abc", namespace: "company.team", flowId: "etl"},
-            query: {page: "2"},
-            hash: "",
-        })
-    })
-
-    it("should stay on the URL of an execution it cannot load", async () => {
-        loadExecution.mockRejectedValue({status: 404})
-
-        expect(await enter({tenant: "main", id: "gone"})).toBe(true)
     })
 })
 

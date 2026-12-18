@@ -3,7 +3,7 @@ import type {RouteRecordRaw} from "vue-router"
 import OnlyLeftMenuLayout from "../components/layout/OnlyLeftMenuLayout.vue"
 import FullScreenLayout from "../components/layout/FullScreenLayout.vue"
 import Errors from "../components/errors/Errors.vue"
-import {EXECUTION_BY_ID_ROUTE, EXECUTION_ROUTE} from "../components/executions/executionTabs"
+import {EXECUTION_ROUTE} from "../components/executions/executionTabs"
 import {FLOW_ROUTE} from "../components/flows/flowTabs"
 import {NAMESPACE_PARENT_ROUTE, createNamespaceTabRoutes} from "../utils/namespaceTabRoutes"
 import {aiEnabledGuard} from "../composables/useAiEnabled"
@@ -42,7 +42,6 @@ const routes: KestraRouteRecord[] = [
         component: () => import("../components/executions/Executions.vue"),
     },
     EXECUTION_ROUTE,
-    EXECUTION_BY_ID_ROUTE,
 
     //KV
     {name: "kv/list", path: "/:tenant?/kv", component: () => import("../components/kv/KVs.vue")},

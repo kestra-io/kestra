@@ -1,11 +1,12 @@
 import {describe, expect, it, vi, beforeEach, afterEach} from "vitest"
 import {mount, flushPromises} from "@vue/test-utils"
+import {KsDataTable, KsTableColumn} from "@kestra-io/design-system"
 import {createI18n} from "vue-i18n"
 
 const {generate} = vi.hoisted(() => ({generate: vi.fn()}))
 
 vi.mock("../../../../src/components/dashboard/composables/useDashboards", () => ({
-    useChartGenerator: () => ({EMPTY_TEXT: "", generate}),
+    useChartGenerator: () => ({EMPTY_TEXT: "", generate, requestFilters: {value: []}}),
     isPaginationEnabled: () => true,
 }))
 
@@ -30,7 +31,8 @@ const mountTable = () =>
         },
         global: {
             plugins: [i18n],
-            stubs: {KsDataTable: true, KsTableColumn: true, KsNoData: true, TableQuickFilter: true, Motion: true},
+            components: {KsDataTable, KsTableColumn},
+            stubs: {KsNoData: true, TableQuickFilter: true, Motion: true},
         },
     })
 
@@ -46,7 +48,9 @@ describe("Table page size persistence", () => {
         const first = mountTable()
         await flushPromises()
 
-        first.findComponent({name: "KsDataTable"}).vm.$emit("page-changed", {page: 2, size: 10})
+        first.findComponent({name: "KsDataTable"}).vm.$emit("update:pageSize", 10)
+
+        first.findComponent({name: "KsDataTable"}).vm.$emit("update:currentPage", 2)
         await flushPromises()
         first.unmount()
 

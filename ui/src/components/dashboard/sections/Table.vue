@@ -10,18 +10,19 @@
             :animate="{opacity: 1, y: 0}"
             :transition="{duration: 0.15, ease: 'easeOut'}"
         >
-            <section v-if="data?.results?.length" id="table">
+            <section id="table">
                 <KsDataTable
+                    ref="dataTable"
+                    v-model:currentPage="currentPage"
+                    v-model:pageSize="pageSize"
                     :id="containerID"
-                    :data="data.results"
-                    :total="isPaginationEnabled(props.chart) ? data.total : 0"
-                    :currentPage="pageNumber"
-                    :pageSize="pageSize"
+                    :data="data?.results ?? []"
+                    :total="isPaginationEnabled(props.chart) ? data?.total ?? 0 : 0"
+                    :loadData
                     :height="240"
                     tableLayout="fixed"
                     noPaginationGutter
                     noFirstColumnGutter
-                    @page-changed="handlePageChange"
                 >
                     <KsTableColumn
                         v-for="[key, value] in Object.entries(props.chart.data?.columns ?? {})"
@@ -42,17 +43,17 @@
                             />
                         </template>
                     </KsTableColumn>
+                    <template #empty>
+                        <KsNoData :title="EMPTY_TEXT" class="empty" />
+                    </template>
                 </KsDataTable>
             </section>
-
-            <KsNoData v-else :title="EMPTY_TEXT" class="empty" />
         </Motion>
     </div>
 </template>
 
 <script setup lang="ts">
-    import {ref, watch} from "vue"
-    import {useRoute} from "vue-router"
+    import {computed, ref, useTemplateRef, watch} from "vue"
 
     import {useStorage} from "@vueuse/core"
     import {Motion} from "motion-v"
@@ -81,8 +82,6 @@
         filters: () => [],
         showDefault: false,
     })
-
-    const route = useRoute()
 
     const containerID = `${props.chart.id}__${Math.random()}`
 
@@ -140,7 +139,7 @@
     const data = ref()
     const activeTab = ref("all")
     const stateFilter = ref<QueryFilter | null>(stateFilterForTab(props.chart, "all"))
-    const pageNumber = ref(1)
+    const currentPage = ref(1)
     const pageSize = useStorage(
         `dashboard-page-size:${props.dashboardId ?? "default"}:${props.chart.id}`,
         25,
@@ -148,51 +147,42 @@
         {writeDefaults: false},
     )
 
-    const {EMPTY_TEXT, generate} = useChartGenerator(props.dashboardId, props, false)
+    const dataTable = useTemplateRef("dataTable")
 
-    const getData = async () => {
-        const pagination = isPaginationEnabled(props.chart)
-            ? {pageNumber: pageNumber.value, pageSize: pageSize.value}
-            : undefined
+    const {EMPTY_TEXT, generate, requestFilters} = useChartGenerator(props.dashboardId, props, false)
+
+    let pendingRequest = 0
+    const loadData = async ({page, size}: {page: number; size: number}) => {
+        const requestId = ++pendingRequest
+        const pagination = isPaginationEnabled(props.chart) ? {pageNumber: page, pageSize: size} : undefined
         const append = stateFilter.value ? [stateFilter.value] : undefined
-        data.value = await generate(pagination, undefined, append)
+        const results = await generate(pagination, undefined, append)
+        if (requestId !== pendingRequest) return
+        data.value = results
     }
 
+    // The table remounts under the Motion key, and loads the new tab's first page on mount.
     const onQuickFilterChange = (filter: QueryFilter | null, tab: string) => {
         stateFilter.value = filter
         activeTab.value = tab
-        pageNumber.value = 1
-        getData()
-    }
-
-    const handlePageChange = (options: { page?: number; size?: number | string }) => {
-        if (pageNumber.value === options.page && pageSize.value === options.size) return
-
-        pageNumber.value = options.page ?? 1
-        const sizeNumber = typeof options.size === "string" ? parseInt(options.size, 10) : options.size
-        if (sizeNumber && isNaN(sizeNumber)) {
-            pageSize.value = 25
-            return
-        }
-        pageSize.value = sizeNumber ?? 25
-
-        return getData()
+        currentPage.value = 1
     }
 
     function refresh() {
-        return getData()
+        return dataTable.value?.reload()
     }
 
     function exportParameters() {
         return {
-            ...(isPaginationEnabled(props.chart) ? {pageNumber: pageNumber.value, pageSize: pageSize.value} : {}),
+            ...(isPaginationEnabled(props.chart) ? {pageNumber: currentPage.value, pageSize: pageSize.value} : {}),
             filters: stateFilter.value ? [stateFilter.value] : [],
         }
     }
 
     defineExpose({refresh, exportParameters})
 
-    watch(() => route.params.filters, () => refresh(), {deep: true, immediate: true})
+    const requestFiltersKey = computed(() => JSON.stringify(requestFilters.value))
+    watch(requestFiltersKey, () => dataTable.value?.resetAndReload())
 </script>
 
 <style scoped lang="scss">

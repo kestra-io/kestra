@@ -1,11 +1,12 @@
 import {describe, expect, it, vi, beforeEach} from "vitest"
 import {mount, flushPromises} from "@vue/test-utils"
+import {KsDataTable, KsTableColumn} from "@kestra-io/design-system"
 import {createI18n} from "vue-i18n"
 
 const {generate} = vi.hoisted(() => ({generate: vi.fn()}))
 
 vi.mock("../../../../src/components/dashboard/composables/useDashboards", () => ({
-    useChartGenerator: () => ({EMPTY_TEXT: "", generate}),
+    useChartGenerator: () => ({EMPTY_TEXT: "", generate, requestFilters: {value: []}}),
     isPaginationEnabled: () => true,
 }))
 
@@ -40,7 +41,8 @@ const mountTable = (where?: unknown) =>
         },
         global: {
             plugins: [i18n],
-            stubs: {KsDataTable: true, KsTableColumn: true, KsTableEmpty: true, KsNoData: true, TableQuickFilter: true, Motion: true},
+            components: {KsDataTable, KsTableColumn},
+            stubs: {KsTableEmpty: true, KsNoData: true, TableQuickFilter: true, Motion: true},
         },
     })
 

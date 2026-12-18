@@ -2832,6 +2832,7 @@
         "picker_hint_no_task": "Die Tasks vor dem von dir ausgeführten Task stammen aus der von dir ausgewählten Execution.",
         "use": "Verwenden",
         "reusable": "Wiederverwendbar",
+        "none_reusable": "Keine der Executions auf dieser Seite kann wiederverwendet werden.",
         "blocker": {
           "noSource": "Wähle eine Execution aus, deren Daten wiederverwendet werden sollen.",
           "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",

@@ -2832,6 +2832,7 @@
         "picker_hint_no_task": "実行するtaskより前のtaskは、選択したexecutionのものになります。",
         "use": "使用",
         "reusable": "再利用可能",
+        "none_reusable": "このページのどの実行も再利用できません。",
         "blocker": {
           "noSource": "データを再利用する実行を選択してください。",
           "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",

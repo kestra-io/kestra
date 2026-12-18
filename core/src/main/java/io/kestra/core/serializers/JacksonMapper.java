@@ -89,14 +89,15 @@ public final class JacksonMapper {
 
     private static final ObjectMapper YAML_MAPPER = JacksonMapper.configure(
         new ObjectMapper(
-            YAMLFactory
-                .builder()
-                .loaderOptions(new LoaderOptions())
-                .configure(YAMLGenerator.Feature.MINIMIZE_QUOTES, true)
-                .configure(YAMLGenerator.Feature.WRITE_DOC_START_MARKER, false)
-                .configure(YAMLGenerator.Feature.USE_NATIVE_TYPE_ID, false)
-                .configure(YAMLGenerator.Feature.SPLIT_LINES, false)
-                .build()
+            new AliasExpandingYamlFactory(
+                YAMLFactory
+                    .builder()
+                    .loaderOptions(new LoaderOptions())
+                    .configure(YAMLGenerator.Feature.MINIMIZE_QUOTES, true)
+                    .configure(YAMLGenerator.Feature.WRITE_DOC_START_MARKER, false)
+                    .configure(YAMLGenerator.Feature.USE_NATIVE_TYPE_ID, false)
+                    .configure(YAMLGenerator.Feature.SPLIT_LINES, false)
+            )
         ).configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
     );
 

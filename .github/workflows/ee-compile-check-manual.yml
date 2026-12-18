@@ -1,4 +1,4 @@
-name: EE compile check via Kestra webhook (manual)
+name: EE compile check via the Kestra API (manual)
 
 # Ad-hoc EE compile check for an arbitrary OSS ref, on demand.
 # Pull requests get this check automatically via pull-request.yml (job:
@@ -26,8 +26,8 @@ jobs:
     if: github.repository == 'kestra-io/kestra'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: EE compile check (via Kestra webhook)
+      - name: EE compile check (via the Kestra API)
         uses: ./.github/actions/ee-compile-check
         with:
-          webhook-url: ${{ secrets.KESTRA_CI_EEBUILD_WEBHOOK_URL }}
+          api-token: ${{ secrets.KESTRA_CI_EEBUILD_API_TOKEN }}
           ref: ${{ inputs.ref }}

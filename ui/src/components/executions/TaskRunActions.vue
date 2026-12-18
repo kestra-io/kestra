@@ -29,14 +29,14 @@
                         <span>{{ $t('fix_with_ai') }}</span>
                     </span>
                 </KsDropdownItem>
-                <SubFlowLink
-                    data-test="task-run-actions-dismiss"
-                    v-if="subflowExecutionId"
-                    component="KsDropdownItem"
-                    tabExecution="logs"
-                    :executionId="subflowExecutionId"
-                    @click="emit('dismiss')"
-                />
+                <KsDropdownItem
+                    v-if="isSubflow"
+                    :icon="AxisYArrow"
+                    data-test="task-run-subflow-execution"
+                    @click="openSubflowExecution"
+                >
+                    {{ $t("sub flow") }}
+                </KsDropdownItem>
                 <KsDropdownItem
                     data-test="task-run-actions-open-iterations-item"
                     v-if="isLoop"
@@ -162,6 +162,7 @@
     import Delete from "vue-material-design-icons/Delete.vue"
     import Download from "vue-material-design-icons/Download.vue"
     import Repeat from "vue-material-design-icons/Repeat.vue"
+    import AxisYArrow from "vue-material-design-icons/AxisYArrow.vue"
 
     import type {LogEntry} from "@kestra-io/kestra-sdk"
     import type {Execution} from "../../stores/executions"
@@ -170,6 +171,8 @@
 
     import * as Utils from "../../utils/utils"
     import {findTaskById, LOOP_TASK_TYPE} from "../../utils/flowUtils"
+    import {isSubflowTaskType} from "../../services/subflowReferences"
+    import {findSubflowExecutions, subflowExecutionsListQuery} from "../../utils/subflowExecutions"
     import {useToast} from "../../utils/toast"
     import {handledIf} from "../../utils/kestraHttp"
     import resource from "../../models/resource"
@@ -188,7 +191,6 @@
     import Outputs from "./Outputs.vue"
     import WorkerInfo from "./WorkerInfo.vue"
     import TaskEdit from "../flows/TaskEdit.vue"
-    import SubFlowLink from "../flows/SubFlowLink.vue"
     import AiIcon from "../ai/AiIcon.vue"
     import {useAiEnabled} from "../../composables/useAiEnabled"
     import {NodeMenuItem, type NodeAction} from "@kestra-io/topology"
@@ -248,11 +250,9 @@
         forcedAttemptNumber: () => props.forcedAttemptNumber,
     })
 
-    const subflowExecutionId = computed(() => {
-        const executionId = currentTaskRun.value.outputs?.executionId
-        return typeof executionId === "string" ? executionId : undefined
-    })
-    const isLoop = computed(() => (props.taskType ?? findTaskById(props.flow, props.taskRun.taskId)?.type) === LOOP_TASK_TYPE)
+    const taskType = computed(() => props.taskType ?? findTaskById(props.flow, props.taskRun.taskId)?.type)
+    const isLoop = computed(() => taskType.value === LOOP_TASK_TYPE)
+    const isSubflow = computed(() => isSubflowTaskType(taskType.value))
 
     const hasWorkerId = computed<boolean>(() =>
         currentTaskRun.value.attempts?.find((attempt: { workerId?: string | null }) => attempt.workerId != null) !== undefined,
@@ -267,6 +267,22 @@
     const canDeleteLogs = computed(() =>
         authStore.user?.isAllowed(resource.EXECUTION, action.DELETE, props.execution.namespace),
     )
+
+    // Task run outputs are no longer on the execution payload, so the child is found through its trigger instead.
+    async function openSubflowExecution() {
+        emit("dismiss")
+        const children = await findSubflowExecutions([props.execution.id], props.execution.kind)
+            .then(found => found.filter(child => child.taskRunId === currentTaskRun.value.id), () => undefined)
+        if (!children) return
+        if (children.length === 0) {
+            toast.warning(t("gantt_subflow.none"))
+        } else if (children.length === 1) {
+            const {id, namespace, flowId} = children[0]
+            router.push({name: "executions/update", params: {tenant: route.params.tenant, namespace, flowId, id}})
+        } else {
+            router.push({name: "executions/list", params: {tenant: route.params.tenant}, query: subflowExecutionsListQuery(props.execution.id, children[0].kind)})
+        }
+    }
 
     function openIterations() {
         emit("dismiss")

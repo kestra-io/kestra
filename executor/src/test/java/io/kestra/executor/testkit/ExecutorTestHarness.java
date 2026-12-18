@@ -611,6 +611,11 @@ public final class ExecutorTestHarness {
         Mockito.when(flowService.isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())).thenReturn(false);
     }
 
+    /** Disables {@code flow}: its latest published revision is disabled. */
+    public void disableFlow(FlowWithSource flow) {
+        Mockito.when(flowService.isDisabled(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.empty())).thenReturn(true);
+    }
+
     /** Fires the execution-delay loop at {@code now}. */
     public List<Trace.Emission> tickExecutionDelays(Instant now) {
         clock.set(now);

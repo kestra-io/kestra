@@ -133,6 +133,38 @@ public abstract class AbstractChartDataServiceTest {
 
     @Test
     @SuppressWarnings({ "rawtypes", "unchecked" })
+    void shouldLinkExecutionsFromTheDeclaredFlowColumns() throws IOException {
+        String namespace = TestsUtils.randomNamespace();
+        Execution execution = saveExecution(namespace, "a_flow");
+        DataChart chart = (DataChart) YamlParser.parse("""
+            id: executions_with_flow
+            type: io.kestra.plugin.core.dashboard.chart.Table
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                id:
+                  field: ID
+                ns:
+                  field: NAMESPACE
+                flow:
+                  field: FLOW_ID
+              where:
+                - field: NAMESPACE
+                  type: EQUAL_TO
+                  value: "%s"
+            """.formatted(namespace), Chart.class);
+
+        ArrayListTotal<Map<String, Object>> result = chartDataService.generate(tenant, chart, ZonedDateTime.now().minusDays(1), null, Pageable.UNPAGED);
+
+        assertThat(result).singleElement().satisfies(row -> {
+            assertThat(row).containsOnlyKeys("id", "ns", "flow", ChartDataService.EXECUTION_LINK_KEY);
+            assertThat(row).containsEntry("ns", namespace).containsEntry("flow", "a_flow");
+            assertThat(row.get(ChartDataService.EXECUTION_LINK_KEY)).isEqualTo(Map.of("namespace", namespace, "flowId", execution.getFlowId()));
+        });
+    }
+
+    @Test
+    @SuppressWarnings({ "rawtypes", "unchecked" })
     void shouldNotLinkACountOfExecutionIds() throws IOException {
         String namespace = TestsUtils.randomNamespace();
         saveExecution(namespace, "a_flow");

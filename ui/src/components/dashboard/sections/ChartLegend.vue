@@ -1,6 +1,7 @@
 <template>
     <div class="legend" :class="{center}">
         <span
+            data-test="chart-legend"
             v-for="item in visible"
             :key="item.label"
             class="item"

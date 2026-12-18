@@ -23,6 +23,7 @@
 <script setup lang="ts">
     import {computed} from "vue"
     import {EXECUTION_STATUSES, type ExecutionStatus} from "./types"
+    import {enumLabel} from "../../../utils/string"
 
     const props = withDefaults(defineProps<{
         status: ExecutionStatus;
@@ -50,7 +51,7 @@
     })
 
     const displayText = computed(() => {
-        return props.title ?? (props.status.charAt(0).toUpperCase() + props.status.slice(1).toLowerCase())
+        return props.title ?? enumLabel(props.status)
     })
 
     const classes = computed(() => [

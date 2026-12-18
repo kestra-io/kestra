@@ -13,8 +13,8 @@ describe("ChartLegend", () => {
             },
         })
 
-        expect(wrapper.text()).toContain("Info (1292)")
-        expect(wrapper.text()).toContain("Error (61)")
+        expect(wrapper.text()).toContain("INFO (1292)")
+        expect(wrapper.text()).toContain("ERROR (61)")
     })
 
     test("renders duration aggregations through the provided formatter", () => {
@@ -28,8 +28,22 @@ describe("ChartLegend", () => {
             },
         })
 
-        expect(wrapper.text()).toContain("Success (6.30s)")
-        expect(wrapper.text()).toContain("Failed (0.11s)")
+        expect(wrapper.text()).toContain("SUCCESS (6.30s)")
+        expect(wrapper.text()).toContain("FAILED (0.11s)")
         expect(wrapper.text()).not.toContain("(6.3)")
+    })
+
+    test("shows a value as it is unless the chart gives it a display name", () => {
+        const wrapper = mount(ChartLegend, {
+            props: {
+                items: [
+                    {label: "AB0309", color: "#5B9CFF", count: 5},
+                    {label: "myABC_id", color: "#F05A5A", count: 3},
+                    {label: "SUCCESS", color: "#028090", count: 2, displayName: "Success"},
+                ],
+            },
+        })
+
+        expect(wrapper.text()).toMatch(/AB0309 \(5\).*myABC_id \(3\).*Success \(2\)/)
     })
 })

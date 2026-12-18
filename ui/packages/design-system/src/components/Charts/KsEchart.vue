@@ -84,6 +84,8 @@
             renderer?: ChartRenderer
             /** Upper bound for the canvas pixel ratio. Trades a little sharpness on high-DPI screens for a much smaller canvas; leave unset to render at full device resolution. */
             maxPixelRatio?: number
+            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined shows the name as it is. */
+            seriesLabel?: (name: string) => string | undefined
         }>(),
         {
             loading: false,
@@ -93,6 +95,7 @@
             data: null,
             renderer: ChartRenderer.CANVAS,
             maxPixelRatio: undefined,
+            seriesLabel: undefined,
         },
     )
 
@@ -205,8 +208,8 @@
         return typeof tooltip?.valueFormatter === "function" ? tooltip.valueFormatter as (value: unknown) => string : undefined
     }
 
-    function toCapitalCase(text: string): string {
-        return text.replace(/\w\S*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    function displayName(name: string): string {
+        return escape(props.seriesLabel?.(name) ?? name)
     }
 
     function buildContentFromParams(params: unknown): string {
@@ -219,7 +222,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${escape(isPie ? toCapitalCase(category) : category)}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : escape(category)}</div>`)
         }
 
         for (const p of list) {
@@ -232,7 +235,7 @@
             const swatch = p.seriesType === "line"
                 ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escape(p.color ?? "currentColor")};flex-shrink:0"></span>`
                 : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escape(p.color ?? "currentColor")};flex-shrink:0"></span>`
-            const label = isPie ? "" : escape(toCapitalCase(p.seriesName ?? ""))
+            const label = isPie ? "" : displayName(p.seriesName ?? "")
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(
                 `<div style="display:flex;align-items:center;gap:6px;line-height:18px;white-space:nowrap">${swatch}<span style="flex:1">${label}</span><span style="margin-left:12px">${value}${suffix}</span></div>`,

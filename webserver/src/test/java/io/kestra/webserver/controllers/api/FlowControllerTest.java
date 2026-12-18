@@ -9,6 +9,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -39,6 +40,7 @@ import io.kestra.core.models.topologies.FlowTopologyGraph;
 import io.kestra.core.models.validations.ValidateConstraintViolation;
 import io.kestra.core.models.validations.ValidationError;
 import io.kestra.core.repositories.FlowTopologyRepositoryInterface;
+import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.repositories.LocalFlowRepositoryLoader;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
@@ -49,6 +51,7 @@ import io.kestra.jdbc.repository.AbstractJdbcFlowRepository;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Sequential;
 import io.kestra.webserver.controllers.domain.IdWithNamespace;
+import io.kestra.webserver.errors.ProblemError;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyRequest;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyResponse;
 import io.kestra.webserver.models.flows.SourceSearchReplaceLineRequest;
@@ -73,6 +76,7 @@ import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpRequest.*;
 import static io.micronaut.http.HttpStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -101,6 +105,9 @@ class FlowControllerTest {
 
     @Inject
     private FlowTopologyRepositoryInterface flowTopologyRepository;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Inject
     private JooqDSLContextWrapper dslContextWrapper;
@@ -1007,6 +1014,21 @@ class FlowControllerTest {
     }
 
     @Test
+    void shouldDeleteTheFlowFromTheMetaStoreWhenItsLatestRevisionIsDeleted() {
+        Flow flow = generateFlow(IdUtils.create(), TEST_NAMESPACE, "a");
+        client.toBlocking().retrieve(POST("/api/v1/main/flows", flow.sourceOrGenerateIfNull()).contentType(MediaType.APPLICATION_YAML_TYPE), Flow.class);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, TEST_NAMESPACE, flow.getId()).isPresent());
+
+        client.toBlocking().exchange(DELETE("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flow.getId() + "/revisions?revisions=1"));
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, TEST_NAMESPACE, flow.getId()).isEmpty());
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().retrieve(GET("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + flow.getId()))
+        );
+        assertThat(e.getStatus().getCode()).isEqualTo(NOT_FOUND.getCode());
+    }
+
+    @Test
     void deleteFlowRevisionsErrors() {
         String flowId = IdUtils.create();
 
@@ -1869,6 +1891,41 @@ class FlowControllerTest {
     }
 
     @Test
+    void disableEnableFlowsByIdsShouldNotChangeAnyFlowWhenOneIdIsMissing() {
+        String namespace = "io.kestra.unittest.disablebyidspartial";
+        postFlow("first", namespace, "a");
+        postFlow("last", namespace, "b");
+        List<IdWithNamespace> ids = List.of(
+            new IdWithNamespace(namespace, "first"),
+            new IdWithNamespace(namespace, "doesNotExist"),
+            new IdWithNamespace(namespace, "last")
+        );
+
+        HttpClientResponseException disableException = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", ids), BulkResponse.class)
+        );
+
+        assertThat(disableException.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+        Problems.assertProblem(disableException, ProblemTypes.BULK_VALIDATION_FAILED);
+        Problems.assertErrors(disableException)
+            .extracting(ProblemError::path)
+            .containsExactly("flows[" + namespace + ".doesNotExist]");
+        assertThat(isFlowDisabled(namespace, "first")).isFalse();
+        assertThat(isFlowDisabled(namespace, "last")).isFalse();
+
+        client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(ids.getFirst(), ids.getLast())), BulkResponse.class);
+
+        HttpClientResponseException enableException = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().exchange(POST("/api/v1/main/flows/enable/by-ids", ids), BulkResponse.class)
+        );
+
+        assertThat(enableException.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+        Problems.assertProblem(enableException, ProblemTypes.BULK_VALIDATION_FAILED);
+        assertThat(isFlowDisabled(namespace, "first")).isTrue();
+        assertThat(isFlowDisabled(namespace, "last")).isTrue();
+    }
+
+    @Test
     void validateShouldRejectASearchableOutputOfAnUnsupportedType() {
         String flow = """
             id: searchable_outputs_validation
@@ -2688,6 +2745,10 @@ class FlowControllerTest {
             POST("/api/v1/main/flows", generateFlow(friendlyId, namespace, format).sourceOrGenerateIfNull()).contentType(MediaType.APPLICATION_YAML),
             String.class
         );
+    }
+
+    private boolean isFlowDisabled(String namespace, String id) {
+        return parseFlow(client.toBlocking().retrieve(HttpRequest.GET("/api/v1/main/flows/" + namespace + "/" + id), String.class)).isDisabled();
     }
 
     protected FlowTopology createSimpleFlowTopology(String flowA, String flowB) {

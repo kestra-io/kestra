@@ -1,0 +1,9 @@
+id: restart-approval-failed-child
+namespace: io.kestra.tests
+
+tasks:
+  - id: approval
+    type: io.kestra.plugin.core.flow.Approval
+    onApprove:
+      - id: on_approve
+        type: io.kestra.plugin.core.execution.Fail

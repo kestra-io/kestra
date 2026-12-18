@@ -22,7 +22,9 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class InternalStorageTest {
@@ -69,6 +71,28 @@ class InternalStorageTest {
         }).doesNotThrowAnyException();
 
         verify(namespaceService, never()).checkAllowedNamespace(any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldNotCheckNamespaceForOwnStorageWhenTheNamespaceHasAnEmptySegment() {
+        for (String namespace : List.of("team", "victim")) {
+            when(namespaceService.isNamespaceExists(TENANT, namespace)).thenReturn(true);
+            doThrow(new ResourceAccessDeniedException("Namespace %s is not allowed.".formatted(namespace)))
+                .when(namespaceService).checkAllowedNamespace(TENANT, namespace, TENANT, "team.");
+        }
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class),
+            StorageContext.forTask(TENANT, "team.", "my-flow", "exec1", "task", "taskrun", null),
+            storageInterface,
+            namespaceService,
+            mock(NamespaceFactory.class)
+        );
+
+        assertThatCode(() -> {
+            storage.getFile(URI.create("kestra:///team//my-flow/executions/exec1/inputs/file/a.txt"));
+            storage.getFile(URI.create("kestra:///team//_files/a.txt"));
+        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///victim/flow/executions/exec/a.txt"))).isInstanceOf(ResourceAccessDeniedException.class);
     }
 
     @Test
@@ -188,6 +212,53 @@ class InternalStorageTest {
 
         assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///company/team/my-flow/cache/cache/cache.zip")))
             .isInstanceOf(ResourceAccessDeniedException.class);
+    }
+
+    @Test
+    void shouldDenyTheFolderOfANamespaceThatIsNotAllowed() throws IOException {
+        denyNamespace("victim");
+        denyNamespace("other.secret");
+        InternalStorage storage = storage(null);
+
+        for (String uri : List.of("kestra:///victim", "kestra:///victim/", "kestra:///other/secret", "kestra:///other/secret/")) {
+            assertThatThrownBy(() -> storage.deleteFile(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+            assertThatThrownBy(() -> storage.list(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+            assertThatThrownBy(() -> storage.getAttributes(URI.create(uri))).as(uri).isInstanceOf(ResourceAccessDeniedException.class);
+        }
+        verifyNoInteractions(storageInterface);
+    }
+
+    @Test
+    void shouldDenyDeletingOrListingAFolderThatHoldsANamespaceThatIsNotAllowed() throws IOException {
+        when(namespaceService.hasDeniedChildNamespace(TENANT, "other", TENANT, CALLER_NAMESPACE)).thenReturn(true);
+        InternalStorage storage = storage(null);
+        URI folder = URI.create("kestra:///other/");
+
+        assertThatThrownBy(() -> storage.deleteFile(folder)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatThrownBy(() -> storage.list(folder)).isInstanceOf(ResourceAccessDeniedException.class);
+        assertThatCode(() -> storage.deleteFile(URI.create("kestra:///other/flow/executions/exec/out.ion"))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldDeleteWithoutTheQueryAndFragmentOfTheUri() throws IOException {
+        InternalStorage storage = storage(null);
+
+        for (String suffix : List.of("#", "#x", "?x", "?x#y")) {
+            storage.deleteFile(URI.create("kestra:///other/a%20folder" + suffix));
+        }
+
+        verify(storageInterface, times(4)).delete(TENANT, "company.team", URI.create("kestra:///other/a%20folder"));
+    }
+
+    @Test
+    void shouldRejectTheRootOfTheStorage() {
+        InternalStorage storage = storage(null);
+
+        for (String uri : List.of("kestra:///", "kestra:////", "kestra:///./", "kestra:///:", "kestra:///%5C")) {
+            assertThatThrownBy(() -> storage.deleteFile(URI.create(uri))).as(uri).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> storage.list(URI.create(uri))).as(uri).isInstanceOf(IllegalArgumentException.class);
+        }
+        verifyNoInteractions(storageInterface);
     }
 
     @Test

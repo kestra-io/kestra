@@ -258,8 +258,37 @@ public class FlowService {
      * Delete a flow.
      */
     public FlowWithSource delete(FlowWithSource flow) {
-        FlowWithSource deleted = flowRepository.delete(flow);
+        return propagateDeletion(flowRepository.delete(flow));
+    }
 
+    /**
+     * Same as {@link #delete(FlowWithSource)} but bypasses ACL checks: the caller must have authorized the deletion.
+     */
+    public FlowWithSource deleteWithoutAcl(FlowWithSource flow) {
+        return propagateDeletion(flowRepository.deleteWithoutAcl(flow));
+    }
+
+    /**
+     * Whether the flow exists and was not deleted, bypassing ACL checks. A flow with only draft revisions is live.
+     */
+    public boolean isLive(String tenantId, String namespace, String id) {
+        return flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty())
+            .filter(latest -> !latest.isDeleted())
+            .isPresent();
+    }
+
+    /**
+     * Whether {@code revision} when set, or else the latest published revision, is disabled, bypassing ACL checks.
+     * A flow with only draft revisions reads its latest draft.
+     */
+    public boolean isDisabled(String tenantId, String namespace, String id, Optional<Integer> revision) {
+        Optional<Flow> flow = revision.isPresent()
+            ? flowRepository.findByIdWithoutAcl(tenantId, namespace, id, revision)
+            : flowRepository.findByIdForExecutionWithoutAcl(tenantId, namespace, id).or(() -> flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()));
+        return flow.filter(Flow::isDisabled).isPresent();
+    }
+
+    private FlowWithSource propagateDeletion(FlowWithSource deleted) {
         // impact downstream consumers: topology, scheduler and flow metastore
         try {
             impactDownstreamConsumers(deleted);
@@ -269,6 +298,17 @@ public class FlowService {
         }
 
         return deleted;
+    }
+
+    /**
+     * Deletes revisions of a flow. Deleting its latest revision deletes the flow itself.
+     */
+    public void deleteRevisions(FlowWithSource latest, List<Integer> revisions) {
+        if (revisions.contains(latest.getRevision())) {
+            // must come first, as it reads the previous revisions to find the triggers to remove
+            delete(latest);
+        }
+        flowRepository.deleteRevisions(latest.getTenantId(), latest.getNamespace(), latest.getId(), revisions);
     }
 
     // overridden in EE
@@ -289,6 +329,12 @@ public class FlowService {
     @VisibleForTesting
     void updateTopology(FlowWithSource flow) {
         try {
+            // Skips loading every flow of the tenant, which adds up when many flows are deleted at once.
+            if (flow.isDeleted() && !isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())) {
+                flowTopologyRepository.save(flow, List.of());
+                return;
+            }
+
             // Runs on a background thread with no HTTP request / user context, so the ACL-aware
             // findAllWithSource() would return zero flows in EE: bypass ACLs with findAllWithSourceWithNoAcl().
             List<FlowWithSource> allFlows = flowRepository.findAllWithSourceWithNoAcl(flow.getTenantId())
@@ -416,13 +462,8 @@ public class FlowService {
      * scheduler and the executor currently reflect, since a draft never impacts them.
      */
     protected Optional<Flow> findPreviousPublishedRevision(FlowInterface flow) {
-        for (int revision = flow.getRevision() - 1; revision >= 1; revision--) {
-            Optional<Flow> found = flowRepository.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(revision));
-            if (found.isEmpty() || !found.get().isDraft()) {
-                return found;
-            }
-        }
-        return Optional.empty();
+        // Without ACL, as the side effects of a change must not depend on what its author can read.
+        return flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(flow.getTenantId(), flow.getNamespace(), flow.getId(), flow.getRevision());
     }
 
     private void removeConcurrencyLimit(FlowWithSource flow) {

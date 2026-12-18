@@ -48,7 +48,7 @@ export type TabKey = QuickFilterTabKey | typeof UPCOMING_TAB.key
 
 export const ALL_STATES = QUICK_FILTER_TABS.flatMap((tab) => tab.states)
 
-const EXECUTIONS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Executions"
+export const EXECUTIONS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Executions"
 
 const TRIGGERS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Triggers"
 

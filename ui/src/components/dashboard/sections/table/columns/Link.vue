@@ -1,27 +1,17 @@
 <template>
     <KsEntityLink
-        v-if="linkData && props.flow"
+        v-if="props.flow && linkData.FLOW_ID && linkData.NAMESPACE"
         entity="flow"
         :value="label"
         :to="{name: 'flows/update', params: {namespace: linkData.NAMESPACE, id: linkData.FLOW_ID}}"
         noIcon
     />
 
-    <RouterLink
-        v-else-if="linkData && props.execution"
-        :to="{
-            name: 'executions/update',
-            params: {
-                namespace: linkData.NAMESPACE,
-                flowId: linkData.FLOW_ID,
-                id: label,
-            },
-        }"
-    >
+    <RouterLink v-else-if="props.execution && label" :to="executionRoute">
         <KsId :value="label" />
     </RouterLink>
 
-    <code v-else class="link" :class="{colored: props.colored}">{{ label }}</code>
+    <code v-else class="link">{{ label }}</code>
 </template>
 
 <script setup lang="ts">
@@ -32,7 +22,6 @@
     const props = defineProps({
         execution: {type: Boolean, default: false},
         flow: {type: Boolean, default: false},
-        colored: {type: Boolean, default: true},
         row: {type: Object as PropType<Record<string, unknown>>, required: true},
         field: {type: String, required: true},
         columns: {type: Object as PropType<Record<string, Column>>, required: true},
@@ -47,21 +36,22 @@
             const config = props.columns[key]
             const fieldValue = props.row[key]
 
-            if ((config?.field === "FLOW_ID" || config?.field === "NAMESPACE") && fieldValue != null) {
+            if ((config?.field === "FLOW_ID" || config?.field === "NAMESPACE") && !config.agg && fieldValue != null) {
                 result[config.field] = String(fieldValue)
             }
         }
 
-        return result.FLOW_ID && result.NAMESPACE ? result : undefined
+        return result
     })
+
+    const executionRoute = computed(() => linkData.value.FLOW_ID && linkData.value.NAMESPACE
+        ? {name: "executions/update", params: {namespace: linkData.value.NAMESPACE, flowId: linkData.value.FLOW_ID, id: label.value}}
+        : {name: "executions/redirect", params: {id: label.value}})
 </script>
 
 <style scoped>
 .link {
     color: var(--ks-text-primary);
     font-size: var(--ks-font-size-sm);
-}
-.link.colored {
-    color: var(--ks-text-link);
 }
 </style>

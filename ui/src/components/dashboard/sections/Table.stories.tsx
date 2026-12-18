@@ -58,6 +58,11 @@ const meta: Meta<typeof Table> = {
                 component: {template: "<div></div>"}
             },
             {
+                path: "/:tenant?/executions/:id",
+                name: "executions/redirect",
+                component: {template: "<div></div>"}
+            },
+            {
                 path: "/:tenant?/namespaces/edit/:id/:tab?",
                 name: "namespaces/update",
                 component: {template: "<div></div>"}
@@ -88,6 +93,7 @@ export const SimpleExecutionsCase: StoryObj<typeof Table> = {
                             "pagination": {"enabled": true}
                 },
                 "data": {
+                    "type": "io.kestra.plugin.core.dashboard.data.Executions",
                     "columns": {
                         "id": {"field": "ID", "displayName": "Execution ID", "columnAlignment": "LEFT"},
                         "flow": {"field": "FLOW_ID", "displayName": "Flow", "columnAlignment": "LEFT"},
@@ -125,5 +131,62 @@ export const SimpleExecutionsCase: StoryObj<typeof Table> = {
             await expect(await canvas.findByText("2Iq5tjur…")).toBeVisible();
             await expect(await canvas.findByText("69d95APm…")).toBeVisible();
         }, {timeout: 5000, interval: 100});
+
+        await expect((await canvas.findByText("2wJlDoXR…")).closest("a")?.getAttribute("href"))
+            .toMatch(/\/executions\/company\.team\/sleep\/2wJlDoXRsMc7jXJfQUWTE7$/);
     }
+}
+
+const tableStory = (data: Chart["data"], results: Record<string, unknown>[]): StoryObj<typeof Table>["render"] => () => ({
+    setup() {
+        useDashboardStore().generate = async () => ({results, total: results.length});
+
+        const chart: Chart = {id: "table", type: "io.kestra.plugin.core.dashboard.chart.Table", data};
+        return () => <Table chart={chart} dashboardId="default" />;
+    },
+});
+
+export const ExecutionIdWithoutFlowColumns: StoryObj<typeof Table> = {
+    render: tableStory(
+        {
+            type: "io.kestra.plugin.core.dashboard.data.Executions",
+            columns: {id: {field: "ID"}, namespace: {field: "NAMESPACE"}, state: {field: "STATE"}},
+        },
+        MOCK_RESULTS.map(({id, namespace, state}) => ({id, namespace, state})),
+    ),
+    async play({canvasElement}) {
+        const cell = await within(canvasElement).findByText("2wJlDoXR…", {}, {timeout: 5000});
+
+        await expect(cell.closest("a")?.getAttribute("href")).toMatch(/\/executions\/2wJlDoXRsMc7jXJfQUWTE7$/);
+    },
+}
+
+export const AggregatedExecutionId: StoryObj<typeof Table> = {
+    render: tableStory(
+        {
+            type: "io.kestra.plugin.core.dashboard.data.Executions",
+            columns: {namespace: {field: "NAMESPACE"}, flow: {field: "FLOW_ID"}, total: {field: "ID", agg: "COUNT"}},
+        },
+        [{namespace: "company.team", flow: "sleep", total: 12}],
+    ),
+    async play({canvasElement}) {
+        const cell = await within(canvasElement).findByText("12", {}, {timeout: 5000});
+
+        await expect(cell.closest("a")).toBeNull();
+    },
+}
+
+export const TriggerId: StoryObj<typeof Table> = {
+    render: tableStory(
+        {
+            type: "io.kestra.plugin.core.dashboard.data.Triggers",
+            columns: {id: {field: "ID"}, namespace: {field: "NAMESPACE"}, flow: {field: "FLOW_ID"}},
+        },
+        [{id: "main_company.team_sleep_schedule", namespace: "company.team", flow: "sleep"}],
+    ),
+    async play({canvasElement}) {
+        const cell = await within(canvasElement).findByText("main_company.team_sleep_schedule", {}, {timeout: 5000});
+
+        await expect(cell.closest("a")).toBeNull();
+    },
 }

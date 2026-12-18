@@ -37,7 +37,6 @@
 
     const submitting = ref(false)
 
-    /** Closes only once the inputs are valid and the run started, so a refused run keeps what was typed. */
     async function confirm() {
         const inputs = inputsRef.value
         if (submitting.value || !inputs || !(await inputs.validate())) return
@@ -52,7 +51,6 @@
             await playgroundStore.runUntilTask(run.taskId, run.runDownstreamTasks, inputs.values())
             playgroundStore.inputsDialog = undefined
         } catch {
-            // The global HTTP error handler reports the refusal; the dialog stays open with the values.
         } finally {
             submitting.value = false
         }

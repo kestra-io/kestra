@@ -381,7 +381,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
         const plan: ReusePlan | undefined = reuse && "plan" in reuse ? reuse.plan : undefined
         const formData = customFormData ?? inputsOverride.value
 
-        // Only a required input with no default and no earlier run to take it from needs the user.
         const missingRequired = flattenInputs(flowStore.flow?.inputs).some(input => input.required !== false && input.defaults === undefined)
         if (!plan && !formData && missingRequired && !inputsSource.value) {
             inputsDialog.value = {run: {taskId, runDownstreamTasks}}
@@ -417,7 +416,6 @@ export const usePlaygroundStore = defineStore("playground", () => {
 
         if(execution)
             addExecution(execution, graph)
-        // The new run carries the edited inputs, so they become the source; a chosen execution still does not.
         if (execution && reuseMode.value !== ReuseMode.EXECUTION) inputsOverride.value = undefined
 
         if (plan && execution) {

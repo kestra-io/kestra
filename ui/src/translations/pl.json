@@ -2206,6 +2206,7 @@
     },
     "cron": "Cron",
     "execution_started": "Egzekucja została uruchomiona!",
+    "view_execution": "Zobacz egzekucję",
     "execution_failed": "Egzekucja nie powiodła się!",
     "last error was": "Ostatni błąd to",
     "execution_paused": "Egzekucja wstrzymana",
@@ -2952,6 +2953,9 @@
     "export_as": "Eksportuj jako .{format}",
     "publish_and_execute": "Opublikuj i wykonaj",
     "publish_and_execute_blocked": "Napraw błędy przed opublikowaniem i wykonaniem.",
+    "unsaved_changes_execute_blocked": "Opcja Publikuj i wykonaj jest wyłączona, dopóki Flow nie będzie poprawny.",
+    "unsaved_changes_execute_warning": "Spowoduje to uruchomienie wersji {revision}, a nie twoich zmian. Opublikuj i wykonaj, aby je uruchomić.",
+    "unsaved_changes_execute_warning_playground": "To uruchamia wersję {revision}, a nie twoje zmiany. Opublikuj i wykonaj, aby je uruchomić, lub przetestuj bieżącą zawartość w Playground.",
     "welcome_copilot": {
       "button_cta": "Utwórz Flow od podstaw",
       "need_help": "Potrzebujesz pomocy?",

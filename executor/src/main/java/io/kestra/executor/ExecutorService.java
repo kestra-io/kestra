@@ -154,12 +154,15 @@ public class ExecutorService {
                         .withConcurrencyState(ExecutionRunning.ConcurrencyState.CANCELLED);
                 }
                 case FAIL -> {
-                    var failedExecution = executionRunning.getExecution()
-                        .failedExecutionFromExecutor(new IllegalStateException("Execution is FAILED due to " + scopeDescription(limit) + "concurrency limit exceeded"));
-                    var logger = runContextLoggerFactory.create(executionRunning.getExecution());
-                    logger.emitLogs(failedExecution.logs());
+                    runContextLoggerFactory.create(executionRunning.getExecution()).get().error(
+                        "Execution is FAILED due to {}concurrency limit exceeded.", scopeDescription(limit)
+                    );
+                    Execution execution = executionRunning.getExecution();
+                    List<TaskRun> taskRuns = execution.getTaskRunList() == null ? null : execution.getTaskRunList().stream()
+                        .map(taskRun -> taskRun.getState().isTerminated() ? taskRun : taskRun.withState(State.Type.FAILED))
+                        .toList();
                     yield executionRunning
-                        .withExecution(failedExecution.execution())
+                        .withExecution(execution.withTaskRunList(taskRuns).withState(State.Type.FAILED))
                         .withConcurrencyState(ExecutionRunning.ConcurrencyState.FAILED);
                 }
 

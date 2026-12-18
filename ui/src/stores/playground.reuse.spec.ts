@@ -53,10 +53,10 @@ vi.mock("../utils/flowGraph", () => ({toFlowGraph: (value: unknown) => value}))
 
 const runningExecution = {id: "e1", kind: "PLAYGROUND", flowRevision: 1, state: {current: "CREATED"}}
 
-async function playgroundAfterFirstRun(taskRunList: Record<string, unknown>[] = [{id: "tr-b", taskId: "b"}]) {
+async function playgroundAfterFirstRun(taskRunList: Record<string, unknown>[] = [{id: "tr-b", taskId: "b"}], reuseMode: ReuseMode | null = ReuseMode.LAST_RUN) {
     const {usePlaygroundStore} = await import("./playground")
     const playground = usePlaygroundStore()
-    playground.reuseMode = ReuseMode.LAST_RUN
+    if (reuseMode) playground.reuseMode = reuseMode
 
     executionsStore.triggerExecution.mockResolvedValueOnce(runningExecution)
     flowStore.flow = flowAt(1, "hello")
@@ -207,17 +207,25 @@ describe("playground reuse of earlier task results", () => {
         expect(playground.latestExecution?.id).toBe("e2")
         expect(reused.e2).toMatchObject({taskRunIds: ["tr-a2"], logs: []})
     })
-    it("reuses the previous playground run by default when nothing is stored", async () => {
-        const {usePlaygroundStore} = await import("./playground")
+    it("replays the previous playground run by default when nothing is stored", async () => {
+        const playground = await playgroundAfterFirstRun(undefined, null)
 
-        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.LAST_RUN)
+        flowStore.flow = flowAt(2, "hello")
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.replayExecution).toHaveBeenCalledTimes(1)
+        expect(executionsStore.triggerExecution).toHaveBeenCalledTimes(1)
     })
 
-    it("keeps a stored choice to run every task", async () => {
+    it("runs every task again when running every task is the stored choice", async () => {
         localStorage.setItem(storageKeys.PLAYGROUND_REUSE_MODE, ReuseMode.NONE)
-        const {usePlaygroundStore} = await import("./playground")
+        const playground = await playgroundAfterFirstRun(undefined, null)
 
-        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.NONE)
+        flowStore.flow = flowAt(2, "hello")
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.replayExecution).not.toHaveBeenCalled()
+        expect(executionsStore.triggerExecution).toHaveBeenCalledTimes(2)
     })
 
     it("replays a chosen production execution as a playground run on the current revision", async () => {

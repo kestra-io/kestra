@@ -342,7 +342,7 @@ export const NarrowPanel: Story = {
     },
 };
 
-/** Execution page width: the row keeps the full status tag. */
+/** Execution page width: the row keeps the full status tag and the chevron spacer. */
 export const WideCard: Story = {
     args: { state: "FAILED" },
     decorators: [failedExecutionAtWidth("75rem")],
@@ -351,6 +351,7 @@ export const WideCard: Story = {
 
         expect(failedRow.querySelector("[data-test='gantt-row-state-icon']")?.checkVisibility()).toBe(false);
         expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(true);
+        expect(failedRow.querySelector(".chevron-spacer")?.checkVisibility()).toBe(true);
         expectScaleOverBars(canvasElement, failedRow);
     },
 };

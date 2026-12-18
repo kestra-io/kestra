@@ -771,11 +771,11 @@
         border: none !important;
     }
 
-    .kel-card:not(.has-expandable-rows) .gantt-scroller {
-        --gantt-chevron-spacer-display: none;
-    }
-
     @container gantt-card (width < 56rem) {
+        .kel-card:not(.has-expandable-rows) .gantt-scroller {
+            --gantt-chevron-spacer-display: none;
+        }
+
         .kel-card:not(.is-compact) .gantt-header,
         .kel-card:not(.is-compact) .gantt-scroller {
             --gantt-offset-width: 4rem;

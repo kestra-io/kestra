@@ -159,7 +159,7 @@
 
         position: relative;
         flex: 1 1 0;
-        min-width: 6rem;
+        min-width: var(--gantt-label-min-width, 6rem);
         overflow-x: clip;
         align-self: stretch;
         display: flex;
@@ -239,6 +239,7 @@
     }
 
     .row-offset {
+        display: var(--gantt-offset-display, block);
         flex: 0 0 var(--gantt-offset-width);
         padding: 0 var(--ks-spacing-1);
         text-align: end;

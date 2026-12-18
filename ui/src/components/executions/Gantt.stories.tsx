@@ -344,3 +344,21 @@ export const WideCard: Story = {
         expect(failedRow.querySelector("[data-test='gantt-row-state-label']")?.checkVisibility()).toBe(true);
     },
 };
+
+/** A card squeezed to ~330px by the run panel: every column still fits, with the status icon clear of the actions. */
+export const NarrowestPanel: Story = {
+    args: { state: "FAILED" },
+    decorators: [failedExecutionAtWidth("20.5rem")],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const failedRow = await failedRowOnceSized(canvasElement, 300);
+        const stateIcon = failedRow.querySelector("[data-test='gantt-row-state-icon']") as HTMLElement;
+        const actions = failedRow.querySelector("[data-test='gantt-row-actions']") as HTMLElement;
+        const duration = failedRow.querySelector(".row-duration") as HTMLElement;
+
+        expect(failedRow.scrollWidth).toBeLessThanOrEqual(failedRow.clientWidth);
+        expect(stateIcon.checkVisibility()).toBe(true);
+        expect(stateIcon.getBoundingClientRect().right).toBeLessThanOrEqual(actions.getBoundingClientRect().left);
+        expect(duration.getBoundingClientRect().right).toBeLessThanOrEqual(stateIcon.getBoundingClientRect().left);
+        expect(failedRow.querySelector("[data-test='gantt-task-offset']")?.checkVisibility()).toBe(false);
+    },
+};

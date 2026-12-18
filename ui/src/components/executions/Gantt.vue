@@ -790,6 +790,16 @@
         }
     }
 
+    @container gantt-card (width < 30rem) {
+        .kel-card:not(.is-compact) .gantt-header,
+        .kel-card:not(.is-compact) .gantt-scroller {
+            --gantt-offset-display: none;
+            --gantt-bar-width: 4rem;
+            --gantt-duration-width: 4rem;
+            --gantt-label-min-width: 4rem;
+        }
+    }
+
     @media (max-width: 767px) {
         #gantt .gantt-header .top {
             flex-wrap: wrap;

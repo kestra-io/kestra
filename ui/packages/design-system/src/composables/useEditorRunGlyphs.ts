@@ -32,6 +32,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
     let editor: CodeEditor | undefined
     const appContext = getCurrentInstance()?.appContext ?? null
     let marks: monaco.editor.IEditorDecorationsCollection | undefined
+    let marginShown: boolean | undefined
     let lineNumbersMinChars: number | undefined
     const mounted = new Map<string, MountedGlyph>()
 
@@ -43,11 +44,22 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
         mounted.delete(id)
     }
 
+    /** Only on a show or hide, so an option a consumer sets in between is not overwritten. */
+    function showMargin(codeEditor: CodeEditor, shown: boolean) {
+        if (shown === marginShown) return
+        if (shown) {
+            lineNumbersMinChars = codeEditor.getOption(monaco.editor.EditorOption.lineNumbersMinChars)
+            codeEditor.updateOptions({glyphMargin: true, lineNumbersMinChars: RUN_GLYPH_LINE_NUMBERS_MIN_CHARS})
+        } else {
+            codeEditor.updateOptions(marginShown ? {glyphMargin: false, lineNumbersMinChars} : {glyphMargin: false})
+        }
+        marginShown = shown
+    }
+
     function sync() {
         if (!editor) return
         const glyphs = ctx.glyphs.value
-        const shown = glyphs !== undefined
-        editor.updateOptions({glyphMargin: shown, lineNumbersMinChars: shown ? RUN_GLYPH_LINE_NUMBERS_MIN_CHARS : lineNumbersMinChars})
+        showMargin(editor, glyphs !== undefined)
         marks?.set(markDecorations(glyphs ?? []))
 
         const wanted = new Set((glyphs ?? []).map(glyph => glyph.id))
@@ -93,7 +105,7 @@ export function useEditorRunGlyphs(ctx: EditorRunGlyphsContext) {
         for (const id of [...mounted.keys()]) unmount(id)
         marks?.clear()
         editor = codeEditor
-        lineNumbersMinChars = codeEditor.getOption(monaco.editor.EditorOption.lineNumbersMinChars)
+        marginShown = undefined
         marks = codeEditor.createDecorationsCollection()
         codeEditor.onDidDispose?.(() => {
             if (editor !== codeEditor) return

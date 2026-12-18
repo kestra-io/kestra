@@ -524,6 +524,31 @@ describe("categoryDisplayName", () => {
         expect(["x", "eu,west"].sort(byCategoryRank(west))).toEqual(["x", "eu,west"])
     })
 
+    it("keeps a data value as the API returned it", () => {
+        const flow = [{field: "FLOW_ID"}]
+
+        expect(categoryDisplayName("AB0309", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("myABC_id", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("etl.Customers", undefined, flow)).toBeUndefined()
+        expect(categoryDisplayName("SUCCESS", undefined, [{field: "LABELS"}])).toBeUndefined()
+        expect(categoryDisplayName("my.custom.Type", undefined, [{field: "METADATA"}])).toBeUndefined()
+    })
+
+    it("labels a state, a log level or an asset type the way the rest of the UI shows it", () => {
+        expect(categoryDisplayName("SUCCESS", undefined, [{field: "STATE"}])).toBe("Success")
+        expect(categoryDisplayName("ERROR", undefined, [{field: "LEVEL"}])).toBe("Error")
+        expect(categoryDisplayName("io.kestra.plugin.ee.assets.VM", undefined, [{field: "TYPE"}])).toBe("VM")
+        expect(categoryDisplayName("custom_type", undefined, [{field: "TYPE"}])).toBeUndefined()
+    })
+
+    it("labels each part of a stacked value by its own column, a configured label first", () => {
+        const columns = [{field: "FLOW_ID"}, {field: "STATE"}]
+
+        expect(categoryDisplayName("AB0309, SUCCESS", undefined, columns)).toBe("AB0309, Success")
+        expect(categoryDisplayName("AB0309, FAILED", [{value: "FAILED", label: "Broken"}], columns)).toBe("AB0309, Broken")
+        expect(categoryDisplayName("SUCCESS, AB0309", undefined, [{field: "STATE"}])).toBeUndefined()
+    })
+
     it("matches a value the editor preview parsed from YAML as a number", () => {
         const parsed = YAML_UTILS.parse<ColorByValue[]>("- value: 500\n  label: Server error\n- value: 200\n  label: OK")
 

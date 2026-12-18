@@ -234,7 +234,7 @@ export {Comparators} from "./components/Data/KsDataTable/filter/utils/filterType
 export {ALL_TIME_RANGE} from "./components/Data/KsDataTable/filter/utils/constants"
 export {normalizeRelativeDate} from "./components/Data/KsDataTable/filter/utils/relativeDates"
 export type {InputInstance, FormItemRule, FormRules, FormInstance, CascaderOption, CascaderProps} from "element-plus"
-export {TooltipType, ChartRenderer, ChartFeature, categoryLabel} from "./utils/chart"
+export {TooltipType, ChartRenderer, ChartFeature} from "./utils/chart"
 export {designSystemLocale, setDesignSystemLocale, registerDesignSystemI18n} from "./i18n"
 
 let i18nRegistration: Promise<void> = Promise.resolve()

@@ -7957,7 +7957,7 @@ export type RestartExecutionErrors = {
      */
     404: ProblemDetail;
     /**
-     * if the execution cannot be restarted
+     * if the execution cannot be restarted, or the flow is disabled
      */
     409: ProblemDetail;
     /**
@@ -8420,7 +8420,7 @@ export type UpdateTaskRunStateErrors = {
      */
     404: ProblemDetail;
     /**
-     * if the task run state cannot be changed
+     * if the task run state cannot be changed, or the flow is disabled
      */
     409: ProblemDetail;
     /**

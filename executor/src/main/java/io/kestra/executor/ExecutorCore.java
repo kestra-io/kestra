@@ -113,6 +113,7 @@ public class ExecutorCore {
     private final MetricRegistry metricRegistry;
     private final Timer flowTriggerProcessingTimer;
     private final Clock clock;
+    private final ExecutionDelayStateStore executionDelayStateStore;
 
     @Inject
     public ExecutorCore(
@@ -121,6 +122,7 @@ public class ExecutorCore {
         FlowTriggerService flowTriggerService,
         FlowMetaStoreInterface flowMetaStore,
         ExecutionStateStore executionStateStore,
+        ExecutionDelayStateStore executionDelayStateStore,
         SLAMonitorStateStore slaMonitorStateStore,
         ConcurrencySlotReleaseProcessor concurrencySlotReleaseProcessor,
         ExecutionDelayProcessor executionDelayProcessor,
@@ -182,6 +184,7 @@ public class ExecutorCore {
         this.metricRegistry = metricRegistry;
         this.flowTriggerProcessingTimer = metricRegistry
             .timer(MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION, MetricRegistry.METRIC_EXECUTOR_FLOW_TRIGGER_PROCESSING_DURATION_DESCRIPTION);
+        this.executionDelayStateStore = executionDelayStateStore;
     }
 
     // --- one step per inbound message kind: what DefaultExecutor's queue callbacks do once deserialized
@@ -271,6 +274,7 @@ public class ExecutorCore {
     private void toExecution(ExecutorContext executor, boolean ignoreFailure) {
         try {
             boolean shouldSend = false;
+            boolean persistDelays = executor.getException() == null;
 
             if (executor.getException() != null) {
                 executor = executorService.handleFailedExecutionFromExecutor(executor, executor.getException());
@@ -298,6 +302,10 @@ public class ExecutorCore {
                     this.followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.TERMINATED));
                     emitExecutionStatistic(execution);
                     notifyExecutionTerminated(execution);
+                }
+
+                if (persistDelays) {
+                    persistExecutionDelays(executor);
                 }
 
                 return;
@@ -422,6 +430,10 @@ public class ExecutorCore {
                 // update all execution followers
                 this.followExecutionEventQueue.emit(new FollowExecutionEvent(executor.getExecution(), ExecutionEventType.UPDATED));
             }
+
+            if (persistDelays) {
+                persistExecutionDelays(executor);
+            }
         } catch (QueueException | FlowNotFoundException | InternalException e) {
             if (!ignoreFailure) {
                 // If we cannot add the new worker task result to the execution, we fail it.
@@ -486,6 +498,11 @@ public class ExecutorCore {
                 log.warn("Unable to notify execution terminated for execution '{}'", execution.getId(), e);
             }
         }
+    }
+
+    private void persistExecutionDelays(ExecutorContext executor) {
+        executor.getExecutionDelays()
+            .forEach(executionDelayStateStore::save);
     }
 
     private void sendTriggerExecutionTerminated(Execution execution) {

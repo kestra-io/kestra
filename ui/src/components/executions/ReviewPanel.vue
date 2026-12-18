@@ -19,8 +19,12 @@
                 :readonly="!enabled"
                 @reviewed="reviewedId = shown.taskRun.id"
             >
-                <template #default="{assignees, due}">
-                    <ReviewDetails :execution :taskRun="shown.taskRun" :assignees :due />
+                <template #default="{due, outputs}">
+                    <component :is="approvalReviewDetailsComponent" v-if="approvalReviewDetailsComponent" :execution :taskRun="shown.taskRun" :outputs />
+                    <div v-if="due" class="field">
+                        <span class="field-label">{{ $t("approval.deadline") }}</span>
+                        <KsDateAgo :date="due" />
+                    </div>
                     <KsAlert v-if="checked && !enabled" type="info" :closable="false" :title="$t('approval.not reviewer')" data-test="review-panel-refused" />
                 </template>
             </ReviewForm>
@@ -35,13 +39,12 @@
     import {useMediaQuery} from "@vueuse/core"
     import {State} from "@kestra-io/design-system"
     import Close from "vue-material-design-icons/Close.vue"
-    import ReviewDetails from "./ReviewDetails.vue"
     import ReviewForm from "./ReviewForm.vue"
     import ReviewOutcome from "./ReviewOutcome.vue"
     import {useApprovalReviewer} from "../../composables/useApprovalReviewer"
     import {findApprovalTask, findApprovalTaskRun} from "../../utils/approval"
     import {useExecutionsStore, type Execution} from "../../stores/executions"
-    import {useReviewReturn, type ApprovalLink} from "override/components/executions/overview/OverviewExtensions"
+    import {approvalReviewDetailsComponent, useReviewReturn, type ApprovalLink} from "override/components/executions/overview/OverviewExtensions"
 
     const props = defineProps<{
         execution: Execution;
@@ -134,17 +137,31 @@
         flex: none;
         align-items: center;
         justify-content: space-between;
-        min-height: 2.8125rem;
-        padding: 0 var(--ks-spacing-4);
+        padding: var(--ks-spacing-4);
+        background-color: var(--ks-bg-base);
         border-bottom: 1px solid var(--ks-border-default);
         color: var(--ks-text-primary);
-        font-weight: var(--ks-font-weight-semibold);
+        font-weight: var(--ks-font-weight-bold);
     }
 
     .body {
         min-height: 0;
         padding: var(--ks-spacing-4);
         overflow-y: auto;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ks-spacing-1);
+    }
+
+    .field-label {
+        font-size: var(--ks-font-size-xs);
+        font-weight: var(--ks-font-weight-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ks-text-secondary);
     }
 
     /* Too narrow to sit next to the page: the negative margin lays the panel over it. */

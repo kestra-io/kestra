@@ -558,7 +558,6 @@
       "comment required": "A comment is required for this decision.",
       "inputs invalid": "Some inputs are invalid: {errors}",
       "review done": "Your review has been recorded",
-      "assignees": "Assignees",
       "deadline": "Deadline",
       "not reviewer": "You can't approve or deny this request.",
       "reviewed": {

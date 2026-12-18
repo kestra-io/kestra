@@ -65,7 +65,6 @@
 
     const isFailed = computed(() => execution.value?.state.current === State.FAILED)
 
-    // The review panel already says what an execution waiting for an approval needs.
     const isPausedWithoutApproval = computed(() => execution.value?.state.current === State.PAUSED && !findApprovalTaskRun(execution.value, store.flow, State.PAUSED))
 
     const {failedTaskRun} = useFirstFailure(execution, false)

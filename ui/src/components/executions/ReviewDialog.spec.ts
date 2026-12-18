@@ -61,9 +61,9 @@ function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: Inp
                     template: "<div />",
                 },
                 KsForm: {methods: {validate: (callback: (valid: boolean) => void) => callback(true)}, template: "<form><slot /></form>"},
-                KsFormItem: {template: "<div><slot /></div>"},
+                KsFormItem: {props: ["validateStatus"], template: "<div :data-status=\"validateStatus\"><slot /></div>"},
                 KsInput: {props: ["modelValue"], emits: ["update:modelValue"], template: "<textarea data-test=\"review-comment\" :value=\"modelValue\" @input=\"$emit('update:modelValue', $event.target.value)\" />"},
-                KsText: {template: "<span><slot /></span>"},
+                KsText: {props: ["type"], template: "<span :data-type=\"type\"><slot /></span>"},
                 KsButton: {template: "<button><slot /></button>"},
             },
         },
@@ -152,7 +152,7 @@ describe("ReviewDialog", () => {
 
         expect(loadTaskRunOutputs).toHaveBeenCalledWith("e1", "tr1")
         expect(wrapper.find("[data-test='review-comment-hint']").text()).toBe("approval.comment hint.on deny")
-        expect(error).toHaveBeenCalledWith("approval.comment required")
+        expect(wrapper.find("[data-test='review-comment-hint']").attributes("data-type")).toBe("danger")
         expect(review).not.toHaveBeenCalled()
     })
 
@@ -196,16 +196,20 @@ describe("ReviewDialog", () => {
         expect(wrapper.find("[data-test='review-dialog']").attributes("data-dirty")).toBe("false")
     })
 
-    it("refuses a decision that needs a comment without sending it", async () => {
+    it("refuses a decision that needs a comment on the comment field, where no toast hides the buttons", async () => {
         const wrapper = mountDialog(undefined, undefined, "ON_DENY")
         await flushPromises()
 
         await wrapper.find("[data-test='review-deny']").trigger("click")
         await flushPromises()
 
-        expect(error).toHaveBeenCalledWith("approval.comment required")
+        expect(wrapper.find("[data-test='review-dialog-approval-comment-field']").attributes("data-status")).toBe("error")
+        expect(error).not.toHaveBeenCalled()
         expect(validateReview).not.toHaveBeenCalled()
         expect(review).not.toHaveBeenCalled()
+
+        await wrapper.find("[data-test='review-comment']").setValue("too expensive")
+        expect(wrapper.find("[data-test='review-dialog-approval-comment-field']").attributes("data-status")).toBeUndefined()
     })
 
     it("does not send a decision the server rejects the inputs of", async () => {

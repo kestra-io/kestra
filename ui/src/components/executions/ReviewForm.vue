@@ -2,7 +2,7 @@
     <div class="review-form">
         <div class="fields">
             <KsText v-if="title" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
-            <slot :assignees :due />
+            <slot :due :outputs />
             <KsForm v-if="!readonly" :model="inputs" labelPosition="top" ref="form" @submit.prevent="false">
                 <InputsForm
                     v-if="inputsList.length > 0"
@@ -12,9 +12,9 @@
                     @validation="validateInputs"
                     @ready="baseline = snapshot()"
                 />
-                <KsFormItem data-test="review-dialog-approval-comment-field" :label="$t('approval.comment')">
+                <KsFormItem ref="commentField" :validateStatus="commentMissing ? 'error' : undefined" data-test="review-dialog-approval-comment-field" :label="$t('approval.comment')">
                     <KsInput v-model="comment" type="textarea" :rows="3" data-test="review-comment" />
-                    <KsText size="small" type="info" data-test="review-comment-hint">
+                    <KsText size="small" :type="commentMissing ? 'danger' : 'info'" data-test="review-comment-hint">
                         {{ $t(commentHintKey) }}
                     </KsText>
                 </KsFormItem>
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, onMounted, ref} from "vue"
+    import {computed, onMounted, ref, watch} from "vue"
     import {useI18n} from "vue-i18n"
     import {useRouter, type RouteLocationRaw} from "vue-router"
     import ReviewDecisions from "./ReviewDecisions.vue"
@@ -59,12 +59,14 @@
     const router = useRouter()
 
     const form = ref<FormInstance | null>(null)
+    const commentField = ref<{$el?: HTMLElement} | null>(null)
+    const commentMissing = ref(false)
     const inputs = ref<Record<string, unknown>>({})
     const submitAttempted = ref(false)
 
     const inputsList = computed(() => props.task.inputs ?? [])
 
-    const {comment, submitting, title, assignees, due, commentHintKey, loadOutputs, isCommentMissing, send} = useApprovalReview(
+    const {comment, submitting, title, due, outputs, commentHintKey, loadOutputs, lacksComment, send} = useApprovalReview(
         () => ({executionId: props.execution.id, taskRunId: props.taskRun.id, task: props.task}),
     )
 
@@ -74,6 +76,10 @@
 
     onMounted(loadOutputs)
 
+    watch(comment, () => {
+        commentMissing.value = false
+    })
+
     // This check only validates the inputs, the comment is checked on submit: a placeholder keeps commentRequired from refusing it.
     function validateInputs({formData = new FormData(), callback}: ValidationEventPayload) {
         formData.set(REVIEW_COMMENT_PART, REVIEW_COMMENT_PLACEHOLDER)
@@ -82,7 +88,9 @@
 
     function submit(decision: ReviewDecision) {
         submitAttempted.value = true
-        if (isCommentMissing(decision)) {
+        if (lacksComment(decision)) {
+            commentMissing.value = true
+            commentField.value?.$el?.scrollIntoView({block: "nearest"})
             return
         }
 

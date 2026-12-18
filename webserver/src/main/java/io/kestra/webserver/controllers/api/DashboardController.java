@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -325,7 +326,11 @@ public class DashboardController {
         var byteArrayOutputStream = new ByteArrayOutputStream();
 
         if (format == ExportFormat.ION) {
-            FileSerde.writeAll(byteArrayOutputStream, Flux.fromIterable(rows)).block();
+            FileSerde.writeAll(byteArrayOutputStream, Flux.fromIterable(rows).map(row -> {
+                Map<String, Object> exported = new LinkedHashMap<>(row);
+                exported.remove(ChartDataService.EXECUTION_LINK_KEY);
+                return exported;
+            })).block();
         } else {
             var outputStreamWriter = new OutputStreamWriter(byteArrayOutputStream, StandardCharsets.UTF_8);
             CSVUtils.toCSV(outputStreamWriter, rows);

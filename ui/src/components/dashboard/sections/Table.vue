@@ -60,7 +60,7 @@
     import type {Chart} from "../types.ts"
     import {isPaginationEnabled, useChartGenerator} from "../composables/useDashboards"
     import TableQuickFilter from "./TableQuickFilter.vue"
-    import {EXECUTIONS_DATA_TYPE, stateFilterForTab} from "./quickFilters"
+    import {stateFilterForTab} from "./quickFilters"
     import Date from "./table/columns/Date.vue"
     import Duration from "./table/columns/Duration.vue"
     import Link from "./table/columns/Link.vue"
@@ -114,7 +114,7 @@
 
         switch (field) {
         case "ID":
-            return {...baseProps, execution: props.chart.data?.type === EXECUTIONS_DATA_TYPE}
+            return baseProps
         case "FLOW_ID":
             return {...baseProps, flow: true}
         case "NAMESPACE":

@@ -38,7 +38,7 @@ export type QuickFilterTabKey = (typeof QUICK_FILTER_TABS)[number]["key"]
 
 export const ALL_STATES = QUICK_FILTER_TABS.flatMap((tab) => tab.states)
 
-export const EXECUTIONS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Executions"
+const EXECUTIONS_DATA_TYPE = "io.kestra.plugin.core.dashboard.data.Executions"
 
 export const hasQuickFilters = (chart: Chart): boolean => {
     if (chart.data?.type !== EXECUTIONS_DATA_TYPE) return false

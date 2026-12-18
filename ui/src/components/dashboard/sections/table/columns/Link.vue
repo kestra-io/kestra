@@ -1,13 +1,13 @@
 <template>
     <KsEntityLink
-        v-if="props.flow && linkData.FLOW_ID && linkData.NAMESPACE"
+        v-if="props.flow && linkData.FLOW_ID && flowNamespace"
         entity="flow"
         :value="label"
-        :to="{name: 'flows/update', params: {namespace: linkData.NAMESPACE, id: linkData.FLOW_ID}}"
+        :to="{name: 'flows/update', params: {namespace: flowNamespace, id: linkData.FLOW_ID}}"
         noIcon
     />
 
-    <RouterLink v-else-if="props.execution && label" :to="executionRoute">
+    <RouterLink v-else-if="executionLink && label" :to="{name: 'executions/update', params: {...executionLink, id: label}}">
         <code class="link colored">
             {{ label.slice(0, 8) }}
         </code>
@@ -20,7 +20,6 @@
     import {PropType, computed} from "vue"
 
     const props = defineProps({
-        execution: {type: Boolean, default: false},
         flow: {type: Boolean, default: false},
         row: {type: Object as PropType<Record<string, any>>, required: true},
         field: {type: String, required: true},
@@ -44,9 +43,14 @@
         return result
     })
 
-    const executionRoute = computed(() => linkData.value.FLOW_ID && linkData.value.NAMESPACE
-        ? {name: "executions/update", params: {namespace: linkData.value.NAMESPACE, flowId: linkData.value.FLOW_ID, id: label.value}}
-        : {name: "executions/redirect", params: {id: label.value}})
+    const executionLink = computed(() => {
+        const link = props.row._execution
+        return link && typeof link === "object" && "namespace" in link && "flowId" in link
+            ? {namespace: String(link.namespace), flowId: String(link.flowId)}
+            : undefined
+    })
+
+    const flowNamespace = computed(() => linkData.value.NAMESPACE ?? executionLink.value?.namespace)
 </script>
 
 <style scoped>

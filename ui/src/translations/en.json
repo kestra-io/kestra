@@ -558,8 +558,9 @@
       "comment required": "A comment is required for this decision.",
       "inputs invalid": "Some inputs are invalid: {errors}",
       "review done": "Your review has been recorded",
+      "deadline": "Deadline",
+      "not reviewer": "You can't approve or deny this request.",
       "reviewed": {
-        "title": "Approval request of execution {id}",
         "explanation": "This approval request is no longer waiting for a review.",
         "decision": "Decision",
         "by": "Decided by",
@@ -578,8 +579,7 @@
       "cancel confirm": "Are you sure you want to cancel the approval request of execution {id}? No decision branch will run.",
       "cancel done": "The approval request has been cancelled",
       "banner": {
-        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish.",
-        "paused": "This execution is waiting for a review. Approve or deny it to continue."
+        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish."
       }
     },
     "resume from breakpoint done": "Execution is resumed from breakpoint",

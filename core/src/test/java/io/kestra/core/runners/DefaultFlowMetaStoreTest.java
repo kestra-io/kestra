@@ -140,6 +140,20 @@ class DefaultFlowMetaStoreTest {
     }
 
     @Test
+    void findLatestRevisionShouldReturnEmptyWhenTheFlowIsDeletedWithoutAcl() throws FlowProcessingException, QueueException {
+        FlowWithSource test = flowService.create(GenericFlow.of(createFlow()));
+        await()
+            .atMost(Duration.ofSeconds(10))
+            .until(() -> flowMetaStore.findLatestRevision(test.getTenantId(), test.getNamespace(), test.getId()).isPresent());
+
+        flowService.deleteWithoutAcl(test);
+
+        await()
+            .atMost(Duration.ofSeconds(10))
+            .until(() -> flowMetaStore.findLatestRevision(test.getTenantId(), test.getNamespace(), test.getId()).isEmpty());
+    }
+
+    @Test
     void findByExecution() throws FlowProcessingException, QueueException {
         Flow test = createFlow();
         FlowWithSource created = flowService.create(GenericFlow.of(test));
@@ -319,6 +333,44 @@ class DefaultFlowMetaStoreTest {
             .findByIdFromTask(test.getTenantId(), test.getNamespace(), test.getId(), Optional.empty(), test.getTenantId(), test.getNamespace(), test.getId());
 
         assertThat(maybeFlow).isEmpty();
+    }
+
+    @Test
+    void findByIdFromTaskShouldReturnEmptyForAnyExplicitRevisionOfADeletedFlow() throws FlowProcessingException, QueueException {
+        FlowWithSource created = flowService.create(GenericFlow.of(createFlow()));
+        Flow changed = created.toBuilder()
+            .tasks(List.of(Return.builder().id("return").format(Property.ofValue("new format")).type(Return.class.getName()).build()))
+            .build()
+            .toFlow();
+        FlowWithSource updated = flowService.update(GenericFlow.of(changed), created);
+        assertThat(findFromTask(created, 1)).isPresent();
+
+        FlowWithSource deleted = flowService.delete(updated);
+        flowMetaStore.onFlowEvent(deleted);
+
+        assertThat(findFromTask(created, 1)).isEmpty();
+        assertThat(findFromTask(created, deleted.getRevision())).isEmpty();
+        // an execution already running on the deleted flow must still resolve it
+        assertThat(flowMetaStore.findById(created.getTenantId(), created.getNamespace(), created.getId(), Optional.of(1))).isPresent();
+    }
+
+    @Test
+    void findByIdFromTaskShouldReturnEmptyForADeletedRevisionOfALiveFlow() throws FlowProcessingException, QueueException {
+        FlowWithSource created = flowService.create(GenericFlow.of(createFlow()));
+        FlowWithSource deleted = flowService.delete(created);
+        FlowWithSource recreated = flowService.create(GenericFlow.of(created.toFlow()));
+
+        assertThat(findFromTask(created, deleted.getRevision())).isEmpty();
+        assertThat(findFromTask(created, recreated.getRevision())).isPresent();
+
+        flowService.delete(recreated);
+    }
+
+    private Optional<FlowInterface> findFromTask(FlowWithSource flow, int revision) {
+        return flowMetaStore.findByIdFromTask(
+            flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(revision),
+            flow.getTenantId(), flow.getNamespace(), "parent"
+        );
     }
 
     @Test

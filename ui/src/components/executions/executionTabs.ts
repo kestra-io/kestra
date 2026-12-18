@@ -109,3 +109,20 @@ export const EXECUTION_ROUTE: RouteRecordRaw = {
     },
     children: EXECUTION_TAB_ROUTES,
 }
+
+/** Opens an execution known only by its id, for a link that has no namespace or flow id to build {@link EXECUTION_ROUTE} from. */
+export const EXECUTION_BY_ID_ROUTE: RouteRecordRaw = {
+    name: "executions/redirect",
+    path: "/:tenant?/executions/:id",
+    component: {render: () => null},
+    meta: EXECUTION_ENTITY_META,
+    beforeEnter: async (to) => {
+        const {useExecutionsStore} = await import("../../stores/executions")
+        try {
+            const {namespace, flowId} = await useExecutionsStore().loadExecution({id: String(to.params.id)}, ENTITY_REQUEST_OPTIONS)
+            return {name: EXECUTION_PARENT_ROUTE, params: {...to.params, namespace, flowId}, query: to.query, hash: to.hash}
+        } catch {
+            return true
+        }
+    },
+}

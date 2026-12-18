@@ -31,12 +31,12 @@
                         :minWidth="ENTITY_LINK_FIELDS.includes(value.field) ? 140 : undefined"
                     >
                         <template #default="scope">
-                            <template v-if="resolvedComponent(value.field) === undefined">
+                            <template v-if="resolvedComponent(value) === undefined">
                                 {{ scope.row[key] }}
                             </template>
                             <component
                                 v-else
-                                :is="resolvedComponent(value.field)"
+                                :is="resolvedComponent(value)"
                                 v-bind="resolvedProps(value.field, key, scope.row)"
                             />
                         </template>
@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch} from "vue"
+    import {ref, watch} from "vue"
     import {useRoute} from "vue-router"
 
     import {useStorage} from "@vueuse/core"
@@ -60,7 +60,7 @@
     import type {Chart} from "../types.ts"
     import {isPaginationEnabled, useChartGenerator} from "../composables/useDashboards"
     import TableQuickFilter from "./TableQuickFilter.vue"
-    import {stateFilterForTab} from "./quickFilters"
+    import {EXECUTIONS_DATA_TYPE, stateFilterForTab} from "./quickFilters"
     import Date from "./table/columns/Date.vue"
     import Duration from "./table/columns/Duration.vue"
     import Link from "./table/columns/Link.vue"
@@ -88,11 +88,11 @@
     // Identifier columns get a larger share of the flexible width so namespace and flow ids stay readable; dates truncate recoverably behind their tooltip.
     const ENTITY_LINK_FIELDS = ["NAMESPACE", "FLOW_ID"]
 
-    const hasIdColumn = computed(() =>
-        Object.values(props.chart.data?.columns ?? {}).some((c: any) => c?.field === "ID"),
-    )
+    const ENTITY_FIELDS = ["ID", "FLOW_ID", "NAMESPACE"]
 
-    const resolvedComponent = (field: string) => {
+    const resolvedComponent = ({field, agg}: {field?: string, agg?: string}) => {
+        if (agg && ENTITY_FIELDS.includes(field ?? "")) return undefined
+
         switch (field) {
         case "ID":
         case "FLOW_ID":
@@ -114,9 +114,9 @@
 
         switch (field) {
         case "ID":
-            return {...baseProps, execution: true}
+            return {...baseProps, execution: props.chart.data?.type === EXECUTIONS_DATA_TYPE}
         case "FLOW_ID":
-            return {...baseProps, flow: true, colored: !hasIdColumn.value}
+            return {...baseProps, flow: true}
         case "NAMESPACE":
             return {field: row[key]}
         case "STATE":

@@ -742,7 +742,7 @@
                     width: var(--gantt-bar-width);
                     padding: 0 var(--ks-spacing-1);
                     margin-left: auto;
-                    margin-right: calc(var(--ks-spacing-8) + var(--gantt-duration-width) + var(--gantt-state-width));
+                    margin-right: calc(var(--ks-spacing-8) + var(--gantt-duration-width) + var(--gantt-state-width) + var(--ks-spacing-1));
                     color: var(--ks-text-secondary);
                 }
             }
@@ -796,7 +796,7 @@
             --gantt-offset-display: none;
             --gantt-bar-width: 4rem;
             --gantt-duration-width: 4rem;
-            --gantt-label-min-width: 4rem;
+            --gantt-label-min-width: 0;
         }
     }
 

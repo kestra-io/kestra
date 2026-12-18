@@ -529,6 +529,21 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
+    }
+
+    @Test
     void shouldEmitFailedOutcomeWhenRestartIsBlockedByFailedChecks() throws Exception {
         var existing = lockedExecution("exec-1", State.Type.FAILED);
         var flow = mock(FlowWithSource.class);
@@ -660,6 +675,21 @@ class ExecutionCommandMessageHandlerTest {
         assertThat(result).isEmpty();
         verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
         verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADisabledFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(true);
+        when(flowService.isDisabled("tenant", "ns", "flow-id", Optional.empty())).thenReturn(true);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' is disabled.");
     }
 
     @Test

@@ -5,6 +5,7 @@
             :is="type"
             v-bind="componentProps"
             :disabled
+            :data-test="fieldKey ? `field-${fieldKey}` : undefined"
             class="wrapper task-field-spacing"
         />
         <FieldValidationErrors :errors="fieldErrors" />
@@ -38,7 +39,7 @@
                 <template #content>
                     <KsMarkdown class="markdown-tooltip" :content="helpText" />
                 </template>
-                <Help />
+                <Help data-test="field-help" />
             </KsTooltip>
         </div>
         <div class="nested-card-body">
@@ -101,7 +102,7 @@
                             :content="helpText"
                         />
                     </template>
-                    <Help />
+                    <Help data-test="field-help" />
                 </KsTooltip>
                 <TaskLabelWithBoolean
                     class="inline-boolean"

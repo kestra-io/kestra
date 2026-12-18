@@ -7,7 +7,7 @@ const DESIGN_SYSTEM = resolve(dirname(fileURLToPath(import.meta.url)), "../../..
 
 const WITHOUT_STORY = new Set([
     "KsBacktop", "KsBreadcrumbColumn", "KsBreadcrumbMenu", "KsBulkSelect", "KsCarousel", "KsCarouselItem", "KsCol",
-    "KsContainer", "KsDescriptions", "KsDescriptionsItem", "KsHeader", "KsListingPage", "KsMain", "KsOption",
+    "KsDescriptions", "KsDescriptionsItem", "KsHeader", "KsListingPage", "KsMain",
     "KsOptionGroup", "KsPageHeader", "KsResult", "KsRow", "KsSubMenu",
 ])
 

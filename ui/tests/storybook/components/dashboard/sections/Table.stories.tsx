@@ -1,9 +1,12 @@
+import {ref} from "vue";
+import {useRouter} from "vue-router";
 import Table from "../../../../../src/components/dashboard/sections/Table.vue";
 import type {Chart} from "../../../../../src/components/dashboard/types.ts";
 import type {Meta, StoryObj} from "@storybook/vue3-vite";
 import {vueRouter} from "storybook-vue3-router";
-import {expect, waitFor, within} from "storybook/test";
+import {expect, userEvent, waitFor, within} from "storybook/test";
 import {useDashboardStore} from "../../../../../src/stores/dashboard";
+import {mockStoryApiRoutes} from "../../../../../.storybook/apiMock";
 
 const MOCK_RESULTS = [
     {
@@ -196,5 +199,102 @@ export const ColumnAlignment: StoryObj<typeof Table> = {
             }));
             await expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([label, alignment]) => [label, {header: alignment, cell: alignment}])));
         }, {timeout: 5000, interval: 100});
+    },
+};
+
+const EXECUTIONS = [
+    ...Array.from({length: 40}, (_, i) => ({id: `team-${i + 1}`, namespace: "company.team", run: `team ${i + 1}`, state: "SUCCESS"})),
+    ...Array.from({length: 15}, (_, i) => ({id: `ops-${i + 1}`, namespace: "company.ops", run: `ops ${i + 1}`, state: i % 3 ? "SUCCESS" : "FAILED"})),
+];
+
+type ChartRequest = {chartId: string; pageNumber?: number; pageSize?: number; filters?: {field: string; value: unknown}[]};
+
+const chartRequests: ChartRequest[] = [];
+
+const parseBody = (body: unknown): Omit<ChartRequest, "chartId"> => typeof body === "string" ? JSON.parse(body) : {};
+
+const matching = ({filters = []}: Omit<ChartRequest, "chartId">) => {
+    const namespace = filters.find((filter) => filter.field === "namespace")?.value;
+    return namespace ? EXECUTIONS.filter((execution) => execution.namespace === namespace) : EXECUTIONS;
+};
+
+const chartRoute = (chartId: string) => ({body}: {body?: unknown}) => {
+    const request = parseBody(body);
+    chartRequests.push({chartId, ...request});
+    const rows = matching(request);
+    const from = ((request.pageNumber ?? 1) - 1) * (request.pageSize ?? rows.length);
+    return {results: rows.slice(from, from + (request.pageSize ?? rows.length)), total: rows.length};
+};
+
+const paginatedChart = (id: string): Chart => ({
+    id,
+    type: "io.kestra.plugin.core.dashboard.chart.Table",
+    chartOptions: {displayName: id, width: 12, column: "namespace", pagination: {enabled: true}},
+    data: {
+        type: "io.kestra.plugin.core.dashboard.data.Executions",
+        columns: {
+            run: {field: "LABELS", displayName: "Run"},
+            namespace: {field: "NAMESPACE", displayName: "Namespace"},
+            state: {field: "STATE", displayName: "State"},
+        },
+    },
+});
+
+const requestedPages = (requests: ChartRequest[]) =>
+    requests.map((request) => `${request.chartId}:${request.pageNumber}`).sort();
+
+export const FilterChangeReturnsToFirstPage: StoryObj<typeof Table> = {
+    render: () => ({
+        setup() {
+            chartRequests.length = 0;
+            mockStoryApiRoutes({
+                "POST /dashboards/custom/charts/runs_a": chartRoute("runs_a"),
+                "POST /dashboards/custom/charts/runs_b": chartRoute("runs_b"),
+            });
+
+            const router = useRouter();
+            const tableA = ref<{refresh: () => unknown}>();
+            const tableB = ref<{refresh: () => unknown}>();
+
+            return () => (
+                <div>
+                    <button data-test="filter-ops" onClick={() => router.push({query: {"filters[namespace][EQUALS]": "company.ops"}})}>company.ops</button>
+                    <button data-test="refresh" onClick={() => [tableA.value, tableB.value].forEach((table) => table?.refresh())}>refresh</button>
+                    <div data-test="table-a"><Table ref={tableA} chart={paginatedChart("runs_a")} dashboardId="custom" /></div>
+                    <div data-test="table-b"><Table ref={tableB} chart={paginatedChart("runs_b")} dashboardId="custom" /></div>
+                </div>
+            );
+        },
+    }),
+    async play({canvasElement}) {
+        const byTest = (root: Element, name: string) => root.querySelector(`[data-test='${name}']`) as HTMLElement;
+        const tableA = within(byTest(canvasElement, "table-a"));
+        const tableB = within(byTest(canvasElement, "table-b"));
+        const goToPage = async (table: HTMLElement, page: string) =>
+            userEvent.click(within(table).getByText(page, {selector: "li"}));
+
+        await tableA.findByText("team 1", {}, {timeout: 5000});
+        await tableB.findByText("team 1", {}, {timeout: 5000});
+
+        await goToPage(byTest(canvasElement, "table-a"), "3");
+        await tableA.findByText("ops 11");
+        await goToPage(byTest(canvasElement, "table-b"), "2");
+        await tableB.findByText("team 26");
+        await expect(tableA.getByText("ops 11")).toBeVisible();
+
+        const beforeRefresh = chartRequests.length;
+        await userEvent.click(byTest(canvasElement, "refresh"));
+        await waitFor(() => expect(chartRequests.length).toBe(beforeRefresh + 2));
+        await expect(requestedPages(chartRequests.slice(beforeRefresh))).toEqual(["runs_a:3", "runs_b:2"]);
+        await expect(tableA.getByText("ops 11")).toBeVisible();
+        await expect(tableB.getByText("team 26")).toBeVisible();
+
+        const beforeFilter = chartRequests.length;
+        await userEvent.click(byTest(canvasElement, "filter-ops"));
+        await waitFor(() => expect(requestedPages(chartRequests.slice(beforeFilter))).toEqual(["runs_a:1", "runs_b:1"]), {timeout: 3000});
+        await tableA.findByText("ops 1", {}, {timeout: 3000});
+        await tableB.findByText("ops 15", {}, {timeout: 3000});
+        await expect(tableB.queryByText("team 26")).toBeNull();
+        await expect(requestedPages(chartRequests.slice(beforeFilter))).toEqual(["runs_a:1", "runs_b:1"]);
     },
 };

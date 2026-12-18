@@ -54,7 +54,7 @@
 
         <div class="task-duration">
             <small>
-                <Duration :histories="currentTaskRun.state.histories" :attemptCount="currentTaskRun.attempts?.length" :subject="currentTaskRun.taskId" />
+                <Duration :histories="currentTaskRun.state.histories" :attemptCount="currentTaskRun.attempts?.length" :subject="currentTaskRun.taskId" :stoppedAt />
             </small>
         </div>
 
@@ -124,6 +124,7 @@
                 <Duration
                     :histories="selectedAttempt(currentTaskRun).state.histories"
                     :subject="`${currentTaskRun.taskId}, ${$t('attempt')} ${(selectedAttemptNumberByTaskRunId[currentTaskRun.id] ?? 0) + 1}`"
+                    :stoppedAt
                 />
             </small>
         </div>
@@ -145,10 +146,12 @@
     import {date as dateFilter, humanizeDuration} from "../../utils/filters"
     import type {FlowForExecution, LogEntry, TaskRunAttempt} from "@kestra-io/kestra-sdk"
     import {useExecutionsStore, type Execution} from "../../stores/executions"
+    import {useGanttTimeline} from "./ganttTimeline"
 
     const pluginsStore = usePluginsStore()
     const executionsStore = useExecutionsStore()
     const {navigateToStateFilter} = useStateFilter()
+    const {stoppedAt} = useGanttTimeline()
 
     type ExecutionTaskRun = NonNullable<Execution["taskRunList"]>[number]
 

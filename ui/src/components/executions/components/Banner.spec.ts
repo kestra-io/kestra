@@ -86,6 +86,22 @@ describe("Banner", () => {
         denied.clear()
     })
 
+    test("stops the duration where the run stopped at a breakpoint", () => {
+        const execution = buildExecution("BREAKPOINT")
+        execution.state.histories = [
+            {date: "2026-01-01T00:00:00Z", state: "CREATED"},
+            {date: "2026-01-01T00:00:01Z", state: "RUNNING"},
+            {date: "2026-01-01T00:00:03Z", state: "BREAKPOINT"},
+        ]
+
+        const wrapper = i18nMount(Banner, {
+            props: {execution},
+            global: {...globalConfig, stubs: {...globalConfig.stubs, Duration: false}},
+        })
+
+        expect(wrapper.find("[data-test='duration-value']").text()).toBe("3.00s")
+    })
+
     test("offers to copy the logs only to a user who can access them", () => {
         expect(mountBanner().text()).toContain("copy logs")
 

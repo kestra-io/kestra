@@ -50,7 +50,7 @@
                         <GanttLoopStateBar :node="node" />
                     </template>
                     <template #duration>
-                        <Duration :histories="node.taskRun.state.histories" :attemptCount="node.taskRun.attempts?.length ?? 1" :subject="node.taskRun.taskId" />
+                        <Duration :histories="node.taskRun.state.histories" :attemptCount="node.taskRun.attempts?.length ?? 1" :subject="node.taskRun.taskId" :stoppedAt />
                     </template>
                     <template #actions>
                         <TaskRunActions
@@ -103,7 +103,7 @@
 
     const executionsStore = useExecutionsStore()
     const tree = useGanttTree()
-    const {offset, barStyle} = useGanttTimeline()
+    const {offset, barStyle, stoppedAt} = useGanttTimeline()
 
     const entry = tree.executionEntry(props.iteration.row.id)
     const execution = computed(() => entry.execution)

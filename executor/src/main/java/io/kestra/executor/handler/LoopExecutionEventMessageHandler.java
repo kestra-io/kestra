@@ -150,7 +150,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                     computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
                     logLoopIterationFailure(parentTaskRun, loop, executor, message);
                     // immediately terminate the loop
-                    return terminateLoop(parentTaskRun, loop, executor, message.state(), taskRunStatistic);
+                    return terminateLoop(parentTaskRun, loop, executor, message.state(), terminatedByState, taskRunStatistic);
                 } else {
                     // Check the next iteration index
                     int nextIndex = runningIteration + terminatedIteration;
@@ -176,7 +176,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                                     followExecutionEventQueue.emit(new FollowExecutionEvent(execution, ExecutionEventType.UPDATED));
                                     return null;
                                 }
-                                return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, taskRunStatistic);
+                                return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, terminatedByState, taskRunStatistic);
                             }
                         }
 
@@ -233,7 +233,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                         computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration, terminatedByState, null, taskRunStatistic);
                         if (terminatedIteration == iterationCount) {
                             // All iterations have completed — end the loop with success.
-                            return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, taskRunStatistic);
+                            return terminateLoop(parentTaskRun, loop, executor, State.Type.SUCCESS, terminatedByState, taskRunStatistic);
                         } else {
                             // Some iterations are still running — wait for them.
                             // we don't update the execution itself as the loop is still running, but we send a follow execution event to update the UI
@@ -355,11 +355,13 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
     }
 
     // terminate the loop and its attempts
-    private ExecutorContext terminateLoop(TaskRun parentTaskRun, Task task, final ExecutorContext executor, State.Type state, TaskRunStatistic taskRunStatistic) throws InternalException {
+    private ExecutorContext terminateLoop(
+        TaskRun parentTaskRun, Loop loop, final ExecutorContext executor, State.Type state, Map<String, Integer> terminatedByState, TaskRunStatistic taskRunStatistic)
+        throws InternalException {
         State.Type finalState = switch (state) {
-            case FAILED -> stateFailure(task);
+            case FAILED -> stateFailure(loop);
             case KILLED, CANCELLED -> state;
-            default -> State.Type.SUCCESS;
+            default -> stateSuccess(loop, terminatedByState);
         };
         // as loops can run concurrently, the state might already be set by another task run
         TaskRun newTaskRun = parentTaskRun.getState().getCurrent() == finalState ? parentTaskRun : parentTaskRun.withStateAndAttempt(finalState);
@@ -376,6 +378,14 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
         WorkerTaskResult workerTaskResult = new WorkerTaskResult(newTaskRun);
         executorService.addWorkerTaskResult(executor, () -> executor.getFlow(), workerTaskResult);
         return executor;
+    }
+
+    private State.Type stateSuccess(Loop loop, Map<String, Integer> terminatedByState) {
+        boolean hasWarning = terminatedByState.getOrDefault(State.Type.WARNING.name(), 0) > 0;
+        if (!hasWarning || !loop.getTransmitFailed()) {
+            return State.Type.SUCCESS;
+        }
+        return loop.isAllowWarning() ? State.Type.SUCCESS : State.Type.WARNING;
     }
 
     private State.Type stateFailure(Task task) {

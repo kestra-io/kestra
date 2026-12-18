@@ -142,4 +142,85 @@ public abstract class AbstractExecutionServiceTest {
 
         assertThat(purge.getExecutionsCount()).isZero();
     }
+
+    @Test
+    void shouldAccumulateStoragesCountWithinBatch() throws Exception {
+        String tenantId = TestsUtils.randomTenant();
+        URL resource = AbstractExecutionServiceTest.class.getClassLoader().getResource("application-test.yml");
+        File tempFile1 = File.createTempFile("test1", "");
+        File tempFile2 = File.createTempFile("test2", "");
+        File tempFile3 = File.createTempFile("test3", "");
+        Files.copy(new FileInputStream(Objects.requireNonNull(resource).getFile()), tempFile1.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(new FileInputStream(Objects.requireNonNull(resource).getFile()), tempFile2.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(new FileInputStream(Objects.requireNonNull(resource).getFile()), tempFile3.toPath(), StandardCopyOption.REPLACE_EXISTING);
+
+        State state = new State().withState(State.Type.RUNNING).withState(State.Type.SUCCESS);
+        Flow flow = Flow.builder()
+            .namespace("io.kestra.test")
+            .id("purge-storages-batch")
+            .tenantId(tenantId)
+            .revision(1)
+            .build();
+        Return task = Return.builder().id(IdUtils.create()).type(Return.class.getName()).build();
+
+        Execution execution1 = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .state(state)
+            .flowId(flow.getId())
+            .namespace(flow.getNamespace())
+            .flowRevision(flow.getRevision())
+            .build();
+        TaskRun taskRun1 = TaskRun.builder()
+            .namespace(flow.getNamespace())
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution1.getId())
+            .flowId(flow.getId())
+            .taskId(task.getId())
+            .state(state)
+            .build();
+        runContextFactory.of(flow, task, execution1, taskRun1).storage().putFile(tempFile1);
+        executionRepository.save(execution1);
+
+        Execution execution2 = Execution.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .state(state)
+            .flowId(flow.getId())
+            .namespace(flow.getNamespace())
+            .flowRevision(flow.getRevision())
+            .build();
+        TaskRun taskRun2 = TaskRun.builder()
+            .namespace(flow.getNamespace())
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .executionId(execution2.getId())
+            .flowId(flow.getId())
+            .taskId(task.getId())
+            .state(state)
+            .build();
+        RunContext runContext2 = runContextFactory.of(flow, task, execution2, taskRun2);
+        runContext2.storage().putFile(tempFile2);
+        runContext2.storage().putFile(tempFile3);
+        executionRepository.save(execution2);
+
+        ExecutionService.PurgeResult purge = executionService.purge(
+            true,
+            true,
+            true,
+            true,
+            tenantId,
+            flow.getNamespace(),
+            flow.getId(),
+            null,
+            ZonedDateTime.now(),
+            null,
+            100
+        );
+
+        assertThat(purge.getExecutionsCount()).isEqualTo(2);
+        // deleteByPrefix returns the 4 parent directories under the execution prefix plus each file (5 + 6).
+        assertThat(purge.getStoragesCount()).isEqualTo(11);
+    }
 }

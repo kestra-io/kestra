@@ -302,6 +302,7 @@ export type ApiLightExecution = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: State;
     parentId?: string;
@@ -310,6 +311,14 @@ export type ApiLightExecution = {
     scheduleDate?: string;
     kind?: ExecutionKind;
     loopRun?: ApiLoopRun;
+};
+
+/**
+ * Summary of the execution's most recent task run, so that the executions list can show it without carrying the whole task run list --- which this DTO exists to keep out of the list payload.
+ */
+export type ApiLightExecutionLastTaskRun = {
+    taskId: string;
+    attempts: number;
 };
 
 /**
@@ -2973,6 +2982,7 @@ export type ApiLightExecutionWritable = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: StateWritable;
     parentId?: string;

@@ -170,7 +170,9 @@
     const {data, chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
     const byRank = computed(() => byCategoryRank(colorByValues.value))
-    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value, [data?.columns?.[chartOptions?.colorByColumn ?? ""]])
+    const seriesLabel = (name: string) => name === durationLabel.value
+        ? undefined
+        : categoryDisplayName(name, colorByValues.value, [data?.columns?.[chartOptions?.colorByColumn ?? ""]])
 
     const aggregator = computed(() => {
         return Object.entries(data?.columns ?? {})

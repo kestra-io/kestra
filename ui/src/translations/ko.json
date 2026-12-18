@@ -2814,7 +2814,8 @@
         "reuses_last_run": "이전 Playground 실행 재사용",
         "reuses_execution": "실행 {id} 재사용 ({state})",
         "change": "변경",
-        "set": "설정"
+        "set": "설정",
+        "edit_inputs": "input 편집"
       },
       "last_run": {
         "title": "최근 실행",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "실행할 task 이전의 task들은 선택한 execution에서 가져옵니다.",
         "use": "사용",
         "reusable": "재사용 가능",
+        "none_reusable": "이 페이지의 실행 중 재사용할 수 있는 항목이 없습니다.",
         "blocker": {
           "noSource": "데이터를 재사용할 실행을 선택하세요.",
           "stillRunning": "Execution {id}의 실행이 아직 끝나지 않아 결과를 재사용할 수 없습니다.",

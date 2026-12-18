@@ -2814,7 +2814,8 @@
         "reuses_last_run": "reutiliza la ejecución previa del playground",
         "reuses_execution": "reutiliza la ejecución {id} ({state})",
         "change": "Cambiar",
-        "set": "Establecer"
+        "set": "Establecer",
+        "edit_inputs": "Editar los inputs"
       },
       "last_run": {
         "title": "Última ejecución",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "Las tasks anteriores a la que ejecutas provienen de la ejecución que elijas.",
         "use": "Usar",
         "reusable": "Reutilizable",
+        "none_reusable": "Ninguna de las ejecuciones de esta página se puede reutilizar.",
         "blocker": {
           "noSource": "Elige una ejecución para reutilizar sus datos.",
           "stillRunning": "La ejecución {id} no ha finalizado, por lo que sus resultados aún no se pueden reutilizar.",

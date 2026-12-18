@@ -11,10 +11,10 @@
         :draggable="draggable"
         data-test="block-card"
         @click="emit('select')"
-        @dragstart="emit('drag-start', $event)"
+        @dragstart="emit('block-drag-start', $event)"
         @dragover="emit('drag-over', $event)"
         @drop.prevent="emit('drop', $event)"
-        @dragend="emit('drag-end')"
+        @dragend="emit('block-drag-end')"
     >
         <DragVertical
             v-if="draggable"
@@ -133,10 +133,10 @@
         (e: "duplicate"): void
         (e: "open-split"): void
         (e: "run"): void
-        (e: "drag-start", event: DragEvent): void
+        (e: "block-drag-start", event: DragEvent): void
         (e: "drag-over", event: DragEvent): void
         (e: "drop", event: DragEvent): void
-        (e: "drag-end"): void
+        (e: "block-drag-end"): void
     }>()
 
     const shortType = computed(() => {

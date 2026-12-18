@@ -28,10 +28,10 @@
                         @delete="onDelete(elementIndex)"
                         @duplicate="onDuplicate(elementIndex)"
                         @run="onRun(element)"
-                        @drag-start="handleDragStart($event, elementIndex)"
+                        @block-drag-start="handleDragStart($event, elementIndex)"
                         @drag-over="handleDragOver($event, elementIndex)"
                         @drop="onDrop($event, elementIndex)"
-                        @drag-end="handleDragEnd"
+                        @block-drag-end="handleDragEnd"
                     />
 
                     <Add ref="addButton" :to="section" @add="onCreate" />

@@ -1,6 +1,6 @@
 <template>
     <KsSelect
-        :class="{'fit-text': !fit && !multiple}"
+        :class="{'fit-text': !fit && !multiple, 'with-tags': multiple && visibleTags.length > 0}"
         v-model="modelValue"
         :multiple
         :singleLineTags="multiple"
@@ -21,7 +21,6 @@
                 v-for="value in visibleTags"
                 :key="value"
                 closable
-                type="info"
                 @close="modelValue = (modelValue as string[]).filter(v => v !== value) as T"
             >
                 <FolderOpenOutline />
@@ -145,5 +144,9 @@
 
     .tag-counter {
         flex-shrink: 0;
+    }
+
+    .with-tags {
+        --ks-select-padding: var(--ks-spacing-1) var(--ks-spacing-3) var(--ks-spacing-1) var(--ks-spacing-1);
     }
 </style>

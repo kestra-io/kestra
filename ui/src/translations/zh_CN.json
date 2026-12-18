@@ -952,8 +952,11 @@
     "revisions": "修订版",
     "no revisions found": "此流程只有一个修订版",
     "no revisions": "未找到修订",
-    "side-by-side": "并排",
-    "line-by-line": "逐行",
+    "compare revisions": "比较修订",
+    "revisions count": "1 个修订 | {count} 个修订",
+    "running now": "当前运行",
+    "side by side": "并排",
+    "inline": "内联",
     "template": "模板",
     "trigger": "触发器",
     "triggers": "触发器",
@@ -1710,6 +1713,11 @@
         "header": "事件管理",
         "title": "无需离开 Kestra 即可分类和解决事件。",
         "message": "Kestra Enterprise Edition 中的案例允许您直接从失败的执行中打开、分配和跟踪事件，并提供 SLA 跟踪、活动时间线以及链接的执行和资产，以加快根本原因分析。"
+      },
+      "gitSync": {
+        "label": "Git 同步",
+        "title": "保持 Kestra 与 Git 同步",
+        "message": "Kestra 企业版将你的 Namespace 关联到 Git 仓库。在 Git 中所做的更改会显示在 Kestra 中，在 Kestra 中所做的更改会以提交或拉取请求的形式回到 Git。查看每个 Flow 和文件的差异，在双方都有更改时决定以哪一方为准，并保留每次同步的历史记录。"
       },
       "promote": {
         "title": "跨环境推广 flow",

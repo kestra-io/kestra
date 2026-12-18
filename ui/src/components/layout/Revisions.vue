@@ -1,14 +1,15 @@
 <template>
     <div class="revision" v-if="revisions && revisions.length > 1">
         <div class="revision-actions">
-            <KsSelect v-model="sideBySide" class="display-select">
-                <KsOption
-                    v-for="item in displayTypes"
-                    :key="String(item.value)"
-                    :label="item.text"
-                    :value="item.value"
-                />
-            </KsSelect>
+            <div class="summary">
+                <span class="title">{{ $t("compare revisions") }}</span>
+                <span class="count">{{ $t("revisions count", revisions.length) }}</span>
+                <span v-if="stats" class="stats">
+                    <span class="added">+{{ stats.added }}</span>
+                    <span class="removed">&minus;{{ stats.removed }}</span>
+                </span>
+            </div>
+            <KsSegmented v-model="sideBySide" :options="displayTypes" variant="neutral" size="small" data-test="revision-display" />
         </div>
         <div class="revision-grid">
             <div class="revision-grid-col" v-if="revisionLeft !== undefined">
@@ -38,22 +39,25 @@
                                 />
                             </KsOption>
                         </KsSelect>
-                        <KsButtonGroup>
-                            <KsButton
-                                :icon="Restore"
-                                :disabled="revisionLeft === currentRevision || isLoadingRevisions || revisionLeftText === undefined"
-                                @click="restoreRevision(revisionLeft, revisionLeftText)"
-                                data-testid="restore-left"
-                            >
-                                <span class="revision-restore-label">&nbsp;{{ $t("restore") }}</span>
-                            </KsButton>
-                        </KsButtonGroup>
                     </div>
                     <div class="revision-crud-info">
-                        <slot name="crud" :revision="revisionLeft" />
+                        <RevisionAuthor v-if="leftAuthor" :author="leftAuthor" />
+                        <slot v-else name="crud" :revision="revisionLeft" />
                     </div>
+                    <span v-if="revisionLeft === currentRevision" class="running">{{ $t("running now") }}</span>
+                    <KsButton
+                        v-else
+                        size="small"
+                        :icon="Restore"
+                        :disabled="isLoadingRevisions || revisionLeftText === undefined"
+                        @click="restoreRevision(revisionLeft, revisionLeftText)"
+                        data-testid="restore-left"
+                    >
+                        {{ $t("restore") }}
+                    </KsButton>
                 </div>
             </div>
+            <ArrowRight v-if="revisionLeft !== undefined && revisionRight !== undefined" class="arrow" />
             <div class="revision-grid-col" v-if="revisionRight !== undefined">
                 <div class="revision-select-row">
                     <div class="revision-select">
@@ -81,20 +85,22 @@
                                 />
                             </KsOption>
                         </KsSelect>
-                        <KsButtonGroup>
-                            <KsButton
-                                :icon="Restore"
-                                :disabled="revisionRight === currentRevision || isLoadingRevisions || revisionRightText === undefined"
-                                @click="restoreRevision(revisionRight, revisionRightText)"
-                                data-testid="restore-right"
-                            >
-                                <span class="revision-restore-label">&nbsp;{{ $t("restore") }}</span>
-                            </KsButton>
-                        </KsButtonGroup>
                     </div>
                     <div class="revision-crud-info">
-                        <slot name="crud" :revision="revisionRight" />
+                        <RevisionAuthor v-if="rightAuthor" :author="rightAuthor" />
+                        <slot v-else name="crud" :revision="revisionRight" />
                     </div>
+                    <span v-if="revisionRight === currentRevision" class="running">{{ $t("running now") }}</span>
+                    <KsButton
+                        v-else
+                        size="small"
+                        :icon="Restore"
+                        :disabled="isLoadingRevisions || revisionRightText === undefined"
+                        @click="restoreRevision(revisionRight, revisionRightText)"
+                        data-testid="restore-right"
+                    >
+                        {{ $t("restore") }}
+                    </KsButton>
                 </div>
             </div>
         </div>
@@ -130,6 +136,7 @@
     import {asProblem} from "@kestra-io/kestra-sdk"
     import * as monaco from "monaco-editor/editor/editor.api"
     import History from "vue-material-design-icons/History.vue"
+    import ArrowRight from "vue-material-design-icons/ArrowRight.vue"
     import Restore from "vue-material-design-icons/Restore.vue"
     import Delete from "vue-material-design-icons/Delete.vue"
     import CircleOpacity from "vue-material-design-icons/CircleOpacity.vue"
@@ -139,6 +146,7 @@
 
     import {useToast} from "../../utils/toast"
     import {useFlowStore} from "../../stores/flow"
+    import RevisionAuthor from "./RevisionAuthor.vue"
 
     const flowStore = useFlowStore()
 
@@ -150,6 +158,7 @@
         source?: string;
         draft?: boolean;
         updatedBy?: string;
+        git?: {author?: string | null, commitSha?: string | null, commitUrl?: string | null, message?: string | null} | null;
     }
 
     const {t} = useI18n()
@@ -164,8 +173,8 @@
     const sideBySide = ref(true)
     const isLoadingRevisions = ref(false)
     const displayTypes = [
-        {value: true, text: t("side-by-side")},
-        {value: false, text: t("line-by-line")},
+        {value: true, label: t("side by side")},
+        {value: false, label: t("inline")},
     ]
 
     const emit = defineEmits<{
@@ -283,6 +292,37 @@
                 }
             })
     }
+
+    function author(revision: number | undefined) {
+        const found = sortedRevisions.value.find(item => item.revision === revision)
+        const name = found?.git?.author ?? found?.updatedBy
+        return name ? {
+            name,
+            updated: found?.updated,
+            commit: found?.git?.commitSha?.slice(0, 7),
+            commitUrl: found?.git?.commitUrl ?? undefined,
+            message: found?.git?.message ?? undefined,
+        } : undefined
+    }
+
+    const leftAuthor = computed(() => author(revisionLeft.value))
+    const rightAuthor = computed(() => author(revisionRight.value))
+
+    const stats = computed(() => {
+        if (revisionLeftText.value === undefined || revisionRightText.value === undefined) return undefined
+
+        const counts = new Map<string, number>()
+        revisionLeftText.value.split("\n").forEach(line => counts.set(line, (counts.get(line) ?? 0) + 1))
+        let added = 0
+        revisionRightText.value.split("\n").forEach(line => {
+            const count = counts.get(line) ?? 0
+            if (count > 0) counts.set(line, count - 1)
+            else added++
+        })
+        let removed = 0
+        counts.forEach(count => removed += count)
+        return {added, removed}
+    })
 
     const leftOptions = computed(() => {
         return options(revisionRight.value)
@@ -409,60 +449,110 @@
 </script>
 
 <style scoped lang="scss">
-    .revision-actions {
-        display: flex;
-        justify-content: flex-end;
-    }
-
     .revision {
         display: flex;
         flex-direction: column;
         height: 100%;
     }
 
-    .ks-editor {
-        flex: 1;
-        margin-top: var(--ks-spacing-1);
-        padding-bottom: 1rem;
+    .revision-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ks-spacing-4);
+        margin-bottom: var(--ks-spacing-4);
+    }
 
+    .summary {
+        display: flex;
+        align-items: baseline;
+        gap: var(--ks-spacing-3);
+    }
+
+    .title {
+        font-weight: var(--ks-font-weight-semibold);
+        color: var(--ks-text-primary);
+    }
+
+    .count {
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
+    }
+
+    .running {
+        flex-shrink: 0;
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
+    }
+
+    .stats {
+        display: flex;
+        gap: var(--ks-spacing-2);
+        font-family: var(--ks-font-family-mono);
+        font-size: var(--ks-font-size-sm);
+        font-weight: var(--ks-font-weight-medium);
+    }
+
+    .added {
+        color: var(--ks-text-success);
+    }
+
+    .removed {
+        color: var(--ks-text-error);
     }
 
     .revision-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin-right: var(--ks-spacing-6);
-        margin-bottom: var(--ks-spacing-2);
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--ks-spacing-3);
+        margin-bottom: var(--ks-spacing-4);
+
+        @media (max-width: 768px) {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
+
+    .arrow {
+        color: var(--ks-icon-muted);
+
+        @media (max-width: 768px) {
+            display: none;
+        }
+    }
+
     .revision-grid-col {
         min-width: 0;
+        padding: var(--ks-spacing-3) var(--ks-spacing-4);
+        border: 1px solid var(--ks-border-default);
+        border-radius: var(--ks-radius-base);
     }
 
     .revision-select-row {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 0.25rem 0.5rem;
+        gap: var(--ks-spacing-4);
+        min-height: 2.75rem;
     }
 
     .revision-select {
-        display: flex;
-        gap: 0.5rem;
-        align-items: center;
         flex-shrink: 0;
-
-        & > div {
-            &:first-child {
-                min-width: 150px;
-                width: 100%;
-            }
-        }
+        min-width: 11rem;
     }
 
     .revision-crud-info {
-        width: calc(100% - var(--ks-spacing-4));
-        margin-right: var(--ks-spacing-4);
+        flex: 1;
+        min-width: 0;
+        font-size: var(--ks-font-size-sm);
+        color: var(--ks-text-secondary);
     }
 
+    .ks-editor {
+        flex: 1;
+        border: 1px solid var(--ks-border-default);
+        border-radius: var(--ks-radius-base);
+        overflow: hidden;
+    }
 
     .revision-option {
         min-width: 350px;
@@ -477,24 +567,11 @@
         }
     }
 
-    .revision-number {
-        font-weight: 500;
-    }
-
-    .display-select {
-        width: 10%;
-        margin-bottom: var(--ks-spacing-4);
-    }
-    .revision-restore-label {
-        display: none;
-        @media (min-width: 992px) {
-            display: inline-block;
-        }
-    }
     .revision-loading {
         text-align: center;
         padding: var(--ks-spacing-5);
     }
+
     .revision-timestamp {
         color: var(--ks-text-muted);
         font-size: var(--ks-font-size-sm);

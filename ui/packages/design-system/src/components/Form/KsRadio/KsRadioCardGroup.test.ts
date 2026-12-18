@@ -30,6 +30,28 @@ describe("KsRadioCardGroup", () => {
         expect(cards[1].classes()).not.toContain("selected")
     })
 
+    test("renders the detail slot under the selected option only", () => {
+        const wrapper = mount(KsRadioCardGroup, {
+            props: {modelValue: "CLIENT", options: OPTIONS},
+            slots: {detail: "<p data-test=\"detail\">{{ params.option.value }}</p>"},
+            global: globalConfig,
+        })
+        const details = wrapper.findAll("[data-test='detail']")
+        expect(details).toHaveLength(1)
+        expect(details[0].text()).toBe("CLIENT")
+        expect(wrapper.findAll(".card")[1].classes()).toContain("open")
+    })
+
+    test("leaves the selected card closed when the detail slot has nothing for it", () => {
+        const wrapper = mount(KsRadioCardGroup, {
+            props: {modelValue: "SERVER", options: OPTIONS},
+            slots: {detail: "<p v-if=\"params.option.value === 'CLIENT'\">branch</p>"},
+            global: globalConfig,
+        })
+        expect(wrapper.find(".detail").exists()).toBe(false)
+        expect(wrapper.find(".card.selected").classes()).not.toContain("open")
+    })
+
     test("renders the hint when present", () => {
         const wrapper = mount(KsRadioCardGroup, {
             props: {modelValue: "SERVER", options: OPTIONS},

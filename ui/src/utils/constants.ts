@@ -96,6 +96,7 @@ export const storageKeys = {
     SHOW_SURVEY_DIALOG_AFTER_LOGIN: "showSurveyDialogAfterLogin",
     SESSION_ACTIVE: "sessionActive",
     APPS_CATALOG_VIEW_MODE: "apps-catalog-view-mode",
+    GIT_SYNC_PROMOTE_TREE_WIDTH: "git-sync-promote-tree-width",
 } as const
 
 export const executeFlowBehaviours = {

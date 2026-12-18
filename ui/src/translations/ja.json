@@ -952,8 +952,11 @@
     "revisions": "リビジョン",
     "no revisions found": "このFlowには1つのリビジョンしか存在しません",
     "no revisions": "リビジョンが見つかりません",
-    "side-by-side": "並列表示",
-    "line-by-line": "行ごと表示",
+    "compare revisions": "リビジョンを比較",
+    "revisions count": "1 リビジョン | {count} リビジョン",
+    "running now": "現在実行中",
+    "side by side": "左右に並べて表示",
+    "inline": "インライン",
     "template": "テンプレート",
     "trigger": "Trigger",
     "triggers": "Triggers",
@@ -1710,6 +1713,11 @@
         "header": "インシデント管理",
         "title": "Kestra から離れることなくインシデントをトリアージし、解決します。",
         "message": "Kestra Enterprise Editionのケース機能では、SLAトラッキング、アクティビティタイムライン、リンクされた実行とアセットにより、失敗した実行から直接インシデントを開き、割り当て、追跡できるため、根本原因分析を迅速化できます。"
+      },
+      "gitSync": {
+        "label": "Git 同期",
+        "title": "KestraとGitを同期し続ける",
+        "message": "Kestra Enterprise Editionは、Namespaceを Git リポジトリにリンクします。Gitで行った変更はKestraに反映され、Kestraで行った変更はコミットまたはプルリクエストとしてGitに戻ります。Flowやファイルごとの差分を確認し、両方が変更された場合はどちらを優先するかを決め、すべての同期の履歴を残せます。"
       },
       "promote": {
         "title": "環境間でのflowの昇格",

@@ -952,8 +952,11 @@
     "revisions": "Revisions",
     "no revisions found": "Only one revision exists for this flow",
     "no revisions": "No revisions found",
-    "side-by-side": "side-by-side",
-    "line-by-line": "line-by-line",
+    "compare revisions": "Compare revisions",
+    "revisions count": "1 revision | {count} revisions",
+    "running now": "Running now",
+    "side by side": "Side by side",
+    "inline": "Inline",
     "template": "Template",
     "trigger": "Trigger",
     "triggers": "Triggers",
@@ -1710,6 +1713,11 @@
         "header": "Incident Management",
         "title": "Triage and resolve incidents without leaving Kestra.",
         "message": "Cases in Kestra Enterprise Edition let you open, assign, and track incidents directly from failed executions, with SLA tracking, activity timelines, and linked executions and assets to speed up root-cause analysis."
+      },
+      "gitSync": {
+        "label": "Git Sync",
+        "title": "Keep Kestra and Git in Sync",
+        "message": "Kestra Enterprise Edition links your namespaces to a Git repository. Changes made in Git show up in Kestra, and changes made in Kestra go back to Git as a commit or a pull request. See what differs on each flow and file, decide which side wins when both changed, and keep a history of every sync."
       },
       "promote": {
         "title": "Promote Flows Across Environments",

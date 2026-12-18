@@ -45,6 +45,7 @@ export const ORDER = [
     "kv",
     "reusable-inputs",
     "files",
+    "promote",
     "history",
     "audit-logs",
 ]

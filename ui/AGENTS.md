@@ -412,7 +412,7 @@ If your `<style>` block needs to exist:
 | `KsAutocomplete` | Autocomplete input with suggestions |
 | `KsCheckbox` / `KsCheckboxGroup` / `KsCheckboxButton` | Checkbox variants; `ariaLabel` names a `KsCheckboxButton` whose content is a glyph (`Aa`, `.*`) |
 | `KsRadio` / `KsRadioGroup` / `KsRadioButton` | Radio button variants; `--ks-radio-size`, `--ks-radio-dot-size` and `--ks-radio-label-font-size` size the control and its label; `KsRadioButton` reads `--ks-radio-button-padding`, `--ks-radio-button-radius` (every corner, whatever the position), `--ks-radio-button-bg`, `--ks-radio-button-active-bg`, `--ks-radio-button-active-color` and `--ks-radio-button-active-border-color` |
-| `KsRadioCardGroup` | Single-select radio group rendered as option cards (title + optional hint/icon/disabled); options-driven via `:options` + `v-model` |
+| `KsRadioCardGroup` | Single-select radio group rendered as option cards (title + optional hint/icon/disabled); options-driven via `:options` + `v-model`; a `#detail="{option}"` slot renders under the selected card, for the fields that choice needs |
 | `KsSwitch` | Toggle switch |
 | `KsThemePicker` | Theme chooser, one miniature of the app per theme painted in that theme's own colours; options-driven via `:options` + `v-model`. A `#preview="{option}"` slot replaces the built-in miniature, `columns` lays the options out as a grid, `ariaLabel` names the radiogroup |
 | `KsDatePicker` / `KsTimePicker` | Date and time pickers; follow `KsInput`'s `--ks-input-border-color`; `timezone` makes a single `KsDatePicker` show and edit its instant as a wall clock in that zone (pass `dateUtils.currentTimezone()` for the Time Zone preference) and hides "Now" |

@@ -15,5 +15,9 @@
             type: Object,
             required: true,
         },
+        stacked: {
+            type: Boolean,
+            default: false,
+        },
     })
 </script>

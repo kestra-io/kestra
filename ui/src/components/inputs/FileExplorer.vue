@@ -1255,7 +1255,6 @@
     }
 
     .filter {
-        --ks-select-height: 32px;
         --ks-select-padding: 4px 0 4px 12px;
     }
 

@@ -3,6 +3,7 @@ package io.kestra.worker.processors;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -13,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.reactivestreams.Publisher;
 
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.metrics.MetricRegistry;
@@ -28,6 +30,8 @@ import io.kestra.core.runners.RunContextInitializer;
 import io.kestra.core.runners.Worker;
 import io.kestra.core.runners.WorkerTrigger;
 import io.kestra.core.runners.WorkerTriggerData;
+import io.kestra.core.server.ServerConfig;
+import io.kestra.core.server.WorkerTaskRestartStrategy;
 import io.kestra.core.tasks.test.SleepTrigger;
 import io.kestra.core.trace.TracerFactory;
 import io.kestra.core.worker.WorkerGroups;
@@ -40,6 +44,7 @@ import io.kestra.worker.services.ExecutionKilledManager;
 import jakarta.inject.Inject;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -64,6 +69,9 @@ class WorkerTriggerProcessorTest {
 
     @Inject
     private TracerFactory tracerFactory;
+
+    @Inject
+    private ServerConfig serverConfig;
 
     @AfterAll
     static void releaseBlockedEvaluations() {
@@ -155,6 +163,116 @@ class WorkerTriggerProcessorTest {
     }
 
     @Test
+    void shouldNotEmitTriggerResultWhenShutdownInterruptsTheEvaluation() throws Exception {
+        ShutdownInterruptTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            ShutdownInterruptTrigger.builder()
+                .id("shutdown")
+                .type(ShutdownInterruptTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        WorkerTriggerProcessor processor = processor(results, serverConfig, Duration.ofMinutes(1));
+
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(ShutdownInterruptTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        processor.signalShutdownInterrupt();
+
+        processing.get(10, TimeUnit.SECONDS);
+        assertThat(results.poll(Duration.ofMillis(300)))
+            .as("a force-stopped trigger must keep its running entry for TriggerWorkerLost")
+            .isNull();
+    }
+
+    @Test
+    void shouldEmitTheEvaluationWhenItCompletesDespiteAShutdownInterrupt() throws Exception {
+        // Given
+        CompletingShutdownInterruptTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            CompletingShutdownInterruptTrigger.builder()
+                .id("shutdown-completed")
+                .type(CompletingShutdownInterruptTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        WorkerTriggerProcessor processor = processor(results, serverConfig, Duration.ofMinutes(1));
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(CompletingShutdownInterruptTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        // When
+        processor.signalShutdownInterrupt();
+        processing.get(10, TimeUnit.SECONDS);
+
+        // Then
+        WorkerTriggerResult result = results.poll(Duration.ofSeconds(5));
+        assertThat(result)
+            .as("an evaluation that completed has already consumed its event, so it must not be dropped")
+            .isNotNull();
+        assertThat(result.evaluation().executionId()).isEqualTo(CompletingShutdownInterruptTrigger.EXECUTION_ID);
+    }
+
+    @Test
+    void shouldPublishARealtimeEventEmittedAfterAShutdownInterrupt() throws Exception {
+        // Given
+        LateEventRealtimeTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            LateEventRealtimeTrigger.builder()
+                .id("realtime-late-event")
+                .type(LateEventRealtimeTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        WorkerTriggerProcessor processor = processor(results, serverConfig, Duration.ofMinutes(1));
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(LateEventRealtimeTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        // When
+        processor.signalShutdownInterrupt();
+        processing.get(10, TimeUnit.SECONDS);
+
+        // Then
+        WorkerTriggerResult event = results.poll(Duration.ofSeconds(5));
+        assertThat(event).as("an event the stream already delivered must not be dropped").isNotNull();
+        assertThat(event.evaluation().executionId()).isEqualTo(LateEventRealtimeTrigger.EXECUTION_ID);
+        assertThat(results.poll(Duration.ofMillis(300)))
+            .as("the end of the stream is still withheld for TriggerWorkerLost")
+            .isNull();
+    }
+
+    @Test
+    void shouldEmitTriggerResultWhenShutdownInterruptsButRestartStrategyIsNever() throws Exception {
+        ShutdownInterruptTrigger.started = new CountDownLatch(1);
+        WorkerTrigger workerTrigger = workerTrigger(
+            ShutdownInterruptTrigger.builder()
+                .id("shutdown-never")
+                .type(ShutdownInterruptTrigger.class.getName())
+                .build()
+        );
+        WorkerQueue<WorkerTriggerResult> results = new InMemoryWorkerQueue<>(10);
+        ServerConfig neverRestart = new ServerConfig(
+            serverConfig.terminationGracePeriod(),
+            WorkerTaskRestartStrategy.NEVER,
+            serverConfig.liveness(),
+            serverConfig.preview(),
+            serverConfig.standalone(),
+            serverConfig.service()
+        );
+        WorkerTriggerProcessor processor = processor(results, neverRestart, Duration.ofMinutes(1));
+
+        Future<?> processing = submit(() -> processor.process(workerTrigger));
+        assertThat(ShutdownInterruptTrigger.started.await(10, TimeUnit.SECONDS)).isTrue();
+
+        processor.signalShutdownInterrupt();
+
+        processing.get(10, TimeUnit.SECONDS);
+        WorkerTriggerResult result = results.poll(Duration.ofSeconds(5));
+        assertThat(result)
+            .as("NEVER is not reclaimed by the coordinator, so the trigger must still be reported")
+            .isNotNull();
+    }
+
+    @Test
     void shouldEmitTriggerResultWhenEvaluationCompletesInTime() throws Exception {
         WorkerTrigger workerTrigger = workerTrigger(
             SleepTrigger.builder().id("sleep").type(SleepTrigger.class.getName()).duration(1L).build()
@@ -185,6 +303,10 @@ class WorkerTriggerProcessorTest {
     }
 
     private WorkerTriggerProcessor processor(WorkerQueue<WorkerTriggerResult> results) {
+        return processor(results, serverConfig, TIMEOUT);
+    }
+
+    private WorkerTriggerProcessor processor(WorkerQueue<WorkerTriggerResult> results, ServerConfig config, Duration timeout) {
         return new WorkerTriggerProcessor(
             WorkerGroups.DEFAULT_ID,
             metricRegistry,
@@ -194,7 +316,8 @@ class WorkerTriggerProcessorTest {
             new InMemoryWorkerQueue<>(10),
             results,
             executionKilledManager,
-            TIMEOUT
+            config,
+            timeout
         );
     }
 
@@ -247,6 +370,73 @@ class WorkerTriggerProcessorTest {
                 }
             }
             if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            return Optional.empty();
+        }
+
+        @Override
+        public Duration getInterval() {
+            return Duration.ofSeconds(1);
+        }
+    }
+
+    @SuperBuilder
+    @NoArgsConstructor
+    public static class CompletingShutdownInterruptTrigger extends AbstractTrigger implements PollingTriggerInterface {
+        static final String EXECUTION_ID = "completed-on-shutdown";
+        static volatile CountDownLatch started = new CountDownLatch(1);
+
+        @Override
+        public Optional<TriggerEvaluationResult> eval(ConditionContext conditionContext, TriggerContext context) {
+            started.countDown();
+            try {
+                Thread.sleep(Duration.ofMinutes(1).toMillis());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Optional.of(new TriggerEvaluationResult(EXECUTION_ID, State.Type.CREATED, null, null, null, null, Map.of()));
+        }
+
+        @Override
+        public Duration getInterval() {
+            return Duration.ofSeconds(1);
+        }
+    }
+
+    @SuperBuilder
+    @NoArgsConstructor
+    public static class LateEventRealtimeTrigger extends AbstractTrigger implements RealtimeTriggerInterface {
+        static final String EXECUTION_ID = "emitted-after-shutdown";
+        static volatile CountDownLatch started = new CountDownLatch(1);
+
+        @Override
+        public Publisher<TriggerEvaluationResult> eval(ConditionContext conditionContext, TriggerContext context) {
+            return Flux.create(sink -> {
+                started.countDown();
+                try {
+                    Thread.sleep(Duration.ofMinutes(1).toMillis());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                sink.next(new TriggerEvaluationResult(EXECUTION_ID, State.Type.CREATED, null, null, null, null, Map.of()));
+                sink.complete();
+            });
+        }
+    }
+
+    @SuperBuilder
+    @NoArgsConstructor
+    public static class ShutdownInterruptTrigger extends AbstractTrigger implements PollingTriggerInterface {
+        // Static so run-context initialization does not try to serialize the latch.
+        static volatile CountDownLatch started = new CountDownLatch(1);
+
+        @Override
+        public Optional<TriggerEvaluationResult> eval(ConditionContext conditionContext, TriggerContext context) {
+            started.countDown();
+            try {
+                Thread.sleep(Duration.ofMinutes(1).toMillis());
+            } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             return Optional.empty();

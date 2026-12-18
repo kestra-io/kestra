@@ -106,6 +106,26 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldCheckTheNamespaceInTheAuthorityOfACanonicalUri() {
+        // Given
+        URI foreign = URI.create("kestra://restricted/company/team/my-flow/executions/oldexec/tasks/task/run/out.ion");
+        denyNamespace("restricted");
+
+        // When / Then
+        assertThatThrownBy(() -> storage(null).getFile(foreign)).isInstanceOf(ResourceAccessDeniedException.class);
+    }
+
+    @Test
+    void shouldNotCheckNamespaceForOwnFlowStorageInCanonicalForm() {
+        // Given
+        denyNamespace("team");
+
+        // When / Then
+        assertThatCode(() -> storage(null).getFile(URI.create("kestra://company/team/my-flow/executions/oldexec/tasks/task/run/out.ion")))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
     void shouldDenyAnyAccessToANamespaceThatIsNotAllowed() throws IOException {
         URI foreign = URI.create("kestra:///victim/flow/executions/exec/tasks/task/run/out.ion");
         denyNamespace("victim");

@@ -25,8 +25,7 @@ public class ScopedExecutionStorage implements ScopedStorage {
     }
 
     private static String normalize(URI uri) {
-        String path = uri.getPath();
-        return path == null ? "" : path.replaceFirst("^/", "");
+        return StorageContext.logicalPath(uri).replaceFirst("^/", "");
     }
 
     private URI scoped(URI uri) {

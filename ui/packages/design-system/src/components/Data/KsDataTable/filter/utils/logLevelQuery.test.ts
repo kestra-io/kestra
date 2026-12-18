@@ -41,10 +41,33 @@ describe("logLevelQuery", () => {
             ).toEqual({value: "TRACE,DEBUG", direction: "not_in"})
         })
 
+        test("joins repeated NOT_IN route values in their original order", () => {
+            expect(
+                readRouteLevelFilter({"filters[level][NOT_IN]": ["TRACE", "DEBUG"]}),
+            ).toEqual({value: "TRACE,DEBUG", direction: "not_in"})
+        })
+
         test("reads the IN filter as an in direction", () => {
             expect(
                 readRouteLevelFilter({"filters[level][IN]": "WARN,ERROR"}),
             ).toEqual({value: "WARN,ERROR", direction: "in"})
+        })
+
+        test("joins repeated IN route values and ignores empty entries", () => {
+            const level = readRouteLevelFilter({
+                "filters[level][IN]": ["WARN", "", null, "ERROR"],
+            })
+
+            expect(level).toEqual({value: "WARN,ERROR", direction: "in"})
+            expect(levelToRequestParams(level)).toEqual({
+                "filters[level][IN]": "WARN,ERROR",
+            })
+        })
+
+        test("keeps the first value for repeated scalar threshold filters", () => {
+            expect(
+                readRouteLevelFilter({"filters[level][GREATER_THAN_OR_EQUAL_TO]": ["WARN", "ERROR"]}),
+            ).toEqual({value: "WARN", direction: "min"})
         })
 
         test("prefers GREATER_THAN_OR_EQUAL_TO/LESS_THAN_OR_EQUAL_TO over IN/NOT_IN", () => {

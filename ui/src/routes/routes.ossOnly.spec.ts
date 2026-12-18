@@ -17,6 +17,7 @@ const DEMO_PAGES = [
     "admin/policies",
     "admin/instance",
     "promote/targets",
+    "admin/git-syncs",
 ]
 
 describe("routes ossOnly marker", () => {

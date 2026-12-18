@@ -571,7 +571,7 @@ export type AssetsDeclaration = {
     assetFailureBehavior?: PropertyAssetFailureBehavior;
 };
 
-export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER' | 'PLUGIN';
+export type AsyncOperationTypeResourceType = 'EXECUTION' | 'TRIGGER' | 'PLUGIN' | 'SYNC';
 
 /**
  * A backfill configuration.
@@ -935,6 +935,77 @@ export type Execution = {
     kind?: ExecutionKind | null;
     breakpoints?: Array<Breakpoint> | null;
     loopRun?: LoopRun | null;
+};
+
+export type ExecutionControllerApiFlowTriggerPreview = {
+    /**
+     * False when the execution was killed, or stopped where no Flow trigger listens, such as on a breakpoint. `flows` is then empty
+     */
+    evaluated?: boolean;
+    /**
+     * The number of flows whose Flow trigger listens to the flow of the execution
+     */
+    listeners?: number;
+    /**
+     * The flows a normal execution with the same result would have started
+     */
+    flows: Array<ExecutionControllerApiFlowTriggerPreviewApiFlow>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiFlow = {
+    namespace: string;
+    flowId: string;
+    /**
+     * The id of the Flow trigger
+     */
+    triggerId: string;
+    /**
+     * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+     */
+    outcome: FlowTriggerPreviewServiceOutcome;
+    /**
+     * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+     */
+    uncertainty?: FlowTriggerPreviewServiceUncertainty;
+    /**
+     * The other flows a MAY_START trigger waits for
+     */
+    waitsFor: Array<ExecutionControllerApiFlowTriggerPreviewApiWaitsFor>;
+    /**
+     * The inputs the execution would have received
+     */
+    inputs: Array<ExecutionControllerApiFlowTriggerPreviewApiInput>;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiInput = {
+    id: string;
+    /**
+     * Null for an input the trigger sets and the flow does not declare
+     */
+    type?: Type;
+    /**
+     * The resolved value. Null for a SECRET input, when `error` is set, and for an expression the preview does not evaluate, such as one calling `secret()`, `kv()`, `read()` or `http()`
+     */
+    value?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Where the value comes from: the trigger, the default of the flow, or nowhere
+     */
+    source: FlowTriggerPreviewServiceInputSource;
+    /**
+     * The expression the value is rendered from
+     */
+    expression?: string;
+    /**
+     * Why the value cannot be resolved
+     */
+    error?: string;
+};
+
+export type ExecutionControllerApiFlowTriggerPreviewApiWaitsFor = {
+    namespace?: string;
+    flowId?: string;
 };
 
 export type ExecutionControllerApiResumeAllowed = {
@@ -1375,6 +1446,21 @@ export type FlowTopologyGraphEdge = {
     relation?: FlowRelation;
 };
 
+/**
+ * Where the value comes from: the trigger, the default of the flow, or nowhere
+ */
+export type FlowTriggerPreviewServiceInputSource = 'TRIGGER' | 'DEFAULT' | 'NONE';
+
+/**
+ * WOULD_FAIL when the inputs of the execution cannot be resolved, MAY_START when the preview cannot tell
+ */
+export type FlowTriggerPreviewServiceOutcome = 'WOULD_START' | 'MAY_START' | 'WOULD_FAIL';
+
+/**
+ * Why a MAY_START trigger only may start: other flows it waits for, a condition the preview does not evaluate, or its time window
+ */
+export type FlowTriggerPreviewServiceUncertainty = 'OTHER_FLOWS' | 'CONDITION' | 'TIME_WINDOW';
+
 export type FlowUsage = {
     count?: number;
     namespacesCount?: number;
@@ -1461,9 +1547,6 @@ export type FlowWithSource = Flow & AbstractFlow & {
      * Output values make information about the execution of your Flow available and expose for other Kestra flows to use. Output values are similar to return values in programming languages.
      */
     outputs?: Array<Output>;
-    variables?: {
-        [key: string]: unknown;
-    };
     /**
      * Concurrency
      *
@@ -1479,6 +1562,10 @@ export type FlowWithSource = Flow & AbstractFlow & {
      */
     quotas?: Array<Quota>;
     source?: string;
+    /**
+     * Where this revision comes from in Git. Only in the revisions a Git Sync applied or pushed, and only in the Enterprise Edition
+     */
+    git?: RevisionGit | null;
 };
 
 export type FlowWorkerSelector = {
@@ -2347,7 +2434,7 @@ export type QueryFilter = {
     children?: Array<QueryFilter>;
 };
 
-export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
+export type QueryFilterField = 'q' | 'scope' | 'namespace' | 'flowNamespace' | 'targetNamespace' | 'targetAssetType' | 'kind' | 'executionKind' | 'policyScope' | 'enforcement' | 'labels' | 'tags' | 'metadata' | 'searchableData' | 'assetExpiry' | 'flowId' | 'flowRevision' | 'id' | 'assetId' | 'type' | 'action' | 'created' | 'updated' | 'startDate' | 'endDate' | 'expirationDate' | 'state' | 'status' | 'severity' | 'assignee' | 'email' | 'timeRange' | 'parentId' | 'origin' | 'sourceId' | 'targetId' | 'triggerExecutionId' | 'triggerId' | 'triggerState' | 'executionId' | 'taskId' | 'loopRunValue' | 'operationId' | 'operationOutcome' | 'taskRunId' | 'attemptNumber' | 'childFilter' | 'workerId' | 'existingOnly' | 'userId' | 'resources' | 'details' | 'level' | 'path' | 'parentPath' | 'version' | 'enabled' | 'draft' | 'username' | 'name' | 'groupList' | 'external_id' | 'expired_at' | 'instance_owner' | 'source' | 'locked' | 'lastTriggeredDate' | 'nextExecutionDate' | 'artifactId';
 
 export type QueryFilterLogical = 'and' | 'or';
 
@@ -2367,6 +2454,47 @@ export type Relation = {
 };
 
 export type RelationType = 'SEQUENTIAL' | 'CHOICE' | 'ERROR' | 'FINALLY' | 'AFTER_EXECUTION' | 'PARALLEL' | 'DYNAMIC';
+
+/**
+ * Where a revision of a flow comes from in Git. Set by Git Sync on the revisions it applies from a commit
+ */
+export type RevisionGit = {
+    /**
+     * The Git Sync that applied the revision
+     */
+    syncId?: string;
+    /**
+     * The branch the revision was applied from
+     */
+    branch?: string | null;
+    /**
+     * The file in the repository
+     */
+    path?: string | null;
+    /**
+     * The commit that holds the revision
+     */
+    commitSha?: string | null;
+    /**
+     * The commit on the Git provider, when it is GitHub or GitLab
+     */
+    commitUrl?: string | null;
+    /**
+     * The content of the file in Git
+     */
+    blobSha?: string | null;
+    author?: string | null;
+    /**
+     * The first line of the commit message
+     */
+    message?: string | null;
+    committedAt?: string | null;
+    /**
+     * False when the commit is the tip of the branch at the time, because the history did not reach the file
+     */
+    exact?: boolean;
+    appliedAt?: string;
+};
 
 export type Sla = {
     id: string;
@@ -2748,7 +2876,7 @@ export type TriggerControllerSetDisabledRequest = {
  */
 export type TriggerPluginCategory = 'core' | 'realtime' | 'app';
 
-export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME' | 'UNSCHEDULED';
+export type TriggerType = 'SCHEDULE' | 'POLLING' | 'REALTIME' | 'UNSCHEDULED' | 'UNKNOWN';
 
 export type Type = 'STRING' | 'SELECT' | 'INT' | 'FLOAT' | 'BOOL' | 'DATETIME' | 'DATE' | 'TIME' | 'DURATION' | 'FILE' | 'JSON' | 'ION' | 'URI' | 'SECRET' | 'ARRAY' | 'MULTISELECT' | 'YAML' | 'EMAIL' | 'FORM' | 'REUSABLE_INPUTS' | 'TABLE' | 'ASSET';
 
@@ -2956,6 +3084,51 @@ export type ExecutionStatusEventWritable = {
     state: StateWritable;
 };
 
+export type FlowWithSourceWritable = Flow & AbstractFlow & {
+    id: string;
+    namespace: string;
+    revision?: number;
+    description?: string;
+    inputs?: Array<InputObject>;
+    /**
+     * Whether the flow is disabled.
+     *
+     * A disabled flow does not run: its triggers are paused and new executions are rejected.
+     */
+    disabled: boolean;
+    /**
+     * Whether this flow revision is a draft. Draft revisions are skipped when an execution starts without an explicit revision (webhooks, schedules, subflows, manual triggers). Executions can still target a draft by passing the revision explicitly.
+     */
+    draft: boolean;
+    labels?: Array<Label>;
+    /**
+     * Routing requirements (tags + fallback) for this flow.
+     */
+    workerSelector?: FlowWorkerSelector;
+    deleted: boolean;
+    /**
+     * Output values available and exposes to other flows.
+     *
+     * Output values make information about the execution of your Flow available and expose for other Kestra flows to use. Output values are similar to return values in programming languages.
+     */
+    outputs?: Array<Output>;
+    /**
+     * Concurrency
+     *
+     * Limits the number of concurrent executions of the flow.
+     */
+    concurrency?: Concurrency;
+    sla?: Array<Sla>;
+    /**
+     * Quotas evaluated before the flow is executed (EE only).
+     *
+     * A list of quotas that are evaluated before the flow is executed. If no quotas are defined, the flow executes normally.
+     * Quotas can also be defined at the namespace and tenant level.
+     */
+    quotas?: Array<Quota>;
+    source?: string;
+};
+
 export type LoopRunWritable = {
     parent?: ExecutionWritable;
     taskId?: string;
@@ -2981,6 +3154,17 @@ export type PagedResultsApiLightExecutionWritable = {
 export type PagedResultsApiMcpServerWritable = {
     results: Array<ApiMcpServerWritable>;
     total: number;
+};
+
+export type SourceSearchReplaceApplyResponseWritable = {
+    /**
+     * The flows that were rewritten, with their new revision.
+     */
+    updated?: Array<FlowWithSourceWritable>;
+    /**
+     * The flows that were left untouched, each with the reason it was skipped.
+     */
+    skipped?: Array<SourceSearchReplaceApplyResponseSkippedFlow>;
 };
 
 export type StateWritable = {
@@ -8460,6 +8644,45 @@ export type GetFlowFromExecutionByIdResponses = {
 };
 
 export type GetFlowFromExecutionByIdResponse = GetFlowFromExecutionByIdResponses[keyof GetFlowFromExecutionByIdResponses];
+
+export type PreviewFlowTriggersData = {
+    body?: never;
+    path: {
+        /**
+         * The Playground execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/executions/{executionId}/flow-triggers';
+};
+
+export type PreviewFlowTriggersErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type PreviewFlowTriggersError = PreviewFlowTriggersErrors[keyof PreviewFlowTriggersErrors];
+
+export type PreviewFlowTriggersResponses = {
+    /**
+     * previewFlowTriggers 200 response
+     */
+    200: ExecutionControllerApiFlowTriggerPreview;
+};
+
+export type PreviewFlowTriggersResponse = PreviewFlowTriggersResponses[keyof PreviewFlowTriggersResponses];
 
 export type FollowExecutionData = {
     body?: never;

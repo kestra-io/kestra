@@ -952,8 +952,11 @@
     "revisions": "수정본들",
     "no revisions found": "이 flow에 대한 수정본이 하나만 존재합니다.",
     "no revisions": "리비전을 찾을 수 없음",
-    "side-by-side": "나란히",
-    "line-by-line": "줄별로",
+    "compare revisions": "리비전 비교",
+    "revisions count": "리비전 1개 | 리비전 {count}개",
+    "running now": "지금 실행 중",
+    "side by side": "나란히 보기",
+    "inline": "인라인",
     "template": "템플릿",
     "trigger": "Trigger",
     "triggers": "Triggers",
@@ -1710,6 +1713,11 @@
         "header": "인시던트 관리",
         "title": "Kestra를 벗어나지 않고 인시던트를 분류하고 해결하세요.",
         "message": "Kestra Enterprise Edition의 케이스를 사용하면 실패한 실행에서 직접 인시던트를 열고, 할당하고, 추적할 수 있으며, SLA 추적, 활동 타임라인, 연결된 실행 및 자산을 통해 근본 원인 분석 속도를 높일 수 있습니다."
+      },
+      "gitSync": {
+        "label": "Git 동기화",
+        "title": "Kestra와 Git을 동기화 상태로 유지",
+        "message": "Kestra Enterprise Edition은 Namespace를 Git 리포지토리에 연결합니다. Git에서 변경한 내용은 Kestra에 반영되고, Kestra에서 변경한 내용은 커밋 또는 풀 리퀘스트로 Git에 돌아갑니다. Flow와 파일별 차이를 확인하고, 양쪽이 모두 변경되었을 때 어느 쪽을 우선할지 정하며, 모든 동기화의 기록을 보관할 수 있습니다."
       },
       "promote": {
         "title": "환경 간 flow 승격",

@@ -11,6 +11,7 @@ import concurrencyLimits from "../../../assets/empty_visuals/concurrencyLimits.p
 import credentials from "../../../assets/empty_visuals/credentials.png"
 import dashboards from "../../../assets/empty_visuals/dashboards.png"
 import dependencies from "../../../assets/empty_visuals/dependencies.png"
+import gitSync from "../../../assets/empty_visuals/gitSync.png"
 import groups from "../../../assets/empty_visuals/groups.png"
 import iam from "../../../assets/empty_visuals/iam.png"
 import instance from "../../../assets/empty_visuals/instance.png"
@@ -48,6 +49,7 @@ export const images: Record<string, string> = {
     "dependencies.EXECUTION": dependencies,
     "dependencies.NAMESPACE": dependencies,
     "dependencies.ASSET": dependencies,
+    gitSync,
     groups,
     iam,
     instance,

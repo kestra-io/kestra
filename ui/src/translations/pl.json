@@ -952,8 +952,11 @@
     "revisions": "Wersje",
     "no revisions found": "Dla tego Flow istnieje tylko jedna wersja",
     "no revisions": "Nie znaleziono wersji",
-    "side-by-side": "obok siebie",
-    "line-by-line": "linia po linii",
+    "compare revisions": "Porównaj wersje",
+    "revisions count": "1 wersja | {count} wersje | {count} wersji",
+    "running now": "Działa teraz",
+    "side by side": "Obok siebie",
+    "inline": "W linii",
     "template": "Szablon",
     "trigger": "Trigger",
     "triggers": "Triggers",
@@ -1710,6 +1713,11 @@
         "header": "Zarządzanie incydentami",
         "title": "Segreguj i rozwiązuj incydenty bez opuszczania Kestry.",
         "message": "Sprawy w Kestra Enterprise Edition pozwalają otwierać, przypisywać i śledzić incydenty bezpośrednio z nieudanych egzekucji, wraz z monitorowaniem SLA, osiami czasu aktywności oraz powiązanymi egzekucjami i Assetami, aby przyspieszyć analizę przyczyn źródłowych."
+      },
+      "gitSync": {
+        "label": "Git Sync",
+        "title": "Utrzymuj Kestra i Git w synchronizacji",
+        "message": "Kestra Enterprise Edition łączy twoje namespace'y z repozytorium Git. Zmiany wprowadzone w Git pojawiają się w Kestra, a zmiany wprowadzone w Kestra wracają do Git jako commit lub pull request. Zobacz, czym różni się każdy Flow i plik, zdecyduj, która strona wygrywa, gdy zmieniły się obie, i zachowaj historię każdej synchronizacji."
       },
       "promote": {
         "title": "Promuj Flowy między środowiskami",

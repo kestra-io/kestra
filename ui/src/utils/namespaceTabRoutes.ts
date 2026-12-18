@@ -23,6 +23,7 @@ export const NAMESPACE_TAB_NAMES = [
     "kv",
     "reusable-inputs",
     "files",
+    "promote",
     "history",
     "audit-logs",
 ]
@@ -42,6 +43,7 @@ const TAB_DOC_IDS: Record<string, string> = {
     kv: "kv",
     "reusable-inputs": "reusable-inputs",
     files: "files",
+    promote: "promote",
     history: "namespace.management",
     "audit-logs": "auditlogs",
 }

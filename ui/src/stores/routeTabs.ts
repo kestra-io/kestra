@@ -9,6 +9,7 @@ export interface RouteTab {
     hidden?: boolean;
     disabled?: boolean;
     count?: number;
+    countType?: "primary" | "warning" | "neutral";
     /** Caps the count badge display (e.g. 99), showing "<max>+" once exceeded. */
     max?: number;
     query?: Record<string, unknown>;

@@ -216,6 +216,10 @@ const NEVER_TRANSLATED_WORDS = new Set([
  * these nine.
  */
 const ALLOWED_ENGLISH_KEYS = new Set([
+    // Git hosting products the Git Sync wizard offers, named as their vendors name them.
+    "gitSync.hosts.github-enterprise",
+    "gitSync.hosts.gitlab",
+    "gitSync.hosts.gitlab-self",
     // EE worker-group UI: entity names ("Worker Group", "Worker Queue", "Worker Instances") and the
     // reservation-mode name "Elastic", which sits alongside "Strict" and "Share".
     "cluster-worker-group",

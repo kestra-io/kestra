@@ -952,8 +952,11 @@
     "revisions": "Revizyonlar",
     "no revisions found": "Bu Flow için yalnızca bir revizyon mevcut",
     "no revisions": "Revizyon bulunamadı",
-    "side-by-side": "yan yana",
-    "line-by-line": "satır satır",
+    "compare revisions": "Revizyonları karşılaştır",
+    "revisions count": "1 revizyon | {count} revizyon",
+    "running now": "Şu an çalışıyor",
+    "side by side": "Yan yana",
+    "inline": "Satır içi",
     "template": "Şablon",
     "trigger": "Trigger",
     "triggers": "Trigger'lar",
@@ -1710,6 +1713,11 @@
         "header": "Incident yönetimi",
         "title": "Kestra'dan çıkmadan incident'ları önceliklendir ve çöz.",
         "message": "Kestra Enterprise Edition'daki Case'ler ile başarısız çalıştırmalardan doğrudan incident açabilir, atayabilir ve takip edebilirsin. SLA takibi, etkinlik zaman çizelgeleri ve bağlantılı çalıştırmalar ile Asset'ler kök neden analizini hızlandırır."
+      },
+      "gitSync": {
+        "label": "Git Sync",
+        "title": "Kestra ve Git'i senkron tut",
+        "message": "Kestra Enterprise Edition, Namespace'lerini bir Git deposuna bağlar. Git'te yapılan değişiklikler Kestra'da görünür, Kestra'da yapılan değişiklikler ise commit veya pull request olarak Git'e geri gider. Her Flow ve dosyada nelerin farklı olduğunu gör, iki taraf da değiştiğinde hangisinin geçerli olacağına karar ver ve her senkronizasyonun geçmişini tut."
       },
       "promote": {
         "title": "Flow'ları ortamlar arasında taşı",

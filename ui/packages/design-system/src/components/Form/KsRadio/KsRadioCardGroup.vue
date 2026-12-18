@@ -1,35 +1,40 @@
 <template>
     <div class="ks-radio-card-group" role="radiogroup" :aria-label="ariaLabel">
-        <label
-            v-for="option in options"
-            :key="`${typeof option.value}:${option.value}`"
-            class="card"
-            :class="{selected: modelValue === option.value, disabled: option.disabled}"
-        >
-            <input
-                :checked="modelValue === option.value"
-                type="radio"
-                :name="name"
-                :value="option.value"
-                :disabled="option.disabled"
-                @change="select(option.value)"
+        <template v-for="option in options" :key="`${typeof option.value}:${option.value}`">
+            <label
+                class="card"
+                :class="{selected: modelValue === option.value, disabled: option.disabled, open: isOpen(option)}"
             >
-            <span class="title">{{ option.label }}</span>
-            <component
-                :is="option.icon"
-                v-if="option.icon"
-                :size="16"
-                class="icon"
-            />
-            <span v-if="option.hint" class="hint">{{ option.hint }}</span>
-        </label>
+                <input
+                    :checked="modelValue === option.value"
+                    type="radio"
+                    :name="name"
+                    :value="option.value"
+                    :disabled="option.disabled"
+                    @change="select(option.value)"
+                >
+                <span class="title">{{ option.label }}</span>
+                <component
+                    :is="option.icon"
+                    v-if="option.icon"
+                    :size="16"
+                    class="icon"
+                />
+                <span v-if="option.hint" class="hint">{{ option.hint }}</span>
+            </label>
+            <div v-if="isOpen(option)" class="detail">
+                <slot name="detail" :option="option" />
+            </div>
+        </template>
     </div>
 </template>
 
 <script setup lang="ts" generic="T extends string | number | boolean = string">
-    import {useId, type Component} from "vue"
+    import {Comment, Fragment, useId, type Component, type VNode} from "vue"
 
-    defineProps<{
+    type Option = {value: T; label: string}
+
+    const props = defineProps<{
         modelValue?: T
         options: {
             value: T
@@ -40,6 +45,8 @@
         }[]
         ariaLabel?: string
     }>()
+
+    const slots = defineSlots<{detail?: (props: {option: Option}) => VNode[]}>()
 
     const emit = defineEmits<{
         "update:modelValue": [value: T]
@@ -52,6 +59,16 @@
     }
 
     const name = useId()
+
+    function rendersSomething(nodes: VNode[]): boolean {
+        return nodes.some(node => node.type !== Comment
+            && (node.type !== Fragment || rendersSomething(node.children as VNode[])))
+    }
+
+    /** The detail hangs under the selected card, joined to it, when the slot has something for that option. */
+    function isOpen(option: Option) {
+        return props.modelValue === option.value && rendersSomething(slots.detail?.({option}) ?? [])
+    }
 </script>
 
 <style scoped>
@@ -136,6 +153,11 @@
                 background: var(--ks-bg-active);
             }
 
+            &.open {
+                border-bottom-right-radius: 0;
+                border-bottom-left-radius: 0;
+            }
+
             &.disabled {
                 opacity: 0.4;
                 cursor: not-allowed;
@@ -148,6 +170,17 @@
             &:hover:not(.selected):not(.disabled) {
                 border-color: var(--ks-border-strong);
             }
+        }
+
+        & .detail {
+            display: flex;
+            flex-direction: column;
+            gap: var(--ks-spacing-3);
+            margin-top: calc(-1 * var(--ks-spacing-2));
+            padding: var(--ks-spacing-4);
+            border: 1px solid var(--ks-border-strong);
+            border-top: 0;
+            border-radius: 0 0 var(--ks-radius-lg) var(--ks-radius-lg);
         }
     }
 </style>

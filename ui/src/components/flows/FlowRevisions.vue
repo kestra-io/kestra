@@ -10,7 +10,7 @@
         class="flow-revisions"
     >
         <template #crud="{revision}">
-            <Crud permission="FLOW" :detail="{resourceType: 'FLOW', namespace: route.params.namespace, flowId: route.params.id, revision}" />
+            <Crud stacked permission="FLOW" :detail="{resourceType: 'FLOW', namespace: route.params.namespace, flowId: route.params.id, revision}" />
         </template>
     </Revisions>
 </template>

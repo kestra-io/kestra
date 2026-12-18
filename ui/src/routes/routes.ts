@@ -126,6 +126,7 @@ const routes: KestraRouteRecord[] = [
     {name: "admin/policies", path: "/:tenant?/admin/policies", component: () => import("../components/demo/Policies.vue"), ossOnly: true},
     {name: "admin/instance", path: "/:tenant?/admin/instance", component: () => import("../components/demo/Instance.vue"), ossOnly: true},
     {name: "promote/targets", path: "/:tenant?/promote/targets", component: () => import("../components/demo/Promote.vue"), ossOnly: true},
+    {name: "admin/git-syncs", path: "/:tenant?/admin/git-syncs", component: () => import("../components/demo/GitSync.vue"), ossOnly: true},
 ]
 
 export default routes

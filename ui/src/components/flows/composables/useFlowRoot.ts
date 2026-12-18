@@ -9,7 +9,7 @@ import {useMiscStore} from "override/stores/misc"
 import {useActiveTab} from "../../../composables/useActiveTab"
 import {useFlowSiblings, useNamespaceBreadcrumb} from "../../../composables/useNamespaceBreadcrumb"
 import {FLOW_PARENT_ROUTE, FLOW_TAB_ROUTES, isFlowTabAllowed} from "../flowTabs"
-import {isFlowTabEnabled} from "override/components/flows/flowTabsExtension"
+import {flowTabBadge, isFlowTabEnabled} from "override/components/flows/flowTabsExtension"
 import {defaultTimeRange} from "../../executions/timeRangeWiden"
 
 export function useFlowRoot() {
@@ -75,6 +75,7 @@ export function useFlowRoot() {
                     title: t(meta.title as string),
                     locked: meta.locked as boolean | undefined,
                     fullContainer: meta.fullContainer as boolean | undefined,
+                    ...flowTabBadge(name, {namespace, flowId: flowStore.flow?.id}),
                     // Dependencies surfaces a live count and is disabled when there are none.
                     ...(name === "dependencies"
                         ? {

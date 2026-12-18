@@ -34,6 +34,7 @@ import Gauge from "vue-material-design-icons/Gauge.vue"
 import ShieldAccount from "vue-material-design-icons/ShieldAccount.vue"
 import ShieldCheckOutline from "vue-material-design-icons/ShieldCheckOutline.vue"
 import RocketLaunchOutline from "vue-material-design-icons/RocketLaunchOutline.vue"
+import SourceBranch from "vue-material-design-icons/SourceBranch.vue"
 import McpIcon from "../../components/McpIcon.vue"
 import {useAiEnabled} from "../../composables/useAiEnabled"
 
@@ -316,6 +317,20 @@ export function useLeftMenu() {
                         },
                         icon: {
                             element: KeyOutline,
+                        },
+                        attributes: {
+                            locked: true,
+                        },
+                    },
+                    {
+                        id: "git-syncs",
+                        title: t("demos.gitSync.label"),
+                        routes: routeStartWith("admin/git-syncs"),
+                        href: {
+                            name: "admin/git-syncs",
+                        },
+                        icon: {
+                            element: SourceBranch,
                         },
                         attributes: {
                             locked: true,

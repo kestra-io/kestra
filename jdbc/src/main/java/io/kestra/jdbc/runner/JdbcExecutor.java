@@ -1554,7 +1554,10 @@ public class JdbcExecutor implements ExecutorInterface {
                     else if (executionDelay.getDelayType().equals(ExecutionDelay.DelayType.RESTART_FAILED_FLOW)) {
                         Execution execution = executor.getExecution();
                         FlowWithSource flow = findFlowOrThrow(execution);
-                        if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+                        if (
+                            !flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())
+                                || flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty())
+                        ) {
                             // the execution was marked RETRIED in anticipation of its replacement, so anything else means it was changed since
                             if (State.Type.RETRIED == execution.getState().getCurrent()) {
                                 executor = executorService.failRetriedExecution(executor, flow);

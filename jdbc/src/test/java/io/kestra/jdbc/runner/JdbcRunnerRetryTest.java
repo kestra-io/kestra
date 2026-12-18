@@ -81,6 +81,11 @@ public abstract class JdbcRunnerRetryTest {
     }
 
     @Test
+    void retryNewExecutionOfADisabledFlow() throws Exception {
+        retryCaseTest.retryNewExecutionOfADisabledFlow("retrynewexecutiondisabledflowtenant");
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/retry-failed-task-duration.yml")
     void retryFailedTaskDuration(Execution execution) {
         retryCaseTest.retryFailedTaskDuration(execution);

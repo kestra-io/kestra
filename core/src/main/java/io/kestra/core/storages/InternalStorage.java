@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
-import io.kestra.core.models.namespaces.NamespaceInterface;
+import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
@@ -34,7 +34,6 @@ import static io.kestra.core.storages.NamespaceFile.toLogicalPath;
 public class InternalStorage implements Storage {
 
     private static final String PATH_SEPARATOR = "/";
-    private static final Pattern NAMESPACE_ID = Pattern.compile(NamespaceInterface.ID_PATTERN);
     // {cache-id}/cache/..., relative to the flow storage folder
     private static final Pattern OWN_FLOW_CACHE = Pattern.compile("[^/]+/" + StorageContext.CACHE_DIR_NAME + "/.*");
 
@@ -133,10 +132,17 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public boolean deleteFile(final URI uri) throws IOException {
-        checkAccess(uri);
+        checkFolderAccess(uri);
 
-        return this.storage.delete(context.getTenantId(), context.getNamespace(), uri);
+        return this.storage.delete(context.getTenantId(), context.getNamespace(), withoutQueryAndFragment(uri));
+    }
 
+    // some storages delete a folder by appending '/' to the URI, which would end up in the fragment and match its siblings too
+    private static URI withoutQueryAndFragment(URI uri) {
+        if (uri.getRawQuery() == null && uri.getRawFragment() == null) {
+            return uri;
+        }
+        return URI.create(StorageContext.KESTRA_PROTOCOL + uri.getRawPath());
     }
 
     /**
@@ -156,6 +162,9 @@ public class InternalStorage implements Storage {
         }
 
         String canonicalPath = StorageContext.canonicalPath(path);
+        if (PATH_SEPARATOR.equals(canonicalPath)) {
+            throw new IllegalArgumentException("The internal storage URI '%s' must not be the root of the storage.".formatted(uri));
+        }
         URI canonicalUri = toUri(canonicalPath);
         String directoryPath = canonicalPath.endsWith(PATH_SEPARATOR) ? canonicalPath : canonicalPath + PATH_SEPARATOR;
         if (isInOwnNamespaceFiles(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
@@ -182,6 +191,21 @@ public class InternalStorage implements Storage {
             .filter(namespace -> !namespaceService.isAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()))
             .filter(namespace -> namespaceService.isNamespaceExists(context.getTenantId(), namespace))
             .forEach(namespace -> namespaceService.checkAllowedNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace()));
+    }
+
+    /**
+     * Same as {@link #checkAccess(URI)} for an operation on everything a folder holds, such as a recursive delete: the
+     * folder of a namespace also holds the ones of its child namespaces.
+     */
+    private void checkFolderAccess(URI uri) {
+        checkAccess(uri);
+
+        String namespace = StorageContext.canonicalPath(uri.getPath()).substring(1).replace(PATH_SEPARATOR, ".");
+        // the path of an execution is almost never a namespace id, which spares a lookup
+        if (StorageContext.NAMESPACE_ID.matcher(namespace).matches()
+            && namespaceService.hasDeniedChildNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace())) {
+            throw new ResourceAccessDeniedException("The internal storage folder '%s' holds a namespace that is not allowed.".formatted(uri));
+        }
     }
 
     private static URI toUri(String path) {
@@ -221,7 +245,7 @@ public class InternalStorage implements Storage {
 
     // mixed-case execution ids almost never form a namespace id, which spares a lookup per segment of an execution path
     private static boolean mayHoldChildNamespaceStorage(String namespace, String directoryPath) {
-        return NAMESPACE_ID.matcher(namespace).matches()
+        return StorageContext.NAMESPACE_ID.matcher(namespace).matches()
             && (mayHoldFlowStorage(namespace, directoryPath)
                 || directoryPath.startsWith(PATH_SEPARATOR + StorageContext.namespaceAsPath(namespace) + PATH_SEPARATOR + StorageContext.STATES_DIR_NAME + PATH_SEPARATOR));
     }
@@ -408,7 +432,7 @@ public class InternalStorage implements Storage {
 
     @Override
     public List<FileAttributes> list(URI uri) throws IOException {
-        checkAccess(uri);
+        checkFolderAccess(uri);
 
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
     }

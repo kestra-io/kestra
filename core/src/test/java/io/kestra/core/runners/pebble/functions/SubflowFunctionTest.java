@@ -1,5 +1,6 @@
 package io.kestra.core.runners.pebble.functions;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -10,7 +11,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
+import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
+import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.runners.VariableRenderer;
+import io.kestra.core.services.FlowService;
+import io.kestra.core.utils.IdUtils;
 
 import jakarta.inject.Inject;
 
@@ -18,6 +24,7 @@ import static io.kestra.core.runners.pebble.functions.FunctionTestUtils.getVaria
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 @KestraTest(startRunner = true)
 class SubflowFunctionTest {
@@ -25,6 +32,12 @@ class SubflowFunctionTest {
 
     @Inject
     private VariableRenderer variableRenderer;
+
+    @Inject
+    private FlowService flowService;
+
+    @Inject
+    private FlowMetaStoreInterface flowMetaStore;
 
     @Test
     @LoadFlows("flows/valids/subflow-function-child.yaml")
@@ -117,6 +130,30 @@ class SubflowFunctionTest {
             )
         ).isInstanceOf(IllegalVariableEvaluationException.class)
             .hasMessageContaining("does-not-exist");
+    }
+
+    @Test
+    void shouldThrowWhenPinnedRevisionBelongsToADeletedFlow() throws Exception {
+        String flowId = IdUtils.create();
+        FlowWithSource flow = flowService.create(GenericFlow.fromYaml(MAIN_TENANT, """
+            id: %s
+            namespace: %s
+            tasks:
+              - id: return
+                type: io.kestra.plugin.core.debug.Return
+                format: hello
+            """.formatted(flowId, NAMESPACE)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, NAMESPACE, flowId).isPresent());
+        flowService.delete(flow);
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(MAIN_TENANT, NAMESPACE, flowId).isEmpty());
+
+        assertThatThrownBy(
+            () -> variableRenderer.render(
+                "{{ subflow(namespace='" + NAMESPACE + "', id='" + flowId + "', revision=1) }}",
+                getVariables(MAIN_TENANT, NAMESPACE)
+            )
+        ).isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("Unable to find flow");
     }
 
     @Test

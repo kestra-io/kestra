@@ -259,12 +259,12 @@ public class ExecutorService {
     }
 
     /**
-     * Fails a RETRIED execution that no other execution will replace because its flow was deleted, so that it reports to its parent.
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted or disabled, so that it reports to its parent.
      * Only its afterExecution tasks are left running: a late result of any other task would make it report twice.
      */
     public ExecutorContext failRetriedExecution(ExecutorContext executor, FlowWithSource flow) {
         Execution execution = executor.getExecution();
-        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted.", execution.getNamespace(), execution.getFlowId());
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted or disabled.", execution.getNamespace(), execution.getFlowId());
 
         Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
             .flatMap(flow::allTasksWithChilds)

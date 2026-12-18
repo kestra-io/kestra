@@ -41,7 +41,7 @@ public record StateStore(RunContext runContext, boolean hashTaskRunValue) {
         RunContext.FlowInfo flowInfo = runContext.flowInfo();
         // We check if a file containing the state exists in the old state store
         URI oldStateStoreUri = this.oldStateStoreUri(flowInfo.namespace(), flowScoped, flowInfo.id(), stateName, taskRunValue, stateSubName);
-        if (runContext.storage().isFileExist(oldStateStoreUri)) {
+        if (oldStateExists(oldStateStoreUri)) {
             throw new MigrationRequiredException("State Store", "sys state-store migrate");
         }
 
@@ -99,6 +99,11 @@ public record StateStore(RunContext runContext, boolean hashTaskRunValue) {
         return runContext.namespaceKv(flowInfo.namespace()).delete(
             this.statePrefix("_", flowScoped, flowInfo.id(), stateName + nameSuffix(stateSubName), taskRunValue)
         );
+    }
+
+    // the old states folder may be shared with a parent or child namespace that denies the caller, which must not hide that a migration is required
+    private boolean oldStateExists(URI uri) {
+        return runContext.storage() instanceof InternalStorage storage ? storage.exists(uri) : runContext.storage().isFileExist(uri);
     }
 
     private URI oldStateStoreUri(String namespace, boolean flowScoped, String flowId, String stateName, @Nullable String taskRunValue, String name) {

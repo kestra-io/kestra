@@ -9,8 +9,9 @@
     </section>
 
     <template v-else>
-        <KsTabs class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" hideDisabledArrows @tab-change="handleTabChange">
+        <KsTabs data-test="tabs-active-name-tabs" class="ks-tabs-bar" :class="{top}" v-model="activeName" type="box" hideDisabledArrows @tab-change="handleTabChange">
             <KsTabPane
+                data-test="tabs-tab"
                 v-for="tab in visibleTabs"
                 :key="tab.name ?? 'default'"
                 :label="tab.title"
@@ -21,6 +22,7 @@
                     <component
                         :is="isEmbedded || tab.disabled ? 'a' : 'router-link'"
                         :to="isEmbedded ? undefined : toRoute(tab)"
+                        class="tab-link"
                     >
                         <KsTooltip
                             v-if="tab.disabled && (tab as Tab).props?.showTooltip"
@@ -312,6 +314,13 @@
     .sidebar {
         height: 100%;
         width: 100%;
+    }
+
+    /* Stretches the link over the tab's padding, which only the label text covered otherwise. */
+    .tab-link[href]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
     }
 
     .tab-label-wrapper {

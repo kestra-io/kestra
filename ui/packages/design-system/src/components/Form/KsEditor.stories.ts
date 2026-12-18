@@ -6,6 +6,8 @@ import KsEditor from "./KsEditor.vue"
 import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
+import {useTheme} from "../../composables/useTheme"
+import type {KsEditorRunGlyph, KsEditorRunLines} from "../../utils/editorTypes"
 
 const meta: Meta<typeof KsEditor> = {
     title: "Components/Form/KsEditor",
@@ -33,6 +35,32 @@ tasks:
   - id: hello
     type: io.kestra.plugin.core.log.Log
     message: "Hello, {{ flow.id }}!"
+`
+
+const RUN_MARKS_SAMPLE = `id: orders_pipeline
+namespace: company.analytics
+tasks:
+  - id: extract
+    type: io.kestra.plugin.core.http.Download
+    uri: https://example.com/orders.csv
+  - id: transform
+    type: io.kestra.plugin.scripts.python.Script
+    script: |
+      print("transform")
+  - id: checks
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.transform.vars.valid }}"
+    then:
+      - id: load
+        type: io.kestra.plugin.core.log.Log
+        message: Loading
+    else:
+      - id: alert
+        type: io.kestra.plugin.core.log.Log
+        message: Invalid orders
+  - id: report
+    type: io.kestra.plugin.core.log.Log
+    message: Done
 `
 
 const PEBBLE_SAMPLE = `id: pebble
@@ -564,9 +592,9 @@ export const RunGlyphs: Story = {
         setup() {
             const runs = ref<string[]>([])
             const glyphs = [
-                {id: "hello", line: 4, label: "Run task"},
+                {id: "hello", line: 4, label: "Run task", mark: "reused", markLabel: "Outputs reused from execution 3fRt9BqL (FAILED)"},
                 {id: "locked", line: 1, label: "Run task", disabled: true},
-            ]
+            ] satisfies KsEditorRunGlyph[]
             const onRun = ({id, shiftKey}: {id: string, shiftKey: boolean}) => runs.value.push(`${id}${shiftKey ? "+shift" : ""}`)
             return {value: ref(YAML_SAMPLE), glyphs, runs, onRun}
         },
@@ -583,6 +611,7 @@ export const RunGlyphs: Story = {
         }, {timeout: 15000})
         const [enabled, disabled] = buttons.sort((a, b) => Number(a.disabled) - Number(b.disabled))
         await expect(enabled).toHaveAccessibleName("Run task")
+        await expect(enabled).toHaveAccessibleDescription(/Outputs reused from execution 3fRt9BqL \(FAILED\)/)
         await expect(disabled).toBeDisabled()
 
         enabled.click()
@@ -592,5 +621,102 @@ export const RunGlyphs: Story = {
         const runs = canvasElement.querySelector("[data-testid='runs']")!
         await waitFor(() => expect(runs.textContent).toBe("hello,hello+shift"))
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. Leaving the prop undefined hides the glyph margin."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runGlyphs` puts a run button in the glyph margin on each given line; a click emits `run-glyph` with the glyph id and whether Shift was held. `markLabel` describes how the line last ran, in the button's tooltip. Leaving the prop undefined hides the glyph margin."}}},
+}
+
+const REUSED_LABEL = "Reused from 3fRt9BqL"
+const RAN_LABEL = "Ran"
+const FAILED_LABEL = "Failed"
+const RUNNING_LABEL = "Running"
+
+export const RunGlyphMarks: Story = {
+    render: () => ({
+        components: {KsEditor},
+        setup() {
+            const {isDark} = useTheme()
+            const glyphs = [
+                {id: "extract", line: 4, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
+                {id: "transform", line: 7, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
+                {id: "checks", line: 11, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
+                {id: "load", line: 15, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
+                {id: "alert", line: 19, label: "Run task"},
+                {id: "report", line: 22, label: "Run task", mark: "running", markLabel: RUNNING_LABEL},
+            ] satisfies KsEditorRunGlyph[]
+            return {value: ref(RUN_MARKS_SAMPLE), glyphs, isDark}
+        },
+        template: `<div style="padding:24px;height:560px">
+            <ks-editor v-model="value" lang="yaml" :theme="isDark ? 'dark' : 'light'" :runGlyphs="glyphs" />
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const linesEndingWith = (label: string) => [...canvasElement.querySelectorAll(".view-line")]
+            .map(line => (line.textContent ?? "").replaceAll("\u00a0", " "))
+            .filter(text => text.endsWith(label))
+            .map(text => text.slice(0, -label.length).trim())
+        await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract"]), {timeout: 15000})
+        await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
+        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
+        await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
+        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
+
+        const margin = canvasElement.querySelector(".glyph-margin")!.getBoundingClientRect()
+        for (const mark of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")) {
+            const play = mark.previousElementSibling!.getBoundingClientRect()
+            const triangle = mark.previousElementSibling!.querySelector("path")!.getBoundingClientRect()
+            const corner = mark.getBoundingClientRect()
+            await expect(triangle.left - margin.left).toBeCloseTo(4, 0)
+            await expect(corner.right).toBeCloseTo(play.right, 0)
+            await expect(corner.bottom).toBeCloseTo(play.bottom, 0)
+        }
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
+}
+
+const RUN_SAMPLE = `id: orders
+namespace: company.team
+tasks:
+  - id: extract
+    type: io.kestra.plugin.core.log.Log
+    message: Extracting orders
+  - id: approve
+    type: io.kestra.plugin.core.flow.Pause
+  - id: load
+    type: io.kestra.plugin.core.log.Log
+    message: Loading orders
+`
+
+export const RunLines: Story = {
+    render: () => ({
+        components: {KsEditor, KsButton},
+        setup() {
+            const lines = ref<KsEditorRunLines[]>([
+                {start: 4, end: 6, status: "running"},
+                {start: 7, end: 8, status: "paused"},
+                {start: 9, end: 11, status: "breakpoint"},
+            ])
+            return {value: ref(RUN_SAMPLE), lines, end: () => { lines.value = [] }}
+        },
+        template: `<div style="padding:24px;height:300px">
+            <ks-editor v-model="value" lang="yaml" :runLines="lines" />
+            <ks-button data-test="end-run" @click="end">End the run</ks-button>
+        </div>`,
+    }),
+    play: async ({canvasElement}) => {
+        const tinted = (status: KsEditorRunLines["status"]) =>
+            [...canvasElement.querySelectorAll<HTMLElement>(`.view-overlays .ks-editor-run-lines-${status}`)]
+
+        await waitFor(() => expect(tinted("running")).toHaveLength(3), {timeout: 15000})
+        await expect(tinted("paused")).toHaveLength(2)
+        await expect(tinted("breakpoint")).toHaveLength(3)
+
+        const tint = (status: KsEditorRunLines["status"]) => getComputedStyle(tinted(status)[0]).backgroundColor
+        for (const status of ["running", "paused", "breakpoint"] as const) {
+            await expect(tint(status)).not.toBe("rgba(0, 0, 0, 0)")
+        }
+        await expect(tint("paused")).not.toBe(tint("running"))
+
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='end-run']")!.click()
+        await waitFor(() => expect(canvasElement.querySelector("[class*='ks-editor-run-lines']")).toBeNull())
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "`runLines` tints every line of what a run is on with the colour of its status, the one the Gantt gives that task: `running`, `breakpoint` for a task the run stopped before, `paused` for a task that paused it. An empty or undefined list clears the tint. Colour is the only thing it adds, so say the same in words nearby, as the Playground does on the task's run glyph."}}},
 }

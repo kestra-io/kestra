@@ -1,6 +1,6 @@
 <template>
     <div class="logo">
-        <router-link v-if="link" :to="{name: 'home'}">
+        <router-link data-test="logo-home-link" v-if="link" :to="{name: 'home'}">
             <span class="img" />
         </router-link>
         <span v-else class="img" />

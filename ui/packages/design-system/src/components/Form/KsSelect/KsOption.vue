@@ -1,5 +1,5 @@
 <template>
-    <ElOption v-bind="({...filteredProps(), ...$attrs} as InstanceType<typeof ElOption>['$props'])">
+    <ElOption v-bind="({...filteredProps(), 'data-value': dataValue, ...$attrs} as InstanceType<typeof ElOption>['$props'])">
         <template v-if="$slots['default']" #default>
             <slot />
         </template>
@@ -28,6 +28,9 @@
     }>()
 
     const filteredProps = useFilteredProps(props)
+
+    /** Lets a test choose an option by its value instead of its translated label. */
+    const dataValue = computed(() => ["string", "number", "boolean"].includes(typeof props.value) ? String(props.value) : undefined)
 
     const colorMap = inject(KsSelectColorMapKey, undefined)
     const color = computed(() => colorMap?.value?.[String(props.value)])

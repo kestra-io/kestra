@@ -32,6 +32,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @JsonDeserialize
 public abstract class AbstractFlow implements FlowInterface {
+    public static final int MESSAGE_MAX_LENGTH = 500;
     @NotNull
     @NotBlank
     @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*")
@@ -90,6 +91,13 @@ public abstract class AbstractFlow implements FlowInterface {
     )
     @ServerOwned
     boolean draft = false;
+
+    @Size(max = MESSAGE_MAX_LENGTH)
+    @Schema(
+        description = "Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards."
+    )
+    @ServerOwned
+    String message;
 
     @Hidden
     @TenantId

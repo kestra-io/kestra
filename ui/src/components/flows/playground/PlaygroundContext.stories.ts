@@ -52,21 +52,14 @@ const meta: Meta<typeof PlaygroundContext> = {
 export default meta
 type Story = StoryObj<typeof meta>;
 
-const evaluated: unknown[] = []
-
 /**
  * The rendered context is one tree, its roots collapsed, and the outputs of the task runs a replay
- * reused are listed with the ones it produced. Clicking a value evaluates it.
+ * reused are listed with the ones it produced. Each row offers a copy of its expression and its value.
  */
 export const Default: Story = {
     beforeEach() {
-        evaluated.length = 0
         mockStoryApiRoutes({
-            [EVAL_ROUTE]: ({body}: {body?: unknown}) => {
-                if (body === "{{ printContext() }}") return {result: JSON.stringify(CONTEXT)}
-                evaluated.push(body)
-                return {result: "42"}
-            },
+            [EVAL_ROUTE]: () => ({result: JSON.stringify(CONTEXT)}),
         })
     },
     play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
@@ -77,16 +70,16 @@ export const Default: Story = {
             expect(canvas.getByText(`"${root}"`)).toBeTruthy()
         }
         expect(canvas.queryByText("\"extract\"")).toBeNull()
+        expect(canvasElement.querySelector("[data-test=expression-debugger-debug]")).toBeNull()
 
         await userEvent.click(within(outputs.parentElement!).getByRole("button", {name: "Expand"}))
         for (const task of ["extract", "load", "my-stats"]) {
             await waitFor(() => expect(canvas.getByText(`"${task}"`)).toBeTruthy(), {timeout: 3000})
         }
 
-        await userEvent.click(within(canvas.getByText("\"my-stats\"").parentElement!).getByRole("button", {name: "Expand"}))
-        await userEvent.click(within((await canvas.findByText("\"values\"")).parentElement!).getByRole("button", {name: "Expand"}))
-        await userEvent.click(await canvas.findByText("\"count\""))
-        await waitFor(() => expect(evaluated).toEqual(["{{ outputs[\"my-stats\"].values.count }}"]), {timeout: 3000})
+        const row = canvas.getByText("\"extract\"").closest<HTMLElement>("[data-test=ks-json-tree-row]")!
+        expect(within(row).getByRole("button", {name: "Copy pebble expression"})).toBeTruthy()
+        expect(within(row).getByRole("button", {name: "Copy value"})).toBeTruthy()
     },
 }
 

@@ -178,10 +178,6 @@ export const ColumnAlignment: StoryObj<typeof Table> = {
     }),
     async play({canvasElement}) {
         const canvas = within(canvasElement);
-        await waitFor(async () => {
-            await expect(canvas.getByText("2wJlDoXR…")).toBeVisible();
-        }, {timeout: 5000, interval: 100});
-
         const expected: Record<string, Alignment> = {
             "Execution ID": "left",
             "Flow": "left",
@@ -191,12 +187,15 @@ export const ColumnAlignment: StoryObj<typeof Table> = {
             "Duration": "right",
             "Total": "right",
         };
-        const firstRow = canvasElement.querySelector("tbody tr") as HTMLTableRowElement;
-        const actual = Object.fromEntries(Object.keys(expected).map((label) => {
-            const header = canvas.getByText(label).closest("th") as HTMLTableCellElement;
-            return [label, {header: alignmentOf(header), cell: alignmentOf(firstRow.cells[header.cellIndex])}];
-        }));
 
-        await expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([label, alignment]) => [label, {header: alignment, cell: alignment}])));
+        await waitFor(async () => {
+            await expect(canvas.getByText("2wJlDoXR…")).toBeVisible();
+            const firstRow = canvasElement.querySelector("tbody tr") as HTMLTableRowElement;
+            const actual = Object.fromEntries(Object.keys(expected).map((label) => {
+                const header = canvas.getByText(label).closest("th") as HTMLTableCellElement;
+                return [label, {header: alignmentOf(header), cell: alignmentOf(firstRow.cells[header.cellIndex])}];
+            }));
+            await expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([label, alignment]) => [label, {header: alignment, cell: alignment}])));
+        }, {timeout: 5000, interval: 100});
     },
 };

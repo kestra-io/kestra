@@ -22,11 +22,11 @@ describe("ChartLegend", () => {
             },
         })
 
-        expect(wrapper.text()).toContain("Info (1292)")
-        expect(wrapper.text()).toContain("Error (61)")
+        expect(wrapper.text()).toContain("INFO (1292)")
+        expect(wrapper.text()).toContain("ERROR (61)")
     })
 
-    test("lists ranked items first and shows their display name as written", () => {
+    test("lists ranked items first, with their display name, and the other values as written", () => {
         const wrapper = mount(ChartLegend, {
             props: {
                 items: [
@@ -37,7 +37,7 @@ describe("ChartLegend", () => {
             },
         })
 
-        expect(wrapper.text()).toMatch(/SLA critical \(7\).*Low \(9\).*By_priority\.medium \(20\)/)
+        expect(wrapper.text()).toMatch(/SLA critical \(7\).*Low \(9\).*by_priority\.medium \(20\)/)
     })
 
     test("renders duration aggregations through the provided formatter", () => {
@@ -51,8 +51,8 @@ describe("ChartLegend", () => {
             },
         })
 
-        expect(wrapper.text()).toContain("Success (6.30s)")
-        expect(wrapper.text()).toContain("Failed (0.11s)")
+        expect(wrapper.text()).toContain("SUCCESS (6.30s)")
+        expect(wrapper.text()).toContain("FAILED (0.11s)")
         expect(wrapper.text()).not.toContain("(6.3)")
     })
 

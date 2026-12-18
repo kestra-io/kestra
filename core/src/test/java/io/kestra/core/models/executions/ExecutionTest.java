@@ -534,6 +534,43 @@ class ExecutionTest {
         assertThat(inFlight.isTerminated(List.of(a, b, c))).isFalse();
     }
 
+    @Test
+    void shouldStartLoopIterationRunningWhenParentIsPaused() {
+        // Given
+        Execution parent = loopParent().withState(State.Type.RUNNING).withState(State.Type.PAUSED);
+
+        // When
+        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false);
+
+        // Then
+        assertThat(iteration.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+    }
+
+    @Test
+    void shouldStartLoopIterationWithItsOwnStateHistory() {
+        // Given
+        Execution parent = loopParent().withState(State.Type.RUNNING).withState(State.Type.PAUSED);
+
+        // When
+        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false);
+
+        // Then
+        assertThat(iteration.getState().getHistories()).extracting(State.History::getState)
+            .containsExactly(State.Type.CREATED, State.Type.RUNNING);
+        assertThat(iteration.getState().getStartDate()).isAfterOrEqualTo(parent.getState().getHistories().getLast().getDate());
+    }
+
+    private static Execution loopParent() {
+        return Execution.newExecution(
+            Flow.builder().id("flow").namespace("ns").tenantId("tenant").build(),
+            Collections.emptyList()
+        );
+    }
+
+    private static TaskRun loopTaskRun(Execution parent) {
+        return TaskRun.builder().id("loop").taskId("loop").executionId(parent.getId()).state(new State()).build();
+    }
+
     private static ResolvedTask resolvedTask(String id) {
         return ResolvedTask.of(
             Return.builder()

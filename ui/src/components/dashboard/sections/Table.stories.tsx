@@ -36,7 +36,7 @@ const MOCK_RESULTS = [
         "flow": "sleep",
         "start_date": "2025-11-25T09:27:00.000+00:00"
     }
-];
+].map((row) => ({...row, _execution: {namespace: row.namespace, flowId: row.flow}}));
 
 const meta: Meta<typeof Table> = {
     title: "Dashboard/Sections/Table",
@@ -55,11 +55,6 @@ const meta: Meta<typeof Table> = {
             {
                 path: "/:tenant?/executions/:namespace/:flowId/:id/:tab?",
                 name: "executions/update",
-                component: {template: "<div></div>"}
-            },
-            {
-                path: "/:tenant?/executions/:id",
-                name: "executions/redirect",
                 component: {template: "<div></div>"}
             },
             {
@@ -93,7 +88,6 @@ export const SimpleExecutionsCase: StoryObj<typeof Table> = {
                             "pagination": {"enabled": true}
                 },
                 "data": {
-                    "type": "io.kestra.plugin.core.dashboard.data.Executions",
                     "columns": {
                         "id": {"field": "ID", "displayName": "Execution ID", "columnAlignment": "LEFT"},
                         "flow": {"field": "FLOW_ID", "displayName": "Flow", "columnAlignment": "LEFT"},
@@ -146,18 +140,20 @@ const tableStory = (data: Chart["data"], results: Record<string, unknown>[]): St
     },
 });
 
-export const ExecutionIdWithoutFlowColumns: StoryObj<typeof Table> = {
+export const ExecutionLinksWithoutNamespaceColumn: StoryObj<typeof Table> = {
     render: tableStory(
         {
             type: "io.kestra.plugin.core.dashboard.data.Executions",
-            columns: {id: {field: "ID"}, namespace: {field: "NAMESPACE"}, state: {field: "STATE"}},
+            columns: {id: {field: "ID"}, flow: {field: "FLOW_ID"}, state: {field: "STATE"}},
         },
-        MOCK_RESULTS.map(({id, namespace, state}) => ({id, namespace, state})),
+        MOCK_RESULTS.map(({id, flow, state, _execution}) => ({id, flow, state, _execution})),
     ),
     async play({canvasElement}) {
-        const cell = await within(canvasElement).findByText("2wJlDoXR…", {}, {timeout: 5000});
+        const canvas = within(canvasElement);
+        const id = await canvas.findByText("2wJlDoXR…", {}, {timeout: 5000});
 
-        await expect(cell.closest("a")?.getAttribute("href")).toMatch(/\/executions\/2wJlDoXRsMc7jXJfQUWTE7$/);
+        await expect(id.closest("a")?.getAttribute("href")).toMatch(/\/executions\/company\.team\/sleep\/2wJlDoXRsMc7jXJfQUWTE7$/);
+        await expect((await canvas.findAllByText("sleep"))[0].closest("a")?.getAttribute("href")).toMatch(/\/flows\/edit\/company\.team\/sleep$/);
     },
 }
 

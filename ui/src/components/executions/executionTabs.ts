@@ -2,7 +2,6 @@ import type {RouteMeta, RouteRecordRaw} from "vue-router"
 import {mergeTabRoutes, resolveDefaultTab} from "../../utils/routeTabs"
 import {extraExecutionTabRoutes} from "override/components/executions/executionTabsExtension"
 import {storageKeys} from "../../utils/constants"
-import {handled} from "../../utils/kestraHttp"
 
 /** Parent route name for the Executions detail page. */
 export const EXECUTION_PARENT_ROUTE = "executions/update"
@@ -119,22 +118,4 @@ export const EXECUTION_ROUTE: RouteRecordRaw = {
         return {name: `${EXECUTION_PARENT_ROUTE}/${tab}`, params: to.params, query: to.query}
     },
     children: EXECUTION_TAB_ROUTES,
-}
-
-/** Opens an execution known only by its id, for a link that has no namespace or flow id to build {@link EXECUTION_ROUTE} from. */
-export const EXECUTION_BY_ID_ROUTE: RouteRecordRaw = {
-    name: "executions/redirect",
-    path: "/:tenant?/executions/:id",
-    component: {render: () => null},
-    meta: EXECUTION_ENTITY_META,
-    beforeEnter: async (to) => {
-        const {useExecutionsStore} = await import("../../stores/executions")
-        try {
-            const {namespace, flowId} = await useExecutionsStore().loadExecution({id: String(to.params.id), store: false})
-            return {name: EXECUTION_PARENT_ROUTE, params: {...to.params, namespace, flowId}, query: to.query, hash: to.hash}
-        } catch (error) {
-            handled(error)
-            return true
-        }
-    },
 }

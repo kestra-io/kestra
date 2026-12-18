@@ -1188,6 +1188,7 @@
     "delete_all_logs": "Tem certeza de que deseja excluir todos os logs?",
     "delete_log": "Tem certeza de que deseja excluir o log?",
     "copied": "Copiado",
+    "copy_failed": "Não foi possível copiar para a área de transferência. Verifique se o navegador permite o acesso à área de transferência e tente novamente.",
     "tags": "Tags",
     "disabled flow title": "Este flow está desativado",
     "disabled flow desc": "Este flow está desativado, por favor, ative-o para executá-lo.",
@@ -2797,7 +2798,7 @@
       "clear_history": "Limpar histórico",
       "context": "Contexto",
       "context_error": "Não foi possível carregar o contexto desta execução.",
-      "context_intro": "Tudo o que uma expressão Pebble pode ler no ponto em que esta execução parou. Clique em um valor para avaliá-lo na caixa de expressão.",
+      "context_intro": "Tudo o que uma expressão Pebble pode ler de onde esta execução parou. Passe o cursor sobre um value para copiar sua expressão ou o próprio value.",
       "flow_triggers": {
         "would_start": "Iniciaria {count} flow | Iniciaria {count} flows",
         "none_would_start": "Nenhum flow iniciaria",

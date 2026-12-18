@@ -1,6 +1,7 @@
 import {beforeEach, afterEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
 import {nextTick, reactive} from "vue"
+import {storageKeys} from "../utils/constants"
 import {ReuseBlocker, ReuseMode} from "./playgroundReuse"
 
 const graph = {nodes: [{task: {id: "b"}}], edges: []}
@@ -52,10 +53,10 @@ vi.mock("../utils/flowGraph", () => ({toFlowGraph: (value: unknown) => value}))
 
 const runningExecution = {id: "e1", namespace: "ns", flowId: "f", kind: "PLAYGROUND", flowRevision: 1, state: {current: "CREATED"}}
 
-async function playgroundAfterFirstRun(taskRunList: Record<string, unknown>[] = [{id: "tr-b", taskId: "b"}]) {
+async function playgroundAfterFirstRun(taskRunList: Record<string, unknown>[] = [{id: "tr-b", taskId: "b"}], reuseMode: ReuseMode | null = ReuseMode.LAST_RUN) {
     const {usePlaygroundStore} = await import("./playground")
     const playground = usePlaygroundStore()
-    playground.reuseMode = ReuseMode.LAST_RUN
+    if (reuseMode) playground.reuseMode = reuseMode
 
     executionsStore.triggerExecution.mockResolvedValueOnce(runningExecution)
     flowStore.flow = flowAt(1, "hello")
@@ -214,9 +215,19 @@ describe("playground reuse of earlier task results", () => {
         expect(playground.latestExecution?.id).toBe("e2")
         expect(reused.e2).toMatchObject({taskRunIds: ["tr-a2"], logs: []})
     })
-    it("runs every task by default, even when the previous run could be reused", async () => {
-        const playground = await playgroundAfterFirstRun()
-        playground.reuseMode = ReuseMode.NONE
+    it("replays the previous playground run by default when nothing is stored", async () => {
+        const playground = await playgroundAfterFirstRun(undefined, null)
+
+        flowStore.flow = flowAt(2, "hello")
+        await playground.runUntilTask("b")
+
+        expect(executionsStore.replayExecution).toHaveBeenCalledTimes(1)
+        expect(executionsStore.triggerExecution).toHaveBeenCalledTimes(1)
+    })
+
+    it("runs every task again when running every task is the stored choice", async () => {
+        localStorage.setItem(storageKeys.PLAYGROUND_REUSE_MODE, ReuseMode.NONE)
+        const playground = await playgroundAfterFirstRun(undefined, null)
 
         flowStore.flow = flowAt(2, "hello")
         await playground.runUntilTask("b")
@@ -296,7 +307,7 @@ describe("playground reuse of earlier task results", () => {
         expect(playground.reuseSource).toBeUndefined()
         expect(playground.inputsOverride).toBeUndefined()
         expect(playground.lastTaskId).toBeUndefined()
-        expect(playground.reuseMode).toBe(ReuseMode.NONE)
+        expect(playground.reuseMode).toBe(ReuseMode.LAST_RUN)
     })
 
     it("refuses an execution whose revision failed to load, and loads it again on the next check", async () => {

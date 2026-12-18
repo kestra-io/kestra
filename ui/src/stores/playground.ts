@@ -136,7 +136,7 @@ export const usePlaygroundStore = defineStore("playground", () => {
         reuseExecution.value = undefined
         inputsOverride.value = undefined
         lastTaskId.value = undefined
-        if (reuseMode.value === ReuseMode.EXECUTION) reuseMode.value = ReuseMode.NONE
+        if (reuseMode.value === ReuseMode.EXECUTION) reuseMode.value = ReuseMode.LAST_RUN
     }
 
     const executionsStore = useExecutionsStore()
@@ -539,8 +539,8 @@ function storedReuseMode(): ReuseMode {
     try {
         const stored = localStorage.getItem(storageKeys.PLAYGROUND_REUSE_MODE)
         // The chosen execution is not stored, so its mode cannot be restored without it.
-        return [ReuseMode.NONE, ReuseMode.LAST_RUN].find(mode => mode === stored) ?? ReuseMode.NONE
+        return [ReuseMode.NONE, ReuseMode.LAST_RUN].find(mode => mode === stored) ?? ReuseMode.LAST_RUN
     } catch {
-        return ReuseMode.NONE
+        return ReuseMode.LAST_RUN
     }
 }

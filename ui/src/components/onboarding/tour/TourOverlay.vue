@@ -270,7 +270,7 @@
         }
     }
 
-    const consumeStartQuery = async () => {
+    const consumeStartQuery = async ({isLanding = false} = {}) => {
         const mode = route.query.tour
         if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
@@ -287,7 +287,9 @@
         if (mode === TourQueryMode.RESUME) {
             syncTourScope()
             const resumed = tourStore.resumeGuided(variant)
-            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
+            if (resumed && isLanding) {
+                tourStore.setTourState({introSeen: false})
+            } else if (resumed && tourStore.state.tour.introSeen) {
                 await runScene()
             }
             return resumed
@@ -921,7 +923,7 @@
     )
 
     onMounted(async () => {
-        const started = (await consumeStartQuery()) || (await autoStartOnEntryRoute())
+        const started = (await consumeStartQuery({isLanding: true})) || (await autoStartOnEntryRoute())
         if (!started && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
             await runScene()
         }

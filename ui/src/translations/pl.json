@@ -1188,6 +1188,7 @@
     "delete_all_logs": "Czy na pewno chcesz usunąć wszystkie logi?",
     "delete_log": "Czy na pewno chcesz usunąć log?",
     "copied": "Skopiowano",
+    "copy_failed": "Nie udało się skopiować do schowka. Sprawdź, czy przeglądarka zezwala na dostęp do schowka, i spróbuj ponownie.",
     "tags": "Tagi",
     "disabled flow title": "Ten Flow jest wyłączony",
     "disabled flow desc": "Ten Flow jest wyłączony. Włącz go, aby móc go uruchomić.",
@@ -2797,7 +2798,7 @@
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",
       "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
-      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu zatrzymania tego uruchomienia. Najedź kursorem na value, aby skopiować jej wyrażenie lub samą value.",
       "flow_triggers": {
         "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
         "none_would_start": "Żaden Flow by się nie uruchomił",

@@ -554,6 +554,16 @@ export const RunGlyphMarks: Story = {
         await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
         await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
         await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
+
+        const margin = canvasElement.querySelector(".glyph-margin")!.getBoundingClientRect()
+        for (const mark of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")) {
+            const play = mark.previousElementSibling!.getBoundingClientRect()
+            const triangle = mark.previousElementSibling!.querySelector("path")!.getBoundingClientRect()
+            const corner = mark.getBoundingClientRect()
+            await expect(triangle.left - margin.left).toBeCloseTo(4, 0)
+            await expect(corner.right).toBeCloseTo(play.right, 0)
+            await expect(corner.bottom).toBeCloseTo(play.bottom, 0)
+        }
     },
     parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
 }

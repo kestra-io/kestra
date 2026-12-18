@@ -175,13 +175,14 @@
     const playgroundStore = usePlaygroundStore()
     const executionsStore = useExecutionsStore()
 
+    const activeTab = ref(tabs.value[0])
+
     watch(() => playgroundStore.latestExecution?.id, (newValue, oldValue) => {
         if (newValue && newValue !== oldValue) {
+            activeTab.value = tabs.value[0]
             executionsStore.followExecution(playgroundStore.latestExecution, t)
         }
     })
-
-    const activeTab = ref(tabs.value[0])
 
     onMounted(() => {
         playgroundStore.panelOpen = true

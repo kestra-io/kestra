@@ -47,7 +47,7 @@
     "dependencies": {
         "dagre": "^0.8.5",
         "html-to-image": "^1.11.13",
-        "js-yaml": "^5.5.0",
+        "js-yaml": "^5.6.0",
         "vue-material-design-icons": "^5.4.0",
         "yaml": "^2"
     },
@@ -68,15 +68,15 @@
         "@types/dagre": "^0.7.54",
         "@types/js-yaml": "^4.0.9",
         "@types/node": "^26.6.11",
-        "@vitejs/plugin-vue": "^6.0.10",
-        "sass-embedded": "^1.105.2",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "sass-embedded": "^1.109.0",
         "tsdown": "^0.23.8",
         "typescript": "^6",
         "unrun": "^0.3.1",
-        "vite": "^8.3.4",
+        "vite": "^8.4.2",
         "vitest": "^5.0.5",
         "vue": "^3.5.44",
         "vue-i18n": "^11.4.16",
-        "vue-tsc": "^3.3.13"
+        "vue-tsc": "^3.4.1"
     }
 }

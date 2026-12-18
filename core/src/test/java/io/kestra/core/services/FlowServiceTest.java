@@ -12,9 +12,12 @@ import java.util.concurrent.TimeUnit;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.flows.*;
@@ -2036,5 +2039,25 @@ class FlowServiceTest {
                 true
             );
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "True, false", "TRUE, false", "yes, false", "Yes, false",
+        "False, true", "FALSE, true", "no, true", "No, true"
+    })
+    void shouldUpdateDisabledFlagWhenValueUsesAnotherYamlBooleanSpelling(String value, boolean disabled) throws DeserializationException {
+        String source = """
+            id: flow
+            namespace: company.team
+            disabled: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(value);
+
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, source).isDisabled()).isEqualTo(!disabled);
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, FlowService.injectDisabled(source, disabled)).isDisabled()).isEqualTo(disabled);
     }
 }

@@ -99,7 +99,7 @@
             </template>
 
             <template v-if="showStatChart('counts')" #top>
-                <Sections ref="dashboardComponent" :dashboard="DEFAULT_DASHBOARD" :charts :baseFilters="lockedFilters" showDefault class="stat-charts" />
+                <Sections ref="dashboardComponent" :dashboard="DEFAULT_DASHBOARD" :charts :baseFilters="lockedFilters" showDefault hideListSearchWarning class="stat-charts" />
             </template>
 
             <template v-else-if="showStatChart('timeline')" #top>

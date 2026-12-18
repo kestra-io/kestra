@@ -14,7 +14,7 @@ vi.mock("@kestra-io/design-system", async (importOriginal) => {
 
 const messages = {executionsTimeline: {
     toolbar: {range: "{start} → {end} ({duration})"},
-    scrubber: {ignoredFilters: "Ignores {filters}"},
+    scrubber: {ignoredFilters: "Ignores {filters}", loadError: "Density unavailable"},
 }}
 
 const stubs = {
@@ -29,7 +29,7 @@ const stubs = {
     }),
 }
 
-function mountToolbar(props: {rangeStartMs: number; rangeEndMs: number; expanded?: boolean; densityIgnoredFilters?: string[]}) {
+function mountToolbar(props: {rangeStartMs: number; rangeEndMs: number; expanded?: boolean; densityIgnoredFilters?: string[]; densityLoadFailed?: boolean}) {
     return i18nMount(TimelineToolbar, {
         messages,
         props: {expanded: false, density: [], densityGranularityMs: 60_000, densityIgnoredFilters: [], scrubberWidthPx: 600, ...props},
@@ -67,5 +67,12 @@ describe("TimelineToolbar", () => {
         const wrapper = mountToolbar({rangeStartMs: 0, rangeEndMs: 60 * 60 * 1000})
 
         expect(wrapper.find("[data-test=timeline-density-ignored]").exists()).toBe(false)
+        expect(wrapper.find("[data-test=timeline-density-error]").exists()).toBe(false)
+    })
+
+    it("should tell a failed density bar apart from a window without executions", () => {
+        const wrapper = mountToolbar({rangeStartMs: 0, rangeEndMs: 60 * 60 * 1000, densityLoadFailed: true})
+
+        expect(wrapper.get("[data-test=timeline-density-error]").text()).toBe("Density unavailable")
     })
 })

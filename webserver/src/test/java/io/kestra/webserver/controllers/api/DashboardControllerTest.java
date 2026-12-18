@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -250,6 +251,80 @@ class DashboardControllerTest {
 
         assertThat(exception.getStatus().getCode()).isEqualTo(422);
         assertThat(exception.getMessage()).contains("Only data charts can be counted by state");
+    }
+
+    @Test
+    void shouldKeepTheWindowStartWhenAStartDateFilterHasAnUpperBound() {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        Instant bound = Instant.now().minus(Duration.ofHours(1));
+        saveExecution(namespace, State.Type.SUCCESS, bound.minus(Duration.ofMinutes(90)), bound.plus(Duration.ofMinutes(30)));
+        saveExecution(namespace, State.Type.RUNNING, bound.minus(Duration.ofMinutes(30)), null);
+        saveExecution(namespace, State.Type.RUNNING, bound.plus(Duration.ofMinutes(30)), null);
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(namespace).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.GREATER_THAN_OR_EQUAL_TO).value(bound.minus(Duration.ofHours(2)).toString()).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.LESS_THAN).value(bound.toString()).build()
+        );
+
+        // When
+        DashboardController.ChartStateCounts counts = previewStateCounts(EXECUTIONS_CHART_YAML, filters);
+
+        // Then
+        assertThat(counts.counts()).containsOnly(Map.entry("SUCCESS", 1L), Map.entry("RUNNING", 1L));
+    }
+
+    @Test
+    void shouldGroupAPastChunkByHourWhenAStartDateFilterClosesIt() {
+        // Given
+        String namespace = TestsUtils.randomNamespace();
+        ZonedDateTime chunkStart = ZonedDateTime.now().minusDays(2).truncatedTo(ChronoUnit.DAYS);
+        ZonedDateTime noon = chunkStart.plusHours(12);
+        saveExecution(namespace, State.Type.SUCCESS, noon.minusMinutes(5).toInstant(), noon.minusMinutes(4).toInstant());
+        saveExecution(namespace, State.Type.SUCCESS, noon.plusMinutes(5).toInstant(), noon.plusMinutes(6).toInstant());
+        String chartYaml = """
+            id: executions_density
+            type: io.kestra.plugin.core.dashboard.chart.TimeSeries
+            chartOptions:
+              displayName: Executions density
+              column: date
+            data:
+              type: io.kestra.plugin.core.dashboard.data.Executions
+              columns:
+                date:
+                  field: START_DATE
+                total:
+                  agg: COUNT
+            """;
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(Op.EQUALS).value(namespace).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.GREATER_THAN_OR_EQUAL_TO).value(chunkStart.toInstant().toString()).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(Op.LESS_THAN).value(chunkStart.plusDays(1).toInstant().toString()).build()
+        );
+
+        // When
+        DashboardController.ChartData chartData = client.toBlocking().retrieve(
+            POST(DASHBOARD_PATH + "/charts/preview", new DashboardController.PreviewRequest(chartYaml, ChartFiltersOverrides.builder().filters(filters).build())),
+            DashboardController.ChartData.class
+        );
+
+        // Then
+        assertThat(chartData.results()).hasSize(2).allSatisfy(row -> assertThat(((Number) row.get("total")).longValue()).isEqualTo(1L));
+    }
+
+    private void saveExecution(String namespace, State.Type state, Instant startDate, Instant endDate) {
+        executionRepository.save(
+            Execution.builder()
+                .tenantId(MAIN_TENANT)
+                .id(IdUtils.create())
+                .namespace(namespace)
+                .flowId("flow")
+                .state(new State(state, List.of(
+                    new State.History(State.Type.CREATED, startDate),
+                    new State.History(state, endDate == null ? startDate : endDate)
+                )))
+                .build()
+        );
     }
 
     private static final String EXECUTIONS_CHART_YAML = """

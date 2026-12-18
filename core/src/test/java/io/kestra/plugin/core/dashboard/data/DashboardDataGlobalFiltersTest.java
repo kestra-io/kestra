@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.dashboard.data;
 
+import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,9 +11,11 @@ import org.slf4j.event.Level;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.filters.Contains;
 import io.kestra.core.models.dashboards.filters.EqualTo;
+import io.kestra.core.models.dashboards.filters.GreaterThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.In;
 import io.kestra.core.models.dashboards.filters.IsNotNull;
 import io.kestra.core.models.dashboards.filters.IsNull;
+import io.kestra.core.models.dashboards.filters.LessThanOrEqualTo;
 import io.kestra.core.models.dashboards.filters.NotContains;
 import io.kestra.core.models.dashboards.filters.NotIn;
 import io.kestra.core.models.dashboards.filters.Or;
@@ -110,6 +113,28 @@ class DashboardDataGlobalFiltersTest {
     }
 
     @Test
+    void shouldBoundTheStartDateWhenAStartDateFilterHasAnUpperBoundOperation() {
+        // Given
+        ZonedDateTime startDate = ZonedDateTime.parse("2026-01-09T00:00:00Z");
+        ZonedDateTime bound = ZonedDateTime.parse("2026-01-10T00:00:00Z");
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.GREATER_THAN_OR_EQUAL_TO).value(startDate.toString()).build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN_OR_EQUAL_TO).value(bound.toString()).build()
+        );
+
+        // When
+        var where = new IExecutions() {
+        }.whereWithGlobalFilters(filters, startDate, null, null);
+
+        // Then
+        assertThat(where).hasSize(2);
+        assertThat(where.get(0)).isInstanceOf(GreaterThanOrEqualTo.class);
+        LessThanOrEqualTo<?> upperBound = (LessThanOrEqualTo<?>) where.get(1);
+        assertThat(((Enum<?>) upperBound.getField()).name()).isEqualTo(IExecutions.Fields.START_DATE.name());
+        assertThat(upperBound.getValue()).isEqualTo(bound.toInstant());
+    }
+
+    @Test
     void shouldKeepChartFilterWhenGlobalFilterTargetsTheSameField() {
         EqualTo<IExecutions.Fields> chartFilter = EqualTo.<IExecutions.Fields> builder()
             .field(IExecutions.Fields.NAMESPACE)
@@ -151,6 +176,65 @@ class DashboardDataGlobalFiltersTest {
         assertThat(iLogs.ignoredGlobalFilterFields(filters))
             .containsExactly(QueryFilter.Field.STATE, QueryFilter.Field.LABELS, QueryFilter.Field.SCOPE);
         assertThat(iExecutions.ignoredGlobalFilterFields(filters)).isEmpty();
+    }
+
+    @Test
+    void shouldReportAStartDateUpperBoundAsIgnoredWhenTheDataSourceCannotApplyIt() {
+        // Given
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.GREATER_THAN_OR_EQUAL_TO).value("2026-01-09T00:00:00Z").build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN).value("2026-01-10T00:00:00Z").build()
+        );
+
+        // When
+        var ignoredByLogs = new ILogs() {
+        }.ignoredGlobalFilterFields(filters);
+        var ignoredByMetrics = new IMetrics() {
+        }.ignoredGlobalFilterFields(filters);
+        var ignoredByExecutions = new IExecutions() {
+        }.ignoredGlobalFilterFields(filters);
+
+        // Then
+        assertThat(ignoredByLogs).containsExactly(QueryFilter.Field.START_DATE);
+        assertThat(ignoredByMetrics).containsExactly(QueryFilter.Field.START_DATE);
+        assertThat(ignoredByExecutions).isEmpty();
+    }
+
+    @Test
+    void shouldCloseTheWindowAtTheEarliestStartDateUpperBoundOnlyWhenTheDataSourceAppliesIt() {
+        // Given
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.GREATER_THAN_OR_EQUAL_TO).value("2026-01-08T00:00:00Z").build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN_OR_EQUAL_TO).value("2026-01-10T00:00:00Z").build(),
+            QueryFilter.builder().field(QueryFilter.Field.START_DATE).operation(QueryFilter.Op.LESS_THAN).value("2026-01-09T00:00:00Z").build()
+        );
+
+        // When
+        var executionsEnd = new IExecutions() {
+        }.earliestStartDateUpperBound(filters);
+        var logsEnd = new ILogs() {
+        }.earliestStartDateUpperBound(filters);
+
+        // Then
+        assertThat(executionsEnd).map(ZonedDateTime::toInstant).contains(ZonedDateTime.parse("2026-01-09T00:00:00Z").toInstant());
+        assertThat(logsEnd).isEmpty();
+    }
+
+    @Test
+    void shouldReportTheTextSearchAndChildFilterAsIgnoredForExecutions() {
+        List<QueryFilter> filters = List.of(
+            QueryFilter.builder().field(QueryFilter.Field.NAMESPACE).operation(QueryFilter.Op.EQUALS).value("company").build(),
+            QueryFilter.builder().field(QueryFilter.Field.QUERY).operation(QueryFilter.Op.EQUALS).value("busy").build(),
+            QueryFilter.builder().field(QueryFilter.Field.STATE).operation(QueryFilter.Op.IN).value(List.of("FAILED")).build(),
+            QueryFilter.builder().field(QueryFilter.Field.CHILD_FILTER).operation(QueryFilter.Op.EQUALS).value("MAIN").build(),
+            QueryFilter.builder().field(QueryFilter.Field.TIME_RANGE).operation(QueryFilter.Op.EQUALS).value("PT24H").build()
+        );
+
+        IExecutions iExecutions = new IExecutions() {
+        };
+
+        assertThat(iExecutions.ignoredGlobalFilterFields(filters))
+            .containsExactly(QueryFilter.Field.QUERY, QueryFilter.Field.CHILD_FILTER);
     }
 
     @Test

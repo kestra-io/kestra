@@ -3412,7 +3412,8 @@
       },
       "scrubber": {
         "label": "Zaman içindeki çalıştırma yoğunluğu, aralık seçmek için sürükle",
-        "ignoredFilters": "Yoğunluk çubuğunda şu filtreler uygulanmaz: {filters}"
+        "ignoredFilters": "Yoğunluk çubuğunda şu filtreler uygulanmaz: {filters}",
+        "loadError": "Yoğunluk çubuğu yüklenemedi"
       }
     },
     "chart mode": {

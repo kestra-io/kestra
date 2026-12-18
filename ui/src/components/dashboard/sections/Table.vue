@@ -33,12 +33,12 @@
                         :minWidth="ENTITY_LINK_FIELDS.includes(value.field ?? '') ? 140 : undefined"
                     >
                         <template #default="scope">
-                            <template v-if="resolvedComponent(value.field) === undefined">
+                            <template v-if="resolvedComponent(value) === undefined">
                                 {{ scope.row[key] }}
                             </template>
                             <component
                                 v-else
-                                :is="resolvedComponent(value.field)"
+                                :is="resolvedComponent(value)"
                                 v-bind="resolvedProps(value.field, key, scope.row)"
                             />
                         </template>
@@ -105,16 +105,16 @@
 
     const activeChart = computed(() => activeTab.value === UPCOMING_TAB.key ? upcomingChart.value : props.chart)
 
-    const hasIdColumn = computed(() =>
-        Object.values(activeChart.value.data?.columns ?? {}).some((c: Column) => c?.field === "ID"),
-    )
+    const ENTITY_FIELDS = ["ID", "FLOW_ID", "NAMESPACE"]
 
     // A data source without an ID column (triggers, for one) would key every row on the same
     // undefined, which the table reports as duplicate keys and then mis-patches on a tab change.
     const rowKey = (row: Record<string, unknown>) =>
         String(row.id ?? Object.values(row).join("|"))
 
-    const resolvedComponent = (field: string | undefined) => {
+    const resolvedComponent = ({field, agg}: Column) => {
+        if (agg && ENTITY_FIELDS.includes(field ?? "")) return undefined
+
         switch (field) {
         case "ID":
         case "FLOW_ID":
@@ -136,9 +136,9 @@
 
         switch (field) {
         case "ID":
-            return {...baseProps, execution: true}
+            return baseProps
         case "FLOW_ID":
-            return {...baseProps, flow: true, colored: !hasIdColumn.value}
+            return {...baseProps, flow: true}
         case "NAMESPACE":
             return {field: row[key] as string | undefined}
         case "STATE":

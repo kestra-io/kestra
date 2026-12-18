@@ -527,6 +527,97 @@ jobs:
       - working-directory: e2e
         run: npm run test:lint
 
+  # Lowers tests/src/test/resources/architecture/source-rules-baseline.tsv when a pull request fixes code it lists or
+  # deletes a file it lists, and commits it onto the branch, so the author never edits it by hand. Not a gate: the backend
+  # tests are. Runs after translations-generate, whose push cancels this run: the run that push starts lowers the
+  # baseline instead, so this job does not skip bot pushes. It pushes only when the file changes, so it cannot loop.
+  source-rules-baseline:
+    name: 'Backend - Lower the source-rule baseline'
+    needs: [file-changes, translations-generate]
+    if: >-
+      !cancelled()
+      && needs.file-changes.outputs.backend == 'true'
+      && github.event.pull_request.head.repo.fork == false
+      && github.actor != 'dependabot[bot]'
+      && github.repository == 'kestra-io/kestra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      BASELINE: tests/src/test/resources/architecture/source-rules-baseline.tsv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout
+        with:
+          # The branch itself, not the PR's merge commit, so the lowered baseline can be pushed back.
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+
+      # Most pull requests change no file the baseline lists, and skip the build below.
+      - name: Find the baselined files the pull request changes
+        id: touched
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if ! changed=$(gh pr diff "$PR" --name-only); then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif cut -f2 "$BASELINE" | grep -qxF -f <(printf '%s\n' "$changed"); then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No baselined file changed."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: kestra-io/actions/composite/setup-build@main
+        name: Setup - Build
+        if: steps.touched.outputs.run == 'true'
+        with:
+          java-enabled: true
+          java-version: 25
+
+      # A count above the baseline fails here and in the backend tests alike; the lowered file is written either way.
+      # --rerun: the test reads source files Gradle does not track, so a cached result would write no file.
+      - name: Gradle - Count the violations
+        if: steps.touched.outputs.run == 'true'
+        run: ./gradlew --no-daemon --console=plain :tests:test --rerun --tests "io.kestra.tests.architecture.SourceArchitectureTest" || true
+
+      - name: Take the lowered baseline
+        id: lowered
+        if: steps.touched.outputs.run == 'true'
+        run: |
+          if [ -f tests/build/source-rules-baseline.tsv ] && ! cmp -s tests/build/source-rules-baseline.tsv "$BASELINE"; then
+            cp tests/build/source-rules-baseline.tsv "$BASELINE"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate GitHub App token
+        id: app-token
+        if: steps.lowered.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.GH_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
+          owner: kestra-io
+          repositories: kestra
+          permission-contents: write
+
+      - name: Commit it onto the pull request
+        if: steps.lowered.outputs.changed == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        # The build above ran the branch's code in this workspace: no hook or fsmonitor it may have set runs with the token.
+        run: |
+          GIT="git -c core.hooksPath=/dev/null -c core.fsmonitor=false"
+          $GIT add "$BASELINE"
+          $GIT -c user.name=kestra-io -c user.email=hello@kestra.io commit -m "test(tests): lower the source-rule baseline"
+          $GIT push "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${HEAD_REF}"
+
   backend:
     name: Backend - Tests
     needs: file-changes

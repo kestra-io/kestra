@@ -6,6 +6,8 @@ import java.util.concurrent.TimeoutException;
 
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.FlowWithSource;
+import io.kestra.core.models.flows.GenericFlow;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
@@ -94,6 +96,35 @@ public class RetryCaseTest {
             .findById(tenant, "io.kestra.tests", "retry-new-execution-flow-attempts")
             .orElseThrow();
         runAndAssertThereWasTwoRetriesAndFinishedFailed(flow);
+    }
+
+    public void retryNewExecutionOfADisabledFlow(String tenant) throws Exception {
+        String source = """
+            id: retry-new-execution-disabled-flow
+            namespace: io.kestra.tests
+            disabled: %s
+            retry:
+              behavior: CREATE_NEW_EXECUTION
+              type: constant
+              maxAttempts: 2
+              interval: PT10S
+            tasks:
+              - id: fail
+                type: io.kestra.plugin.core.execution.Fail
+            """;
+        FlowWithSource flow = flowRepository.create(GenericFlow.fromYaml(tenant, source.formatted(false)));
+        Execution retried = runnerUtils.runOne(Execution.newExecution(flow, null), flow, Duration.ofSeconds(10));
+        assertThat(retried.getState().getCurrent()).isEqualTo(State.Type.RETRIED);
+
+        flowRepository.update(GenericFlow.fromYaml(tenant, source.formatted(true)), flow);
+
+        Await.until(
+            () -> "the retried execution should have ended in Failed state",
+            () -> executionRepository.findById(tenant, retried.getId()).map(e -> e.getState().getCurrent() == State.Type.FAILED).orElse(false),
+            Duration.ofMillis(100),
+            Duration.ofSeconds(30)
+        );
+        assertThat(executionRepository.findByFlowId(tenant, flow.getNamespace(), flow.getId(), Pageable.UNPAGED)).hasSize(1);
     }
 
     private void runAndAssertThereWasTwoRetriesAndFinishedFailed(Flow flow) throws TimeoutException, QueueException {

@@ -1900,6 +1900,31 @@ class ExecutionControllerRunnerTest {
     }
 
     @Test
+    @LoadFlows(value = { "flows/valids/webhook-with-condition.yaml" })
+    void shouldNotKeepStoredPartsWhenWebhookIsCalledWithAnUnexpectedPath() throws IOException {
+        // Given
+        URI executions = URI.create("kestra:///io/kestra/tests/webhook-with-condition/executions/");
+        List<URI> storedBefore = storageInterface.allByPrefix(TENANT_ID, TESTS_FLOW_NS, executions, false);
+        MultipartBody body = MultipartBody.builder()
+            .addPart("photo", "result.jpg", MediaType.IMAGE_JPEG_TYPE, binaryContent())
+            .build();
+
+        // When
+        HttpClientResponseException exception = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                HttpRequest
+                    .POST("/api/v1/main/executions/webhook/" + TESTS_FLOW_NS + "/webhook-with-condition/webhookKey/unexpected", body)
+                    .contentType(MediaType.MULTIPART_FORM_DATA_TYPE)
+            )
+        );
+
+        // Then
+        assertThat(exception.getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+        assertThat(storageInterface.allByPrefix(TENANT_ID, TESTS_FLOW_NS, executions, false)).containsExactlyInAnyOrderElementsOf(storedBefore);
+    }
+
+    @Test
     @LoadFlows({ "flows/valids/webhook.yaml" })
     void shouldExposeBase64EncodedBodyWhenWebhookReceivesBinaryBody() {
         // Given

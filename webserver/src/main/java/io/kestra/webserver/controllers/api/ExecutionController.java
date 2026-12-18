@@ -920,6 +920,8 @@ public class ExecutionController {
                 executionCommandQueue.emit(createCommand);
             } catch (QueueException ex) {
                 log.error("Unable to emit the failed execution command", ex);
+                // Without the failed execution, nothing is left to carry what was stored for the call.
+                webhookBodyService.deleteStored(flow, executionId);
             }
 
             return Mono.just(HttpResponse.status(HttpStatus.INTERNAL_SERVER_ERROR));

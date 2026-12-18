@@ -1,7 +1,13 @@
 package io.kestra.webserver.controllers.api;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.junit.annotations.LoadFlows;
+import io.kestra.core.storages.StorageInterface;
 
 import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpRequest;
@@ -14,6 +20,7 @@ import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.Test;
 
+import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpStatus.REQUEST_ENTITY_TOO_LARGE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,6 +36,9 @@ class ExecutionControllerMessageProtectionTest {
     @Inject
     @Client("/")
     ReactorHttpClient client;
+
+    @Inject
+    StorageInterface storageInterface;
 
     private static final String OVERSIZED_VALUE = "x".repeat(2_000_000);
 
@@ -64,5 +74,31 @@ class ExecutionControllerMessageProtectionTest {
         );
 
         assertThat(exception.getStatus().getCode()).isEqualTo(REQUEST_ENTITY_TOO_LARGE.getCode());
+    }
+
+    @Test
+    @LoadFlows("flows/valids/webhook.yaml")
+    void shouldNotKeepStoredPartsWhenTheWebhookExecutionIsTooLargeToEmit() throws IOException {
+        // Given
+        URI executions = URI.create("kestra:///io/kestra/tests/webhook/executions/");
+        List<URI> storedBefore = storageInterface.allByPrefix(MAIN_TENANT, "io.kestra.tests", executions, false);
+        MultipartBody body = MultipartBody.builder()
+            .addPart("photo", "result.jpg", MediaType.IMAGE_JPEG_TYPE, "content".getBytes(StandardCharsets.UTF_8))
+            .addPart("note", OVERSIZED_VALUE)
+            .build();
+
+        // When
+        HttpClientResponseException exception = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                HttpRequest
+                    .POST("/api/v1/main/executions/webhook/io.kestra.tests/webhook/a-secret-key", body)
+                    .contentType(MediaType.MULTIPART_FORM_DATA_TYPE)
+            )
+        );
+
+        // Then
+        assertThat(exception.getStatus().getCode()).isEqualTo(REQUEST_ENTITY_TOO_LARGE.getCode());
+        assertThat(storageInterface.allByPrefix(MAIN_TENANT, "io.kestra.tests", executions, false)).containsExactlyInAnyOrderElementsOf(storedBefore);
     }
 }

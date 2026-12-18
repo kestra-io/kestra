@@ -205,6 +205,31 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldDeleteStoredFilesWhenCreateFailsBeforeTheExecutionExists() throws Exception {
+        // Given
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        // When
+        handler.handle(createCommand);
+
+        // Then
+        verify(executionService).deleteExecutionFiles("tenant", "ns", "flow-id", "exec-1");
+    }
+
+    @Test
+    void shouldKeepStoredFilesWhenCreateFailsForAnExistingExecution() throws Exception {
+        // Given
+        when(flowMetaStore.findByIdForRuntime(any(), any(), any(), any())).thenReturn(Optional.empty());
+        when(executionStateStore.findByIdWithoutAcl("exec-1")).thenReturn(mock(Execution.class));
+
+        // When
+        handler.handle(createCommand);
+
+        // Then
+        verify(executionService, never()).deleteExecutionFiles(any(), any(), any(), any());
+    }
+
+    @Test
     void shouldEmitFailedOutcomeWhenStateStoreCreateFails() {
         // Bug #2: executionStateStore.create() failure was swallowed (only logged) and the handler
         // continued to emit SUCCEEDED — the controller returned 200 for an execution never persisted.

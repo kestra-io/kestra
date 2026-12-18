@@ -361,7 +361,9 @@
 
     const {data: generated, loading, generate} = useChartGenerator(props.dashboardId, props)
 
-    const seriesLabel = (name: string) => categoryDisplayName(name, [data?.columns?.[(chartOptions as {colorByColumn?: string} | undefined)?.colorByColumn ?? ""]])
+    const seriesLabel = (name: string) => name === durationLabel.value
+        ? undefined
+        : categoryDisplayName(name, [data?.columns?.[(chartOptions as {colorByColumn?: string} | undefined)?.colorByColumn ?? ""]])
 
     const showLegend = computed(() => !props.short && !props.execution && !!chartOptions?.legend?.enabled)
 

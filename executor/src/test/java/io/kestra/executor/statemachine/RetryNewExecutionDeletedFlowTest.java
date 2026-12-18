@@ -61,6 +61,16 @@ class RetryNewExecutionDeletedFlowTest {
     }
 
     @Test
+    void shouldFailTheSubflowAndReportToItsParentWhenTheFlowWasDisabledBeforeTheRetry() {
+        Execution child = runUntilRetried(task -> "flaky".equals(task.getTaskRun().getTaskId()) ? Results.failed(task, T0) : Results.success(task, T0));
+        harness.disableFlow(flow);
+
+        List<Trace.Emission> emitted = harness.tickExecutionDelays(AFTER_ANY_RETRY_DELAY);
+
+        assertFailedWithoutReplacement(child, emitted);
+    }
+
+    @Test
     void shouldFailTheSubflowAndReportToItsParentWhenAnotherTaskIsStillRunning() {
         Execution child = runUntilRetried(task -> "flaky".equals(task.getTaskRun().getTaskId()) ? Results.failed(task, T0) : null);
         harness.deleteFlow(flow);

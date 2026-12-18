@@ -72,6 +72,9 @@ import reactor.core.publisher.Mono;
 
 import static io.kestra.core.utils.Rethrow.*;
 
+/**
+ * Whether an action is allowed on an execution of a deleted or disabled flow is described on {@link Execution}.
+ */
 @Singleton
 @Slf4j
 public class ExecutionService {

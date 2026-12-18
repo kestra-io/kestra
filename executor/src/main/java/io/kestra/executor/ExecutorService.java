@@ -1055,13 +1055,19 @@ public class ExecutorService {
             var init = loop.initFromValues(runContext);
             iterationCount = init.totalCount();
             // save the iteration information in outputs to know how many loop iterations we already triggered
-            taskOutputService.saveOutputs(
-                taskRun, Map.of(
-                    Loop.ITERATION_COUNT_OUTPUT, iterationCount,
-                    Loop.RUNNING_ITERATIONS_OUTPUT, init.limit(),
-                    Loop.TERMINATED_ITERATIONS_OUTPUT, HashMap.newHashMap(6)
-                )
-            );
+            Map<String, Object> loopOutputs = HashMap.newHashMap(5);
+            loopOutputs.put(Loop.ITERATION_COUNT_OUTPUT, iterationCount);
+            loopOutputs.put(Loop.RUNNING_ITERATIONS_OUTPUT, init.limit());
+            loopOutputs.put(Loop.TERMINATED_ITERATIONS_OUTPUT, HashMap.newHashMap(6));
+            if (init.limit() < iterationCount) {
+                if (init.values().isLeft()) {
+                    loopOutputs.put(Loop.VALUES_OUTPUT, init.values().getLeft());
+                } else {
+                    loopOutputs.put(Loop.KEYS_OUTPUT, init.values().getRight().stream().map(Pair::getKey).toList());
+                    loopOutputs.put(Loop.VALUES_OUTPUT, init.values().getRight().stream().map(Pair::getValue).toList());
+                }
+            }
+            taskOutputService.saveOutputs(taskRun, loopOutputs);
 
             if (iterationCount > 0) {
                 if (init.values().isLeft()) {

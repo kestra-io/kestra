@@ -1,0 +1,20 @@
+id: loop-values-change
+namespace: io.kestra.tests
+
+tasks:
+  - id: init
+    type: io.kestra.plugin.core.kv.Set
+    key: loop_values_change
+    value: ["a", "b", "c"]
+    kvType: JSON
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    values: "{{ kv('loop_values_change') }}"
+    concurrencyLimit: 1
+    tasks:
+      - id: change
+        type: io.kestra.plugin.core.kv.Set
+        runIf: "{{ item.index == 0 }}"
+        key: loop_values_change
+        value: ["X", "Y", "Z"]
+        kvType: JSON

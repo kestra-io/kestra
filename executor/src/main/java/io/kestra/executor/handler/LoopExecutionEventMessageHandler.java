@@ -195,8 +195,18 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                             computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, valuesAndOffset.getRight(), taskRunStatistic);
                             var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, null, value, loop.getParseValues(), true);
                             executionQueue.emit(loopExecution);
+                        } else if (outputs.containsKey(Loop.VALUES_OUTPUT)) {
+                            // Non-URI mode: pick from the values resolved when the loop started
+                            @SuppressWarnings("unchecked")
+                            List<String> values = (List<String>) outputs.get(Loop.VALUES_OUTPUT);
+                            @SuppressWarnings("unchecked")
+                            List<String> keys = (List<String>) outputs.get(Loop.KEYS_OUTPUT);
+                            computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null, taskRunStatistic);
+                            String key = keys == null ? null : keys.get(nextIndex);
+                            var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, key, values.get(nextIndex), loop.getParseValues());
+                            executionQueue.emit(loopExecution);
                         } else {
-                            // Non-URI mode: resolve all values in memory and pick by index
+                            // Non-URI mode without stored values (loop started before they were recorded): resolve all values in memory and pick by index
                             computeOutputs(parentTaskRun, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null, taskRunStatistic);
                             var either = FlowableUtils.resolveValues(runContext, loop.getValues());
                             if (either.isLeft()) {

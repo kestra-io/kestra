@@ -12,9 +12,11 @@ import {
     logsDownloadFilename,
     executionLogsDownloadFilename,
     levelOrLower,
+    canDeleteLogs,
     type LevelKey,
 } from "./logs"
 import type {Log} from "../stores/logs"
+import action from "../models/action"
 
 function log(message: string, over: Partial<Log> = {}): Log {
     return {
@@ -179,5 +181,43 @@ describe("levelOrLower", () => {
 
     it("returns every level when no level is given, as Logs.vue relies on", () => {
         expect(levelOrLower(undefined as unknown as LevelKey)).toEqual(["TRACE", "DEBUG", "INFO", "WARN", "ERROR"])
+    })
+})
+
+describe("canDeleteLogs", () => {
+    const user = ({global = [], namespaces = {}}: {global?: string[]; namespaces?: Record<string, string[]>}) => ({
+        isAllowedGlobal: (_resource: string, permission: string) => global.includes(permission),
+        getNamespacesForAction: (_resource: string, permission: string) =>
+            Object.keys(namespaces).filter((namespace) => namespaces[namespace].includes(permission)),
+        isAllowed: (_resource: string, permission: string, namespace?: string) =>
+            global.includes(permission) || (namespace !== undefined && (namespaces[namespace] ?? []).includes(permission)),
+    })
+
+    it("denies without a user", () => {
+        expect(canDeleteLogs(undefined)).toBe(false)
+    })
+
+    it("allows a user who reads and deletes globally", () => {
+        expect(canDeleteLogs(user({global: [action.ACCESS_LOGS, action.DELETE]}))).toBe(true)
+    })
+
+    it("denies a user who reads globally but deletes only in some namespaces", () => {
+        expect(canDeleteLogs(user({global: [action.ACCESS_LOGS], namespaces: {a: [action.DELETE]}}))).toBe(false)
+    })
+
+    it("allows a user who deletes in every namespace whose logs they read", () => {
+        expect(canDeleteLogs(user({namespaces: {a: [action.ACCESS_LOGS, action.DELETE], b: [action.ACCESS_LOGS, action.DELETE]}}))).toBe(true)
+    })
+
+    it("denies a user who reads logs in a namespace where they cannot delete", () => {
+        expect(canDeleteLogs(user({namespaces: {a: [action.ACCESS_LOGS, action.DELETE], b: [action.ACCESS_LOGS]}}))).toBe(false)
+    })
+
+    it("allows a user whose global delete covers every namespace they read", () => {
+        expect(canDeleteLogs(user({global: [action.DELETE], namespaces: {a: [action.ACCESS_LOGS]}}))).toBe(true)
+    })
+
+    it("denies a user who cannot read any log", () => {
+        expect(canDeleteLogs(user({global: [action.DELETE]}))).toBe(false)
     })
 })

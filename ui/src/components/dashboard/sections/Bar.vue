@@ -29,6 +29,7 @@
                 :options="echartsOption"
                 :disableFeatures="[ChartFeature.AXIS_SPLITLINE]"
                 :tooltipType="TooltipType.EXTERNAL"
+                :seriesLabel="seriesLabel"
                 @echarts-click="onChartClick"
             />
         </div>
@@ -53,7 +54,7 @@
     import {ChartFeature, KsBar, KsSkeleton, TooltipType, cssVar, durationUtils, type KsChartSeriesItem} from "@kestra-io/design-system"
 
     import {Chart, useChartGenerator} from "../composables/useDashboards"
-    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, DEFAULT_BAR_CATEGORY_LIMIT, getConsistentHEXColor, rankStackedBars, useLegendToggle} from "../composables/charts"
+    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, DEFAULT_BAR_CATEGORY_LIMIT, categoryDisplayName, getConsistentHEXColor, rankStackedBars, useLegendToggle} from "../composables/charts"
     import {useChartDrillDown} from "../composables/chartDrillDown"
     import ChartLegend from "./ChartLegend.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
@@ -95,6 +96,7 @@
     const stackKeys = Object.entries(data?.columns ?? {})
         .filter(([key, value]) => !(value as Record<string, any>).agg && key !== categoryKey)
         .map(([key]) => key)
+    const seriesLabel = (name: string) => categoryDisplayName(name, stackKeys.map((key) => data?.columns?.[key]))
     const valueKey = aggregator[0][0]
     const baseLimit = (chartOptions as any)?.limit ?? DEFAULT_BAR_CATEGORY_LIMIT
 
@@ -150,6 +152,7 @@
             label: s.name,
             color: getConsistentHEXColor(theme.value, s.name),
             count: s.data.reduce((acc, n) => acc + (typeof n === "number" ? n : (n as any).value ?? 0), 0),
+            displayName: seriesLabel(s.name),
         })),
     )
 

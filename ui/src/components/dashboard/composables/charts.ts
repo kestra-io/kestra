@@ -2,7 +2,7 @@ import {ref} from "vue"
 
 import moment from "moment"
 
-import {cssVar} from "@kestra-io/design-system"
+import {cssVar, stringUtils} from "@kestra-io/design-system"
 import {getSchemeValue} from "../../../utils/scheme"
 import {DateGrouping} from "../../../utils/utils"
 
@@ -173,4 +173,26 @@ export function useLegendToggle() {
     }
 
     return {onLegendToggle, legendSelected}
+}
+
+const ENUM_FIELDS = new Set(["STATE", "LEVEL", "KIND", "SCOPE"])
+
+const CLASS_NAME_PATTERN = /\.[A-Z][^.]*$/
+
+function columnValueLabel(value: string, column?: {field?: string}): string | undefined {
+    if (column?.field && ENUM_FIELDS.has(column.field)) {
+        return stringUtils.enumLabel(value)
+    }
+    if (column?.field === "TYPE" && CLASS_NAME_PATTERN.test(value)) {
+        return stringUtils.afterLastDot(value)
+    }
+    return undefined
+}
+
+export function categoryDisplayName(value: string, columns: ({field?: string} | undefined)[] = []): string | undefined {
+    const parts = value.split(", ")
+    const labels = parts.map((part, index) => columnValueLabel(part, parts.length === columns.length ? columns[index] : undefined))
+    return labels.some((label) => label !== undefined)
+        ? parts.map((part, index) => labels[index] ?? part).join(", ")
+        : undefined
 }

@@ -22,6 +22,7 @@
             :loading="false"
             :tooltipType="TooltipType.EXTERNAL"
             :stickyTooltip="props.short"
+            :seriesLabel="seriesLabel"
             @echarts-click="onChartClick"
         />
     </div>
@@ -39,10 +40,10 @@
     import {use, graphic} from "echarts/core"
     import {BarChart, LineChart} from "echarts/charts"
     import {useBreakpoints, breakpointsElement} from "@vueuse/core"
-    import {KsEchart, KsSkeleton, TooltipType, cssVar, durationUtils} from "@kestra-io/design-system"
+    import {KsEchart, KsSkeleton, TooltipType, cssVar, durationUtils, stringUtils} from "@kestra-io/design-system"
 
     import {Chart, useChartGenerator} from "../composables/useDashboards"
-    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, fillTimeBucketLabels, getConsistentHEXColor, useLegendToggle} from "../composables/charts"
+    import {DASHBOARD_CHART_MAX_PIXEL_RATIO, categoryDisplayName, fillTimeBucketLabels, getConsistentHEXColor, useLegendToggle} from "../composables/charts"
     import {useChartDrillDown} from "../composables/chartDrillDown"
     import ChartLegend from "./ChartLegend.vue"
     import {getDateGrouping, useTheme} from "../../../utils/utils"
@@ -204,7 +205,8 @@
             (a.label ?? "").localeCompare(b.label ?? ""),
         )
 
-        const label = aggregator.value?.[1]?.[1]?.displayName ?? aggregator.value?.[1]?.[1]?.field
+        const lineColumn = aggregator.value?.[1]?.[1]
+        const label = lineColumn?.displayName ?? (lineColumn?.field ? stringUtils.enumLabel(lineColumn.field) : undefined)
 
         let duration: number[] = []
         if(yBShown.value){
@@ -359,6 +361,10 @@
 
     const {data: generated, loading, generate} = useChartGenerator(props.dashboardId, props)
 
+    const seriesLabel = (name: string) => name === durationLabel.value
+        ? undefined
+        : categoryDisplayName(name, [data?.columns?.[(chartOptions as {colorByColumn?: string} | undefined)?.colorByColumn ?? ""]])
+
     const showLegend = computed(() => !props.short && !props.execution && !!chartOptions?.legend?.enabled)
 
     const legendStatuses = computed(() =>
@@ -368,6 +374,7 @@
                 label: ds.label as string,
                 color: ds.backgroundColor as string,
                 count: (ds.data as number[]).reduce((sum, n) => sum + (n || 0), 0),
+                displayName: seriesLabel(ds.label ?? ""),
             })),
     )
 

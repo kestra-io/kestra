@@ -302,7 +302,7 @@ public abstract class AbstractKvMetadataRepositoryTest {
     }
 
     @Test
-    void shouldKeepOneOfTheWritesWhenSavingSameKeyConcurrently() throws Exception {
+    void shouldStoreEachWriteAsItsOwnRevisionWhenSavingSameKeyConcurrently() throws Exception {
         int threadCount = 8;
         String tenantId = TestsUtils.randomTenant();
         String namespace = TestsUtils.randomNamespace();
@@ -342,12 +342,34 @@ public abstract class AbstractKvMetadataRepositoryTest {
             executorService.shutdownNow();
         }
 
-        Optional<PersistedKvMetadata> finalMetadata = kvMetadataRepositoryInterface.findByName(tenantId, namespace, key);
-        assertThat(finalMetadata).isPresent();
-        List<String> validDescriptions = IntStream.range(0, threadCount)
-            .mapToObj(i -> "description-" + i)
-            .toList();
-        assertThat(finalMetadata.get().getDescription()).isIn(validDescriptions);
+        List<PersistedKvMetadata> revisions = kvMetadataRepositoryInterface.find(
+            Pageable.UNPAGED, tenantId, List.of(QueryFilter.builder().field(Field.NAMESPACE).value(namespace).operation(Op.EQUALS).build()), true, true, FetchVersion.ALL
+        );
+        assertThat(revisions).extracting(PersistedKvMetadata::getRevision)
+            .containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, threadCount).boxed().toList());
+        assertThat(revisions).extracting(PersistedKvMetadata::getDescription)
+            .containsExactlyInAnyOrderElementsOf(IntStream.range(0, threadCount).mapToObj(i -> "description-" + i).toList());
+        assertThat(revisions).filteredOn(PersistedKvMetadata::isLast).singleElement()
+            .extracting(PersistedKvMetadata::getRevision).isEqualTo(threadCount);
+    }
+
+    @Test
+    void shouldKeepOlderRevisionsWhenSavingAfterTheLastOneWasPurged() {
+        // Given: revision 2 is purged, revision 1 is kept but no longer last
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, "key"));
+        kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, "key"));
+        kvMetadataRepositoryInterface.purge(List.of(buildTestKvDescription(tenantId, namespace, "key").toBuilder().revision(2).build()));
+
+        // When
+        PersistedKvMetadata saved = kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, "key"));
+
+        // Then
+        assertThat(saved.getRevision()).isEqualTo(2);
+        assertThat(kvMetadataRepositoryInterface.find(
+            Pageable.UNPAGED, tenantId, List.of(QueryFilter.builder().field(Field.NAMESPACE).value(namespace).operation(Op.EQUALS).build()), true, true, FetchVersion.ALL
+        )).extracting(PersistedKvMetadata::getRevision).containsExactlyInAnyOrder(1, 2);
     }
 
     @Test
@@ -369,6 +391,57 @@ public abstract class AbstractKvMetadataRepositoryTest {
         Optional<PersistedKvMetadata> found = kvMetadataRepositoryInterface.findByName(tenantId, namespace, key);
         assertThat(found).isPresent();
         assertThat(found.get().getExpirationDate()).isEqualTo(KVMetadata.MAX_EXPIRATION_DATE);
+    }
+
+    @Test
+    void shouldRetireAStaleLastRevisionWhenSaving() {
+        // Given
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        givenAStaleLastRevision(tenantId, namespace, "key");
+
+        // When
+        PersistedKvMetadata saved = kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, "key"));
+
+        // Then
+        assertThat(allRevisions(tenantId, namespace)).filteredOn(PersistedKvMetadata::isLast).singleElement()
+            .extracting(PersistedKvMetadata::getRevision).isEqualTo(saved.getRevision());
+        assertThat(saved.getRevision()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldDeleteAStaleLastRevisionWhenDeleting() throws IOException {
+        // Given
+        String tenantId = TestsUtils.randomTenant();
+        String namespace = TestsUtils.randomNamespace();
+        givenAStaleLastRevision(tenantId, namespace, "key");
+
+        // When
+        kvMetadataRepositoryInterface.delete(buildTestKvDescription(tenantId, namespace, "key"));
+
+        // Then
+        assertThat(allRevisions(tenantId, namespace)).filteredOn(PersistedKvMetadata::isLast)
+            .isNotEmpty()
+            .allMatch(PersistedKvMetadata::isDeleted);
+    }
+
+    /**
+     * Stores the row as given, without the revision handling of save.
+     */
+    protected abstract void storeAsIs(PersistedKvMetadata row);
+
+    // Revision 1 marked last while revision 2 is not: what a purge of the last revision followed by a put left on older versions.
+    private void givenAStaleLastRevision(String tenantId, String namespace, String key) {
+        PersistedKvMetadata first = kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, key));
+        PersistedKvMetadata second = kvMetadataRepositoryInterface.save(buildTestKvDescription(tenantId, namespace, key));
+        storeAsIs(first);
+        storeAsIs(second.toBuilder().last(false).build());
+    }
+
+    private List<PersistedKvMetadata> allRevisions(String tenantId, String namespace) {
+        return kvMetadataRepositoryInterface.find(
+            Pageable.UNPAGED, tenantId, List.of(QueryFilter.builder().field(Field.NAMESPACE).value(namespace).operation(Op.EQUALS).build()), true, true, FetchVersion.ALL
+        );
     }
 
     protected static PersistedKvMetadata buildTestKvDescription(String tenantId, String namespace, String key) {

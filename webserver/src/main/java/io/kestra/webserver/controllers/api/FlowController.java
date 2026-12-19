@@ -47,6 +47,12 @@ import io.kestra.core.tenant.TenantService;
 import io.kestra.core.topologies.FlowTopologyService;
 import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.converters.QueryFilterFormat;
+import io.kestra.webserver.errors.ProblemDetail;
+import io.kestra.webserver.errors.ProblemError;
+import io.kestra.webserver.errors.ProblemType;
+import io.kestra.webserver.errors.ProblemTypes;
+import io.kestra.webserver.exceptions.BulkValidationException;
+import io.kestra.webserver.models.api.Pagination;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyRequest;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyResponse;
 import io.kestra.webserver.models.flows.SourceSearchReplaceLineRequest;
@@ -57,12 +63,6 @@ import io.kestra.webserver.responses.BulkResponse;
 import io.kestra.webserver.responses.PagedResults;
 import io.kestra.webserver.services.SourceSearchService;
 import io.kestra.webserver.utils.CSVUtils;
-import io.kestra.webserver.errors.ProblemDetail;
-import io.kestra.webserver.errors.ProblemError;
-import io.kestra.webserver.errors.ProblemType;
-import io.kestra.webserver.errors.ProblemTypes;
-import io.kestra.webserver.exceptions.BulkValidationException;
-import io.kestra.webserver.models.api.Pagination;
 
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.Pageable;
@@ -481,7 +481,8 @@ public class FlowController {
         return this.bulkUpdateOrCreate(namespace, genericFlows, delete, false, message);
     }
 
-    protected List<FlowInterface> bulkUpdateOrCreate(@Nullable String namespace, List<GenericFlow> parsedFlows, Boolean delete, Boolean allowNamespaceChild, @Nullable String message) throws Exception {
+    protected List<FlowInterface> bulkUpdateOrCreate(@Nullable String namespace, List<GenericFlow> parsedFlows, Boolean delete, Boolean allowNamespaceChild, @Nullable String message)
+        throws Exception {
         String trimmedMessage = StringUtils.trimToNull(message);
         List<GenericFlow> flows = parsedFlows.stream()
             .<GenericFlow> map(flow -> flow.toBuilder().message(trimmedMessage).build())
@@ -626,7 +627,8 @@ public class FlowController {
     }
 
     /**
-     * Called once by a bulk update with the flows to create or update and the flows to delete, before anything is written, so that an override can reject the whole request on a permission or policy check. The content of the flows is validated right after it, still before the deletions.
+     * Called once by a bulk update with the flows to create or update and the flows to delete, before anything is written, so that an override can reject the whole request on a permission or
+     * policy check. The content of the flows is validated right after it, still before the deletions.
      */
     protected void validateBulkUpdate(List<GenericFlow> flows, List<FlowWithSource> toDelete) {
     }
@@ -872,7 +874,8 @@ public class FlowController {
     public HttpResponse<byte[]> exportFlowsByIds(
         @RequestBody(description = "A list of tuple flow ID and namespace as flow identifiers") @Body List<IdWithNamespace> ids) throws IOException {
         var flows = ids.stream()
-            .map(id -> flowRepository.findByIdWithSource(tenantService.resolveTenant(), id.getNamespace(), id.getId()).orElseThrow())
+            .map(id -> flowRepository.findByIdWithSourceForExecution(tenantService.resolveTenant(), id.getNamespace(), id.getId()))
+            .flatMap(Optional::stream)
             .toList();
         var bytes = HasSource.asZipFile(flows, flow -> flow.getNamespace() + "." + flow.getId() + ".yaml");
         return HttpResponse.ok(bytes).header("Content-Disposition", "attachment; filename=\"flows.zip\"");
@@ -1149,7 +1152,7 @@ public class FlowController {
         return flows;
     }
 
-        private static ProblemError flowProblem(IdWithNamespace id, String detail, ProblemType type) {
+    private static ProblemError flowProblem(IdWithNamespace id, String detail, ProblemType type) {
         return ProblemError.ofItem(detail, "flows[" + id.getNamespace() + "." + id.getId() + "]", type);
     }
 }

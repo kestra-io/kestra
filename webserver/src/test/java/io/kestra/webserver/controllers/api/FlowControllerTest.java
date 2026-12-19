@@ -1,5 +1,6 @@
 package io.kestra.webserver.controllers.api;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -14,6 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
 
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
@@ -27,6 +29,7 @@ import com.google.common.collect.ImmutableList;
 
 import io.kestra.core.Helpers;
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.junit.assertions.Problems;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.flows.*;
 import io.kestra.core.models.flows.input.StringInput;
@@ -40,8 +43,8 @@ import io.kestra.core.models.topologies.FlowTopologyGraph;
 import io.kestra.core.models.validations.ValidateConstraintViolation;
 import io.kestra.core.models.validations.ValidationError;
 import io.kestra.core.repositories.FlowTopologyRepositoryInterface;
-import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.repositories.LocalFlowRepositoryLoader;
+import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -52,6 +55,7 @@ import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Sequential;
 import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.errors.ProblemError;
+import io.kestra.webserver.errors.ProblemTypes;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyRequest;
 import io.kestra.webserver.models.flows.SourceSearchReplaceApplyResponse;
 import io.kestra.webserver.models.flows.SourceSearchReplaceLineRequest;
@@ -60,12 +64,10 @@ import io.kestra.webserver.models.flows.SourceSearchReplacePreviewResponse;
 import io.kestra.webserver.models.flows.SourceSearchResult;
 import io.kestra.webserver.responses.BulkResponse;
 import io.kestra.webserver.responses.PagedResults;
-import io.kestra.webserver.errors.ProblemTypes;
 
 import io.micronaut.core.type.Argument;
 import io.micronaut.http.*;
 import io.micronaut.http.client.annotation.Client;
-import io.kestra.core.junit.assertions.Problems;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.http.client.multipart.MultipartBody;
 import io.micronaut.http.hateoas.JsonError;
@@ -76,9 +78,9 @@ import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static io.micronaut.http.HttpRequest.*;
 import static io.micronaut.http.HttpStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.everyItem;
 import static org.junit.jupiter.api.Assertions.*;
@@ -1439,11 +1441,13 @@ class FlowControllerTest {
         client.toBlocking().retrieve(POST("/api/v1/main/flows", valid).contentType(MediaType.APPLICATION_YAML), FlowWithSource.class);
         String invalid = valid.replace("io.kestra.plugin.core.debug.Return", "io.kestra.plugin.core.debug.UnknownTask");
 
-        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () -> client.toBlocking().exchange(
-            PUT("/api/v1/main/flows/io.kestra.unittest/unknown-type-on-save", invalid).contentType(MediaType.APPLICATION_YAML),
-            Argument.of(Flow.class),
-            Argument.of(JsonError.class)
-        ));
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().exchange(
+                PUT("/api/v1/main/flows/io.kestra.unittest/unknown-type-on-save", invalid).contentType(MediaType.APPLICATION_YAML),
+                Argument.of(Flow.class),
+                Argument.of(JsonError.class)
+            )
+        );
 
         String problem = e.getResponse().getBody(String.class).orElseThrow();
         assertThat(e.getStatus().getCode()).isEqualTo(UNPROCESSABLE_ENTITY.getCode());
@@ -1595,6 +1599,81 @@ class FlowControllerTest {
         }
 
         file.delete();
+    }
+
+    @Test
+    void exportByIdsExcludesDrafts() throws IOException {
+        String savedId = "exportbyidsdraftsaved";
+        String draftOnlyId = "exportbyidsdraftonly";
+
+        String savedSource = """
+            id: %s
+            namespace: %s
+
+            tasks:
+              - id: hello
+                type: io.kestra.plugin.core.log.Log
+                message: saved revision
+            """.formatted(savedId, TEST_NAMESPACE);
+        String draftOnTopSource = savedSource.replace("saved revision", "draft revision");
+        String draftOnlySource = """
+            id: %s
+            namespace: %s
+
+            tasks:
+              - id: hello
+                type: io.kestra.plugin.core.log.Log
+                message: never saved
+            """.formatted(draftOnlyId, TEST_NAMESPACE);
+
+        client.toBlocking().exchange(POST("/api/v1/main/flows", savedSource).contentType(MediaType.APPLICATION_YAML));
+        client.toBlocking().exchange(
+            PUT("/api/v1/main/flows/" + TEST_NAMESPACE + "/" + savedId + "?draft=true", draftOnTopSource).contentType(MediaType.APPLICATION_YAML)
+        );
+        client.toBlocking().exchange(POST("/api/v1/main/flows?draft=true", draftOnlySource).contentType(MediaType.APPLICATION_YAML));
+
+        List<IdWithNamespace> ids = List.of(
+            new IdWithNamespace(TEST_NAMESPACE, savedId),
+            new IdWithNamespace(TEST_NAMESPACE, draftOnlyId)
+        );
+        byte[] zip = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/flows/export/by-ids", ids),
+            Argument.of(byte[].class)
+        );
+        File file = File.createTempFile("flows", ".zip");
+        Files.write(file.toPath(), zip);
+
+        try (ZipFile zipFile = new ZipFile(file)) {
+            List<String> names = zipFile.stream().map(ZipEntry::getName).toList();
+
+            assertThat(names)
+                .as("a flow whose only revision is a draft is not exported")
+                .doesNotContain(TEST_NAMESPACE + "." + draftOnlyId + ".yaml");
+            assertThat(names)
+                .as("a draft-headed flow still exports, through its last saved revision")
+                .contains(TEST_NAMESPACE + "." + savedId + ".yaml");
+
+            String exported = new String(
+                zipFile.getInputStream(zipFile.getEntry(TEST_NAMESPACE + "." + savedId + ".yaml")).readAllBytes(),
+                StandardCharsets.UTF_8
+            );
+            assertThat(exported)
+                .as("the exported source is the saved revision, not the draft on top")
+                .contains("saved revision")
+                .doesNotContain("draft revision");
+        } finally {
+            file.delete();
+        }
+
+        byte[] draftOnlyZip = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/flows/export/by-ids", List.of(new IdWithNamespace(TEST_NAMESPACE, draftOnlyId))),
+            Argument.of(byte[].class)
+        );
+        try (ZipInputStream zipInputStream = new ZipInputStream(new ByteArrayInputStream(draftOnlyZip))) {
+            assertThat(zipInputStream.getNextEntry())
+                .as("selecting only a draft-only flow exports an empty ZIP")
+                .isNull();
+        }
     }
 
     @Test
@@ -1863,10 +1942,8 @@ class FlowControllerTest {
 
         assertThat(response.getBody().get().getCount()).isEqualTo(2);
 
-        assertThrows(HttpClientResponseException.class, () ->
-            client.toBlocking().retrieve(HttpRequest.GET("/api/v1/main/flows/io.kestra.unittest.deletebyids/byIdsA")));
-        assertThrows(HttpClientResponseException.class, () ->
-            client.toBlocking().retrieve(HttpRequest.GET("/api/v1/main/flows/io.kestra.unittest.deletebyids/byIdsB")));
+        assertThrows(HttpClientResponseException.class, () -> client.toBlocking().retrieve(HttpRequest.GET("/api/v1/main/flows/io.kestra.unittest.deletebyids/byIdsA")));
+        assertThrows(HttpClientResponseException.class, () -> client.toBlocking().retrieve(HttpRequest.GET("/api/v1/main/flows/io.kestra.unittest.deletebyids/byIdsB")));
     }
 
     @Test
@@ -1878,8 +1955,9 @@ class FlowControllerTest {
             new IdWithNamespace("io.kestra.unittest.deletebyidspartial", "doesNotExist")
         );
 
-        HttpClientResponseException e = assertThrows(HttpClientResponseException.class, () ->
-            client.toBlocking().exchange(DELETE("/api/v1/main/flows/delete/by-ids", ids), BulkResponse.class));
+        HttpClientResponseException e = assertThrows(
+            HttpClientResponseException.class, () -> client.toBlocking().exchange(DELETE("/api/v1/main/flows/delete/by-ids", ids), BulkResponse.class)
+        );
 
         assertThat(e.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
         Problems.assertProblem(e, ProblemTypes.BULK_VALIDATION_FAILED);

@@ -126,6 +126,9 @@ jobs:
       translations: ${{ steps.changes.outputs.translations }}
       backend: ${{ steps.changes.outputs.backend }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
       - uses: dorny/paths-filter@v4
         id: changes
         with:
@@ -140,7 +143,8 @@ jobs:
               - 'ui/packages/design-system/**/*.locale.ts'
             backend:
               - '!{ui,.github}/**'
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # Diff with local git: the REST listing spends the repository's hourly API quota.
+          token: ''
 
   # Fills in whatever the PR left missing or stale and commits it straight onto the branch, so the
   # author does not have to run the generator by hand — the same convenience kestra-ee already has.

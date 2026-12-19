@@ -38,6 +38,11 @@ public interface KvMetadataRepositoryInterface {
 
     PersistedKvMetadata save(PersistedKvMetadata item);
 
+    /**
+     * Records the value file on the stored row only if it has none, keeping every other stored field so a concurrent save is never reverted.
+     */
+    void setValueFileIfAbsent(PersistedKvMetadata item, String valueFile);
+
     default PersistedKvMetadata delete(PersistedKvMetadata persistedKvMetadata) throws IOException {
         return this.save(persistedKvMetadata.toDeleted());
     }

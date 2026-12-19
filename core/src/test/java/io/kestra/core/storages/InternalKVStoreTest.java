@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.exceptions.ResourceExpiredException;
+import io.kestra.core.models.FetchVersion;
+import io.kestra.core.models.kv.PersistedKvMetadata;
+import io.kestra.core.repositories.KvMetadataRepositoryInterface;
 import io.kestra.core.runners.KVMetadataStateStore;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.KVStoreService;
@@ -28,13 +31,20 @@ import io.kestra.core.storages.kv.KVValueAndMetadata;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.IdUtils;
 
+import io.micronaut.data.model.Pageable;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 @MicronautTest
 class InternalKVStoreTest {
@@ -50,6 +60,9 @@ class InternalKVStoreTest {
 
     @Inject
     private KVStoreService storeService;
+
+    @Inject
+    private KvMetadataRepositoryInterface kvMetadataRepository;
 
     @Test
     void list() throws IOException, InterruptedException {
@@ -102,7 +115,7 @@ class InternalKVStoreTest {
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(description, Duration.ofMinutes(5)), complexValue));
 
         // Then
-        StorageObject withMetadata = storageInterface.getWithMetadata(MAIN_TENANT, kv.namespace(), URI.create("/" + kv.namespace().replace(".", "/") + "/_kv/my-key.ion"));
+        StorageObject withMetadata = storageInterface.getWithMetadata(MAIN_TENANT, kv.namespace(), valueUri(kv, TEST_KV_KEY));
         String valueFile = new String(withMetadata.inputStream().readAllBytes());
         Instant expirationDate = Instant.parse(withMetadata.metadata().get("expirationDate"));
         assertThat(expirationDate.isAfter(before.plus(Duration.ofMinutes(4))) && expirationDate.isBefore(before.plus(Duration.ofMinutes(6)))).isTrue();
@@ -113,7 +126,7 @@ class InternalKVStoreTest {
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Duration.ofMinutes(10)), "some-value"));
 
         // Then
-        withMetadata = storageInterface.getWithMetadata(MAIN_TENANT, kv.namespace(), URI.create("/" + kv.namespace().replace(".", "/") + "/_kv/my-key.ion.v2"));
+        withMetadata = storageInterface.getWithMetadata(MAIN_TENANT, kv.namespace(), valueUri(kv, TEST_KV_KEY));
         valueFile = new String(withMetadata.inputStream().readAllBytes());
         expirationDate = Instant.parse(withMetadata.metadata().get("expirationDate"));
         assertThat(expirationDate.isAfter(before.plus(Duration.ofMinutes(9))) && expirationDate.isBefore(before.plus(Duration.ofMinutes(11)))).isTrue();
@@ -125,7 +138,7 @@ class InternalKVStoreTest {
         final InternalKVStore kv = kv();
 
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("description", Duration.ofMinutes(5)), complexValue));
-        URI uri = kv.storageUri(TEST_KV_KEY);
+        URI uri = valueUri(kv, TEST_KV_KEY);
         URI metadataURI = URI.create(uri.getPath() + ".metadata");
         assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), uri)).isTrue();
         assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), metadataURI)).isTrue();
@@ -142,7 +155,7 @@ class InternalKVStoreTest {
         final InternalKVStore kv = kv();
 
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, complexValue));
-        URI uri = kv.storageUri(TEST_KV_KEY);
+        URI uri = valueUri(kv, TEST_KV_KEY);
         URI metadataURI = URI.create(uri.getPath() + ".metadata");
         assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), uri)).isTrue();
         assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), metadataURI)).isFalse();
@@ -321,6 +334,136 @@ class InternalKVStoreTest {
 
         kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Duration.ofMinutes(5)), "new"), false);
         assertThat(kv.getValue(TEST_KV_KEY)).contains(new KVValue("new"));
+    }
+
+    @Test
+    void shouldKeepPreviousValueWhenStorageWriteFails() throws IOException, ResourceExpiredException {
+        // Given
+        StorageInterface failingStorage = spy(storageInterface);
+        InternalKVStore kv = new InternalKVStore(MAIN_TENANT, "io.kestra." + IdUtils.create(), failingStorage, kvMetadataStateStore);
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("before", (Instant) null), "before"));
+        doThrow(new IOException("Permission denied")).when(failingStorage).put(eq(MAIN_TENANT), eq(kv.namespace()), any(URI.class), any(StorageObject.class));
+
+        // When
+        assertThatThrownBy(() -> kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("after", (Instant) null), "after"))).isInstanceOf(IOException.class);
+
+        // Then
+        assertThat(kv.getValue(TEST_KV_KEY).map(KVValue::value)).contains("before");
+        assertThat(kv.get(TEST_KV_KEY).map(KVEntry::description)).contains("before");
+    }
+
+    @Test
+    void shouldDeleteTheWrittenValueWhenTheMetadataSaveFails() throws IOException, ResourceExpiredException {
+        // Given
+        KVMetadataStateStore failingStateStore = spy(kvMetadataStateStore);
+        InternalKVStore kv = new InternalKVStore(MAIN_TENANT, "io.kestra." + IdUtils.create(), storageInterface, failingStateStore);
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "before"));
+        doThrow(new IllegalStateException("Database unavailable")).when(failingStateStore).save(any());
+
+        // When
+        assertThatThrownBy(() -> kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "after"))).isInstanceOf(IllegalStateException.class);
+
+        // Then
+        assertThat(kv.getValue(TEST_KV_KEY).map(KVValue::value)).contains("before");
+        assertThat(storageInterface.list(MAIN_TENANT, kv.namespace(), KVStore.valueUri(kv.namespace(), "")))
+            .extracting(FileAttributes::getFileName)
+            .containsExactly(kv.get(TEST_KV_KEY).orElseThrow().valueFileName());
+    }
+
+    @Test
+    void shouldKeepValueAndMetadataOfTheSameWriterWhenPutsInterleave() throws IOException, ResourceExpiredException {
+        // Given: writer A runs entirely between writer B's value write and B's metadata save
+        KVMetadataStateStore interleavingStateStore = spy(kvMetadataStateStore);
+        String namespace = "io.kestra." + IdUtils.create();
+        InternalKVStore writerA = new InternalKVStore(MAIN_TENANT, namespace, storageInterface, kvMetadataStateStore);
+        InternalKVStore writerB = new InternalKVStore(MAIN_TENANT, namespace, storageInterface, interleavingStateStore);
+        doAnswer(invocation ->
+        {
+            writerA.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("a", (Instant) null), "a"));
+            return invocation.callRealMethod();
+        }).when(interleavingStateStore).save(any());
+
+        // When
+        writerB.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata("b", (Instant) null), "b"));
+
+        // Then
+        assertThat(writerA.getValue(TEST_KV_KEY).map(KVValue::value)).contains("b");
+        assertThat(writerA.get(TEST_KV_KEY).map(KVEntry::description)).contains("b");
+    }
+
+    @Test
+    void shouldMoveTheValueToItsLegacyFileWhenTheControllerDropsValueFile() throws IOException, ResourceExpiredException {
+        // Given: a controller that predates valueFile saves the row without it
+        KVMetadataStateStore olderController = spy(kvMetadataStateStore);
+        doAnswer(invocation -> kvMetadataStateStore.save(invocation.<PersistedKvMetadata> getArgument(0).toBuilder().valueFile(null).build()))
+            .when(olderController).save(any());
+        InternalKVStore kv = new InternalKVStore(MAIN_TENANT, "io.kestra." + IdUtils.create(), storageInterface, olderController);
+
+        // When
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "first"));
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "second"));
+
+        // Then
+        assertThat(kv.getValue(TEST_KV_KEY).map(KVValue::value)).contains("second");
+        assertThat(storageInterface.list(MAIN_TENANT, kv.namespace(), KVStore.valueUri(kv.namespace(), "")))
+            .extracting(FileAttributes::getFileName)
+            .containsExactlyInAnyOrder("my-key.ion", "my-key.ion.v2");
+    }
+
+    @Test
+    void shouldReadAsMissingWhenTheValueFileOfTheCurrentRevisionIsMissing() throws IOException, ResourceExpiredException {
+        // Given
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "value"));
+        storageInterface.delete(MAIN_TENANT, kv.namespace(), valueUri(kv, TEST_KV_KEY));
+
+        // When / Then
+        assertThat(kv.getValue(TEST_KV_KEY)).isEmpty();
+    }
+
+    @Test
+    void shouldMigrateLegacyRevisionOnFirstAccess() throws IOException, ResourceExpiredException {
+        // Given
+        InternalKVStore kv = kv();
+        kvMetadataRepository.save(PersistedKvMetadata.builder().tenantId(MAIN_TENANT).namespace(kv.namespace()).name(TEST_KV_KEY).build());
+        kvMetadataRepository.save(PersistedKvMetadata.builder().tenantId(MAIN_TENANT).namespace(kv.namespace()).name(TEST_KV_KEY).build());
+        storageInterface.put(MAIN_TENANT, kv.namespace(), kv.storageUri(TEST_KV_KEY, 2), new ByteArrayInputStream(JacksonMapper.ofIon().writeValueAsBytes("legacy")));
+
+        // When
+        Optional<KVValue> value = kv.getValue(TEST_KV_KEY);
+
+        // Then
+        assertThat(value.map(KVValue::value)).contains("legacy");
+        assertThat(kvMetadataRepository.findByName(MAIN_TENANT, kv.namespace(), TEST_KV_KEY))
+            .get()
+            .satisfies(row -> {
+                assertThat(row.getValueFile()).isEqualTo("my-key.ion.v2");
+                assertThat(row.isLast()).isTrue();
+            });
+    }
+
+    @Test
+    void shouldOverwriteALegacyRevisionAndKeepItsValueInTheHistory() throws IOException, ResourceExpiredException {
+        // Given
+        InternalKVStore kv = kv();
+        kvMetadataRepository.save(PersistedKvMetadata.builder().tenantId(MAIN_TENANT).namespace(kv.namespace()).name(TEST_KV_KEY).build());
+        storageInterface.put(MAIN_TENANT, kv.namespace(), kv.storageUri(TEST_KV_KEY), new ByteArrayInputStream(JacksonMapper.ofIon().writeValueAsBytes("legacy")));
+
+        // When
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(null, "new"));
+
+        // Then
+        assertThat(kv.getValue(TEST_KV_KEY).map(KVValue::value)).contains("new");
+        PersistedKvMetadata legacyRevision = kvMetadataRepository.find(Pageable.UNPAGED, MAIN_TENANT, List.of(), true, true, FetchVersion.OLD).stream()
+            .filter(row -> kv.namespace().equals(row.getNamespace()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(legacyRevision.valueFileName()).isEqualTo("my-key.ion");
+        assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), KVStore.valueUri(kv.namespace(), legacyRevision.valueFileName()))).isTrue();
+    }
+
+    private URI valueUri(InternalKVStore kv, String key) throws IOException {
+        return KVStore.valueUri(kv.namespace(), kvMetadataStateStore.findByName(MAIN_TENANT, kv.namespace(), key).orElseThrow().valueFileName());
     }
 
     private InternalKVStore kv() {

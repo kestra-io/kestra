@@ -13,6 +13,15 @@ export function stripBackticks(message: string): string {
     return message.replace(BACKTICKS_REGEX, "$1")
 }
 
+// ERROR log lines can carry a fully-qualified Java exception class name before the
+// human-readable cause (e.g. `io.kestra.core.models.tasks.runners.TaskException: Command failed`).
+// Strip that technical prefix for user-facing error banners; the full log remains in the Logs tab.
+const EXCEPTION_CLASS_NAME_REGEX = /((?:[a-zA-Z_$][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error|Throwable)):\s*/g
+
+export function stripExceptionClassName(message: string): string {
+    return message.replace(EXCEPTION_CLASS_NAME_REGEX, "")
+}
+
 export function detectStructured(message: string | undefined | null): boolean {
     if (!message) {
         return false

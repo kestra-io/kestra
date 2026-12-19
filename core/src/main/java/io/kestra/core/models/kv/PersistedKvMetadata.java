@@ -9,6 +9,7 @@ import io.kestra.core.models.HasUID;
 import io.kestra.core.models.SoftDeletable;
 import io.kestra.core.models.TenantInterface;
 import io.kestra.core.storages.kv.KVEntry;
+import io.kestra.core.storages.kv.KVStore;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.validations.TenantId;
 
@@ -59,9 +60,12 @@ public class PersistedKvMetadata implements SoftDeletable<PersistedKvMetadata>, 
 
     private boolean deleted;
 
+    @Nullable
+    private String valueFile;
+
     public PersistedKvMetadata(String tenantId, String namespace, String name, String description, @JsonProperty("version") Integer revision, boolean last, @Nullable Instant expirationDate,
         @Nullable Instant created,
-        @Nullable Instant updated, boolean deleted) {
+        @Nullable Instant updated, boolean deleted, @Nullable String valueFile) {
         this.tenantId = tenantId;
         this.namespace = namespace;
         this.name = name;
@@ -72,6 +76,7 @@ public class PersistedKvMetadata implements SoftDeletable<PersistedKvMetadata>, 
         this.created = Optional.ofNullable(created).orElse(Instant.now());
         this.updated = updated;
         this.deleted = deleted;
+        this.valueFile = valueFile;
     }
 
     public static PersistedKvMetadata from(String tenantId, KVEntry kvEntry) {
@@ -84,11 +89,23 @@ public class PersistedKvMetadata implements SoftDeletable<PersistedKvMetadata>, 
             .created(kvEntry.creationDate())
             .updated(kvEntry.updateDate())
             .expirationDate(kvEntry.expirationDate())
+            .valueFile(kvEntry.valueFile())
             .build();
+    }
+
+    /**
+     * The storage file holding this revision's value; rows written before value files existed use the legacy name derived from the revision.
+     */
+    public String valueFileName() {
+        return Optional.ofNullable(valueFile).orElseGet(() -> KVStore.kvFileName(name, revision));
     }
 
     public PersistedKvMetadata asLast() {
         return this.toBuilder().updated(Instant.now()).last(true).build();
+    }
+
+    public PersistedKvMetadata asLastAfter(int highestRevision) {
+        return this.asLast().toBuilder().revision(highestRevision + 1).build();
     }
 
     @Override

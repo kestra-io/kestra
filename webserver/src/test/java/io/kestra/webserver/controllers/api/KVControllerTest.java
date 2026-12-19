@@ -151,7 +151,7 @@ class KVControllerTest {
     }
 
     private static Stream<String> kvEntryFields() {
-        return Stream.of(KVEntry.class.getRecordComponents()).map(RecordComponent::getName);
+        return Stream.of(KVEntry.class.getRecordComponents()).map(RecordComponent::getName).filter(name -> !"valueFile".equals(name));
     }
 
     /**
@@ -474,11 +474,12 @@ class KVControllerTest {
         kvStore.put("my-key", new KVValueAndMetadata(new KVMetadata(null, Instant.now().plus(Duration.ofMinutes(5))), "content"));
 
         assertThat(kvStore.exists("my-key")).isTrue();
+        String valueFile = kvMetadataRepository.findByName(MAIN_TENANT, NAMESPACE, "my-key").orElseThrow().getValueFile();
         client.toBlocking().exchange(HttpRequest.DELETE("/api/v1/main/namespaces/" + NAMESPACE + "/kv/my-key"));
 
         assertThat(kvStore.exists("my-key")).isFalse();
         // Soft delete, storage object still exists, purge must be used to fully delete it
-        assertThat(storageInterface.exists(MAIN_TENANT, NAMESPACE, toKVUri(NAMESPACE, "my-key"))).isTrue();
+        assertThat(storageInterface.exists(MAIN_TENANT, NAMESPACE, KVStore.valueUri(NAMESPACE, valueFile))).isTrue();
     }
 
     @Test

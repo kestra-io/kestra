@@ -1,5 +1,6 @@
 package io.kestra.jdbc.repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -7,19 +8,37 @@ import java.util.stream.Stream;
 
 import org.jooq.*;
 import org.jooq.Record;
+import org.jooq.exception.IntegrityConstraintViolationException;
 import org.jooq.impl.DSL;
+
+import com.google.common.base.Throwables;
 
 import io.kestra.core.models.FetchVersion;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.TenantAndNamespace;
 import io.kestra.core.models.kv.PersistedKvMetadata;
+import io.kestra.core.models.tasks.retrys.Random;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.KvMetadataRepositoryInterface;
+import io.kestra.core.storages.kv.KVStoreException;
+import io.kestra.core.utils.RetryUtils;
 
 import io.micronaut.data.model.Pageable;
 import jakarta.annotation.Nullable;
 
 public abstract class AbstractJdbcKvMetadataRepository extends AbstractJdbcCrudRepository<PersistedKvMetadata> implements KvMetadataRepositoryInterface {
+    // Bounded by time, not attempts: a writer can lose once per concurrent writer, and the random delay spreads the losers out.
+    private static final RetryUtils.Retryer REVISION_CONFLICT_RETRYER = RetryUtils
+        .<Object, KVStoreException> of(
+            Random.builder()
+                .minInterval(Duration.ofMillis(1))
+                .maxInterval(Duration.ofMillis(100))
+                .maxAttempts(-1)
+                .maxDuration(Duration.ofSeconds(10))
+                .build(),
+            KVStoreException::new
+        )
+        .retryerIf(AbstractJdbcKvMetadataRepository::isConstraintViolation);
 
     public AbstractJdbcKvMetadataRepository(
         io.kestra.jdbc.AbstractJdbcRepository<PersistedKvMetadata> jdbcRepository) {
@@ -152,34 +171,76 @@ public abstract class AbstractJdbcKvMetadataRepository extends AbstractJdbcCrudR
 
     @Override
     public PersistedKvMetadata save(PersistedKvMetadata kvMetadata) {
-        return this.jdbcRepository
+        return REVISION_CONFLICT_RETRYER.run(() -> this.jdbcRepository
             .getDslContextWrapper()
-            .transactionResult(configuration ->
+            .transactionResult(configuration -> saveKvMetadata(DSL.using(configuration), kvMetadata))
+        );
+    }
+
+    @Override
+    public void setValueFileIfAbsent(PersistedKvMetadata item, String valueFile) {
+        this.jdbcRepository
+            .getDslContextWrapper()
+            .transaction(configuration ->
             {
                 DSLContext context = DSL.using(configuration);
-
-                return saveKvMetadata(context, kvMetadata);
+                // Locks the row and re-reads it, so a concurrent save that flipped `last` or `deleted` is kept.
+                this.jdbcRepository.fetchOne(
+                    context.select(VALUE_FIELD)
+                        .from(this.jdbcRepository.getTable())
+                        .where(KEY_FIELD.eq(this.jdbcRepository.key(item)))
+                        .forUpdate()
+                )
+                    .filter(stored -> stored.getValueFile() == null)
+                    .ifPresent(stored ->
+                    {
+                        PersistedKvMetadata migrated = stored.toBuilder().valueFile(valueFile).build();
+                        this.jdbcRepository.persist(migrated, context, this.jdbcRepository.persistFields(migrated));
+                    });
             });
     }
 
     private PersistedKvMetadata saveKvMetadata(DSLContext context, PersistedKvMetadata kvMetadata) {
-        Optional<PersistedKvMetadata> maybePrevious = this.findByName(kvMetadata.getTenantId(), kvMetadata.getNamespace(), kvMetadata.getName());
-        PersistedKvMetadata kvMetadataToPersist = kvMetadata.asLast().toBuilder().revision(maybePrevious.map(PersistedKvMetadata::getRevision).orElse(0) + 1).build();
-        if (maybePrevious.isPresent()) {
-            PersistedKvMetadata previous = maybePrevious.get();
-            if (kvMetadata.isDeleted()) {
-                // If we are deleting, we just mark the previous as deleted without changing revision and we return directly
-                kvMetadataToPersist = previous.toBuilder().deleted(true).updated(Instant.now()).build();
-            } else {
-                // We mark the previous as not last
-                PersistedKvMetadata previousAsNotLast = previous.toBuilder().last(false).build();
-                Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(previousAsNotLast);
-                this.jdbcRepository.persist(previousAsNotLast, context, fields);
-            }
+        // One read for both the revision and the row to retire, so a concurrent writer can only make the insert below conflict.
+        Optional<PersistedKvMetadata> highest = highestRevision(context, kvMetadata);
+        Optional<PersistedKvMetadata> maybePrevious = highest.filter(PersistedKvMetadata::isLast);
+        if (kvMetadata.isDeleted() && maybePrevious.isPresent()) {
+            PersistedKvMetadata deleted = maybePrevious.get().toBuilder().deleted(true).updated(Instant.now()).build();
+            this.jdbcRepository.persist(deleted, context, this.jdbcRepository.persistFields(deleted));
+            return deleted;
         }
 
-        Map<Field<Object>, Object> fields = this.jdbcRepository.persistFields(kvMetadataToPersist);
-        this.jdbcRepository.persist(kvMetadataToPersist, context, fields);
+        // The highest stored revision, not the last one: a purge can remove the last row and keep older ones.
+        int highestRevision = highest.map(PersistedKvMetadata::getRevision).orElse(0);
+        PersistedKvMetadata kvMetadataToPersist = kvMetadata.asLastAfter(highestRevision);
+        maybePrevious.ifPresent(previous ->
+        {
+            PersistedKvMetadata previousAsNotLast = previous.toBuilder().last(false).build();
+            this.jdbcRepository.persist(previousAsNotLast, context, this.jdbcRepository.persistFields(previousAsNotLast));
+        });
+
+        // A plain insert, not an upsert, so a concurrent writer of the same revision fails instead of overwriting it.
+        context.insertInto(this.jdbcRepository.getTable())
+            .set(KEY_FIELD, this.jdbcRepository.key(kvMetadataToPersist))
+            .set(this.jdbcRepository.persistFields(kvMetadataToPersist))
+            .execute();
         return kvMetadataToPersist;
+    }
+
+    private Optional<PersistedKvMetadata> highestRevision(DSLContext context, PersistedKvMetadata kvMetadata) {
+        return this.jdbcRepository.fetchOne(
+            context.select(VALUE_FIELD)
+                .from(this.jdbcRepository.getTable())
+                .where(this.defaultFilter(kvMetadata.getTenantId(), true))
+                .and(field("namespace").eq(kvMetadata.getNamespace()))
+                .and(field("name").eq(kvMetadata.getName()))
+                .and(field("last").in(true, false))
+                .orderBy(field("version").desc())
+                .limit(1)
+        );
+    }
+
+    private static boolean isConstraintViolation(Throwable e) {
+        return Throwables.getCausalChain(e).stream().anyMatch(IntegrityConstraintViolationException.class::isInstance);
     }
 }

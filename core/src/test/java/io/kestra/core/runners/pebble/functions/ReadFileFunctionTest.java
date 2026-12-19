@@ -128,6 +128,18 @@ class ReadFileFunctionTest {
     }
 
     @Test
+    void shouldReadNamespaceFileWhenNameHasUriReservedCharacters() throws IllegalVariableEvaluationException, IOException, URISyntaxException {
+        String namespace = TestsUtils.randomNamespace();
+        for (String name : new String[]{"Q4 report.sql", "a#b.txt", "pct%25.txt"}) {
+            upsertNsFile(name, false, namespace, "content of " + name);
+            String render = variableRenderer.render("{{ read('" + name + "') }}", getVariables(namespace));
+            assertThat(render).isEqualTo("content of " + name);
+        }
+        upsertNsFile("a", false, namespace, "content of a");
+        assertThat(variableRenderer.render("{{ read('a#b.txt') }}", getVariables(namespace))).isEqualTo("content of a#b.txt");
+    }
+
+    @Test
     void readNamespaceFileWithNamespace() throws IllegalVariableEvaluationException, IOException, URISyntaxException {
         String namespace = TestsUtils.randomNamespace();
         URI nsFile = upsertNsFile(false, namespace, "Hello but not from flow.namespace");
@@ -374,6 +386,6 @@ class ReadFileFunctionTest {
     private URI upsertNsFile(String filePath, boolean nsInAuthority, String namespace, String value) throws IOException, URISyntaxException {
         Namespace namespaceStorage = namespaceFactory.of(MAIN_TENANT, namespace);
         namespaceStorage.putFile(Path.of("/" + filePath), new ByteArrayInputStream(value.getBytes()));
-        return URI.create("nsfile://" + (nsInAuthority ? namespace : "") + "/" + filePath);
+        return new URI("nsfile", nsInAuthority ? namespace : "", "/" + filePath, null);
     }
 }

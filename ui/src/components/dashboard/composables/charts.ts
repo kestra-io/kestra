@@ -126,7 +126,7 @@ export const MAX_FILLED_TIME_BUCKETS = 1000
  * Values that are not valid ISO dates are kept as labels verbatim; the fill stops at
  * {@link MAX_FILLED_TIME_BUCKETS} labels as a guard against absurd date ranges coming from bad data.
  */
-export function fillTimeBucketLabels(rawDates: unknown[], grouping: DateGrouping): string[] {
+export function fillTimeBucketLabels(rawDates: unknown[], grouping: DateGrouping, timezone: string = dateUtils.currentTimezone()): string[] {
     const labels = new Set<string>()
     const parsed: Dayjs[] = []
 
@@ -134,8 +134,9 @@ export function fillTimeBucketLabels(rawDates: unknown[], grouping: DateGrouping
         if (raw === null || raw === undefined) continue
         const date = dateUtils.parseIso(raw)
         if (date.isValid()) {
-            labels.add(date.format(grouping.format))
-            parsed.push(date)
+            const zoned = date.tz(timezone)
+            labels.add(zoned.format(grouping.format))
+            parsed.push(zoned)
         } else {
             labels.add(String(raw))
         }

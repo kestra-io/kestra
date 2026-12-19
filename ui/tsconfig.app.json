@@ -1,12 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./node_modules/.tmp/types",
-    "tsBuildInfoFile": "./node_modules/.tmp/types/tsconfig.app.tsbuildinfo",
-    "types": []
+    "incremental": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "types": ["vitest"]
   },
   "references": [
     {"path": "./packages/design-system/tsconfig.app.json"}
@@ -16,10 +14,16 @@
     "src/**/*.tsx",
     "src/**/*.vue",
     "src/**/*.json",
-  ],
-  "exclude": [
-    "src/**/*.spec.ts",
-    "src/**/*.stories.ts",
-    "src/**/*.stories.tsx"
+    ".storybook/preview.*",
+    "scripts/**/*.ts",
+    "tests/fixtures/**/*.ts",
+    "tests/unit/**/*.ts",
+    "tests/unit/**/*.tsx",
+    "tests/unit/**/*.vue",
+    "tests/storybook/**/*.ts",
+    "tests/storybook/**/*.tsx",
+    "tests/storybook/**/*.vue",
+    "packages/design-system/src/env.d.ts",
+    "packages/topology/src/env.d.ts"
   ]
 }

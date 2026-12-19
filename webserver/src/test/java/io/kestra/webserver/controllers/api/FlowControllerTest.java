@@ -1,5 +1,6 @@
 package io.kestra.webserver.controllers.api;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -14,6 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
 
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
@@ -1661,6 +1663,16 @@ class FlowControllerTest {
                 .doesNotContain("draft revision");
         } finally {
             file.delete();
+        }
+
+        byte[] draftOnlyZip = client.toBlocking().retrieve(
+            HttpRequest.POST("/api/v1/main/flows/export/by-ids", List.of(new IdWithNamespace(TEST_NAMESPACE, draftOnlyId))),
+            Argument.of(byte[].class)
+        );
+        try (ZipInputStream zipInputStream = new ZipInputStream(new ByteArrayInputStream(draftOnlyZip))) {
+            assertThat(zipInputStream.getNextEntry())
+                .as("selecting only a draft-only flow exports an empty ZIP")
+                .isNull();
         }
     }
 

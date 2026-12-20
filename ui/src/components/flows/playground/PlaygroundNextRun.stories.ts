@@ -35,6 +35,7 @@ const meta: Meta<typeof PlaygroundNextRun> = {
             playgroundStore.reuseMode = ReuseMode.NONE
             playgroundStore.reuseExecution = undefined
             playgroundStore.inputsOverride = undefined
+            playgroundStore.inputsDialog = undefined
             mockStoryApiRoutes({
                 "POST /executions/company.team/etl/validate": {
                     id: flow.id,
@@ -72,17 +73,27 @@ export const ChangeThenSet: Story = {
         await userEvent.click(canvas.getByRole("button", {name: "Change"}))
         await waitFor(() => expect(reuseSelect(canvasElement)).toBeVisible())
 
-        // The two controls sit on one line, whatever their labels hold.
         const centre = (element: Element) => {
             const box = element.getBoundingClientRect()
             return Math.round(box.top + box.height / 2)
         }
-        const rows = await canvas.findByRole("spinbutton")
-        await waitFor(() => expect(centre(reuseSelect(canvasElement)!)).toBe(centre(rows)))
+        const set = canvas.getByRole("button", {name: "Set"})
+        expect(centre(set)).toBe(centre(reuseSelect(canvasElement)!))
+        expect(canvas.queryByRole("spinbutton")).toBeNull()
 
-        await userEvent.click(canvas.getByRole("button", {name: "Set"}))
-        await waitFor(() => expect(reuseSelect(canvasElement)).not.toBeVisible())
+        await userEvent.click(set)
+        await waitFor(() => expect(reuseSelect(canvasElement)).toBeNull())
         expect(canvas.getByRole("button", {name: "Change"})).toBeVisible()
+    },
+}
+
+export const EditInputs: Story = {
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+
+        await userEvent.click(canvas.getByRole("button", {name: "Edit inputs"}))
+
+        await waitFor(() => expect(usePlaygroundStore().inputsDialog).toEqual({}))
     },
 }
 

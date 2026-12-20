@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Möchtest du wirklich alle Logs löschen?",
     "delete_log": "Möchtest du das Log wirklich löschen?",
     "copied": "Kopiert",
+    "copy_failed": "Kopieren in die Zwischenablage fehlgeschlagen. Stelle sicher, dass der Browser den Zugriff auf die Zwischenablage erlaubt, und versuche es erneut.",
     "tags": "Tags",
     "disabled flow title": "Dieser Flow ist deaktiviert",
     "disabled flow desc": "Dieser Flow ist deaktiviert. Aktiviere ihn, um ihn auszuführen.",
@@ -2770,7 +2771,7 @@
       "clear_history": "Verlauf löschen",
       "context": "Kontext",
       "context_error": "Der Kontext dieses Runs konnte nicht geladen werden.",
-      "context_intro": "Alles, was ein Pebble-Ausdruck an der Stelle lesen kann, an der dieser Run angehalten hat. Klicke auf einen Wert, um ihn im Ausdrucksfeld auszuwerten.",
+      "context_intro": "Alles, worauf ein Pebble-Ausdruck an der Stelle zugreifen kann, an der dieser Run gestoppt wurde. Fahre über einen Value, um den zugehörigen Ausdruck oder den Value selbst zu kopieren.",
       "flow_triggers": {
         "would_start": "Würde {count} Flow starten | Würde {count} Flows starten",
         "none_would_start": "Kein Flow würde starten",
@@ -2813,7 +2814,8 @@
         "reuses_last_run": "verwendet den vorherigen Playground-Run wieder",
         "reuses_execution": "verwendet Execution {id} ({state}) wieder",
         "change": "Ändern",
-        "set": "Setzen"
+        "set": "Setzen",
+        "edit_inputs": "Inputs bearbeiten"
       },
       "last_run": {
         "title": "Letzter Run",
@@ -2832,6 +2834,7 @@
         "picker_hint_no_task": "Die Tasks vor dem von dir ausgeführten Task stammen aus der von dir ausgewählten Execution.",
         "use": "Verwenden",
         "reusable": "Wiederverwendbar",
+        "none_reusable": "Keine der Executions auf dieser Seite kann wiederverwendet werden.",
         "blocker": {
           "noSource": "Wähle eine Execution aus, deren Daten wiederverwendet werden sollen.",
           "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",
@@ -2852,6 +2855,7 @@
         "mark_reused": "Wiederverwendet von {id}",
         "mark_failed": "Fehlgeschlagen",
         "mark_running": "Wird ausgeführt",
+        "mark_skipped": "Übersprungen",
         "group_playground": "Dieser Playground",
         "group_executions": "Abgeschlossene Executions dieses Flows",
         "group_none": "Oder",

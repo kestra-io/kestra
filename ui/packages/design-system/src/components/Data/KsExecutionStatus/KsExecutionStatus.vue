@@ -29,6 +29,7 @@
     import type {NativeAttributes} from "../../../utils/nativeAttributes"
     import {computed, useAttrs, type HTMLAttributes} from "vue"
     import {EXECUTION_STATUSES, type ExecutionStatus} from "./types"
+    import {enumLabel} from "../../../utils/string"
 
     defineOptions({inheritAttrs: false})
 
@@ -43,6 +44,7 @@
         clickable?: boolean;
         disabled?: boolean;
         dot?: boolean;
+        iconOnly?: boolean;
     } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>(), {
         icon: true,
         size: "default",
@@ -51,6 +53,7 @@
         clickable: false,
         disabled: false,
         dot: false,
+        iconOnly: false,
     })
 
     defineSlots<{
@@ -62,7 +65,7 @@
     })
 
     const displayText = computed(() => {
-        return props.title ?? (props.status.charAt(0).toUpperCase() + props.status.slice(1).toLowerCase())
+        return props.title ?? enumLabel(props.status)
     })
 
     // Built from the status name, so the token lint cannot see them: KsExecutionStatus.test.ts checks both exist.
@@ -70,7 +73,7 @@
     const statusBackground = computed(() => `var(--ks-status-background-${props.status.toLowerCase()})`)
 
     const forwardedAttrs = computed(() => ({
-        ...(props.dot ? {"aria-label": displayText.value} : {}),
+        ...(props.dot || props.iconOnly ? {"aria-label": displayText.value} : {}),
         ...Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)),
     }))
 
@@ -79,6 +82,7 @@
         props.status?.toLowerCase() && `ks-execution-status--${props.status.toLowerCase()}`,
         props.size !== "default" && `ks-execution-status--${props.size}`,
         props.dot && "ks-execution-status--dot",
+        props.iconOnly && !props.dot && "ks-execution-status--icon-only",
         props.glow && "ks-execution-status--glow",
         props.clickable && !props.disabled && "ks-execution-status--clickable",
     ].filter(Boolean))
@@ -138,6 +142,14 @@
         padding: 0 var(--ks-spacing-2);
         font-size: var(--ks-font-size-xs);
         gap: 0.25rem;
+    }
+
+    &.ks-execution-status--icon-only {
+        padding-inline: var(--ks-spacing-2);
+
+        & .ks-execution-status__text {
+            display: none;
+        }
     }
 
     &.ks-execution-status--dot {

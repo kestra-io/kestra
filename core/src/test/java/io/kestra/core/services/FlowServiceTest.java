@@ -12,9 +12,12 @@ import java.util.concurrent.TimeUnit;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.flows.*;
@@ -1027,10 +1030,8 @@ class FlowServiceTest {
     @Test
     void shouldNotConsiderDraftFlowEdgesWhenCheckingForCycles() throws FlowProcessingException, QueueException {
         // Given flow B saved as a DRAFT, whose Flow trigger unconditionally dependsOn a not-yet-created
-        // flow A. Drafts skip the cycle check on their own save (like every other validation), but their
-        // edges must also not count when a LATER, unrelated flow is checked: the metastore cache holds
-        // B's draft shape, not its actually-active one — the same distinction
-        // DefaultFlowMetaStore.findById() already draws for a cached draft head.
+        // flow A. Drafts skip the cycle check on their own save (like every other validation), and their
+        // edges must also not count when a LATER, unrelated flow is checked.
         String flowAId = IdUtils.create();
         String flowBId = IdUtils.create();
         String draftBSource = """
@@ -1049,7 +1050,7 @@ class FlowServiceTest {
                     flowId: %s
             """.formatted(flowBId, TEST_NAMESPACE, TEST_NAMESPACE, flowAId);
         flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, draftBSource));
-        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(flowBId)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowBId).isPresent());
 
         // When flow A's Flow trigger unconditionally dependsOn B — which would close a cycle if B's
         // draft edge counted
@@ -2102,5 +2103,25 @@ class FlowServiceTest {
                 true
             );
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "True, false", "TRUE, false", "yes, false", "Yes, false",
+        "False, true", "FALSE, true", "no, true", "No, true"
+    })
+    void shouldUpdateDisabledFlagWhenValueUsesAnotherYamlBooleanSpelling(String value, boolean disabled) throws DeserializationException {
+        String source = """
+            id: flow
+            namespace: company.team
+            disabled: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(value);
+
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, source).isDisabled()).isEqualTo(!disabled);
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, FlowService.injectDisabled(source, disabled)).isDisabled()).isEqualTo(disabled);
     }
 }

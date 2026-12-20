@@ -277,6 +277,17 @@ public class FlowService {
             .isPresent();
     }
 
+    /**
+     * Whether {@code revision} when set, or else the latest published revision, is disabled, bypassing ACL checks.
+     * A flow with only draft revisions reads its latest draft.
+     */
+    public boolean isDisabled(String tenantId, String namespace, String id, Optional<Integer> revision) {
+        Optional<Flow> flow = revision.isPresent()
+            ? flowRepository.findByIdWithoutAcl(tenantId, namespace, id, revision)
+            : flowRepository.findByIdForExecutionWithoutAcl(tenantId, namespace, id).or(() -> flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()));
+        return flow.filter(Flow::isDisabled).isPresent();
+    }
+
     private FlowWithSource propagateDeletion(FlowWithSource deleted) {
         // impact downstream consumers: topology, scheduler and flow metastore
         try {
@@ -1213,11 +1224,10 @@ public class FlowService {
     }
 
     public static String injectDisabled(String source, Boolean disabled) {
-        String regex = disabled ? "^disabled\\s*:\\s*false\\s*" : "^disabled\\s*:\\s*true\\s*";
-
-        Pattern p = Pattern.compile(regex, Pattern.MULTILINE);
+        // YAML accepts true/True/yes and their false counterparts, and an unmatched value appends a duplicate key.
+        Pattern p = Pattern.compile("^disabled\\s*:.*$", Pattern.MULTILINE);
         if (p.matcher(source).find()) {
-            return p.matcher(source).replaceAll(String.format("disabled: %s\n", disabled));
+            return p.matcher(source).replaceAll(String.format("disabled: %s", disabled));
         }
 
         return source + String.format("\ndisabled: %s", disabled);

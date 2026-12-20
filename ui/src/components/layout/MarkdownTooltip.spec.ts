@@ -1,8 +1,8 @@
 
-import {afterEach, describe, expect, it, vi} from "vitest"
-import {mount} from "@vue/test-utils"
-import {defineComponent, computed, nextTick} from "vue"
-import {useMediaQuery, useResizeObserver} from "@vueuse/core"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { mount, flushPromises } from "@vue/test-utils"
+import { defineComponent, computed, nextTick } from "vue"
+import { useMediaQuery, useResizeObserver } from "@vueuse/core"
 import MarkdownTooltip from "./MarkdownTooltip.vue"
 
 vi.mock("@vueuse/core", async (importOriginal) => {
@@ -18,8 +18,8 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 vi.mock("@kestra-io/design-system", () => ({
     KsMarkdown: defineComponent({
         name: "KsMarkdown",
-        props: {content: String},
-        template: "<div data-test=\"markdown\">{{ content }}</div>",
+        props: { content: String },
+        template: '<div data-test="markdown">{{ content }}</div>',
     }),
 
     KsPopover: defineComponent({
@@ -30,27 +30,44 @@ vi.mock("@kestra-io/design-system", () => ({
             placement: String,
             width: Number,
         },
-        template: "<div><slot name=\"reference\" /><slot /></div>",
+        template: '<div><slot name="reference" /><slot /></div>',
+    }),
+
+    KsIconButton: defineComponent({
+        name: "KsIconButton",
+        template: '<button type="button"><slot /></button>',
+    }),
+
+    KsButton: defineComponent({
+        name: "KsButton",
+        template: '<button type="button"><slot /></button>',
     }),
 }))
 
 const KsDrawer = defineComponent({
     name: "KsDrawer",
-    props: {modelValue: Boolean, title: String},
-    template: "<div data-test=\"drawer\"><slot /></div>",
+    props: { modelValue: Boolean, title: String },
+    template: '<div data-test="drawer"><slot /></div>',
 })
 
-const mountTooltip = (props: Record<string, string | boolean> = {}) =>
+const mountTooltip = (
+    props: Record<string, string | boolean> = {},
+) =>
     mount(MarkdownTooltip, {
-        props: {id: "flow", ...props},
-        global: {components: {KsDrawer}},
+        props: { id: "flow", ...props },
+        global: {
+            components: { KsDrawer },
+            mocks: {
+                $t: (key: string) => key,
+            },
+        },
     })
 
-const simulateOverflow = async (
+const setOverflowDimensions = (
     wrapper: ReturnType<typeof mountTooltip>,
     scrollHeight: number,
     clientHeight: number,
-) => {
+): void => {
     const element = wrapper.get(".description-preview").element
 
     Object.defineProperty(element, "scrollHeight", {
@@ -62,12 +79,19 @@ const simulateOverflow = async (
         configurable: true,
         value: clientHeight,
     })
+}
+
+const simulateOverflow = async (
+    wrapper: ReturnType<typeof mountTooltip>,
+    scrollHeight: number,
+    clientHeight: number,
+) => {
+    setOverflowDimensions(wrapper, scrollHeight, clientHeight)
 
     const calls = vi.mocked(useResizeObserver).mock.calls
     const callback = calls[calls.length - 1][1]
 
     callback([], {} as ResizeObserver)
-
     await nextTick()
 }
 
@@ -77,22 +101,28 @@ afterEach(() => {
 
 describe("MarkdownTooltip", () => {
     it("renders nothing when the description is empty", () => {
-        const wrapper = mountTooltip({description: ""})
+        const wrapper = mountTooltip({ description: "" })
 
-        expect(wrapper.html()).toBe("<!--v-if-->")
+        expect(wrapper.find("#tooltip-desc-flow").exists()).toBe(false)
     })
 
     it("renders nothing when the description is left out", () => {
         const wrapper = mountTooltip()
 
-        expect(wrapper.html()).toBe("<!--v-if-->")
+        expect(wrapper.find("#tooltip-desc-flow").exists()).toBe(false)
     })
 
-    it("renders the help icon when a description is given", () => {
-        const wrapper = mountTooltip({description: "Some **help**"})
+    it("renders an accessible help button when a description is given", () => {
+        const wrapper = mountTooltip({
+            title: "Flow help",
+            description: "Some **help**",
+        })
 
-        expect(wrapper.find("a").exists()).toBe(true)
-        expect(wrapper.find("a .material-design-icon").exists()).toBe(true)
+        const button = wrapper.get("#tooltip-desc-flow")
+
+        expect(button.element.tagName).toBe("BUTTON")
+        expect(button.attributes("aria-label")).toBe("Flow help")
+        expect(button.find(".material-design-icon").exists()).toBe(true)
     })
 
     it("builds the icon id from the id prop", () => {
@@ -105,25 +135,31 @@ describe("MarkdownTooltip", () => {
     })
 
     it("keeps the drawer closed until the icon is clicked", async () => {
-        const wrapper = mountTooltip({description: "Some help"})
+        const wrapper = mountTooltip({
+            description: "Some help",
+        })
 
-        expect(wrapper.findComponent({name: "KsDrawer"}).exists()).toBe(false)
+        expect(wrapper.findComponent({ name: "KsDrawer" }).exists()).toBe(false)
 
-        await wrapper.find("a").trigger("click")
+        await wrapper.get("#tooltip-desc-flow").trigger("click")
 
-        expect(wrapper.findComponent({name: "KsDrawer"}).exists()).toBe(true)
+        expect(wrapper.findComponent({ name: "KsDrawer" }).exists()).toBe(true)
     })
 
-    it("gives the drawer the title and the markdown the description", async () => {
+    it("passes the description and title to the opened drawer", async () => {
         const wrapper = mountTooltip({
             title: "Flow help",
             description: "Some **help**",
         })
 
-        await wrapper.find("a").trigger("click")
+        await wrapper.get("#tooltip-desc-flow").trigger("click")
 
-        expect(wrapper.findComponent({name: "KsDrawer"}).props("title")).toBe("Flow help")
-        expect(wrapper.findComponent({name: "KsMarkdown"}).props("content")).toBe("Some **help**")
+        const drawer = wrapper.getComponent({ name: "KsDrawer" })
+
+        expect(drawer.props("title")).toBe("Flow help")
+        expect(
+            drawer.findComponent({ name: "KsMarkdown" }).props("content"),
+        ).toBe("Some **help**")
     })
 
     it("renders a popover when hover preview is enabled", () => {
@@ -132,8 +168,8 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        expect(wrapper.findComponent({name: "KsPopover"}).exists()).toBe(true)
-        expect(wrapper.findComponent({name: "KsDrawer"}).exists()).toBe(false)
+        expect(wrapper.findComponent({ name: "KsPopover" }).exists()).toBe(true)
+        expect(wrapper.findComponent({ name: "KsDrawer" }).exists()).toBe(false)
     })
 
     it("uses hover trigger on desktop", () => {
@@ -142,9 +178,7 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        const popover = wrapper.findComponent({
-            name: "KsPopover",
-        })
+        const popover = wrapper.getComponent({ name: "KsPopover" })
 
         expect(popover.props("trigger")).toBe("hover")
         expect(popover.props("placement")).toBe("right")
@@ -158,9 +192,7 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        const popover = wrapper.findComponent({
-            name: "KsPopover",
-        })
+        const popover = wrapper.getComponent({ name: "KsPopover" })
 
         expect(popover.props("trigger")).toBe("click")
         expect(popover.props("placement")).toBe("bottom")
@@ -172,25 +204,96 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        await simulateOverflow(wrapper, 80, 80)
+        await wrapper.get("#tooltip-desc-flow").trigger("keydown", {
+            key: "Enter",
+        })
 
-        expect(wrapper.find(".read-more").exists()).toBe(false)
+        await simulateOverflow(wrapper, 80, 160)
+
+        expect(wrapper.find('[data-test="read-more"]').exists()).toBe(false)
     })
 
-    it("shows read more when the description overflows", async () => {
+    it("updates read more when the preview size changes", async () => {
         const wrapper = mountTooltip({
             description: "A long markdown description",
             hoverPreview: true,
         })
 
+        await wrapper.get("#tooltip-desc-flow").trigger("keydown", {
+            key: "Enter",
+        })
+
         await simulateOverflow(wrapper, 300, 160)
 
-        expect(wrapper.find(".read-more").exists()).toBe(true)
+        expect(wrapper.find('[data-test="read-more"]').exists()).toBe(true)
 
-        await simulateOverflow(wrapper, 100, 100)
+        await simulateOverflow(wrapper, 100, 160)
 
-        expect(wrapper.find(".read-more").exists()).toBe(false)
+        expect(wrapper.find('[data-test="read-more"]').exists()).toBe(false)
     })
+
+
+    it("recalculates overflow when description changes without resize", async () => {
+        let scrollHeight = 300
+
+        const scrollSpy = vi.spyOn(
+            Element.prototype,
+            "scrollHeight",
+            "get",
+        ).mockImplementation(() => scrollHeight)
+
+        const clientSpy = vi.spyOn(
+            Element.prototype,
+            "clientHeight",
+            "get",
+        ).mockReturnValue(160)
+
+        const wrapper = mountTooltip({
+            description: "Initial long description",
+            hoverPreview: true,
+        })
+
+        try {
+            // Open preview with overflowing content.
+            await wrapper.get("#tooltip-desc-flow").trigger("keydown", {
+                key: "Enter",
+            })
+
+            await flushPromises()
+            await nextTick()
+
+            expect(wrapper.find('[data-test="read-more"]').exists()).toBe(true)
+
+            // Long -> Short, without triggering ResizeObserver.
+            scrollHeight = 80
+
+            await wrapper.setProps({
+                description: "Short description",
+            })
+
+            await flushPromises()
+            await nextTick()
+
+            expect(wrapper.find('[data-test="read-more"]').exists()).toBe(false)
+
+            // Short -> Long, without triggering ResizeObserver.
+            scrollHeight = 300
+
+            await wrapper.setProps({
+                description: "Updated long description",
+            })
+
+            await flushPromises()
+            await nextTick()
+
+            expect(wrapper.find('[data-test="read-more"]').exists()).toBe(true)
+        } finally {
+            wrapper.unmount()
+            scrollSpy.mockRestore()
+            clientSpy.mockRestore()
+        }
+    })
+
 
     it("opens the full description drawer when read more is clicked", async () => {
         const description = "A long markdown description"
@@ -201,27 +304,25 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        await simulateOverflow(wrapper, 300, 160)
-
-        await wrapper.get(".help-icon").trigger("keydown", {
+        await wrapper.get("#tooltip-desc-flow").trigger("keydown", {
             key: "Enter",
         })
 
-        const popover = wrapper.findComponent({
-            name: "KsPopover",
-        })
+        const popover = wrapper.getComponent({ name: "KsPopover" })
 
         expect(popover.props("visible")).toBe(true)
 
-        await wrapper.get(".read-more").trigger("click")
+        await simulateOverflow(wrapper, 300, 160)
 
-        const drawer = wrapper.findComponent({
-            name: "KsDrawer",
-        })
+        await wrapper.get('[data-test="read-more"]').trigger("click")
 
-        expect(drawer.exists()).toBe(true)
+        const drawer = wrapper.getComponent({ name: "KsDrawer" })
+
         expect(drawer.props("title")).toBe("Flow description")
-        expect(drawer.findComponent({name: "KsMarkdown"}).props("content")).toBe(description)
+        expect(
+            drawer.findComponent({ name: "KsMarkdown" }).props("content"),
+        ).toBe(description)
+
         expect(popover.props("visible")).toBe(false)
     })
 
@@ -231,28 +332,26 @@ describe("MarkdownTooltip", () => {
             hoverPreview: true,
         })
 
-        const button = wrapper.get(".help-icon")
-        const popover = wrapper.findComponent({
-            name: "KsPopover",
-        })
+        const button = wrapper.get("#tooltip-desc-flow")
+        const popover = wrapper.getComponent({ name: "KsPopover" })
 
         expect(popover.props("visible")).toBe(false)
 
-        await button.trigger("keydown", {key: "Enter"})
+        await button.trigger("keydown", { key: "Enter" })
 
         expect(popover.props("visible")).toBe(true)
         expect(button.attributes("aria-expanded")).toBe("true")
 
-        await button.trigger("keydown", {key: "Escape"})
+        await button.trigger("keydown", { key: "Escape" })
 
         expect(popover.props("visible")).toBe(false)
         expect(button.attributes("aria-expanded")).toBe("false")
 
-        await button.trigger("keydown", {key: " "})
+        await button.trigger("keydown", { key: " " })
 
         expect(popover.props("visible")).toBe(true)
 
-        await button.trigger("keydown", {key: " "})
+        await button.trigger("keydown", { key: " " })
 
         expect(popover.props("visible")).toBe(false)
     })

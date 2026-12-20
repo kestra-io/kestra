@@ -9,11 +9,9 @@
             :width="Math.min(supportsHover ? 320 : 260, windowWidth - 32)"
         >
             <template #reference>
-                <button
+                <KsIconButton
                     :id="'tooltip-desc-' + id"
-                    class="help-icon"
-                    type="button"
-                    :aria-label="title || 'Description'"
+                    :aria-label="title || $t('description')"
                     :aria-expanded="isPreviewOpen"
                     @click.stop
                     @keydown.enter.stop.prevent="togglePreview()"
@@ -21,7 +19,7 @@
                     @keydown.esc.stop="isPreviewOpen = false"
                 >
                     <HelpCircle title="" />
-                </button>
+                </KsIconButton>
             </template>
 
             <div
@@ -37,23 +35,25 @@
                 </div>
             </div>
 
-            <button
+            <KsButton
                 v-if="isOverflowing"
-                class="read-more"
-                type="button"
+                data-test="read-more"
+                type="primary"
+                link
                 @click.stop="open()"
             >
-                Read more
-            </button>
+                {{ $t("show details") }}
+            </KsButton>
         </KsPopover>
 
-        <a
+        <KsIconButton
             v-else
             :id="'tooltip-desc-' + id"
+            :aria-label="title || $t('description')"
             @click="open()"
         >
             <HelpCircle title="" />
-        </a>
+        </KsIconButton>
 
         <KsDrawer
             data-test="markdown-tooltip-drawer"
@@ -70,12 +70,21 @@
 </template>
 
 <script setup lang="ts">
-    import {ref} from "vue"
-    import {useMediaQuery, useWindowSize, useResizeObserver} from "@vueuse/core"
+    import {ref, nextTick, watch} from "vue"
+    import {
+        useMediaQuery,
+        useWindowSize,
+        useResizeObserver,
+    } from "@vueuse/core"
     import HelpCircle from "vue-material-design-icons/HelpCircle.vue"
-    import {KsMarkdown, KsPopover} from "@kestra-io/design-system"
+    import {
+        KsButton,
+        KsIconButton,
+        KsMarkdown,
+        KsPopover,
+    } from "@kestra-io/design-system"
 
-    defineProps({
+    const props = defineProps({
         id: {
             type: String,
             required: true,
@@ -108,6 +117,25 @@
             container.scrollHeight > container.clientHeight
     }
 
+    watch(
+        [() => props.description, isPreviewOpen],
+        async (_, __, onCleanup) => {
+            let stale = false
+
+            onCleanup(() => {
+                stale = true
+            })
+
+            isOverflowing.value = false
+            await nextTick()
+
+            if (!stale && isPreviewOpen.value) {
+                checkOverflow()
+            }
+        },
+        {flush: "post"}
+    )
+
     useResizeObserver(
         [previewContainer, previewContent],
         checkOverflow
@@ -130,40 +158,8 @@
 </script>
 
 <style scoped>
-    a {
-        cursor: pointer;
-    }
-
-    .help-icon {
-        cursor: pointer;
-        background: none;
-        border: none;
-        padding: 0;
-        color: inherit;
-    }
-
-    .help-icon:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: 3px;
-        border-radius: 4px;
-    }
-
     .description-preview {
-        max-height: 160px;
+        max-height: 10rem;
         overflow: auto;
-    }
-
-    .read-more {
-        cursor: pointer;
-        background: none;
-        border: none;
-        color: var(--bs-primary);
-        padding: 4px 0;
-        font-size: 0.875rem;
-        text-decoration: underline;
-    }
-
-    .read-more:hover {
-        text-decoration: none;
     }
 </style>

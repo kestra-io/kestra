@@ -3432,7 +3432,6 @@
       "latest": "최신",
       "latestRevision": "최신 · rev {revision}",
       "copyFlowId": "Flow ID 복사",
-      "openInNewTab": "새 탭에서 열기",
       "forbiddenTitle": "이 Flow를 읽을 권한이 없습니다.",
       "notFoundTitle": "이 Flow는 존재하지 않습니다.",
       "revisionNotFoundTitle": "이 Flow의 Revision {revision}이 존재하지 않습니다.",

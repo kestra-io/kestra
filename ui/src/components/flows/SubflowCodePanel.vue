@@ -39,8 +39,8 @@
                     </KsIconButton>
                     <KsIconButton
                         v-if="canOpenInNewTab"
-                        :tooltip="$t('subflowPanel.openInNewTab')"
-                        :ariaLabel="$t('subflowPanel.openInNewTab')"
+                        :tooltip="$t('common.openInNewTab')"
+                        :ariaLabel="$t('common.openInNewTab')"
                         placement="bottom"
                         data-test="subflow-panel-open"
                         @click="openInNewTab"
@@ -84,6 +84,7 @@
                 <KsEditor
                     v-else
                     v-bind="editorBindings"
+                    :path="editorPath"
                     class="subflow-editor"
                     :modelValue="source"
                     lang="yaml"
@@ -111,6 +112,7 @@
     import {useEditorBindings} from "../../composables/useEditorBindings"
     import {toSubflowReference} from "../../services/subflowReferences"
     import {openFlowInNewTab} from "../../utils/openFlow"
+    import {latestRequest} from "../../utils/latestRequest"
     import {handled, type KestraHttpError} from "../../utils/kestraHttp"
     import {useToast} from "../../utils/toast"
     import * as Utils from "../../utils/utils"
@@ -135,7 +137,9 @@
     const state = ref<PanelState>("loading")
     const source = ref("")
     const loadedRevision = ref<number>()
-    let latestRequest = 0
+    const startRequest = latestRequest()
+
+    const editorPath = computed(() => `${target.value?.namespace}@${target.value?.flowId}@${target.value?.revision ?? "latest"}.yaml`)
 
     const revisionLabel = computed(() => {
         if (target.value?.revision !== undefined) {
@@ -159,7 +163,7 @@
     async function load() {
         const reference = target.value
         if (!reference) return
-        const requestId = ++latestRequest
+        const isLatest = startRequest()
         state.value = "loading"
         loadedRevision.value = undefined
         try {
@@ -169,14 +173,14 @@
                 revision: reference.revision?.toString(),
                 store: false,
             })
-            if (requestId !== latestRequest) return
+            if (!isLatest()) return
             source.value = flow.source ?? ""
             loadedRevision.value = flow.revision
             state.value = "loaded"
         } catch (e) {
             const error = e as KestraHttpError
             if (error.status !== 401) handled(error)
-            if (requestId !== latestRequest) return
+            if (!isLatest()) return
             state.value = stateFromError(error)
         }
     }

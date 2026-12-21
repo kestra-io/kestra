@@ -29,5 +29,5 @@ export function openFlowInNewTab(target: OpenFlowTarget, router: Router): void {
             },
         })
 
-    window.open(resolved.href, "_blank", "noopener")
+    window.open(resolved.href, "_blank")
 }

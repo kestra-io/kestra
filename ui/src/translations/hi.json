@@ -3432,7 +3432,6 @@
       "latest": "नवीनतम",
       "latestRevision": "नवीनतम · rev {revision}",
       "copyFlowId": "Flow ID कॉपी करें",
-      "openInNewTab": "नए टैब में खोलें",
       "forbiddenTitle": "आपके पास इस Flow को पढ़ने की अनुमति नहीं है।",
       "notFoundTitle": "यह Flow मौजूद नहीं है।",
       "revisionNotFoundTitle": "इस Flow का रिविज़न {revision} मौजूद नहीं है।",

@@ -3432,7 +3432,6 @@
       "latest": "En son",
       "latestRevision": "En son · rev {revision}",
       "copyFlowId": "Flow ID'sini kopyala",
-      "openInNewTab": "Yeni sekmede aç",
       "forbiddenTitle": "Bu Flow'u okuma iznin yok.",
       "notFoundTitle": "Bu Flow mevcut değil.",
       "revisionNotFoundTitle": "Bu Flow'un {revision} revizyonu mevcut değil.",

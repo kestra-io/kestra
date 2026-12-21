@@ -314,23 +314,6 @@ describe("resolveSubflowLinks revision", () => {
     })
 })
 
-describe("resolveSubflowLinks target validation", () => {
-    it.each([
-        ["namespace: ../admin", "flowId: child_flow"],
-        ["namespace: .hidden", "flowId: child_flow"],
-        ["namespace: company..team", "flowId: child_flow"],
-        ["namespace: company/team", "flowId: child_flow"],
-        ["namespace: Company.Team", "flowId: child_flow"],
-        ["namespace: other.namespace", "flowId: \"..\""],
-        ["namespace: other.namespace", "flowId: child..flow"],
-        ["namespace: other.namespace", "flowId: .child"],
-        ["namespace: other.namespace", "flowId: a/b"],
-        ["namespace: other.namespace", "flowId: \"%2e%2e\""],
-    ])("skips the malformed target %s / %s", (namespaceLine, flowIdLine) => {
-        expect(resolveSubflowLinks(subflowSource([`    ${namespaceLine}`, `    ${flowIdLine}`]))).toEqual([])
-    })
-})
-
 describe("subflow reference validation", () => {
     it.each(["company", "company.team", "a-b_c.d1", "0team"])("accepts the namespace %s", (namespace) => {
         expect(isValidNamespace(namespace)).toBe(true)

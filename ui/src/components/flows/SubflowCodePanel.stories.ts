@@ -119,6 +119,52 @@ export const ServerError: Story = {
     },
 }
 
+export const RetryRecovers: Story = {
+    args: {namespace: "company.team", flowId: "child"},
+    render: (args: PanelArgs) => ({
+        components: {SubflowCodePanel},
+        provide: {[SUBFLOW_CLOSE_TAB_INJECTION_KEY as symbol]: () => {}},
+        setup() {
+            const flowStore = useFlowStore()
+            const loadFlow = flowStore.loadFlow
+            let attempts = 0
+            flowStore.loadFlow = (options) => ++attempts === 1
+                ? Promise.reject(Object.assign(new Error(), {status: 500}))
+                : loadFlow(options)
+            return {args}
+        },
+        template: "<div style=\"height: 24rem\"><SubflowCodePanel v-bind=\"args\" /></div>",
+    }),
+    async play({canvasElement}) {
+        await userEvent.click(await find(canvasElement, "subflow-panel-retry"))
+        await find(canvasElement, "subflow-panel-editor")
+        expect(query(canvasElement, "subflow-panel-error")).toBeNull()
+    },
+}
+
+export const TwoSubflowsKeepTheirOwnSource: Story = {
+    render: () => ({
+        components: {SubflowCodePanel},
+        template: `
+            <div style="display: flex; height: 24rem">
+                <div data-test="first" style="flex: 1"><SubflowCodePanel namespace="company.team" flowId="first" /></div>
+                <div data-test="second" style="flex: 1"><SubflowCodePanel namespace="company.team" flowId="second" /></div>
+            </div>`,
+    }),
+    beforeEach() {
+        mockStoryApiRoutes({
+            "GET /flows/company.team/first": () => ({id: "first", namespace: "company.team", revision: 1, source: "id: first\nnamespace: company.team\n"}),
+            "GET /flows/company.team/second": () => ({id: "second", namespace: "company.team", revision: 1, source: "id: second\nnamespace: company.team\n"}),
+        })
+    },
+    async play({canvasElement}) {
+        for (const id of ["first", "second"]) {
+            const panel = await find(canvasElement, id)
+            await waitFor(() => expect(panel.querySelector(".view-lines")).toHaveTextContent(`id: ${id}`), {timeout: 5000})
+        }
+    },
+}
+
 export const ServerErrorDark: Story = {
     ...ServerError,
     parameters: {themes: {themeOverride: "dark"}},

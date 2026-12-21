@@ -3432,7 +3432,6 @@
       "latest": "Neueste",
       "latestRevision": "Neueste · Rev. {revision}",
       "copyFlowId": "Flow-ID kopieren",
-      "openInNewTab": "In neuem Tab öffnen",
       "forbiddenTitle": "Du hast keine Berechtigung, diesen Flow zu lesen.",
       "notFoundTitle": "Dieser Flow existiert nicht.",
       "revisionNotFoundTitle": "Revision {revision} dieses Flows existiert nicht.",

@@ -3432,7 +3432,6 @@
       "latest": "Последний",
       "latestRevision": "Последняя · ревизия {revision}",
       "copyFlowId": "Копировать ID Flow",
-      "openInNewTab": "Открыть в новой вкладке",
       "forbiddenTitle": "У вас нет разрешения на чтение этого Flow.",
       "notFoundTitle": "Этот Flow не существует.",
       "revisionNotFoundTitle": "Ревизия {revision} этого Flow не существует.",

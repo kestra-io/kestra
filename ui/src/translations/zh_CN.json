@@ -3432,7 +3432,6 @@
       "latest": "最新",
       "latestRevision": "最新 · 修订版 {revision}",
       "copyFlowId": "复制 Flow ID",
-      "openInNewTab": "在新标签页中打开",
       "forbiddenTitle": "您没有读取此Flow的权限。",
       "notFoundTitle": "此 Flow 不存在。",
       "revisionNotFoundTitle": "此 Flow 的 Revision {revision} 不存在。",

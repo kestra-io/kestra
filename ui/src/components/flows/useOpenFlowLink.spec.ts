@@ -39,6 +39,14 @@ describe("useOpenFlowLink", () => {
         expect(openFlowInNewTab).not.toHaveBeenCalled()
     })
 
+    it("opens the pinned revision of the subflow", () => {
+        const openSubflowTab = vi.fn()
+
+        openWith({namespace: "company.team", id: "child", revision: 1}, openSubflowTab)
+
+        expect(openSubflowTab).toHaveBeenCalledWith({namespace: "company.team", flowId: "child", revision: 1})
+    })
+
     it.each([
         ["outside the flow editor", {namespace: "company.team", id: "child"}, undefined],
         ["for an execution link", {namespace: "company.team", id: "child", executionId: "abc"}, vi.fn()],

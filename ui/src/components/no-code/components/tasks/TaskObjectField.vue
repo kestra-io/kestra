@@ -37,7 +37,7 @@
                 popperClass="singleton-tooltip"
             >
                 <template #content>
-                    <KsMarkdown class="markdown-tooltip" :content="helpText" />
+                    <KsMarkdown class="markdown-tooltip" data-test="field-help-tooltip" :content="helpText" />
                 </template>
                 <Help data-test="field-help" />
             </KsTooltip>
@@ -99,6 +99,7 @@
                     <template #content>
                         <KsMarkdown
                             class="markdown-tooltip"
+                            data-test="field-help-tooltip"
                             :content="helpText"
                         />
                     </template>

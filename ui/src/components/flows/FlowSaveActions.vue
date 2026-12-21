@@ -1,6 +1,8 @@
 <template>
     <KsDropdown
         data-test="flow-save-actions-publish-dropdown"
+        mainButtonDataTest="flow-save-actions-main"
+        caretButtonDataTest="flow-save-actions-menu"
         splitButton
         :disabled="isReadOnly || (!isPublishPrimary && !canSave)"
         :buttonProps="{disabled: isPublishPrimary && hasErrors}"

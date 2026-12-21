@@ -1,7 +1,7 @@
 <template>
     <div class="review-form">
         <div class="fields">
-            <KsText v-if="title" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
+            <KsText v-if="title && !hideTitle" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
             <slot :due :outputs />
             <KsForm
                 v-if="!readonly"
@@ -53,6 +53,7 @@
         task: ApprovalTask;
         readonly?: boolean;
         hideDecisions?: boolean;
+        hideTitle?: boolean;
     }>()
 
     const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()

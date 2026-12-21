@@ -201,7 +201,7 @@
     import FilterVariant from "vue-material-design-icons/FilterVariant.vue"
     import ArrowRight from "vue-material-design-icons/ArrowRight.vue"
 
-    import {Duration} from "@kestra-io/topology"
+    import {BREAKPOINT_STOPS_INJECTION_KEY, Duration, breakpointStops} from "@kestra-io/topology"
     import {asProblem} from "@kestra-io/kestra-sdk"
     import {
         State,
@@ -493,6 +493,7 @@
     const delta = computed<number>(() => stopTimestamp.value - start.value)
 
     provide(GANTT_TIMELINE, {start, delta})
+    provide(BREAKPOINT_STOPS_INJECTION_KEY, computed(() => breakpointStops(execution.value?.state?.histories ?? [])))
 
     function compute(): void {
         now.value = Date.now()

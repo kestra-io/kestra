@@ -1,8 +1,9 @@
 package io.kestra.core.validations.validator;
 
+import java.util.stream.Collectors;
+
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.input.FormInput;
-import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.validations.InputValidation;
 
 import io.micronaut.core.annotation.AnnotationValue;
@@ -10,14 +11,10 @@ import io.micronaut.core.annotation.NonNull;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.validation.validator.constraints.ConstraintValidator;
 import io.micronaut.validation.validator.constraints.ConstraintValidatorContext;
-import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
 public class InputValidator implements ConstraintValidator<InputValidation, Input<?>> {
-
-    @Inject
-    VariableRenderer variableRenderer;
 
     @Override
     public boolean isValid(@Nullable Input<?> value, @NonNull AnnotationValue<InputValidation> annotationMetadata, @NonNull ConstraintValidatorContext context) {

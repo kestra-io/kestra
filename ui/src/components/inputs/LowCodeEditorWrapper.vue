@@ -19,6 +19,7 @@
             :source="flowYaml"
             :isAllowedEdit="isAllowedEdit"
             :expandedSubflows="expandedSubflows"
+            remembersLanes
             @loading="loadingState"
             @expand-subflow="onExpandSubflow"
         />

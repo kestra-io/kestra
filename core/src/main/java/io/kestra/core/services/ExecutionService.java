@@ -30,6 +30,7 @@ import io.kestra.core.models.executions.*;
 import io.kestra.core.models.executions.statistics.TaskRunStatistic;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowInterface;
+import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.State;
@@ -1616,7 +1617,11 @@ public class ExecutionService {
 
         Execution newExecution;
         State.Type killingOrAfterKillState = afterKillState.orElse(State.Type.KILLING);
-        if (execution.getState().isPaused()) {
+        if (execution.getState().isPaused() && flow instanceof FlowWithException) {
+            newExecution = execution
+                .withTaskRunList(killUnterminatedTaskRuns(execution))
+                .withState(afterKillState.orElse(State.Type.KILLED));
+        } else if (execution.getState().isPaused()) {
             // Must be resumed and killed, no need to send killing event to the worker as the execution is not executing anything in it.
             // An edge case can exist where the execution is resumed automatically before we resume it with a killing.
             try {
@@ -1658,7 +1663,17 @@ public class ExecutionService {
             .forEach(subExecution -> this.closeOpenApprovals(subExecution, flow, ApprovalRequestHandler.Resolution.CANCELLED));
     }
 
+    private List<TaskRun> killUnterminatedTaskRuns(Execution execution) {
+        return ListUtils.emptyOnNull(execution.getTaskRunList()).stream()
+            .map(taskRun -> taskRun.getState().isTerminated() ? taskRun : taskRun.withStateAndAttempt(State.Type.KILLED))
+            .toList();
+    }
+
     private void closeOpenApprovals(Execution execution, FlowInterface flow, ApprovalRequestHandler.Resolution resolution) {
+        if (flow instanceof FlowWithException) {
+            return;
+        }
+
         for (TaskRun taskRun : ListUtils.emptyOnNull(execution.getTaskRunList())) {
             try {
                 final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);

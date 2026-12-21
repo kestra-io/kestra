@@ -204,7 +204,7 @@ public class LoopExecutionEventMessageHandler implements ExecutorMessageHandler<
                             List<String> keys = (List<String>) outputs.get(Loop.KEYS_OUTPUT);
                             computeOutputs(parentTaskRun, loop, outputs, taskOutputs, iterationCount, runningIteration + 1, terminatedByState, null, taskRunStatistic);
                             String key = keys == null ? null : keys.get(nextIndex);
-                            var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, key, values.get(nextIndex), loop.getParseValues());
+                            var loopExecution = executor.getExecution().loopExecution(parentTaskRun, nextIndex, key, values.get(nextIndex), loop.getParseValues(), false);
                             executionQueue.emit(loopExecution);
                         } else {
                             // Non-URI mode without stored values (loop started before they were recorded): resolve all values in memory and pick by index

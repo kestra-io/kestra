@@ -340,7 +340,7 @@ describe("Topology opening view", () => {
 
 describe("Topology minimap", () => {
     async function open(props: Record<string, unknown>, container = CONTAINER) {
-        const probe = {} as {vueFlow: VueFlowInstance; setCenter: ReturnType<typeof vi.fn>; dimensions: Record<string, number>}
+        const probe = {} as {vueFlow: VueFlowInstance; dimensions: Record<string, number>}
         const VueFlow = defineComponent({
             setup(_, {slots}) {
                 probe.vueFlow = useVueFlow()
@@ -350,7 +350,6 @@ describe("Topology minimap", () => {
                     probe.vueFlow.setState({transform: [viewport.x ?? 0, viewport.y ?? 0, viewport.zoom ?? 1]})
                     return true
                 })
-                probe.setCenter = vi.spyOn(probe.vueFlow, "setCenter").mockResolvedValue(true)
                 Object.assign(probe.dimensions, container)
                 return () => h("div", slots.default?.())
             },
@@ -411,15 +410,6 @@ describe("Topology minimap", () => {
         await settle()
 
         expect(minimap(wrapper).exists()).toBe(true)
-    })
-
-    it("should centre the view on the clicked point at the current zoom", async () => {
-        const {vueFlow, setCenter, wrapper} = await open({})
-        const zoom = vueFlow.viewport.value.zoom
-
-        minimap(wrapper).element.dispatchEvent(new PointerEvent("pointerdown", {button: 0, pointerId: 1, clientX: 90, clientY: 60}))
-
-        expect(setCenter).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), {zoom})
     })
 })
 

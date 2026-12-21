@@ -1694,7 +1694,9 @@ public class ExecutionService {
                 .atMost(timeout)
                 .pollInterval(Duration.ofMillis(100))
                 .until(
-                    () -> executionRepository.findById(execution.getTenantId(), execution.getId()).orElse(null),
+                    // The caller already created this execution itself, so there is no access to check. An ACL-filtered
+                    // lookup would never see it for a caller without a user, such as the anonymous visitor of a public app.
+                    () -> executionRepository.findByIdWithoutAcl(execution.getTenantId(), execution.getId()).orElse(null),
                     terminal -> terminal != null && isFullyTerminated(flow, terminal)
                 );
         } catch (RuntimeException e) {

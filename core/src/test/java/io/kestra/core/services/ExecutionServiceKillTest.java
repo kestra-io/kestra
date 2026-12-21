@@ -1,12 +1,11 @@
 package io.kestra.core.services;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.async.AsyncOperationsConfiguration;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.models.executions.Execution;
-import java.util.List;
-
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowWithException;
@@ -43,6 +42,12 @@ class ExecutionServiceKillTest {
     @Mock
     private ConcurrencyLimitService concurrencyLimitService;
 
+    @Mock
+    private FlowParsingService flowParsingService;
+
+    @Mock
+    private ApprovalRequestHandler approvalRequestHandler;
+
     private ExecutionService executionService;
 
     @BeforeEach
@@ -56,10 +61,10 @@ class ExecutionServiceKillTest {
             mock(FlowInputOutput.class),
             eventPublisher,
             concurrencyLimitService,
-            mock(FlowParsingService.class),
+            flowParsingService,
             mock(TaskOutputService.class),
             mock(RunContextFactory.class),
-            mock(ApprovalRequestHandler.class),
+            approvalRequestHandler,
             mock(ExecutionOutputService.class),
             mock(SearchableDataRepositoryInterface.class),
             mock(CheckpointRepositoryInterface.class),
@@ -128,5 +133,28 @@ class ExecutionServiceKillTest {
         // Then
         assertThat(result.getState().getCurrent()).isEqualTo(State.Type.CANCELLED);
         assertThat(result.findTaskRunsByTaskId("wait").getFirst().getState().getCurrent()).isEqualTo(State.Type.KILLED);
+    }
+
+    @Test
+    void shouldKillBreakpointExecutionWhenFlowIsUnreadable() {
+        // Given
+        Flow flow = Flow.builder().id("flow").namespace("io.kestra.tests").build();
+        FlowWithException unreadable = FlowWithException.from(flow, new IllegalStateException("cannot deserialize"));
+        Execution breakpoint = Execution.builder()
+            .id("execution")
+            .namespace("io.kestra.tests")
+            .flowId("flow")
+            .state(new State())
+            .taskRunList(List.of(taskRun("hello", State.Type.SUCCESS), taskRun("stop", State.Type.BREAKPOINT)))
+            .build()
+            .withState(State.Type.BREAKPOINT);
+
+        // When
+        Execution killed = executionService.kill(breakpoint, unreadable);
+
+        // Then
+        assertThat(killed.getState().getCurrent()).isEqualTo(State.Type.KILLED);
+        assertThat(killed.findTaskRunsByTaskId("hello").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(killed.findTaskRunsByTaskId("stop").getFirst().getState().getCurrent()).isEqualTo(State.Type.KILLED);
     }
 }

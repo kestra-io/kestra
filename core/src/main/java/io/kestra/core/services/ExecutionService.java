@@ -1603,7 +1603,8 @@ public class ExecutionService {
     /**
      * Kill an execution.
      *
-     * @return the execution in a KILLING state if not already terminated
+     * @return the execution in a KILLING state, or directly in a terminal state (KILLED or {@code afterKillState})
+     *         when its flow can no longer be parsed, as the executor cannot process it; unchanged if already terminated
      */
     public Execution kill(Execution execution, FlowInterface flow, Optional<State.Type> afterKillState) {
         // We afford the double kill potential (KILLING & afterKillState != null) to ensure we put the afterKillState
@@ -1617,7 +1618,7 @@ public class ExecutionService {
 
         Execution newExecution;
         State.Type killingOrAfterKillState = afterKillState.orElse(State.Type.KILLING);
-        if (execution.getState().isPaused() && flow instanceof FlowWithException) {
+        if ((execution.getState().isPaused() || execution.getState().isBreakpoint()) && flow instanceof FlowWithException) {
             newExecution = execution
                 .withTaskRunList(killUnterminatedTaskRuns(execution))
                 .withState(afterKillState.orElse(State.Type.KILLED));
@@ -1670,10 +1671,6 @@ public class ExecutionService {
     }
 
     private void closeOpenApprovals(Execution execution, FlowInterface flow, ApprovalRequestHandler.Resolution resolution) {
-        if (flow instanceof FlowWithException) {
-            return;
-        }
-
         for (TaskRun taskRun : ListUtils.emptyOnNull(execution.getTaskRunList())) {
             try {
                 final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);

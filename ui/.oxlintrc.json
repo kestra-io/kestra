@@ -33,6 +33,12 @@
   },
   "overrides": [
     {
+      "files": ["src/utils/global.ts"],
+      "rules": {
+        "no-extend-native": "off"
+      }
+    },
+    {
       "files": [
         "scripts/**",
         "**/scripts/**",

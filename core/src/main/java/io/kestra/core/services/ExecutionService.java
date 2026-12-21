@@ -1077,7 +1077,9 @@ public class ExecutionService {
             // poll the repository until the execution is fully terminated
             return Await.until(
                 () -> {
-                    Execution candidate = executionRepository.findById(execution.getTenantId(), execution.getId()).orElse(null);
+                    // The caller already created this execution itself, so there is no access to check. An ACL-filtered
+                    // lookup would never see it for a caller without a user, such as the anonymous visitor of a public app.
+                    Execution candidate = executionRepository.findByIdWithoutAcl(execution.getTenantId(), execution.getId()).orElse(null);
                     return candidate != null && isFullyTerminated(flow, candidate) ? candidate : null;
                 },
                 Duration.ofMillis(100),

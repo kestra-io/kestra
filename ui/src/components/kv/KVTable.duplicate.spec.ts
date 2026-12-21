@@ -71,6 +71,25 @@ describe("KVTable create", () => {
         await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("kv.duplicate"))
     })
 
+    it("looks a new key up on the server once the field is left, not on every keystroke", async () => {
+        keyValue.mockResolvedValue({type: "STRING"})
+        const wrapper = await mountTable()
+        useNamespacesStore().addKvModalVisible = true
+        await flushPromises()
+
+        const input = wrapper.get("[data-test='kv-key'] input")
+        for (const typed of ["k", "ke", "key", "key3", "key30"]) {
+            await input.setValue(typed)
+        }
+        await flushPromises()
+        expect(keyValue).not.toHaveBeenCalled()
+
+        await input.trigger("blur")
+        await flushPromises()
+        expect(keyValue).toHaveBeenCalledExactlyOnceWith({namespace: "company.team", key: "key30"}, expect.anything())
+        await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("kv.duplicate"))
+    })
+
     it("keeps the Create title while creating, also after a refused key, and names the key when editing", async () => {
         keyValue.mockResolvedValue({type: "STRING"})
         const wrapper = await mountTable()

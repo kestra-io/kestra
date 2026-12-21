@@ -29,6 +29,12 @@ describe("English copy", () => {
         ).toEqual([])
     })
 
+    it("follows the same rules in the topology package en.json", () => {
+        const topology = readMessages(resolve(UI, "packages/topology/src/translations/en.json"))
+        const offenders = findCopyProblems(topology, findPlaceholderKeys([resolve(UI, "packages/topology/src")], Object.keys(topology))).map(formatFinding)
+        expect(offenders).toEqual([])
+    })
+
     it("lists each allowed key with a finding it still has", () => {
         const stale = Object.entries(ALLOWED).filter(([key, {rule}]) => !findings.some((finding) => finding.key === key && finding.rule === rule)).map(([key]) => key)
         expect(stale, "Remove these entries from ALLOWED").toEqual([])

@@ -80,7 +80,7 @@ const messages = {
     restore: "Restore",
     "edit flow": "Edit flow",
     "delete logs": "Delete logs",
-    publish_and_execute: "Publish & Execute",
+    publish_and_execute: "Publish & execute",
     execute_revision: "Execute revision {revision}",
     copy: "Copy",
     flow_export: "Export flow",
@@ -153,19 +153,19 @@ describe("Actions.vue — the quick action pair is the same shape on every tab",
         },
     )
 
-    it.each(["edit", "overview", "executions"])("turns Execute into Publish & Execute on the %s tab of a flow with only drafts", (tab) => {
+    it.each(["edit", "overview", "executions"])("turns Execute into Publish & execute on the %s tab of a flow with only drafts", (tab) => {
         routeState.tab = tab
         flowState.isDraftOnly = true
 
         expect(mountActions().findComponent(TriggerFlow).props()).toMatchObject({
-            label: "Publish & Execute",
+            label: "Publish & execute",
             publishFirst: true,
             saveDraft: saveDraftForExecution,
             publish: publishForExecution,
         })
     })
 
-    it("offers no Publish & Execute on a read-only flow with only drafts", () => {
+    it("offers no Publish & execute on a read-only flow with only drafts", () => {
         flowState.isDraftOnly = true
         flowState.isReadOnly = true
 

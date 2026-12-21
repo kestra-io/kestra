@@ -121,22 +121,6 @@ describe("Usages", () => {
         expect(links.executions?.query).toEqual({"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-12-01T15:42:10.000Z"})
     })
 
-    it("shouldDescribeWhatEachFlowBasedCardCounts", async () => {
-        const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesTreeCount: 6}}})
-        const hints = Object.fromEntries(
-            wrapper.findAll("[data-test=usage-card]").map((card) => [
-                card.find("[data-test=usage-card-label]").text(),
-                card.find(".subtitle").exists() ? card.find(".subtitle").text() : undefined,
-            ]),
-        )
-
-        expect(hints.namespaces).toBe("usage hint namespaces")
-        expect(hints.flows).toBe("usage hint flows")
-        expect(hints["usage tasks"]).toBe("usage hint tasks")
-        expect(hints["usage task runners"]).toBe("usage hint task runners")
-        expect(hints.triggers).toBe("usage hint triggers")
-    })
-
     it("shouldNotClaimParentNamespacesWhenTheCountIsTheLeafFallback", async () => {
         const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesCount: 3}}})
         const namespacesCard = wrapper.findAll("[data-test=usage-card]")

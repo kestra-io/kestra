@@ -20,6 +20,7 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @MicronautTest
 class VariableRendererTest {
@@ -101,6 +102,16 @@ class VariableRendererTest {
         assertThat(exception).hasRootCauseInstanceOf(SecretException.class);
         assertThat(exception).rootCause().hasMessageContaining("503");
         // ...and the Handlebars fallback must NOT have been invoked to mask it.
+        assertThat(renderer.handlebarsFallbackInvoked).isFalse();
+    }
+
+    @Test
+    void shouldNotFallBackToHandlebarsWhenRenderLimitIsExceeded() {
+        HandlebarsFallbackRenderer renderer = new HandlebarsFallbackRenderer(applicationContext, variableConfiguration);
+
+        assertThatThrownBy(() -> renderer.render("{{ 0 | jq('range(0; 900000000)') | length }}", Map.of()))
+            .isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("The jq range function cannot produce more than 1000000 values");
         assertThat(renderer.handlebarsFallbackInvoked).isFalse();
     }
 

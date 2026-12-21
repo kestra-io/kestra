@@ -5,7 +5,9 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +20,7 @@ import io.kestra.core.runners.VariableRenderer;
 import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KestraTest
 class JqFilterTest {
@@ -149,5 +152,37 @@ class JqFilterTest {
 
         render = variableRenderer.render("{% set array = vars | jq(\".array\") %}{{array[0][0]}}", vars);
         assertThat(render).isEqualTo("arrayValue");
+    }
+
+    @Test
+    void shouldThrowWhenExpressionProducesTooManyValues() {
+        List<Integer> values = IntStream.rangeClosed(0, 1_000_000).boxed().toList();
+
+        assertThatThrownBy(
+            () -> variableRenderer.render("{{ values | jq('.[]') | length }}", Map.of("values", values))
+        ).isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("The jq filter cannot produce more than 1000000 values");
+    }
+
+    @Test
+    void shouldThrowWhenRangeProducesTooManyValues() {
+        assertThatThrownBy(
+            () -> variableRenderer.render("{{ 0 | jq('range(0; 900000000)') | length }}", Map.of())
+        ).isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("The jq range function cannot produce more than 1000000 values");
+    }
+
+    @Test
+    void shouldThrowWhenNestedRangesAreCollectedInsideJqEvenUnderTry() {
+        assertThatThrownBy(
+            () -> variableRenderer.render("{{ 0 | jq('try ([range(0; 1000) | range(0; 1001)] | length) catch 0') }}", Map.of())
+        ).isInstanceOf(IllegalVariableEvaluationException.class)
+            .hasMessageContaining("The jq range function cannot produce more than 1000000 values");
+    }
+
+    @Test
+    void shouldAllowValuesAtTheLimit() throws IllegalVariableEvaluationException {
+        assertThat(variableRenderer.render("{{ 0 | jq('range(0; 1000000)') | length }}", Map.of())).isEqualTo("1000000");
+        assertThat(variableRenderer.render("{{ 0 | jq('[range(0; 999) | range(0; 1000)] | length') | first }}", Map.of())).isEqualTo("999000");
     }
 }

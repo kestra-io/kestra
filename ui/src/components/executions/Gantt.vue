@@ -777,14 +777,14 @@
 
     /* The fixed columns never shrink, so a Gantt narrowed by the side panel would otherwise squeeze the task names to nothing. */
     @container (max-width: 56rem) {
-        .kel-card:not(.is-compact) :is(.gantt-header, .gantt-scroller) {
+        .gantt-card:not(.is-compact) :is(.gantt-header, .gantt-scroller) {
             --gantt-bar-width: 6rem;
             --gantt-duration-width: 5rem;
         }
     }
 
     @container (max-width: 40rem) {
-        .kel-card:not(.is-compact) :is(.gantt-header, .gantt-scroller) {
+        .gantt-card:not(.is-compact) :is(.gantt-header, .gantt-scroller) {
             --gantt-duration-width: 0rem;
             --gantt-duration-padding: 0;
         }

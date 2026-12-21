@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
+import io.kestra.core.runners.configuration.RenderLimitAction;
 import io.kestra.core.runners.pebble.*;
 import io.kestra.core.serializers.JacksonMapper;
 
@@ -81,9 +82,11 @@ public class VariableRenderer {
             return inline;
         }
 
-        Object render = recursive
-            ? renderRecursively(inline, variables, stringify)
-            : renderOnce(inline, variables, stringify);
+        Object render = RenderBudget.run(
+            this.variableConfiguration,
+            variables,
+            () -> recursive ? renderRecursively(inline, variables, stringify) : renderOnce(inline, variables, stringify)
+        );
 
         if (render instanceof String renderStr) {
             return RAW_PATTERN.matcher(renderStr).replaceAll("$2");
@@ -93,6 +96,10 @@ public class VariableRenderer {
     }
 
     public Object renderOnce(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {
+        return RenderBudget.run(this.variableConfiguration, variables, () -> doRenderOnce(inline, variables, stringify));
+    }
+
+    private Object doRenderOnce(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {
         Object result = inline;
         Map<String, String> replacers = null;
         if (inline instanceof String inlineStr) {
@@ -314,14 +321,20 @@ public class VariableRenderer {
     @Getter
     @ConfigurationProperties("kestra.variables")
     public static class VariableConfiguration {
+        public static final long DEFAULT_MAX_COMPUTED_SIZE = 100 * 1024 * 1024L;
+
         public VariableConfiguration() {
             this.cacheEnabled = true;
             this.cacheSize = 1000;
             this.recursiveRendering = false;
+            this.maxComputedSize = DEFAULT_MAX_COMPUTED_SIZE;
+            this.maxComputedSizeAction = RenderLimitAction.FAIL;
         }
 
         Boolean cacheEnabled;
         Integer cacheSize;
         Boolean recursiveRendering;
+        Long maxComputedSize;
+        RenderLimitAction maxComputedSizeAction;
     }
 }

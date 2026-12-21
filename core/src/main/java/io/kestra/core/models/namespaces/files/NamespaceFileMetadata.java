@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.kestra.core.models.HasUID;
 import io.kestra.core.models.SoftDeletable;
 import io.kestra.core.models.TenantInterface;
+import io.kestra.core.models.flows.RevisionGit;
 import io.kestra.core.storages.FileAttributes;
 import io.kestra.core.storages.NamespaceFile;
 import io.kestra.core.utils.IdUtils;
@@ -67,10 +68,14 @@ public class NamespaceFileMetadata implements SoftDeletable<NamespaceFileMetadat
     @Schema(description = "SHA-256 of the content of this revision, as stored. Null for revisions stored before the hash was kept")
     private String hash;
 
+    @Nullable
+    @Schema(description = "The Git commit this revision was applied from by Git Sync. Null when it was not")
+    private RevisionGit git;
+
     @JsonCreator
     public NamespaceFileMetadata(String tenantId, String namespace, String path, String parentPath, @JsonProperty("version") Integer revision, boolean last, Long size, Instant created,
         @Nullable Instant updated,
-        boolean deleted, @Nullable String hash) {
+        boolean deleted, @Nullable String hash, @Nullable RevisionGit git) {
         this.tenantId = tenantId;
         this.namespace = namespace;
         this.path = path;
@@ -82,6 +87,7 @@ public class NamespaceFileMetadata implements SoftDeletable<NamespaceFileMetadat
         this.updated = updated;
         this.deleted = deleted;
         this.hash = hash;
+        this.git = git;
     }
 
     public static String path(String path, boolean trailingSlash) {

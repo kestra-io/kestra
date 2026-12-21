@@ -10,6 +10,7 @@ import io.kestra.core.models.HasUID;
 import io.kestra.core.models.SoftDeletable;
 import io.kestra.core.models.TenantInterface;
 import io.kestra.core.models.annotations.ServerOwned;
+import io.kestra.core.models.flows.RevisionGit;
 import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.test.flow.UnitTest;
 import io.kestra.core.utils.IdUtils;
@@ -93,6 +94,11 @@ public class TestSuite implements HasUID, TenantInterface, SoftDeletable<TestSui
     @ServerOwned
     @Schema(description = "SHA-256 of the source of this revision, as saved. Null for revisions saved before the hash was kept.", accessMode = Schema.AccessMode.READ_ONLY)
     private String hash;
+
+    @Nullable
+    @ServerOwned
+    @Schema(description = "The Git commit this revision was applied from by Git Sync. Null when it was not.", accessMode = Schema.AccessMode.READ_ONLY)
+    private RevisionGit git;
 
     /** The current revision keeps the key it had before revisions existed, so stores need no key migration. */
     @Override

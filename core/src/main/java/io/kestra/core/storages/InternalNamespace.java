@@ -19,6 +19,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 
 import io.kestra.core.exceptions.ConflictException;
+import io.kestra.core.events.GitOrigin;
 import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
@@ -471,6 +472,7 @@ public class InternalNamespace implements Namespace {
                     .path(normalizedPath.toString())
                     .size(size)
                     .hash(hex(digested))
+                    .git(GitOrigin.current())
                     .build()
             );
 
@@ -490,7 +492,7 @@ public class InternalNamespace implements Namespace {
             createdFiles.addAll(mkDirs(normalizedPath.toString()));
 
             stateStore.save(
-                inRepository.get().toBuilder().size(size).hash(hex(digested)).deleted(false).build()
+                inRepository.get().toBuilder().size(size).hash(hex(digested)).deleted(false).git(GitOrigin.current()).build()
             );
 
             if (inRepository.get().isDeleted()) {

@@ -34,7 +34,7 @@
                 v-if="hasTooltip && !inlineHelp"
                 placement="left-start"
                 :showArrow="false"
-                popperClass="singleton-tooltip"
+                :popperStyle="HELP_TOOLTIP_STYLE"
             >
                 <template #content>
                     <KsMarkdown class="markdown-tooltip" data-test="field-help-tooltip" :content="helpText" />
@@ -60,6 +60,7 @@
     </div>
     <KsFormItem
         v-else-if="fieldKey"
+        class="field-form-item"
         stacked
         wideLabel
         :required="isRequired"
@@ -94,7 +95,7 @@
                     v-if="!isAnyOf && hasTooltip && !inlineHelp"
                     placement="left-start"
                     :showArrow="false"
-                    popperClass="singleton-tooltip"
+                    :popperStyle="HELP_TOOLTIP_STYLE"
                 >
                     <template #content>
                         <KsMarkdown
@@ -169,6 +170,8 @@
     import TaskLabelWithBoolean from "./TaskLabelWithBoolean.vue"
     import type {Schema} from "./getTaskComponent"
     import type {FieldValue} from "../../utils/types"
+
+    const HELP_TOOLTIP_STYLE = {maxWidth: "300px", background: "var(--ks-bg-overlay)"}
 
     const modelValue = defineModel<FieldValue>()
 
@@ -311,7 +314,7 @@
     margin-bottom: var(--ks-spacing-2);
 }
 
-.kel-form-item {
+.field-form-item {
     width: 100%;
 }
 

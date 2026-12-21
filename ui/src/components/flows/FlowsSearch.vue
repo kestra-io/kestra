@@ -452,6 +452,15 @@
         else router.push({query: routeQuery})
     }
 
+    watch([caseSensitive, regexEnabled], ([isCaseSensitive, isRegex]) => {
+        pushQuery((q) => {
+            if (isCaseSensitive) q.caseSensitive = "true"
+            else delete q.caseSensitive
+            if (isRegex) q.regex = "true"
+            else delete q.regex
+        }, {replace: true})
+    })
+
     const query = computed({
         get: () => (route.query.q as string) ?? "",
         set: (value: string) => pushQuery((q) => {

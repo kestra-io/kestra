@@ -44,6 +44,12 @@ describe("buildUsagePattern", () => {
         expect(matches(pattern, "{{ secret('my_key') }}")).toBe(false)
     })
 
+    it("matches a key passed as a named argument", () => {
+        expect(matches(buildUsagePattern({kind: "kv", key: "k"}), "{{ kv(key='k', namespace=flow.namespace) }}")).toBe(true)
+        expect(matches(buildUsagePattern({kind: "secret", key: "K"}), "{{ secret(key = \"K\") }}")).toBe(true)
+        expect(matches(buildUsagePattern({kind: "kv", key: "k"}), "{{ kv(namespace='k') }}")).toBe(false)
+    })
+
     it("uses the function matching the key kind", () => {
         expect(matches(buildUsagePattern({kind: "secret", key: "TOKEN"}), "{{ secret('TOKEN') }}")).toBe(true)
         expect(matches(buildUsagePattern({kind: "secret", key: "TOKEN"}), "{{ kv('TOKEN') }}")).toBe(false)
@@ -59,8 +65,13 @@ describe("buildUsagePattern", () => {
 })
 
 describe("buildLiteralQueries", () => {
-    it("builds one literal call prefix per quote style", () => {
-        expect(buildLiteralQueries({kind: "secret", key: "TOKEN"})).toEqual(["secret('TOKEN'", "secret(\"TOKEN\""])
+    it("builds one literal call prefix per quote style, positional and named", () => {
+        expect(buildLiteralQueries({kind: "secret", key: "TOKEN"})).toEqual([
+            "secret('TOKEN'",
+            "secret(\"TOKEN\"",
+            "secret(key='TOKEN'",
+            "secret(key=\"TOKEN\"",
+        ])
     })
 })
 
@@ -143,9 +154,8 @@ describe("useKeyUsages", () => {
     })
 
     it("reports truncation when the server holds more flows than returned", async () => {
-        mockSearchFlowsBySourceCode
-            .mockResolvedValueOnce({results: [flow("company", "f", ["kv('k')"])], total: 250})
-            .mockResolvedValueOnce({results: [], total: 0})
+        mockSearchFlowsBySourceCode.mockImplementation(async ({q}: {q: string}) =>
+            q === "kv('k'" ? {results: [flow("company", "f", ["kv('k')"])], total: 250} : {results: [], total: 0})
 
         const {state} = mountComposable({kind: "kv", namespace: "company", key: "k"})
         await flushPromises()
@@ -162,6 +172,30 @@ describe("useKeyUsages", () => {
         expect(state.status.value).toBe("failed")
         expect(state.errorMessage.value).toBe("boom")
         expect(state.usages.value).toEqual([])
+    })
+
+    it("keeps a failed search out of the global error toast", async () => {
+        const failure = new Error("forbidden")
+        mockSearchFlowsBySourceCode.mockRejectedValue(failure)
+
+        mountComposable({kind: "kv", namespace: "company", key: "k"})
+        await flushPromises()
+
+        expect((failure as {__kestra_handled?: boolean}).__kestra_handled).toBe(true)
+    })
+
+    it("searches again on retry", async () => {
+        mockSearchFlowsBySourceCode.mockRejectedValueOnce(new Error("boom"))
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("company", "f", ["kv('k')"])], total: 1})
+
+        const {state} = mountComposable({kind: "kv", namespace: "company", key: "k"})
+        await flushPromises()
+        expect(state.status.value).toBe("failed")
+
+        await state.retry()
+
+        expect(state.status.value).toBe("done")
+        expect(state.usages.value).toHaveLength(1)
     })
 
     it("ignores a stale response when the key changes", async () => {

@@ -48,6 +48,16 @@ describe("KeyUsageCount", () => {
         expect(wrapper.find("[data-test='key-usage-count']").text()).toContain("key_usages.count_none")
     })
 
+    it("does not claim the key is unused when the search was cut short", async () => {
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("other", "a")], total: 300})
+
+        const wrapper = mountCount()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='key-usage-count']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='key-usage-count-incomplete']").exists()).toBe(true)
+    })
+
     it("stays quiet when the count fails", async () => {
         mockSearchFlowsBySourceCode.mockRejectedValue(new Error("boom"))
 

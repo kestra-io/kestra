@@ -1,5 +1,7 @@
 import {onScopeDispose, reactive, shallowRef, toValue, watch, type MaybeRefOrGetter} from "vue"
 
+import {resolveTenant} from "@kestra-io/kestra-sdk/shared"
+
 import {countFlows, fetchKeyUsages, keyTargetId, type KeyTarget} from "./useKeyUsages"
 
 const MAX_CONCURRENT_COUNTS = 3
@@ -12,6 +14,7 @@ export interface KeyUsageCount {
 }
 
 interface CountEntry {
+    id: string;
     target: KeyTarget;
     count: KeyUsageCount;
     createdAt: number;
@@ -50,11 +53,14 @@ function isReusable(entry: CountEntry | undefined): entry is CountEntry {
     return entry.count.status !== "done" || Date.now() - entry.createdAt < COUNT_TTL_MS
 }
 
+const countEntryId = (target: KeyTarget) => `${resolveTenant()}\u0000${keyTargetId(target)}`
+
 function acquire(target: KeyTarget): CountEntry {
-    const id = keyTargetId(target)
+    const id = countEntryId(target)
     let entry = entries.get(id)
     if (!isReusable(entry)) {
         entry = {
+            id,
             target: {...target},
             count: reactive({status: "queued", flows: 0, truncated: false}),
             createdAt: Date.now(),
@@ -71,10 +77,9 @@ function acquire(target: KeyTarget): CountEntry {
 function release(entry: CountEntry) {
     entry.subscribers--
     if (entry.subscribers > 0 || entry.count.status !== "queued") return
-    const id = keyTargetId(entry.target)
-    const index = queue.indexOf(id)
+    const index = queue.indexOf(entry.id)
     if (index >= 0) queue.splice(index, 1)
-    if (entries.get(id) === entry) entries.delete(id)
+    if (entries.get(entry.id) === entry) entries.delete(entry.id)
 }
 
 export function resetKeyUsageCounts() {
@@ -88,7 +93,7 @@ export function useKeyUsageCount(target: MaybeRefOrGetter<KeyTarget>) {
     let current: CountEntry | undefined
 
     watch(
-        () => keyTargetId(toValue(target)),
+        () => countEntryId(toValue(target)),
         () => {
             if (current) release(current)
             current = acquire(toValue(target))

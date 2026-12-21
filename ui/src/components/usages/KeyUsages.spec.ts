@@ -94,6 +94,43 @@ describe("KeyUsages", () => {
         expect(wrapper.find("[data-test='key-usages-caveat']").exists()).toBe(true)
     })
 
+    it("does not say nothing references the key when the search was cut short", async () => {
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("other", "f", ["kv('api_url')"])], total: 300})
+
+        const wrapper = mountUsages()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='key-usages-empty']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='key-usages-truncated']").exists()).toBe(true)
+    })
+
+    it("counts flows, not matching lines, in the title and the rotation note", async () => {
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("company", "f", ["secret('S')", "secret('S')"])], total: 1})
+
+        const wrapper = i18nMount(KeyUsages, {
+            props: {target: {kind: "secret" as const, namespace: "company", key: "S"}},
+            global: {stubs: {RouterLink: RouterLinkProbe}},
+            messages: {key_usages: {title_count: "title {count}", rotation: "rotation {count}"}},
+        })
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='key-usages-title']").text()).toBe("title 1")
+        expect(wrapper.find("[data-test='key-usages-rotation']").text()).toBe("rotation 1")
+    })
+
+    it("offers a retry after a failed search", async () => {
+        mockSearchFlowsBySourceCode.mockRejectedValueOnce(new Error("boom"))
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("company", "f", ["kv('api_url')"])], total: 1})
+
+        const wrapper = mountUsages()
+        await flushPromises()
+        await wrapper.find("[data-test='key-usages-retry']").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='key-usages-error']").exists()).toBe(false)
+        expect(wrapper.findAll("[data-test='key-usages-row']")).toHaveLength(1)
+    })
+
     it("shows an error without hiding the caveat or the source search link", async () => {
         mockSearchFlowsBySourceCode.mockRejectedValue(new Error("boom"))
 
@@ -148,7 +185,7 @@ describe("KeyUsages", () => {
         await flushPromises()
 
         expect(wrapper.findAll("[data-test='key-usages-row']")).toHaveLength(1)
-        expect(wrapper.find(".key-usages__snippet").exists()).toBe(false)
+        expect(wrapper.find(".key-usages-snippet").exists()).toBe(false)
     })
 
     it("warns about rotation only for a referenced secret", async () => {

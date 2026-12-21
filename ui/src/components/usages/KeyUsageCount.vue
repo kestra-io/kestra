@@ -1,7 +1,10 @@
 <template>
-    <KsSkeleton v-if="!count || count.status === 'queued' || count.status === 'loading'" animated :rows="0" class="key-usage-count__loading" data-test="key-usage-count-loading" />
+    <KsSkeleton v-if="!count || count.status === 'queued' || count.status === 'loading'" animated :rows="0" class="key-usage-count-loading" data-test="key-usage-count-loading" />
     <KsText v-else-if="count.status === 'failed'" type="secondary" size="small" data-test="key-usage-count-failed">
         {{ $t("key_usages.count_failed") }}
+    </KsText>
+    <KsText v-else-if="count.flows === 0 && count.truncated" type="secondary" size="small" data-test="key-usage-count-incomplete">
+        {{ $t("key_usages.count_incomplete") }}
     </KsText>
     <KsButton
         v-else
@@ -42,7 +45,7 @@
 </script>
 
 <style scoped>
-.key-usage-count__loading {
+.key-usage-count-loading {
     width: 4.5rem;
 }
 </style>

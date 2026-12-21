@@ -73,7 +73,7 @@
                         <KsId v-if="scope.row.key !== undefined" :value="scope.row.key" :shrink="false" @click="viewKvModal(scope.row)" />
                     </template>
                 </KsTableColumn>
-                <KsTableColumn v-if="!paneView" columnKey="usedBy" :label="$t('key_usages.title')">
+                <KsTableColumn v-if="!paneView && canListFlows" columnKey="usedBy" :label="$t('key_usages.title')">
                     <template #default="scope">
                         <KeyUsageCount
                             v-if="scope.row.namespace && scope.row.key"
@@ -301,7 +301,7 @@
             </KsFormItem>
         </KsForm>
         <KeyUsages
-            v-if="viewKv.namespace && viewKv.key"
+            v-if="canListFlows && viewKv.namespace && viewKv.key"
             :target="{kind: 'kv', namespace: viewKv.namespace, key: viewKv.key}"
         />
     </KsDrawer>
@@ -381,6 +381,7 @@
     const kvFilter = useKvFilter()
 
     const authStore = useAuthStore()
+    const canListFlows = computed(() => !!authStore.user?.hasAnyActionOnAnyNamespace(resource.FLOW, action.LIST))
     const namespacesStore = useNamespacesStore()
     const apiStore = useApiStore()
 

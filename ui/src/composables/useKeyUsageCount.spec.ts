@@ -5,6 +5,10 @@ const {mockSearchFlowsBySourceCode} = vi.hoisted(() => ({mockSearchFlowsBySource
 
 vi.mock("@kestra-io/kestra-sdk/flows", () => ({searchFlowsBySourceCode: mockSearchFlowsBySourceCode}))
 
+const {mockResolveTenant} = vi.hoisted(() => ({mockResolveTenant: vi.fn(() => "main")}))
+
+vi.mock("@kestra-io/kestra-sdk/shared", () => ({resolveTenant: mockResolveTenant}))
+
 import {resetKeyUsageCounts, useKeyUsageCount} from "./useKeyUsageCount"
 import type {KeyTarget} from "./useKeyUsages"
 
@@ -22,7 +26,7 @@ const deferred = () => {
 }
 
 const settle = async () => {
-    for (let i = 0; i < 5; i++) await Promise.resolve()
+    for (let i = 0; i < 15; i++) await Promise.resolve()
     await nextTick()
 }
 
@@ -38,6 +42,7 @@ describe("useKeyUsageCount", () => {
     beforeEach(() => {
         mockSearchFlowsBySourceCode.mockReset()
         resetKeyUsageCounts()
+        mockResolveTenant.mockReturnValue("main")
     })
 
     afterEach(() => {
@@ -60,13 +65,13 @@ describe("useKeyUsageCount", () => {
         const counts = ["a", "b", "c", "d", "e"].map((key) => mountCount(kv(key)).count)
         await settle()
 
-        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(6)
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(12)
         expect(counts.map((count) => count.value?.status)).toEqual(["loading", "loading", "loading", "queued", "queued"])
 
         pending.resolve({results: [], total: 0})
         await settle()
 
-        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(10)
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(20)
         expect(counts.every((count) => count.value?.status === "done")).toBe(true)
     })
 
@@ -94,12 +99,12 @@ describe("useKeyUsageCount", () => {
         await settle()
         mountCount(kv("k"))
         await settle()
-        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(2)
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(4)
 
         vi.setSystemTime(Date.now() + 61_000)
         mountCount(kv("k"))
         await settle()
-        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(4)
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(8)
     })
 
     it("retries a failed count on the next mount", async () => {
@@ -113,6 +118,20 @@ describe("useKeyUsageCount", () => {
         const second = mountCount(kv("k"))
         await settle()
         expect(second.count.value?.status).toBe("done")
+    })
+
+    it("does not reuse a count loaded in another tenant", async () => {
+        mockSearchFlowsBySourceCode.mockResolvedValue({results: [flow("company", "a", [1])], total: 1})
+        mountCount(kv("k"))
+        await settle()
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(4)
+
+        mockResolveTenant.mockReturnValue("other")
+        const other = mountCount(kv("k"))
+        await settle()
+
+        expect(mockSearchFlowsBySourceCode).toHaveBeenCalledTimes(8)
+        expect(other.count.value?.status).toBe("done")
     })
 
     it("flags a count capped by the search page", async () => {

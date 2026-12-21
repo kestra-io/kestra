@@ -2,6 +2,8 @@ import {computed, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter} fr
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import {asProblem} from "@kestra-io/kestra-sdk"
 
+import {handled} from "../utils/kestraHttp"
+import {latestRequest} from "../utils/latestRequest"
 import type {SourceSearchResult} from "../utils/sourceSearchDiff"
 
 const USAGES_PAGE_SIZE = 100
@@ -30,11 +32,11 @@ const escapeRegex = (value: string) => value.replace(REGEX_METACHARACTERS, "\\$&
 const stripMarkers = (snippet: string) => snippet.replaceAll("[mark]", "").replaceAll("[/mark]", "").trim()
 
 export function buildUsagePattern({kind, key}: Pick<KeyTarget, "kind" | "key">): string {
-    return `\\b${kind}\\(\\s*['"]${escapeRegex(key)}['"]`
+    return `\\b${kind}\\(\\s*(?:key\\s*=\\s*)?['"]${escapeRegex(key)}['"]`
 }
 
 export function buildLiteralQueries({kind, key}: Pick<KeyTarget, "kind" | "key">): string[] {
-    return [`${kind}('${key}'`, `${kind}("${key}"`]
+    return [`${kind}('${key}'`, `${kind}("${key}"`, `${kind}(key='${key}'`, `${kind}(key="${key}"`]
 }
 
 export function mergeResults(pages: SourceSearchResult[][]): SourceSearchResult[] {
@@ -87,6 +89,9 @@ export async function fetchKeyUsages(target: KeyTarget): Promise<{usages: KeyUsa
         page: 1,
         size: USAGES_PAGE_SIZE,
         q,
+    }).catch((e: unknown) => {
+        handled(e)
+        throw e
     })))
     const pages = responses.map((response) => (response.results ?? []) as SourceSearchResult[])
     return {
@@ -101,8 +106,7 @@ export function useKeyUsages(target: MaybeRefOrGetter<KeyTarget | undefined>) {
     const truncated = ref(false)
     const errorMessage = ref<string>()
 
-    let generation = 0
-    const isCurrent = (gen: number) => gen === generation
+    const startLoad = latestRequest()
 
     const pattern = computed(() => {
         const current = toValue(target)
@@ -110,7 +114,7 @@ export function useKeyUsages(target: MaybeRefOrGetter<KeyTarget | undefined>) {
     })
 
     async function load(current: KeyTarget | undefined) {
-        const gen = ++generation
+        const isCurrent = startLoad()
         usages.value = []
         truncated.value = false
         errorMessage.value = undefined
@@ -123,12 +127,12 @@ export function useKeyUsages(target: MaybeRefOrGetter<KeyTarget | undefined>) {
         status.value = "loading"
         try {
             const result = await fetchKeyUsages(current)
-            if (!isCurrent(gen)) return
+            if (!isCurrent()) return
             usages.value = result.usages
             truncated.value = result.truncated
             status.value = "done"
         } catch (e: unknown) {
-            if (!isCurrent(gen)) return
+            if (!isCurrent()) return
             errorMessage.value = asProblem(e)?.detail ?? (e instanceof Error ? e.message : undefined)
             status.value = "failed"
         }
@@ -143,9 +147,9 @@ export function useKeyUsages(target: MaybeRefOrGetter<KeyTarget | undefined>) {
         {immediate: true},
     )
 
-    onScopeDispose(() => {
-        generation++
-    })
+    onScopeDispose(startLoad)
 
-    return {status, usages, truncated, errorMessage, pattern}
+    const retry = () => load(toValue(target))
+
+    return {status, usages, truncated, errorMessage, pattern, retry}
 }

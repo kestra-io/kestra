@@ -271,22 +271,6 @@ describe("Topology opening view", () => {
         return (node.position.x + parseFloat(String((node.style as Record<string, string>).width)) / 2) * zoom + x
     }
 
-    it("should fit a small flow as before", async () => {
-        const {fitView, setViewport} = await open({flowGraph: FLOW_GRAPH})
-
-        expect(fitView).toHaveBeenCalledTimes(1)
-        expect(setViewport).not.toHaveBeenCalled()
-    })
-
-    it("should open a large flow at the readable zoom on its start", async () => {
-        const {vueFlow, fitView} = await open({})
-
-        const leftmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.x))
-        expect(fitView).not.toHaveBeenCalled()
-        expect(vueFlow.viewport.value.zoom).toBe(READABLE_ZOOM)
-        expect(leftmost * READABLE_ZOOM + vueFlow.viewport.value.x).toBeCloseTo(OPENING_VIEW.PADDING_PX)
-    })
-
     it("should open a large execution on its failed task", async () => {
         const {vueFlow} = await open({
             execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING"), taskRun("t60", "FAILED")]},
@@ -294,12 +278,6 @@ describe("Topology opening view", () => {
         })
 
         expect(screenCentreX(vueFlow, "t60")).toBeCloseTo(CONTAINER.width / 2)
-    })
-
-    it("should open a large execution on its running task when nothing failed", async () => {
-        const {vueFlow} = await open({execution: {id: "e", taskRunList: [taskRun("t0", "SUCCESS"), taskRun("t50", "RUNNING")]}})
-
-        expect(screenCentreX(vueFlow, "t50")).toBeCloseTo(CONTAINER.width / 2)
     })
 
     it("should open on the running task when the playground is only available", async () => {

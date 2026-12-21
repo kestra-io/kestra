@@ -56,14 +56,6 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
 
     const lacksComment = (decision: ReviewDecision) => isCommentRequired(commentRequired.value, decision) && comment.value.trim() === ""
 
-    function isCommentMissing(decision: ReviewDecision) {
-        const missing = lacksComment(decision)
-        if (missing) {
-            toast.error(t("approval.comment required"))
-        }
-        return missing
-    }
-
     /** @return whether the review was recorded */
     async function send(decision: ReviewDecision, formData = new FormData()) {
         const trimmedComment = comment.value.trim()
@@ -88,5 +80,5 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         }
     }
 
-    return {comment, submitting, title, due, outputs, commentHintKey, isCommentOptional, loadOutputs, lacksComment, isCommentMissing, send}
+    return {comment, submitting, title, due, outputs, commentHintKey, isCommentOptional, loadOutputs, lacksComment, send}
 }

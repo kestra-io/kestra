@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -45,6 +46,12 @@ class SourceSearchServiceTest {
 
     private final FlowRepositoryInterface flowRepository = mock(FlowRepositoryInterface.class);
     private final FlowService flowService = mock(FlowService.class);
+
+    @BeforeEach
+    void stubNoKeyUsageMatches() {
+        when(flowRepository.findSourceCodeWithCapFlag(any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any()))
+            .thenReturn(new SourceCodeSearchOutcome(new ArrayListTotal<>(List.of(), 0), false));
+    }
 
     @Test
     void shouldSkipFlowsTheCallerIsNotAllowedToEditWhenApplyingReplace() throws Exception {
@@ -341,6 +348,31 @@ class SourceSearchServiceTest {
     }
 
     @Test
+    void shouldCountFlowsThatPassTheKeyAsANamedArgument() {
+        // Given
+        givenMatches("kv('k'", match("company", "positional", "x: kv('k')"));
+        givenMatches("kv(key='k'", match("company", "named", "x: kv(key='k', namespace=flow.namespace)"));
+
+        // When
+        KeyUsagesResponse.KeyUsage response = countKv(new Key("company", "k"));
+
+        // Then
+        assertThat(response.flows()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldCountSecretsPassedAsANamedArgument() {
+        // Given
+        givenMatches("secret(key=\"S\"", match("company", "named", "x: secret(key=\"S\")"));
+
+        // When
+        KeyUsagesResponse.KeyUsage response = countSecret(new Key("company", "S"));
+
+        // Then
+        assertThat(response.flows()).isEqualTo(1);
+    }
+
+    @Test
     void shouldKeepEveryFlowWhenTheKeyHasNoNamespace() {
         // Given
         givenMatches("secret('S'", match("a", "one", "x: secret('S')"), match("b", "two", "x: secret('S')"));
@@ -408,6 +440,10 @@ class SourceSearchServiceTest {
 
     private KeyUsagesResponse.KeyUsage countKv(Key key) {
         return service().countKeyUsages("main", new KeyUsagesRequest(KeyUsagesRequest.Kind.KV, List.of(key))).results().getFirst();
+    }
+
+    private KeyUsagesResponse.KeyUsage countSecret(Key key) {
+        return service().countKeyUsages("main", new KeyUsagesRequest(KeyUsagesRequest.Kind.SECRET, List.of(key))).results().getFirst();
     }
 
     private record FlowMatch(String namespace, String id, List<String> lines) {

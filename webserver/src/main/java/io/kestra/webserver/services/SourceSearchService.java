@@ -95,8 +95,7 @@ public class SourceSearchService {
         String function = kind.functionName();
         Set<String> usedBy = new HashSet<>();
         boolean truncated = false;
-        for (String quote : List.of("'", "\"")) {
-            String query = function + "(" + quote + target.key() + quote;
+        for (String query : keyUsageQueries(function, target.key())) {
             SourceCodeSearchOutcome outcome = flowRepository.findSourceCodeWithCapFlag(Pageable.UNPAGED, query, true, false, false, SourceSearchScope.ALL, tenantId, null);
             truncated |= outcome.candidatesCapped();
             for (SearchResult<Flow> result : outcome.results()) {
@@ -109,6 +108,16 @@ public class SourceSearchService {
         }
 
         return new KeyUsagesResponse.KeyUsage(target.namespace(), target.key(), usedBy.size(), truncated);
+    }
+
+    private static List<String> keyUsageQueries(String function, String key) {
+        List<String> queries = new ArrayList<>();
+        for (String opening : List.of("(", "(key=")) {
+            for (String quote : List.of("'", "\"")) {
+                queries.add(function + opening + quote + key + quote);
+            }
+        }
+        return queries;
     }
 
     public SourceSearchReplacePreviewResponse preview(

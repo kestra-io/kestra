@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 
 public record KeyUsagesRequest(
     @NotNull Kind kind,
-    @NotNull @Size(max = MAX_KEYS) List<@Valid Key> keys
+    @NotNull @Size(max = MAX_KEYS) List<@NotNull @Valid Key> keys
 ) {
     public static final int MAX_KEYS = 100;
 

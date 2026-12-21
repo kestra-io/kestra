@@ -256,6 +256,10 @@ public interface FlowRepositoryInterface extends QueryBuilderInterface<Flows.Fie
 
     ArrayListTotal<SearchResult<Flow>> findSourceCode(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace);
 
+    /**
+     * The default implementation infers the cap from the number of matches, so a repository that caps
+     * candidates before matching has to override it to report {@code candidatesCapped} correctly.
+     */
     default SourceCodeSearchOutcome findSourceCodeWithCapFlag(Pageable pageable, @Nullable String query, boolean caseSensitive, boolean wholeWord, boolean regex, SourceSearchScope scope, @Nullable String tenantId, @Nullable String namespace) {
         ArrayListTotal<SearchResult<Flow>> results = findSourceCode(pageable, query, caseSensitive, wholeWord, regex, scope, tenantId, namespace);
         return new SourceCodeSearchOutcome(results, results.size() >= SourceSearchMatcher.MAX_SOURCE_SEARCH_CANDIDATES);

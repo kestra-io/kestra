@@ -61,6 +61,15 @@ describe("KsMessageBox", () => {
         expect(result).toBeInstanceOf(Promise)
     })
 
+    test("puts the marker classes in the options when they are passed in place of the title", () => {
+        KsMessageBox.confirm("Delete item?", {title: "Confirmation", confirmButtonClass: "danger"})
+        expect(ElMessageBox.confirm).toHaveBeenCalledWith(
+            "Delete item?",
+            expect.objectContaining({title: "Confirmation", confirmButtonClass: "danger ks-message-box-confirm", cancelButtonClass: "ks-message-box-cancel"}),
+            undefined,
+        )
+    })
+
     test("names the confirm and cancel buttons once the box is open", async () => {
         const confirmButton = document.createElement("button")
         const cancelButton = document.createElement("button")

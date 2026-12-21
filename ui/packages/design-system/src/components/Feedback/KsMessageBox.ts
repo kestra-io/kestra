@@ -20,6 +20,17 @@ function withButtonClasses<T extends ElMessageBoxOptions | undefined>(options: T
     } as T
 }
 
+/**
+ * `alert`, `confirm` and `prompt` also accept the options as their second argument, in place of the
+ * title, and then ignore the third. The marker classes go wherever the options really are.
+ */
+function withButtonClassesIn<Title, Options extends ElMessageBoxOptions | undefined>(title: Title, options: Options): [Title, Options] {
+    if (title !== null && typeof title === "object") {
+        return [withButtonClasses(title as ElMessageBoxOptions) as Title, options]
+    }
+    return [title, withButtonClasses(options)]
+}
+
 function nameButtons() {
     void nextTick(() => {
         document.querySelectorAll(`.${CONFIRM_CLASS}:not([data-test])`).forEach(button => button.setAttribute("data-test", "message-box-confirm"))
@@ -40,11 +51,11 @@ export const KsMessageBox = Object.assign(
     (options: ElMessageBoxOptions) => named(ElMessageBox(withButtonClasses(options))),
     {
         alert: (message: Parameters<Alert>[0], title?: Parameters<Alert>[1], options?: Parameters<Alert>[2], appContext?: Parameters<Alert>[3]) =>
-            named(ElMessageBox.alert(message, title, withButtonClasses(options), ...(appContext ? [appContext] : []))),
+            named(ElMessageBox.alert(message, ...withButtonClassesIn(title, options), ...(appContext ? [appContext] : []))),
         confirm: (message: Parameters<Confirm>[0], title?: Parameters<Confirm>[1], options?: Parameters<Confirm>[2], appContext?: Parameters<Confirm>[3]) =>
-            named(ElMessageBox.confirm(message, title, withButtonClasses(options), ...(appContext ? [appContext] : []))),
+            named(ElMessageBox.confirm(message, ...withButtonClassesIn(title, options), ...(appContext ? [appContext] : []))),
         prompt: (message: Parameters<Prompt>[0], title?: Parameters<Prompt>[1], options?: Parameters<Prompt>[2], appContext?: Parameters<Prompt>[3]) =>
-            named(ElMessageBox.prompt(message, title, withButtonClasses(options), ...(appContext ? [appContext] : []))),
+            named(ElMessageBox.prompt(message, ...withButtonClassesIn(title, options), ...(appContext ? [appContext] : []))),
         close: () => ElMessageBox.close(),
     },
 )

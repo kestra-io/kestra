@@ -51,7 +51,7 @@ export interface KsEditorRunGlyph {
     label: string
     disabled?: boolean
     /** How the last run went: sets the icon beside the run button and the tone of `markLabel`, which is written after the code of the line. */
-    mark?: "ran" | "reused" | "failed" | "running"
+    mark?: "ran" | "reused" | "failed" | "running" | "skipped"
     markLabel?: string
 }
 

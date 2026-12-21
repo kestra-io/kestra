@@ -92,4 +92,21 @@ describe("KsDropdownMenu", () => {
         })
         expect(wrapper).toBeTruthy()
     })
+
+    test("names each half of a split button apart", async () => {
+        const wrapper = mount(KsDropdown, {
+            props: {mainButtonDataTest: "flow-save-actions-main", caretButtonDataTest: "flow-save-actions-menu"},
+            attrs: {splitButton: true, buttonProps: {"data-test": "shared"}},
+            slots: {default: "Save"},
+            global: globalConfig,
+        })
+        await nextTick()
+
+        const main = wrapper.find("[data-test='flow-save-actions-main']")
+        const caret = wrapper.find("[data-test='flow-save-actions-menu']")
+        expect(main.element.tagName).toBe("BUTTON")
+        expect(main.text()).toBe("Save")
+        expect(caret.element.tagName).toBe("BUTTON")
+        expect(caret.classes()).toContain("kel-dropdown__caret-button")
+    })
 })

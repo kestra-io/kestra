@@ -103,6 +103,7 @@ describe("ReviewDialog", () => {
 
         expect(success).toHaveBeenCalledOnce()
         expect(success.mock.lastCall![2]?.action).toBeUndefined()
+        expect(wrapper.emitted("reviewed")).toEqual([["APPROVE"]])
     })
 
     it("names the approval task and the execution in its header", async () => {

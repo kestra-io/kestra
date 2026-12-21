@@ -100,6 +100,13 @@ export const ZOOM_LOD = {
     EXPANDED: 1.3,
 } as const
 
+export const READABLE_ZOOM = 0.75
+
+export const OPENING_VIEW = {
+    PADDING_PX: 40,
+    FIT_VIEW_PADDING: 0.1,
+} as const
+
 export const NODE_DETAILS_PEEK = {
     HOVER_INTENT_MS: 300,
     CLOSE_GRACE_MS: 150,

@@ -710,6 +710,9 @@ html.dark {
 .kel-popper > .kel-popper__arrow::before {
   border: 1px solid var(--ks-border-default) !important;
 }
+.kel-scrollbar__thumb {
+  background-color: var(--ks-border-default) !important;
+}
 
 /* Icon sizing */
 :where(.ks-topology, .kel-popper) {

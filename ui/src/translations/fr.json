@@ -634,7 +634,6 @@
       "graph-orientation": "Orientation du graph",
       "zoom-in": "Zoomer",
       "zoom-out": "Dézoomer",
-      "zoom-reset": "Zoom par défaut",
       "zoom-fit": "Voir tout",
       "invalid": "Erreur de graphe",
       "invalid_description": "Une erreur s'est produite lors du chargement du graphique. Veuillez vérifier le code source pour les erreurs.",
@@ -768,6 +767,13 @@
     "task runs duration (in minutes)": "Durée totale des exécutions de Task (en minutes)",
     "since {date}": "depuis le {date}",
     "usage period": "Période d'utilisation",
+    "usage tasks": "Définitions de Task",
+    "usage task runners": "Définitions du Task runner",
+    "usage hint namespaces": "y compris les namespaces parents",
+    "usage hint flows": "hors tutoriels",
+    "usage hint tasks": "défini sur plusieurs flows",
+    "usage hint task runners": "défini sur plusieurs flows",
+    "usage hint triggers": "défini sur plusieurs flows",
     "email": "E-mail",
     "password": "Mot de passe",
     "confirm password": "Confirmer le mot de passe",
@@ -2814,7 +2820,8 @@
         "reuses_last_run": "réutilise la précédente exécution playground",
         "reuses_execution": "réutilise l'exécution {id} ({state})",
         "change": "Modifier",
-        "set": "Définir"
+        "set": "Définir",
+        "edit_inputs": "Modifier les inputs"
       },
       "last_run": {
         "title": "Dernière exécution",
@@ -2833,6 +2840,7 @@
         "picker_hint_no_task": "Les tâches précédant celle que vous exécutez proviennent de l'exécution que vous choisissez.",
         "use": "Utiliser",
         "reusable": "Réutilisable",
+        "none_reusable": "Aucune des exécutions de cette page ne peut être réutilisée.",
         "blocker": {
           "noSource": "Choisissez une exécution pour réutiliser ses données.",
           "stillRunning": "L'exécution {id} n'est pas terminée, ses résultats ne peuvent donc pas encore être réutilisés.",
@@ -2853,6 +2861,7 @@
         "mark_reused": "Réutilisé depuis {id}",
         "mark_failed": "Échoué",
         "mark_running": "En cours d'exécution",
+        "mark_skipped": "Ignoré",
         "group_playground": "Ce playground",
         "group_executions": "Exécutions terminées de ce flow",
         "group_none": "Ou",

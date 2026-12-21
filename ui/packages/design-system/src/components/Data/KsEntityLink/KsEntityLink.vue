@@ -1,6 +1,8 @@
 <template>
     <KsTooltip :content="value">
-        <RouterLink data-test="ks-entity-link" :to="to" class="ks-entity-link" @click.stop>
+        <!-- The root is a tooltip, which renders no element of its own: pass the caller's attributes
+             (its data-test above all) on to the link, the element a person clicks. -->
+        <RouterLink data-test="ks-entity-link" v-bind="$attrs" :to="to" class="ks-entity-link" @click.stop>
             <component :is="icon" v-if="!noIcon" aria-hidden="true" class="ks-entity-link__icon" />
             <span class="ks-entity-link__value">{{ value }}</span>
         </RouterLink>
@@ -17,6 +19,8 @@
     import FolderOpenOutline from "vue-material-design-icons/FolderOpenOutline.vue"
     import FileTreeOutline from "vue-material-design-icons/FileTreeOutline.vue"
     import KsTooltip from "../../Feedback/KsTooltip.vue"
+
+    defineOptions({inheritAttrs: false})
 
     const ENTITY_ICONS: Record<KsEntityLinkEntity, Component> = {
         namespace: FolderOpenOutline,

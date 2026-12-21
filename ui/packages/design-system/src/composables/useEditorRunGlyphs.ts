@@ -5,8 +5,8 @@ import type {KsEditorRunGlyph} from "../utils/editorTypes"
 
 type CodeEditor = monaco.editor.IStandaloneCodeEditor
 
-/** Room for a two-digit line number right after the glyph's mark, instead of Monaco's five. */
-const RUN_GLYPH_LINE_NUMBERS_MIN_CHARS = 3
+/** Room for the run badge, which overflows its lane, before a three-digit line number; Monaco defaults to five. */
+const RUN_GLYPH_LINE_NUMBERS_MIN_CHARS = 4
 
 interface MountedGlyph {
     node: HTMLElement

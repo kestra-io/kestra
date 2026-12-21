@@ -167,7 +167,7 @@ export const InputTypes: Story = {
 
 // Wizard harness: the validate mock expands FORM groups to dotted leaves, exactly like the
 // backend, so InputsForm receives the same flat-by-dotted-id metadata it does in production.
-const WizardSut = defineComponent((props: {inputs: InputMetaData[]}) => {
+const WizardSut = defineComponent((props: {inputs: InputMetaData[]; mode?: "wizard" | "sections"}) => {
     const axios: Partial<AxiosLikeClient> = {}
     axios.post = async <T,>(uri: string) => {
         if (!uri.endsWith("/validate")) {
@@ -188,7 +188,7 @@ const WizardSut = defineComponent((props: {inputs: InputMetaData[]}) => {
     const values = ref<Record<string, unknown> | undefined>({})
     return () => (<>
         <ks-form label-position="top">
-            <InputsForm initialInputs={props.inputs} modelValue={values.value} mode="wizard"
+            <InputsForm initialInputs={props.inputs} modelValue={values.value} mode={props.mode ?? "wizard"}
                         flow={FLOW}
                         onUpdate:modelValue={(value) => values.value = value}
                         onUpdate:onRecap={(value) => onRecap.value = value}
@@ -197,7 +197,7 @@ const WizardSut = defineComponent((props: {inputs: InputMetaData[]}) => {
         <pre data-testid="on-recap">{String(onRecap.value)}</pre>
     </>);
 }, {
-    props: {"inputs": {type: Array, required: true}}
+    props: {"inputs": {type: Array, required: true}, "mode": {type: String as PropType<"wizard" | "sections">, default: undefined}}
 });
 
 export const Wizard: Story = {
@@ -269,6 +269,51 @@ export const Wizard: Story = {
     }
 };
 
+/** Every FORM on one page: a header per group, as the wizard titles its steps, and a divider before the inputs that belong to none. */
+export const Sections: Story = {
+    async play({canvasElement}) {
+        const can = within(canvasElement);
+
+        await waitFor(() => expect(can.getByTestId("input-form-team")).toBeTruthy(), {timeout: 15000});
+        expect(can.getByTestId("input-form-environment.region")).toBeTruthy();
+        expect(can.getByTestId("input-form-owner.name")).toBeTruthy();
+        expect(can.queryByTestId("wizard-next")).toBeNull();
+        expect(can.queryByTestId("wizard-progress")).toBeNull();
+
+        const headers = [...canvasElement.querySelectorAll("[data-test=inputs-section]")];
+        expect(headers.map((header) => header.querySelector(".wizard-step-title")?.textContent?.trim())).toEqual(["Environment", "Owner"]);
+        // TOOLTIP keeps the description out of the page, TEXT shows it under the title.
+        expect(headers[0].querySelector(".text-description")).toBeNull();
+        expect(within(headers[0] as HTMLElement).getByRole("button", {name: "Description"})).toBeTruthy();
+        expect(headers[1].querySelector(".text-description")).toHaveTextContent("Who answers for it");
+
+        const end = canvasElement.querySelector("[data-test=inputs-section-end]") as HTMLElement;
+        expect(end.compareDocumentPosition(can.getByTestId("input-form-team")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(end.compareDocumentPosition(can.getByTestId("input-form-owner.name")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    },
+    render() {
+        return <WizardSut mode="sections" inputs={[
+            {
+                id: "environment",
+                type: "FORM",
+                displayName: "Environment",
+                description: "Where the workload runs",
+                descriptionDisplayMode: "TOOLTIP",
+                inputs: [{id: "region", type: "STRING", required: false, displayName: "Region"}],
+            },
+            {
+                id: "owner",
+                type: "FORM",
+                displayName: "Owner",
+                description: "Who answers for it",
+                inputs: [{id: "name", type: "STRING", required: false, displayName: "Name"}],
+            },
+            {id: "team", type: "STRING", required: false, displayName: "Team"},
+        ]}
+        />;
+    }
+};
+
 // Apps-shaped wizard harness: Apps has no `flow` prop, so InputsForm takes the emit("validation")
 // branch. The parent (BlockForm in EE) owns the validate round-trip and reconstructs the FORM tree
 // from flat dotted leaves + formGroups before handing it to InputsForm — we mirror both here. The
@@ -304,6 +349,53 @@ const AppsWizardSut = defineComponent((props: {inputs: InputMetaData[]; formGrou
 }, {
     props: {inputs: {type: Array, required: true}, formGroups: {type: Object, required: true}},
 });
+
+// As BlockForm does in EE: the parent owns the form's model and answers the validate round-trip itself.
+// The answer is held until the play function releases it, once the editors are on the page.
+const ComputedValueSut = defineComponent(() => {
+    const cost = {id: "cost", type: "STRING", displayName: "Estimated cost", dependsOn: {inputs: ["size"]}, defaults: "{{ subflow(id='pricing').outputs.summary }}"} as InputMetaData
+    const size = {id: "size", type: "STRING", required: false, displayName: "Size", defaults: "small"} as InputMetaData
+
+    const queue: (() => void)[] = []
+    function onValidation(event: ValidationEventPayload) {
+        queue.push(() => event.callback({inputs: [
+            {input: size, enabled: true, isDefault: true, value: "small", errors: []},
+            {input: cost, enabled: true, isDefault: true, value: "14 USD", errors: []},
+        ]}))
+    }
+    window.__appsWizardPending = () => queue.length
+    window.__appsWizardFlush = () => queue.splice(0).forEach(fn => fn())
+
+    const values = ref<Record<string, unknown>>({})
+    return () => (<>
+        <KsForm model={values.value} labelPosition="top">
+            <InputsForm initialInputs={[size, cost]} modelValue={values.value} mode="sections"
+                        onValidation={onValidation}
+                        onUpdate:modelValue={(value) => values.value = value}
+            />
+        </KsForm>
+        <pre data-testid="computed-values">{JSON.stringify(values.value)}</pre>
+    </>);
+});
+
+/** A value the server computes for a required input reaches the form's model before the field is validated: no "required" error under a filled field. */
+export const ComputedValueInModel: Story = {
+    async play({canvasElement}) {
+        const can = within(canvasElement);
+
+        await waitFor(() => expect(canvasElement.querySelectorAll(".monaco-editor").length).toBeGreaterThan(1), {timeout: 15000});
+        await waitFor(() => expect(window.__appsWizardPending()).toBeGreaterThan(0));
+        window.__appsWizardFlush();
+
+        await waitFor(() => expect(can.getByTestId("computed-values")).toHaveTextContent("14 USD"));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(canvasElement.querySelector(".kel-form-item__error")).toBeNull();
+    },
+    render() {
+        return <ComputedValueSut />;
+    }
+};
 
 export const AppsWizard: Story = {
     async play({canvasElement}) {

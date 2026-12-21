@@ -7,6 +7,7 @@
         <div
             class="flowable-cluster-header"
             :class="{'block-kbd-focused': focused}"
+            :data-focused="focused || undefined"
             role="button"
             :tabindex="focused ? 0 : -1"
             :aria-expanded="expanded"

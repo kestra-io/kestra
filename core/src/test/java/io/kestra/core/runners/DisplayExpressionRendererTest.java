@@ -148,6 +148,18 @@ class DisplayExpressionRendererTest {
     }
 
     @Test
+    void shouldResolveIsLastDayOfMonth() {
+        assertThat(renderer.render("{{ isLastDayOfMonth('2026-02-28') }}", Map.of())).isEqualTo("true");
+    }
+
+    @Test
+    void shouldResolveLoopOutputsFromTheRenderingContext() {
+        var loop = List.of(Map.of("outputs", Map.of("size", 3)), Map.of("outputs", Map.of("size", 5)));
+        var result = renderer.render("{{ loopOutputs(outputs.loop, 'size') }}", Map.of("outputs", Map.of("loop", loop)));
+        assertThat(result).isEqualTo("[3, 5]");
+    }
+
+    @Test
     void shouldKeepKvRawAsNotAllowlisted() {
         var result = renderer.render("{{ kv('my_key') }}", Map.of());
         assertThat(result).isEqualTo("{{ kv('my_key') }}");

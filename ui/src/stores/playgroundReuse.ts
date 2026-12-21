@@ -63,7 +63,8 @@ export function definitionsChanged(source: ReuseContext["sourceFlow"], current: 
 /** Runs that failed themselves, rather than through a failed child, in the order they started. */
 export function failedLeaves(execution: Pick<Execution, "taskRunList">): TaskRun[] {
     const taskRuns = execution.taskRunList ?? []
-    const failed = taskRuns.filter(taskRun => State.isFailed(taskRun.state.current))
+    // The design system counts SKIPPED as failed; a task its runIf skipped did not fail.
+    const failed = taskRuns.filter(taskRun => State.isFailed(taskRun.state.current) && State.SKIPPED !== taskRun.state.current)
     const failedParents = new Set(failed.map(taskRun => taskRun.parentTaskRunId).filter(Boolean))
     return failed
         .filter(taskRun => !failedParents.has(taskRun.id))
@@ -121,17 +122,19 @@ export enum TaskMark {
     RAN = "ran",
     RUNNING = "running",
     FAILED = "failed",
+    SKIPPED = "skipped",
 }
 
 const NOT_RUN: string[] = [State.CREATED, State.BREAKPOINT]
 
 /** When the runs of a task disagree, the mark listed last wins. */
-const MARK_RANK = [TaskMark.REUSED, TaskMark.RAN, TaskMark.RUNNING, TaskMark.FAILED]
+const MARK_RANK = [TaskMark.SKIPPED, TaskMark.REUSED, TaskMark.RAN, TaskMark.RUNNING, TaskMark.FAILED]
 
 function markOf(state: string, reused: boolean): TaskMark | undefined {
     if (reused) return TaskMark.REUSED
     if (State.FAILED === state) return TaskMark.FAILED
     if (State.RUNNING === state) return TaskMark.RUNNING
+    if (State.SKIPPED === state) return TaskMark.SKIPPED
     return NOT_RUN.includes(state) ? undefined : TaskMark.RAN
 }
 
@@ -196,7 +199,7 @@ export function runSummary(execution: Pick<Execution, "taskRunList" | "state">, 
     return {
         state,
         taskId,
-        ran: counted.filter(mark => mark !== TaskMark.REUSED).length,
+        ran: counted.filter(mark => mark !== TaskMark.REUSED && mark !== TaskMark.SKIPPED).length,
         reused: counted.filter(mark => mark === TaskMark.REUSED).length,
     }
 }

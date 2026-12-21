@@ -14,7 +14,7 @@ vi.mock("../../../stores/flow", () => ({useFlowStore: () => ({flow: undefined})}
 
 import PlaygroundNextRun from "./PlaygroundNextRun.vue"
 
-const stubs = ["PlaygroundReuseSource", "PlaygroundInputs"]
+const stubs = ["PlaygroundReuseSource"]
 
 describe("PlaygroundNextRun", () => {
     beforeEach(() => {

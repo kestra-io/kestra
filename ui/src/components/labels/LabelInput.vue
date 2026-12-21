@@ -14,6 +14,7 @@
 
         <div
             class="label-input-item"
+            data-test="label-input-item"
             v-for="(label, index) in locals"
             :key="rowKey(label)"
         >

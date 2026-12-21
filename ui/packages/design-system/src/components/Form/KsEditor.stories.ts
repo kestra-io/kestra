@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
 import {ref, watchEffect} from "vue"
 import {themes} from "@kestra-io/plumage"
-import {expect, waitFor} from "storybook/test"
+import {expect, waitFor, within} from "storybook/test"
 import KsEditor from "./KsEditor.vue"
 import KsForm from "./KsForm/KsForm.vue"
 import KsFormItem from "./KsForm/KsFormItem.vue"
@@ -212,7 +212,8 @@ type EditorHandle = {
         getOriginalEditor?: () => unknown
         setPosition?: (position: {lineNumber: number; column: number}) => void
         setSelection?: (range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}) => void
-        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string}}[]) => unknown
+        createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string; hoverMessage?: {value: string; supportThemeIcons?: boolean}}}[]) => unknown
+        trigger?: (source: string, handlerId: string, payload: unknown) => void
     } | undefined
 }
 
@@ -241,6 +242,34 @@ async function settled(key: string): Promise<void> {
         if (handles[key]?.getEditor() !== undefined) return
     }
     throw new Error(`the '${key}' editor did not mount within 15s`)
+}
+
+async function hoverOnLine(handle: EditorHandle, lineNumber: number, text: string): Promise<HTMLElement> {
+    const editor = handle.getEditor()!
+    handle.focus()
+    editor.trigger?.("story", "editor.action.hideHover", {})
+    editor.setPosition?.({lineNumber, column: 1})
+    editor.trigger?.("story", "editor.action.showHover", {})
+
+    return waitFor(() => {
+        const hover = [...document.querySelectorAll<HTMLElement>(".monaco-resizable-hover")]
+            .find(candidate => candidate.querySelector(".monaco-hover:not(.hidden) .rendered-markdown")?.textContent?.includes(text))
+        expect(hover).toBeTruthy()
+        return hover!
+    })
+}
+
+async function settledHoverRow(hover: HTMLElement, text: string): Promise<{row: HTMLElement; copyButton: HTMLElement}> {
+    let previous: HTMLElement | undefined
+    const deadline = Date.now() + 5000
+    while (Date.now() < deadline) {
+        const row = [...hover.querySelectorAll<HTMLElement>(".hover-row")].find(candidate => candidate.textContent?.includes(text))
+        const copyButton = row?.querySelector<HTMLElement>(".hover-copy-button") ?? undefined
+        if (row && copyButton && copyButton === previous) return {row, copyButton}
+        previous = copyButton
+        await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    throw new Error(`the hover kept re-rendering its '${text}' row for 5s`)
 }
 
 async function toleratingMonacoCancelledOnDispose(run: () => void): Promise<void> {
@@ -482,6 +511,103 @@ export const CaretLineKeepsLockBackground: Story = {
     parameters: {controls: {disable: true}, docs: {description: {story: "A caret parked on a line locked by useReadOnlyYamlKeys keeps the lock background visible: Monaco's current-line highlight sits beneath it."}}},
 }
 
+export const LockedLineHoverIsPlainNotice: Story = {
+    render: handleStory("readonly-hover", "<div style=\"padding:24px;height:300px\"><ks-editor ref=\"editor\" v-model=\"value\" lang=\"yaml\" /></div>"),
+    play: async () => {
+        await settled("readonly-hover")
+        const handle = handles["readonly-hover"]!
+        const editor = handle.getEditor()!
+        const wholeLine = (lineNumber: number) => ({startLineNumber: lineNumber, startColumn: 1, endLineNumber: lineNumber, endColumn: 1})
+
+        editor.createDecorationsCollection?.([
+            {
+                range: wholeLine(2),
+                options: {
+                    isWholeLine: true,
+                    className: "ks-readonly-yaml-line",
+                    hoverMessage: {value: "$(lock) `namespace` cannot be changed after a flow is created.", supportThemeIcons: true},
+                },
+            },
+            {
+                range: wholeLine(4),
+                options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: "An ordinary hover."}},
+            },
+            {
+                range: wholeLine(6),
+                options: {
+                    isWholeLine: true,
+                    className: "ks-readonly-yaml-line",
+                    hoverMessage: {value: "$(lock) A locked notice sharing its hover.", supportThemeIcons: true},
+                },
+            },
+            {
+                range: wholeLine(6),
+                options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: "A second row sharing its hover."}},
+            },
+        ])
+
+        const display = (element: Element) => getComputedStyle(element).display
+        const visibleSashes = (hover: HTMLElement) => [...hover.querySelectorAll(":scope > .monaco-sash")].filter(sash => display(sash) !== "none")
+
+        const ordinary = await hoverOnLine(handle, 4, "An ordinary hover.")
+        const ordinaryRow = await settledHoverRow(ordinary, "An ordinary hover.")
+        await expect(display(ordinaryRow.copyButton)).not.toBe("none")
+        await expect(visibleSashes(ordinary).length).toBeGreaterThan(0)
+
+        const locked = await hoverOnLine(handle, 2, "cannot be changed")
+        const lockedRow = await settledHoverRow(locked, "cannot be changed")
+        await expect(lockedRow.row.querySelector(".rendered-markdown .codicon-lock")).toBeTruthy()
+        await expect(display(lockedRow.copyButton)).toBe("none")
+        await expect(getComputedStyle(lockedRow.row).paddingRight).toBe("0px")
+        await expect(visibleSashes(locked)).toHaveLength(0)
+
+        const shared = await hoverOnLine(handle, 6, "sharing its hover")
+        const sharedLockedRow = await settledHoverRow(shared, "A locked notice")
+        const sharedSecondRow = await settledHoverRow(shared, "A second row")
+        await expect(display(sharedLockedRow.copyButton)).toBe("none")
+        await expect(display(sharedSecondRow.copyButton)).not.toBe("none")
+        await expect(visibleSashes(shared).length).toBeGreaterThan(0)
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "The hover of a line locked by useReadOnlyYamlKeys opens with a lock icon and is a plain notice: no copy button, no room reserved for one, no resize handles. Any other hover keeps Monaco's copy button and handles, and so does a row that shares its hover with a locked notice."}}},
+}
+
+export const HoverButtonLabelIsNotClipped: Story = {
+    render: handleStory("hover-label", `<div style="display:flex;padding:24px;height:300px">
+        <div data-testid="editor-column" style="display:flex;flex-direction:column;width:12rem"><ks-editor ref="editor" v-model="value" lang="yaml" /></div>
+        <div style="position:relative;z-index:10;flex:1">A neighbouring panel</div>
+    </div>`),
+    play: async ({canvasElement}) => {
+        await settled("hover-label")
+        const handle = handles["hover-label"]!
+        const editor = handle.getEditor()!
+        const message = "A hover wide enough to carry its copy button past the right edge of this narrow editor."
+
+        editor.createDecorationsCollection?.([{
+            range: {startLineNumber: 5, startColumn: 1, endLineNumber: 5, endColumn: 1},
+            options: {isWholeLine: true, className: "highlight-lines", hoverMessage: {value: message}},
+        }])
+
+        const hover = await hoverOnLine(handle, 5, message)
+        const {copyButton} = await settledHoverRow(hover, message)
+        const editorBox = within(canvasElement).getByTestId("editor-column").getBoundingClientRect()
+        await expect(copyButton.getBoundingClientRect().left).toBeGreaterThan(editorBox.right)
+
+        copyButton.dispatchEvent(new MouseEvent("mouseover"))
+        const label = await waitFor(() => {
+            const found = document.querySelector<HTMLElement>(".workbench-hover-container")
+            expect(found?.textContent).toBe("Copy")
+            return found!
+        }, {timeout: 5000})
+
+        const box = label.getBoundingClientRect()
+        await expect(box.left).toBeGreaterThan(editorBox.right)
+        await expect(label.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true)
+
+        editor.trigger?.("story", "editor.action.hideHover", {})
+    },
+    parameters: {controls: {disable: true}, docs: {description: {story: "The label of a button inside a hover, such as Copy, stays readable where the hover reaches past the editor: neither the editor's own bounds nor a neighbouring panel stacked above the editor hides it."}}},
+}
+
 export const RunGlyphs: Story = {
     render: () => ({
         components: {KsEditor},
@@ -524,6 +650,7 @@ const REUSED_LABEL = "Reused from 3fRt9BqL"
 const RAN_LABEL = "Ran"
 const FAILED_LABEL = "Failed"
 const RUNNING_LABEL = "Running"
+const SKIPPED_LABEL = "Skipped"
 
 export const RunGlyphMarks: Story = {
     render: () => ({
@@ -534,7 +661,7 @@ export const RunGlyphMarks: Story = {
                 {id: "extract", line: 4, label: "Run task", mark: "reused", markLabel: REUSED_LABEL},
                 {id: "transform", line: 7, label: "Run task", mark: "ran", markLabel: RAN_LABEL},
                 {id: "checks", line: 11, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
-                {id: "load", line: 15, label: "Run task", mark: "failed", markLabel: FAILED_LABEL},
+                {id: "load", line: 15, label: "Run task", mark: "skipped", markLabel: SKIPPED_LABEL},
                 {id: "alert", line: 19, label: "Run task"},
                 {id: "report", line: 22, label: "Run task", mark: "running", markLabel: RUNNING_LABEL},
             ] satisfies KsEditorRunGlyph[]
@@ -551,21 +678,24 @@ export const RunGlyphMarks: Story = {
             .map(text => text.slice(0, -label.length).trim())
         await waitFor(() => expect(linesEndingWith(REUSED_LABEL)).toEqual(["- id: extract"]), {timeout: 15000})
         await expect(linesEndingWith(RAN_LABEL)).toEqual(["- id: transform"])
-        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks", "- id: load"])
+        await expect(linesEndingWith(FAILED_LABEL)).toEqual(["- id: checks"])
+        await expect(linesEndingWith(SKIPPED_LABEL)).toEqual(["- id: load"])
         await expect(linesEndingWith(RUNNING_LABEL)).toEqual(["- id: report"])
-        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(5)
+        await expect(canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")).toHaveLength(4)
 
         const margin = canvasElement.querySelector(".glyph-margin")!.getBoundingClientRect()
-        for (const mark of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph-mark']")) {
-            const play = mark.previousElementSibling!.getBoundingClientRect()
-            const triangle = mark.previousElementSibling!.querySelector("path")!.getBoundingClientRect()
-            const corner = mark.getBoundingClientRect()
-            await expect(triangle.left - margin.left).toBeCloseTo(4, 0)
-            await expect(corner.right).toBeCloseTo(play.right, 0)
-            await expect(corner.bottom).toBeCloseTo(play.bottom, 0)
+        const numbers = [...canvasElement.querySelectorAll(".line-numbers")]
+        for (const glyph of canvasElement.querySelectorAll("[data-test='ks-editor-run-glyph']")) {
+            const badge = (glyph.querySelector("[data-test='ks-editor-run-glyph-mark']") ?? glyph.firstElementChild)!.getBoundingClientRect()
+            const number = numbers.find(line => Math.abs(line.getBoundingClientRect().top - badge.top) < 1)!
+            const digits = document.createRange()
+            digits.selectNodeContents(number)
+            const digitWidth = digits.getBoundingClientRect().width / (number.textContent ?? "").trim().length
+            await expect(badge.left - margin.left).toBeCloseTo(4, 0)
+            await expect(badge.right).toBeLessThanOrEqual(number.getBoundingClientRect().right - 3 * digitWidth)
         }
     },
-    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and an icon of that state on the corner of its run button: what a run did with each task. A glyph without a mark gets neither."}}},
+    parameters: {controls: {disable: true}, docs: {description: {story: "A glyph with a `mark` has its `markLabel` written after the code of its line, in the tone of the mark, and its run button shows that state: a reused, failed, skipped or running task gets its own icon and tint, a task that ran or never did keeps the play button. The badge is inset from the editor's edge and leaves room for a three-digit line number."}}},
 }
 
 const RUN_SAMPLE = `id: orders

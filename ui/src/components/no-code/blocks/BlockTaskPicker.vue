@@ -88,6 +88,7 @@
                         <button
                             data-test="block-task-picker-insert-task"
                             v-for="(type, idx) in displayedEntries"
+                            :data-value="type.fqcn"
                             :id="`block-editor-picker-option-${idx}`"
                             :key="type.fqcn"
                             class="block-editor-picker-row"

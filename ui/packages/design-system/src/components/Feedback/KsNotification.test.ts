@@ -82,6 +82,26 @@ describe("KsNotification", () => {
         })
     })
 
+    test("large widens a typed notification next to its type class", () => {
+        KsNotification.error({title: "Error", message: "Task failed", customClass: "flow-error", large: true})
+        expect(ElNotification).toHaveBeenCalledWith({
+            title: "Error",
+            message: "Task failed",
+            icon: AlertOutline,
+            customClass: "flow-error kel-notification__large kel-notification--error",
+        })
+    })
+
+    test("large widens an untyped notification", () => {
+        KsNotification({message: "Installing", large: true})
+        expect(ElNotification).toHaveBeenCalledWith({message: "Installing", customClass: "kel-notification__large"})
+    })
+
+    test("large false adds no class", () => {
+        KsNotification({message: "Installing", large: false})
+        expect(ElNotification).toHaveBeenCalledWith({message: "Installing"})
+    })
+
     test("KsNotification.closeAll delegates to ElNotification.closeAll", () => {
         KsNotification.closeAll()
         expect(ElNotification.closeAll).toHaveBeenCalled()

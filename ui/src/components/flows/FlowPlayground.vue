@@ -83,33 +83,7 @@
                 <PlaygroundLog :executions="playgroundStore.executions" />
             </div>
         </div>
-        <KsDialog
-            data-test="flow-playground-show-input-prompt-dialog"
-            v-if="playgroundStore.showInputPrompt"
-            v-model="playgroundStore.showInputPrompt"
-            destroyOnClose
-            :appendToBody="true"
-            scrollable
-            large
-            :title="$t('execute')"
-        >
-            <KsForm labelPosition="top">
-                <KsFormItem data-test="flow-playground-inputs-field" :label="$t('inputs')">
-                    <div class="flow-run-container">
-                        <FlowRun 
-                            ref="playgroundFlowRunRef" 
-                            :embed="true" 
-                            :redirect="false"
-                            :autoPrefill="true"
-                            @execution-trigger="playgroundStore.showInputPrompt = false" 
-                        />
-                    </div>
-                </KsFormItem>
-            </KsForm>
-            <template #footer>
-                <FlowRunActions :flowRun="playgroundFlowRunRef" />
-            </template>
-        </KsDialog>
+        <PlaygroundInputsDialog />
     </section>
 </template>
 
@@ -131,15 +105,12 @@
     import EmptyVisualPlayground from "../../assets/empty_visuals/playground.png"
     import {useExecutionsStore} from "../../stores/executions"
     import Kill from "../executions/overview/components/actions/Kill.vue"
-    import FlowRun from "./FlowRun.vue"
-    import FlowRunActions from "./FlowRunActions.vue"
     import PlaygroundNextRun from "./playground/PlaygroundNextRun.vue"
+    import PlaygroundInputsDialog from "./playground/PlaygroundInputsDialog.vue"
     import {runSummary} from "../../stores/playgroundReuse"
     import {State} from "@kestra-io/design-system"
 
     const {t} = useI18n()
-
-    const playgroundFlowRunRef = ref()
 
     const tabs = computed(() => ([
         {
@@ -362,8 +333,5 @@
                 color: var(--ks-text-primary);
             }
         }
-    }
-    .flow-run-container {
-        width: 100%;
     }
 </style>

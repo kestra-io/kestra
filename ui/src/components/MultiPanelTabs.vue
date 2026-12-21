@@ -912,6 +912,7 @@
         align-items: center;
         padding-top: var(--ks-spacing-2);
         gap: var(--ks-spacing-1);
+        --ks-button-adjacent-margin: 0;
 
         .split_right,
         .maximize_panel {

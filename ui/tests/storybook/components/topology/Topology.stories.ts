@@ -921,7 +921,7 @@ function largeExecution(id: string, states: Record<number, string>, lastTask: nu
 }
 
 function viewportOf(canvasElement: HTMLElement) {
-    const pane = canvasElement.querySelector<HTMLElement>(".vue-flow__transformationpane")!
+    const pane = canvasElement.querySelector<HTMLElement>(".vue-flow__viewport")!
     const [x, y, zoom] = pane.style.transform.match(/-?\d+(\.\d+)?/g)!.map(Number)
     return {x, y, zoom}
 }

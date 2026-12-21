@@ -14,7 +14,7 @@
             </RouterLink>
         </KsTooltip>
         <span class="dismiss">
-            <KsIconButton :tooltip="$t(translationKey('actions.dismiss'))" placement="top" @click="dismiss">
+            <KsIconButton data-test="product-tour-item-dismiss" :tooltip="$t(translationKey('actions.dismiss'))" placement="top" @click="dismiss">
                 <Close />
             </KsIconButton>
         </span>

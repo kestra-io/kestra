@@ -236,6 +236,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Dostosuj filtry, zmień zakres czasu lub sprawdź, czy Flow był ostatnio uruchamiany.",
     "no_logs_data_title": "Nie znaleziono logów",
+    "no_logs_in_range_title": "Brak logów w tym przedziale czasu.",
+    "no_logs_in_range_at_level_title": "Brak logów na poziomie {level} lub wyższym w tym przedziale czasu.",
+    "no_logs_in_range_description": "Logi pojawią się tutaj po uruchomieniu flow. Poszerz przedział czasu lub obniż poziom, aby zobaczyć więcej.",
+    "execution_no_logs_title": "To wykonanie nie ma logów.",
+    "execution_no_logs_at_level_title": "To wykonanie nie ma logów na poziomie {level} lub wyższym.",
     "duration": "Czas trwania",
     "total_duration": "Całkowity czas trwania",
     "running duration": "Czas działania",
@@ -474,6 +479,9 @@
     "interrupt note": "Spowoduje to zakończenie uruchomionego Taska w Workerze i ustawienie jego stanu.",
     "interrupt done": "Uruchomienie Taska zostało przerwane",
     "interrupt target state": "Stan docelowy",
+    "resubmit": "Wyślij ponownie",
+    "resubmit confirm": "Czy na pewno wysłać ponownie task run zadania {task} w wykonaniu {id}? Może to spowodować podwójne wykonanie, jeśli wcześniej wysłane zadanie nadal znajduje się w kolejce Worker.",
+    "resubmit done": "Task run został wysłany ponownie",
     "change state current state": "Aktualny status:",
     "change state hint": {
       "WARNING": [
@@ -1182,6 +1190,7 @@
     "delete_all_logs": "Czy na pewno chcesz usunąć wszystkie logi?",
     "delete_log": "Czy na pewno chcesz usunąć log?",
     "copied": "Skopiowano",
+    "copy_failed": "Nie udało się skopiować do schowka. Sprawdź, czy przeglądarka zezwala na dostęp do schowka, i spróbuj ponownie.",
     "tags": "Tagi",
     "disabled flow title": "Ten Flow jest wyłączony",
     "disabled flow desc": "Ten Flow jest wyłączony. Włącz go, aby móc go uruchomić.",
@@ -1198,6 +1207,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Ta egzekucja nadal trwa, jej usunięcie jej nie zatrzyma.<br />Musisz zabić egzekucję, aby ją zatrzymać.</div>",
     "restore": "Przywróć",
     "restore confirm": "Czy na pewno chcesz przywrócić wersję <code>{revision}</code>?",
+    "restored revision message": "Przywróć wersję {revision}",
     "bulk delete": "Czy na pewno chcesz usunąć <code>{executionCount}</code> egzekucji?",
     "bulk replay": "Czy na pewno chcesz uruchomić Replay dla {executionCount} egzekucji?",
     "bulk change state": "Czy na pewno chcesz zmienić status {executionCount} egzekucji?",
@@ -2014,6 +2024,7 @@
       "false": "Włączono {count} Triggerów"
     },
     "no_namespaces": "Żaden namespace nie spełnia kryteriów wyszukiwania.",
+    "no_namespaces_yet": "Brak namespace'ów. Namespace jest tworzony, gdy używa go flow.",
     "system_namespace": "Zachowaj kontrolę nad swoją platformą dzięki systemowym Flowom.",
     "system_namespace_description": "Automatyzuj Taski konserwacyjne, od alertów o awariach po automatyczne porządki.",
     "secret": {
@@ -2749,6 +2760,10 @@
       "play_icon_info": "Możesz też kliknąć ikonę Play w widoku No Code lub Topology.",
       "run_task": "Uruchom Task",
       "run_task_glyph": "Uruchom Task (Shift+kliknięcie uruchomi również Taski podrzędne)",
+      "run_position": {
+        "breakpoint": "Egzekucja zatrzymała się przed tym Taskiem",
+        "paused": "Uruchomienie zostało wstrzymane na tym Tasku"
+      },
       "run_this_task": "Uruchom ten Task",
       "run_task_and_downstream": "Uruchom Task i downstream",
       "run_whole_flow": "Uruchom cały Flow",
@@ -2756,7 +2771,7 @@
       "clear_history": "Wyczyść historię",
       "context": "Kontekst",
       "context_error": "Nie udało się załadować kontekstu tego uruchomienia.",
-      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu, w którym to uruchomienie się zatrzymało. Kliknij wartość, aby obliczyć ją w polu wyrażenia.",
+      "context_intro": "Wszystko, co wyrażenie Pebble może odczytać w miejscu zatrzymania tego uruchomienia. Najedź kursorem na value, aby skopiować jej wyrażenie lub samą value.",
       "flow_triggers": {
         "would_start": "Uruchomiłoby {count} Flow | Uruchomiłoby {count} Flowy | Uruchomiłoby {count} Flowów",
         "none_would_start": "Żaden Flow by się nie uruchomił",
@@ -2790,6 +2805,61 @@
           "not_set": "Nie ustawiono",
           "pending": "Rozwiązano, gdy Trigger się uruchamia"
         }
+      },
+      "next_run": {
+        "title": "Następne uruchomienie",
+        "revision": "wersja {revision}",
+        "no_reuse": "brak ponownego użycia",
+        "inputs_edited": "Inputy edytowane, brak ponownego użycia",
+        "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
+        "reuses_execution": "ponownie używa egzekucji {id} ({state})",
+        "change": "Zmień",
+        "set": "Ustaw",
+        "edit_inputs": "Edytuj Inputy"
+      },
+      "last_run": {
+        "title": "Ostatnie uruchomienie",
+        "none": "Brak uruchomień"
+      },
+      "reuse": {
+        "label": "Użyj ponownie danych z",
+        "none": "Nic, uruchom każdy Task",
+        "last_run": "Poprzednie uruchomienie Playground",
+        "no_last_run": "Brak uruchomienia w trybie Playground: każdy Task zostanie uruchomiony.",
+        "choose_execution": "Wybierz egzekucję",
+        "execution_summary": "Egzekucja {id}, {state}, rozpoczęta {date}",
+        "execution_summary_failed": "Egzekucja {id}, {state} w {task}, rozpoczęta {date}",
+        "picker_title": "Użyj ponownie danych z egzekucji",
+        "picker_hint": "Sprawdzono względem {task}, ostatniego uruchomionego przez Ciebie Taska: poprzedzające go Taski pochodzą z wybranej egzekucji.",
+        "picker_hint_no_task": "Taski poprzedzające uruchamiany Task pochodzą z wybranej egzekucji.",
+        "use": "Użyj",
+        "reusable": "Wielokrotnego użytku",
+        "none_reusable": "Żadna z egzekucji na tej stronie nie może zostać ponownie użyta.",
+        "blocker": {
+          "noSource": "Wybierz egzekucję, z której dane chcesz wykorzystać ponownie.",
+          "stillRunning": "Egzekucja {id} jeszcze się nie zakończyła, więc jej wyników nie można jeszcze ponownie wykorzystać.",
+          "definitionsChanged": "Inputy, etykiety lub zmienne tego Flow zmieniły się od egzekucji {id}, więc jej wyniki nie mogą zostać ponownie użyte.",
+          "tasksChanged": "Taski poprzedzające {task} zmieniły się od egzekucji {id}, więc ich wyniki nie mogą zostać ponownie użyte.",
+          "taskDidNotRun": "Task {task} nie został uruchomiony w egzekucji {id} i nie występuje po Tasku, który w niej zakończył się niepowodzeniem.",
+          "sourceUnavailable": "Nie można załadować wersji Flow, na której uruchomiono egzekucję {id}, więc nie można sprawdzić jej wyników. Spróbuj ponownie."
+        },
+        "blocked_title": "Task {task} nie został uruchomiony",
+        "run_every_task": "Uruchom zamiast tego każdy Task",
+        "inputs_edited": "Te Inputy różnią się od egzekucji {id}: żaden wynik nie może zostać ponownie użyty, więc każdy Task zostanie uruchomiony.",
+        "inputs_reset": "Użyj Inputów egzekucji",
+        "summary_stopped": "Zatrzymano po {task}, uruchomiono: {ran}, ponownie użyto: {reused}",
+        "summary_failed": "Błąd na Tasku {task}, uruchomiono: {ran}, użyto ponownie: {reused}",
+        "summary_other": "{state}, {ran} wykonanych, {reused} użytych ponownie",
+        "outputs_reused_from": "Outputy użyte ponownie z egzekucji {id} ({state})",
+        "mark_ran": "Uruchomiono",
+        "mark_reused": "Użyto ponownie z {id}",
+        "mark_failed": "Niepowodzenie",
+        "mark_running": "W trakcie działania",
+        "mark_skipped": "Pominięto",
+        "group_playground": "Ten Playground",
+        "group_executions": "Zakończone egzekucje tego Flow",
+        "group_none": "Lub",
+        "browse_all": "Przeglądaj wszystkie egzekucje..."
       }
     },
     "submit": "Wyślij",

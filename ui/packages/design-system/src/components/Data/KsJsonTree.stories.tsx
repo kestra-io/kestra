@@ -246,3 +246,33 @@ export const FileOutputs: Story = {
         expect(canvasElement.querySelector(".file-image-outline-icon")).toBeTruthy()
     },
 }
+
+const actionSpy = fn()
+
+/** The `actions` slot puts controls at the end of each row, shown on hover; a click on them does not select the row. */
+export const RowActions: Story = {
+    args: {value: {meta: {flowId: "etl-pipeline"}, retried: false}, defaultExpanded: true},
+    render: (args) => ({
+        setup() {
+            return () => (
+                <KsCard style="font-size:13px;padding:1rem">
+                    <KsJsonTree {...args} onSelect={actionSelectSpy} v-slots={{
+                        actions: ({path}: {path: string}) => (
+                            <button type="button" onClick={() => actionSpy(path)}>{`copy ${path}`}</button>
+                        ),
+                    }} />
+                </KsCard>
+            )
+        },
+    }),
+    play: async ({canvasElement}: {canvasElement: HTMLElement}) => {
+        const canvas = within(canvasElement)
+
+        await userEvent.click(await canvas.findByRole("button", {name: "copy .meta.flowId"}))
+        expect(actionSpy).toHaveBeenCalledWith(".meta.flowId")
+        expect(actionSelectSpy).not.toHaveBeenCalled()
+        expect(canvas.getAllByRole("button", {name: /^copy /})).toHaveLength(3)
+    },
+}
+
+const actionSelectSpy = fn()

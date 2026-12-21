@@ -30,6 +30,7 @@
             <div class="input-group">
                 <label class="input-label">{{ $t('filter.key') }}</label>
                 <KsInput
+                    data-test="filter-kv-pairs-new-key-input"
                     v-model="newKey"
                     placeholder="e.g. flowId"
                     @keydown.enter="addPair"
@@ -38,6 +39,7 @@
             <div class="input-group">
                 <label class="input-label">{{ $t('filter.value') }}</label>
                 <KsInput
+                    data-test="filter-kv-pairs-new-value-input"
                     v-model="newValue"
                     placeholder="e.g. orchestrator-1234"
                     @keydown.enter="addPair"
@@ -45,6 +47,7 @@
             </div>
 
             <KsButton
+                data-test="filter-kv-pairs-add-pair"
                 type="default"
                 size="small"
                 class="add-btn"

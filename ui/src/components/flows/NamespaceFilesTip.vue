@@ -1,6 +1,6 @@
 <template>
     <div v-if="visible" class="namespace-files-tip" data-test="namespace-files-tip">
-        <KsAlert type="info" :title="$t('namespace_files_tip.title')" closable @close="close">
+        <KsAlert data-test="namespace-files-tip-title-alert" type="info" :title="$t('namespace_files_tip.title')" closable @close="close">
             <template #action>
                 <KsButton
                     size="small"

@@ -34,12 +34,13 @@
                     <KsSplitter :layout="verticalLayout && hasPanel ? 'vertical' : 'horizontal'" class="gantt-splitter">
                         <KsSplitterPanel :min="verticalLayout ? undefined : '35%'">
                             <KsCard
+                                data-test="gantt-go-to-first-failure-card"
                                 id="gantt"
                                 class="gantt-card"
                                 :bodyStyle="hasPanel ? PANEL_CARD_BODY_STYLE : {padding: '0'}"
                                 data-onboarding-target="execution-gantt"
                                 shadow="never"
-                                :class="{'no-border': !hasValidDate, 'is-compact': verticalLayout}"
+                                :class="{'no-border': !hasValidDate, 'is-compact': verticalLayout, 'has-expandable-rows': hasExpandableRows}"
                             >
                                 <template #header v-if="hasValidDate">
                                     <div class="gantt-header">
@@ -146,7 +147,7 @@
                                                             <p v-if="firstFailure.message.value" class="task-failure-message">
                                                                 {{ firstFailure.message.value }}
                                                             </p>
-                                                            <RouterLink class="task-failure-link" :to="firstFailure.logsRoute.value">
+                                                            <RouterLink data-test="gantt-execution-mobile-open-logs-link" class="task-failure-link" :to="firstFailure.logsRoute.value">
                                                                 {{ $t("execution_mobile.open_logs") }}
                                                                 <ArrowRight />
                                                             </RouterLink>
@@ -416,6 +417,7 @@
     })
 
     const nodeOf = (serie: SeriesItem): TaskRunNode => nodeByTaskRunId.value.get(serie.id)!
+    const hasExpandableRows = computed(() => series.value.some(serie => nodeOf(serie)?.kind === "loop"))
 
     const taskTypeByTaskRunId = computed<Record<string, string | undefined>>(() => {
         return Object.fromEntries(series.value.map(serie => [serie.task.id, taskType(serie.task)]))
@@ -686,6 +688,7 @@
         --gantt-duration-width: 9rem;
         --gantt-state-width: 8rem;
         --ks-card-header-padding: 0;
+        container: gantt-card / inline-size;
         padding: 0;
 
         &.is-compact {
@@ -739,7 +742,7 @@
                     width: var(--gantt-bar-width);
                     padding: 0 var(--ks-spacing-1);
                     margin-left: auto;
-                    margin-right: calc(var(--ks-spacing-8) + var(--gantt-duration-width) + var(--gantt-state-width));
+                    margin-right: calc(var(--ks-spacing-8) + var(--gantt-duration-width) + var(--gantt-state-width) + var(--ks-spacing-1));
                     color: var(--ks-text-secondary);
                 }
             }
@@ -766,6 +769,35 @@
 
     .no-border {
         border: none !important;
+    }
+
+    @container gantt-card (width < 56rem) {
+        .kel-card:not(.has-expandable-rows) .gantt-scroller {
+            --gantt-chevron-spacer-display: none;
+        }
+
+        .kel-card:not(.is-compact) .gantt-header,
+        .kel-card:not(.is-compact) .gantt-scroller {
+            --gantt-offset-width: 4rem;
+            --gantt-bar-width: 6rem;
+            --gantt-duration-width: 5rem;
+            --gantt-state-width: 3rem;
+            --gantt-task-icon-display: none;
+            --gantt-task-name-white-space: nowrap;
+            --gantt-loop-total-display: none;
+            --gantt-state-label-display: none;
+            --gantt-state-icon-display: inline-flex;
+        }
+    }
+
+    @container gantt-card (width < 30rem) {
+        .kel-card:not(.is-compact) .gantt-header,
+        .kel-card:not(.is-compact) .gantt-scroller {
+            --gantt-offset-display: none;
+            --gantt-bar-width: 4rem;
+            --gantt-duration-width: 4rem;
+            --gantt-label-min-width: 0;
+        }
     }
 
     @media (max-width: 767px) {

@@ -20,10 +20,11 @@
         />
         <FieldValidationErrors :errors="fieldErrors" />
     </template>
-    <div v-else-if="isNestedObject" class="nested-card">
+    <div v-else-if="isNestedObject" class="nested-card" :data-test="`field-${fieldKey}`">
         <div class="nested-card-head">
             <span class="nested-card-label">{{ fieldKey }}</span>
             <ClearButton
+                data-test="task-object-field-clear-button"
                 v-if="isAnyOf && !isRequired && hasSelectedASchema"
                 @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
             />
@@ -82,6 +83,7 @@
                     </span>
 
                     <ClearButton
+                        data-test="task-object-field-clear-any-of"
                         v-if="isAnyOf && !isRequired && hasSelectedASchema"
                         @click="modelValue = undefined; taskComponent?.resetSelectType?.();"
                     />
@@ -116,6 +118,7 @@
                     class="inline-number"
                 />
                 <KsIconButton
+                    data-test="task-object-field-pebble-state"
                     v-if="hasToggle"
                     filled
                     class="inline-code-toggle"

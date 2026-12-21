@@ -288,11 +288,11 @@ public final class FileSerde {
     public static <T> Mono<Long> writeAll(ObjectMapper objectMapper, Writer writer, Flux<T> values) throws IOException {
         SequenceWriter seqWriter = createSequenceWriter(objectMapper, writer, new TypeReference<T>() {
         });
-        return values
+        Mono<Long> count = values
             .filter(Objects::nonNull)
             .doOnNext(throwConsumer(seqWriter::write))
-            .doFinally(throwConsumer(ignored -> seqWriter.flush()))
             .count();
+        return Mono.using(() -> seqWriter, ignored -> count, throwConsumer(SequenceWriter::flush));
     }
 
     // endregion
@@ -343,11 +343,12 @@ public final class FileSerde {
     }
 
     public static <T> Mono<Long> writeAll(Flux<T> values, SequenceWriter seqWriter) throws IOException {
-        return values
+        // Eager cleanup closes the writer before the count is emitted, so a caller closing its stream on the count never loses the payload.
+        Mono<Long> count = values
             .filter(Objects::nonNull)
             .doOnNext(throwConsumer(seqWriter::write))
-            .doFinally(throwConsumer(ignored -> seqWriter.close()))
             .count();
+        return Mono.using(() -> seqWriter, ignored -> count, throwConsumer(SequenceWriter::close));
     }
 
     private static <T> MappingIterator<T> createMappingIterator(ObjectMapper objectMapper, Reader reader, TypeReference<T> type) throws IOException {

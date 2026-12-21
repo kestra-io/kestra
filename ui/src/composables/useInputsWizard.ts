@@ -1,5 +1,6 @@
 import {ref, computed, watch, onBeforeUnmount, type Ref} from "vue"
 import {useI18n} from "vue-i18n"
+import {dateUtils, dayjs} from "@kestra-io/design-system"
 import {buildWizardSteps, formChildName, executeFormValuesStorageKey, type WizardStep} from "../utils/inputs"
 import type {InputMetaData} from "../stores/executions"
 import type {Flow} from "../stores/flow"
@@ -101,6 +102,16 @@ export function useInputsWizard(deps: UseInputsWizardDeps) {
         const raw = input.type === "MULTISELECT" ? multiSelectInputs[input.id] : inputsValues[input.id]
         if (raw === undefined || raw === null || raw === "") return "—"
         if (raw instanceof File) return raw.name
+        if (input.type === "DATE" || input.type === "TIME" || input.type === "DATETIME") {
+            const parsed = dayjs(raw as dayjs.ConfigType)
+            if (parsed.isValid()) {
+                // DATE and TIME pickers use browser-local wall clock; DATETIME uses the Settings timezone.
+                if (input.type === "DATETIME") {
+                    return dateUtils.dateFilter(raw as string | number | Date, "YYYY-MM-DD HH:mm:ss")
+                }
+                return parsed.format(input.type === "DATE" ? "YYYY-MM-DD" : "HH:mm:ss")
+            }
+        }
         if (typeof raw === "object") return JSON.stringify(raw)
         return String(raw)
     }

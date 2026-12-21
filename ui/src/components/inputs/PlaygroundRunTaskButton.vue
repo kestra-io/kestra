@@ -1,5 +1,6 @@
 <template>
     <KsDropdown
+        data-test="playground-run-task-button-run-until-task-dropdown"
         splitButton
         @visible-change="playgroundStore.dropdownOpened = $event"
         @click="playgroundStore.runUntilTask(taskId)"
@@ -9,10 +10,10 @@
         <span>{{ $t('playground.run_task') }}</span>
         <template #dropdown>
             <KsDropdownMenu>
-                <KsDropdownItem :icon="Play" @click="playgroundStore.runUntilTask(taskId)">
+                <KsDropdownItem data-test="playground-run-task-button-run-until-task-item" :icon="Play" @click="playgroundStore.runUntilTask(taskId)">
                     {{ $t('playground.run_this_task') }}
                 </KsDropdownItem>
-                <KsDropdownItem :icon="PlayBoxMultiple" @click="playgroundStore.runUntilTask(taskId, true)">
+                <KsDropdownItem data-test="playground-run-task-button-task-and-downstream-item" :icon="PlayBoxMultiple" @click="playgroundStore.runUntilTask(taskId, true)">
                     {{ $t('playground.run_task_and_downstream') }}
                 </KsDropdownItem>
             </KsDropdownMenu>

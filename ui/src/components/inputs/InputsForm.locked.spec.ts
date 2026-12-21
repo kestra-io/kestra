@@ -15,9 +15,18 @@ vi.mock("vue-router", () => ({
 const vendor: InputMetaData = {id: "vendorId", type: "STRING", required: true}
 const note: InputMetaData = {id: "note", type: "STRING", required: true}
 
+const globalConfig = {
+    plugins: [KestraDesignSystem],
+    renderStubDefaultSlot: true,
+    stubs: {KsEditor: {name: "KsEditor", template: "<div data-test=\"inputs-form-editor\" />"}},
+}
+
 describe("InputsForm locked inputs", () => {
     beforeEach(() => setActivePinia(createPinia()))
-    afterEach(() => {document.body.innerHTML = ""})
+    afterEach(() => {
+        document.body.innerHTML = ""
+        vi.restoreAllMocks()
+    })
 
     async function mountForm(lockedInputs: string[] | undefined) {
         useExecutionsStore().validateExecution = vi.fn(async () => ({
@@ -28,7 +37,7 @@ describe("InputsForm locked inputs", () => {
         }))
         const wrapper = i18nMount(InputsForm, {
             shallow: true,
-            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            global: globalConfig,
             props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [vendor, note], lockedInputs},
         })
         await flushPromises()
@@ -43,7 +52,7 @@ describe("InputsForm locked inputs", () => {
         expect(locked.attributes("disabled")).toBeDefined()
         expect(locked.attributes("modelvalue")).toBe("42")
 
-        expect(wrapper.find("[data-testid='input-form-note']").element.tagName.toLowerCase()).toBe("ks-editor-stub")
+        expect(wrapper.find("[data-testid='input-form-note']").attributes("data-test")).toBe("inputs-form-editor")
     })
 
     test.each([
@@ -56,7 +65,7 @@ describe("InputsForm locked inputs", () => {
         }))
         const wrapper = i18nMount(InputsForm, {
             shallow: true,
-            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            global: globalConfig,
             props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [input], lockedInputs: ["fixed"]},
         })
         await flushPromises()
@@ -66,6 +75,21 @@ describe("InputsForm locked inputs", () => {
         expect(locked.attributes("modelvalue")).toBe(expected)
     })
 
+    test("opens a JSON input that has no default without trying to parse one", async () => {
+        const input = {id: "payload", type: "JSON", required: false} as InputMetaData
+        useExecutionsStore().validateExecution = vi.fn(async () => ({inputs: [{enabled: true, isDefault: true, input}]}))
+        const error = vi.spyOn(console, "error")
+
+        i18nMount(InputsForm, {
+            shallow: true,
+            global: globalConfig,
+            props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [input]},
+        })
+        await flushPromises()
+
+        expect(error).not.toHaveBeenCalled()
+    })
+
     test("shows an empty read-only field when a locked input has no value", async () => {
         const input = {id: "fixed", type: "STRING", required: true} as InputMetaData
         useExecutionsStore().validateExecution = vi.fn(async () => ({
@@ -73,7 +97,7 @@ describe("InputsForm locked inputs", () => {
         }))
         const wrapper = i18nMount(InputsForm, {
             shallow: true,
-            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            global: globalConfig,
             props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [input], lockedInputs: ["fixed"]},
         })
         await flushPromises()
@@ -92,7 +116,7 @@ describe("InputsForm locked inputs", () => {
         }))
         const wrapper = i18nMount(InputsForm, {
             shallow: true,
-            global: {plugins: [KestraDesignSystem], renderStubDefaultSlot: true},
+            global: globalConfig,
             props: {flow: {namespace: "company.team", id: "vendor"} as Flow, initialInputs: [vendor, note], lockedInputs: ["vendorId"]},
         })
         await flushPromises()
@@ -113,6 +137,6 @@ describe("InputsForm locked inputs", () => {
     test("renders every input as usual when nothing is locked", async () => {
         const wrapper = await mountForm(undefined)
 
-        expect(wrapper.find("[data-testid='input-form-vendorId']").element.tagName.toLowerCase()).toBe("ks-editor-stub")
+        expect(wrapper.find("[data-testid='input-form-vendorId']").attributes("data-test")).toBe("inputs-form-editor")
     })
 })

@@ -6,6 +6,7 @@ import io.kestra.core.junit.annotations.ExecuteFlow;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.State;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 @KestraTest(startRunner = true)
@@ -25,6 +26,7 @@ public class RequestRunnerTest {
     }
 
     @Test
+    @Disabled("The remote page didn't work anymore")
     @ExecuteFlow("sanity-checks/request-basicauth.yaml")
     void requestBasicAuth(Execution execution) {
         assertThat(execution.getTaskRunList()).hasSize(2);
@@ -32,6 +34,7 @@ public class RequestRunnerTest {
     }
 
     @Test
+    @Disabled("The remote page didn't work anymore")
     @ExecuteFlow("sanity-checks/request-basicauth-deprecated.yaml")
     void requestBasicAuthDeprecated(Execution execution) {
         assertThat(execution.getTaskRunList()).hasSize(2);

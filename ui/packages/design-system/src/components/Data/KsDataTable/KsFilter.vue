@@ -56,6 +56,7 @@
     import {newGroupId} from "./filter/composables/useFilterGroups"
     import {useDataOptions} from "./filter/composables/useDataOptions"
     import {usePeriodicRefresh} from "./filter/composables/usePeriodicRefresh"
+    import {canClearFilters} from "./filter/utils/canClearFilters"
     import {FILTER_CONTEXT_INJECTION_KEY} from "./filter/utils/filterInjectionKeys.ts"
     import {SAVED_FILTER_ANALYTICS_INJECTION_KEY, type SavedFilterAction} from "./filter/utils/filterAnalytics"
     import MainFilter from "./filter/MainFilter.vue"
@@ -194,6 +195,12 @@
 
     const hasFilterKeys = computed(() => props.configuration.keys?.length > 0)
     const hasAppliedFilters = computed(() => appliedFilters.value?.length > 0)
+    const canClear = computed(() => canClearFilters({
+        appliedFilters: appliedFilters.value ?? [],
+        groups: groups.value ?? [],
+        configuration: props.configuration,
+        searchQuery: searchQuery.value ?? "",
+    }))
 
     const loadSavedFilter = (savedFilter: SavedFilter) => {
         reportSavedFilter("apply", savedFilter.filters.length)
@@ -227,6 +234,7 @@
         editingFilter,
         hasFilterKeys,
         hasAppliedFilters,
+        canClear,
         hasDismissedDefaultVisibleKeys,
         buttons: computed(() => props.buttons),
         readOnly: computed(() => props.readOnly),

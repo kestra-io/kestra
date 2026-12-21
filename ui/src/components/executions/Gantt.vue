@@ -682,7 +682,7 @@
         flex-direction: column;
     }
 
-    .kel-card {
+    .gantt-card {
         --gantt-offset-width: 5rem;
         --gantt-bar-width: 12rem;
         --gantt-duration-width: 9rem;
@@ -772,12 +772,12 @@
     }
 
     @container gantt-card (width < 56rem) {
-        .kel-card:not(.has-expandable-rows) .gantt-scroller {
+        .gantt-card:not(.has-expandable-rows) .gantt-scroller {
             --gantt-chevron-spacer-display: none;
         }
 
-        .kel-card:not(.is-compact) .gantt-header,
-        .kel-card:not(.is-compact) .gantt-scroller {
+        .gantt-card:not(.is-compact) .gantt-header,
+        .gantt-card:not(.is-compact) .gantt-scroller {
             --gantt-offset-width: 4rem;
             --gantt-bar-width: 6rem;
             --gantt-duration-width: 5rem;
@@ -791,8 +791,8 @@
     }
 
     @container gantt-card (width < 30rem) {
-        .kel-card:not(.is-compact) .gantt-header,
-        .kel-card:not(.is-compact) .gantt-scroller {
+        .gantt-card:not(.is-compact) .gantt-header,
+        .gantt-card:not(.is-compact) .gantt-scroller {
             --gantt-offset-display: none;
             --gantt-bar-width: 4rem;
             --gantt-duration-width: 4rem;

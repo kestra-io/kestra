@@ -2,7 +2,9 @@ package io.kestra.webserver.otel;
 
 import java.util.Set;
 
+import io.kestra.core.models.executions.Execution;
 import io.kestra.core.trace.TraceUtils;
+import io.kestra.plugin.core.trigger.WebhookResponse;
 import io.kestra.webserver.tenants.TenantValidationFilter;
 
 import io.micronaut.context.annotation.Requires;
@@ -25,6 +27,8 @@ import jakarta.inject.Singleton;
  * <p>
  * The flow id is only read from the {@code flowId} path variable as {@code id} is also the id of other resources, like policies or test suites:
  * it is exposed as is under its own attribute, so on the flow routes it holds the flow id.
+ * <p>
+ * A route that creates an execution has no execution id in its path, so the id of the {@link Execution} or {@link WebhookResponse} it returns is used.
  * <p>
  * The attributes come from the path, so they are only added once the request ended without being rejected, otherwise a caller could attach spans to any tenant or execution.
  */
@@ -55,10 +59,19 @@ public class RouteSpanAttributesExtractor implements AttributesExtractor<HttpReq
                 put(attributes, TraceUtils.ATTR_TENANT_ID, variables.get(TenantValidationFilter.TENANT_PATH_ATTRIBUTES));
                 put(attributes, TraceUtils.ATTR_NAMESPACE, variables.get("namespace"));
                 put(attributes, TraceUtils.ATTR_FLOW_ID, variables.get("flowId"));
-                put(attributes, TraceUtils.ATTR_EXECUTION_ID, variables.get("executionId"));
+                put(attributes, TraceUtils.ATTR_EXECUTION_ID, variables.getOrDefault("executionId", createdExecutionId(response.body())));
                 put(attributes, TraceUtils.ATTR_TASK_RUN_ID, variables.get("taskRunId"));
                 put(attributes, TraceUtils.ATTR_ID, variables.get("id"));
             });
+    }
+
+    @Nullable
+    private static String createdExecutionId(@Nullable Object body) {
+        return switch (body) {
+            case Execution execution -> execution.getId();
+            case WebhookResponse webhook -> webhook.id();
+            case null, default -> null;
+        };
     }
 
     private static void put(AttributesBuilder attributes, AttributeKey<String> key, @Nullable Object value) {

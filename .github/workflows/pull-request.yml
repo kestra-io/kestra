@@ -139,6 +139,7 @@ jobs:
           filters: |
             ui:
               - 'ui/**'
+              - 'AGENTS.md'
             ui-design-system:
               - 'ui/packages/design-system/**'
               - 'ui/packages/plumage/**'

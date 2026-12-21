@@ -2841,7 +2841,8 @@
         "reuses_last_run": "verwendet den vorherigen Playground-Run wieder",
         "reuses_execution": "verwendet Execution {id} ({state}) wieder",
         "change": "Ändern",
-        "set": "Setzen"
+        "set": "Setzen",
+        "edit_inputs": "Inputs bearbeiten"
       },
       "last_run": {
         "title": "Letzter Run",
@@ -2860,6 +2861,7 @@
         "picker_hint_no_task": "Die Tasks vor dem von dir ausgeführten Task stammen aus der von dir ausgewählten Execution.",
         "use": "Verwenden",
         "reusable": "Wiederverwendbar",
+        "none_reusable": "Keine der Executions auf dieser Seite kann wiederverwendet werden.",
         "blocker": {
           "noSource": "Wähle eine Execution aus, deren Daten wiederverwendet werden sollen.",
           "stillRunning": "Execution {id} wurde noch nicht beendet, daher können ihre Ergebnisse noch nicht wiederverwendet werden.",
@@ -2880,6 +2882,7 @@
         "mark_reused": "Wiederverwendet von {id}",
         "mark_failed": "Fehlgeschlagen",
         "mark_running": "Wird ausgeführt",
+        "mark_skipped": "Übersprungen",
         "group_playground": "Dieser Playground",
         "group_executions": "Abgeschlossene Executions dieses Flows",
         "group_none": "Oder",

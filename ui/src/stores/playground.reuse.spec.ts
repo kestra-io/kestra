@@ -292,6 +292,63 @@ describe("playground reuse of earlier task results", () => {
         expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "edited"}, kind: "PLAYGROUND"}))
     })
 
+    it("reuses the run made with edited inputs, since those inputs are now the previous run's", async () => {
+        const playground = await playgroundAfterFirstRun()
+        playground.inputsOverride = {name: "edited"}
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2"})
+        await playground.runUntilTask("b")
+        executionsStore.execution = {...runningExecution, id: "e2", state: {current: "SUCCESS"}, taskRunList: [{id: "tr-b2", taskId: "b"}]}
+        await nextTick()
+        await vi.advanceTimersByTimeAsync(1000)
+        executionsStore.replayExecution.mockResolvedValueOnce({...runningExecution, id: "e3"})
+
+        await playground.runUntilTask("b")
+
+        expect(playground.inputsOverride).toBeUndefined()
+        expect(executionsStore.replayExecution).toHaveBeenCalledTimes(1)
+    })
+
+    it("runs the whole flow with the inputs of the chosen execution, not those of the last playground run", async () => {
+        const playground = await playgroundAfterFirstRun()
+        playground.latestExecution!.inputs = {name: "last run"}
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING"}]}
+        executionsStore.loadExecution.mockResolvedValueOnce({id: "prod", flowRevision: 1, inputs: {name: "prod"}, state: {current: "SUCCESS"}, taskRunList: []})
+        await playground.chooseReuseExecution("prod")
+        executionsStore.triggerExecution.mockResolvedValueOnce({...runningExecution, id: "e2"})
+
+        await playground.runUntilTask()
+
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "prod"}}))
+    })
+
+    it("runs a first run straight away when every required input has a default", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING", required: true, defaults: "default"}]}
+        executionsStore.triggerExecution.mockResolvedValueOnce(runningExecution)
+
+        await playground.runUntilTask("b")
+
+        expect(playground.inputsDialog).toBeUndefined()
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "default"}}))
+    })
+
+    it("asks for a required input with no default before the first run, then runs with what was confirmed", async () => {
+        const {usePlaygroundStore} = await import("./playground")
+        const playground = usePlaygroundStore()
+        flowStore.flow = {...flowAt(1, "hello"), inputs: [{id: "name", type: "STRING", required: true}]}
+
+        await playground.runUntilTask("b")
+
+        expect(playground.inputsDialog).toEqual({run: {taskId: "b", runDownstreamTasks: false}})
+        expect(executionsStore.triggerExecution).not.toHaveBeenCalled()
+
+        executionsStore.triggerExecution.mockResolvedValueOnce(runningExecution)
+        await playground.runUntilTask("b", false, {name: "typed"})
+
+        expect(executionsStore.triggerExecution).toHaveBeenLastCalledWith(expect.objectContaining({formData: {name: "typed"}}))
+    })
+
     it("forgets the chosen execution, the edited inputs and the last task when the editor closes, so another flow cannot reuse them", async () => {
         const {usePlaygroundStore} = await import("./playground")
         const playground = usePlaygroundStore()

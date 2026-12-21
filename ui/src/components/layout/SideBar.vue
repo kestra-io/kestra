@@ -20,6 +20,7 @@
         <KsSideBarSection
             v-if="bookmarksStore.pages?.length"
             :title="$t('favourites')"
+            :value="FAVOURITES_SECTION_ID"
             collapsible
             :collapsed="getCollapsedById(FAVOURITES_SECTION_ID, false)"
             @update:collapsed="(value: boolean) => layoutStore.setMenuSectionCollapsed(FAVOURITES_SECTION_ID, value)"
@@ -37,6 +38,7 @@
             <KsSideBarSection
                 v-else-if="getDisplayedItems(section).length > 0"
                 :title="section.title"
+                :value="menuSectionId(section)"
                 collapsible
                 :collapsed="getSectionCollapsed(section)"
                 @update:collapsed="(value: boolean) => onSectionCollapseChange(section, value)"

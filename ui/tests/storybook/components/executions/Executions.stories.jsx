@@ -15,6 +15,7 @@ import {useAuthStore} from "override/stores/auth";
 import fixture from "./Executions.fixture.json"
 import fixtureS from "./Executions-s.fixture.json"
 import {setMockClient} from "@kestra-io/kestra-sdk"
+import {expect, within} from "storybook/test"
 
 function getDecorators(data) {
     return [
@@ -107,5 +108,35 @@ export const BiggerData = {
         statuses: [],
         topbar: false,
         filter: false
+    }
+};
+
+const COLUMNS_STORAGE_KEY = "columns_displayExecutionsColumns"
+
+export const TaskIdColumn = {
+    decorators: getDecorators({
+        ...fixtureS,
+        results: [
+            {...fixtureS.results[0], lastTaskRun: {taskId: "data_ingestion", attempts: 1}},
+            {...fixtureS.results[1], lastTaskRun: {taskId: "hello", attempts: 3}},
+        ],
+    }),
+    beforeEach: () => {
+        localStorage.setItem(COLUMNS_STORAGE_KEY, "state.current,taskRunList.taskId")
+        return () => localStorage.removeItem(COLUMNS_STORAGE_KEY)
+    },
+    args: {
+        hidden: [],
+        statuses: [],
+        embed: true,
+        topbar: false,
+        filter: false
+    },
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        const first = await canvas.findByText("data_ingestion")
+        await expect(first).toBeVisible()
+        await expect(first.closest("tr")).not.toHaveTextContent("(1)")
+        await expect(await canvas.findByText(/hello\s*\(3\)/)).toBeVisible()
     }
 };

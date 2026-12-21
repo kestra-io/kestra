@@ -4,6 +4,9 @@ import java.net.URI;
 
 import org.junit.jupiter.api.Test;
 
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.flows.Type;
 import io.kestra.core.models.flows.input.FileInput;
@@ -13,9 +16,11 @@ import io.kestra.core.models.validations.ModelValidator;
 
 import jakarta.inject.Inject;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @KestraTest
+@WireMockTest
 class InputTest {
     @Inject
     private ModelValidator modelValidator;
@@ -71,6 +76,32 @@ class InputTest {
             .id("test")
             .type(Type.FILE)
             .defaults(Property.ofValue(URI.create("file:///tmp.file.txt")))
+            .build();
+
+        assertThat(modelValidator.isValid(fileInput)).isEmpty();
+    }
+
+    @Test
+    void shouldNotCallHttpWhenValidatingFileInputDefault(WireMockRuntimeInfo wireMock) {
+        stubFor(get("/name").willReturn(ok("tmp.txt")));
+        var fileInput = FileInput.builder()
+            .id("test")
+            .type(Type.FILE)
+            .defaults(Property.ofExpression("{{ 'file:///' ~ http('" + wireMock.getHttpBaseUrl() + "/name') }}"))
+            .build();
+
+        assertThat(modelValidator.isValid(fileInput)).hasValueSatisfying(
+            e -> assertThat(e.getMessage()).contains("only support `defaults` with expression that can be rendered immediately")
+        );
+        verify(0, getRequestedFor(urlEqualTo("/name")));
+    }
+
+    @Test
+    void shouldValidateFileInputWithExpressionDefault() {
+        var fileInput = FileInput.builder()
+            .id("test")
+            .type(Type.FILE)
+            .defaults(Property.ofExpression("{{ 'file:///' ~ uuid() }}"))
             .build();
 
         assertThat(modelValidator.isValid(fileInput)).isEmpty();

@@ -1,5 +1,6 @@
 <template>
     <KsDataTable
+        data-test="kv-table-delete-table"
         ref="dataTable"
         :loadData="loadData"
         :data="hasVisibleColumns ? kvs : []"
@@ -38,7 +39,7 @@
         </template>
 
         <template #bulk-actions>
-            <KsButton :icon="Delete" type="default" @click="removeKvs()">
+            <KsButton data-test="kv-table-remove-kvs" :icon="Delete" type="default" @click="removeKvs()">
                 {{ $t("delete") }}
             </KsButton>
         </template>
@@ -53,6 +54,7 @@
             >
                 <template #default="scope">
                     <KsEntityLink
+                        data-test="kv-table-namespaces-update-entity-link"
                         v-if="scope.row.namespace"
                         entity="namespace"
                         :value="scope.row.namespace"
@@ -105,6 +107,7 @@
         <KsTableColumn v-if="hasVisibleColumns" columnKey="copy" className="row-action">
             <template #default="scope">
                 <KsIconButton
+                    data-test="kv-table-copy-key"
                     v-if="scope.row.key !== undefined"
                     :tooltip="$t('copy_pebble_expression')"
                     placement="left"
@@ -118,6 +121,7 @@
         <KsTableColumn v-if="!paneView && hasVisibleColumns" columnKey="view" className="row-action">
             <template #default="scope">
                 <KsIconButton
+                    data-test="kv-table-view-kv-modal"
                     v-if="!canUpdate(scope.row) && canRead(scope.row)"
                     :tooltip="$t('show')"
                     placement="left"
@@ -146,6 +150,7 @@
             <template #default="scope">
                 <KsIconButton
                     v-if="canDelete(scope.row)"
+                    data-test="kv-delete"
                     :tooltip="$t('delete')"
                     placement="left"
                     @click="removeKv(scope.row.namespace, scope.row.key)"
@@ -157,6 +162,7 @@
     </KsDataTable>
 
     <KsDrawer
+        data-test="kv-table-edit-drawer"
         v-if="addKvDrawerVisible"
         v-model="addKvDrawerVisible"
         :title="kvModalTitle"
@@ -171,10 +177,10 @@
             </KsFormItem>
 
             <KsFormItem :label="$t('key')" prop="key" required data-test="kv-key">
-                <KsInput v-model="kv.key" :disabled="kv.update" />
+                <KsInput data-test="kv-table-key-input" v-model="kv.key" :disabled="kv.update" />
             </KsFormItem>
 
-            <KsFormItem :label="$t('kv.type')" prop="type" required>
+            <KsFormItem data-test="kv-table-type-field" :label="$t('kv.type')" prop="type" required>
                 <KsSelect
                     v-model="kv.type"
                     data-test="kv-type"
@@ -192,20 +198,24 @@
             </KsFormItem>
 
             <KsFormItem :label="$t('value')" prop="value" :required="kv.type !== 'BOOLEAN'" data-test="kv-value">
-                <KsInput v-if="kv.type === 'STRING'" type="textarea" :rows="5" v-model="stringValue" />
-                <KsInput v-else-if="kv.type === 'NUMBER'" type="number" v-model="numberValue" />
+                <KsInput data-test="kv-table-string-value-input" v-if="kv.type === 'STRING'" type="textarea" :rows="5" v-model="stringValue" />
+                <KsInput data-test="kv-table-number-value-input" v-else-if="kv.type === 'NUMBER'" type="number" v-model="numberValue" />
                 <KsSwitch
+                    data-test="kv-table-boolean-value-switch"
                     v-else-if="kv.type === 'BOOLEAN'"
                     :activeText="$t('true')"
                     v-model="booleanValue"
                     class="switch-text"
                 />
                 <KsDatePicker
+                    data-test="kv-table-kv-date"
                     v-else-if="kv.type === 'DATETIME'"
                     v-model="kv.value"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
                 />
                 <KsDatePicker
+                    data-test="kv-table-kv-date"
                     v-else-if="kv.type === 'DATE'"
                     v-model="kv.value"
                     type="date"
@@ -219,6 +229,7 @@
                     @update:model-value="durationValue = $event.timeRange"
                 />
                 <KsEditor
+                    data-test="kv-table-string-value-editor"
                     v-bind="editorBindings"
                     :options="{fullHeight: false}"
                     :inline="true"
@@ -230,10 +241,10 @@
             </KsFormItem>
 
             <KsFormItem :label="$t('description')" prop="description" data-test="kv-description">
-                <KsInput v-model="kv.description" />
+                <KsInput data-test="kv-table-description-input" v-model="kv.description" />
             </KsFormItem>
 
-            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl">
+            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl" :data-value="kv.ttl">
                 <TimeSelect
                     :fromNow="false"
                     allowInfinite
@@ -258,30 +269,32 @@
     </KsDrawer>
 
     <KsDrawer
+        data-test="kv-table-view-drawer"
         v-if="viewKvDrawerVisible"
         v-model="viewKvDrawerVisible"
         :title="$t('show')"
     >
         <KsForm class="ks-horizontal">
-            <KsFormItem v-if="viewKv.namespace" :label="$t('namespace')">
-                <KsInput :modelValue="viewKv.namespace" disabled />
+            <KsFormItem data-test="kv-table-namespace-field" v-if="viewKv.namespace" :label="$t('namespace')">
+                <KsInput data-test="kv-table-namespace-input" :modelValue="viewKv.namespace" disabled />
             </KsFormItem>
-            <KsFormItem :label="$t('key')">
-                <KsInput :modelValue="viewKv.key" disabled />
+            <KsFormItem data-test="kv-table-key-field" :label="$t('key')">
+                <KsInput data-test="kv-table-view-key-input" :modelValue="viewKv.key" disabled />
             </KsFormItem>
-            <KsFormItem :label="$t('kv.type')">
-                <KsInput :modelValue="viewKv.type" disabled />
+            <KsFormItem data-test="kv-table-kv-type-field" :label="$t('kv.type')">
+                <KsInput data-test="kv-table-type-input" :modelValue="viewKv.type" disabled />
             </KsFormItem>
-            <KsFormItem :label="$t('value')">
-                <KsInput type="textarea" :rows="5" :modelValue="viewKv.value" readonly />
+            <KsFormItem data-test="kv-table-field" :label="$t('value')">
+                <KsInput data-test="kv-table-input" type="textarea" :rows="5" :modelValue="viewKv.value" readonly />
             </KsFormItem>
-            <KsFormItem v-if="viewKv.description" :label="$t('description')">
-                <KsInput :modelValue="viewKv.description" disabled />
+            <KsFormItem data-test="kv-table-description-field" v-if="viewKv.description" :label="$t('description')">
+                <KsInput data-test="kv-table-view-description-input" :modelValue="viewKv.description" disabled />
             </KsFormItem>
         </KsForm>
     </KsDrawer>
 
     <KsDrawer
+        data-test="kv-table-inherited-drawer"
         v-if="namespacesStore.inheritedKVModalVisible"
         v-model="namespacesStore.inheritedKVModalVisible"
         :title="$t('kv.inherited')"

@@ -1,8 +1,9 @@
 <template>
     <div class="webhook-curl">
         <div v-if="webhookTriggers.length > 0">
-            <KsFormItem :label="$t('webhook.payload')" class="payload">
+            <KsFormItem data-test="webhook-curl-webhook-payload-field" :label="$t('webhook.payload')" class="payload">
                 <KsEditor
+                    data-test="webhook-curl-webhook-payload-editor"
                     v-bind="editorBindings"
                     :options="{fullHeight: false, showScroll: true}"
                     :inline="true"
@@ -18,12 +19,12 @@
                 </div>
             </div>
 
-            <KsAlert type="info" :closable="false">
+            <KsAlert data-test="webhook-curl-note-alert" type="info" :closable="false">
                 {{ $t('webhook.curl_note') }}
             </KsAlert>
         </div>
         <div v-else>
-            <KsAlert type="warning" :closable="false">
+            <KsAlert data-test="webhook-curl-webhook-no-triggers-alert" type="warning" :closable="false">
                 {{ $t('webhook.no_triggers') }}
             </KsAlert>
         </div>
@@ -88,8 +89,7 @@
                     id: props.flow.id,
                 })
             } catch (error) {
-                // oxlint-disable-next-line preserve-caught-error
-                throw new Error(`Failed to load flow: ${error}`)
+                throw new Error(`Failed to load flow: ${error}`, {cause: error})
             }
         }
     })

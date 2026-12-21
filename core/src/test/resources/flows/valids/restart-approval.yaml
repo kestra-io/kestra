@@ -1,0 +1,14 @@
+id: restart-approval
+namespace: io.kestra.tests
+
+tasks:
+  - id: approval
+    type: io.kestra.plugin.core.flow.Approval
+    denyBehavior: FAIL
+    onWait:
+      - id: on_wait
+        type: io.kestra.plugin.core.log.Log
+        message: "waiting"
+  - id: after
+    type: io.kestra.plugin.core.log.Log
+    message: "approved"

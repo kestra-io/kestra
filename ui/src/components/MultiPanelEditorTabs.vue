@@ -9,6 +9,8 @@
                     :showAfter="500"
                 >
                     <button
+                        data-test="multi-panel-editor-tabs-set-tab-value"
+                        :data-tab-id="element.uid"
                         :data-panel-state="panelState(element.uid)"
                         :aria-pressed="openTabs.includes(element.uid)"
                         :disabled="element.button.disabled"
@@ -21,18 +23,21 @@
             </template>
         </div>
         <KsDropdown
+            data-test="multi-panel-editor-tabs-select-view-dropdown"
             v-else
             trigger="click"
             :hideOnClick="false"
             class="mobile-tabs-dropdown"
         >
-            <KsButton>
+            <KsButton data-test="multi-panel-editor-tabs-select-view">
                 {{ $t("select view") }}
                 <ChevronDown class="chevron" />
             </KsButton>
             <template #dropdown>
                 <KsDropdownMenu>
                     <KsDropdownItem
+                        data-test="multi-panel-editor-tabs-set-tab-value-item"
+                        :data-tab-id="element.uid"
                         v-for="element of tabs"
                         :key="element.uid"
                         :disabled="element.button.disabled"

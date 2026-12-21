@@ -5,6 +5,7 @@
                 {{ $t("filter.saved filters") }}
             </h6>
             <KsButton
+                data-test="saved-filters-filter-close"
                 link
                 :aria-label="$t('filter.close')"
                 :icon="Close"
@@ -15,6 +16,7 @@
 
         <div v-if="savedFilters.length" class="saved-filters-list">
             <div
+                data-test="saved-filters-load"
                 v-for="savedFilter in savedFilters"
                 :key="savedFilter.id"
                 class="saved-filter-item"
@@ -33,6 +35,7 @@
                 </div>
                 <div class="action-buttons">
                     <KsButton
+                        data-test="saved-filters-edit"
                         :tooltip="$t('filter.edit filter')"
                         tooltipPlacement="top"
                         link
@@ -42,6 +45,7 @@
                         @click.stop="$emit('edit', savedFilter)"
                     />
                     <KsButton
+                        data-test="saved-filters-delete-filter"
                         :tooltip="$t('filter.delete filter')"
                         tooltipPlacement="top"
                         link

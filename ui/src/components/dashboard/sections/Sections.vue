@@ -4,6 +4,8 @@
             <div
                 v-for="chart in props.charts"
                 :key="`chart__${chart.id}`"
+                data-test="dashboard-chart"
+                :data-value="chart.id"
                 class="dashboard-block"
                 :class="{
                     [`dash-width-${chart.chartOptions?.width || 6}`]: true
@@ -45,6 +47,7 @@
                         </div>
                         <div id="charts_buttons">
                             <KsButton
+                                data-test="sections-export-chart"
                                 v-if="isExportableChart(chart.type)"
                                 :icon="Download"
                                 :tooltip="$t('dashboards.exportTo.csv')"
@@ -58,6 +61,7 @@
                                 :tooltip="$t('dashboards.edition.chart')"
                             >
                                 <KsButton
+                                    data-test="sections-dashboards-edition-chart"
                                     tag="router-link"
                                     :to="{
                                         name: 'dashboards/update',
@@ -89,12 +93,13 @@
                                 :showDefault="props.showDefault"
                                 v-bind="chartProps(chart)"
                             />
+                            <KPIFrame v-else-if="isKPIChart(chart.type)" :chart />
                             <KsSkeleton
                                 v-else
                                 animated
                                 :rows="3"
                                 class="chart-placeholder"
-                                :class="{'is-kpi': isKPIChart(chart.type)}"
+                                :class="{'table-placeholder': chart.type === TABLE_CHART_TYPE, 'with-tabs': hasQuickFilters(chart)}"
                                 :style="placeholderHeight(chart.id) ? {minHeight: `${placeholderHeight(chart.id)}px`} : undefined"
                             />
                         </div>
@@ -110,6 +115,8 @@
 
     import type {Dashboard, Chart} from "../composables/useDashboards"
     import {CHART_NOTICE_INJECTION_KEY, IGNORED_FILTERS_INJECTION_KEY, type ChartNotice, isKPIChart, isCanvasChart, isExportableChart, getChartTitle} from "../composables/useDashboards"
+    import KPIFrame from "./KPIFrame.vue"
+    import {hasQuickFilters, TABLE_CHART_TYPE} from "./quickFilters"
     import {useLazyChartBlocks} from "../composables/useLazyChartBlocks"
     import {TYPES} from "../dashboard-types"
 
@@ -354,10 +361,15 @@ section#charts {
         }
 
         .chart-placeholder {
-            min-height: 200px; /* roughly the height of a rendered chart, so activation does not shift the layout */
+            min-height: 200px;
 
-            &.is-kpi {
-                min-height: 0;
+            &.table-placeholder {
+                min-height: calc(200px + var(--ks-spacing-6));
+
+                &.with-tabs {
+                    font-size: var(--ks-font-size-xs);
+                    min-height: calc(200px + 1lh + 2 * var(--ks-spacing-2));
+                }
             }
         }
 

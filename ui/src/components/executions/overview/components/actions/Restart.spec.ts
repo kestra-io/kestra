@@ -67,7 +67,7 @@ describe("Restart (subflow child)", () => {
             },
             global: {
                 plugins: [createI18n({legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages}), KestraDesignSystem],
-                stubs: {KsDialog: {template: "<div><slot /></div>"}, RouterLink: {props: ["to"], template: "<a data-test='parent-link'><slot /></a>"}},
+                stubs: {KsDialog: {template: "<div><slot /></div>"}, RouterLink: {inheritAttrs: false, props: ["to"], template: "<a data-test='parent-link'><slot /></a>"}},
             },
         })
         mounted.push(wrapper)

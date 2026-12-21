@@ -1,5 +1,7 @@
 <template>
     <NavBarAction
+        data-test="restart-action"
+        :data-value="isReplay ? 'replay' : 'restart'"
         v-if="trigger && asItem && hasPermission && (isReplay || enabled)"
         :icon="icon"
         :disabled="!enabled"
@@ -16,6 +18,8 @@
         rawContent
     >
         <component
+            data-test="restart-action"
+            :data-value="isReplay ? 'replay' : 'restart'"
             v-if="component !== 'KsDropdownItem'"
             v-bind="$attrs"
             :is="component"
@@ -28,6 +32,8 @@
         </component>
         <span v-else>
             <component
+                data-test="restart-action"
+                :data-value="isReplay ? 'replay' : 'restart'"
                 v-bind="$attrs"
                 :is="component"
                 :icon="icon"
@@ -41,6 +47,7 @@
     </KsTooltip>
 
     <KsDialog
+        data-test="restart-dialog"
         v-if="enabled && isOpen && !isReplay"
         v-model="isOpen"
         destroyOnClose
@@ -70,23 +77,24 @@
             >
                 <i18n-t keypath="restart subflow warning" tag="span" scope="global">
                     <template #parent>
-                        <router-link :to="parentLink" @click="isOpen = false">{{ $t("restart subflow warning link") }}</router-link>
+                        <router-link data-test="restart-parent-link" :to="parentLink" @click="isOpen = false">{{ $t("restart subflow warning link") }}</router-link>
                     </template>
                 </i18n-t>
             </KsAlert>
         </div>
 
         <template #footer>
-            <KsButton @click="isOpen = false">
+            <KsButton data-test="restart-cancel" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
-            <KsButton type="primary" @click="handleRestartExecute">
+            <KsButton data-test="restart-execute" type="primary" @click="handleRestartExecute">
                 {{ $t("restart") }}
             </KsButton>
         </template>
     </KsDialog>
 
     <KsDialog
+        data-test="restart-replay-execution-title-dialog"
         v-if="enabled && isOpen && isReplay"
         v-model="isOpen"
         destroyOnClose
@@ -112,14 +120,14 @@
                 {{ $t("replay using") }}:
             </h4>
 
-            <KsRadioGroup v-model="replayRevisionMode" class="radio-vertical">
-                <KsRadio value="original" class="radio-item">
+            <KsRadioGroup data-test="restart-replay-revision-mode-radios" v-model="replayRevisionMode" class="radio-vertical">
+                <KsRadio data-test="restart-flow-revision-original-radio" value="original" class="radio-item">
                     {{ $t("flow revision original") }}
                 </KsRadio>
-                <KsRadio value="latest" class="radio-item">
+                <KsRadio data-test="restart-flow-revision-latest-radio" value="latest" class="radio-item">
                     {{ $t("flow revision latest") }}
                 </KsRadio>
-                <KsRadio value="specific" class="radio-item">
+                <KsRadio data-test="restart-flow-revision-specific-radio" value="specific" class="radio-item">
                     {{ $t("flow revision specific") }}
                 </KsRadio>
             </KsRadioGroup>
@@ -128,8 +136,8 @@
                 v-if="replayRevisionMode === 'specific' && revisionsOptions?.length"
                 class="revision-form"
             >
-                <KsFormItem>
-                    <KsSelect v-model="revisionsSelected">
+                <KsFormItem data-test="restart-field">
+                    <KsSelect data-test="restart-revisions-selected-select" v-model="revisionsSelected">
                         <KsOption
                             v-for="item in revisionsOptions"
                             :key="item.value"
@@ -201,11 +209,11 @@
                         {{ $t("replay inputs") }}:
                     </h4>
 
-                    <KsRadioGroup v-if="canReuseInputs" v-model="inputMode" class="radio-vertical">
-                        <KsRadio value="reuse" class="radio-item">
+                    <KsRadioGroup data-test="restart-input-mode-radios" v-if="canReuseInputs" v-model="inputMode" class="radio-vertical">
+                        <KsRadio data-test="restart-reuse-original-inputs-radio" value="reuse" class="radio-item">
                             {{ $t("reuse original inputs") }}
                         </KsRadio>
-                        <KsRadio value="modify" class="radio-item">
+                        <KsRadio data-test="restart-modify-inputs-radio" value="modify" class="radio-item">
                             {{ $t("modify inputs") }}
                         </KsRadio>
                     </KsRadioGroup>
@@ -217,7 +225,7 @@
         </div>
 
         <template #footer>
-            <KsButton @click="isOpen = false">
+            <KsButton data-test="restart-replay-cancel" @click="isOpen = false">
                 {{ $t("cancel") }}
             </KsButton>
             <KsButton type="primary" :disabled="replayBlocked" data-test="replay-confirm" @click="handleReplayExecute">
@@ -227,6 +235,7 @@
     </KsDialog>
 
     <KsDialog
+        data-test="restart-is-replay-with-inputs-open-dialog"
         v-if="isReplayWithInputsOpen"
         v-model="isReplayWithInputsOpen"
         destroyOnClose

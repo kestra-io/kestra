@@ -1,5 +1,6 @@
 <template>
     <KsAlert
+        data-test="pwa-install-prompt-pwa-install-title-alert"
         v-if="visible"
         type="info"
         :title="$t('pwa.install_title')"
@@ -11,10 +12,10 @@
             {{ $t("pwa.install_description") }}
         </p>
         <div class="pwa-install-actions">
-            <KsButton type="primary" size="small" @click="install">
+            <KsButton data-test="pwa-install-prompt-install" type="primary" size="small" @click="install">
                 {{ $t("pwa.install") }}
             </KsButton>
-            <KsButton text size="small" @click="dismiss">
+            <KsButton data-test="pwa-install-prompt-dismiss" text size="small" @click="dismiss">
                 {{ $t("pwa.dismiss") }}
             </KsButton>
         </div>

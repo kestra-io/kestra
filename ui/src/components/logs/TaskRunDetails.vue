@@ -49,6 +49,7 @@
                 :data-index="currentTaskRunIndex"
             >
                 <KsCard
+                    data-test="task-run-details-collapse-card"
                     class="attempt-wrapper"
                     shadow="never"
                     :class="{'attempt-wrapper--transparent': hideTaskHeader, 'fullscreen-attempt': fullHeight}"
@@ -131,6 +132,7 @@
                                         :excludeMetas="excludeMetas"
                                     />
                                     <button
+                                        data-test="task-run-details-toggle-group"
                                         type="button"
                                         class="log-group-more"
                                         :style="{borderLeftColor: `var(--ks-log-border-${item.level?.toLowerCase()})`, fontSize: `${logsFontSize}px`}"
@@ -148,6 +150,7 @@
                                     <Teleport v-if="item.logFile" to="#buttons">
                                         <KsButtonGroup class="line">
                                             <KsButton
+                                                data-test="task-run-details-download"
                                                 type="primary"
                                                 tag="a"
                                                 :href="fileUrl(item.logFile)"
@@ -163,6 +166,7 @@
                                                 :executionId="followedExecution.id"
                                             />
                                             <KsButton
+                                                data-test="task-run-details"
                                                 disabled
                                                 size="small"
                                                 type="primary"
@@ -265,6 +269,7 @@
                     class="loop-progress"
                 >
                     <KsButton
+                        data-test="task-run-details-iterations"
                         :tag="RouterLink"
                         :to="loopIterationsRoute(followedExecution, asTaskRun(currentTaskRun).taskId)"
                         size="small"
@@ -319,6 +324,7 @@
     import TaskRunDetails from "./TaskRunDetails.vue"
     import TaskRunLoopProgress from "./TaskRunLoopProgress.vue"
     import {loopIterationsRoute} from "../../utils/executionUtils"
+    import {LOOP_OUTPUTS_REFRESH_MS} from "../executions/gantt/ganttTree"
 
     const {t} = useI18n()
 
@@ -433,6 +439,7 @@
     const logsExecutionId = ref<string | undefined>(undefined)
     const logsCloseTimeout = ref<ReturnType<typeof setTimeout> | undefined>(undefined)
     const retryTimers = new Set<ReturnType<typeof setTimeout>>()
+    const loopRefreshTimerByTaskRunId = new Map<string, ReturnType<typeof setTimeout>>()
     const flow = ref<FlowForExecution | undefined>(undefined)
     const logsBuffer = ref<LogEntry[]>([])
     const shownSubflowsIds = ref<{subflowExecutionId: string; taskRunIndex: number}[]>([])
@@ -757,6 +764,10 @@
                 return
             }
 
+            if (oldExecution && oldExecution.id !== newExecution.id) {
+                clearLoopRefreshTimers()
+            }
+
             // Closed here so the `!logsSSE.value` guards below cannot read a stream still following the previous execution as "already covered" (kestra-io/kestra#14018).
             if (logsExecutionId.value !== undefined && logsExecutionId.value !== newExecution.id) {
                 closeLogsSSE()
@@ -862,6 +873,7 @@
         closeTargetExecutionSSE()
         clearTimeout(timeout.value)
         retryTimers.forEach((handle) => clearTimeout(handle))
+        clearLoopRefreshTimers()
     })
 
     function retryShortly(callback: () => void) {
@@ -886,7 +898,24 @@
             loopOutputsByTaskRunId.value[taskRunId] = outputs
         } catch {
             // ignore fetch errors
+        } finally {
+            refreshLoopStatusWhileIterationsRun(taskRunId)
         }
+    }
+
+    // Once the Loop task run is terminated the execution follow stream may have ended, while iterations already started still report their result.
+    function refreshLoopStatusWhileIterationsRun(taskRunId: string) {
+        const loopState = taskRunById.value[taskRunId]?.state.current
+        if (disposed || loopRefreshTimerByTaskRunId.has(taskRunId) || !loopState || !State.isTerminated(loopState) || !loopOutputsByTaskRunId.value[taskRunId]?.runningIterations) return
+        loopRefreshTimerByTaskRunId.set(taskRunId, setTimeout(() => {
+            loopRefreshTimerByTaskRunId.delete(taskRunId)
+            updateLoopStatus(taskRunId)
+        }, LOOP_OUTPUTS_REFRESH_MS / 2))
+    }
+
+    function clearLoopRefreshTimers() {
+        loopRefreshTimerByTaskRunId.forEach((handle) => clearTimeout(handle))
+        loopRefreshTimerByTaskRunId.clear()
     }
 
     async function resolveSubflowExecutionId(executionId: string, taskRunId: string) {

@@ -1,4 +1,4 @@
-import {describe, test, expect, afterEach} from "vitest"
+import {describe, test, expect, afterEach, beforeEach} from "vitest"
 import {defineComponent, ref, reactive} from "vue"
 import {flushPromises} from "@vue/test-utils"
 import {i18nMount} from "../../tests/unit/i18nMount"
@@ -16,14 +16,14 @@ const FORM_INPUTS = [
     {id: "name", type: "STRING"},
 ] as unknown as InputMetaData[]
 
-function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}) {
+function mountWizard(meta: InputMetaData[], flow?: {tenantId?: string; namespace: string; id: string; revision?: number}, mode: "wizard" | "sections" = "wizard", initialInputs = FORM_INPUTS) {
     let api!: ReturnType<typeof useInputsWizard>
     const inputsValues = reactive<Record<string, unknown>>({})
     const inputsMetaData = ref<InputMetaData[]>(meta)
     const Comp = defineComponent({
         setup() {
             api = useInputsWizard({
-                props: {initialInputs: FORM_INPUTS, mode: "wizard", flow: flow as Flow},
+                props: {initialInputs, mode, flow: flow as Flow},
                 inputsMetaData,
                 inputsValues,
                 multiSelectInputs: reactive({}),
@@ -132,5 +132,89 @@ describe("useInputsWizard persistValues / restorePersistedValues", () => {
         expect(inputsValues["env.region"]).toBe("us-east")
         expect(inputsValues["notAnInput"]).toBeUndefined()
         expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    })
+})
+
+describe("useInputsWizard recapDisplayValue", () => {
+    const originalTz = process.env.TZ
+
+    beforeEach(() => {
+        process.env.TZ = "Asia/Kolkata"
+    })
+
+    afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        localStorage.removeItem("timezone")
+    })
+
+    test("formats normalized DATE, TIME and DATETIME values in the input's format and timezone", () => {
+        const dInput = {id: "d", type: "DATE"} as InputMetaData
+        const tInput = {id: "t", type: "TIME"} as InputMetaData
+        const dtInput = {id: "dt", type: "DATETIME"} as InputMetaData
+        const {api, inputsValues} = mountWizard([dInput, tInput, dtInput])
+
+        inputsValues.d = "2026-12-01T18:30:00.000Z"
+        inputsValues.t = "Thu, 03 Dec 2026 05:00:00 GMT"
+        inputsValues.dt = "2026-12-02T10:30:00.000Z"
+
+        expect(api.recapDisplayValue(dInput)).toBe("2026-12-02")
+        expect(api.recapDisplayValue(tInput)).toBe("10:30:00")
+        expect(api.recapDisplayValue(dtInput)).toBe("2026-12-02 16:00:00")
+    })
+
+    test("formats Date instances from pickers and respects Settings timezone for DATETIME", () => {
+        localStorage.setItem("timezone", "Europe/Paris")
+        const dInput = {id: "d", type: "DATE"} as InputMetaData
+        const tInput = {id: "t", type: "TIME"} as InputMetaData
+        const dtInput = {id: "dt", type: "DATETIME"} as InputMetaData
+        const {api, inputsValues} = mountWizard([dInput, tInput, dtInput])
+
+        inputsValues.d = new Date(2026, 11, 2, 0, 0, 0)
+        inputsValues.t = new Date(2026, 11, 3, 10, 30, 0)
+        inputsValues.dt = new Date("2026-11-24T08:00:00.000Z")
+
+        expect(api.recapDisplayValue(dInput)).toBe("2026-12-02")
+        expect(api.recapDisplayValue(tInput)).toBe("10:30:00")
+        expect(api.recapDisplayValue(dtInput)).toBe("2026-11-24 09:00:00")
+    })
+})
+
+describe("useInputsWizard sections", () => {
+    test("keeps every input on one page and heads a FORM at the first of its inputs the form shows", () => {
+        const {api, inputsMetaData} = mountWizard([
+            {id: "env.region", type: "STRING"} as InputMetaData,
+            {id: "name", type: "STRING"} as InputMetaData,
+        ], undefined, "sections")
+
+        expect(api.isWizard.value).toBe(false)
+        expect(api.visibleInputs.value.map(input => input.id)).toEqual(["env.region", "name"])
+        expect([...api.sectionStarts.value].map(([id, [section]]) => [id, section.kind, section.displayName])).toEqual([
+            ["env.region", "form", "Environment"],
+            ["name", "plain", undefined],
+        ])
+
+        inputsMetaData.value = [{id: "name", type: "STRING"} as InputMetaData]
+        expect(api.sectionStarts.value.size).toBe(0)
+    })
+
+    test("ends a section before ungrouped inputs even when the FORM right before them shows nothing", () => {
+        const inputs = [
+            {id: "env", type: "FORM", displayName: "Environment", inputs: [{id: "region", type: "STRING"}]},
+            {id: "owner", type: "FORM", displayName: "Owner", inputs: [{id: "team", type: "STRING"}]},
+            {id: "name", type: "STRING"},
+        ] as unknown as InputMetaData[]
+        const {api} = mountWizard([
+            {id: "env.region", type: "STRING"} as InputMetaData,
+            {id: "name", type: "STRING"} as InputMetaData,
+        ], undefined, "sections", inputs)
+
+        expect([...api.sectionStarts.value].map(([id, [section]]) => [id, section.kind])).toEqual([["env.region", "form"], ["name", "plain"]])
+    })
+
+    test("heads nothing in the wizard, which titles its steps itself", () => {
+        const {api} = mountWizard([{id: "env.region", type: "STRING"} as InputMetaData])
+
+        expect(api.sectionStarts.value.size).toBe(0)
     })
 })

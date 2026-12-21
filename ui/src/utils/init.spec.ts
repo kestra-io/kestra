@@ -1,13 +1,21 @@
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {createApp} from "vue"
-import initApp from "./init"
 import {PRELOAD_ERROR_RELOAD_KEY} from "./preloadErrorReload"
 
-const {reload, stopListening} = vi.hoisted(() => ({
+const configs = {isUiAnonymousUsageEnabled: true}
+
+const {forwarded, reload, stopListening} = vi.hoisted(() => ({
+    forwarded: vi.fn(),
     reload: vi.fn(),
     stopListening: [] as Array<() => void>,
 }))
 
+vi.mock("vue-gtag", () => ({configure: vi.fn()}))
+vi.mock("override/stores/misc", () => ({useMiscStore: () => ({configs})}))
+vi.mock("./posthog", () => ({
+    createPosthogVueErrorHandler: (getConfigs: () => unknown) => (error: unknown, _instance: unknown, info: string) =>
+        forwarded(getConfigs(), error, info),
+}))
 vi.mock("./preloadErrorReload", async (importOriginal) => {
     const actual = await importOriginal<typeof import("./preloadErrorReload")>()
     return {
@@ -20,10 +28,13 @@ vi.mock("./preloadErrorReload", async (importOriginal) => {
     }
 })
 
+import initApp from "./init"
+
+beforeEach(() => vi.clearAllMocks())
+
 afterEach(() => {
     stopListening.splice(0).forEach((stop) => stop())
     sessionStorage.removeItem(PRELOAD_ERROR_RELOAD_KEY)
-    reload.mockClear()
     vi.restoreAllMocks()
 })
 
@@ -37,5 +48,30 @@ describe("initApp", () => {
 
         expect(reload).toHaveBeenCalledOnce()
         expect(consoleError).toHaveBeenCalledOnce()
+    })
+
+    it("forwards Vue errors to product analytics for every edition", async () => {
+        const app = createApp({})
+
+        await initApp(app, [], null, {})
+
+        const error = new Error("component crashed")
+        app.config.errorHandler?.(error, null, "render function")
+
+        expect(forwarded).toHaveBeenCalledWith(configs, error, "render function")
+    })
+
+    it("keeps an error handler installed before it, such as Storybook's", async () => {
+        const app = createApp({})
+        const storybookHandler = vi.fn()
+        app.config.errorHandler = storybookHandler
+
+        await initApp(app, [], null, {})
+
+        const error = new Error("story crashed")
+        app.config.errorHandler?.(error, null, "render function")
+
+        expect(storybookHandler).toHaveBeenCalledWith(error, null, "render function")
+        expect(forwarded).not.toHaveBeenCalled()
     })
 })

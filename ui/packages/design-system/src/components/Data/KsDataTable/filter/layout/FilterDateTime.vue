@@ -1,6 +1,7 @@
 <template>
     <div class="filter-date-time">
         <KsDatePicker
+            data-test="filter-date-time-date-value-date"
             :modelValue="dateValue"
             type="datetime"
             :placeholder="`Select ${label.toLowerCase()}`"

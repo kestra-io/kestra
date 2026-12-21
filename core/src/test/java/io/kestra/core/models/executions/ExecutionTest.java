@@ -540,7 +540,7 @@ class ExecutionTest {
         Execution parent = loopParent().withState(State.Type.RUNNING).withState(State.Type.PAUSED);
 
         // When
-        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false);
+        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false, false);
 
         // Then
         assertThat(iteration.getState().getCurrent()).isEqualTo(State.Type.RUNNING);
@@ -552,7 +552,7 @@ class ExecutionTest {
         Execution parent = loopParent().withState(State.Type.RUNNING).withState(State.Type.PAUSED);
 
         // When
-        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false);
+        Execution iteration = parent.loopExecution(loopTaskRun(parent), 1, null, "b", false, false);
 
         // Then
         assertThat(iteration.getState().getHistories()).extracting(State.History::getState)

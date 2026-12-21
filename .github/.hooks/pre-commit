@@ -35,7 +35,7 @@ fi
 
 
 
-ui_staged_files=$(git --no-pager diff --cached --name-only | grep -E '(^|/)(ui|ui-ee)(/|$)')
+ui_staged_files=$(git --no-pager diff --cached --name-only | grep -E '(^|/)ui(/|$)')
 
 if [ -n "$ui_staged_files" ]; then
   echo "Staged UI files: $ui_staged_files"

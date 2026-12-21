@@ -132,4 +132,12 @@ describe("KsDrawer", () => {
 
         expect(wrapper.findComponent(ElDrawer).props("size")).toBe("")
     })
+
+    test("names its close button", async () => {
+        const wrapper = mount(KsDrawer, {props: {modelValue: true, title: "Drawer"}, global: globalConfig, attachTo: document.body})
+        await flushPromises()
+
+        expect(document.querySelector("[data-test='ks-drawer-close']")).not.toBeNull()
+        wrapper.unmount()
+    })
 })

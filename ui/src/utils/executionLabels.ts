@@ -1,6 +1,6 @@
 const SYSTEM_KEY = "system"
 const SYSTEM_PREFIX = `${SYSTEM_KEY}.`
-const SYSTEM_FROM_KEY = `${SYSTEM_PREFIX}from`
+export const SYSTEM_FROM_KEY = `${SYSTEM_PREFIX}from`
 const ALLOWED_USER_SYSTEM_LABEL_KEYS = new Set([`${SYSTEM_PREFIX}correlationId`])
 const SYSTEM_FROM_UI_LABEL = `${SYSTEM_FROM_KEY}:ui`
 

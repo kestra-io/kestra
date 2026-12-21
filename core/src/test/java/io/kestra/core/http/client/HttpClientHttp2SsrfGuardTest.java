@@ -65,7 +65,7 @@ class HttpClientHttp2SsrfGuardTest {
         try (HttpClient client = http2Client()) {
             var exception = assertThrows(IllegalArgumentException.class, () -> client.request(HttpRequest.of(URI.create("http://127.0.0.2:" + server.port() + "/dns")), String.class));
 
-            assertThat(exception.getMessage()).startsWith("The host 'localhost' resolves to the address '127.0.0.1'");
+            assertThat(exception.getMessage()).isEqualTo("The host 'localhost' resolves to an address that is in the configured denied list (kestra.tasks.http.denied-list).");
         }
     }
 

@@ -1,5 +1,5 @@
 <template>
-    <KsDropdown trigger="click" :persistent="true">
+    <KsDropdown data-test="task-run-actions-fix-with-ai-dropdown" trigger="click" :persistent="true">
         <KsIconButton
             v-if="overflow"
             :aria-label="$t('more actions')"
@@ -7,7 +7,7 @@
         >
             <DotsVertical />
         </KsIconButton>
-        <KsButton v-else type="default" class="task-run-buttons" :aria-label="$t('actions')">
+        <KsButton data-test="task-run-actions" v-else type="default" class="task-run-buttons" :aria-label="$t('actions')">
             <DotsVertical />
         </KsButton>
         <template #dropdown>
@@ -20,6 +20,7 @@
                 />
 
                 <KsDropdownItem
+                    data-test="task-run-actions-fix-error-with-ai-item"
                     v-if="aiEnabled && canUseCopilot && selectedAttempt?.state.current === 'FAILED'"
                     @click="fixErrorWithAi"
                 >
@@ -29,6 +30,7 @@
                     </span>
                 </KsDropdownItem>
                 <SubFlowLink
+                    data-test="task-run-actions-dismiss"
                     v-if="subflowExecutionId"
                     component="KsDropdownItem"
                     tabExecution="logs"
@@ -36,6 +38,7 @@
                     @click="emit('dismiss')"
                 />
                 <KsDropdownItem
+                    data-test="task-run-actions-open-iterations-item"
                     v-if="isLoop"
                     :icon="Repeat"
                     @click="openIterations"
@@ -60,6 +63,13 @@
                         :key="`restart-${currentTaskRun.id}-${currentAttemptIndex}-${selectedAttempt?.state.startDate}`"
                         isReplay
                         tooltipPosition="left"
+                        :execution="execution"
+                        :taskRun="currentTaskRun"
+                        :attemptIndex="currentAttemptIndex"
+                    />
+
+                    <ReplayWithOverrides
+                        :key="`replay-overrides-${currentTaskRun.id}-${currentAttemptIndex}`"
                         :execution="execution"
                         :taskRun="currentTaskRun"
                         :attemptIndex="currentAttemptIndex"
@@ -123,6 +133,14 @@
                         :attemptIndex="currentAttemptIndex"
                         @follow="emit('follow', $event)"
                     />
+
+                    <Resubmit
+                        component="KsDropdownItem"
+                        :key="`resubmit-${currentTaskRun.id}`"
+                        :execution="execution"
+                        :taskRun="currentTaskRun"
+                        @follow="emit('follow', $event)"
+                    />
                 </template>
 
                 <NodeMenuItem
@@ -162,9 +180,11 @@
     import {useMiscStore} from "override/stores/misc"
     
     import Restart from "./overview/components/actions/Restart.vue"
+    import ReplayWithOverrides from "./ReplayWithOverrides.vue"
     import Metrics from "./Metrics.vue"
     import ChangeStatus from "./ChangeStatus.vue"
     import Interrupt from "./Interrupt.vue"
+    import Resubmit from "./Resubmit.vue"
     import Outputs from "./Outputs.vue"
     import WorkerInfo from "./WorkerInfo.vue"
     import TaskEdit from "../flows/TaskEdit.vue"
@@ -190,7 +210,7 @@
         overflow?: boolean
     }>(), {
         flow: undefined,
-        attemptIndex: 0,
+        attemptIndex: undefined,
         forcedAttemptNumber: undefined,
         attemptLogs: () => [],
         nodeActions: () => [],

@@ -2,11 +2,12 @@
     <div class="timeline-row">
         <div class="timeline-row-label">
             <div class="name-row">
-                <button type="button" class="name-button" @click="$emit('drill-in')">
+                <button data-test="timeline-row-drill-in" type="button" class="name-button" @click="$emit('drill-in')">
                     <span class="name-text">{{ label }}</span>
                     <ChevronRight v-if="drillable" class="drill-chevron" data-test="drill-chevron" />
                 </button>
                 <KsIconButton
+                    data-test="timeline-row-open-own-page"
                     class="open-icon"
                     :tooltip="$t('executionsTimeline.row.openOwnPage')"
                     placement="top"
@@ -49,6 +50,7 @@
         assignLanes,
         bucketize,
         shouldBucketRow,
+        shouldCollapseLanes,
         type StateBucket,
         type TimelineExecution,
     } from "../../../utils/executionsTimeline"
@@ -90,7 +92,7 @@
     const toPercent = (ms: number) => ((Math.min(Math.max(ms, props.rangeStartMs), props.rangeEndMs) - props.rangeStartMs) / rangeSpanMs.value) * 100
 
     const shouldSkipLanePacking = computed(() =>
-        props.packLanes && shouldBucketRow(props.executions, props.rangeStartMs, props.rangeEndMs, props.availableWidthPx),
+        props.packLanes && shouldCollapseLanes(props.executions, props.rangeStartMs, props.rangeEndMs, props.availableWidthPx),
     )
 
     const laned = computed(() => props.packLanes && !shouldSkipLanePacking.value ? assignLanes(props.executions) : props.executions.map(e => ({...e, lane: 0})))

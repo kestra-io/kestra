@@ -6,10 +6,9 @@ import {useDashboardStore} from "../../../stores/dashboard"
 
 import {useI18n} from "vue-i18n"
 
-import {decodeSearchParams} from "@kestra-io/design-system"
-
 import {Chart, type ChartResults, type ChartStateCounts} from "../types.ts"
 import {chartLoadQueue} from "./chartLoadQueue"
+import {chartFiltersFromQuery} from "../../../utils/executionOrigin"
 import {ChartFiltersOverrides, type ChartMetadata, QueryFilter, QueryFilterField} from "@kestra-io/kestra-sdk"
 
 
@@ -73,6 +72,8 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
     const reportIgnoredFilters = inject(IGNORED_FILTERS_INJECTION_KEY, undefined)
     const reportNotice = inject(CHART_NOTICE_INJECTION_KEY, undefined)
 
+    const requestFilters = computed(() => props.filters.concat(chartFiltersFromQuery(route.query)))
+
     const data = ref<ChartResults>()
     const loading = ref(false)
     let isMounted = true
@@ -81,7 +82,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
     })
 
     async function generate(pagination?: { pageNumber: number; pageSize: number }, customFilters?: QueryFilter[], appendFilters?: QueryFilter[]) {
-        const filters = customFilters ?? props.filters.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [])
+        const filters = customFilters ?? requestFilters.value
         const allFilters = (appendFilters?.length ? [...filters, ...appendFilters] : filters)
         const parameters: ChartFiltersOverrides = {...pagination, filters: (allFilters ?? {})}
 
@@ -126,7 +127,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
     async function generateStateCounts(customFilters?: QueryFilter[]): Promise<ChartStateCounts | undefined> {
         if (providedResults) return undefined
 
-        const parameters: ChartFiltersOverrides = {filters: customFilters ?? props.filters.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [])}
+        const parameters: ChartFiltersOverrides = {filters: customFilters ?? requestFilters.value}
 
         return chartLoadQueue.enqueue(() => {
             if (!isMounted) return Promise.resolve(undefined)
@@ -150,7 +151,7 @@ export function useChartGenerator(dashboardId: string | undefined, props: {chart
         if (includeHooks) await generate()
     })
 
-    return {percentageShown, EMPTY_TEXT, data, loading, generate, generateStateCounts}
+    return {percentageShown, EMPTY_TEXT, data, loading, requestFilters, generate, generateStateCounts}
 }
 
 export * from "../types"

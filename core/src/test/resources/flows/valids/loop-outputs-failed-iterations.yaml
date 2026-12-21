@@ -1,0 +1,22 @@
+id: loop-outputs-failed-iterations
+namespace: io.kestra.tests
+
+tasks:
+  - id: loop
+    type: io.kestra.plugin.core.flow.Loop
+    values: ["a", "b"]
+    transmitFailed: false
+    outputs:
+      - id: r
+        type: STRING
+        value: "{{ outputs.compute.values.r }}"
+    tasks:
+      - id: fail
+        type: io.kestra.plugin.core.execution.Fail
+      - id: compute
+        type: io.kestra.plugin.core.output.OutputValues
+        values:
+          r: "{{ item.value }}"
+  - id: log
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ loopOutputs(outputs.loop.outputs, 'r') }}"

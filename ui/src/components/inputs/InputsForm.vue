@@ -7,14 +7,43 @@
                     <template #content>
                         <KsMarkdown class="description-tooltip" :content="current.description!" />
                     </template>
-                    <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                    <KsButton data-test="inputs-form-description" :icon="InformationIcon" :aria-label="$t('description')" link />
                 </KsTooltip>
             </h5>
             <KsMarkdown v-if="current.description && !stepDescriptionAsTooltip" :content="current.description" class="text-description" />
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
+            <template v-for="section in sectionStarts.get(input.id)" :key="section.kind">
+                <KsDivider v-if="section.kind === 'plain' || !(section.displayName || section.description)" data-test="inputs-section-end" />
+                <div v-else class="wizard-step-header" data-test="inputs-section">
+                    <h5 v-if="section.displayName" class="wizard-step-title">
+                        {{ section.displayName }}
+                        <KsTooltip v-if="section.description && section.descriptionDisplayMode === 'TOOLTIP'" placement="right" enterable>
+                            <template #content>
+                                <KsMarkdown class="description-tooltip" :content="section.description" />
+                            </template>
+                            <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                        </KsTooltip>
+                    </h5>
+                    <KsMarkdown v-if="section.description && !(section.displayName && section.descriptionDisplayMode === 'TOOLTIP')" :content="section.description" class="text-description" />
+                </div>
+            </template>
+            <KsFormItem v-if="isLocked(input)" :class="{centered}" :error="inputError(input.id)" :inlineMessage="true" data-testid="locked-input">
+                <template #label>
+                    <KsMarkdown :content="inputLabel(input)" class="md-label" />
+                </template>
+                <KsMarkdown v-if="input.description" class="text-description" :content="input.description" />
+                <KsInput
+                    :data-testid="`input-form-${input.id}`"
+                    :modelValue="lockedValue(input)"
+                    disabled
+                />
+            </KsFormItem>
             <KsFormItem
+                data-test="inputs-form-no-file-choosen-field"
+                v-else
+                class="input-form-item"
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -25,12 +54,16 @@
             >
                 <template #label>
                     <span
+                        data-test="inputs-form-label"
+                        :data-value="input.id"
                         class="input-label-row"
-                        draggable="true"
-                        @dragstart="onInputDragStart($event, input.id)"
+                        :draggable="references ? 'true' : undefined"
+                        @dragstart="references && onInputDragStart($event, input.id)"
                     >
                         <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
+                            v-if="references"
+                            data-test="inputs-form-copy-input-ref"
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
                             tooltipPlacement="right"
@@ -42,6 +75,7 @@
                                 <KsMarkdown :data-testid="`input-description-${input.id}`" class="description-tooltip" :content="input.description" />
                             </template>
                             <KsButton
+                                data-test="inputs-form-information-icon"
                                 :icon="InformationIcon"
                                 :aria-label="$t('description')"
                                 link
@@ -90,8 +124,9 @@
                     :modelValue="inputsValues[input.id] as string | number | boolean | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 >
-                    <KsRadio v-for="item in (input.values ?? []).map(toOption)" :key="item.value" :label="item.label" :value="item.value" />
+                    <KsRadio data-test="inputs-form-radio" v-for="item in (input.values ?? []).map(toOption)" :key="item.value" :label="item.label" :value="item.value" />
                     <KsInput
+                        data-test="inputs-form-custom-value-input"
                         v-if="input.allowCustomValue"
                         :modelValue="inputsValues[input.id] as string | number | undefined"
                         @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
@@ -219,6 +254,7 @@
                             </KsTag>
                         </div>
                         <KsButton
+                            data-test="inputs-form-toggle-array-edit"
                             class="array-edit-button"
                             @click="toggleArrayEdit(input.id)"
                             :icon="Pencil"
@@ -240,12 +276,13 @@
                                     class="array-cell-wrapper"
                                 >
                                     <KsInput
+                                        data-test="inputs-form-array-cell-input"
                                         v-model="editableItems[input.id][index]"
                                         class="array-cell"
                                     />
                                     <div class="controls-input">
-                                        <ChevronUp @click="moveArrayItem(input, 'up', index)" />
-                                        <ChevronDown @click="moveArrayItem(input, 'down', index)" />
+                                        <ChevronUp data-test="inputs-form-move-array-item-up" @click="moveArrayItem(input, 'up', index)" />
+                                        <ChevronDown data-test="inputs-form-move-array-item-down" @click="moveArrayItem(input, 'down', index)" />
                                     </div>
                                 </div>
                                 <KsIconButton
@@ -258,6 +295,7 @@
                             </div>
                         </div>
                         <KsButton
+                            data-test="inputs-form-add-new-array-item"
                             class="add-new"
                             @click="addNewArrayItem(input)"
                             :icon="Plus"
@@ -266,6 +304,7 @@
                         </KsButton>
                         <div class="array-edit-actions">
                             <KsButton
+                                data-test="inputs-form-save"
                                 @click="toggleArrayEdit(input.id)"
                                 type="primary"
                                 :icon="ContentSave"
@@ -295,7 +334,7 @@
                     :data-testid="`input-form-${input.id}`"
                     lang="json"
                     :modelValue="inputsValues[input.id] as string | undefined"
-                    @update:model-value="(val) => inputsValues[input.id] = val"
+                    @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
                 />
                 <KsEditor
                     v-bind="editorBindings"
@@ -310,6 +349,7 @@
                     @update:modelValue="(value) => { inputsValues[input.id] = value; onChange(input); }"
                 />
                 <KsDurationPicker
+                    data-test="inputs-form-duration-picker"
                     v-if="input.type === 'DURATION'"
                     :modelValue="inputsValues[input.id] as string | null | undefined"
                     @update:model-value="(val) => { inputsValues[input.id] = val; onChange(input); }"
@@ -369,7 +409,7 @@
         </div>
     </template>
 
-    <KsAlert type="info" :closable="false" class="no-inputs-alert" v-else>
+    <KsAlert data-test="inputs-form-no-inputs-alert" type="info" :closable="false" class="no-inputs-alert" v-else>
         {{ $t("no inputs") }}
     </KsAlert>
 </template>
@@ -410,7 +450,7 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
-    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined; $el?: HTMLElement}
 
     const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
@@ -420,7 +460,8 @@
         flow?: Flow;
         execution?: Execution;
         selectedTrigger?: SelectedTrigger;
-        mode?: "flat" | "wizard";
+        /** "wizard" gives each FORM its own step and ends on a recap; "sections" keeps them on one page, each under its title. */
+        mode?: "flat" | "wizard" | "sections";
         hideRecapNavigation?: boolean;
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
         // Labels the execution will be created with, as `key:value`. Inputs are rendered against them,
@@ -428,6 +469,12 @@
         renderLabels?: string[];
         /** Centres each label vertically against its input, for inputs taller than one line. */
         centered?: boolean;
+        /** Lets each label hand out its input's expression, by a copy button and by dragging it: for someone writing a flow, not for someone filling a form. */
+        references?: boolean;
+        /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
+        validate?: (formData?: FormData) => Promise<ValidationResponse>;
+        /** Ids of the inputs a caller fixed: shown read-only, and never required of the user. */
+        lockedInputs?: string[];
     }>(), {
         submitAttempted: false,
         initialInputs: () => [],
@@ -439,6 +486,9 @@
         formGroups: undefined,
         renderLabels: undefined,
         centered: false,
+        references: true,
+        validate: undefined,
+        lockedInputs: undefined,
     })
 
     const emit = defineEmits<{
@@ -470,6 +520,11 @@
         } else {
             formItems.delete(id)
         }
+    }
+
+    /** Moves the keyboard focus to an input's control, for a caller that has just refused the form because of it. */
+    function focusInput(id: string): void {
+        formItems.get(id)?.$el?.querySelector<HTMLElement>("input, textarea, [tabindex]:not([tabindex='-1'])")?.focus()
     }
 
     const editingArrayId = ref<string | null>(null)
@@ -509,6 +564,7 @@
         isOnRecap,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         inputLabel,
         recapSections,
         recapDisplayValue,
@@ -621,8 +677,8 @@
                     const values = multiSelectComponentValue(valueOrDefault)
                     multiSelectInputs[id] = values
                     inputsValues[id] = normalize(type as InputType, values)
-                } else if (type === "JSON" && value == undefined && input.isDefault) {
-                    inputsValues[id] = normalize(type as InputType, normalizeJSON(input.defaults as string))
+                } else if (type === "JSON" && value == undefined && input.isDefault && typeof defaults === "string") {
+                    inputsValues[id] = normalize(type as InputType, normalizeJSON(defaults))
                 } else {
                     inputsValues[id] = normalize(type as InputType, valueOrDefault)
                 }
@@ -676,7 +732,7 @@
         return []
     }
 
-    function prefillInputValue(input: PrefillInput, value: unknown): void {
+    function setPrefilledValue(input: PrefillInput, value: unknown): void {
         // A replayed SECRET arrives as the serialised EncryptedString ({value, type}), never plaintext.
         // There is nothing safe to prefill: submitting it would re-encrypt "[object Object]" as the
         // new secret. Leave the field empty so the user re-enters it.
@@ -696,6 +752,11 @@
         if (meta) {
             meta.isDefault = false
         }
+    }
+
+    function prefillInputValue(input: PrefillInput, value: unknown): void {
+        setPrefilledValue(input, value)
+        emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
     }
 
     function onFileChange(input: InputMetaData, e: Event): void {
@@ -870,10 +931,16 @@
             }, [])
             await nextTick() // wait for the DOM to update validations before updating defaults
             updateDefaults()
+            // A default the server computed has to reach the form's model too, or its field fails "required" while showing a value.
+            if (Object.keys(inputsValues).some(id => inputsValues[id] !== modelValue.value[id])) {
+                modelValue.value = {...inputsValues}
+            }
         }
 
         const run = async (): Promise<void> => {
-            if (props.flow !== undefined) {
+            if (props.validate !== undefined) {
+                metadataCallback(await props.validate(formData))
+            } else if (props.flow !== undefined) {
                 const options = {namespace: props.flow.namespace, id: props.flow.id}
                 const data = await executionsStore.validateExecution({...options, formData, labels: props.renderLabels})
 
@@ -931,6 +998,16 @@
         return formData ? formDataSignature(formData) : ""
     }
 
+    function isLocked(input: InputMetaData): boolean {
+        return props.lockedInputs?.includes(input.id) ?? false
+    }
+
+    function lockedValue(input: InputMetaData): string {
+        const value = inputsValues[input.id] ?? input.value
+        if (value === undefined || value === null) return ""
+        return typeof value === "object" ? JSON.stringify(value) : String(value)
+    }
+
     function requiredRules(input: InputMetaData): FormItemRule[] | undefined {
         if (input.required === false) {
             return undefined
@@ -963,7 +1040,7 @@
             }]
         }
 
-        return undefined
+        return [{required: true, message: t("is required", {field: inputLabel(input)})}]
     }
 
     function parseArrayValue(inputId: string): unknown[] {
@@ -1067,11 +1144,11 @@
     inputsMetaData.value = JSON.parse(JSON.stringify(flattenInputs(props.initialInputs)))
         .filter((input: InputMetaData) => (input.type as string) !== "REUSABLE_INPUTS")
 
-    // Routed through prefillInputValue rather than assigned raw: a trigger's MULTISELECT value is an
+    // Routed through setPrefilledValue rather than assigned raw: a trigger's MULTISELECT value is an
     // array, which the select needs as-is but the submission needs JSON-encoded.
     if (props.selectedTrigger?.inputs) {
         for (const [id, value] of Object.entries(toRaw(props.selectedTrigger.inputs))) {
-            prefillInputValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
+            setPrefilledValue({id, type: inputsMetaData.value.find(m => m.id === id)?.type}, value)
         }
     }
 
@@ -1158,6 +1235,7 @@
 
     defineExpose({
         goBack,
+        focusInput,
         validateInputs,
         inputsValues,
         multiSelectInputs,
@@ -1193,6 +1271,7 @@
 .inputs-form-footer {
     position: sticky;
     bottom: 0;
+    z-index: var(--ks-z-sticky);
     background: var(--ks-bg-surface);
 }
 
@@ -1401,7 +1480,7 @@
     }
 }
 
-.kel-form-item {
+.input-form-item {
     &:has(.edit_input) {
         padding: 1rem;
         border-radius: 8px;
@@ -1431,6 +1510,10 @@
     padding: 4px 0 4px 0;
     position: relative;
     max-width: 100%;
+
+    &:focus-within {
+      box-shadow: 0 0 0 1px var(--ks-border-focus) inset;
+    }
   }
 
   .custom-file-input {

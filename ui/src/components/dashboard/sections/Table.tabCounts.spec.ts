@@ -11,7 +11,7 @@ const {generate, generateStateCounts, sources} = vi.hoisted(() => ({
 vi.mock("../composables/useDashboards", () => ({
     useChartGenerator: (_dashboardId: string, source: {chart: {id: string}}) => {
         sources.push(source)
-        return {EMPTY_TEXT: "", generate, generateStateCounts}
+        return {EMPTY_TEXT: "", generate, generateStateCounts, requestFilters: {value: []}}
     },
     isPaginationEnabled: () => true,
 }))
@@ -36,7 +36,7 @@ const mountTable = (type = EXECUTIONS) =>
             },
         },
         global: {
-            stubs: {KsDataTable: true, KsTableColumn: true, KsNoData: true, TableQuickFilter: true, Motion: true},
+            stubs: {KsNoData: true, TableQuickFilter: true, Motion: true},
         },
     })
 
@@ -67,7 +67,8 @@ describe("Table quick filter counts", () => {
         const wrapper = mountTable()
         await flushPromises()
 
-        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("page-changed", {page: 2, size: 10})
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:pageSize", 10)
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:currentPage", 2)
         await flushPromises()
 
         expect(generate).toHaveBeenCalledTimes(2)

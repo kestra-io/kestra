@@ -158,10 +158,10 @@
 
     watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
 
-    onMounted(() => playgroundStore.runFromQuery())
+    onMounted(() => playgroundStore.runPendingRun())
 
     onUnmounted(() => {
-        playgroundStore.clearExecutions()
+        playgroundStore.reset()
     })
 
     function setTabValue(tabValue: string) {

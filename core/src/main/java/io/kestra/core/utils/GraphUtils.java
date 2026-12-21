@@ -157,14 +157,14 @@ public class GraphUtils {
             .map(AbstractGraph::getUid)
             .collect(Collectors.toSet());
 
-        // For each selected task, also find the containing cluster's root.
-        // Error handlers are connected to the cluster root (not the task node),
-        // so we must also traverse from root to capture them.
+        // Error handlers hang off the cluster root, so walk from it too, except when the selected task is
+        // itself an error handler: its root also starts the main branch, which must then be kept.
         Set<String> startingUids = new HashSet<>();
         for (AbstractGraph task : selectedTaskRuns) {
             startingUids.add(task.getUid());
             edges.stream()
                 .filter(edge -> edge.getTarget().equals(task.getUid()))
+                .filter(edge -> edge.getRelation() == null || edge.getRelation().getRelationType() != RelationType.ERROR)
                 .map(FlowGraph.Edge::getSource)
                 .filter(allClusterRootUids::contains)
                 .forEach(startingUids::add);
@@ -640,7 +640,7 @@ public class GraphUtils {
                     } else {
                         for (String dependsOn : currentTask.getDependsOn()) {
                             GraphTask previousNode = nodeTaskCreated.stream().filter(node -> node.getTask().getId().equals(dependsOn)).findFirst().orElse(null);
-                            if (previousNode != null && !((Task) previousNode.getTask()).isFlowable()) {
+                            if (previousNode != null) {
                                 graph.addEdge(
                                     previousNode,
                                     toEdgeTarget(currentGraph),
@@ -665,7 +665,7 @@ public class GraphUtils {
                     }
                     // link to last one if task isn't a dependency
                     if (!dependencies.contains(currentTask.getTask().getId())) {
-                        if (currentTask.getTask() instanceof FlowableTask<?>) {
+                        if (currentGraph instanceof GraphCluster) {
                             graph.addEdge(
                                 ((GraphCluster) currentGraph).getEnd(),
                                 graph.getFinally(),

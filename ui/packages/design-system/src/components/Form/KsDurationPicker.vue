@@ -4,6 +4,7 @@
             <div class="ks-duration-picker__field">
                 <label for="ks-duration-days">{{ $t('days') }}</label>
                 <KsInputNumber
+                    data-test="ks-duration-picker-days-input"
                     size="small"
                     controlsPosition="right"
                     id="ks-duration-days"
@@ -16,6 +17,7 @@
             <div class="ks-duration-picker__field">
                 <label for="ks-duration-hours">{{ $t('hours') }}</label>
                 <KsInputNumber
+                    data-test="ks-duration-picker-hours-input"
                     size="small"
                     controlsPosition="right"
                     id="ks-duration-hours"
@@ -28,6 +30,7 @@
             <div class="ks-duration-picker__field">
                 <label for="ks-duration-minutes">{{ $t('minutes') }}</label>
                 <KsInputNumber
+                    data-test="ks-duration-picker-minutes-input"
                     size="small"
                     controlsPosition="right"
                     id="ks-duration-minutes"
@@ -40,6 +43,7 @@
             <div class="ks-duration-picker__field">
                 <label for="ks-duration-seconds">{{ $t('seconds') }}</label>
                 <KsInputNumber
+                    data-test="ks-duration-picker-seconds-input"
                     size="small"
                     controlsPosition="right"
                     id="ks-duration-seconds"
@@ -54,7 +58,7 @@
             <KsText size="small" :type="durationIssue ? 'danger': ''">
                 {{ durationIssue ?? $t('input_custom_duration') }}
             </KsText>
-            <KsInput type="text" id="ks-duration-custom" :modelValue="customDuration" @update:modelValue="parseDuration" :disabled="disabled" :placeholder="$t('datepicker.custom duration')" />
+            <KsInput data-test="ks-duration-picker-custom-duration-input" type="text" id="ks-duration-custom" :modelValue="customDuration" @update:modelValue="parseDuration" :disabled="disabled" :placeholder="$t('datepicker.custom duration')" />
         </div>
     </div>
 </template>

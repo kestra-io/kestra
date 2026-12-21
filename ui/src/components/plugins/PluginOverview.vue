@@ -14,6 +14,7 @@
                     {{ formattedDate }}
                 </span>
                 <a
+                    data-test="plugin-overview-release-notes-link"
                     v-if="releaseNotesUrl"
                     :href="releaseNotesUrl"
                     target="_blank"
@@ -29,6 +30,7 @@
             </div>
 
             <KsSelect
+                data-test="plugin-overview-selected-older-version-select"
                 v-model="selectedOlderVersion"
                 size="small"
                 placement="bottom-start"
@@ -104,6 +106,7 @@
         <section v-if="repoUrl" class="plugin-overview__block">
             <h6 class="plugin-overview__label">{{ $t("pluginPage.overview.linksResources") }}</h6>
             <a
+                data-test="plugin-overview-github-link"
                 :href="repoUrl"
                 target="_blank"
                 rel="noopener noreferrer"

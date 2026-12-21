@@ -8,7 +8,7 @@ import {useExecutionsQueryScope} from "./useExecutionsQueryScope"
 const configuration = {
     title: "Executions",
     searchPlaceholder: "Search",
-    keys: [{key: "namespace"}, {key: "flowId"}, {key: "state"}, {key: "timeRange"}],
+    keys: [{key: "namespace"}, {key: "flowId"}, {key: "state"}, {key: "origin"}, {key: "timeRange"}],
 } as unknown as FilterConfiguration
 
 function createTestRouter(): Router {
@@ -119,5 +119,15 @@ describe("useExecutionsQueryScope", () => {
 
         expect(query["filters[labels][EQUALS][env]"]).toBe("prod")
         expect(query["filters[childFilter][EQUALS]"]).toBe("MAIN")
+    })
+
+    it("should send the origin filter to the API as the system.from label it stands for", async () => {
+        const mounted = await mountScope(createTestRouter(), {"filters[origin][NOT_IN]": "ui"})
+        wrapper = mounted.wrapper
+
+        const query = mounted.api.loadQuery({})
+
+        expect(query["filters[origin][NOT_IN]"]).toBeUndefined()
+        expect(query["filters[and][0][labels][NOT_IN][system.from]"]).toEqual(["ui"])
     })
 })

@@ -23,11 +23,12 @@ export type ToastOptions = Partial<KsNotificationOptions> & {
 
 export const makeToast = (t: (t:string, options?: Record<string, string>) => string) => {
     /** A list of items renders as a table; a plain string renders as markdown. */
-    function wrapMessage(message: ToastMessageBody) {
+    function wrapMessage(message: ToastMessageBody, dataTest?: string) {
         if (Array.isArray(message) && message.length > 0) {
             return h(
                 KsTable,
                 {
+                    "data-test": dataTest,
                     stripe: true,
                     tableLayout: "auto",
                     fixed: true,
@@ -42,22 +43,22 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
                 ],
             )
         } else {
-            return h(KsMarkdown, {content: message as string})
+            return h(KsMarkdown, {content: message as string, "data-test": dataTest})
         }
     }
 
     function MarkdownWrap(message:string) {
-        return h(KsMarkdown, {content: message})
+        return h(KsMarkdown, {content: message, "data-test": "confirm-message"})
     }
 
     function error(message: ToastMessageBody, title?:string, options?: ToastOptions) {
         KsNotification({
                 title: title ?? t("error"),
-                message: wrapMessage(message),
+                message: wrapMessage(message, "toast-error"),
                 position: "bottom-right",
                 type: "error",
                 duration: 0,
-                customClass: "kel-notification__large",
+                large: true,
             ...options,
         })
     }
@@ -78,7 +79,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
                 : t("saved done", {name: name})
             savedNotificationHandles = [KsNotification({
                     title: title || t("saved"),
-                    message: wrapMessage(message),
+                    message: wrapMessage(message, "toast-saved"),
                     position: "bottom-right",
                     type: "success",
                 ...options,
@@ -87,7 +88,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
         deleted: function(name:string, title?:string, options?: ToastOptions) {
             KsNotification({
                     title: title || t("deleted"),
-                    message: wrapMessage(t("deleted confirm", {name: name})),
+                    message: wrapMessage(t("deleted confirm", {name: name}), "toast-deleted"),
                     position: "bottom-right",
                     type: "success",
                 ...options,
@@ -99,7 +100,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
                     title: title || t("success"),
                     message: action
                         ? h("div", {style: {display: "flex", alignItems: "center", gap: "var(--ks-spacing-3)"}}, [
-                            wrapMessage(message),
+                            wrapMessage(message, "toast-success"),
                             h(KsButton, {
                                 size: "small",
                                 onClick: () => {
@@ -108,7 +109,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
                                 },
                             }, {default: () => action.label}),
                         ])
-                        : wrapMessage(message),
+                        : wrapMessage(message, "toast-success"),
                     position: "bottom-right",
                     type: "success",
                 ...notificationOptions,
@@ -117,7 +118,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
         warning: function(message:string, title?:string, options?: ToastOptions) {
             KsNotification({
                     title: title || t("warning"),
-                    message: wrapMessage(message),
+                    message: wrapMessage(message, "toast-warning"),
                     position: "bottom-right",
                     type: "warning",
                 ...options,

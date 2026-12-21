@@ -1444,7 +1444,10 @@ public class JsonSchemaGenerator {
 
     private static boolean isAssetAttribute(MethodScope methodScope) {
         Class<?> declaringType = methodScope.getDeclaringType().getErasedType();
-        return declaringType != Asset.class && Asset.class.isAssignableFrom(declaringType)
+        // getters on Asset itself are documented only when opted in with a visible @PluginProperty
+        PluginProperty pluginProperty = methodScope.getAnnotation(PluginProperty.class);
+        boolean documented = declaringType != Asset.class || (pluginProperty != null && !pluginProperty.hidden());
+        return documented && Asset.class.isAssignableFrom(declaringType)
             && methodScope.getArgumentCount() == 0
             && methodScope.getAnnotation(JsonProperty.class) != null;
     }

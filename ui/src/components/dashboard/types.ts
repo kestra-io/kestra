@@ -11,6 +11,7 @@ export interface Column {
     agg?: string;
     displayName?: string;
     graphStyle?: string;
+    columnAlignment?: "LEFT" | "RIGHT" | "CENTER";
     [key: string]: unknown;
 }
 

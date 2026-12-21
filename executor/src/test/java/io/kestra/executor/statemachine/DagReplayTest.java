@@ -10,6 +10,7 @@ import io.kestra.core.executor.command.Replay;
 import io.kestra.core.executor.command.Restart;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
+import io.kestra.core.models.executions.TaskRunAttempt;
 import io.kestra.core.models.flows.FlowWithSource;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.runners.WorkerJobEvent;
@@ -67,6 +68,105 @@ class DagReplayTest {
         assertThat(harness.executionStateStore().findByIdWithoutAcl(source.getId()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
     }
 
+    @Test
+    void shouldRunTheWorkingDirectoryAgainFromItsOpenWhenReplayingADagSibling() {
+        // Given
+        Execution source = failedDagWithRunningWorkingDirectory();
+
+        // When
+        TaskRun failed = source.findTaskRunsByTaskId("a").getFirst();
+        String replayId = IdUtils.create();
+        harness.step(Replay.from(source, replayId, failed.getId(), null, null));
+
+        // Then: the WorkingDirectory starts over, so no child is sent to the worker that held the old folder
+        List<String> dispatched = new ArrayList<>();
+        harness.run(List.of(), task ->
+        {
+            dispatched.add(task.getTaskRun().getTaskId());
+            return ranBy(task, "worker-2");
+        });
+        assertThat(dispatched.stream().filter(List.of("b_open", "first", "second", "b_close")::contains).toList())
+            .containsExactly("b_open", "first", "second", "b_close");
+        assertThat(harness.executionStateStore().findByIdWithoutAcl(replayId).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
+    void shouldRunTheWorkingDirectoryAgainFromItsOpenWhenRestartingADag() {
+        // Given
+        Execution source = failedDagWithRunningWorkingDirectory();
+
+        // When
+        harness.step(Restart.from(source, null));
+
+        // Then
+        List<String> dispatched = new ArrayList<>();
+        harness.run(List.of(), task ->
+        {
+            dispatched.add(task.getTaskRun().getTaskId());
+            return ranBy(task, "worker-2");
+        });
+        assertThat(dispatched.stream().filter(List.of("b_open", "first", "second", "b_close")::contains).toList())
+            .containsExactly("b_open", "first", "second", "b_close");
+        assertThat(harness.executionStateStore().findByIdWithoutAcl(source.getId()).getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    /** "a" failed while the WorkingDirectory "b" was still running its second child on worker-1, and the executor-error path then terminated the execution without touching "b". */
+    private Execution failedDagWithRunningWorkingDirectory() {
+        FlowWithSource flow = Flows.yaml("""
+            id: dag-replay-working-directory
+            namespace: io.kestra.tests
+            tasks:
+              - id: dag
+                type: io.kestra.plugin.core.flow.Dag
+                tasks:
+                  - task:
+                      id: a
+                      type: io.kestra.plugin.core.log.Log
+                      message: hello
+                  - task:
+                      id: b
+                      type: io.kestra.plugin.core.flow.WorkingDirectory
+                      tasks:
+                        - id: first
+                          type: io.kestra.plugin.core.log.Log
+                          message: hello
+                        - id: second
+                          type: io.kestra.plugin.core.log.Log
+                          message: hello
+            """);
+        harness.registerFlow(flow);
+        Execution created = Executions.created(flow);
+        harness.run(created, task ->
+        {
+            String taskId = task.getTaskRun().getTaskId();
+            if ("a".equals(taskId) || "second".equals(taskId)) {
+                return new WorkerTaskResult(task.getTaskRun().withState(State.Type.RUNNING));
+            }
+            return ranBy(task, "worker-1");
+        });
+        Execution running = harness.executionStateStore().findByIdWithoutAcl(created.getId());
+        List<TaskRun> taskRuns = running.getTaskRunList().stream()
+            .map(taskRun -> List.of("dag", "a").contains(taskRun.getTaskId()) ? taskRun.withState(State.Type.FAILED) : taskRun)
+            .toList();
+        Execution source = running.withTaskRunList(taskRuns).withState(State.Type.FAILED);
+        harness.executionStateStore().save(source);
+        assertThat(source.findTaskRunsByTaskId("b").getFirst().getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        assertThat(source.findTaskRunsByTaskId("second").getFirst().getState().getCurrent()).isEqualTo(State.Type.RUNNING);
+        return source;
+    }
+
+    private static ScriptedWorker ranBy(String workerId) {
+        return task -> ranBy(task, workerId);
+    }
+
+    private static WorkerTaskResult ranBy(WorkerTask task, String workerId) {
+        WorkerTaskResult success = Results.success(task, T0);
+        List<TaskRunAttempt> attempts = success.getTaskRun().getAttempts().stream()
+            .map(attempt -> TaskRunAttempt.builder().state(attempt.getState()).workerId(workerId).build())
+            .toList();
+        return new WorkerTaskResult(success.getTaskRun().withAttempts(attempts));
+    }
+
     /** "a" failed while its independent sibling "b" was still running, and the execution was then terminated. */
     private Execution failedDagWithRunningSibling() {
         FlowWithSource flow = Flows.yaml("""
@@ -104,7 +204,7 @@ class DagReplayTest {
         // the executor-error path terminates the execution without touching "b"
         Execution running = harness.executionStateStore().findByIdWithoutAcl(created.getId());
         List<TaskRun> taskRuns = running.getTaskRunList().stream()
-            .map(taskRun -> "dag".equals(taskRun.getTaskId()) ? taskRun.withState(State.Type.FAILED) : taskRun)
+            .map(taskRun -> List.of("dag", "a").contains(taskRun.getTaskId()) ? taskRun.withState(State.Type.FAILED) : taskRun)
             .toList();
         Execution source = running.withTaskRunList(taskRuns).withState(State.Type.FAILED);
         harness.executionStateStore().save(source);

@@ -1,21 +1,21 @@
 <template>
     <template v-if="flow">
-        <KsAlert v-if="flow.disabled" type="warning" :closable="false">
+        <KsAlert data-test="flow-run-disabled-flow-title-alert" v-if="flow.disabled" type="warning" :closable="false">
             <strong>{{ $t('disabled flow title') }}</strong><br>
             {{ $t('disabled flow desc') }}
         </KsAlert>
-        <KsAlert v-if="flow.draft" type="warning" showIcon :closable="false">
+        <KsAlert data-test="flow-run-draft-alert" v-if="flow.draft" type="warning" showIcon :closable="false">
             <strong>{{ $t('draft') }}</strong><br>
-            {{ $t('draft_flow_warning') }}
-            <div v-if="canPublishDraft" class="draft-publish-action">
+            {{ beforeExecute ? $t('draft_flow_publish_warning') : $t('draft_flow_warning') }}
+            <div v-if="canPublishDraft && !beforeExecute" class="draft-publish-action">
                 <KsButton type="primary" size="small" :loading="publishing" data-test="publish-draft" @click="onPublishDraft">
                     {{ $t('publish_draft') }}
                 </KsButton>
             </div>
         </KsAlert>
         <KsForm labelPosition="top" :model="inputs" ref="form" @submit.prevent="false">
-            <KsTabs v-model="openTab" type="segmented">
-                <KsTabPane name="inputs" :label="$t('inputs')" class="execution-pane">
+            <KsTabs data-test="flow-run-no-inputs-tabs" v-model="openTab" type="segmented">
+                <KsTabPane data-test="flow-run-inputs-tab" name="inputs" :label="$t('inputs')" class="execution-pane">
                     <InputsForm
                         v-if="flow.inputs?.length"
                         ref="inputsFormRef"
@@ -23,6 +23,7 @@
                         :selectedTrigger="selectedTrigger"
                         :flow="flow"
                         :renderLabels="renderLabels"
+                        :validate
                         mode="wizard"
                         :hideRecapNavigation="!embed"
                         v-model="inputs"
@@ -37,8 +38,9 @@
                         {{ $t('no inputs') }}
                     </KsText>
                 </KsTabPane>
-                <KsTabPane name="labels" :label="$t('advanced configuration')" class="execution-pane">
+                <KsTabPane data-test="flow-run-advanced-configuration-tab" name="labels" :label="$t('advanced configuration')" class="execution-pane">
                     <KsFormItem
+                        data-test="flow-run-execution-labels-field"
                         :label="$t('execution labels')"
                     >
                         <LabelInput
@@ -46,18 +48,23 @@
                         />
                     </KsFormItem>
                     <KsFormItem
+                        data-test="flow-run-schedule-date-field"
                         :label="$t('scheduleDate')"
                     >
                         <KsDatePicker
+                            data-test="flow-run-schedule-date"
                             v-model="scheduleDate"
                             type="datetime"
+                            :timezone="dateUtils.currentTimezone()"
                             :disabledDate="isScheduleDayDisabled"
                         />
                     </KsFormItem>
                     <KsFormItem
+                        data-test="flow-run-breakpoints-field"
                         :label="$t('breakpoints')"
                     >
                         <KsSelect
+                            data-test="flow-run-breakpoints-select"
                             v-model="breakpoints"
                             multiple
                             filterable
@@ -72,10 +79,10 @@
                         </KsSelect>
                     </KsFormItem>
                 </KsTabPane>
-                <KsTabPane name="curl" :label="$t('curl.command')" class="execution-pane">
+                <KsTabPane data-test="flow-run-curl-command-tab" name="curl" :label="$t('curl.command')" class="execution-pane">
                     <Curl :flow="flow" :executionLabels="executionLabels" :inputs="inputs" :replay="replay" />
                 </KsTabPane>
-                <KsTabPane v-if="hasWebhookTriggers" name="webhookCurl" :label="$t('webhook.curl_command')" class="execution-pane">
+                <KsTabPane data-test="flow-run-webhook-curl-command-tab" v-if="hasWebhookTriggers" name="webhookCurl" :label="$t('webhook.curl_command')" class="execution-pane">
                     <WebhookCurl :flow="flow" />
                 </KsTabPane>
             </KsTabs>
@@ -87,13 +94,14 @@
             <div class="bottom-buttons" v-if="!embed">
                 <div class="secondary-actions">
                     <KsButton
+                        data-test="flow-run-go-back"
                         v-if="openTab === 'inputs' && hasFormInputs && inputsOnRecap"
                         :icon="ChevronLeft"
                         @click="inputsFormRef?.goBack()"
                     >
                         {{ $t('back') }}
                     </KsButton>
-                    <KsButton v-if="canPrefill" :icon="ContentCopy" @click="fillInputsFromExecution">
+                    <KsButton data-test="flow-run-fill-inputs-from-execution" v-if="canPrefill" :icon="ContentCopy" @click="fillInputsFromExecution">
                         {{ $t('prefill inputs') }}
                     </KsButton>
                 </div>
@@ -104,6 +112,7 @@
                             <KsButton
                                 :icon="buttonIcon"
                                 :disabled="!flowCanBeExecuted || hasBlockingChecks"
+                                :loading="submitting"
                                 :data-test="buttonTestId"
                                 class="flow-run-trigger-button"
                                 type="primary"
@@ -133,15 +142,14 @@
     import {useApiStore} from "../../stores/api"
     import {useMiscStore} from "override/stores/misc"
     import {useExecutionsStore} from "../../stores/executions"
-    import {usePlaygroundStore} from "../../stores/playground"
     import {useFlowStore, isSuccessfulFlowSaveOutcome} from "../../stores/flow"
     import {useAuthStore} from "override/stores/auth"
     import resource from "../../models/resource"
     import action from "../../models/action"
-    import type {Label, Execution, Check} from "../../stores/executions"
+    import type {Label, Execution, Check, ValidationResponse} from "../../stores/executions"
     import type {Flow} from "../../stores/flow"
     import {buildExecutionLabelStrings, hasForbiddenUserSystemLabels, hasInvalidLabelKeys, type ExecutionLabelInput} from "../../utils/executionLabels"
-    import {executeTask, normalizeInputValues} from "../../utils/submitTask"
+    import {executeTask} from "../../utils/submitTask"
     import {getAllTaskIds} from "../../utils/flowUtils"
     import {executeFlowBehaviours, storageKeys} from "../../utils/constants"
     import {WEBHOOK_TRIGGER_TYPE} from "../../utils/webhook"
@@ -183,6 +191,8 @@
         autoPrefill?: boolean
         renderLabels?: string[]
         replay?: {executionId: string; taskRunId?: string; revision?: number}
+        validate?: (formData?: FormData) => Promise<ValidationResponse>
+        beforeExecute?: () => Promise<boolean>
     }>(), {
         replay: undefined,
         redirect: true,
@@ -193,6 +203,7 @@
         buttonIcon: () => Play as Component,
         buttonTestId: "execute-dialog-button",
         autoPrefill: false,
+        validate: undefined,
         renderLabels: undefined,
     })
 
@@ -211,7 +222,6 @@
     const coreStore = useCoreStore()
     const miscStore = useMiscStore()
     const executionsStore = useExecutionsStore()
-    const playgroundStore = usePlaygroundStore()
     const flowStore = useFlowStore()
     const authStore = useAuthStore()
 
@@ -226,6 +236,7 @@
     })
     const newTab = ref(localStorage.getItem(storageKeys.EXECUTE_FLOW_BEHAVIOUR) === executeFlowBehaviours.NEW_TAB)
     const executeClicked = ref(false)
+    const submitting = ref(false)
     const checks = ref<Check[]>([])
     // wizard recap state: the footer Execute button only appears once every step is filled
     const inputsOnRecap = ref(false)
@@ -345,6 +356,7 @@
         hasBlockingChecks,
         blockingChecksCount,
         showExecuteButton,
+        submitting,
         validationMessages,
         buttonText: props.buttonText,
         buttonIcon: props.buttonIcon,
@@ -414,12 +426,14 @@
     function onSubmit() {
         validationClock.value = Date.now()
 
-        if (form.value && flowCanBeExecuted.value) {
+        if (form.value && flowCanBeExecuted.value && !submitting.value) {
             checks.value = []
             executeClicked.value = false
             coreStore.message = undefined
+            submitting.value = true
             form.value.validate(async (valid: boolean) => {
                 if (!valid) {
+                    submitting.value = false
                     return
                 }
 
@@ -450,38 +464,30 @@
                         })
                     } else {
                         if (flow.value) {
-                            if (playgroundStore.showInputPrompt) {
-                                const formData = normalizeInputValues(flattenInputs(flow.value.inputs), inputs.value)
-                                await playgroundStore.runUntilTask(
-                                    playgroundStore.actionOptions?.taskId, 
-                                    playgroundStore.actionOptions?.runDownstreamTasks || false, 
-                                    formData,
-                                )
-                                playgroundStore.showInputPrompt = false
-                                playgroundStore.actionOptions = undefined
-                            } else {
-                                await executeTask(submitor, flow.value, mergedInputs, {
-                                    redirect: props.redirect,
-                                    newTab: newTab.value,
-                                    id: flow.value.id,
-                                    namespace: flow.value.namespace,
-                                    // Drafts are playground-only: omit the revision so the backend runs the latest published one.
-                                    revision: flow.value.draft ? undefined : flow.value.revision,
-                                    labels: labelStrings,
-                                    scheduleDate: buildScheduleDateParam(
-                                        scheduleDate.value,
-                                        dateUtils.currentTimezone(),
-                                    ),
-                                    nextStep: true,
-                                    breakpoints: breakpoints.value,
-                                })
-                            }
+                            if (props.beforeExecute && !(await props.beforeExecute())) return
+                            await executeTask(submitor, flow.value, mergedInputs, {
+                                redirect: props.redirect,
+                                newTab: newTab.value,
+                                id: flow.value.id,
+                                namespace: flow.value.namespace,
+                                // Drafts are playground-only: omit the revision so the backend runs the latest published one.
+                                revision: flow.value.draft ? undefined : flow.value.revision,
+                                labels: labelStrings,
+                                scheduleDate: buildScheduleDateParam(
+                                    scheduleDate.value,
+                                    dateUtils.currentTimezone(),
+                                ),
+                                nextStep: true,
+                                breakpoints: breakpoints.value,
+                            })
                         }
                     }
                     executeClicked.value = true
                     emit("executionTrigger")
                 } catch {
                     // API errors are surfaced by the global axios error handler
+                } finally {
+                    submitting.value = false
                 }
             })
         }

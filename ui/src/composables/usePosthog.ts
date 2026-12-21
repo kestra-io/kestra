@@ -58,6 +58,9 @@ export async function initPostHogForSetup(config: Config): Promise<void> {
             capture_pageview: false,
             capture_pageleave: true,
             autocapture: false,
+            // Kestra does not use session replay. The recorder script is fetched unpinned from the PostHog CDN
+            // and no longer matches the SDK bundled in this release, which throws "onRemoteConfig is not a function".
+            disable_session_recording: true,
             on_request_error: (res) => {
                 // 301/308 redirects that the browser can't follow (CORS) arrive here
                 // as status 0 (network error) or the redirect status itself.

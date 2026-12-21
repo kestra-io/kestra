@@ -558,6 +558,8 @@
       "comment required": "Bu karar için yorum zorunlu.",
       "inputs invalid": "Bazı Input'lar geçersiz: {errors}",
       "review done": "İncelemen kaydedildi",
+      "deadline": "Son tarih",
+      "not reviewer": "Bu isteği onaylayamaz veya reddedemezsin.",
       "reviewed": {
         "explanation": "Bu onay isteği artık inceleme beklemiyor.",
         "decision": "Karar",

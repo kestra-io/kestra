@@ -558,6 +558,8 @@
       "comment required": "이 결정에는 주석이 필요합니다.",
       "inputs invalid": "일부 입력이 유효하지 않습니다: {errors}",
       "review done": "귀하의 검토가 기록되었습니다.",
+      "deadline": "마감 시간",
+      "not reviewer": "이 요청을 승인하거나 거부할 수 없습니다.",
       "reviewed": {
         "explanation": "이 승인 요청은 더 이상 검토를 기다리지 않습니다.",
         "decision": "결정",

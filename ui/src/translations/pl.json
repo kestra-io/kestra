@@ -558,6 +558,8 @@
       "comment required": "Komentarz jest wymagany dla tej decyzji.",
       "inputs invalid": "Niektóre Inputy są nieprawidłowe: {errors}",
       "review done": "Twoja recenzja została zapisana",
+      "deadline": "Termin ostateczny",
+      "not reviewer": "Nie możesz zatwierdzić ani odrzucić tego wniosku.",
       "reviewed": {
         "explanation": "To żądanie zatwierdzenia nie czeka już na recenzję.",
         "decision": "Decyzja",

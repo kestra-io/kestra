@@ -558,6 +558,8 @@
       "comment required": "Ein Kommentar ist für diese Entscheidung erforderlich.",
       "inputs invalid": "Einige Inputs sind ungültig: {errors}",
       "review done": "Deine Bewertung wurde aufgezeichnet",
+      "deadline": "Frist",
+      "not reviewer": "Du kannst diese Anfrage weder genehmigen noch ablehnen.",
       "reviewed": {
         "explanation": "Diese Genehmigungsanfrage wartet nicht mehr auf eine Überprüfung.",
         "decision": "Entscheidung",

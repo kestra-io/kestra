@@ -558,6 +558,8 @@
       "comment required": "Um comentário é obrigatório para esta decisão.",
       "inputs invalid": "Alguns inputs são inválidos: {errors}",
       "review done": "Sua avaliação foi registrada",
+      "deadline": "Prazo final",
+      "not reviewer": "Você não pode aprovar ou rejeitar esta solicitação.",
       "reviewed": {
         "explanation": "Esta solicitação de aprovação não está mais aguardando uma revisão.",
         "decision": "Decisão",

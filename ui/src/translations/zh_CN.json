@@ -558,6 +558,8 @@
       "comment required": "此决定需要评论。",
       "inputs invalid": "某些输入无效：{errors}",
       "review done": "您的评论已记录",
+      "deadline": "截止时间",
+      "not reviewer": "你无法批准或拒绝此请求。",
       "reviewed": {
         "explanation": "此审批请求不再等待审核。",
         "decision": "决策",

@@ -558,6 +558,8 @@
       "comment required": "この決定にはコメントが必要です。",
       "inputs invalid": "一部の入力が無効です: {errors}",
       "review done": "レビューが記録されました",
+      "deadline": "締め切り",
+      "not reviewer": "このリクエストを承認または拒否することはできません。",
       "reviewed": {
         "explanation": "この承認リクエストはレビュー待ちではありません。",
         "decision": "決定",

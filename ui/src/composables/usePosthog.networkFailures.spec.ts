@@ -16,7 +16,7 @@ vi.mock("override/stores/misc", () => ({useMiscStore: () => ({configs: {}})}))
 vi.mock("../utils/uid", () => ({ensureUid: () => "uid", getUid: () => "uid"}))
 
 import type {CaptureResult} from "posthog-js"
-import {dropNetworkFailureExceptions, initPostHogForSetup} from "./usePosthog"
+import {dropNoiseExceptions, initPostHogForSetup} from "./usePosthog"
 
 const exception = (values: unknown): CaptureResult => ({
     uuid: "1",
@@ -27,45 +27,57 @@ const exception = (values: unknown): CaptureResult => ({
 describe("initPostHogForSetup", () => {
     beforeEach(() => vi.clearAllMocks())
 
-    it("registers the network failure filter as before_send", async () => {
+    it("registers the noise filter as before_send", async () => {
         await initPostHogForSetup({uuid: "instance", version: "1.0.0"})
 
         expect(posthogMock.init).toHaveBeenCalledWith("phc_test", expect.objectContaining({
             api_host: "https://ph.test",
-            before_send: dropNetworkFailureExceptions,
+            before_send: dropNoiseExceptions,
         }))
     })
 })
 
-describe("dropNetworkFailureExceptions", () => {
+describe("dropNoiseExceptions", () => {
+    it.each(["Event", "CustomEvent", "ErrorEvent", "ProgressEvent"])(
+        "drops the synthetic exception posthog-js builds from a bare DOM %s",
+        (type) => {
+            expect(dropNoiseExceptions(exception([`${type} captured as exception with keys: isTrusted`]))).toBeNull()
+        },
+    )
+
+    it("keeps synthetic non-Error exceptions that carry other keys", () => {
+        const event = exception(["Event captured as exception with keys: isTrusted, reason"])
+        expect(dropNoiseExceptions(event)).toBe(event)
+    })
+
     it.each(["Failed to fetch", "  failed to fetch ", "Load failed", "NetworkError when attempting to fetch resource."])(
         "drops the generic network failure %j",
         (message) => {
-            expect(dropNetworkFailureExceptions(exception([message]))).toBeNull()
+            expect(dropNoiseExceptions(exception([message]))).toBeNull()
         },
     )
 
     it("keeps other exceptions", () => {
         const event = exception(["Cannot read properties of undefined (reading 'id')"])
-        expect(dropNetworkFailureExceptions(event)).toBe(event)
+        expect(dropNoiseExceptions(event)).toBe(event)
     })
 
     it("keeps an exception chain that only partly matches", () => {
         const event = exception(["Failed to fetch", "Cannot read properties of undefined"])
-        expect(dropNetworkFailureExceptions(event)).toBe(event)
+        expect(dropNoiseExceptions(event)).toBe(event)
     })
 
     it("keeps exceptions without a readable message", () => {
         const event = exception(undefined)
-        expect(dropNetworkFailureExceptions(event)).toBe(event)
+        expect(dropNoiseExceptions(event)).toBe(event)
     })
 
     it("never touches other events", () => {
         const event = {uuid: "2", event: "$pageview", properties: {$exception_values: ["Failed to fetch"]}} as CaptureResult
-        expect(dropNetworkFailureExceptions(event)).toBe(event)
+        expect(dropNoiseExceptions(event)).toBe(event)
     })
 
     it("passes through an already dropped event", () => {
-        expect(dropNetworkFailureExceptions(null)).toBeNull()
+        expect(dropNoiseExceptions(null)).toBeNull()
     })
 })

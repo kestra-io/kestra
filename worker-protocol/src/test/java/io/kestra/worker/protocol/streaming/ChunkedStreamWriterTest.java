@@ -1,4 +1,4 @@
-package io.kestra.controller.grpc.streaming;
+package io.kestra.worker.protocol.streaming;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import com.google.protobuf.ByteString;
 
-import io.kestra.controller.grpc.RequestOrResponseHeader;
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
+import io.kestra.worker.protocol.StreamChunk;
 
 import io.grpc.stub.ServerCallStreamObserver;
 

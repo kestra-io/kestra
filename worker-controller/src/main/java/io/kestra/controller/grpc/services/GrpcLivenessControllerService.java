@@ -3,9 +3,10 @@ package io.kestra.controller.grpc.services;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.kestra.controller.grpc.*;
+import io.kestra.worker.protocol.EmptyRequest;
 import io.kestra.controller.messages.HeartbeatMessage;
 import io.kestra.controller.messages.HeartbeatMessageReply;
-import io.kestra.controller.messages.MessageFormat;
+import io.kestra.worker.protocol.MessageFormat;
 import io.kestra.core.server.ServiceLivenessUpdater;
 import io.kestra.core.server.ServiceStateTransition;
 import io.kestra.core.services.MaintenanceService;

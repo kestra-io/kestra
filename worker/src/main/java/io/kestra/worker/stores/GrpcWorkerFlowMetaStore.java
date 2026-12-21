@@ -7,10 +7,10 @@ import java.util.Optional;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import io.kestra.controller.grpc.BooleanResponse;
+import io.kestra.worker.protocol.BooleanResponse;
 import io.kestra.controller.grpc.NamespaceRequest;
 import io.kestra.controller.grpc.WorkerFlowMetaStoreServiceGrpc.WorkerFlowMetaStoreServiceBlockingStub;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.TenantAndNamespace;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.flows.FlowInterface;

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-option java_package = "io.kestra.controller.grpc";
+option java_package = "io.kestra.worker.protocol";
 option java_multiple_files = true;
 
 // Common request and response header

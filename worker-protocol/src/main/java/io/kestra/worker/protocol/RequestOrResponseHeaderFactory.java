@@ -1,8 +1,8 @@
-package io.kestra.controller.messages;
+package io.kestra.worker.protocol;
 
 import java.util.UUID;
 
-import io.kestra.controller.grpc.RequestOrResponseHeader;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
 import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.utils.EditionProvider;
 import io.kestra.core.worker.models.WorkerContext;

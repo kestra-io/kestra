@@ -6,10 +6,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 
 import io.kestra.controller.grpc.ErrorLogsRequest;
 import io.kestra.controller.grpc.ExecutionLogsServiceGrpc;
-import io.kestra.controller.grpc.OpaqueData;
+import io.kestra.worker.protocol.OpaqueData;
 import io.kestra.controller.messages.BatchMessage;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.runners.DefaultExecutionLogMetaStore;
 import io.kestra.core.runners.ExecutionLogMetaStore;

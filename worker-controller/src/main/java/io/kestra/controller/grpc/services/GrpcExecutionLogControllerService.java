@@ -4,9 +4,10 @@ import java.util.List;
 
 import io.kestra.controller.RequiresControllerServer;
 import io.kestra.controller.grpc.*;
+import io.kestra.worker.protocol.OpaqueData;
 import io.kestra.controller.messages.BatchMessage;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.runners.ExecutionLogMetaStore;
 import io.kestra.core.worker.models.WorkerInfo;

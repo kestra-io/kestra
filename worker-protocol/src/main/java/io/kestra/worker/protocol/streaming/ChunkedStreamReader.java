@@ -1,4 +1,4 @@
-package io.kestra.controller.grpc.streaming;
+package io.kestra.worker.protocol.streaming;
 
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 import com.google.protobuf.ByteString;
 
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.StreamChunk;
 
 import io.grpc.Context;
 import io.grpc.StatusRuntimeException;
@@ -151,7 +151,7 @@ public final class ChunkedStreamReader {
                 current = chunks.next().getContent().newInput();
                 return true;
             } catch (StatusRuntimeException e) {
-                throw new IOException("Cannot read a payload streamed by the controller.", e);
+                throw new IOException("Cannot read a payload streamed by the server.", e);
             }
         }
     }

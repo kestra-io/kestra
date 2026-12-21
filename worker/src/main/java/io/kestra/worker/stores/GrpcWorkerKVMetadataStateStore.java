@@ -6,15 +6,15 @@ import java.util.Optional;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import io.kestra.controller.grpc.BooleanResponse;
+import io.kestra.worker.protocol.BooleanResponse;
 import io.kestra.controller.grpc.KVMetadataRequest;
 import io.kestra.controller.grpc.KVMetadataSaveRequest;
 import io.kestra.controller.grpc.KVMetadataServiceGrpc;
 import io.kestra.controller.grpc.NamespaceRequest;
-import io.kestra.controller.grpc.OpaqueData;
-import io.kestra.controller.messages.MessageFormat;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.OpaqueData;
+import io.kestra.worker.protocol.MessageFormat;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.kv.PersistedKvMetadata;
 import io.kestra.core.runners.DefaultKVMetadataStateStore;
 import io.kestra.core.runners.KVMetadataStateStore;

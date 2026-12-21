@@ -1,9 +1,9 @@
-package io.kestra.controller.messages;
+package io.kestra.worker.protocol;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import io.kestra.controller.grpc.RequestOrResponseHeader;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
 import io.kestra.core.contexts.KestraContext;
 import io.kestra.core.utils.EditionProvider;
 

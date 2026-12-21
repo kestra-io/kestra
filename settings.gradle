@@ -40,6 +40,7 @@ include 'executor'
 include 'scheduler'
 include 'worker'
 include 'worker-controller'
+include 'worker-protocol'
 include 'indexer'
 
 include 'model'

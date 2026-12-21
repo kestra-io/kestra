@@ -7,9 +7,11 @@ import java.util.Optional;
 import com.fasterxml.jackson.core.type.TypeReference;
 
 import io.kestra.controller.grpc.*;
-import io.kestra.controller.messages.MessageFormat;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.OpaqueData;
+import io.kestra.worker.protocol.BooleanResponse;
+import io.kestra.worker.protocol.MessageFormat;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.DefaultNamespaceFileMetadataStateStore;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;

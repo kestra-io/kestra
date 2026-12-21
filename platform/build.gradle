@@ -10,7 +10,7 @@ javaPlatform {
 }
 
 ext {
-    // ext rather than def: worker-controller reads these for the protoc and protoc-gen-grpc-java tool artifacts
+    // ext rather than def: worker-controller and worker-protocol read these for the protoc and protoc-gen-grpc-java tool artifacts
     grpcVersion = "1.86.0"
     protobufVersion = "4.36.2"
 }

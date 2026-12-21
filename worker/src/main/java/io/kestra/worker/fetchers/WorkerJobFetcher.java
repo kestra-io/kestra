@@ -28,8 +28,8 @@ import io.kestra.controller.grpc.WorkerControllerServiceGrpc.WorkerControllerSer
 import io.kestra.controller.grpc.WorkerJobPayload;
 import io.kestra.controller.grpc.WorkerJobRequest;
 import io.kestra.controller.grpc.WorkerJobResponse;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.executions.LogEntry;

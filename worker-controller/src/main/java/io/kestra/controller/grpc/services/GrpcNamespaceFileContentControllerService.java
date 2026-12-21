@@ -6,16 +6,16 @@ import java.io.InputStream;
 import java.nio.file.Path;
 
 import io.kestra.controller.RequiresControllerServer;
-import io.kestra.controller.grpc.BooleanResponse;
+import io.kestra.worker.protocol.BooleanResponse;
 import io.kestra.controller.grpc.NamespaceFileContentServiceGrpc;
 import io.kestra.controller.grpc.NamespaceFileObject;
 import io.kestra.controller.grpc.NamespaceFileObjectRequest;
 import io.kestra.controller.grpc.NamespaceFilePutRequest;
 import io.kestra.controller.grpc.NamespaceFilePutResponse;
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.StreamChunk;
 import io.kestra.controller.grpc.WorkerControllerService;
-import io.kestra.controller.grpc.streaming.ChunkSpool;
-import io.kestra.controller.grpc.streaming.ChunkedStreamWriter;
+import io.kestra.worker.protocol.streaming.ChunkSpool;
+import io.kestra.worker.protocol.streaming.ChunkedStreamWriter;
 import io.kestra.core.storages.NamespaceFile;
 import io.kestra.core.storages.NamespaceFileBackend;
 

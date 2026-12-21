@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import io.kestra.controller.grpc.HeartbeatRequest;
 import io.kestra.controller.grpc.HeartbeatResponse;
-import io.kestra.controller.grpc.RequestOrResponseHeader;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
 import io.kestra.controller.messages.HeartbeatMessage;
-import io.kestra.controller.messages.MessageFormats;
+import io.kestra.worker.protocol.MessageFormats;
 import io.kestra.core.server.ServerConfig;
 import io.kestra.core.server.ServerInstance;
 import io.kestra.core.server.Service;

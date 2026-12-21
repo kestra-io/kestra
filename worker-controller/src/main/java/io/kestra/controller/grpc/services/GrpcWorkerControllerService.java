@@ -6,15 +6,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.fasterxml.jackson.core.type.TypeReference;
 
 import io.kestra.controller.grpc.JobSync;
-import io.kestra.controller.grpc.OpaqueData;
+import io.kestra.worker.protocol.OpaqueData;
 import io.kestra.controller.grpc.WorkerConnectionInfo;
 import io.kestra.controller.grpc.WorkerControllerService;
 import io.kestra.controller.grpc.WorkerControllerServiceGrpc;
 import io.kestra.controller.grpc.WorkerJobRequest;
 import io.kestra.controller.grpc.WorkerJobResponse;
 import io.kestra.controller.messages.BatchMessage;
-import io.kestra.controller.messages.MessageFormat;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.MessageFormat;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.models.executions.LogEntry;

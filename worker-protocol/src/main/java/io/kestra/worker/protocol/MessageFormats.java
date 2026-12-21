@@ -1,4 +1,4 @@
-package io.kestra.controller.messages;
+package io.kestra.worker.protocol;
 
 import java.io.IOException;
 

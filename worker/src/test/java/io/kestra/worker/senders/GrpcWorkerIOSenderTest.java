@@ -17,10 +17,10 @@ import org.slf4j.event.Level;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import io.kestra.controller.grpc.OpaqueData;
+import io.kestra.worker.protocol.OpaqueData;
 import io.kestra.controller.grpc.services.GrpcWorkerControllerService;
 import io.kestra.controller.messages.BatchMessage;
-import io.kestra.controller.messages.MessageFormats;
+import io.kestra.worker.protocol.MessageFormats;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.TaskRun;

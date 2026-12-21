@@ -4,7 +4,7 @@ import io.kestra.controller.grpc.ConnectControllerServiceGrpc;
 import io.kestra.controller.grpc.ConnectRequest;
 import io.kestra.controller.grpc.ConnectResponse;
 import io.kestra.controller.grpc.WorkerControllerService;
-import io.kestra.controller.messages.MessageFormats;
+import io.kestra.worker.protocol.MessageFormats;
 import io.kestra.core.worker.WorkerGroups;
 
 import io.grpc.StatusRuntimeException;

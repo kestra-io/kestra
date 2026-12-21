@@ -13,6 +13,7 @@ dependencies {
     // Kestra
     annotationProcessor project(':processor')
     implementation project(":core")
+    api project(":worker-protocol")
 
     implementation "dev.failsafe:failsafe"
     implementation "com.github.ben-manes.caffeine:caffeine"

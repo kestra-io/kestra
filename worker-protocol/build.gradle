@@ -1,0 +1,20 @@
+plugins {
+    id 'com.google.protobuf' version '0.10.1'
+}
+
+evaluationDependsOn(':platform')
+
+dependencies {
+    implementation project(":core")
+
+    api "io.grpc:grpc-protobuf"
+    api "io.grpc:grpc-stub"
+
+    testImplementation project(path: ':core', configuration: 'testArtifacts')
+}
+
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:${project(':platform').protobufVersion}"
+    }
+}

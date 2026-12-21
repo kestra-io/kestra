@@ -1,4 +1,4 @@
-package io.kestra.controller.grpc.streaming;
+package io.kestra.worker.protocol.streaming;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,12 +55,12 @@ public final class ChunkedStreamUpload {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             upload.requests.cancel("The client was interrupted.", e);
-            throw new InterruptedIOException("Interrupted while streaming a payload to the controller.");
+            throw new InterruptedIOException("Interrupted while streaming a payload to the server.");
         } catch (ExecutionException e) {
             if (e.getCause() instanceof StatusRuntimeException statusException) {
                 throw statusException;
             }
-            throw new IOException("Cannot stream a payload to the controller.", e.getCause());
+            throw new IOException("Cannot stream a payload to the server.", e.getCause());
         } catch (IOException | RuntimeException e) {
             upload.requests.cancel("The client failed to read the payload to stream.", e);
             throw e;

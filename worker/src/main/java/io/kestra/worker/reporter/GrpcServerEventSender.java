@@ -8,7 +8,7 @@ import com.google.protobuf.ByteString;
 import io.kestra.controller.grpc.WorkerReportRequest;
 import io.kestra.controller.grpc.WorkerReportResponse;
 import io.kestra.controller.grpc.WorkerReportingServiceGrpc;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.reporter.ServerEvent;
 import io.kestra.core.reporter.ServerEventSender;
 import io.kestra.core.reporter.Type;

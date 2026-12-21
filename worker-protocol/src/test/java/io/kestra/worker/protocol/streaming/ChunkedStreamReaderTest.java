@@ -1,4 +1,4 @@
-package io.kestra.controller.grpc.streaming;
+package io.kestra.worker.protocol.streaming;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.google.protobuf.ByteString;
 
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.StreamChunk;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

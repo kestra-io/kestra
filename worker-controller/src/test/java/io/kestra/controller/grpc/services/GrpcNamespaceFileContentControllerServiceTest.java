@@ -4,9 +4,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
-import io.kestra.controller.grpc.BooleanResponse;
+import io.kestra.worker.protocol.BooleanResponse;
 import io.kestra.controller.grpc.NamespaceFileObjectRequest;
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.StreamChunk;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.storages.StorageNamespaceFileBackend;
 

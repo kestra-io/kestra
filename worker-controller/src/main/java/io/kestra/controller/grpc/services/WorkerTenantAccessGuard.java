@@ -3,7 +3,7 @@ package io.kestra.controller.grpc.services;
 import java.util.List;
 import java.util.function.Function;
 
-import io.kestra.controller.grpc.RequestOrResponseHeader;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
 import io.kestra.controller.grpc.WorkerConnectionInfo;
 import io.kestra.core.server.ServiceInstance;
 

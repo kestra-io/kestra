@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.kestra.controller.RequiresControllerServer;
-import io.kestra.controller.grpc.BooleanResponse;
+import io.kestra.worker.protocol.BooleanResponse;
 import io.kestra.controller.grpc.NamespaceRequest;
 import io.kestra.controller.grpc.WorkerControllerService;
 import io.kestra.controller.grpc.WorkerFlowMetaStoreServiceGrpc;

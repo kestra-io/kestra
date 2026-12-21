@@ -1,4 +1,4 @@
-package io.kestra.controller.grpc.streaming;
+package io.kestra.worker.protocol.streaming;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import com.google.protobuf.ByteString;
 
-import io.kestra.controller.grpc.RequestOrResponseHeader;
-import io.kestra.controller.grpc.StreamChunk;
+import io.kestra.worker.protocol.RequestOrResponseHeader;
+import io.kestra.worker.protocol.StreamChunk;
 
 import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;

@@ -8,9 +8,11 @@ import org.slf4j.LoggerFactory;
 
 import io.kestra.controller.RequiresControllerServer;
 import io.kestra.controller.grpc.*;
-import io.kestra.controller.messages.MessageFormat;
-import io.kestra.controller.messages.MessageFormats;
-import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.worker.protocol.OpaqueData;
+import io.kestra.worker.protocol.BooleanResponse;
+import io.kestra.worker.protocol.MessageFormat;
+import io.kestra.worker.protocol.MessageFormats;
+import io.kestra.worker.protocol.RequestOrResponseHeaderFactory;
 import io.kestra.core.models.namespaces.files.NamespaceFileMetadata;
 import io.kestra.core.namespace.NamespaceFileMetadataStateStore;
 import io.kestra.core.worker.models.WorkerInfo;

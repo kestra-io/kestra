@@ -124,8 +124,16 @@ export interface FilePreview {
 export type Execution = Omit<Optional<SDKExecution, "deleted" | "metadata" | "originalId">, "taskRunList"> & {
     tenantId?: string;
     taskRunList?: Optional<TaskRun, "namespace" | "executionId" | "flowId">[];
+    // Only the list endpoints return this: they map to ApiLightExecution, which carries a last-task-run summary instead of the whole taskRunList.
+    lastTaskRun?: {taskId: string; attempts: number};
     inputs?: Record<string, unknown>;
     variables?: Record<string, unknown>;
+}
+
+/** The execution a replay's reused task runs come from, as it stood when they were copied. */
+export type ReusedTaskRunSource = {
+    id: string
+    state: string
 }
 
 /** A route query whose `filters[...]` keys reach the backend as filters, left open because the
@@ -207,8 +215,8 @@ export const useExecutionsStore = defineStore("executions", () => {
     const execution: Ref<Execution | undefined> = ref(undefined)
     const total = ref<number>(0)
     const logs = ref<LogEntry[]>([])
-    /** Task runs a playground replay reused rather than ran, with the logs they carry over, keyed by the replay's id. */
-    const reusedTaskRuns = ref<Record<string, {taskRunIds: string[]; logs: LogEntry[]}>>({})
+    /** Task runs a playground replay reused rather than ran, with the logs they carry over and the execution they come from, keyed by the replay's id. */
+    const reusedTaskRuns = ref<Record<string, {taskRunIds: string[]; logs: LogEntry[]; source?: ReusedTaskRunSource}>>({})
     const subflowsExecutions: Ref<Record<string, Execution>> = ref({})
     const scopedIterations: Ref<Record<string, Execution>> = ref({})
     /** Lifecycle-step progress plugins report mid-run, read off the follow-logs stream.
@@ -269,12 +277,13 @@ export const useExecutionsStore = defineStore("executions", () => {
         return ExecutionsAPI.updateExecutionsStatusByQuery({filters: routeQueryToQueryFilters(options), newStatus: options.newStatus})
     }
 
-    const replayExecution = (options: { executionId: string; taskRunId?: string; revision?: number, breakpoints?: string[] }): Promise<Execution> => {
+    const replayExecution = (options: { executionId: string; taskRunId?: string; revision?: number, breakpoints?: string[], kind?: "PLAYGROUND" }): Promise<Execution> => {
         return ExecutionsAPI.replayExecution({
             executionId: options.executionId,
             taskRunId: options.taskRunId,
             revision: options.revision,
             breakpoints: options.breakpoints ? options.breakpoints.join(",") : undefined,
+            kind: options.kind,
         })
     }
 
@@ -1015,8 +1024,16 @@ export const useExecutionsStore = defineStore("executions", () => {
         return !!executionId && !!reusedTaskRuns.value[executionId]?.taskRunIds.includes(taskRunId)
     }
 
-    const setReusedTaskRuns = (executionId: string, taskRunIds: string[], reusedLogs: LogEntry[]) => {
-        reusedTaskRuns.value = {...reusedTaskRuns.value, [executionId]: {taskRunIds, logs: reusedLogs}}
+    const setReusedTaskRuns = (executionId: string, taskRunIds: string[], reusedLogs: LogEntry[], source?: ReusedTaskRunSource) => {
+        reusedTaskRuns.value = {...reusedTaskRuns.value, [executionId]: {taskRunIds, logs: reusedLogs, source}}
+    }
+
+    const reusedTaskRunIdsOf = (executionId: string | undefined): string[] => {
+        return executionId ? reusedTaskRuns.value[executionId]?.taskRunIds ?? [] : []
+    }
+
+    const reusedTaskRunSourceOf = (executionId: string | undefined): ReusedTaskRunSource | undefined => {
+        return executionId ? reusedTaskRuns.value[executionId]?.source : undefined
     }
 
     const clearReusedTaskRuns = () => {
@@ -1133,6 +1150,8 @@ export const useExecutionsStore = defineStore("executions", () => {
         resetLogs,
         reusedLogsOf,
         isReusedTaskRun,
+        reusedTaskRunIdsOf,
+        reusedTaskRunSourceOf,
         setReusedTaskRuns,
         clearReusedTaskRuns,
         appendLogs,

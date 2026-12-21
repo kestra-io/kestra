@@ -243,7 +243,7 @@
                 <KsInput data-test="kv-table-description-input" v-model="kv.description" />
             </KsFormItem>
 
-            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl">
+            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl" :data-value="kv.ttl">
                 <TimeSelect
                     :fromNow="false"
                     allowInfinite

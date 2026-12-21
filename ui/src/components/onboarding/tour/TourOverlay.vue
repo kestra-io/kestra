@@ -270,7 +270,7 @@
         }
     }
 
-    const consumeStartQuery = async () => {
+    const consumeStartQuery = async ({isLanding = false} = {}) => {
         const mode = route.query.tour
         if (mode !== TourQueryMode.START && mode !== TourQueryMode.RESUME && mode !== TourQueryMode.AUTO) {
             return false
@@ -287,7 +287,9 @@
         if (mode === TourQueryMode.RESUME) {
             syncTourScope()
             const resumed = tourStore.resumeGuided(variant)
-            if (resumed && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
+            if (resumed && isLanding) {
+                tourStore.setTourState({introSeen: false})
+            } else if (resumed && tourStore.state.tour.introSeen) {
                 await runScene()
             }
             return resumed
@@ -637,7 +639,7 @@
             return
         }
         const target = event.target as HTMLElement | null
-        if (target?.closest("button, a, input, textarea, select, [role='button'], .kel-button")) {
+        if (target?.closest("button, a, input, textarea, select, [role='button']")) {
             return
         }
         if (target?.closest(SELECTABLE_TEXT)) {
@@ -921,7 +923,7 @@
     )
 
     onMounted(async () => {
-        const started = (await consumeStartQuery()) || (await autoStartOnEntryRoute())
+        const started = (await consumeStartQuery({isLanding: true})) || (await autoStartOnEntryRoute())
         if (!started && tourStore.isGuidedActive && tourStore.state.tour.introSeen) {
             await runScene()
         }

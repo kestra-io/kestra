@@ -645,10 +645,6 @@
             .navbar {
                 border: 1px solid var(--ks-border-default);
             }
-
-            .kel-empty {
-                background-color: transparent;
-            }
         }
 
         .logs-wrapper {

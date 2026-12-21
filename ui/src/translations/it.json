@@ -1190,6 +1190,7 @@
     "delete_all_logs": "Sei sicuro di voler eliminare tutti i logs?",
     "delete_log": "Sei sicuro di voler eliminare il log?",
     "copied": "Copiato",
+    "copy_failed": "Impossibile copiare negli appunti. Verifica che il browser consenta l'accesso agli appunti e riprova.",
     "tags": "Tag",
     "disabled flow title": "Questo flow è disabilitato",
     "disabled flow desc": "Questo flow è disabilitato, per favore abilitalo per eseguirlo.",
@@ -2759,6 +2760,10 @@
       "play_icon_info": "Puoi anche fare clic sull'icona Play nelle viste No Code o Topology.",
       "run_task": "Esegui il task",
       "run_task_glyph": "Esegui task (Maiusc+clic per eseguire anche i task a valle)",
+      "run_position": {
+        "breakpoint": "L'esecuzione si è interrotta prima di questo task",
+        "paused": "L'esecuzione è in pausa su questo task"
+      },
       "run_this_task": "Esegui questo task",
       "run_task_and_downstream": "Esegui task e downstream",
       "run_whole_flow": "Esegui l'intero Flow",
@@ -2766,7 +2771,7 @@
       "clear_history": "Cancella cronologia",
       "context": "Contesto",
       "context_error": "Impossibile caricare il contesto di questa esecuzione.",
-      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è fermata. Fai clic su un valore per valutarlo nel campo dell'espressione.",
+      "context_intro": "Tutto ciò che un'espressione Pebble può leggere nel punto in cui questa esecuzione si è interrotta. Passa il cursore su un value per copiare la sua espressione o il value stesso.",
       "flow_triggers": {
         "would_start": "Avvierebbe {count} flow | Avvierebbe {count} flow",
         "none_would_start": "Nessun flow si avvierebbe",
@@ -2800,6 +2805,61 @@
           "not_set": "Non impostato",
           "pending": "Risolto all'avvio del trigger"
         }
+      },
+      "next_run": {
+        "title": "Prossima esecuzione",
+        "revision": "revisione {revision}",
+        "no_reuse": "nessun riutilizzo",
+        "inputs_edited": "input modificati, nessun riutilizzo",
+        "reuses_last_run": "riutilizza la precedente esecuzione del playground",
+        "reuses_execution": "riutilizza l'esecuzione {id} ({state})",
+        "change": "Modifica",
+        "set": "Imposta",
+        "edit_inputs": "Modifica gli input"
+      },
+      "last_run": {
+        "title": "Ultima esecuzione",
+        "none": "Nessuna esecuzione ancora"
+      },
+      "reuse": {
+        "label": "Riutilizza i dati da",
+        "none": "Nessuna, esegui ogni task",
+        "last_run": "L'esecuzione precedente del playground",
+        "no_last_run": "Nessuna esecuzione playground finora: ogni task viene eseguito.",
+        "choose_execution": "Scegli un'esecuzione",
+        "execution_summary": "Execution {id}, {state}, avviata il {date}",
+        "execution_summary_failed": "Execution {id}, {state} sul task {task}, avviata il {date}",
+        "picker_title": "Riutilizza i dati di un'esecuzione",
+        "picker_hint": "Verificato rispetto a {task}, l'ultimo task eseguito: i task precedenti provengono dall'esecuzione che selezioni.",
+        "picker_hint_no_task": "I task precedenti a quello eseguito provengono dall'execution selezionata.",
+        "use": "Usa",
+        "reusable": "Riutilizzabile",
+        "none_reusable": "Nessuna delle esecuzioni in questa pagina può essere riutilizzata.",
+        "blocker": {
+          "noSource": "Scegli un'esecuzione da cui riutilizzare i dati.",
+          "stillRunning": "L'esecuzione {id} non è ancora terminata, quindi i suoi risultati non possono ancora essere riutilizzati.",
+          "definitionsChanged": "Gli input, i label o le variabili del flow sono cambiati rispetto all'esecuzione {id}, quindi i relativi risultati non possono essere riutilizzati.",
+          "tasksChanged": "I task precedenti a {task} sono cambiati rispetto all'esecuzione {id}, pertanto i relativi risultati non possono essere riutilizzati.",
+          "taskDidNotRun": "{task} non è stato eseguito nell'esecuzione {id} e non segue il task che è fallito in tale esecuzione.",
+          "sourceUnavailable": "Impossibile caricare la revisione del flow su cui è stata eseguita l'execution {id}, quindi non è possibile verificarne i risultati. Riprova."
+        },
+        "blocked_title": "{task} non è stato eseguito",
+        "run_every_task": "Esegui invece ogni task",
+        "inputs_edited": "Questi input differiscono dall'esecuzione {id}: nessun risultato può essere riutilizzato, quindi ogni task verrà eseguito.",
+        "inputs_reset": "Usa gli input dell'esecuzione",
+        "summary_stopped": "Interrotto dopo {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_failed": "Non riuscito in corrispondenza del task {task}, {ran} eseguiti, {reused} riutilizzati",
+        "summary_other": "{state}, {ran} eseguiti, {reused} riutilizzati",
+        "outputs_reused_from": "Output riutilizzati dall'esecuzione {id} ({state})",
+        "mark_ran": "Eseguito",
+        "mark_reused": "Riutilizzato da {id}",
+        "mark_failed": "Non riuscito",
+        "mark_running": "In esecuzione",
+        "mark_skipped": "Saltato",
+        "group_playground": "Questo playground",
+        "group_executions": "Esecuzioni completate di questo flow",
+        "group_none": "Oppure",
+        "browse_all": "Sfoglia tutte le esecuzioni..."
       }
     },
     "submit": "Invia",

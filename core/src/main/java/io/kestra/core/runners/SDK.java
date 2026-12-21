@@ -1,5 +1,6 @@
 package io.kestra.core.runners;
 
+import java.util.List;
 import java.util.Optional;
 
 import io.kestra.core.exceptions.MissingSdkCredentialsException;
@@ -36,9 +37,17 @@ public interface SDK {
      *         Edition extension point: plugins call {@link #requireDefaultAuthentication()} instead.
      */
     default String missingCredentialsMessage() {
-        return "No Kestra API credentials found for this task. Set the `auth` property of the task, or set default SDK credentials with the "
-            + "`kestra.tasks.sdk.authentication` configuration properties. To call a Kestra API that requires no authentication, set `auth.auto` to false and set `kestraUrl` to that API. "
+        return "No Kestra API credentials found for this task. Set the `auth` property of the task, or set default SDK credentials "
+            + String.join(", or ", defaultCredentialsSources()) + ". To call a Kestra API that requires no authentication, set `auth.auto` to false and set `kestraUrl` to that API. "
             + "See https://kestra.io/docs/configuration/sdk-credentials";
+    }
+
+    /**
+     * @return the places this edition reads default SDK credentials from, phrased to complete "set default SDK credentials ...".
+     *         Edition extension point: an edition that reads more places prepends them to the ones of its delegate.
+     */
+    default List<String> defaultCredentialsSources() {
+        return List.of("with the `kestra.tasks.sdk.authentication` configuration properties");
     }
 
     @ConfigurationProperties("kestra.tasks.sdk.authentication")

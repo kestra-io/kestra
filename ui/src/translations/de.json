@@ -564,9 +564,7 @@
         "explanation": "Diese Genehmigungsanfrage wartet nicht mehr auf eine Überprüfung.",
         "decision": "Entscheidung",
         "by": "Entschieden durch",
-        "on": "Entschieden am",
         "cancelled by": "Abgebrochen von",
-        "cancelled on": "Abgebrochen am",
         "decisions": {
           "approved": "Genehmigt",
           "denied": "Verweigert",

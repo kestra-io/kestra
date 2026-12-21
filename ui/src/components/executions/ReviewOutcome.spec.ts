@@ -15,6 +15,7 @@ function mountOutcome(taskRunState = "RUNNING") {
             execution: {id: "e1", namespace: "ns", taskRunList: [{id: "tr1", taskId: "approval", state: {current: taskRunState}}]} as unknown as Execution,
             taskRun: {id: "tr1", taskId: "approval"},
         },
+        messages: {approval: {reviewed: {"by": "Decided by {name}", "cancelled by": "Cancelled by {name}"}}},
         global: {
             stubs: {
                 KsJsonTree: {props: ["value"], template: "<pre>{{ JSON.stringify(value) }}</pre>"},
@@ -34,13 +35,12 @@ describe("ReviewOutcome", () => {
         await flushPromises()
 
         expect(loadTaskRunOutputs).toHaveBeenCalledWith("e1", "tr1")
-        expect(wrapper.find("[data-test='reviewed-decision']").text()).toBe("approval.reviewed.decisions.denied")
-        expect(wrapper.find("[data-test='reviewed-by']").text()).toBe("alice")
+        expect(wrapper.find("[data-test='decision-reason']").text()).toBe("approval.reviewed.decisions.denied")
+        expect(wrapper.find("[data-test='decision-by']").text()).toBe("Decided by alice")
         expect(wrapper.find("[data-test='reviewed-explanation']").exists()).toBe(false)
-        expect(wrapper.find("[data-test='reviewed-on']").exists()).toBe(true)
-        expect(wrapper.find("[data-test='reviewed-comment']").text()).toBe("too expensive")
-        expect(wrapper.find("[data-test='reviewed-inputs']").text()).toContain("budget")
-        expect(wrapper.text()).not.toContain("approval.reviewed.cancelled by")
+        expect(wrapper.find("[data-test='decision-at']").exists()).toBe(true)
+        expect(wrapper.find("[data-test='decision-note']").text()).toBe("too expensive")
+        expect(wrapper.find("[data-test='decision-inputs']").text()).toContain("budget")
     })
 
     it("shows who cancelled a request and when", async () => {
@@ -48,22 +48,21 @@ describe("ReviewOutcome", () => {
         const wrapper = mountOutcome("CANCELLED")
         await flushPromises()
 
-        expect(wrapper.find("[data-test='reviewed-decision']").text()).toBe("approval.reviewed.decisions.cancelled")
-        expect(wrapper.find("[data-test='reviewed-by']").text()).toBe("bob")
-        expect(wrapper.text()).toContain("approval.reviewed.cancelled by")
-        expect(wrapper.find("[data-test='reviewed-on']").exists()).toBe(true)
+        expect(wrapper.find("[data-test='decision-reason']").text()).toBe("approval.reviewed.decisions.cancelled")
+        expect(wrapper.find("[data-test='decision-by']").text()).toBe("Cancelled by bob")
+        expect(wrapper.find("[data-test='decision-at']").exists()).toBe(true)
     })
 
     it("reads the decision again once the task run moves on, since its outputs can be written after the first state", async () => {
         loadTaskRunOutputs.mockResolvedValueOnce({}).mockResolvedValue({decision: "APPROVED", by: "alice"})
         const wrapper = mountOutcome("RUNNING")
         await flushPromises()
-        expect(wrapper.find("[data-test='reviewed-decision']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='decision-reason']").exists()).toBe(false)
 
         await wrapper.setProps({execution: {id: "e1", namespace: "ns", taskRunList: [{id: "tr1", taskId: "approval", state: {current: "SUCCESS"}}]} as unknown as Execution})
         await flushPromises()
 
-        expect(wrapper.find("[data-test='reviewed-decision']").text()).toBe("approval.reviewed.decisions.approved")
+        expect(wrapper.find("[data-test='decision-reason']").text()).toBe("approval.reviewed.decisions.approved")
     })
 
     it("shows that a request was killed", async () => {
@@ -71,7 +70,7 @@ describe("ReviewOutcome", () => {
         const wrapper = mountOutcome("KILLED")
         await flushPromises()
 
-        expect(wrapper.find("[data-test='reviewed-decision']").text()).toBe("approval.reviewed.decisions.killed")
+        expect(wrapper.find("[data-test='decision-reason']").text()).toBe("approval.reviewed.decisions.killed")
     })
 
     it("only explains that the request was reviewed to a viewer who cannot read its outputs", async () => {
@@ -80,6 +79,6 @@ describe("ReviewOutcome", () => {
         await flushPromises()
 
         expect(wrapper.find("[data-test='reviewed-explanation']").exists()).toBe(true)
-        expect(wrapper.find("[data-test='reviewed-decision']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='decision-reason']").exists()).toBe(false)
     })
 })

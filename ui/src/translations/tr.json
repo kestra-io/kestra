@@ -564,9 +564,7 @@
         "explanation": "Bu onay isteği artık inceleme beklemiyor.",
         "decision": "Karar",
         "by": "Karar veren",
-        "on": "Karar tarihi",
         "cancelled by": "İptal eden",
-        "cancelled on": "İptal tarihi",
         "decisions": {
           "approved": "Onaylandı",
           "denied": "Reddedildi",

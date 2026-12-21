@@ -564,9 +564,7 @@
         "explanation": "Cette demande d'approbation n'attend plus de révision.",
         "decision": "Décision",
         "by": "Décidé par",
-        "on": "Décidé le",
         "cancelled by": "Annulé par",
-        "cancelled on": "Annulé le",
         "decisions": {
           "approved": "Approuvé",
           "denied": "Refusé",

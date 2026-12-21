@@ -564,9 +564,7 @@
         "explanation": "此审批请求不再等待审核。",
         "decision": "决策",
         "by": "由",
-        "on": "已决定",
         "cancelled by": "已取消，取消者：",
-        "cancelled on": "已取消于",
         "decisions": {
           "approved": "已批准",
           "denied": "拒绝",

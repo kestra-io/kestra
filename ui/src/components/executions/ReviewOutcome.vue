@@ -5,33 +5,28 @@
             {{ $t("approval.reviewed.explanation") }}
         </KsAlert>
 
-        <KsDescriptions v-if="decisionKey" :column="1" border>
-            <KsDescriptionsItem :label="$t('approval.reviewed.decision')">
-                <span data-test="reviewed-decision">{{ $t(decisionKey) }}</span>
-            </KsDescriptionsItem>
-            <KsDescriptionsItem v-if="by" :label="closed ? $t('approval.reviewed.cancelled by') : $t('approval.reviewed.by')">
-                <span data-test="reviewed-by">{{ by }}</span>
-            </KsDescriptionsItem>
-            <KsDescriptionsItem v-if="on" :label="closed ? $t('approval.reviewed.cancelled on') : $t('approval.reviewed.on')">
-                <span data-test="reviewed-on">{{ on }}</span>
-            </KsDescriptionsItem>
-            <KsDescriptionsItem v-if="comment" :label="$t('approval.comment')">
-                <span data-test="reviewed-comment">{{ comment }}</span>
-            </KsDescriptionsItem>
-            <KsDescriptionsItem v-if="reviewInputs" :label="$t('inputs')">
-                <KsJsonTree :value="reviewInputs" defaultExpanded data-test="reviewed-inputs" />
-            </KsDescriptionsItem>
-        </KsDescriptions>
+        <ApprovalDecisionCard
+            v-if="decisionKey"
+            :outcome
+            :title="$t('approval.reviewed.decision')"
+            :reason="$t(decisionKey)"
+            :note="comment"
+            :inputs="reviewInputs"
+            :by
+            :byText="by && $t(closed ? 'approval.reviewed.cancelled by' : 'approval.reviewed.by', {name: by})"
+            :at="on"
+        />
     </div>
 </template>
 
 <script setup lang="ts">
     import {computed, ref, watch} from "vue"
-    import {dateUtils, vKsLoading} from "@kestra-io/design-system"
+    import {vKsLoading} from "@kestra-io/design-system"
     import {loadTaskRunOutputs} from "../../composables/useTaskRunOutputs"
     import {handledIf} from "../../utils/kestraHttp"
     import type {ApprovalTaskRun} from "../../utils/approval"
     import type {Execution} from "../../stores/executions"
+    import ApprovalDecisionCard, {type DecisionOutcome} from "./ApprovalDecisionCard.vue"
 
     const props = defineProps<{
         execution: Execution;
@@ -57,7 +52,8 @@
     const decisionKey = computed(() => DECISION_KEYS[String(outputs.value.decision)] ?? CLOSED_KEYS[String(taskRunState.value)])
     const title = computed(() => typeof outputs.value.title === "string" ? outputs.value.title : undefined)
     const by = computed(() => typeof outputs.value.by === "string" ? outputs.value.by : undefined)
-    const on = computed(() => typeof outputs.value.on === "string" ? dateUtils.dateFilter(outputs.value.on) : undefined)
+    const outcome = computed(() => (closed.value ? taskRunState.value : outputs.value.decision) as DecisionOutcome)
+    const on = computed(() => typeof outputs.value.on === "string" ? outputs.value.on : undefined)
     const comment = computed(() => typeof outputs.value.comment === "string" ? outputs.value.comment : undefined)
     const reviewInputs = computed(() => {
         const value = outputs.value.inputs

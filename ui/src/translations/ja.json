@@ -564,9 +564,7 @@
         "explanation": "この承認リクエストはレビュー待ちではありません。",
         "decision": "決定",
         "by": "決定者",
-        "on": "決定済み",
         "cancelled by": "キャンセル者",
-        "cancelled on": "キャンセル日時",
         "decisions": {
           "approved": "承認済み",
           "denied": "拒否されました",

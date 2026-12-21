@@ -564,9 +564,7 @@
         "explanation": "To żądanie zatwierdzenia nie czeka już na recenzję.",
         "decision": "Decyzja",
         "by": "Zdecydowano przez",
-        "on": "Zdecydowano na",
         "cancelled by": "Anulowane przez",
-        "cancelled on": "Anulowano dnia",
         "decisions": {
           "approved": "Zatwierdzono",
           "denied": "Odmówiono",

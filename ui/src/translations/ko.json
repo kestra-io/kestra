@@ -564,9 +564,7 @@
         "explanation": "이 승인 요청은 더 이상 검토를 기다리지 않습니다.",
         "decision": "결정",
         "by": "결정 기준",
-        "on": "결정됨",
         "cancelled by": "취소자",
-        "cancelled on": "취소됨",
         "decisions": {
           "approved": "승인됨",
           "denied": "거부됨",

@@ -79,9 +79,11 @@ public class VariableRenderer {
             return inline;
         }
 
-        Object render = recursive
-            ? renderRecursively(inline, variables, stringify)
-            : renderOnce(inline, variables, stringify);
+        Object render = RenderBudget.run(
+            this.variableConfiguration,
+            variables,
+            () -> recursive ? renderRecursively(inline, variables, stringify) : renderOnce(inline, variables, stringify)
+        );
 
         if (render instanceof String renderStr) {
             return RAW_PATTERN.matcher(renderStr).replaceAll("$2");
@@ -91,6 +93,10 @@ public class VariableRenderer {
     }
 
     public Object renderOnce(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {
+        return RenderBudget.run(this.variableConfiguration, variables, () -> doRenderOnce(inline, variables, stringify));
+    }
+
+    private Object doRenderOnce(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {
         Object result = inline;
         Map<String, String> replacers = null;
         if (inline instanceof String inlineStr) {

@@ -55,14 +55,14 @@ public class PebbleEngineFactory {
 
     public PebbleEngine create() {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
-        this.applicationContext.getBeansOfType(Extension.class).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(Extension.class).forEach(extension -> builder.extension(new RenderBudgetExtension(extension)));
         return builder.build();
     }
 
     public PebbleEngine createWithCustomSyntax(Syntax syntax, Class<? extends Extension> extension) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder()
             .syntax(syntax);
-        this.applicationContext.getBeansOfType(extension).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(extension).forEach(bean -> builder.extension(new RenderBudgetExtension(bean)));
         return builder.build();
     }
 
@@ -113,6 +113,7 @@ public class PebbleEngineFactory {
         // so the display filtering has to be applied explicitly to each bean extension.
         this.applicationContext.getBeansOfType(Extension.class).stream()
             .map(DisplayExtensionCustomizer::new)
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -141,6 +142,7 @@ public class PebbleEngineFactory {
                         ? extensionWithMaskedFunctions(renderer, e, functionsToMask, functionsToBlock)
                         : e
             )
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -162,7 +164,7 @@ public class PebbleEngineFactory {
 
     private PebbleEngine.Builder newPebbleEngineBuilder() {
         PebbleEngine.Builder builder = new PebbleEngine.Builder()
-            .registerExtensionCustomizer(ExtensionCustomizer::new)
+            .registerExtensionCustomizer(extension -> new RenderBudgetExtension(new ExtensionCustomizer(extension)))
             .strictVariables(true)
             .cacheActive(this.variableConfiguration.getCacheEnabled())
             .newLineTrimming(false)

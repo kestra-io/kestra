@@ -43,7 +43,7 @@ async function mountActions(overflow: boolean, extra: Record<string, unknown> = 
         },
         global: {
             plugins: [router],
-            stubs: {Metrics: true, Outputs: true, Restart: true, ChangeStatus: true, TaskEdit: true, WorkerInfo: true, Interrupt: true, NodeMenuItem: true},
+            stubs: {Metrics: true, Outputs: true, Restart: true, ChangeStatus: true, TaskEdit: true, WorkerInfo: true, Interrupt: true, Resubmit: true, NodeMenuItem: true},
         },
     })
     await wrapper.get(overflow ? "button[aria-label='More actions']" : "button[aria-label=Actions]").trigger("click")
@@ -51,7 +51,7 @@ async function mountActions(overflow: boolean, extra: Record<string, unknown> = 
     return wrapper
 }
 
-const stubNames = ["Metrics", "Outputs", "Restart", "ChangeStatus", "TaskEdit", "WorkerInfo", "Interrupt"]
+const stubNames = ["Metrics", "Outputs", "Restart", "ChangeStatus", "TaskEdit", "WorkerInfo", "Interrupt", "Resubmit"]
 
 describe("TaskRunActions overflow", () => {
     it("shouldHideWhatTheTaskRunPopupAlreadyOffersInItsHeaderAndTabs", async () => {

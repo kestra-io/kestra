@@ -4,7 +4,7 @@
             <NavBarActions>
                 <NavBarAction data-test="flows-export-flows-as-stream" v-if="canRead" :icon="Download" :label="$t('export_csv')" @click="exportFlowsAsStream(route.query)" />
                 <NavBarAction data-test="flows-import" v-if="canImport" :icon="Upload" :label="$t('import')" @click="file?.click()" />
-                <NavBarAction :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
+                <NavBarAction data-test="flows-source-search" :icon="TextBoxSearch" :to="{name: 'flows/search'}" :label="$t('source search')" />
 
                 <template #primary>
                     <input data-test="flows-file-input" ref="file" type="file" accept=".zip, .yml, .yaml" @change="importFlows()" class="file-input">
@@ -185,10 +185,10 @@
                     :label="$t('last execution date')"
                 >
                     <template #default="scope">
-                        <div data-test="flows" @click.prevent.stop>
+                        <div data-test="flows" class="execution-date" @click.prevent.stop>
                             <router-link
                                 data-test="flows-executions-update-link"
-                                v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
+                                v-if="getLastExecution(scope.row as Flow)"
                                 :to="{
                                     name: 'executions/update',
                                     params: {
@@ -213,7 +213,7 @@
                         <div
                             data-test="flows-execution-status-row"
                             @click.prevent.stop
-                            v-if="lastExecutionByFlowReady && getLastExecution(scope.row as Flow)"
+                            v-if="getLastExecution(scope.row as Flow)"
                             class="execution-status-row"
                         >
                             <router-link
@@ -240,7 +240,10 @@
                     className="row-graph"
                 >
                     <template #default="scope">
-                        <div :ref="(el) => observeChartBlock(el, chartKey(scope.row as Flow))" class="row-graph-cell">
+                        <div
+                            :ref="(el) => observeChartBlock(el, chartKey(scope.row as Flow))"
+                            class="row-graph-cell"
+                        >
                             <TimeSeries
                                 v-if="activatedCharts.has(chartKey(scope.row as Flow))"
                                 :chart="mappedChart(scope.row.id, scope.row.namespace)"
@@ -362,7 +365,7 @@
     import FileDocumentRemoveOutline from "vue-material-design-icons/FileDocumentRemoveOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
 
-    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText, deepMerge} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIcon, KsIconButton, KsLink, KsText} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
     import TriggerAvatar from "./TriggerAvatar.vue"
 
@@ -391,7 +394,7 @@
     import {sortFromQuery, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import useRouteContext from "../../composables/useRouteContext"
     import {useFlowsTableExtension} from "override/components/flows/flowsTableExtension"
-    import type {ExecutionControllerLastExecutionResponse, Flow, QueryFilter} from "@kestra-io/kestra-sdk"
+    import type {Flow, QueryFilter} from "@kestra-io/kestra-sdk"
     import useFlowsBulkActions from "./useFlowsBulkActions"
     import {defaultTimeRange} from "../executions/timeRangeWiden"
 
@@ -432,8 +435,6 @@
 
     const isMobile = useIsMobile()
 
-    const lastExecutionByFlowReady = ref(false)
-    const latestExecutions = ref<ExecutionControllerLastExecutionResponse[]>([])
     const file = ref<HTMLInputElement | null>(null)
 
     const optionalColumns = ref<ColumnConfig[]>([
@@ -548,25 +549,14 @@
 
     async function loadData({page, size, sort}: {page: number; size: number; sort?: string}) {
         if (!loadInit.value) return
-        await flowStore
-            .findFlows(
-                deepMerge({
-                    size,
-                    page,
-                    sort: sort ?? String(route.query.sort ?? "id:asc"),
-                }, loadQuery()),
-            )
-            .then((data) => {
-                if (user.value?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.LIST)) {
-                    executionsStore.loadLatestExecutions({
-                        flowFilters: data.results.map((flow) => ({id: flow.id, namespace: flow.namespace})),
-                    }).then((latestExecs) => {
-                        latestExecutions.value = latestExecs
-                        lastExecutionByFlowReady.value = true
-                    })
-                }
-                loadExtensionData(data.results)
-            })
+        const data = await flowStore.findFlows({
+            ...loadQuery(),
+            size,
+            page,
+            sort: sort ?? String(route.query.sort ?? "id:asc"),
+            includeLatestExecutions: user.value?.hasAnyActionOnAnyNamespace(resource.EXECUTION, action.LIST),
+        })
+        loadExtensionData(data.results)
     }
 
     const onRowClick = (item: Flow, column: {type?: string} | null | undefined, event: Event) => {
@@ -685,8 +675,8 @@
     }
 
     function getLastExecution(row: Flow) {
-        if (!latestExecutions.value || !row) return null
-        return latestExecutions.value.find(
+        if (!row) return null
+        return flowStore.flowsLatestExecutions.find(
             (e) => e.flowId === row.id && e.namespace === row.namespace,
         ) ?? null
     }
@@ -786,14 +776,24 @@
     margin-inline-end: var(--ks-spacing-1);
 }
 
+@media (min-width: 768px) {
+    .execution-date {
+        min-width: 24ch;
+        contain: inline-size;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.row-graph-cell {
+    min-height: 40px;
+}
+
 .execution-status-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-}
-
-.flows-table .kel-table__cell {
-    vertical-align: middle;
 }
 
 .flows {

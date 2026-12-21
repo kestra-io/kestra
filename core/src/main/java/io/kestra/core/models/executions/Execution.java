@@ -50,6 +50,28 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * An execution of a flow revision.
+ *
+ * <h2>Executions of a deleted or disabled flow</h2>
+ * Deleting or disabling a flow stops it from starting new runs, not the runs already started.
+ * <ol>
+ *   <li><b>A new run is refused</b> when the flow is deleted or disabled: a new execution from the API, a webhook, a
+ *   trigger, a subflow or a replay, and a retry in a new execution ({@code CREATE_NEW_EXECUTION}), which ends the
+ *   retried execution {@code FAILED} instead. An explicitly requested revision is refused once the flow is deleted,
+ *   but a revision saved before the flow was disabled may still run.</li>
+ *   <li><b>An execution that has not terminated runs to its end.</b> Every action on it is allowed whatever the state
+ *   of the flow: resume, resume from a breakpoint, approval review, force-run, reschedule, unqueue, pause, kill,
+ *   interrupting or resubmitting a task run, task retries and timeouts.</li>
+ *   <li><b>Reopening a terminated execution is a new run</b> and follows rule 1: restart, changing the state of a task
+ *   run, and the restart of a subflow execution by its parent's restart, where the parent's task run fails.</li>
+ *   <li><b>Actions that run nothing are always allowed:</b> reading an execution and its logs, changing its labels or
+ *   its final state, and deleting it.</li>
+ * </ol>
+ * Whether the flow is deleted or disabled is read without ACL checks, but an explicitly requested revision must be
+ * readable by the caller. A creation is checked once, before it reaches the executor; a restart or a task run state
+ * change is checked again by the executor when it applies it.
+ */
 @Builder(toBuilder = true)
 @Slf4j
 @Getter
@@ -535,10 +557,12 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
      */
     public TaskRun findTaskRunByTaskRunId(String id) throws InternalException {
         return findTaskRunByTaskRunIdIfPresent(id)
-            .orElseThrow(() -> new InternalException(
-                "Can't find taskrun with taskrunId '" + id + "' on execution '" + this.id + "' "
-                    + this.toStringState()
-            ));
+            .orElseThrow(
+                () -> new InternalException(
+                    "Can't find taskrun with taskrunId '" + id + "' on execution '" + this.id + "' "
+                        + this.toStringState()
+                )
+            );
     }
 
     /**
@@ -810,7 +834,8 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
     }
 
     /**
-     * A killed executable task run (e.g. Subflow) in an execution that is not being killed is a failure transmitted from its child execution; worker task runs are excluded as a worker can kill them before the execution is KILLING.
+     * A killed executable task run (e.g. Subflow) in an execution that is not being killed is a failure transmitted from its child execution; worker task runs are excluded as a worker can
+     * kill them before the execution is KILLING.
      */
     private boolean isKilledWithoutExecutionKill(TaskRun taskRun, List<ResolvedTask> resolvedTasks) {
         if (!taskRun.getState().getCurrent().isKilled() || resolvedTasks == null) {
@@ -915,8 +940,9 @@ public class Execution implements SoftDeletable<Execution>, TenantInterface, Has
             .findFirst()
             .orElse(null);
 
+        // a restart may have dropped the task run while it was still running, and joining its late result would fail the execution
         if (current == null) {
-            return true;
+            return false;
         }
 
         // attempts & retry need to be saved

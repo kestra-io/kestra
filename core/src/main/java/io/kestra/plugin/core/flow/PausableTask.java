@@ -20,7 +20,7 @@ import jakarta.annotation.Nullable;
 /**
  * A flowable task whose task run is resumed from a PAUSED state, and that can collect inputs at resume time.
  */
-public interface PausableTask {
+public interface PausableTask extends StatefulTask {
     /**
      * Inputs collected from the user before the task run resumes, in the same shape as flow inputs.
      */

@@ -28,6 +28,7 @@
             <KsFormItem
                 data-test="inputs-form-no-file-choosen-field"
                 v-else
+                class="input-form-item"
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -38,6 +39,8 @@
             >
                 <template #label>
                     <span
+                        data-test="inputs-form-label"
+                        :data-value="input.id"
                         class="input-label-row"
                         draggable="true"
                         @dragstart="onInputDragStart($event, input.id)"
@@ -648,8 +651,8 @@
                     const values = multiSelectComponentValue(valueOrDefault)
                     multiSelectInputs[id] = values
                     inputsValues[id] = normalize(type as InputType, values)
-                } else if (type === "JSON" && value == undefined && input.isDefault) {
-                    inputsValues[id] = normalize(type as InputType, normalizeJSON(input.defaults as string))
+                } else if (type === "JSON" && value == undefined && input.isDefault && typeof defaults === "string") {
+                    inputsValues[id] = normalize(type as InputType, normalizeJSON(defaults))
                 } else {
                     inputsValues[id] = normalize(type as InputType, valueOrDefault)
                 }
@@ -1237,6 +1240,7 @@
 .inputs-form-footer {
     position: sticky;
     bottom: 0;
+    z-index: var(--ks-z-sticky);
     background: var(--ks-bg-surface);
 }
 
@@ -1445,7 +1449,7 @@
     }
 }
 
-.kel-form-item {
+.input-form-item {
     &:has(.edit_input) {
         padding: 1rem;
         border-radius: 8px;

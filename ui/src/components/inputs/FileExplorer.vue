@@ -157,7 +157,12 @@
                                 :folder="!data.leaf"
                                 class="item-prefix"
                             />
-                            <span data-test="file-explorer-if" class="filename" @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }">{{ data.fileName }}</span>
+                            <span
+                                data-test="file-explorer-if"
+                                class="filename"
+                                :class="{'is-highlighted': node.isCurrent || selectedNodes.includes(data.id)}"
+                                @click="(e) => { if(selectionMode) onRowClickWrapper(data, node, e) }"
+                            >{{ data.fileName }}</span>
                         </div>
                     </div>
                     <template #dropdown>
@@ -251,7 +256,7 @@
                 ref="creation_name"
                 v-model="dialog.name"
                 size="large"
-                class="dialog-field"
+                class="dialog-field name-field"
             />
 
             <div class="parent-folder-label">
@@ -308,7 +313,7 @@
                 ref="renaming_name"
                 v-model="renameDialog.name"
                 size="large"
-                class="dialog-field"
+                class="dialog-field name-field"
             />
             <template #footer>
                 <div>
@@ -385,10 +390,10 @@
             data-test="file-explorer-context-menu"
             @click="hideTabContextMenu"
         >
-            <KsMenuItem data-test="file-explorer-namespace-files-create-file" :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
+            <KsMenuItem index="create-file" data-test="file-explorer-namespace-files-create-file" :disabled="!canManageFiles" @click="toggleDialog(true, 'file')">
                 {{ $t("namespace files.create.file") }}
             </KsMenuItem>
-            <KsMenuItem data-test="file-explorer-create-folder" :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
+            <KsMenuItem index="create-folder" data-test="file-explorer-create-folder" :disabled="!canManageFiles" @click="toggleDialog(true, 'folder')">
                 {{ $t("namespace files.create.folder") }}
             </KsMenuItem>
         </KsMenu>
@@ -695,7 +700,7 @@
 
     function onRootClick(event: MouseEvent) {
         const target = event.target as HTMLElement
-        if (target.closest(".kel-tree-node__content, .kel-tree-node, .filename, .neon-checkbox, button, input, .kel-input")) {
+        if (target.closest("[role='treeitem'], .filename, .neon-checkbox, button, input, .name-field")) {
             return
         }
         selectedNodes.value = []
@@ -1329,8 +1334,7 @@
         overflow: auto;
         background: var(--ks-bg-surface);
 
-        & .is-current > .kel-tree-node__content .filename,
-        & .is-selected > .kel-tree-node__content .filename {
+        & .filename.is-highlighted {
             color: var(--ks-btn-primary-text);
         }
     }

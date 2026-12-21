@@ -1,5 +1,6 @@
 <template>
     <NavBarAction
+        data-test="execution-edit-flow"
         v-if="isAllowedEdit"
         class="execution-edit-flow-button"
         :icon="Pencil"

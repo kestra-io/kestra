@@ -1,5 +1,5 @@
 <template>
-    <div class="copilot-draft" data-test="copilot-draft">
+    <div class="copilot-draft" data-test="copilot-draft" :data-value="draft.kind">
         <div class="copilot-draft-header">
             <KsText size="small" class="copilot-draft-title">
                 <KsIcon class="copilot-draft-icon"><FileDocumentOutline /></KsIcon>

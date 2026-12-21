@@ -133,6 +133,14 @@
                         :attemptIndex="currentAttemptIndex"
                         @follow="emit('follow', $event)"
                     />
+
+                    <Resubmit
+                        component="KsDropdownItem"
+                        :key="`resubmit-${currentTaskRun.id}`"
+                        :execution="execution"
+                        :taskRun="currentTaskRun"
+                        @follow="emit('follow', $event)"
+                    />
                 </template>
 
                 <NodeMenuItem
@@ -179,6 +187,7 @@
     import Metrics from "./Metrics.vue"
     import ChangeStatus from "./ChangeStatus.vue"
     import Interrupt from "./Interrupt.vue"
+    import Resubmit from "./Resubmit.vue"
     import Outputs from "./Outputs.vue"
     import WorkerInfo from "./WorkerInfo.vue"
     import TaskEdit from "../flows/TaskEdit.vue"
@@ -203,7 +212,7 @@
         overflow?: boolean
     }>(), {
         flow: undefined,
-        attemptIndex: 0,
+        attemptIndex: undefined,
         forcedAttemptNumber: undefined,
         attemptLogs: () => [],
         nodeActions: () => [],

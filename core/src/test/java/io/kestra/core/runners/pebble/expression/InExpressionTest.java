@@ -72,4 +72,14 @@ public class InExpressionTest {
         assertThat(variableRenderer.render("{{ 'missing' isIn map }}", vars)).isEqualTo("false");
     }
 
+    @Test
+    void shouldHandleNullValueWhenCheckingInIterable() throws IllegalVariableEvaluationException {
+        Iterable<Object> iterable = () -> Arrays.<Object>asList(null, "SUCCESS").iterator();
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("state", "SUCCESS");
+        vars.put("iterable", iterable);
+        assertThat(variableRenderer.render("{{ state isIn iterable }}", vars)).isEqualTo("true");
+        vars.put("state", "FAILED");
+        assertThat(variableRenderer.render("{{ state isIn iterable }}", vars)).isEqualTo("false");
+    }
 }

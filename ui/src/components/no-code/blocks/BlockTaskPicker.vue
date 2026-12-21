@@ -16,7 +16,7 @@
                 @click.stop
                 @keydown="onPickerKeydown"
             >
-                <p class="block-editor-picker-context">{{ $t('block_editor.inserting_into', {section: sectionLabel}) }}</p>
+                <p class="block-editor-picker-context" data-test="block-editor-picker-context" :data-section="sectionId">{{ $t('block_editor.inserting_into', {section: sectionLabel}) }}</p>
 
                 <KsInput
                     :ref="setSearchInput"
@@ -88,6 +88,7 @@
                         <button
                             data-test="block-task-picker-insert-task"
                             v-for="(type, idx) in displayedEntries"
+                            :data-value="type.fqcn"
                             :id="`block-editor-picker-option-${idx}`"
                             :key="type.fqcn"
                             class="block-editor-picker-row"
@@ -156,6 +157,7 @@
         appGroups,
         displayedEntries,
         sectionLabel,
+        sectionId,
         pickerStyle,
         setPickerTab,
         insertTask,

@@ -109,6 +109,7 @@
                 <div class="source-search__pills" role="group" aria-labelledby="source-search-in-label">
                     <KsCheckTag
                         data-test="flows-search-loading-check-tag"
+                        :data-value="type"
                         v-for="type in SEARCH_RESOURCE_TYPES"
                         :key="type"
                         pill

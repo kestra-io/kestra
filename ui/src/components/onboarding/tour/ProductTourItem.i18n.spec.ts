@@ -21,6 +21,7 @@ describe("ProductTourItem with the app's translations", () => {
         const i18n = setupI18n()
         i18n.global.setLocaleMessage("en", en.en)
         const router = createRouter({history: createMemoryHistory(), routes: [{path: "/:tenant?/ai", name: "ai", component: Page}]})
+        await router.push("/ai")
 
         const wrapper = mount(ProductTourItem, {global: {plugins: [i18n, KestraDesignSystem, router, createPinia()]}})
         await flushPromises()

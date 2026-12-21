@@ -5,8 +5,13 @@ import {findApprovalTask, findApprovalTaskRun} from "../utils/approval"
 import {useExecutionsStore, type Execution} from "../stores/executions"
 import {useAuthStore} from "override/stores/auth"
 
-export function useApprovalReviewer(execution: () => Execution | undefined, taskRunId?: () => string | undefined) {
+/** @param flow the flow of the execution, for a screen that shows it without loading it into the store: `null` while that screen is still loading it, `undefined` to read the store's flow */
+export function useApprovalReviewer(execution: () => Execution | undefined, taskRunId?: () => string | undefined, flow?: () => unknown) {
     const executionsStore = useExecutionsStore()
+    const currentFlow = () => {
+        const hosted = flow?.()
+        return hosted === undefined ? executionsStore.flow : hosted
+    }
     const authStore = useAuthStore()
 
     const approval = computed(() => {
@@ -16,10 +21,10 @@ export function useApprovalReviewer(execution: () => Execution | undefined, task
         }
         const requestedId = taskRunId?.()
         if (requestedId === undefined) {
-            return findApprovalTaskRun(current, executionsStore.flow, "PAUSED")
+            return findApprovalTaskRun(current, currentFlow(), "PAUSED")
         }
         const taskRun = current.taskRunList?.find(candidate => candidate.id === requestedId)
-        const task = taskRun?.state.current === "PAUSED" ? findApprovalTask(executionsStore.flow, taskRun.taskId) : undefined
+        const task = taskRun?.state.current === "PAUSED" ? findApprovalTask(currentFlow(), taskRun.taskId) : undefined
         return taskRun && task ? {taskRun, task} : undefined
     })
     const permitted = computed(() => authStore.user?.isAllowed(resource.EXECUTION, action.REVIEW, execution()?.namespace) === true)

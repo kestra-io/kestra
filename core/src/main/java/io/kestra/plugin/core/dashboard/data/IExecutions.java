@@ -89,6 +89,11 @@ public interface IExecutions extends IData<IExecutions.Fields> {
                 }
             });
 
+            List<QueryFilter> parentIdFilters = leaves.stream().filter(f -> f.field().equals(QueryFilter.Field.PARENT_ID)).toList();
+            if (!parentIdFilters.isEmpty()) {
+                parentIdFilters.forEach(f -> updatedWhere.add(f.toDashboardFilterBuilder(Fields.PARENT_ID, f.value())));
+            }
+
             List<QueryFilter> stateFilters = leaves.stream().filter(f -> f.field().equals(QueryFilter.Field.STATE)).toList();
             if (!stateFilters.isEmpty()) {
                 stateFilters.forEach(f ->
@@ -206,6 +211,7 @@ public interface IExecutions extends IData<IExecutions.Fields> {
         START_DATE,
         END_DATE,
         TRIGGER_EXECUTION_ID,
-        SCOPE
+        SCOPE,
+        PARENT_ID
     }
 }

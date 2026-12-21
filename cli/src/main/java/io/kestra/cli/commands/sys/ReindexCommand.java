@@ -1,7 +1,7 @@
 package io.kestra.cli.commands.sys;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import io.kestra.cli.AbstractCommand;
 import io.kestra.core.models.flows.Flow;
@@ -14,8 +14,6 @@ import io.micronaut.context.ApplicationContext;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import picocli.CommandLine;
-
-import static io.kestra.core.utils.Rethrow.throwConsumer;
 
 @CommandLine.Command(
     name = "reindex",
@@ -43,12 +41,28 @@ public class ReindexCommand extends AbstractCommand {
                 FlowService flowService = applicationContext.getBean(FlowService.class);
 
                 List<Flow> allFlow = flowRepository.findAllForAllTenants();
-                allFlow.stream()
-                    .map(flow -> flowRepository.findByIdWithSource(flow.getTenantId(), flow.getNamespace(), flow.getId()).orElse(null))
-                    .filter(Objects::nonNull)
-                    .forEach(throwConsumer(flow -> flowService.update(GenericFlow.of(flow), flow)));
+                List<String> notReindexed = new ArrayList<>();
+                int reindexed = 0;
+                for (Flow flow : allFlow) {
+                    Flow withSource = flowRepository.findByIdWithSource(flow.getTenantId(), flow.getNamespace(), flow.getId()).orElse(null);
+                    if (withSource == null) {
+                        continue;
+                    }
+                    try {
+                        // the draft flag is not part of the source, so parsing loses it and the saved revision would be published
+                        flowService.update(GenericFlow.of(withSource).toBuilder().draft(withSource.isDraft()).build(), withSource);
+                        reindexed++;
+                    } catch (Exception e) {
+                        log.error("Unable to reindex flow '{}' in namespace '{}'.", withSource.getId(), withSource.getNamespace(), e);
+                        notReindexed.add(withSource.getNamespace() + "." + withSource.getId());
+                    }
+                }
 
-                stdOut("Successfully reindex " + allFlow.size() + " flow(s).");
+                stdOut("Successfully reindex " + reindexed + " flow(s).");
+                if (!notReindexed.isEmpty()) {
+                    stdErr("Unable to reindex " + notReindexed.size() + " flow(s): " + String.join(", ", notReindexed) + ".");
+                    return 1;
+                }
             }
         }
 

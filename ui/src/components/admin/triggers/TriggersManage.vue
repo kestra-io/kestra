@@ -339,6 +339,7 @@
                                 data-test="triggers-manage-start-date"
                                 v-model="backfill.start"
                                 type="datetime"
+                                :timezone="dateUtils.currentTimezone()"
                                 :placeholder="$t('start date')"
                                 :disabledDate="disabledStartDate"
                             />
@@ -350,6 +351,7 @@
                                 data-test="triggers-manage-end-date"
                                 v-model="backfill.end"
                                 type="datetime"
+                                :timezone="dateUtils.currentTimezone()"
                                 :placeholder="$t('end date')"
                                 :disabledDate="disabledEndDate"
                             />
@@ -411,6 +413,7 @@
     import {routeQueryToQueryFilters} from "../../../utils/queryFilters"
     import {useToast} from "../../../utils/toast"
     import type {ExecutionLabelInput} from "../../../utils/executionLabels"
+    import {isBackfillDateDisabled} from "../../../utils/scheduleDate"
     import {useAuthStore} from "override/stores/auth"
     import BreakableText from "../../BreakableText"
     import {storageKeys} from "../../../utils/constants"
@@ -422,7 +425,7 @@
     import {useExecutionsStore} from "../../../stores/executions"
     import {latestRequest} from "../../../utils/latestRequest"
     import {useTriggerFilter} from "../../filter/configurations/triggerFilter"
-    import {sortFromQuery, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
+    import {dateUtils, sortFromQuery, useTableColumns, type ColumnConfig} from "@kestra-io/design-system"
     import useRestoreUrl from "../../../composables/useRestoreUrl"
 
     import action from "../../../models/action"
@@ -742,13 +745,9 @@
 
     const hasLogsContent = (row: TriggerRow) => !!row.logs?.length
 
-    const disabledStartDate = (time: Date): boolean => {
-        return new Date() < time || (backfill.value.end !== null && time > backfill.value.end)
-    }
+    const disabledStartDate = (time: Date): boolean => isBackfillDateDisabled(time, {end: backfill.value.end})
 
-    const disabledEndDate = (time: Date): boolean => {
-        return new Date() < time || (backfill.value.start !== null && backfill.value.start > time)
-    }
+    const disabledEndDate = (time: Date): boolean => isBackfillDateDisabled(time, {start: backfill.value.start})
 
     const triggerLoadDataAfterBulkEditAction = () => {
         dataTable.value?.reload()

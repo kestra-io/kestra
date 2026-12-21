@@ -27,6 +27,7 @@
         :taskRun="opened.taskRun"
         :task="opened.task"
         @closed="opened = undefined"
+        @reviewed="emit('reviewed')"
     />
 </template>
 
@@ -43,9 +44,12 @@
     const props = defineProps<{
         execution: Execution;
         taskRun: {id: string};
+        flow?: unknown;
     }>()
 
-    const {approval, enabled} = useApprovalReviewer(() => props.execution, () => props.taskRun.id)
+    const emit = defineEmits<{reviewed: []}>()
+
+    const {approval, enabled} = useApprovalReviewer(() => props.execution, () => props.taskRun.id, () => props.flow)
     const link = useApprovalLink(() => props.execution, () => props.taskRun)
 
     const dialogOpen = ref(false)

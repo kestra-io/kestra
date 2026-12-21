@@ -10,6 +10,7 @@
         <template v-else>
             <KsSplitterPanel
                 v-for="{panel, panelIndex} in renderedPanels"
+                data-test="multi-panel"
                 min="10%"
                 :key="`${panelIndex}:${maximizedPanelIndex === panelIndex}`"
                 :size="panelSizes[panelIndex] ?? panel.size"

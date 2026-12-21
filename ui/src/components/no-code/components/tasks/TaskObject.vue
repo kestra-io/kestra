@@ -32,6 +32,7 @@
                 >
                     <button
                         data-test="task-object-toggle-group"
+                        :data-value="section.key"
                         type="button"
                         class="group-head"
                         data-group-toggle

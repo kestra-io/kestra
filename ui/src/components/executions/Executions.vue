@@ -226,6 +226,7 @@
                 <template #default="scope">
                     <RouterLink
                         data-test="executions-update-link"
+                        :data-value="scope.row?.id"
                         :to="{
                             name: 'executions/update',
                             params: {
@@ -254,7 +255,9 @@
             >
                 <template #default="scope">
                     <template v-if="col.prop === 'state.startDate'">
-                        <KsDateAgo :inverted="!isMobile" :date="scope.row?.state?.startDate" />
+                        <span data-test="executions-start-date">
+                            <KsDateAgo :inverted="!isMobile" :date="scope.row?.state?.startDate" />
+                        </span>
                     </template>
                     <template v-else-if="col.prop === 'state.endDate'">
                         <KsDateAgo :inverted="true" :date="scope.row?.state?.endDate" />
@@ -363,7 +366,7 @@
 
         <template #default>
             <i18n-t keypath="bulk change state" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
 
             <KsSelect
@@ -407,7 +410,7 @@
 
         <template #default>
             <i18n-t keypath="unqueue title multiple" tag="p" scope="global">
-                <template #count><code>{{ bulkActionCount }}</code></template>
+                <template #count><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
             <p>{{ $t("unqueue multiple note") }}</p>
 
@@ -452,7 +455,7 @@
 
         <template #default>
             <i18n-t keypath="bulk replay" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
         </template>
 
@@ -480,7 +483,7 @@
 
         <template #default>
             <i18n-t keypath="bulk restart" tag="p" scope="global">
-                <template #executionCount><code>{{ bulkActionCount }}</code></template>
+                <template #executionCount><code data-test="executions-bulk-count">{{ bulkActionCount }}</code></template>
             </i18n-t>
         </template>
 

@@ -14,6 +14,7 @@
                 placement="top"
             >
                 <button
+                    data-test="filter-comparator-select-emits"
                     type="button"
                     class="comparator-segment"
                     :class="{active: comparator === selectedComparator}"
@@ -24,18 +25,20 @@
             </KsTooltip>
         </div>
         <KsDropdown
+            data-test="filter-comparator-select-comparator-dropdown"
             v-else
             class="comparator-dropdown"
             trigger="click"
             placement="bottom-start"
         >
-            <button type="button" class="comparator-trigger" :aria-label="$t('filter.operator')">
+            <button data-test="filter-comparator-select-filter-operator" type="button" class="comparator-trigger" :aria-label="$t('filter.operator')">
                 <span class="comparator-trigger-label">{{ getLabel(selectedComparator) }}</span>
                 <ChevronDown class="comparator-trigger-icon" />
             </button>
             <template #dropdown>
                 <KsDropdownMenu>
                     <KsDropdownItem
+                        data-test="filter-comparator-select-emits-item"
                         v-for="comparator in filterKey.comparators"
                         :key="comparator"
                         :title="getDescription(comparator)"

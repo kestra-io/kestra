@@ -3,7 +3,7 @@
         {{ title }}
     </h2>
     <div class="support-links-row">
-        <a v-for="button in buttons" :key="button.label" :href="button.href" class="support-link">
+        <a data-test="support-links-support-link" v-for="button in buttons" :key="button.label" :href="button.href" class="support-link">
             <component :is="button.icon" />
             <h3>{{ button.label }}</h3>
             <p>{{ button.description }}</p>

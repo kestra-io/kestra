@@ -1,5 +1,6 @@
 <template>
     <KsAutocomplete
+        data-test="toc-query-autocomplete"
         class="toc-search"
         v-model="query"
         :fetchSuggestions="search"
@@ -8,6 +9,7 @@
     >
         <template #default="{item}">
             <RouterLink
+                data-test="toc-arrow-right-link"
                 :to="{path: '/' + item.parsedUrl}"
                 class="toc-search-result"
             >

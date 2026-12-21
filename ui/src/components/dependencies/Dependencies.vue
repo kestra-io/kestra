@@ -1,6 +1,6 @@
 <template>
     <div class="dependencies-wrapper">
-        <KsAlert v-if="graphTruncated" type="warning" :closable="false" class="truncated-notice">
+        <KsAlert data-test="dependencies-dependency-dag-truncated-alert" v-if="graphTruncated" type="warning" :closable="false" class="truncated-notice">
             {{ $t("dependency.dag.truncated") }}
         </KsAlert>
         <DagToolbar
@@ -60,6 +60,7 @@
                     <div class="controls">
                         <KsTooltip :content="$t('dependency.controls.zoom_in')" placement="right">
                             <KsButton
+                                data-test="dependencies-zoom-in"
                                 size="small"
                                 :aria-label="$t('dependency.controls.zoom_in')"
                                 @click="controls.zoomIn"
@@ -69,6 +70,7 @@
                         </KsTooltip>
                         <KsTooltip :content="$t('dependency.controls.zoom_out')" placement="right">
                             <KsButton
+                                data-test="dependencies-zoom-out"
                                 size="small"
                                 :aria-label="$t('dependency.controls.zoom_out')"
                                 @click="controls.zoomOut"
@@ -78,6 +80,7 @@
                         </KsTooltip>
                         <KsTooltip :content="$t('dependency.controls.clear_selection')" placement="right">
                             <KsButton
+                                data-test="dependencies-clear-selection"
                                 size="small"
                                 :aria-label="$t('dependency.controls.clear_selection')"
                                 @click="controls.clearSelection"
@@ -87,6 +90,7 @@
                         </KsTooltip>
                         <KsTooltip :content="$t('dependency.controls.fit_view')" placement="right">
                             <KsButton
+                                data-test="dependencies-fit"
                                 size="small"
                                 :aria-label="$t('dependency.controls.fit_view')"
                                 @click="controls.fit"
@@ -94,16 +98,16 @@
                                 <FitToScreenOutline />
                             </KsButton>
                         </KsTooltip>
-                        <KsDropdown>
-                            <KsButton size="small" :title="$t('export')">
+                        <KsDropdown data-test="dependencies-export-as-dropdown">
+                            <KsButton data-test="dependencies-export" size="small" :title="$t('export')">
                                 <Download />
                             </KsButton>
                             <template #dropdown>
                                 <KsDropdownMenu>
-                                    <KsDropdownItem @click="controls.exportAsImage('jpeg', selectedNodeID)">
+                                    <KsDropdownItem data-test="dependencies-export-as-image-item" @click="controls.exportAsImage('jpeg', selectedNodeID)">
                                         {{ $t("export_as", {format: "JPEG"}) }}
                                     </KsDropdownItem>
-                                    <KsDropdownItem @click="controls.exportAsImage('png', selectedNodeID)">
+                                    <KsDropdownItem data-test="dependencies-export-as-item" @click="controls.exportAsImage('png', selectedNodeID)">
                                         {{ $t("export_as", {format: "PNG"}) }}
                                     </KsDropdownItem>
                                 </KsDropdownMenu>

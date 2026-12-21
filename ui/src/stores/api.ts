@@ -100,7 +100,7 @@ export const useApiStore = defineStore("api", () => {
             },
         })
 
-        feeds.value = data.feeds
+        feeds.value = Array.isArray(data?.feeds) ? data.feeds : []
 
         return data
     }

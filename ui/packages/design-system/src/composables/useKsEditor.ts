@@ -136,6 +136,7 @@ export function useKsEditor(
         pebbleEnabled: computed(() => pebbleEnabled.value),
         highlightLine: computed(() => mergedOptions.value.highlightLine),
         initialHighlight: computed(() => mergedOptions.value.initialHighlight),
+        runLines: computed(() => props.runLines),
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
         modifiedEditor: () => getModifiedEditor() as monaco.editor.IStandaloneCodeEditor | undefined,
     })
@@ -357,6 +358,9 @@ export function useKsEditor(
                 ...editorOpts,
                 ignoreTrimWhitespace: false,
             })
+            // Monaco draws both sides; name them so a test can read the older and the newer version.
+            localDiffEditor.value.getOriginalEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-original")
+            localDiffEditor.value.getModifiedEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-modified")
             const originalModel = monaco.editor.createModel(
                 props.original ?? "",
                 props.lang,

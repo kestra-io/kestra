@@ -5,6 +5,8 @@
             v-for="item in items"
             :key="item.titleKey"
             class="onboarding-resource-item"
+            data-test="onboarding-resource-list-item"
+            :data-value="item.titleKey"
             v-bind="item.href ? {href: item.href, target: '_blank', rel: 'noreferrer'} : {to: item.to}"
             @click="onItemClick(item, $event)"
         >

@@ -26,7 +26,7 @@
                         :namespace="execution.namespace"
                     >
                         <template #button="{execute, disabled}">
-                            <NavBarAction :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
+                            <NavBarAction data-test="execution-root-top-bar-execute" :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
                         </template>
                     </TriggerFlow>
 
@@ -65,7 +65,7 @@
                     :namespace="execution.namespace"
                 >
                     <template #button="{execute, disabled}">
-                        <NavBarAction :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
+                        <NavBarAction data-test="execution-root-top-bar-play" :icon="Play" :label="$t('execute')" :disabled="disabled" @click="execute" />
                     </template>
                 </TriggerFlow>
 

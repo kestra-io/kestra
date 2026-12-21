@@ -50,6 +50,16 @@ export interface KsEditorRunGlyph {
     line: number
     label: string
     disabled?: boolean
+    /** How the last run went: sets the icon beside the run button and the tone of `markLabel`, which is written after the code of the line. */
+    mark?: "ran" | "reused" | "failed" | "running" | "skipped"
+    markLabel?: string
+}
+
+/** The lines of what a run is on, tinted with the colour of that status. */
+export interface KsEditorRunLines {
+    start: number
+    end: number
+    status: "running" | "breakpoint" | "paused"
 }
 
 export interface KsEditorProps {
@@ -70,6 +80,7 @@ export interface KsEditorProps {
     options?: KsEditorOptions
     /** Undefined hides the glyph margin; an empty list keeps it, so it does not jump while the source is being typed. */
     runGlyphs?: KsEditorRunGlyph[]
+    runLines?: KsEditorRunLines[]
 }
 
 export type ResolvedKsEditorProps = KsEditorProps & Required<Pick<KsEditorProps,

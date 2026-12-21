@@ -2,6 +2,7 @@
     <ContextInfoContent :title="routeInfo.title" ref="contextInfoRef">
         <template v-if="isOnline && !isHomepage" #back-button>
             <KsButton
+                data-test="context-docs-go-back"
                 class="back-button"
                 nativeType="button"
                 @click="goBack"
@@ -14,6 +15,7 @@
         </template>
         <template #header>
             <router-link
+                data-test="context-docs-common-open-in-new-tab-link"
                 :to="{
                     name: 'docs/view',
                     params:{

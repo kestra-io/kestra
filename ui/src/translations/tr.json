@@ -2051,14 +2051,16 @@
       "show_more": "{count} tane daha göster",
       "count": "{count} flow | {count} flow",
       "count_none": "Referans verilmiyor",
+      "count_incomplete": "İlk sonuçlarda yok",
       "count_failed": "Kullanılamıyor",
       "rotation": "Bu secret'ı değiştirmek, bu flow'un bir sonraki çalıştırmada okuduğu değeri değiştirir. | Bu secret'ı değiştirmek, bu {count} flow'un bir sonraki çalıştırmada okuduğu değeri değiştirir.",
       "open_source_search": "Kaynak aramasında aç",
       "line": "Satır {line}",
       "error": "Flow kaynakları aranamadı.",
+      "retry": "Tekrar dene",
       "empty": "Hiçbir flow kaynağında bu key'e referans yok.",
       "incomplete": "Burada listelenebilenden daha fazla flow bu referansı içeriyor. Hepsini görmek için kaynak aramasını aç.",
-      "caveat": "Yalnızca statik referanslar: çalışma zamanında oluşturulan key'ler, örneğin bir input'tan, algılanamaz."
+      "caveat": "Yalnızca değişmez bir key içeren kv() ve secret() çağrıları algılanır. Çalışma zamanında oluşturulan veya bir KV Get Task'ı tarafından okunan key'ler algılanmaz."
     },
     "kv": {
       "name": "KV Store",

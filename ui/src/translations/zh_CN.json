@@ -2051,14 +2051,16 @@
       "show_more": "显示另外 {count} 个",
       "count": "{count} 个 flow",
       "count_none": "未引用",
+      "count_incomplete": "不在前几个结果中",
       "count_failed": "不可用",
       "rotation": "轮换此 Secret 会更改此 flow 在下次运行时读取的内容。| 轮换此 Secret 会更改这 {count} 个 flow 在下次运行时读取的内容。",
       "open_source_search": "在源搜索中打开",
       "line": "行 {line}",
       "error": "无法搜索 flow 源代码。",
+      "retry": "重试",
       "empty": "没有 flow 在其 source 中引用此 key。",
       "incomplete": "包含此引用的Flows数量超出此处可列出的范围。打开源搜索以查看所有Flows。",
-      "caveat": "仅限静态引用：运行时构建的键（例如来自 input 的键）无法被检测到。"
+      "caveat": "仅检测带有字面量 key 的 kv() 和 secret() 调用。在运行时构建的 key，或通过 KV Get task 读取的 key，均不会被检测。"
     },
     "kv": {
       "name": "键值存储",

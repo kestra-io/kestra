@@ -2051,14 +2051,16 @@
       "show_more": "Mostra altri {count}",
       "count": "{count} flow | {count} flow",
       "count_none": "Non referenziato",
+      "count_incomplete": "Non tra i primi risultati",
       "count_failed": "Non disponibile",
       "rotation": "La rotazione di questo Secret cambia ciò che questo Flow legge alla sua prossima esecuzione. | La rotazione di questo Secret cambia ciò che questi {count} Flow leggono alla loro prossima esecuzione.",
       "open_source_search": "Apri nella ricerca sorgente",
       "line": "Riga {line}",
       "error": "Impossibile cercare le sorgenti del flow.",
+      "retry": "Riprova",
       "empty": "Nessun flow fa riferimento a questa chiave nel suo sorgente.",
       "incomplete": "Più Flow contengono questo riferimento di quanti possano essere elencati qui. Apri la ricerca sorgente per vederli tutti.",
-      "caveat": "Solo riferimenti statici: le chiavi create in fase di runtime, ad esempio da un input, non possono essere rilevate."
+      "caveat": "Vengono rilevate solo le chiamate kv() e secret() con una key letterale. Le key create a runtime o lette da un task KV Get non vengono rilevate."
     },
     "kv": {
       "name": "KV Store",

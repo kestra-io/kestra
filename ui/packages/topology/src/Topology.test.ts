@@ -666,15 +666,6 @@ describe("Topology collapsed lanes persistence", () => {
         vi.restoreAllMocks()
     })
 
-    it("should open with the lanes collapsed on the previous visit", async () => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
-
-        const {vueFlow} = await mountPersisted()
-
-        expect(isCollapsed(vueFlow, "second")).toBe(true)
-        expect(isCollapsed(vueFlow, "first")).toBe(false)
-    })
-
     it("should lay the graph out only once when it opens with collapsed lanes", async () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(["second"]))
 

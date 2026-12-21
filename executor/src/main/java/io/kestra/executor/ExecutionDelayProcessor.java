@@ -212,11 +212,21 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                         && !execution.getState().isTerminated()
                 ) {
-                    TaskRun flowableTaskRun = executor.getExecution().findTaskRunByTaskRunId(executionDelay.getTaskRunId());
+                    Optional<TaskRun> flowableTaskRun = executor.getExecution().findTaskRunByTaskRunIdIfPresent(executionDelay.getTaskRunId());
+
+                    if (flowableTaskRun.isEmpty() || flowableTaskRun.get().getState().getCurrent() != State.Type.RETRYING) {
+                        log.debug(
+                            "Skipping the expired flowable retry delay of task run '{}' of execution '{}': it is no longer retrying.",
+                            executionDelay.getTaskRunId(),
+                            execution.getId()
+                        );
+                        return null;
+                    }
+
                     Execution current = executor.getExecution();
                     Task flowableTask = flowMetaStore.findByExecutionForRuntime(current)
                         .orElseThrow(() -> new FlowNotFoundException(current))
-                        .findTaskByTaskId(flowableTaskRun.getTaskId());
+                        .findTaskByTaskId(flowableTaskRun.get().getTaskId());
 
                     Execution newAttempt = flowableTask instanceof Loop
                         ? executionService.retryLoop(executor.getExecution(), executionDelay.getTaskRunId())

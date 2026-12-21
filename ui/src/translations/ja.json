@@ -2841,7 +2841,8 @@
         "reuses_last_run": "前回のPlayground実行を再利用します",
         "reuses_execution": "実行 {id} ({state}) を再利用します",
         "change": "変更",
-        "set": "設定"
+        "set": "設定",
+        "edit_inputs": "inputを編集"
       },
       "last_run": {
         "title": "最終実行",
@@ -2860,6 +2861,7 @@
         "picker_hint_no_task": "実行するtaskより前のtaskは、選択したexecutionのものになります。",
         "use": "使用",
         "reusable": "再利用可能",
+        "none_reusable": "このページのどの実行も再利用できません。",
         "blocker": {
           "noSource": "データを再利用する実行を選択してください。",
           "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",
@@ -2880,6 +2882,7 @@
         "mark_reused": "{id} から再利用",
         "mark_failed": "失敗",
         "mark_running": "実行中",
+        "mark_skipped": "スキップ済み",
         "group_playground": "このPlayground",
         "group_executions": "このflowの完了した実行",
         "group_none": "または",

@@ -155,6 +155,25 @@ describe("playground run summary", () => {
 
         expect(taskMarks(loops, [])).toEqual(new Map([["each", TaskMark.FAILED], ["other", TaskMark.RUNNING]]))
     })
+
+    it("marks a task its runIf skipped as skipped, and leaves it out of the ran count", () => {
+        const skipped = {
+            state: {current: "SUCCESS"},
+            taskRunList: [run("r-1", "extract", "SUCCESS"), run("r-2", "notify", "SKIPPED")],
+        } as unknown as Execution
+
+        expect(taskMarks(skipped, [])).toEqual(new Map([["extract", TaskMark.RAN], ["notify", TaskMark.SKIPPED]]))
+        expect(runSummary(skipped, [])).toMatchObject({ran: 1, reused: 0})
+    })
+
+    it("says the run failed at the failed task, not at a skipped one before it", () => {
+        const failedAfterSkip = {
+            state: {current: "FAILED"},
+            taskRunList: [run("r-1", "notify", "SKIPPED"), run("r-2", "publish", "FAILED")],
+        } as unknown as Execution
+
+        expect(runSummary(failedAfterSkip, [])).toMatchObject({taskId: "publish"})
+    })
 })
 
 describe("playground run position", () => {

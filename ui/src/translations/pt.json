@@ -2841,7 +2841,8 @@
         "reuses_last_run": "reutiliza a execução anterior do playground",
         "reuses_execution": "reutiliza a execução {id} ({state})",
         "change": "Alterar",
-        "set": "Definir"
+        "set": "Definir",
+        "edit_inputs": "Editar os inputs"
       },
       "last_run": {
         "title": "Última execução",
@@ -2860,6 +2861,7 @@
         "picker_hint_no_task": "As tasks anteriores à que você executa vêm da execução selecionada.",
         "use": "Usar",
         "reusable": "Reutilizável",
+        "none_reusable": "Nenhuma das execuções nesta página pode ser reutilizada.",
         "blocker": {
           "noSource": "Escolha uma execução para reutilizar os dados.",
           "stillRunning": "A execução {id} ainda não terminou, portanto seus resultados ainda não podem ser reutilizados.",
@@ -2880,6 +2882,7 @@
         "mark_reused": "Reutilizado de {id}",
         "mark_failed": "Falhou",
         "mark_running": "Em execução",
+        "mark_skipped": "Ignorado",
         "group_playground": "Este playground",
         "group_executions": "Execuções concluídas deste flow",
         "group_none": "Ou",

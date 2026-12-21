@@ -167,6 +167,32 @@ public class PauseTest {
     }
 
     @Test
+    @ExecuteFlow("flows/valids/pause-on-pause-finally.yaml")
+    void shouldExecuteOnPauseTaskOnlyOnceWhenThePauseHasFinallyTasks(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("on_pause")).singleElement()
+            .satisfies(onPause -> assertThat(onPause.getParentTaskRunId()).isEqualTo(execution.findTaskRunsByTaskId("pause").getFirst().getId()));
+        assertThat(execution.findTaskRunsByTaskId("clean")).hasSize(1);
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/pause-on-pause-flowable.yaml")
+    void shouldRunAFlowableOnPauseToItsEndWithoutTheRetryOfThePause(Execution execution) {
+        assertThat(execution.findTaskRunsByTaskId("second")).singleElement()
+            .satisfies(second -> assertThat(second.getState().getCurrent()).isEqualTo(State.Type.SUCCESS));
+        assertThat(execution.findTaskRunsByTaskId("failed")).singleElement()
+            .satisfies(failed -> assertThat(failed.getAttempts()).hasSize(1));
+    }
+
+    @Test
+    @ExecuteFlow("flows/valids/pause-on-pause-failed-retry.yaml")
+    void shouldNotApplyTheRetryOfThePauseToItsFailedOnPause(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("on_pause")).singleElement()
+            .satisfies(onPause -> assertThat(onPause.getAttempts()).hasSize(1));
+    }
+
+    @Test
     @ExecuteFlow("flows/valids/pause-on-pause-run-if-false.yaml")
     void shouldNotExecuteOnPauseTaskOfASkippedPause(Execution execution) throws Exception {
         suite.shouldNotExecuteOnPauseTaskOfASkippedPause(execution);

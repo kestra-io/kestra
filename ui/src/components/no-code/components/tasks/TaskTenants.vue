@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="task-tenants-tenant-names-select"
         v-model="modelValue"
         multiple
         filterable

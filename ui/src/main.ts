@@ -115,7 +115,8 @@ async function beforeResolve(router: Router, to: RouteLocationNormalized, from: 
         if(!httpClient) {
             setupAxios(router)
         }
-        const loginConfig = await miscStore.loadLoginConfig()
+        const sessionConfigs = miscStore.configs?.isBasicAuthInitialized ? miscStore.configs : undefined
+        const loginConfig = sessionConfigs ?? await miscStore.loadLoginConfig()
 
         if(!loginConfig.isBasicAuthInitialized) {
             // Since, Configs takes preference
@@ -161,7 +162,9 @@ async function beforeResolve(router: Router, to: RouteLocationNormalized, from: 
         }
 
         // Now that the user is authenticated, load the full instance configuration.
-        await miscStore.loadConfigs()
+        if (!sessionConfigs) {
+            await miscStore.loadConfigs()
+        }
     } catch (error) {
         console.error("Error during authentication check:", error)
         return handleAuthError(to, error)

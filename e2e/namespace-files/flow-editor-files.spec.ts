@@ -141,7 +141,7 @@ test.describe("Flow editor with namespace files open", () => {
         await editor.expectContent(file, "kept as is")
         await editor.typeAtEnd(file, " but edited")
         await expect(editor.dirtyMarker(file)).toBeVisible()
-        await editor.closeTab(file)
+        await editor.closeTab(file, {confirmDiscard: true})
 
         await editor.typeAtEnd(FLOW_TAB, "_edited")
         await editor.clickSave()

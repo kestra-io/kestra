@@ -27,6 +27,7 @@ const makeCtx = (over: Partial<FilterContext> = {}): FilterContext => ({
     hasFilterKeys: computed(() => true),
     showSearchInput: computed(() => true),
     hasAppliedFilters: computed(() => false),
+    canClear: computed(() => false),
     hasDismissedDefaultVisibleKeys: computed(() => false),
     tableOptions: computed(() => ({})),
     savedFilters: computed(() => []),
@@ -99,6 +100,22 @@ describe("MobileFilter", () => {
         expect(wrapper.findAll(".field-row")).toHaveLength(KEYS.length)
     })
 
+    test("lists a hidden key only while a filter on it is applied", async () => {
+        const hiddenKey = {key: "scope", label: "Scope", valueType: "multi-select", comparators: ["in"], hidden: true} as unknown as FilterKeyConfig
+        const fieldLabels = async (appliedFilters: AppliedFilter[]) => {
+            const wrapper = mountWith(makeCtx({
+                configuration: computed(() => ({title: "", keys: [...KEYS, hiddenKey]})),
+                appliedFilters: computed(() => appliedFilters),
+            }))
+            await wrapper.find(".mobile-toggle").trigger("click")
+            return wrapper.findAll(".field-row-label").map((label) => label.text())
+        }
+        const scopeFilter = {id: "s", key: "scope", keyLabel: "Scope", comparator: "in", comparatorLabel: "in", value: ["USER"], valueLabel: "User"} as unknown as AppliedFilter
+
+        expect(await fieldLabels([])).toEqual(["Namespace", "Flow ID", "Labels"])
+        expect(await fieldLabels([scopeFilter])).toEqual(["Namespace", "Flow ID", "Labels", "Scope"])
+    })
+
     test("shows an active count badge when filters are applied", async () => {
         const applied: AppliedFilter[] = [
             {id: "a", key: "namespace", keyLabel: "Namespace", comparator: "*=", comparatorLabel: "contains", value: "io.kestra", valueLabel: "io.kestra"},
@@ -128,7 +145,7 @@ describe("MobileFilter", () => {
     })
 
     test("clear all triggers clearFilters", async () => {
-        const ctx = makeCtx({hasAppliedFilters: computed(() => true)})
+        const ctx = makeCtx({hasAppliedFilters: computed(() => true), canClear: computed(() => true)})
         const wrapper = mountWith(ctx)
         await wrapper.find(".mobile-toggle").trigger("click")
         await wrapper.find(".sheet-clear").trigger("click")

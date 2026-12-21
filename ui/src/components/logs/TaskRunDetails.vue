@@ -49,6 +49,7 @@
                 :data-index="currentTaskRunIndex"
             >
                 <KsCard
+                    data-test="task-run-details-collapse-card"
                     class="attempt-wrapper"
                     shadow="never"
                     :class="{'attempt-wrapper--transparent': hideTaskHeader, 'fullscreen-attempt': fullHeight}"
@@ -110,6 +111,7 @@
                                 )
                         "
                         @resize="handleLogScrollerResize"
+                        @scroll.passive="rememberScrollTop"
                     >
                         <template #default="{item, active}">
                             <DynamicScrollerItem
@@ -130,6 +132,7 @@
                                         :excludeMetas="excludeMetas"
                                     />
                                     <button
+                                        data-test="task-run-details-toggle-group"
                                         type="button"
                                         class="log-group-more"
                                         :style="{borderLeftColor: `var(--ks-log-border-${item.level?.toLowerCase()})`, fontSize: `${logsFontSize}px`}"
@@ -147,6 +150,7 @@
                                     <Teleport v-if="item.logFile" to="#buttons">
                                         <KsButtonGroup class="line">
                                             <KsButton
+                                                data-test="task-run-details-download"
                                                 type="primary"
                                                 tag="a"
                                                 :href="fileUrl(item.logFile)"
@@ -162,6 +166,7 @@
                                                 :executionId="followedExecution.id"
                                             />
                                             <KsButton
+                                                data-test="task-run-details"
                                                 disabled
                                                 size="small"
                                                 type="primary"
@@ -264,6 +269,7 @@
                     class="loop-progress"
                 >
                     <KsButton
+                        data-test="task-run-details-iterations"
                         :tag="RouterLink"
                         :to="loopIterationsRoute(followedExecution, asTaskRun(currentTaskRun).taskId)"
                         size="small"
@@ -288,7 +294,7 @@
     import {logsFontSize} from "../../composables/useLogDisplay"
     import {useI18n} from "vue-i18n"
     import {RouterLink} from "vue-router"
-    import {useResizeObserver} from "@vueuse/core"
+    import {useMutationObserver, useResizeObserver} from "@vueuse/core"
     import Download from "vue-material-design-icons/Download.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import * as OutputsAPI from "@kestra-io/kestra-sdk/outputs"
@@ -1343,6 +1349,27 @@
             `${taskRunIndex}/${logIndex}`
         ] = logIndicesByLevel
     }
+
+    const scrollTopByScrollerEl = new WeakMap<HTMLElement, number>()
+
+    function rememberScrollTop(event: Event) {
+        if (event.target instanceof HTMLElement) {
+            scrollTopByScrollerEl.set(event.target, event.target.scrollTop)
+        }
+    }
+
+    /** The task run scroller reorders its rows after an update, and moving a row in the DOM resets its log scroller to the top without a scroll event. */
+    useMutationObserver(
+        () => taskRunScroller.value?.$el,
+        () => Object.values(logsScrollerRefs.value).forEach((scroller) => {
+            const el = scroller?.$el
+            const scrollTop = el ? scrollTopByScrollerEl.get(el) : undefined
+            if (el && scrollTop !== undefined && el.scrollTop === 0 && scrollTop > 0) {
+                el.scrollTop = scrollTop
+            }
+        }),
+        {childList: true, subtree: true},
+    )
 
     function logsScrollerRef(el: Element | ComponentPublicInstance | null, ...ids: Array<string | number>) {
         const scroller = isLogsScroller(el) ? el : undefined

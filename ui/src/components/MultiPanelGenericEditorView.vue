@@ -1,13 +1,13 @@
 <template>
     <div class="main-editor">
-        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs">
+        <MultiPanelEditorTabs :tabs="editorElements" @update:tabs="setTabValue" :openTabs="openTabs" :shownTabs="shownTabs">
             <div class="tabs-actions">
                 <slot name="actions" />
             </div>
         </MultiPanelEditorTabs>
         <div class="editor-wrapper">
             <div class="editor-panels">
-                <MultiPanelTabs v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="onRemoveTab" />
+                <MultiPanelTabs ref="panelTabs" v-model="panels" v-model:maximizedPanelIndex="maximizedPanelIndex" @remove-tab="emit('remove-tab', $event)" />
             </div>
         </div>
         <slot name="footer" />
@@ -15,7 +15,7 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, ref} from "vue"
+    import {computed, ref, useTemplateRef} from "vue"
     import MultiPanelEditorTabs from "./MultiPanelEditorTabs.vue"
     import MultiPanelTabs from "./MultiPanelTabs.vue"
     import {EditorElement, Panel} from "../utils/multiPanelTypes"
@@ -30,6 +30,8 @@
         preSerializePanels: undefined,
         saveKey: undefined,
     })
+
+    const panelTabs = useTemplateRef("panelTabs")
 
     const defaultPanelSize = computed(() => panels.value.length ? panels.value.reduce((acc, panel) => acc + panel.size, 0) / panels.value.length : 1)
 
@@ -100,16 +102,12 @@
             return
         }
 
-        const isShown = panels.value.some((p, i) => p.activeTab?.uid === tabValue
-            && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i))
-
-        leaveFullscreenUnlessTabIsShown(tabValue)
-
-        if(openTabs.value.includes(tabValue)){
-            if(hasMainView.value && !isShown){
+        const openTab = panels.value.flatMap(panel => panel.tabs).find(tab => tab.uid === tabValue)
+        if(openTab){
+            if(hasMainView.value && !shownTabs.value.includes(tabValue)){
                 focusTab(tabValue)
             } else {
-                onRemoveTab(tabValue)
+                panelTabs.value?.destroyTab(openTab, () => leaveFullscreenUnlessTabIsShown(tabValue))
             }
             return
         }
@@ -118,6 +116,8 @@
         if(!panel){
             return
         }
+
+        leaveFullscreenUnlessTabIsShown(tabValue)
 
         const target = hasMainView.value ? panels.value[targetPanelIndex(panel.main)] : undefined
         if(target){
@@ -150,17 +150,8 @@
     }
 
     const openTabs = computed(() => panels.value.flatMap(p => p.tabs.map(t => t.uid)))
-
-    function onRemoveTab(tabValue: string) {
-        const panel = panels.value.find(p => p.tabs.some(t => t.uid === tabValue))
-        if (panel) {
-            panel.tabs = panel.tabs.filter(t => t.uid !== tabValue)
-            if (panel.activeTab.uid === tabValue) {
-                panel.activeTab = panel.tabs[0]
-            }
-        }
-        emit("remove-tab", tabValue)
-    }
+    const shownTabs = computed(() => panels.value.flatMap((p, i) =>
+        p.activeTab && (maximizedPanelIndex.value === null || maximizedPanelIndex.value === i) ? [p.activeTab.uid] : []))
 
     defineExpose({
         panels,

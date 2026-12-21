@@ -1,6 +1,7 @@
 <template>
     <KsTooltip v-if="$slots.default" :content="$t('filter.save filter tooltip')" placement="top">
         <KsButton
+            data-test="save-filters-show-save-dialog"
             type="default"
             :disabled="disabled"
             @click="showSaveDialog = true"
@@ -12,6 +13,7 @@
     </KsTooltip>
 
     <KsDialog
+        data-test="save-filters-filter-edit-filter-dialog"
         v-model="showSaveDialog"
         :title="isEditMode ? $t('filter.edit filter') : $t('filter.save filter')"
         class="custom-dialog"
@@ -19,7 +21,7 @@
         @close="closeSaveDialog"
     >
         <div class="save-form">
-            <KsAlert v-if="hasDuplicate" type="error" :closable="false">
+            <KsAlert data-test="save-filters-filter-save-duplicate-alert" v-if="hasDuplicate" type="error" :closable="false">
                 {{ $t("filter.save duplicate") }}
                 <template #icon>
                     <CloseCircleOutline />
@@ -28,6 +30,7 @@
             <div>
                 <label>{{ $t("filter.name.label") }}</label>
                 <KsInput
+                    data-test="save-filters-filter-name-input"
                     v-model="filterName"
                     :placeholder="$t('filter.enter name')"
                     clearable
@@ -37,6 +40,7 @@
             <div>
                 <label>{{ $t("filter.description") }}</label>
                 <KsInput
+                    data-test="save-filters-filter-description-input"
                     v-model="filterDescription"
                     type="textarea"
                     :placeholder="$t('filter.enter description')"
@@ -86,10 +90,11 @@
 
         <template #footer>
             <div>
-                <KsButton @click="closeSaveDialog">
+                <KsButton data-test="save-filters-close-save-dialog" @click="closeSaveDialog">
                     {{ $t("filter.cancel") }}
                 </KsButton>
                 <KsButton
+                    data-test="save-filters-save-filter"
                     type="primary"
                     @click="saveFilter"
                     :disabled="!filterName.trim() || hasDuplicate"

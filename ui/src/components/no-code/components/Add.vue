@@ -1,5 +1,5 @@
 <template>
-    <button @click="emit('add', what)" class="add-value-btn" type="button">
+    <button data-test="add" @click="emit('add', what)" class="add-value-btn" type="button">
         {{
             what
                 ? $t("no_code.adding", {what})

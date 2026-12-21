@@ -1,6 +1,6 @@
 <template>
     <KsForm class="other-panel" labelPosition="top" @submit.prevent>
-        <KsFormItem :label="$t('recipe.other.search_label')">
+        <KsFormItem data-test="other-panel-recipe-other-search-label-field" :label="$t('recipe.other.search_label')">
             <KsInput
                 v-model="searchQuery"
                 :placeholder="$t('recipe.other.search_placeholder')"

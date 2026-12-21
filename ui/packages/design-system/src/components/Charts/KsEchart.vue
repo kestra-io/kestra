@@ -8,6 +8,7 @@
         @mouseleave="hide"
     >
         <VChart
+            data-test="ks-echart-echarts-click"
             v-if="canRender"
             ref="vChartRef"
             class="ks-chart__inner"
@@ -51,7 +52,7 @@
     import {vKsLoading} from "../Feedback/KsLoading"
     import KsTooltip from "../Feedback/KsTooltip.vue"
     import KsTheme from "./ksTheme.ts"
-    import {categoryLabel, deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
+    import {deepMerge, buildDisabledFeaturesOverride, ChartFeature, TooltipType, ChartRenderer} from "../../utils/chart"
     import {escapeHtml} from "../../utils/lang"
 
     defineOptions({inheritAttrs: false})
@@ -86,7 +87,7 @@
             renderer?: ChartRenderer
             /** Upper bound for the canvas pixel ratio. Trades a little sharpness on high-DPI screens for a much smaller canvas; leave unset to render at full device resolution. */
             maxPixelRatio?: number
-            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined keeps the default formatting of its name. */
+            /** EXTERNAL only: text shown for a series, or a pie slice, in the tooltip; returning undefined shows the name as it is. */
             seriesLabel?: (name: string) => string | undefined
         }>(),
         {
@@ -221,8 +222,7 @@
     }
 
     function displayName(name: string): string {
-        const label = props.seriesLabel?.(name)
-        return label === undefined ? categoryLabel(name) : escapeHtml(label)
+        return escapeHtml(props.seriesLabel?.(name) ?? name)
     }
 
     function buildContentFromParams(params: unknown): string {
@@ -235,7 +235,7 @@
         const category = list[0]?.name ?? ""
 
         if (category) {
-            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : category}</div>`)
+            rows.push(`<div style="margin-bottom:6px;font-weight:600;color:var(--ks-text-primary)">${isPie ? displayName(category) : escapeHtml(category)}</div>`)
         }
 
         for (const p of list) {
@@ -244,10 +244,10 @@
                 continue
             }
             const valueFormatter = seriesValueFormatter(p.seriesIndex)
-            const value = valueFormatter ? valueFormatter(rawValue) : rawValue
+            const value = escapeHtml(valueFormatter ? valueFormatter(rawValue) : rawValue)
             const swatch = p.seriesType === "line"
-                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
-                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${p.color ?? "currentColor"};flex-shrink:0"></span>`
+                ? `<span style="display:inline-block;width:10px;height:2px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
+                : `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${escapeHtml(p.color ?? "currentColor")};flex-shrink:0"></span>`
             const label = isPie ? "" : displayName(p.seriesName ?? "")
             const suffix = isPie ? ` (${p.percent}%)` : ""
             rows.push(

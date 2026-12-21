@@ -32,14 +32,19 @@ import io.kestra.plugin.core.trigger.AbstractWebhookTrigger;
 import io.kestra.plugin.core.trigger.AbstractWebhookTrigger.FetchType;
 import io.kestra.plugin.core.trigger.Webhook;
 
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.ServerHttpRequest;
 import io.micronaut.http.body.ByteBody;
 import io.micronaut.http.exceptions.HttpStatusException;
+import io.micronaut.http.form.FormCapableHttpRequest;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.http.multipart.CompletedPart;
+import io.micronaut.http.reactive.execution.ReactiveExecutionFlow;
+import io.micronaut.http.server.multipart.FormFactory;
 import io.micronaut.http.server.multipart.MultipartBody;
+import io.micronaut.http.server.netty.NettyHttpRequest;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -63,9 +68,28 @@ public class WebhookBodyService {
 
     private final StorageInterface storageInterface;
 
+    private final FormFactory formFactory;
+
     @Inject
-    public WebhookBodyService(StorageInterface storageInterface) {
+    public WebhookBodyService(StorageInterface storageInterface, FormFactory formFactory) {
         this.storageInterface = Objects.requireNonNull(storageInterface);
+        this.formFactory = Objects.requireNonNull(formFactory);
+    }
+
+    /**
+     * Bind the parts in the order they were sent: a bound {@link MultipartBody} emits each part once it is buffered,
+     * so a part that was streamed can come after the one that follows it.
+     */
+    public @Nullable MultipartBody parts(io.micronaut.http.HttpRequest<?> request) {
+        FormCapableHttpRequest<?> form = request instanceof FormCapableHttpRequest<?> formRequest ? formRequest : NettyHttpRequest.findBodyRequest(request);
+        if (form == null || !form.hasFormBody()) {
+            return null;
+        }
+
+        Flux<? extends CompletedPart> parts = Flux.from(form.getRawFormFields())
+            .flatMapSequential(raw -> ReactiveExecutionFlow.toPublisher(formFactory.completePart(form, raw)))
+            .doOnDiscard(CompletedPart.class, part -> part.closeAsync(formFactory.getDiskWriteExecutor()));
+        return parts::subscribe;
     }
 
     /**

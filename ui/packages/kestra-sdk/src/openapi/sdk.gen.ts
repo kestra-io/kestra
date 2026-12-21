@@ -2,7 +2,7 @@
 
 import { buildClientParams, type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AggregateMetricsFromFlowErrors, AggregateMetricsFromFlowResponses, AggregateMetricsFromTaskErrors, AggregateMetricsFromTaskResponses, AiControllerFlowGenerationPrompt, ApiAutocomplete, ApiChatTurnRequest, ApiConfirmActionRequest, ApiCreateThreadRequest, ApiMcpServerWritable, ApplyReplaceBySourceCodeErrors, ApplyReplaceBySourceCodeResponses, AutocompleteNamespacesErrors, AutocompleteNamespacesResponses, BasicAuthCredentials, BlueprintControllerKind, BulkUpdateFlowsErrors, BulkUpdateFlowsResponses, CancelApprovalErrors, CancelApprovalResponses, ChartFiltersOverrides, ChatErrors, ChatResponse, ChatResponses, ConcurrencyLimitControllerConcurrencyLimitUpdateRequest, ConfirmErrors, ConfirmResponse, ConfirmResponses, CountKeyUsagesErrors, CountKeyUsagesResponses, CreateBackfillErrors, CreateBackfillResponses, CreateBasicAuthErrors, CreateBasicAuthResponses, CreateErrors, CreateExecutionErrors, CreateExecutionResponses, CreateFlowErrors, CreateFlowResponses, CreateMcpErrors, CreateMcpResponses, CreateNamespaceDirectoryErrors, CreateNamespaceDirectoryResponses, CreateNamespaceFileErrors, CreateNamespaceFileResponses, CreateResponses, DashboardControllerPreviewRequest, DeleteBackfillByIdsErrors, DeleteBackfillByIdsResponses, DeleteBackfillByQueryErrors, DeleteBackfillByQueryResponses, DeleteBackfillErrors, DeleteBackfillResponses, DeleteExecutionErrors, DeleteExecutionResponses, DeleteExecutionsByIdsErrors, DeleteExecutionsByIdsResponses, DeleteExecutionsByQueryErrors, DeleteExecutionsByQueryResponses, DeleteFileDirectoryErrors, DeleteFileDirectoryResponses, DeleteFlowErrors, DeleteFlowResponses, DeleteFlowsByIdsErrors, DeleteFlowsByIdsResponses, DeleteFlowsByQueryErrors, DeleteFlowsByQueryResponses, DeleteKeyValueErrors, DeleteKeyValueResponses, DeleteKeyValuesErrors, DeleteKeyValuesResponses, DeleteLogsFromExecutionErrors, DeleteLogsFromExecutionResponses, DeleteLogsFromFlowErrors, DeleteLogsFromFlowResponses, DeleteMcpErrors, DeleteMcpResponses, DeleteRevisionsErrors, DeleteRevisionsResponses, DeleteTriggerErrors, DeleteTriggerResponses, DeleteTriggersByIdsErrors, DeleteTriggersByIdsResponses, DeleteTriggersByQueryErrors, DeleteTriggersByQueryResponses, DetectMissingPluginsErrors, DetectMissingPluginsResponses, DisabledTriggersByIdsErrors, DisabledTriggersByIdsResponses, DisabledTriggersByQueryErrors, DisabledTriggersByQueryResponses, DisableFlowsByIdsErrors, DisableFlowsByIdsResponses, DisableFlowsByQueryErrors, DisableFlowsByQueryResponses, DisableTriggerByIdErrors, DisableTriggerByIdResponses, DownloadFileFromExecutionErrors, DownloadFileFromExecutionResponses, DownloadLogsFromExecutionErrors, DownloadLogsFromExecutionResponses, EnableFlowsByIdsErrors, EnableFlowsByIdsResponses, EnableFlowsByQueryErrors, EnableFlowsByQueryResponses, EvalExpressionErrors, EvalExpressionResponses, EvalTaskRunExpressionErrors, EvalTaskRunExpressionResponses, ExecutionControllerReviewDecision, ExecutionControllerSetLabelsByIdsRequest, ExecutionControllerStateRequest, ExecutionKind, ExecutionRepositoryInterfaceDateFilter, ExecutionRepositoryInterfaceFlowFilter, ExportChartErrors, ExportChartResponses, ExportDashboardChartErrors, ExportDashboardChartResponses, ExportExecutionsErrors, ExportExecutionsResponses, ExportFlowsByIdsErrors, ExportFlowsByIdsResponses, ExportFlowsByQueryErrors, ExportFlowsByQueryResponses, ExportFlowsErrors, ExportFlowsResponses, ExportFormat, ExportNamespaceFilesErrors, ExportNamespaceFilesResponses, ExportTriggersErrors, ExportTriggersResponses, ExpressionControllerRenderExpressionRequest, ExpressionsErrors, ExpressionsResponses, FileFormat, FindDistinctFieldValuesErrors, FindDistinctFieldValuesResponses, FollowDependenciesExecutionsErrors, FollowDependenciesExecutionsResponse, FollowDependenciesExecutionsResponses, FollowExecutionErrors, FollowExecutionResponse, FollowExecutionResponses, FollowLogsFromExecutionErrors, FollowLogsFromExecutionResponse, FollowLogsFromExecutionResponses, ForceRunByIdsErrors, ForceRunByIdsResponses, ForceRunExecutionErrors, ForceRunExecutionResponses, ForceRunExecutionsByQueryErrors, ForceRunExecutionsByQueryResponses, GenerateFlowErrors, GenerateFlowGraphErrors, GenerateFlowGraphFromSourceErrors, GenerateFlowGraphFromSourceResponses, GenerateFlowGraphResponses, GenerateFlowResponses, Get1Errors, Get1Responses, GetAllInputTypesErrors, GetAllInputTypesResponses, GetBasicAuthConfigErrorsErrors, GetBasicAuthConfigErrorsResponses, GetBlueprintErrors, GetBlueprintGraphErrors, GetBlueprintGraphResponses, GetBlueprintResponses, GetBlueprintSourceErrors, GetBlueprintSourceResponses, GetConcurrencyLimitErrors, GetConcurrencyLimitResponses, GetConfigurationErrors, GetConfigurationResponses, GetDashboardErrors, GetDashboardResponses, GetDefaultDashboardDefinitionsErrors, GetDefaultDashboardDefinitionsResponses, GetErrors, GetExecutionAverageDurationErrors, GetExecutionAverageDurationResponses, GetExecutionErrors, GetExecutionFlowGraphErrors, GetExecutionFlowGraphResponses, GetExecutionOutputsErrors, GetExecutionOutputsResponses, GetExecutionResponses, GetExpressionFiltersErrors, GetExpressionFiltersResponses, GetExpressionFunctionsErrors, GetExpressionFunctionsResponses, GetFileContentErrors, GetFileContentResponses, GetFileMetadatasErrors, GetFileMetadatasFromExecutionErrors, GetFileMetadatasFromExecutionResponses, GetFileMetadatasResponses, GetFileRevisionsErrors, GetFileRevisionsResponses, GetFlowDependenciesErrors, GetFlowDependenciesFromNamespaceErrors, GetFlowDependenciesFromNamespaceResponses, GetFlowDependenciesResponses, GetFlowErrors, GetFlowFromExecutionByIdErrors, GetFlowFromExecutionByIdResponses, GetFlowFromExecutionErrors, GetFlowFromExecutionResponses, GetFlowResponses, GetInheritedSecretsErrors, GetInheritedSecretsResponses, GetInstallJobErrors, GetInstallJobResponses, GetKeyValueErrors, GetKeyValueResponses, GetLatestExecutionsErrors, GetLatestExecutionsResponses, GetLoginConfigurationErrors, GetLoginConfigurationResponses, GetMcpErrors, GetMcpResponses, GetNamespaceErrors, GetNamespaceResponses, GetPluginBySubgroupsErrors, GetPluginBySubgroupsResponses, GetPluginDocumentationErrors, GetPluginDocumentationFromVersionErrors, GetPluginDocumentationFromVersionResponses, GetPluginDocumentationResponses, GetPluginGroupIconsErrors, GetPluginGroupIconsResponses, GetPluginIconErrors, GetPluginIconResponses, GetPluginIconsErrors, GetPluginIconsResponses, GetPluginIconSvgErrors, GetPluginIconSvgResponses, GetPluginUiErrors, GetPluginUiManifestErrors, GetPluginUiManifestResponses, GetPluginUiResponses, GetPluginVersionsErrors, GetPluginVersionsResponses, GetPropertiesFromTypeErrors, GetPropertiesFromTypeResponses, GetProvidersErrors, GetProvidersResponses, GetResponses, GetSchemaFromInputTypeErrors, GetSchemaFromInputTypeResponses, GetSchemasFromTypeErrors, GetSchemasFromTypeResponses, GetServiceErrors, GetServiceResponses, GetTaskFromFlowErrors, GetTaskFromFlowResponses, GetTaskOutputsInformationErrors, GetTaskOutputsInformationResponses, GetTaskRunOutputsErrors, GetTaskRunOutputsResponses, GetUsagesErrors, GetUsagesResponses, HandleDeleteRequest1Responses, HandleDeleteRequestErrors, HandleDeleteRequestResponses, HandleGetRequest1Response, HandleGetRequest1Responses, HandleGetRequestErrors, HandleGetRequestResponse, HandleGetRequestResponses, HandleRequest1Responses, HandleRequestErrors, HandleRequestResponses, HistoryErrors, HistoryResponses, IdWithNamespace, ImportFlowsErrors, ImportFlowsResponses, InstallPluginsErrors, InstallPluginsResponses, InterruptTaskRunErrors, InterruptTaskRunResponses, IsResumeAllowedErrors, IsResumeAllowedResponses, IsReviewAllowedErrors, IsReviewAllowedResponses, KeyUsagesRequest, KillExecutionErrors, KillExecutionResponses, KillExecutionsByIdsErrors, KillExecutionsByIdsResponses, KillExecutionsByQueryErrors, KillExecutionsByQueryResponses, KvControllerApiDeleteBulkRequest, Label, Level, ListAllKeysErrors, ListAllKeysResponses, ListBlueprintTagsErrors, ListBlueprintTagsResponses, ListDeprecatedErrors, ListDeprecatedResponses, ListDistinctNamespacesErrors, ListDistinctNamespacesResponses, ListenUserNotificationsErrors, ListenUserNotificationsResponse, ListenUserNotificationsResponses, ListExecutableDistinctNamespacesErrors, ListExecutableDistinctNamespacesResponses, ListFlowExecutionsByNamespaceErrors, ListFlowExecutionsByNamespaceResponses, ListFlowMetricsErrors, ListFlowMetricsResponses, ListFlowRevisionsErrors, ListFlowRevisionsResponses, ListFlowsByNamespaceErrors, ListFlowsByNamespaceResponses, ListKeysWithInheritenceErrors, ListKeysWithInheritenceResponses, ListLogsFromExecutionErrors, ListLogsFromExecutionResponses, ListMcpsErrors, ListMcpsResponses, ListNamespaceDirectoryFilesErrors, ListNamespaceDirectoryFilesResponses, ListPluginsErrors, ListPluginsResponses, ListSearchableDataErrors, ListSearchableDataResponses, ListSecretsErrors, ListSecretsResponses, ListTaskMetricsErrors, ListTaskMetricsResponses, ListTasksWithMetricsErrors, ListTasksWithMetricsResponses, ListTicketingSystemsErrors, ListTicketingSystemsResponses, ListToolsErrors, ListToolsResponses, ListTriggerPluginsErrors, ListTriggerPluginsResponses, LoginErrors, LoginResponses, LogoutErrors, LogoutResponses, MarkAllReadErrors, MarkAllReadResponses, MarkReadErrors, MarkReadResponses, MarkUnreadErrors, MarkUnreadResponses, MetricsErrors, MetricsResponses, MiscControllerLoginRequest, MoveFileDirectoryErrors, MoveFileDirectoryResponses, PauseBackfillByIdsErrors, PauseBackfillByIdsResponses, PauseBackfillByQueryErrors, PauseBackfillByQueryResponses, PauseBackfillErrors, PauseBackfillResponses, PauseExecutionErrors, PauseExecutionResponses, PauseExecutionsByIdsErrors, PauseExecutionsByIdsResponses, PauseExecutionsByQueryErrors, PauseExecutionsByQueryResponses, PluginArtifact, PollSinceErrors, PollSinceResponses, PostErrors, PostResponses, PreviewChartErrors, PreviewChartResponses, PreviewChartStateCountsErrors, PreviewChartStateCountsResponses, PreviewFileFromExecutionErrors, PreviewFileFromExecutionResponses, PreviewReplaceBySourceCodeErrors, PreviewReplaceBySourceCodeResponses, QueryFilter, QueryFilterField, RenderExpressionsErrors, RenderExpressionsResponses, ReplaceLineBySourceCodeErrors, ReplaceLineBySourceCodeResponses, ReplayExecutionErrors, ReplayExecutionResponses, ReplayExecutionsByIdsErrors, ReplayExecutionsByIdsResponses, ReplayExecutionsByQueryErrors, ReplayExecutionsByQueryResponses, ReplayExecutionWithinputsErrors, ReplayExecutionWithinputsResponses, RescheduleExecutionErrors, RescheduleExecutionResponses, RestartExecutionErrors, RestartExecutionResponses, RestartExecutionsByIdsErrors, RestartExecutionsByIdsResponses, RestartExecutionsByQueryErrors, RestartExecutionsByQueryResponses, RestartTriggerErrors, RestartTriggerResponses, ResumeExecutionErrors, ResumeExecutionFromBreakpointErrors, ResumeExecutionFromBreakpointResponses, ResumeExecutionResponses, ResumeExecutionsByIdsErrors, ResumeExecutionsByIdsResponses, ResumeExecutionsByQueryErrors, ResumeExecutionsByQueryResponses, ReviewExecutionErrors, ReviewExecutionResponses, SchemaType, SearchBlueprintsErrors, SearchBlueprintsResponses, SearchByExecutionErrors, SearchByExecutionResponses, SearchConcurrencyLimitsErrors, SearchConcurrencyLimitsResponses, SearchDashboardsErrors, SearchDashboardsResponses, SearchExecutionsByFlowIdErrors, SearchExecutionsByFlowIdResponses, SearchExecutionsErrors, SearchExecutionsResponses, SearchFlowsBySourceCodeErrors, SearchFlowsBySourceCodeResponses, SearchFlowsErrors, SearchFlowsResponses, SearchLogsErrors, SearchLogsResponses, SearchNamespaceFilesErrors, SearchNamespaceFilesResponses, SearchNamespacesErrors, SearchNamespacesResponses, SearchTriggersErrors, SearchTriggersForFlowErrors, SearchTriggersForFlowResponses, SearchTriggersResponses, ServiceType, SetKeyValueErrors, SetKeyValueResponses, SetLabelsOnTerminatedExecutionErrors, SetLabelsOnTerminatedExecutionResponses, SetLabelsOnTerminatedExecutionsByIdsErrors, SetLabelsOnTerminatedExecutionsByIdsResponses, SetLabelsOnTerminatedExecutionsByQueryErrors, SetLabelsOnTerminatedExecutionsByQueryResponses, SourceSearchReplaceApplyRequest, SourceSearchReplaceLineRequest, SourceSearchReplacePreviewRequest, SourceSearchScope, StateType, TaskWithVersion, ToggleMcpErrors, ToggleMcpResponses, TriggerControllerApiCreateBackfillRequest, TriggerControllerApiDisableTriggerRequest, TriggerControllerApiTriggerId, TriggerControllerSetDisabledRequest, TriggerExecutionByGetWebhookErrors, TriggerExecutionByGetWebhookResponses, TriggerExecutionByGetWebhookWithPathErrors, TriggerExecutionByGetWebhookWithPathResponses, TriggerExecutionByPostWebhookErrors, TriggerExecutionByPostWebhookResponses, TriggerExecutionByPostWebhookWithPathErrors, TriggerExecutionByPostWebhookWithPathResponses, TriggerExecutionByPutWebhookErrors, TriggerExecutionByPutWebhookResponses, TriggerExecutionByPutWebhookWithPathErrors, TriggerExecutionByPutWebhookWithPathResponses, Type, UnlockTriggerErrors, UnlockTriggerResponses, UnlockTriggersByIdsErrors, UnlockTriggersByIdsResponses, UnlockTriggersByQueryErrors, UnlockTriggersByQueryResponses, UnpauseBackfillByIdsErrors, UnpauseBackfillByIdsResponses, UnpauseBackfillByQueryErrors, UnpauseBackfillByQueryResponses, UnpauseBackfillErrors, UnpauseBackfillResponses, UnqueueExecutionErrors, UnqueueExecutionResponses, UnqueueExecutionsByIdsErrors, UnqueueExecutionsByIdsResponses, UnqueueExecutionsByQueryErrors, UnqueueExecutionsByQueryResponses, UnreadCountErrors, UnreadCountResponses, UpdateConcurrencyLimitErrors, UpdateConcurrencyLimitResponses, UpdateExecutionsStatusByIdsErrors, UpdateExecutionsStatusByIdsResponses, UpdateExecutionsStatusByQueryErrors, UpdateExecutionsStatusByQueryResponses, UpdateExecutionStatusErrors, UpdateExecutionStatusResponses, UpdateFlowErrors, UpdateFlowResponses, UpdateFlowsInNamespaceErrors, UpdateFlowsInNamespaceResponses, UpdateMcpErrors, UpdateMcpResponses, UpdateTaskRunStateErrors, UpdateTaskRunStateResponses, UsageErrors, UsageResponses, ValidateFlowsErrors, ValidateFlowsResponses, ValidateNewExecutionInputsErrors, ValidateNewExecutionInputsResponses, ValidateReplayExecutionErrors, ValidateReplayExecutionResponses, ValidateResumeExecutionInputsErrors, ValidateResumeExecutionInputsResponses, ValidateReviewExecutionErrors, ValidateReviewExecutionResponses, ValidateTaskErrors, ValidateTaskResponses, ValidateTriggerErrors, ValidateTriggerResponses } from './types.gen';
+import type { AggregateMetricsFromFlowErrors, AggregateMetricsFromFlowResponses, AggregateMetricsFromTaskErrors, AggregateMetricsFromTaskResponses, AiControllerFlowGenerationPrompt, ApiAutocomplete, ApiChatTurnRequest, ApiConfirmActionRequest, ApiCreateThreadRequest, ApiMcpServerWritable, ApplyReplaceBySourceCodeErrors, ApplyReplaceBySourceCodeResponses, AutocompleteNamespacesErrors, AutocompleteNamespacesResponses, BasicAuthCredentials, BlueprintControllerKind, BulkUpdateFlowsErrors, BulkUpdateFlowsResponses, CancelApprovalErrors, CancelApprovalResponses, ChartFiltersOverrides, ChatErrors, ChatResponse, ChatResponses, ConcurrencyLimitControllerConcurrencyLimitUpdateRequest, ConfirmErrors, ConfirmResponse, ConfirmResponses, CountKeyUsagesErrors, CountKeyUsagesResponses, CreateBackfillErrors, CreateBackfillResponses, CreateBasicAuthErrors, CreateBasicAuthResponses, CreateErrors, CreateExecutionErrors, CreateExecutionResponses, CreateFlowErrors, CreateFlowResponses, CreateMcpErrors, CreateMcpResponses, CreateNamespaceDirectoryErrors, CreateNamespaceDirectoryResponses, CreateNamespaceFileErrors, CreateNamespaceFileResponses, CreateResponses, DashboardControllerPreviewRequest, DeleteBackfillByIdsErrors, DeleteBackfillByIdsResponses, DeleteBackfillByQueryErrors, DeleteBackfillByQueryResponses, DeleteBackfillErrors, DeleteBackfillResponses, DeleteExecutionErrors, DeleteExecutionResponses, DeleteExecutionsByIdsErrors, DeleteExecutionsByIdsResponses, DeleteExecutionsByQueryErrors, DeleteExecutionsByQueryResponses, DeleteFileDirectoryErrors, DeleteFileDirectoryResponses, DeleteFlowErrors, DeleteFlowResponses, DeleteFlowsByIdsErrors, DeleteFlowsByIdsResponses, DeleteFlowsByQueryErrors, DeleteFlowsByQueryResponses, DeleteKeyValueErrors, DeleteKeyValueResponses, DeleteKeyValuesErrors, DeleteKeyValuesResponses, DeleteLogsFromExecutionErrors, DeleteLogsFromExecutionResponses, DeleteLogsFromFlowErrors, DeleteLogsFromFlowResponses, DeleteMcpErrors, DeleteMcpResponses, DeleteRevisionsErrors, DeleteRevisionsResponses, DeleteTriggerErrors, DeleteTriggerResponses, DeleteTriggersByIdsErrors, DeleteTriggersByIdsResponses, DeleteTriggersByQueryErrors, DeleteTriggersByQueryResponses, DetectMissingPluginsErrors, DetectMissingPluginsResponses, DisabledTriggersByIdsErrors, DisabledTriggersByIdsResponses, DisabledTriggersByQueryErrors, DisabledTriggersByQueryResponses, DisableFlowsByIdsErrors, DisableFlowsByIdsResponses, DisableFlowsByQueryErrors, DisableFlowsByQueryResponses, DisableTriggerByIdErrors, DisableTriggerByIdResponses, DownloadFileFromExecutionErrors, DownloadFileFromExecutionResponses, DownloadLogsFromExecutionErrors, DownloadLogsFromExecutionResponses, EnableFlowsByIdsErrors, EnableFlowsByIdsResponses, EnableFlowsByQueryErrors, EnableFlowsByQueryResponses, EvalExpressionErrors, EvalExpressionResponses, EvalTaskRunExpressionErrors, EvalTaskRunExpressionResponses, ExecutionControllerReplayWithOverridesRequest, ExecutionControllerReviewDecision, ExecutionControllerSetLabelsByIdsRequest, ExecutionControllerStateRequest, ExecutionKind, ExecutionRepositoryInterfaceDateFilter, ExecutionRepositoryInterfaceFlowFilter, ExportChartErrors, ExportChartResponses, ExportDashboardChartErrors, ExportDashboardChartResponses, ExportExecutionsErrors, ExportExecutionsResponses, ExportFlowsByIdsErrors, ExportFlowsByIdsResponses, ExportFlowsByQueryErrors, ExportFlowsByQueryResponses, ExportFlowsErrors, ExportFlowsResponses, ExportFormat, ExportNamespaceFilesErrors, ExportNamespaceFilesResponses, ExportTriggersErrors, ExportTriggersResponses, ExpressionControllerRenderExpressionRequest, ExpressionsErrors, ExpressionsResponses, FileFormat, FindDistinctFieldValuesErrors, FindDistinctFieldValuesResponses, FollowDependenciesExecutionsErrors, FollowDependenciesExecutionsResponse, FollowDependenciesExecutionsResponses, FollowExecutionErrors, FollowExecutionResponse, FollowExecutionResponses, FollowLogsFromExecutionErrors, FollowLogsFromExecutionResponse, FollowLogsFromExecutionResponses, ForceRunByIdsErrors, ForceRunByIdsResponses, ForceRunExecutionErrors, ForceRunExecutionResponses, ForceRunExecutionsByQueryErrors, ForceRunExecutionsByQueryResponses, GenerateFlowErrors, GenerateFlowGraphErrors, GenerateFlowGraphFromSourceErrors, GenerateFlowGraphFromSourceResponses, GenerateFlowGraphResponses, GenerateFlowResponses, Get1Errors, Get1Responses, GetAllInputTypesErrors, GetAllInputTypesResponses, GetBasicAuthConfigErrorsErrors, GetBasicAuthConfigErrorsResponses, GetBlueprintErrors, GetBlueprintGraphErrors, GetBlueprintGraphResponses, GetBlueprintResponses, GetBlueprintSourceErrors, GetBlueprintSourceResponses, GetConcurrencyLimitErrors, GetConcurrencyLimitResponses, GetConfigurationErrors, GetConfigurationResponses, GetDashboardErrors, GetDashboardResponses, GetDefaultDashboardDefinitionsErrors, GetDefaultDashboardDefinitionsResponses, GetErrors, GetExecutionAverageDurationErrors, GetExecutionAverageDurationResponses, GetExecutionErrors, GetExecutionFlowGraphErrors, GetExecutionFlowGraphResponses, GetExecutionOutputsErrors, GetExecutionOutputsResponses, GetExecutionResponses, GetExpressionFiltersErrors, GetExpressionFiltersResponses, GetExpressionFunctionsErrors, GetExpressionFunctionsResponses, GetFileContentErrors, GetFileContentResponses, GetFileMetadatasErrors, GetFileMetadatasFromExecutionErrors, GetFileMetadatasFromExecutionResponses, GetFileMetadatasResponses, GetFileRevisionsErrors, GetFileRevisionsResponses, GetFlowDependenciesErrors, GetFlowDependenciesFromNamespaceErrors, GetFlowDependenciesFromNamespaceResponses, GetFlowDependenciesResponses, GetFlowErrors, GetFlowFromExecutionByIdErrors, GetFlowFromExecutionByIdResponses, GetFlowFromExecutionErrors, GetFlowFromExecutionResponses, GetFlowResponses, GetInheritedSecretsErrors, GetInheritedSecretsResponses, GetInstallJobErrors, GetInstallJobResponses, GetKeyValueErrors, GetKeyValueResponses, GetLatestExecutionsErrors, GetLatestExecutionsResponses, GetLoginConfigurationErrors, GetLoginConfigurationResponses, GetMcpErrors, GetMcpResponses, GetNamespaceErrors, GetNamespaceResponses, GetPluginBySubgroupsErrors, GetPluginBySubgroupsResponses, GetPluginDocumentationErrors, GetPluginDocumentationFromVersionErrors, GetPluginDocumentationFromVersionResponses, GetPluginDocumentationResponses, GetPluginGroupIconsErrors, GetPluginGroupIconsResponses, GetPluginIconErrors, GetPluginIconResponses, GetPluginIconsErrors, GetPluginIconsResponses, GetPluginIconSvgErrors, GetPluginIconSvgResponses, GetPluginUiErrors, GetPluginUiManifestErrors, GetPluginUiManifestResponses, GetPluginUiResponses, GetPluginVersionsErrors, GetPluginVersionsResponses, GetPropertiesFromTypeErrors, GetPropertiesFromTypeResponses, GetProvidersErrors, GetProvidersResponses, GetResponses, GetSchemaFromInputTypeErrors, GetSchemaFromInputTypeResponses, GetSchemasFromTypeErrors, GetSchemasFromTypeResponses, GetServiceErrors, GetServiceResponses, GetTaskFromFlowErrors, GetTaskFromFlowResponses, GetTaskOutputsInformationErrors, GetTaskOutputsInformationResponses, GetTaskRunOutputsErrors, GetTaskRunOutputsResponses, GetUsagesErrors, GetUsagesResponses, HandleDeleteRequest1Responses, HandleDeleteRequestErrors, HandleDeleteRequestResponses, HandleGetRequest1Response, HandleGetRequest1Responses, HandleGetRequestErrors, HandleGetRequestResponse, HandleGetRequestResponses, HandleRequest1Responses, HandleRequestErrors, HandleRequestResponses, HistoryErrors, HistoryResponses, IdWithNamespace, ImportFlowsErrors, ImportFlowsResponses, InstallPluginsErrors, InstallPluginsResponses, InterruptTaskRunErrors, InterruptTaskRunResponses, IsResumeAllowedErrors, IsResumeAllowedResponses, IsReviewAllowedErrors, IsReviewAllowedResponses, KeyUsagesRequest, KillExecutionErrors, KillExecutionResponses, KillExecutionsByIdsErrors, KillExecutionsByIdsResponses, KillExecutionsByQueryErrors, KillExecutionsByQueryResponses, KvControllerApiDeleteBulkRequest, Label, Level, ListAllKeysErrors, ListAllKeysResponses, ListBlueprintTagsErrors, ListBlueprintTagsResponses, ListDeprecatedErrors, ListDeprecatedResponses, ListDistinctNamespacesErrors, ListDistinctNamespacesResponses, ListenUserNotificationsErrors, ListenUserNotificationsResponse, ListenUserNotificationsResponses, ListExecutableDistinctNamespacesErrors, ListExecutableDistinctNamespacesResponses, ListFlowExecutionsByNamespaceErrors, ListFlowExecutionsByNamespaceResponses, ListFlowMetricsErrors, ListFlowMetricsResponses, ListFlowRevisionsErrors, ListFlowRevisionsResponses, ListFlowsByNamespaceErrors, ListFlowsByNamespaceResponses, ListKeysWithInheritenceErrors, ListKeysWithInheritenceResponses, ListLogsFromExecutionErrors, ListLogsFromExecutionResponses, ListMcpsErrors, ListMcpsResponses, ListNamespaceDirectoryFilesErrors, ListNamespaceDirectoryFilesResponses, ListPluginsErrors, ListPluginsResponses, ListSearchableDataErrors, ListSearchableDataResponses, ListSecretsErrors, ListSecretsResponses, ListTaskMetricsErrors, ListTaskMetricsResponses, ListTasksWithMetricsErrors, ListTasksWithMetricsResponses, ListTicketingSystemsErrors, ListTicketingSystemsResponses, ListToolsErrors, ListToolsResponses, ListTriggerPluginsErrors, ListTriggerPluginsResponses, LoginErrors, LoginResponses, LogoutErrors, LogoutResponses, MarkAllReadErrors, MarkAllReadResponses, MarkReadErrors, MarkReadResponses, MarkUnreadErrors, MarkUnreadResponses, MetricsErrors, MetricsResponses, MiscControllerLoginRequest, MoveFileDirectoryErrors, MoveFileDirectoryResponses, PauseBackfillByIdsErrors, PauseBackfillByIdsResponses, PauseBackfillByQueryErrors, PauseBackfillByQueryResponses, PauseBackfillErrors, PauseBackfillResponses, PauseExecutionErrors, PauseExecutionResponses, PauseExecutionsByIdsErrors, PauseExecutionsByIdsResponses, PauseExecutionsByQueryErrors, PauseExecutionsByQueryResponses, PluginArtifact, PollSinceErrors, PollSinceResponses, PostErrors, PostResponses, PreviewChartErrors, PreviewChartResponses, PreviewChartStateCountsErrors, PreviewChartStateCountsResponses, PreviewFileFromExecutionErrors, PreviewFileFromExecutionResponses, PreviewFlowTriggersErrors, PreviewFlowTriggersResponses, PreviewReplaceBySourceCodeErrors, PreviewReplaceBySourceCodeResponses, QueryFilter, QueryFilterField, RenderExpressionsErrors, RenderExpressionsResponses, ReplaceLineBySourceCodeErrors, ReplaceLineBySourceCodeResponses, ReplayExecutionErrors, ReplayExecutionResponses, ReplayExecutionsByIdsErrors, ReplayExecutionsByIdsResponses, ReplayExecutionsByQueryErrors, ReplayExecutionsByQueryResponses, ReplayExecutionWithinputsErrors, ReplayExecutionWithinputsResponses, RescheduleExecutionErrors, RescheduleExecutionResponses, RestartExecutionErrors, RestartExecutionResponses, RestartExecutionsByIdsErrors, RestartExecutionsByIdsResponses, RestartExecutionsByQueryErrors, RestartExecutionsByQueryResponses, RestartTriggerErrors, RestartTriggerResponses, ResubmitTaskRunErrors, ResubmitTaskRunResponses, ResumeExecutionErrors, ResumeExecutionFromBreakpointErrors, ResumeExecutionFromBreakpointResponses, ResumeExecutionResponses, ResumeExecutionsByIdsErrors, ResumeExecutionsByIdsResponses, ResumeExecutionsByQueryErrors, ResumeExecutionsByQueryResponses, ReviewExecutionErrors, ReviewExecutionResponses, SchemaType, SearchBlueprintsErrors, SearchBlueprintsResponses, SearchByExecutionErrors, SearchByExecutionResponses, SearchConcurrencyLimitsErrors, SearchConcurrencyLimitsResponses, SearchDashboardsErrors, SearchDashboardsResponses, SearchExecutionsByFlowIdErrors, SearchExecutionsByFlowIdResponses, SearchExecutionsErrors, SearchExecutionsResponses, SearchFlowsBySourceCodeErrors, SearchFlowsBySourceCodeResponses, SearchFlowsErrors, SearchFlowsResponses, SearchLogsErrors, SearchLogsResponses, SearchNamespaceFilesErrors, SearchNamespaceFilesResponses, SearchNamespacesErrors, SearchNamespacesResponses, SearchTriggersErrors, SearchTriggersForFlowErrors, SearchTriggersForFlowResponses, SearchTriggersResponses, ServiceType, SetKeyValueErrors, SetKeyValueResponses, SetLabelsOnTerminatedExecutionErrors, SetLabelsOnTerminatedExecutionResponses, SetLabelsOnTerminatedExecutionsByIdsErrors, SetLabelsOnTerminatedExecutionsByIdsResponses, SetLabelsOnTerminatedExecutionsByQueryErrors, SetLabelsOnTerminatedExecutionsByQueryResponses, SourceSearchReplaceApplyRequest, SourceSearchReplaceLineRequest, SourceSearchReplacePreviewRequest, SourceSearchScope, StateType, TaskWithVersion, ToggleMcpErrors, ToggleMcpResponses, TriggerControllerApiCreateBackfillRequest, TriggerControllerApiDisableTriggerRequest, TriggerControllerApiTriggerId, TriggerControllerSetDisabledRequest, TriggerExecutionByGetWebhookErrors, TriggerExecutionByGetWebhookResponses, TriggerExecutionByGetWebhookWithPathErrors, TriggerExecutionByGetWebhookWithPathResponses, TriggerExecutionByPostWebhookErrors, TriggerExecutionByPostWebhookResponses, TriggerExecutionByPostWebhookWithPathErrors, TriggerExecutionByPostWebhookWithPathResponses, TriggerExecutionByPutWebhookErrors, TriggerExecutionByPutWebhookResponses, TriggerExecutionByPutWebhookWithPathErrors, TriggerExecutionByPutWebhookWithPathResponses, Type, UnlockTriggerErrors, UnlockTriggerResponses, UnlockTriggersByIdsErrors, UnlockTriggersByIdsResponses, UnlockTriggersByQueryErrors, UnlockTriggersByQueryResponses, UnpauseBackfillByIdsErrors, UnpauseBackfillByIdsResponses, UnpauseBackfillByQueryErrors, UnpauseBackfillByQueryResponses, UnpauseBackfillErrors, UnpauseBackfillResponses, UnqueueExecutionErrors, UnqueueExecutionResponses, UnqueueExecutionsByIdsErrors, UnqueueExecutionsByIdsResponses, UnqueueExecutionsByQueryErrors, UnqueueExecutionsByQueryResponses, UnreadCountErrors, UnreadCountResponses, UpdateConcurrencyLimitErrors, UpdateConcurrencyLimitResponses, UpdateExecutionsStatusByIdsErrors, UpdateExecutionsStatusByIdsResponses, UpdateExecutionsStatusByQueryErrors, UpdateExecutionsStatusByQueryResponses, UpdateExecutionStatusErrors, UpdateExecutionStatusResponses, UpdateFlowErrors, UpdateFlowResponses, UpdateFlowsInNamespaceErrors, UpdateFlowsInNamespaceResponses, UpdateMcpErrors, UpdateMcpResponses, UpdateTaskRunStateErrors, UpdateTaskRunStateResponses, UsageErrors, UsageResponses, ValidateFlowsErrors, ValidateFlowsResponses, ValidateNewExecutionInputsErrors, ValidateNewExecutionInputsResponses, ValidateReplayExecutionErrors, ValidateReplayExecutionResponses, ValidateResumeExecutionInputsErrors, ValidateResumeExecutionInputsResponses, ValidateReviewExecutionErrors, ValidateReviewExecutionResponses, ValidateTaskErrors, ValidateTaskResponses, ValidateTriggerErrors, ValidateTriggerResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -1214,7 +1214,9 @@ export const _070Ae25E8 = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Set labels on a list of executions asynchronously
+ * Add or update labels on a list of executions asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const _028Aeb63d = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
@@ -1234,7 +1236,9 @@ export const _028Aeb63d = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Set label on executions filter by query parameters asynchronously
+ * Add or update labels on executions filtered by query parameters asynchronously
+ *
+ * The labels are merged into the existing labels of each execution: labels with the same key are updated, other existing labels are kept. System labels (`system.*`) cannot be set
  */
 export const _489E3513 = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
@@ -1922,7 +1926,9 @@ export const _0117D26A6 = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
- * Add or update labels of a terminated execution
+ * Replace the labels of a terminated execution
+ *
+ * Replaces all non-system labels of the execution with the labels in the request body: existing labels that are not sent again are removed. System labels (`system.*`) are always kept. To add labels without removing the existing ones, use `/labels/by-ids`
  */
 export const _03Cf4A0Ab = <ThrowOnError extends boolean = true>(parameters: {
     executionId: string;
@@ -1970,18 +1976,27 @@ export const _02Fbc290f = <ThrowOnError extends boolean = true>(parameters: {
     taskRunId?: string | null;
     revision?: number | null;
     breakpoints?: string | null;
+    kind?: ExecutionKind | null;
+    executionControllerReplayWithOverridesRequest?: ExecutionControllerReplayWithOverridesRequest;
 }, options?: Options<never, ThrowOnError>): RequestResult<ReplayExecutionResponses, ReplayExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'taskRunId' },
                 { in: 'query', key: 'revision' },
-                { in: 'query', key: 'breakpoints' }
+                { in: 'query', key: 'breakpoints' },
+                { in: 'query', key: 'kind' },
+                { key: 'executionControllerReplayWithOverridesRequest', map: 'body' }
             ] }]);
     return (options?.client ?? client).post<ReplayExecutionResponses, ReplayExecutionErrors, ThrowOnError>({
         url: '/api/v1/{tenant}/executions/{executionId}/actions/replay',
         ...options,
-        ...params
+        ...params,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options?.headers,
+            ...params.headers
+        }
     });
 };
 
@@ -1994,6 +2009,7 @@ export const f43A000 = <ThrowOnError extends boolean = true>(parameters: {
     taskRunId?: string | null;
     revision?: number | null;
     breakpoints?: string | null;
+    kind?: ExecutionKind | null;
     body: Array<Blob | File>;
 }, options?: Options<never, ThrowOnError>): RequestResult<ReplayExecutionWithinputsResponses, ReplayExecutionWithinputsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
@@ -2002,6 +2018,7 @@ export const f43A000 = <ThrowOnError extends boolean = true>(parameters: {
                 { in: 'query', key: 'taskRunId' },
                 { in: 'query', key: 'revision' },
                 { in: 'query', key: 'breakpoints' },
+                { in: 'query', key: 'kind' },
                 { key: 'body', map: 'body' }
             ] }]);
     return (options?.client ?? client).post<ReplayExecutionWithinputsResponses, ReplayExecutionWithinputsErrors, ThrowOnError>({
@@ -2025,12 +2042,14 @@ export const _6Fa166Fb = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     taskRunId?: string | null;
     revision?: number | null;
+    kind?: ExecutionKind | null;
 }, options?: Options<never, ThrowOnError>): RequestResult<ValidateReplayExecutionResponses, ValidateReplayExecutionErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'executionId' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'taskRunId' },
-                { in: 'query', key: 'revision' }
+                { in: 'query', key: 'revision' },
+                { in: 'query', key: 'kind' }
             ] }]);
     return (options?.client ?? client).post<ValidateReplayExecutionResponses, ValidateReplayExecutionErrors, ThrowOnError>({
         url: '/api/v1/{tenant}/executions/{executionId}/actions/replay/validate',
@@ -2076,6 +2095,26 @@ export const _06Fa01237 = <ThrowOnError extends boolean = true>(parameters: {
             ] }]);
     return (options?.client ?? client).post<RestartExecutionResponses, RestartExecutionErrors, ThrowOnError>({
         url: '/api/v1/{tenant}/executions/{executionId}/actions/restart',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Re-submit a submitted task run to the Worker
+ */
+export const _04A3A33C5 = <ThrowOnError extends boolean = true>(parameters: {
+    executionId: string;
+    tenant: string;
+    taskRunId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<ResubmitTaskRunResponses, ResubmitTaskRunErrors, ThrowOnError> => {
+    const params = buildClientParams([parameters], [{ args: [
+                { in: 'path', key: 'executionId' },
+                { in: 'path', key: 'tenant' },
+                { in: 'query', key: 'taskRunId' }
+            ] }]);
+    return (options?.client ?? client).post<ResubmitTaskRunResponses, ResubmitTaskRunErrors, ThrowOnError>({
+        url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit',
         ...options,
         ...params
     });
@@ -2375,6 +2414,23 @@ export const _5F1Abe3c = <ThrowOnError extends boolean = true>(parameters: {
 };
 
 /**
+ * List the flows a Playground execution would have started
+ *
+ * A Playground execution starts no Flow trigger. This lists the flows a normal execution with the same result would have started, with the inputs they would have received, and starts none of them. Only the flows the caller can read are listed.
+ */
+export const _465184F1 = <ThrowOnError extends boolean = true>(parameters: {
+    executionId: string;
+    tenant: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<PreviewFlowTriggersResponses, PreviewFlowTriggersErrors, ThrowOnError> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'executionId' }, { in: 'path', key: 'tenant' }] }]);
+    return (options?.client ?? client).get<PreviewFlowTriggersResponses, PreviewFlowTriggersErrors, ThrowOnError>({
+        url: '/api/v1/{tenant}/executions/{executionId}/flow-triggers',
+        ...options,
+        ...params
+    });
+};
+
+/**
  * Follow an execution
  */
 export const _011787999 = <ThrowOnError extends boolean = true>(parameters: {
@@ -2531,11 +2587,13 @@ export const _04A36929b = <ThrowOnError extends boolean = true>(parameters: {
 export const _5196384a = <ThrowOnError extends boolean = true>(parameters: {
     tenant: string;
     draft?: boolean;
+    message?: string | null;
     body: string;
 }, options?: Options<never, ThrowOnError>): RequestResult<CreateFlowResponses, CreateFlowErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'draft' },
+                { in: 'query', key: 'message' },
                 { key: 'body', map: 'body' }
             ] }]);
     return (options?.client ?? client).post<CreateFlowResponses, CreateFlowErrors, ThrowOnError>({
@@ -2561,6 +2619,7 @@ export const _0494596B6 = <ThrowOnError extends boolean = true>(parameters: {
     delete?: boolean;
     namespace?: string | null;
     allowNamespaceChild?: boolean;
+    message?: string | null;
     body?: string | null;
 }, options?: Options<never, ThrowOnError>): RequestResult<BulkUpdateFlowsResponses, BulkUpdateFlowsErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
@@ -2568,6 +2627,7 @@ export const _0494596B6 = <ThrowOnError extends boolean = true>(parameters: {
                 { in: 'query', key: 'delete' },
                 { in: 'query', key: 'namespace' },
                 { in: 'query', key: 'allowNamespaceChild' },
+                { in: 'query', key: 'message' },
                 { key: 'body', map: 'body' }
             ] }]);
     return (options?.client ?? client).post<BulkUpdateFlowsResponses, BulkUpdateFlowsErrors, ThrowOnError>({
@@ -3089,6 +3149,7 @@ export const _541Dca5a = <ThrowOnError extends boolean = true>(parameters: {
     namespace: string;
     tenant: string;
     delete?: boolean;
+    message?: string | null;
     override?: boolean;
     body?: string | null;
 }, options?: Options<never, ThrowOnError>): RequestResult<UpdateFlowsInNamespaceResponses, UpdateFlowsInNamespaceErrors, ThrowOnError> => {
@@ -3096,6 +3157,7 @@ export const _541Dca5a = <ThrowOnError extends boolean = true>(parameters: {
                 { in: 'path', key: 'namespace' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'delete' },
+                { in: 'query', key: 'message' },
                 { in: 'query', key: 'override' },
                 { key: 'body', map: 'body' }
             ] }]);
@@ -3165,6 +3227,7 @@ export const _011A9De69 = <ThrowOnError extends boolean = true>(parameters: {
     id: string;
     tenant: string;
     draft?: boolean;
+    message?: string | null;
     body: string;
 }, options?: Options<never, ThrowOnError>): RequestResult<UpdateFlowResponses, UpdateFlowErrors, ThrowOnError> => {
     const params = buildClientParams([parameters], [{ args: [
@@ -3172,6 +3235,7 @@ export const _011A9De69 = <ThrowOnError extends boolean = true>(parameters: {
                 { in: 'path', key: 'id' },
                 { in: 'path', key: 'tenant' },
                 { in: 'query', key: 'draft' },
+                { in: 'query', key: 'message' },
                 { key: 'body', map: 'body' }
             ] }]);
     return (options?.client ?? client).put<UpdateFlowResponses, UpdateFlowErrors, ThrowOnError>({

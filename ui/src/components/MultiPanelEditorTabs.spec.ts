@@ -13,7 +13,7 @@ const tab = (uid: string, divided?: boolean): Tab => ({
 describe("MultiPanelEditorTabs", () => {
     it("draws a divider right before each divided tab and nowhere else", () => {
         const wrapper = i18nMount(MultiPanelEditorTabs, {
-            props: {tabs: [tab("code"), tab("blueprints"), tab("playground", true)], openTabs: []},
+            props: {tabs: [tab("code"), tab("blueprints"), tab("playground", true)], openTabs: [], shownTabs: []},
         })
 
         const children = [...wrapper.get(".tabs").element.children]

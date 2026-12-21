@@ -10,6 +10,7 @@
         <template v-else>
             <KsSplitterPanel
                 v-for="{panel, panelIndex} in renderedPanels"
+                data-test="multi-panel"
                 min="10%"
                 :key="`${panelIndex}:${maximizedPanelIndex === panelIndex}`"
                 :size="panelSizes[panelIndex] ?? panel.size"
@@ -1086,15 +1087,6 @@
         flex: 1;
         display: flex;
         justify-content: center;
-    }
-
-    .kel-splitter-panel{
-        transition: none;
-        &.dragging {
-            opacity: 0.5;
-            background-color: var(--ks-bg-hover-elevated);
-            transition: opacity 0.2s ease;
-        }
     }
 
     .panel-dragover {

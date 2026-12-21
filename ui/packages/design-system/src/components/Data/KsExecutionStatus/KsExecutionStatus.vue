@@ -44,6 +44,7 @@
         clickable?: boolean;
         disabled?: boolean;
         dot?: boolean;
+        iconOnly?: boolean;
     } & /* @vue-ignore */ NativeAttributes<HTMLAttributes>>(), {
         icon: true,
         size: "default",
@@ -52,6 +53,7 @@
         clickable: false,
         disabled: false,
         dot: false,
+        iconOnly: false,
     })
 
     defineSlots<{
@@ -71,7 +73,7 @@
     const statusBackground = computed(() => `var(--ks-status-background-${props.status.toLowerCase()})`)
 
     const forwardedAttrs = computed(() => ({
-        ...(props.dot ? {"aria-label": displayText.value} : {}),
+        ...(props.dot || props.iconOnly ? {"aria-label": displayText.value} : {}),
         ...Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)),
     }))
 
@@ -80,6 +82,7 @@
         props.status?.toLowerCase() && `ks-execution-status--${props.status.toLowerCase()}`,
         props.size !== "default" && `ks-execution-status--${props.size}`,
         props.dot && "ks-execution-status--dot",
+        props.iconOnly && !props.dot && "ks-execution-status--icon-only",
         props.glow && "ks-execution-status--glow",
         props.clickable && !props.disabled && "ks-execution-status--clickable",
     ].filter(Boolean))
@@ -139,6 +142,14 @@
         padding: 0 var(--ks-spacing-2);
         font-size: var(--ks-font-size-xs);
         gap: 0.25rem;
+    }
+
+    &.ks-execution-status--icon-only {
+        padding-inline: var(--ks-spacing-2);
+
+        & .ks-execution-status__text {
+            display: none;
+        }
     }
 
     &.ks-execution-status--dot {

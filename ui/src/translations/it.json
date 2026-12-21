@@ -634,7 +634,6 @@
       "graph-orientation": "Orientamento del grafico",
       "zoom-in": "Zoom avanti",
       "zoom-out": "Zoom indietro",
-      "zoom-reset": "Reimposta zoom",
       "zoom-fit": "Adatta",
       "invalid": "Errore del grafico",
       "invalid_description": "Si è verificato un errore durante il caricamento del grafico. Si prega di controllare il codice sorgente per errori.",
@@ -768,6 +767,13 @@
     "task runs duration (in minutes)": "Durata totale dei Task Run (in minuti)",
     "since {date}": "dal {date}",
     "usage period": "Periodo di utilizzo",
+    "usage tasks": "Definizioni Task",
+    "usage task runners": "Definizioni del Task runner",
+    "usage hint namespaces": "inclusi i namespace padre",
+    "usage hint flows": "esclusi i tutorial",
+    "usage hint tasks": "definito tra i Flow",
+    "usage hint task runners": "definito tra i Flow",
+    "usage hint triggers": "definito tra i Flow",
     "email": "Email",
     "password": "Password",
     "confirm password": "Conferma password",
@@ -2814,7 +2820,8 @@
         "reuses_last_run": "riutilizza la precedente esecuzione del playground",
         "reuses_execution": "riutilizza l'esecuzione {id} ({state})",
         "change": "Modifica",
-        "set": "Imposta"
+        "set": "Imposta",
+        "edit_inputs": "Modifica gli input"
       },
       "last_run": {
         "title": "Ultima esecuzione",
@@ -2833,6 +2840,7 @@
         "picker_hint_no_task": "I task precedenti a quello eseguito provengono dall'execution selezionata.",
         "use": "Usa",
         "reusable": "Riutilizzabile",
+        "none_reusable": "Nessuna delle esecuzioni in questa pagina può essere riutilizzata.",
         "blocker": {
           "noSource": "Scegli un'esecuzione da cui riutilizzare i dati.",
           "stillRunning": "L'esecuzione {id} non è ancora terminata, quindi i suoi risultati non possono ancora essere riutilizzati.",
@@ -2853,6 +2861,7 @@
         "mark_reused": "Riutilizzato da {id}",
         "mark_failed": "Non riuscito",
         "mark_running": "In esecuzione",
+        "mark_skipped": "Saltato",
         "group_playground": "Questo playground",
         "group_executions": "Esecuzioni completate di questo flow",
         "group_none": "Oppure",

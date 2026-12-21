@@ -135,7 +135,10 @@ export const createAxios = (
 
                 window.location.assign(`${base_path}/ui/login?from=${window.location.pathname +
                 (window.location.search ?? "")}`)
-                return
+
+                // The browser is leaving for the login page: keep the request pending instead of
+                // resolving it with `undefined`, which crashes every caller reading `response.data`.
+                return new Promise<never>(() => {})
             }
 
             const impersonate = window.sessionStorage.getItem(storageKeys.IMPERSONATE)

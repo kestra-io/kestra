@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "Bu onay isteği artık inceleme beklemiyor.",
         "decision": "Karar",
-        "by": "Karar veren",
-        "cancelled by": "İptal eden",
+        "by": "{name} tarafından kararlaştırıldı",
+        "cancelled by": "{name} tarafından iptal edildi",
         "decisions": {
           "approved": "Onaylandı",
           "denied": "Reddedildi",

@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "此审批请求不再等待审核。",
         "decision": "决策",
-        "by": "由",
-        "cancelled by": "已取消，取消者：",
+        "by": "由 {name} 决定",
+        "cancelled by": "由 {name} 取消",
         "decisions": {
           "approved": "已批准",
           "denied": "拒绝",

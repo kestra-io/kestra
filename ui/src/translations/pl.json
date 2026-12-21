@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "To żądanie zatwierdzenia nie czeka już na recenzję.",
         "decision": "Decyzja",
-        "by": "Zdecydowano przez",
-        "cancelled by": "Anulowane przez",
+        "by": "Zdecydowano przez {name}",
+        "cancelled by": "Anulowane przez {name}",
         "decisions": {
           "approved": "Zatwierdzono",
           "denied": "Odmówiono",

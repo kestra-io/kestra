@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "Questa richiesta di approvazione non è più in attesa di revisione.",
         "decision": "Decisione",
-        "by": "Deciso da",
-        "cancelled by": "Annullato da",
+        "by": "Deciso da {name}",
+        "cancelled by": "Annullato da {name}",
         "decisions": {
           "approved": "Approvato",
           "denied": "Negato",

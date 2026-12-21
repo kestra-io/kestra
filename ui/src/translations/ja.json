@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "この承認リクエストはレビュー待ちではありません。",
         "decision": "決定",
-        "by": "決定者",
-        "cancelled by": "キャンセル者",
+        "by": "{name} によって決定されました",
+        "cancelled by": "{name} によりキャンセルされました",
         "decisions": {
           "approved": "承認済み",
           "denied": "拒否されました",

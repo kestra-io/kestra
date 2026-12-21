@@ -563,8 +563,8 @@
       "reviewed": {
         "explanation": "Diese Genehmigungsanfrage wartet nicht mehr auf eine Überprüfung.",
         "decision": "Entscheidung",
-        "by": "Entschieden durch",
-        "cancelled by": "Abgebrochen von",
+        "by": "Entschieden von {name}",
+        "cancelled by": "Von {name} abgebrochen",
         "decisions": {
           "approved": "Genehmigt",
           "denied": "Verweigert",

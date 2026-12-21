@@ -38,6 +38,7 @@ import {
     taskIdentityAtCursor,
 } from "./taskCompletionScoping"
 import {splitPluginTypeLabel} from "./pluginTypeCompletionLabel"
+import {parseValueCompletion} from "./valueCompletion"
 import {registerIndentedBlockScalarTokenizer} from "./yamlBlockScalarTokenizer"
 import {registerPebbleDefinitionProvider} from "./pebbleDefinitionProvider"
 import {registerPebbleHoverProvider, registerPebbleHoverToggle} from "./pebbleHoverProvider"
@@ -431,14 +432,12 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
 
                     return {
                         suggestions: autoCompletions.map((autoCompletion) => {
-                            const [label, isKey] = autoCompletion.split(
-                                ":",
-                            ) as [string, string | undefined]
+                            const {label, isKey} = parseValueCompletion(autoCompletion)
                             let insertText = label
                             const endColumn = endOfWordColumn(position, model)
 
                             // If completion is a value, insert a leading space when cursor is after `:`.
-                            if (isKey === undefined) {
+                            if (!isKey) {
                                 if (source.charAt(cursorPosition - 1) === ":") {
                                     insertText = ` ${label}`
                                 }
@@ -458,7 +457,7 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
 
                             return {
                                 kind:
-                                    isKey === undefined
+                                    !isKey
                                         ? monaco.languages.CompletionItemKind
                                             .Value
                                         : monaco.languages.CompletionItemKind

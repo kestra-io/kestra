@@ -1,3 +1,4 @@
+import type {CaptureResult} from "posthog-js"
 import {useApiStore} from "../stores/api"
 import {useMiscStore} from "override/stores/misc"
 import {ensureUid, getUid} from "../utils/uid"
@@ -33,6 +34,26 @@ function statsGlobalData(config: Config, uid: string): any {
             type: config.edition
         }
     }
+}
+
+// Generic browser messages for a request that never got a response (backend unreachable, offline, proxy, ad blocker).
+const NETWORK_FAILURE_MESSAGES = new Set([
+    "failed to fetch",
+    "load failed",
+    "networkerror when attempting to fetch resource.",
+])
+
+export function dropNetworkFailureExceptions(event: CaptureResult | null): CaptureResult | null {
+    if (event?.event !== "$exception") return event
+
+    const values = event.properties?.$exception_values
+    if (!Array.isArray(values) || values.length === 0) return event
+
+    const isNetworkFailure = values.every(
+        (value) => typeof value === "string" && NETWORK_FAILURE_MESSAGES.has(value.trim().toLowerCase()),
+    )
+
+    return isNetworkFailure ? null : event
 }
 
 const SURVEY_HOOKS_FLAG = "__kestra_posthog_survey_hooks_installed"
@@ -86,6 +107,7 @@ export async function initPostHogForSetup(config: Config): Promise<void> {
             capture_pageview: false,
             capture_pageleave: true,
             autocapture: false,
+            before_send: dropNetworkFailureExceptions,
             on_request_error: (res) => {
                 // 301/308 redirects that the browser can't follow (CORS) arrive here
                 // as status 0 (network error) or the redirect status itself.

@@ -17,6 +17,7 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.runners.FlowMetaStoreInterface;
 import io.kestra.core.services.ExecutionService;
+import io.kestra.core.services.FlowExecutionAccessControl;
 
 import io.micronaut.context.annotation.Requires;
 import io.pebbletemplates.pebble.error.PebbleException;
@@ -84,6 +85,9 @@ public class SubflowFunction implements Function {
     @Inject
     private Provider<ExecutionService> executionService;
 
+    @Inject
+    private Provider<FlowExecutionAccessControl> flowExecutionAccessControl;
+
     @Override
     public List<String> getArgumentNames() {
         return List.of(NAMESPACE_ARG, ID_ARG, INPUTS_ARG, REVISION_ARG, LABELS_ARG, TIMEOUT_ARG);
@@ -128,9 +132,16 @@ public class SubflowFunction implements Function {
 
         DEPTH.set(depth + 1);
         try {
+            // Checked before the lookup so that a caller who may not execute the flow cannot learn whether it exists.
+            if (!flowExecutionAccessControl.get().canExecute(tenantId, namespace)) {
+                throw new PebbleException(
+                    null, "Cannot execute flow '%s'.'%s': the 'EXECUTION.CREATE' permission is required on namespace '%s'.".formatted(namespace, id, namespace),
+                    lineNumber, self.getName()
+                );
+            }
+
             // ACL is scoped to the caller flow (callerNamespace/callerId), matching the Subflow task trust model:
-            // if the caller flow may reference the target, so may subflow(). Note this is reachable at execute-form
-            // render time, not only at execution time, so anyone able to open the form triggers this resolution.
+            // if the caller flow may reference the target, so may subflow(), on top of the caller's own permission above.
             FlowInterface targetFlow = flowMetaStore.get()
                 .findByIdFromTask(tenantId, namespace, id, revision, tenantId, callerNamespace, callerId)
                 .orElseThrow(() -> new PebbleException(null, "Unable to find flow '" + namespace + "'.'" + id + "'"

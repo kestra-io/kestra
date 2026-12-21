@@ -601,6 +601,12 @@
         new Set(flattenInputs(props.initialInputs ?? []).filter(it => it.expression || it.dependsOn).map(it => it.id)),
     )
 
+    const computedDefaultIds = computed(() =>
+        new Set(flattenInputs(props.initialInputs ?? [])
+            .filter(it => it.dependsOn && typeof it.defaults === "string" && /\{\{|\{%/.test(it.defaults))
+            .map(it => it.id)),
+    )
+
     function isLoadingInput(id: string): boolean {
         return isComputingValues.value && dynamicInputIds.value.has(id)
     }
@@ -755,6 +761,10 @@
     }
 
     function prefillInputValue(input: PrefillInput, value: unknown): void {
+        // Sent back as a value, it would be kept instead of computed again from the prefilled inputs.
+        if (computedDefaultIds.value.has(input.id)) {
+            return
+        }
         setPrefilledValue(input, value)
         emit("update:modelValueNoDefault", inputsValuesWithNoDefault.value)
     }

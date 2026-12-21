@@ -31,6 +31,7 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
     private final FlowParsingService flowParsingService;
     private final RunContextLoggerFactory runContextLoggerFactory;
     private final ConcurrentHashMap<String, FlowWithSource> cache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, FlowWithSource> publishedCache = new ConcurrentHashMap<>();
     // revision of the last applied deletion, so that an older event cannot bring a deleted flow back
     private final ConcurrentHashMap<String, Integer> deletedRevisions = new ConcurrentHashMap<>();
     private final BroadcastQueueInterface<FlowInterface> flowQueue;
@@ -47,12 +48,20 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
         this.flowQueue = flowQueue;
         this.withDefaultCache = withDefaultCache;
 
-        flowRepository.findAllWithSourceForAllTenants().forEach(it -> cache.put(it.uidWithoutRevision(), it));
+        flowRepository.findAllWithSourceForAllTenants().forEach(it ->
+        {
+            cache.put(it.uidWithoutRevision(), it);
+            Optional<FlowWithSource> published = it.isDraft()
+                ? flowRepository.findByIdWithSourceForExecutionWithoutAcl(it.getTenantId(), it.getNamespace(), it.getId())
+                : Optional.of(it);
+            published.ifPresent(flow -> publishedCache.put(flow.uidWithoutRevision(), flow));
+        });
     }
 
     @VisibleForTesting
     void clearCache() {
         cache.clear();
+        publishedCache.clear();
         deletedRevisions.clear();
     }
 
@@ -75,22 +84,29 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
         cache.compute(flow.uidWithoutRevision(), (key, current) ->
         {
             // events are emitted after the revision is stored, so overlapping saves can deliver an older revision last
-            if (isNewer(current == null ? null : current.getRevision(), flow.getRevision()) || isNewer(deletedRevisions.get(key), flow.getRevision())) {
+            if (isNewer(deletedRevisions.get(key), flow.getRevision())) {
                 log.debug("Ignoring the outdated event for flow '{}' revision {}.", key, flow.getRevision());
                 return current;
             }
 
+            FlowWithSource updated = flow.isDeleted() ? null : parseOrKeepAsException(flow);
             if (flow.isDeleted()) {
                 deletedRevisions.put(key, flow.getRevision());
-                return null;
             }
-
-            deletedRevisions.remove(key);
-            return parseOrKeepAsException(flow);
+            // a draft leaves the published revision in place, and a late published revision still applies under a newer draft
+            if (!flow.isDraft()) {
+                publishedCache.compute(key, (ignored, published) -> keepNewest(published, flow, updated));
+            }
+            return keepNewest(current, flow, updated);
         });
 
         // always clear the withDefault cache so it's recomputed
         withDefaultCache.invalidate(flow.uid());
+    }
+
+    @Nullable
+    private static FlowWithSource keepNewest(@Nullable FlowWithSource current, FlowInterface event, @Nullable FlowWithSource updated) {
+        return current != null && isNewer(current.getRevision(), event.getRevision()) ? current : updated;
     }
 
     private static boolean isNewer(@Nullable Integer known, @Nullable Integer event) {
@@ -109,7 +125,7 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
 
     @Override
     public Collection<FlowWithSource> allLastVersion() {
-        return this.cache.values();
+        return this.publishedCache.values();
     }
 
     @Override
@@ -134,6 +150,22 @@ public class DefaultFlowMetaStore implements FlowMetaStoreInterface {
             return (Optional) flowRepository.findByIdWithSourceForExecution(tenantId, namespace, id);
         }
         return (Optional) flowRepository.findByIdWithSource(tenantId, namespace, id, revision);
+    }
+
+    @Override
+    public Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
+        if (revision.isEmpty()) {
+            return findById(tenantId, namespace, id, revision);
+        }
+
+        // A delete only flags the last revision, so the older ones still resolve when named explicitly.
+        return isLive(tenantId, namespace, id) ? findById(tenantId, namespace, id, revision).filter(flow -> !flow.isDeleted()) : Optional.empty();
+    }
+
+    private boolean isLive(String tenantId, String namespace, String id) {
+        // A flow missing from the cache was either deleted, or created too recently for its event to be received.
+        return cache.containsKey(FlowId.uidWithoutRevision(tenantId, namespace, id))
+            || flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()).filter(flow -> !flow.isDeleted()).isPresent();
     }
 
     @Override

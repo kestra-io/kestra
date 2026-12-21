@@ -2,6 +2,7 @@ package io.kestra.executor.handler;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,9 +15,11 @@ import org.mockito.quality.Strictness;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent.Outcome;
 import io.kestra.core.async.AsyncOperationService;
+import io.kestra.core.executor.command.ChangeTaskRunState;
 import io.kestra.core.executor.command.Create;
 import io.kestra.core.executor.command.ExecutionCommand;
 import io.kestra.core.executor.command.Replay;
+import io.kestra.core.executor.command.Restart;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
 import io.kestra.core.models.executions.Execution;
@@ -451,6 +454,34 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     @Test
+    void shouldEmitFailedOutcomeWhenRestartingAnExecutionOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = Restart.from(existing, null).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).restart(any(), any(), any(), anyBoolean());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
+    void shouldEmitFailedOutcomeWhenChangingATaskRunStateOfADeletedFlow() throws Exception {
+        var existing = lockedExecution("exec-1", State.Type.FAILED);
+        stubLock(existing, mock(FlowWithSource.class));
+        when(flowService.isLive("tenant", "ns", "flow-id")).thenReturn(false);
+        var command = ChangeTaskRunState.from(existing, "taskrun-1", State.Type.SUCCESS).withOperationId("op");
+
+        Optional<ExecutorContext> result = handler.handle(command);
+
+        assertThat(result).isEmpty();
+        verify(executionService, never()).changeTaskRunState(any(), any(), any(), any());
+        verify(asyncOperationService).emitProcessedIfAsync(command, "tenant", "exec-1", Outcome.FAILED, "Flow 'ns.flow-id' was not found.");
+    }
+
+    @Test
     void replayShouldEmitFailedOutcomeWhenBlockedByFailedChecks() throws Exception {
         var flow = mock(FlowWithSource.class);
         when(executionStateStore.findByIdWithoutAcl("source-exec-id")).thenReturn(sourceExecution);
@@ -490,6 +521,26 @@ class ExecutionCommandMessageHandlerTest {
     }
 
     // ---- helpers ----
+
+    private void stubLock(Execution existing, FlowWithSource flow) {
+        when(killSwitchService.evaluate(any(ExecutionCommand.class))).thenReturn(EvaluationType.PASS);
+        if (flow != null) {
+            when(flowMetaStore.findByExecutionForRuntime(any())).thenReturn(Optional.of(flow));
+        }
+        when(executionStateStore.lock(any(), any())).thenAnswer(invocation ->
+        {
+            Function<Execution, ExecutorContext> function = invocation.getArgument(1);
+            return Optional.ofNullable(function.apply(existing));
+        });
+    }
+
+    private Execution lockedExecution(String execId, State.Type current) {
+        var execution = mockExecution(execId, "tenant", "ns", "flow-id");
+        when(execution.getState().getCurrent()).thenReturn(current);
+        when(execution.getOutputs()).thenReturn(null);
+        when(execution.getTaskRunList()).thenReturn(null);
+        return execution;
+    }
 
     private Execution executionWithState(State.Type type) {
         var state = mock(State.class);

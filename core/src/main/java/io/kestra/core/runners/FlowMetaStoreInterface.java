@@ -21,7 +21,8 @@ public interface FlowMetaStoreInterface {
     boolean isNamespaceExists(String tenant, String namespace);
 
     /**
-     * Find all flows.
+     * Find all flows, each in its latest published revision: a draft never hides the revision it was saved on top of,
+     * and a flow with only drafts is left out.
      * WARNING: this method will NOT check if the namespace is allowed, so it should not be used inside a task.
      */
     Collection<FlowWithSource> allLastVersion();
@@ -35,10 +36,9 @@ public interface FlowMetaStoreInterface {
     /**
      * Find a flow.
      * This method will check if the namespace is allowed, so it can be used inside a task.
+     * Unlike {@link #findById(String, String, String, Optional)}, it must return empty for an explicit revision when that revision or the flow was deleted.
      */
-    default Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId) {
-        return this.findById(tenantId, namespace, id, revision);
-    }
+    Optional<FlowInterface> findByIdFromTask(String tenantId, String namespace, String id, Optional<Integer> revision, String fromTenant, String fromNamespace, String fromId);
 
     /**
      * Find a flow from an execution.

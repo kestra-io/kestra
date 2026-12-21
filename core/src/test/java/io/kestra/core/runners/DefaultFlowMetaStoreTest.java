@@ -127,6 +127,20 @@ class DefaultFlowMetaStoreTest {
     }
 
     @Test
+    void allLastVersionShouldNotContainAFlowDeletedWithoutAcl() throws FlowProcessingException, QueueException {
+        FlowWithSource test = flowService.create(GenericFlow.of(createFlow()));
+        await()
+            .atMost(Duration.ofSeconds(10))
+            .until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(test.getId())));
+
+        flowService.deleteWithoutAcl(test);
+
+        await()
+            .atMost(Duration.ofSeconds(10))
+            .until(() -> flowMetaStore.allLastVersion().stream().noneMatch(f -> f.getId().equals(test.getId())));
+    }
+
+    @Test
     void findByExecution() throws FlowProcessingException, QueueException {
         Flow test = createFlow();
         FlowWithSource created = flowService.create(GenericFlow.of(test));
@@ -309,6 +323,44 @@ class DefaultFlowMetaStoreTest {
     }
 
     @Test
+    void findByIdFromTaskShouldReturnEmptyForAnyExplicitRevisionOfADeletedFlow() throws FlowProcessingException, QueueException {
+        FlowWithSource created = flowService.create(GenericFlow.of(createFlow()));
+        Flow changed = created.toBuilder()
+            .tasks(List.of(Return.builder().id("return").format(Property.ofValue("new format")).type(Return.class.getName()).build()))
+            .build()
+            .toFlow();
+        FlowWithSource updated = flowService.update(GenericFlow.of(changed), created);
+        assertThat(findFromTask(created, 1)).isPresent();
+
+        FlowWithSource deleted = flowService.delete(updated);
+        flowMetaStore.onFlowEvent(deleted);
+
+        assertThat(findFromTask(created, 1)).isEmpty();
+        assertThat(findFromTask(created, deleted.getRevision())).isEmpty();
+        // an execution already running on the deleted flow must still resolve it
+        assertThat(flowMetaStore.findById(created.getTenantId(), created.getNamespace(), created.getId(), Optional.of(1))).isPresent();
+    }
+
+    @Test
+    void findByIdFromTaskShouldReturnEmptyForADeletedRevisionOfALiveFlow() throws FlowProcessingException, QueueException {
+        FlowWithSource created = flowService.create(GenericFlow.of(createFlow()));
+        FlowWithSource deleted = flowService.delete(created);
+        FlowWithSource recreated = flowService.create(GenericFlow.of(created.toFlow()));
+
+        assertThat(findFromTask(created, deleted.getRevision())).isEmpty();
+        assertThat(findFromTask(created, recreated.getRevision())).isPresent();
+
+        flowService.delete(recreated);
+    }
+
+    private Optional<FlowInterface> findFromTask(FlowWithSource flow, int revision) {
+        return flowMetaStore.findByIdFromTask(
+            flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(revision),
+            flow.getTenantId(), flow.getNamespace(), "parent"
+        );
+    }
+
+    @Test
     @SuppressWarnings({ "unchecked", "rawtypes" })
     void findByIdFromTaskShouldResolveLatestNonDraftWhenCachedHeadIsADraft() {
         // A subflow with no explicit revision resolves the child flow via findByIdFromTask -> findById
@@ -472,6 +524,62 @@ class DefaultFlowMetaStoreTest {
         flowMetaStore.onFlowEvent(flow.toBuilder().revision(3).build());
 
         assertThat(flowMetaStore.allLastVersion()).anyMatch(it -> it.getId().equals(flow.getId()) && it.getRevision() == 3);
+    }
+
+    @Test
+    void shouldKeepPublishedRevisionInAllLastVersionWhenADraftIsSaved() {
+        FlowWithSource flow = createFlow();
+
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(1).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(2).draft(true).build());
+        assertThat(lastVersionRevisions(flowMetaStore, flow)).containsExactly(1);
+        assertThat(flowMetaStore.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(2))).isPresent();
+
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(3).build());
+        assertThat(lastVersionRevisions(flowMetaStore, flow)).containsExactly(3);
+
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(4).draft(true).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(5).deleted(true).build());
+        assertThat(lastVersionRevisions(flowMetaStore, flow)).isEmpty();
+    }
+
+    @Test
+    void shouldApplyLateEventsToPublishedRevisionWhenADraftArrivedFirst() {
+        FlowWithSource flow = createFlow();
+
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(1).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(3).draft(true).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(2).build());
+        assertThat(lastVersionRevisions(flowMetaStore, flow)).containsExactly(2);
+
+        // deleted at revision 4 then recreated as a draft, with the deletion delivered last
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(5).draft(true).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(4).deleted(true).build());
+        flowMetaStore.onFlowEvent(flow.toBuilder().revision(2).build());
+        assertThat(lastVersionRevisions(flowMetaStore, flow)).isEmpty();
+        assertThat(flowMetaStore.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(5))).isPresent();
+    }
+
+    @Test
+    void shouldLoadPublishedRevisionUnderADraftWhenStarting() {
+        FlowWithSource published = createFlow().toBuilder().revision(1).build();
+        FlowWithSource draft = published.toBuilder().revision(2).draft(true).build();
+        FlowRepositoryInterface repository = mock(FlowRepositoryInterface.class);
+        when(repository.findAllWithSourceForAllTenants()).thenReturn(List.of(draft));
+        when(repository.findByIdWithSourceForExecutionWithoutAcl(draft.getTenantId(), draft.getNamespace(), draft.getId())).thenReturn(Optional.of(published));
+
+        DefaultFlowMetaStore started = new DefaultFlowMetaStore(
+            repository, mock(FlowParsingService.class), mock(RunContextLoggerFactory.class), mock(BroadcastQueueInterface.class), new FlowWithDefaultCache()
+        );
+
+        assertThat(lastVersionRevisions(started, draft)).containsExactly(1);
+    }
+
+    private static List<Integer> lastVersionRevisions(DefaultFlowMetaStore metaStore, FlowWithSource flow) {
+        return metaStore.allLastVersion().stream()
+            .filter(it -> it.getId().equals(flow.getId()))
+            .map(FlowWithSource::getRevision)
+            .toList();
     }
 
     private FlowWithSource createFlow() {

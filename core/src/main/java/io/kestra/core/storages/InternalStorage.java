@@ -100,7 +100,7 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public boolean isFileExist(URI uri) {
-        checkAccess(uri);
+        checkFileAccess(uri);
 
         return exists(uri);
     }
@@ -114,7 +114,7 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public InputStream getFile(final URI uri) throws IOException {
-        checkAccess(uri);
+        checkFileAccess(uri);
 
         return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
 
@@ -122,7 +122,7 @@ public class InternalStorage implements Storage {
 
     @Override
     public FileAttributes getAttributes(URI uri) throws IOException {
-        checkAccess(uri);
+        checkFileAccess(uri);
 
         return this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri);
     }
@@ -148,8 +148,11 @@ public class InternalStorage implements Storage {
     /**
      * Rejects a URI that points outside what the current flow may reach: its own flow and namespace storage, the
      * execution that triggered it, or a namespace allowed by the {@link NamespaceService}.
+     *
+     * @throws IllegalArgumentException if the URI is not a valid internal storage URI.
+     * @throws RuntimeException as thrown by {@link NamespaceService#checkAllowedNamespace} for a namespace it may not reach.
      */
-    private void checkAccess(URI uri) {
+    public void checkFileAccess(URI uri) {
         if (uri == null) {
             throw new IllegalArgumentException("The internal storage URI must not be null.");
         }
@@ -194,11 +197,11 @@ public class InternalStorage implements Storage {
     }
 
     /**
-     * Same as {@link #checkAccess(URI)} for an operation on everything a folder holds, such as a recursive delete: the
+     * Same as {@link #checkFileAccess(URI)} for an operation on everything a folder holds, such as a recursive delete: the
      * folder of a namespace also holds the ones of its child namespaces.
      */
-    private void checkFolderAccess(URI uri) {
-        checkAccess(uri);
+    public void checkFolderAccess(URI uri) {
+        checkFileAccess(uri);
 
         String namespace = StorageContext.canonicalPath(uri.getPath()).substring(1).replace(PATH_SEPARATOR, ".");
         // the path of an execution is almost never a namespace id, which spares a lookup
@@ -305,7 +308,7 @@ public class InternalStorage implements Storage {
      **/
     @Override
     public URI putFile(InputStream inputStream, URI uri) throws IOException {
-        checkAccess(uri);
+        checkFileAccess(uri);
 
         return put(inputStream, uri);
     }

@@ -26,7 +26,7 @@ public class WorkerTaskCallable extends AbstractWorkerCallable {
     Output taskOutput;
 
     public WorkerTaskCallable(WorkerTask workerTask, RunnableTask<?> task, RunContext runContext, MetricRegistry metricRegistry, String workerGroup) {
-        super(runContext, task.getClass().getName(), workerTask.uid(), task.getClass().getClassLoader());
+        super(runContext, workerTask.getTask().getClass().getName(), workerTask.uid(), workerTask.getTask().getClass().getClassLoader());
         this.workerTask = workerTask;
         this.task = task;
         this.metricRegistry = metricRegistry;

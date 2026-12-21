@@ -1,5 +1,7 @@
 package io.kestra.worker.processors;
 
+import java.util.Optional;
+
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.executions.LogEntry;
 import io.kestra.core.models.executions.MetricEntry;
@@ -18,6 +20,7 @@ import io.kestra.core.worker.models.WorkerContext;
 import io.kestra.core.worker.models.WorkerTriggerResult;
 import io.kestra.worker.WorkerConfig;
 import io.kestra.worker.WorkerSecurityService;
+import io.kestra.worker.processors.internals.RunnableTaskDecorator;
 import io.kestra.worker.queues.WorkerQueueRegistry;
 import io.kestra.worker.services.ExecutionKilledManager;
 
@@ -52,6 +55,9 @@ public class WorkerJobProcessorFactory {
     private WorkingDirFactory workingDirFactory;
 
     @Inject
+    private Optional<RunnableTaskDecorator> taskDecorator;
+
+    @Inject
     private TracerFactory tracerFactory;
     private Tracer tracer;
 
@@ -75,7 +81,8 @@ public class WorkerJobProcessorFactory {
                 workerQueueRegistry.getOrCreate(context, WorkerTaskResult.class),
                 workerQueueRegistry.getOrCreate(context, MetricEntry.class),
                 executionKilledManager,
-                workingDirFactory
+                workingDirFactory,
+                taskDecorator.orElse(null)
             );
         } else if (job instanceof WorkerTrigger) {
             return (WorkerJobProcessor<T>) new WorkerTriggerProcessor(

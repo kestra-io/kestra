@@ -55,6 +55,7 @@ import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 import io.kestra.core.worker.WorkerGroups;
 import io.kestra.worker.WorkerSecurityService;
+import io.kestra.worker.processors.internals.RunnableTaskDecorator;
 import io.kestra.worker.queues.InMemoryWorkerQueue;
 import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.services.ExecutionKilledManager;
@@ -788,11 +789,40 @@ class WorkerTaskProcessorTest {
         assertThat(errorLog.getMessage()).contains("assets.outputs[0].id").contains("must not be blank");
     }
 
+    @Test
+    void shouldRunTheDecoratedTaskInPlaceOfTheDeclaredOne() throws Exception {
+        InMemoryWorkerQueue<WorkerTaskResult> resultQueue = new InMemoryWorkerQueue<>(100);
+        List<RunnableTask<?>> declared = new ArrayList<>();
+        RunnableTask<Output> decorated = runContext -> new Output() {
+            @Override
+            public Map<String, Object> toMap() {
+                return Map.of("value", "decorated");
+            }
+        };
+        WorkerTaskProcessor processor = newProcessor(resultQueue, tracerFactory.getTracer(Worker.class, "WORKER"), (workerTask, task) ->
+        {
+            declared.add(task);
+            return decorated;
+        });
+        WorkerTask workerTask = failingWorkerTask();
+
+        processor.process(workerTask);
+
+        WorkerTaskResult result = drain(resultQueue).getLast();
+        assertThat(result.getTaskRun().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(result.getOutputs()).containsEntry("value", "decorated");
+        assertThat(declared).containsExactly((RunnableTask<?>) workerTask.getTask());
+    }
+
     private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue) {
         return newProcessor(resultQueue, tracerFactory.getTracer(Worker.class, "WORKER"));
     }
 
     private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Tracer tracer) {
+        return newProcessor(resultQueue, tracer, null);
+    }
+
+    private WorkerTaskProcessor newProcessor(WorkerQueue<WorkerTaskResult> resultQueue, Tracer tracer, RunnableTaskDecorator taskDecorator) {
         return new WorkerTaskProcessor(
             "test-worker",
             WorkerGroups.DEFAULT_ID,
@@ -805,7 +835,8 @@ class WorkerTaskProcessorTest {
             resultQueue,
             new InMemoryWorkerQueue<>(100),
             executionKilledManager,
-            workingDirFactory
+            workingDirFactory,
+            taskDecorator
         );
     }
 

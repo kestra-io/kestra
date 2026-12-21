@@ -39,10 +39,12 @@ import io.kestra.core.trace.Tracer;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Logs;
 import io.kestra.worker.WorkerSecurityService;
+import io.kestra.worker.processors.internals.RunnableTaskDecorator;
 import io.kestra.worker.processors.internals.WorkerTaskCallable;
 import io.kestra.worker.queues.WorkerQueue;
 import io.kestra.worker.services.ExecutionKilledManager;
 
+import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 
 import static io.kestra.core.models.flows.State.Type.*;
@@ -60,6 +62,7 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
     private final RunContextInitializer runContextInitializer;
     private final RunContextLoggerFactory runContextLoggerFactory;
     private final WorkingDirFactory workingDirFactory;
+    private final RunnableTaskDecorator taskDecorator;
 
     // QUEUEs
     private final WorkerQueue<WorkerTaskResult> workerTaskResultQueue;
@@ -76,9 +79,11 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
         final WorkerQueue<WorkerTaskResult> workerTaskResultQueue,
         final WorkerQueue<MetricEntry> workerMetricQueue,
         final ExecutionKilledManager executionKilledManager,
-        final WorkingDirFactory workingDirFactory) {
+        final WorkingDirFactory workingDirFactory,
+        @Nullable final RunnableTaskDecorator taskDecorator) {
         super(workerGroup, metricRegistry, workerSecurityService, tracer, executionKilledManager);
         this.workingDirFactory = workingDirFactory;
+        this.taskDecorator = taskDecorator;
         this.runContextInitializer = runContextInitializer;
         this.runContextLoggerFactory = runContextLoggerFactory;
         this.workerId = workerId;
@@ -395,7 +400,8 @@ public class WorkerTaskProcessor extends AbstractWorkerJobProcessor<WorkerTask> 
             metricRunningCount.incrementAndGet();
 
             // run it
-            workerTaskCallable = new WorkerTaskCallable(workerTask, task, runContext, metricRegistry, workerGroup);
+            RunnableTask<?> toRun = taskDecorator == null ? task : taskDecorator.decorate(workerTask, task);
+            workerTaskCallable = new WorkerTaskCallable(workerTask, toRun, runContext, metricRegistry, workerGroup);
             state = callJob(workerTaskCallable);
 
             metricRunningCount.decrementAndGet();

@@ -112,12 +112,6 @@ A flow that fits the canvas at `READABLE_ZOOM` (0.75) or closer opens fitted to 
 
 The canvas keeps its view when the graph or the execution changes. It only reopens when the orientation changes, and on a resize when the user has not moved the view since it was set.
 
-### Opening view
-
-A flow that fits the canvas at `READABLE_ZOOM` (0.75) or closer opens fitted to the canvas. A larger flow no longer opens fitted, since its tasks would be too small to read: it opens at `READABLE_ZOOM` on its start, the left edge of a horizontal flow or the top edge of a vertical one. With `openingTaskId`, or a running task in `execution`, it opens centred on that task instead, unless the task is already visible from the start. A task drawn inside a collapsed lane opens on that lane.
-
-The canvas keeps its view when the graph or the execution changes. It only reopens when the orientation changes, and on a resize when the user has not moved the view since it was set.
-
 ### Minimap
 
 A flow too large to open fitted shows a minimap in the bottom-right corner of a canvas at least 480 pixels wide. It draws the lanes and the tasks of the whole graph, each task tinted with the worst state of its runs in `execution`, and the part of the graph the canvas shows. Clicking or dragging in the minimap centres the canvas on that point and keeps the zoom. The choice is made once, when the flow first opens: it does not change when lanes are collapsed or the graph grows. A flow that fits the canvas, or a topology given `defaultViewport`, has no minimap.

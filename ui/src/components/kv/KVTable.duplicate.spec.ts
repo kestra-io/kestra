@@ -61,4 +61,40 @@ describe("KVTable create", () => {
         expect(createKv).not.toHaveBeenCalled()
         await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("This key already exists"))
     })
+
+    it("looks a new key up on the server once the field is left, not on every keystroke", async () => {
+        keyValue.mockResolvedValue({type: "STRING"})
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{name: "kv/list", path: "/:tenant?/kv", component: {template: "<div/>"}}],
+        })
+        await router.push({name: "kv/list", params: {tenant: "main"}})
+        await router.isReady()
+        const wrapper = i18nMount(KVTable, {
+            locales: en,
+            props: {namespace: "company.team"},
+            global: {
+                plugins: [createPinia(), router, KestraDesignSystem],
+                stubs: {
+                    KsFilter: {name: "KsFilter", props: ["prefix"], template: "<div />"},
+                    KsDrawer: {template: "<div><slot /><slot name='footer' /></div>"},
+                },
+            },
+        })
+        await flushPromises()
+        useNamespacesStore().addKvModalVisible = true
+        await flushPromises()
+
+        const input = wrapper.get("[data-test='kv-key'] input")
+        for (const typed of ["k", "ke", "key", "key3", "key30"]) {
+            await input.setValue(typed)
+        }
+        await flushPromises()
+        expect(keyValue).not.toHaveBeenCalled()
+
+        await input.trigger("blur")
+        await flushPromises()
+        expect(keyValue).toHaveBeenCalledExactlyOnceWith({namespace: "company.team", key: "key30"})
+        await vi.waitFor(() => expect(wrapper.get("[data-test='kv-key']").text()).toContain("This key already exists"))
+    })
 })

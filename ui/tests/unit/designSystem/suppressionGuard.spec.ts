@@ -3,25 +3,9 @@ import {tmpdir} from "node:os"
 import {dirname, join, resolve} from "node:path"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
-import {countByFile} from "./deepSelectorGuard"
 import {findSuppressions} from "./suppressionGuard"
 
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
-
-const ALLOWED: Record<string, {lines: number; reason: string}> = {
-    "src/utils/virtualScroller.ts": {lines: 1, reason: "the typed re-export that no-restricted-imports points everyone else to"},
-    "src/composables/monaco/languages/yamlLanguageConfigurator.ts": {lines: 1, reason: "reads Monaco's private completion provider registry, which has no public accessor"},
-    "src/composables/useNamespaces.ts": {lines: 1, reason: "the constructor narrows the generic parameters of EntityIterator"},
-    "src/utils/global.ts": {lines: 2, reason: "String.prototype helpers the app still calls globally"},
-    "src/components/flows/WebhookCurl.vue": {lines: 1, reason: "rethrows with the flow id in the message"},
-    "src/routes/routes.ts": {lines: 1, reason: "layout component import without type declarations"},
-    "src/components/content/ApiDoc.vue": {lines: 1, reason: "rapidoc ships no types"},
-    "src/components/content/ApiDocee.vue": {lines: 1, reason: "rapidoc ships no types"},
-    "src/components/utils/icons/icons.ts": {lines: 2, reason: "brand artwork, the colours are the asset rather than a themed surface"},
-    "src/components/ai/copilot/CopilotMarkAnimation.vue": {lines: 1, reason: "brand artwork, the colours are the asset rather than a themed surface"},
-    "packages/topology/src/topology.css": {lines: 1, reason: "the default node blue has no palette entry"},
-    "packages/topology/src/standalone.css": {lines: 1, reason: "the standalone bundle copies the palette"},
-}
 
 const scan = (files: Record<string, string>): string[] => {
     const dir = mkdtempSync(join(tmpdir(), "suppression-guard-"))
@@ -33,23 +17,12 @@ const scan = (files: Record<string, string>): string[] => {
 }
 
 describe("lint and type suppressions", () => {
-    const hits = findSuppressions(UI, [resolve(UI, "src"), resolve(UI, "packages/topology/src")])
-    const counts = countByFile(hits)
-
-    it("adds no suppression directive to feature code", () => {
-        const offenders = hits.filter((hit) => {
-            const file = hit.slice(0, hit.lastIndexOf(":"))
-            return counts[file] > (ALLOWED[file]?.lines ?? 0)
-        })
+    it("has no suppression directive in feature code", () => {
+        const hits = findSuppressions(UI, [resolve(UI, "src"), resolve(UI, "packages/topology/src")])
         expect(
-            offenders,
-            `Fix the code the rule flags instead of silencing it (see ui/AGENTS.md). A real exception goes in ALLOWED with its reason and needs a review:\n${offenders.join("\n")}`,
+            hits,
+            `Fix the code the rule flags instead of silencing it. A real exception goes in the rule's central config, scoped to its file, with its reason (see ui/AGENTS.md rule 14):\n${hits.join("\n")}`,
         ).toEqual([])
-    })
-
-    it("lists each allowed file with its current number of suppressions", () => {
-        const stale = Object.entries(ALLOWED).filter(([file, {lines}]) => (counts[file] ?? 0) !== lines).map(([file]) => file)
-        expect(stale, "Update or remove these entries in ALLOWED").toEqual([])
     })
 
     it("finds every directive spelling in scripts, templates and styles, and skips specs and stories", () => {

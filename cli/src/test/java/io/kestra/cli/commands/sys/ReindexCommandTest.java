@@ -9,7 +9,11 @@ import org.junit.jupiter.api.Test;
 
 import io.kestra.cli.ConsoleCapture;
 import io.kestra.core.migration.MigrationRunnerInterface;
+import io.kestra.core.models.flows.Flow;
+import io.kestra.core.models.flows.GenericFlow;
+import io.kestra.core.repositories.FlowRepositoryInterface;
 import io.kestra.core.repositories.LocalFlowRepositoryLoader;
+import io.kestra.core.tenant.TenantService;
 
 import io.micronaut.configuration.picocli.PicocliRunner;
 import io.micronaut.context.ApplicationContext;
@@ -45,6 +49,77 @@ class ReindexCommandTest {
             assertThat(result.out()).contains("Successfully reindex");
         } catch (IOException | URISyntaxException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    void reindexKeepsDraftsAsDrafts() throws Exception {
+        try (ApplicationContext ctx = ApplicationContext.run(Environment.CLI, Environment.TEST)) {
+            ctx.getBean(MigrationRunnerInterface.class).runAlways();
+
+            EmbeddedServer embeddedServer = ctx.getBean(EmbeddedServer.class);
+            embeddedServer.start();
+
+            FlowRepositoryInterface flowRepository = ctx.getBean(FlowRepositoryInterface.class);
+            String source = """
+                id: draft-flow
+                namespace: io.kestra.cli
+
+                tasks:
+                - id: date
+                  type: io.kestra.plugin.core.debug.Return
+                  format: "{{taskrun.startDate}}"
+                """;
+            flowRepository.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, source).toBuilder().draft(true).build());
+
+            var result = ConsoleCapture.run(() -> PicocliRunner.call(ReindexCommand.class, ctx, new String[] { "--type", "flow" }));
+
+            assertThat(result.value()).isZero();
+            Flow latest = flowRepository.findById(TenantService.MAIN_TENANT, "io.kestra.cli", "draft-flow").orElseThrow();
+            assertThat(latest.getRevision()).isEqualTo(1);
+            assertThat(latest.isDraft()).isTrue();
+        }
+    }
+
+    @Test
+    void reindexContinuesAfterAFlowThatCannotBeSaved() throws Exception {
+        try (ApplicationContext ctx = ApplicationContext.run(Environment.CLI, Environment.TEST)) {
+            ctx.getBean(MigrationRunnerInterface.class).runAlways();
+
+            EmbeddedServer embeddedServer = ctx.getBean(EmbeddedServer.class);
+            embeddedServer.start();
+
+            FlowRepositoryInterface flowRepository = ctx.getBean(FlowRepositoryInterface.class);
+            String broken = """
+                id: broken-flow
+                namespace: io.kestra.cli
+                unknownProperty: true
+
+                tasks:
+                - id: date
+                  type: io.kestra.plugin.core.debug.Return
+                  format: "{{taskrun.startDate}}"
+                """;
+            flowRepository.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, broken));
+
+            String valid = """
+                id: valid-flow
+                namespace: io.kestra.cli
+
+                tasks:
+                - id: date
+                  type: io.kestra.plugin.core.debug.Return
+                  format: "{{taskrun.startDate}}"
+                """;
+            flowRepository.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, valid).toBuilder().draft(true).build());
+
+            var result = ConsoleCapture.run(() -> PicocliRunner.call(ReindexCommand.class, ctx, new String[] { "--type", "flow" }));
+
+            assertThat(result.value()).isNotZero();
+            assertThat(result.err()).contains("io.kestra.cli.broken-flow");
+            assertThat(result.out()).contains("Successfully reindex 1 flow(s)");
+            Flow reindexed = flowRepository.findById(TenantService.MAIN_TENANT, "io.kestra.cli", "valid-flow").orElseThrow();
+            assertThat(reindexed.isDraft()).isTrue();
         }
     }
 

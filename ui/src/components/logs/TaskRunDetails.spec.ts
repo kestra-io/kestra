@@ -13,6 +13,7 @@ const store = vi.hoisted(() => ({
         loadLogs: ReturnType<typeof vi.fn>
         reusedLogsOf: ReturnType<typeof vi.fn>
         isReusedTaskRun: ReturnType<typeof vi.fn>
+        reusedTaskRunSourceOf: ReturnType<typeof vi.fn>
         followLogs: ReturnType<typeof vi.fn>
         loadFlowForExecution: ReturnType<typeof vi.fn>
         subscribeToExecution: ReturnType<typeof vi.fn>
@@ -33,7 +34,7 @@ vi.mock("@kestra-io/kestra-sdk/outputs", () => ({
     taskOutputsInformation: vi.fn().mockResolvedValue([]),
 }))
 const scrollerMocks = vi.hoisted(() => ({
-    scrollToItemCalls: [] as {taskRunId?: string; index: number}[],
+    scrollToItemCalls: [] as {taskRunId?: string; index: number; options?: unknown}[],
     scrollToItem: vi.fn(),
 }))
 
@@ -45,12 +46,12 @@ vi.mock("vue-virtual-scroller", async () => {
             inheritAttrs: true,
             props: ["items"],
             setup(props, {attrs, slots, expose}) {
-                const scrollToItem = vi.fn((index: number) => {
+                const scrollToItem = vi.fn((index: number, options?: unknown) => {
                     const taskRunId = attrs["data-scroll-key"]
                     if (typeof taskRunId === "string") {
-                        scrollerMocks.scrollToItemCalls.push({taskRunId, index})
+                        scrollerMocks.scrollToItemCalls.push({taskRunId, index, options})
                     }
-                    scrollerMocks.scrollToItem(index)
+                    scrollerMocks.scrollToItem(index, options)
                 })
                 expose({
                     scrollToItem,
@@ -138,6 +139,7 @@ describe("TaskRunDetails log loading across executions", () => {
             loadLogs: vi.fn(({executionId}: {executionId: string}) => Promise.resolve(logsFor(executionId))),
             reusedLogsOf: vi.fn(() => []),
             isReusedTaskRun: vi.fn(() => false),
+            reusedTaskRunSourceOf: vi.fn(() => undefined),
             followLogs: vi.fn(({id}: {id: string}) => {
                 openedStreams.push(id)
                 return Promise.resolve({close: vi.fn(), onmessage: null, onerror: null})
@@ -356,7 +358,7 @@ describe("TaskRunDetails log loading across executions", () => {
         await nextTick()
         await flushPromises()
 
-        expect(scrollerMocks.scrollToItemCalls).toContainEqual({taskRunId: "tr-failed", index: 1})
+        expect(scrollerMocks.scrollToItemCalls).toContainEqual({taskRunId: "tr-failed", index: 1, options: {align: "end"}})
 
         wrapper.unmount()
     })

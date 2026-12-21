@@ -5,6 +5,9 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -128,8 +131,7 @@ public class DefaultExecutor extends AbstractService implements Executor {
         this.asyncOperationAggregator = asyncOperationAggregator;
 
         // By default, we start available processors count threads with a minimum of 8.
-        // This executor is shared for the worker task result queue and the execution queue.
-        // Other queues would not benefit from more consumers.
+        // This executor is shared for the worker task result, execution event and execution command queues.
         int threadCount = executorConfiguration.threadCount() != null ? executorConfiguration.threadCount() : 0;
         this.numberOfThreads = threadCount != 0 ? threadCount : Math.max(8, kestraContext.getAllocatedCpuCores() * 2);
         this.messageExecutorService = executorsUtils.maxCachedThreadPool(numberOfThreads, "executor-message-executor");
@@ -185,54 +187,22 @@ public class DefaultExecutor extends AbstractService implements Executor {
         this.queueSubscribers.addFirst(this.executionQueue.subscriber().subscribe(this::executionQueue));
         this.queueSubscribers.addFirst(
             this.executionEventQueue.subscriber().subscribeBatch(
-                executions ->
-                {
-                    // process execution message grouped by executionId to avoid concurrency as the execution level as it would
-                    List<CompletableFuture<Void>> perExecutionFutures = executions.stream()
-                        .filter(Either::isLeft)
-                        .collect(Collectors.groupingBy(either -> either.getLeft().executionId()))
-                        .values()
-                        .stream()
-                        .map(eithers -> CompletableFuture.runAsync(() ->
-                        {
-                            eithers.forEach(this::executionEventQueue);
-                        }, messageExecutorService))
-                        .toList();
-
-                    // directly process deserialization issues as most of the time there will be none
-                    executions.stream()
-                        .filter(Either::isRight)
-                        .forEach(either -> executionEventQueue(either));
-
-                    CompletableFuture.allOf(perExecutionFutures.toArray(CompletableFuture[]::new)).join();
-                }
+                events -> processPerExecution(events, ExecutionEvent::executionId, this::executionEventQueue)
             )
         );
-        this.queueSubscribers.addFirst(this.workerTaskResultQueue.subscriber().subscribeBatch(workerTaskResults ->
-        {
-            // process worker task results grouped by executionId, to avoid concurrency at the execution level:
-            // joining a later sibling's result (e.g. a failing task) before an earlier one can terminate a flowable,
-            // and silently drop the earlier task's outputs, which are never joined afterward.
-            List<CompletableFuture<Void>> perExecutionFutures = workerTaskResults.stream()
-                .filter(Either::isLeft)
-                .collect(Collectors.groupingBy(either -> either.getLeft().getTaskRun().getExecutionId()))
-                .values()
-                .stream()
-                .map(eithers -> CompletableFuture.runAsync(() ->
-                {
-                    eithers.forEach(this::workerTaskResultQueue);
-                }, messageExecutorService))
-                .toList();
-
-            // directly process deserialization issues as most of the time there will be none
-            workerTaskResults.stream()
-                .filter(Either::isRight)
-                .forEach(either -> workerTaskResultQueue(either));
-
-            CompletableFuture.allOf(perExecutionFutures.toArray(CompletableFuture[]::new)).join();
-        }
-        ));
-        this.queueSubscribers.addFirst(this.executionCommandQueue.subscriber().subscribe(this::executionCommandQueue));
+        // Grouped by execution: joining a later sibling's result (e.g. a failing task) before an earlier one can
+        // terminate a flowable, and silently drop the earlier task's outputs, which are never joined afterward.
+        this.queueSubscribers.addFirst(
+            this.workerTaskResultQueue.subscriber().subscribeBatch(
+                results -> processPerExecution(results, result -> result.getTaskRun().getExecutionId(), this::workerTaskResultQueue)
+            )
+        );
+        // In parallel because every Create holds a webhook or API call waiting for its processed event (kestra-ee#13087).
+        this.queueSubscribers.addFirst(
+            this.executionCommandQueue.subscriber().subscribeBatch(
+                commands -> processPerExecution(commands, ExecutionCommand::executionId, this::executionCommandQueue)
+            )
+        );
         this.queueSubscribers.addFirst(this.subflowExecutionResultQueue.subscriber().subscribe(this::subflowExecutionResultQueue));
         this.queueSubscribers.addFirst(this.subflowExecutionEndQueue.subscriber().subscribeBatch(this::subflowExecutionEndQueue));
         this.queueSubscribers.addFirst(this.multipleConditionEventQueue.subscriber().subscribe(this::multipleConditionEventQueue));
@@ -289,6 +259,28 @@ public class DefaultExecutor extends AbstractService implements Executor {
                 }
             }
         });
+    }
+
+    private <T> void processPerExecution(
+        List<Either<T, DeserializationException>> messages,
+        Function<T, String> executionId,
+        Consumer<Either<T, DeserializationException>> handler) {
+        Predicate<Either<T, DeserializationException>> hasExecutionId = either -> either.isLeft() && executionId.apply(either.getLeft()) != null;
+
+        List<CompletableFuture<Void>> perExecutionFutures = messages.stream()
+            .filter(hasExecutionId)
+            .collect(Collectors.groupingBy(either -> executionId.apply(either.getLeft())))
+            .values()
+            .stream()
+            .map(eithers -> CompletableFuture.runAsync(() -> eithers.forEach(handler), messageExecutorService))
+            .toList();
+
+        // An invalid command can have no execution id, which groupingBy rejects.
+        messages.stream()
+            .filter(hasExecutionId.negate())
+            .forEach(handler);
+
+        CompletableFuture.allOf(perExecutionFutures.toArray(CompletableFuture[]::new)).join();
     }
 
     private void executionQueue(Either<Execution, DeserializationException> either) {

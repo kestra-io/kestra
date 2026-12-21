@@ -1,6 +1,7 @@
 <template>
     <div class="json-tree">
         <div
+            data-test="ks-json-tree-select"
             v-if="rootLiteral !== undefined"
             class="json-tree__row"
             :style="{'--depth': 0}"
@@ -12,6 +13,7 @@
             </span>
         </div>
         <div
+            data-test="ks-json-tree-row"
             v-for="(row, index) in rows"
             :key="row.path"
             class="json-tree__row"
@@ -26,6 +28,7 @@
 
             <span class="json-tree__content">
                 <button
+                    data-test="ks-json-tree-collapse"
                     v-if="row.isExpandable"
                     type="button"
                     class="json-tree__caret"
@@ -45,12 +48,17 @@
                     {{ row.display }}
                 </span>
                 <span
+                    data-test="ks-json-tree-preview"
                     v-else-if="!row.isExpanded"
                     class="json-tree__preview"
                     @click="toggle(row.path)"
                 >
                     {{ row.display }}
                 </span>
+            </span>
+
+            <span v-if="$slots.actions" class="json-tree__actions" @click.stop>
+                <slot name="actions" :path="row.path" :value="row.value" />
             </span>
         </div>
     </div>
@@ -75,6 +83,10 @@
 
     defineEmits<{
         (e: "select", path: string, value: unknown): void;
+    }>()
+
+    defineSlots<{
+        actions?: (props: {path: string; value: unknown}) => unknown;
     }>()
 
     interface TreeRow {
@@ -221,6 +233,25 @@
 
     &:hover {
         background-color: var(--ks-border-default);
+    }
+}
+
+.json-tree__actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 0 var(--ks-spacing-2);
+    opacity: 0;
+}
+
+.json-tree__row:hover .json-tree__actions,
+.json-tree__row:focus-within .json-tree__actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .json-tree__actions {
+        opacity: 1;
     }
 }
 

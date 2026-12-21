@@ -28,15 +28,16 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.noop.NoopTimer;
 import io.micronaut.context.BeanProvider;
-import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TriggerSchedulerMonitorTest {
@@ -60,7 +61,6 @@ class TriggerSchedulerMonitorTest {
         when(metricRegistry.timer(anyString(), anyString())).thenReturn(new NoopTimer(mock(Meter.Id.class)));
 
         executionRepository = mock(ExecutionRepositoryInterface.class);
-        when(executionRepository.findAllByTrigger(any())).thenReturn(Flux.empty());
 
         triggerStateStore = new InMemoryTriggerStateStore();
 
@@ -128,16 +128,16 @@ class TriggerSchedulerMonitorTest {
     }
 
     @Test
-    void shouldKeepWorkerDispatchLock() {
-        // Given a trigger locked at worker dispatch, so with no execution id, whose last execution ended long ago
+    void shouldReportWorkerDispatchLockAsMissingExecutionWithoutReadingTriggerHistory() {
+        // Given
         triggerStateStore.save(lockedTriggerOf("polling-trigger", TriggerType.POLLING, null, Instant.now().minus(Duration.ofHours(1))));
-        when(executionRepository.findAllByTrigger(any()))
-            .thenReturn(Flux.just(execution("exec-1", State.Type.SUCCESS, Instant.now().minus(Duration.ofHours(1)))));
 
         // When
         monitor.run();
 
-        // Then the lock is left to TriggerWorkerLost
+        // Then
+        verify(metricRegistry).timer(eq(MetricRegistry.METRIC_SCHEDULER_EXECUTION_MISSING_DURATION), anyString());
+        verifyNoInteractions(executionRepository);
         verify(triggerEventQueue, never()).send(any());
     }
 
@@ -158,54 +158,54 @@ class TriggerSchedulerMonitorTest {
     @Test
     void shouldSkipRealtimeTriggersWhenMonitoring() {
         // Given a locked realtime trigger that would otherwise be reported as blocked indefinitely.
-        triggerStateStore.save(lockedTriggerOf("realtime-trigger", TriggerType.REALTIME));
+        triggerStateStore.save(lockedTriggerOf("realtime-trigger", TriggerType.REALTIME, "exec-1"));
 
         // When the monitor runs
         monitor.run();
 
         // Then the realtime trigger is never inspected for executions and produces no metrics.
-        verify(executionRepository, never()).findAllByTrigger(any());
+        verifyNoInteractions(executionRepository);
         verify(metricRegistry, never()).timer(anyString(), anyString());
     }
 
     @Test
     void shouldStillMonitorScheduleAndPollingTriggersWhenRealtimeAreMixedIn() {
         // Given a mix of locked triggers across types.
-        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE));
-        triggerStateStore.save(lockedTriggerOf("polling-trigger", TriggerType.POLLING));
-        triggerStateStore.save(lockedTriggerOf("realtime-trigger", TriggerType.REALTIME));
+        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE, "exec-1"));
+        triggerStateStore.save(lockedTriggerOf("polling-trigger", TriggerType.POLLING, "exec-2"));
+        triggerStateStore.save(lockedTriggerOf("realtime-trigger", TriggerType.REALTIME, "exec-3"));
 
         // When the monitor runs
         monitor.run();
 
-        // Then findAllByTrigger is invoked once per non-realtime trigger.
-        verify(executionRepository, times(2)).findAllByTrigger(any());
+        // Then the locking execution is looked up once per non-realtime trigger.
+        verify(executionRepository, times(2)).findByIdWithoutAcl(anyString(), anyString());
     }
 
     @Test
     void shouldNotPropagateWhenSchedulerFailsToConstruct() {
         // Given a scheduler that fails to construct (e.g. a dependency's @PostConstruct throwing).
         when(schedulerProvider.get()).thenThrow(new RuntimeException("boom"));
-        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE));
+        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE, "exec-1"));
 
         // When the monitor runs, the failure is caught locally instead of propagating to the caller.
         monitor.run();
 
         // Then no trigger is inspected.
-        verify(executionRepository, never()).findAllByTrigger(any());
+        verifyNoInteractions(executionRepository);
     }
 
     @Test
     void shouldSkipMonitoringWhenSchedulerIsNotRunning() {
         // Given a constructed scheduler that is not currently running.
         when(defaultScheduler.getState()).thenReturn(ServiceState.TERMINATING);
-        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE));
+        triggerStateStore.save(lockedTriggerOf("schedule-trigger", TriggerType.SCHEDULE, "exec-1"));
 
         // When the monitor runs
         monitor.run();
 
         // Then no trigger is inspected.
-        verify(executionRepository, never()).findAllByTrigger(any());
+        verifyNoInteractions(executionRepository);
     }
 
     private static TriggerState lockedTriggerOf(String triggerId, TriggerType type, String executionId) {

@@ -19,6 +19,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
@@ -340,11 +343,30 @@ class HttpClientHttp2Test {
 
             assertThat(response.getBody()).isEqualTo("response body");
 
-            // 3 entries for the request, 3 for the response and the warning about the bodies
-            String messages = TestsUtils.awaitLogs(logs, 7).stream().map(LogEntry::getMessage).collect(Collectors.joining("\n"));
+            // 3 entries for the request, 3 for the response, the response code and the warning about the bodies
+            String messages = TestsUtils.awaitLogs(logs, 8).stream().map(LogEntry::getMessage).collect(Collectors.joining("\n"));
             assertThat(messages).contains("X-Unit: Request").containsIgnoringCase("X-Unit: Response");
             assertThat(messages).contains("The request and response bodies cannot be logged with the HTTP version HTTP_2");
         }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = false)
+    void shouldRejectSelfSignedCertificateUnlessTrustAllIsEnabledWhenUsingHttp2(Boolean insecureTrustAllCertificates) throws Exception {
+        http2Server.stubFor(get("/hello").willReturn(ok("hello")));
+
+        HttpConfiguration configuration = HttpConfiguration.builder()
+            .httpVersion(Property.ofValue(HttpVersion.HTTP_2))
+            .ssl(insecureTrustAllCertificates == null ? null : SslOptions.builder().insecureTrustAllCertificates(Property.ofValue(insecureTrustAllCertificates)).build())
+            .build();
+        try (HttpClient client = client(configuration)) {
+            HttpClientRequestException exception = assertThrows(HttpClientRequestException.class, () -> client.request(HttpRequest.of(https(http2Server, "/hello")), String.class));
+
+            assertThat(exception.getMessage()).contains("unable to find valid certification path");
+        }
+
+        http2Server.verify(0, getRequestedFor(urlEqualTo("/hello")));
     }
 
     private static HttpConfiguration configuration(HttpVersion version) {

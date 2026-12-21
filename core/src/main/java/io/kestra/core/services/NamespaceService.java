@@ -57,6 +57,21 @@ public interface NamespaceService {
     void checkAllowedNamespace(String tenant, String namespace, String fromTenant, String fromNamespace);
 
     /**
+     * Returns true if a namespace under the given one is not allowed from the namespace denoted by 'fromTenant' and 'fromNamespace'.
+     * <p>
+     * WARNING: As namespace management is an EE feature, this will always return {@code false} in OSS.
+     *
+     * @param tenant The target tenant ID.
+     * @param namespace The target namespace, which is not checked itself.
+     * @param fromTenant The source tenant ID.
+     * @param fromNamespace The source namespace.
+     * @return {@code true} if at least one child namespace, at any depth, is not allowed, {@code false} otherwise.
+     */
+    default boolean hasDeniedChildNamespace(String tenant, String namespace, String fromTenant, String fromNamespace) {
+        return false;
+    }
+
+    /**
      * Returns true if all namespaces are allowed from the namespace in the 'fromTenant' tenant.
      * <p>
      * WARNING: As namespace management is an EE feature, this will always return {@code true} in OSS.

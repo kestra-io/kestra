@@ -7,7 +7,6 @@
         :class="classes"
         :icons="icons"
         :loadIcon="loadIcon"
-        :lod="lod"
         @mouseover="emit(EVENTS.MOUSE_OVER, $event)"
         @mouseleave="emit(EVENTS.MOUSE_LEAVE)"
         :focused="isKeyboardFocused"
@@ -33,6 +32,7 @@
         </template>
         <template #content>
             <button
+                data-test="task-node-playground-button"
                 v-if="data.node.task && playgroundEnabled && playgroundReadyToStart"
                 type="button"
                 class="playground-button"
@@ -104,7 +104,6 @@
     import {
         EXECUTION_INJECTION_KEY,
         SUBFLOWS_EXECUTIONS_INJECTION_KEY,
-        LOD_INJECTION_KEY,
         VALIDATION_ISSUES_INJECTION_KEY,
         FOCUSED_TASK_INJECTION_KEY,
         DRAGGING_NODE_INJECTION_KEY,
@@ -225,7 +224,6 @@
 
     const execution = inject(EXECUTION_INJECTION_KEY)
     const subflowsExecutions = inject(SUBFLOWS_EXECUTIONS_INJECTION_KEY)
-    const lod = inject(LOD_INJECTION_KEY, computed(() => "default"))
     const isDraggingNode = inject(DRAGGING_NODE_INJECTION_KEY, undefined)
     const loopLanes = inject(LOOP_LANES_INJECTION_KEY, undefined)
     const artifactCounts = inject(ARTIFACT_COUNTS_INJECTION_KEY, undefined)
@@ -308,7 +306,7 @@
         isRootExecutionTask.value ? artifactCounts?.value[taskId.value ?? ""] ?? 0 : 0,
     )
 
-    const rendersStatusRow = computed(() => Boolean(execution?.value) && lod.value !== "pill")
+    const rendersStatusRow = computed(() => Boolean(execution?.value))
     const sourceHandleStyle = computed(() => statusRowHandleStyle(props.sourcePosition, rendersStatusRow.value))
     const targetHandleStyle = computed(() => statusRowHandleStyle(props.targetPosition, rendersStatusRow.value))
 

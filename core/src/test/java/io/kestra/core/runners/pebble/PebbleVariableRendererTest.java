@@ -241,6 +241,16 @@ class PebbleVariableRendererTest {
     }
 
     @Test
+    void rawMultiline() throws IllegalVariableEvaluationException {
+        ImmutableMap<String, Object> vars = ImmutableMap.of(
+            "var", "1"
+        );
+
+        String render = variableRenderer.render("See some code {% raw %}\n{{ var }}\n{% endraw %}", vars);
+        assertThat(render).isEqualTo("See some code \n{{ var }}\n");
+    }
+
+    @Test
     void eval() throws IllegalVariableEvaluationException {
         ImmutableMap<String, Object> vars = ImmutableMap.of(
             "block", ImmutableMap.of("test", ImmutableMap.of("child", "awesome")),

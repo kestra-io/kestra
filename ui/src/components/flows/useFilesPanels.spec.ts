@@ -77,6 +77,13 @@ function mountWithTabs(paths: string[]) {
 const openPaths = (panels: Ref<Panel[]>) =>
     panels.value.flatMap(panel => panel.tabs.map(tab => tab.uid))
 
+describe("getTabFromFilesTab", () => {
+    it("should enable close confirmation for namespace file tabs only", () => {
+        expect(getTabFromFilesTab(getTabPropsFromFilePath("scripts/run.py", false)).confirmDiscardOnClose).toBe(true)
+        expect(getTabFromFilesTab(getTabPropsFromFilePath("Flow.yaml", true)).confirmDiscardOnClose).toBe(false)
+    })
+})
+
 describe("useFilesPanels close handler", () => {
     /**
      * Tab order matters: the handler takes the first match, so a prefix test only picks the

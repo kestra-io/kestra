@@ -2,6 +2,7 @@
     <div class="sidebar">
         <div class="search">
             <KsSearch
+                data-test="sidebar-list-search"
                 v-model="search"
                 :placeholder="$t('variable_explorer.search_placeholder')"
             />
@@ -9,8 +10,10 @@
 
         <KsScrollbar class="sections">
             <template v-if="visibleSections.length">
-                <KsCollapse v-model="openSections" class="sections-collapse">
+                <KsCollapse data-test="sidebar-list-variable-explorer-searchable-collapse" v-model="openSections" class="sections-collapse">
                     <KsCollapseItem
+                        data-test="sidebar-list-variable-explorer-searchable-section"
+                        :data-value="section.key"
                         v-for="section in visibleSections"
                         :key="section.key"
                         :name="section.key"

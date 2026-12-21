@@ -15,13 +15,18 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, type ExtractPublicPropTypes, type HTMLAttributes} from "vue"
+    import {ref, watchPostEffect, type ExtractPublicPropTypes, type HTMLAttributes} from "vue"
     import {ElDropdown, dropdownProps, type DropdownInstance} from "element-plus"
     import type {NativeAttributes} from "../../../utils/nativeAttributes"
 
     defineOptions({inheritAttrs: false})
 
-    defineProps</* @vue-ignore */ (NativeAttributes<ExtractPublicPropTypes<typeof dropdownProps> & HTMLAttributes> & {
+    const props = defineProps<{
+        /** data-test of the main half of a split button. */
+        mainButtonDataTest?: string
+        /** data-test of the arrow half of a split button, the one that opens the menu. */
+        caretButtonDataTest?: string
+    } & /* @vue-ignore */ (NativeAttributes<ExtractPublicPropTypes<typeof dropdownProps> & HTMLAttributes> & {
         onCommand?: (command: never) => void
         onVisibleChange?: (visible: boolean) => void
     })>()
@@ -46,6 +51,23 @@
         handleOpen: () => dropdown.value?.handleOpen(),
         handleClose: () => dropdown.value?.handleClose(),
     })
+
+    // Element Plus hands buttonProps to both halves of a split button, so a caller cannot name
+    // them apart: name each half here, on the buttons ElDropdown keeps a reference to.
+    type SplitButtonHalves = {
+        referenceElementRef?: {$el?: Element}
+        triggeringElementRef?: {$el?: Element}
+    }
+
+    function setDataTest(element: Element | undefined, name: string | undefined) {
+        if (element instanceof HTMLElement && name) element.setAttribute("data-test", name)
+    }
+
+    watchPostEffect(() => {
+        const halves = dropdown.value as unknown as SplitButtonHalves | undefined
+        setDataTest(halves?.referenceElementRef?.$el, props.mainButtonDataTest)
+        setDataTest(halves?.triggeringElementRef?.$el, props.caretButtonDataTest)
+    })
 </script>
 
 <style lang="scss">
@@ -67,6 +89,23 @@
 
         & .kel-dropdown__caret-button.kel-button--primary:not(.is-disabled)::before {
             background: var(--kel-button-divide-border-color);
+        }
+
+        /* Split-button halves are plain ElButtons without KsButton's .is-plain, so in dark mode Element Plus falls back to light hover/active fills. */
+
+        html.dark & .kel-button-group > .kel-button:not(.kel-button--primary):not(.kel-button--success):not(.kel-button--warning):not(.kel-button--danger):not(.kel-button--info):not(.is-text):not(.is-link) {
+            --kel-button-text-color: var(--ks-text-primary);
+            --kel-button-border-color: var(--ks-btn-secondary-border-default);
+            --kel-button-bg-color: var(--ks-btn-secondary-bg-default);
+            --kel-button-hover-text-color: var(--ks-text-primary);
+            --kel-button-hover-bg-color: var(--ks-btn-secondary-bg-hover);
+            --kel-button-hover-border-color: var(--ks-btn-secondary-border-hover);
+            --kel-button-active-text-color: var(--ks-text-primary);
+            --kel-button-active-bg-color: var(--ks-btn-secondary-bg-active);
+            --kel-button-active-border-color: var(--ks-btn-secondary-border-active);
+            --kel-button-disabled-text-color: var(--ks-text-inactive);
+            --kel-button-disabled-bg-color: var(--ks-btn-secondary-bg-inactive);
+            --kel-button-disabled-border-color: var(--ks-btn-secondary-border-inactive);
         }
     }
 

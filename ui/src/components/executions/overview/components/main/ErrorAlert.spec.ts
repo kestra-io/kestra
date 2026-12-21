@@ -24,12 +24,22 @@ const errorLogs = ["APAC", "JP", "ANZ", "LATAM"].map((region, index) => ({
     message: `Ledger ${region} is off`,
 }))
 
+const deferred = () => {
+    let resolve!: (value: unknown) => void
+    let reject!: (reason: unknown) => void
+    const promise = new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+    })
+    return {promise: promise as never, resolve, reject}
+}
+
 const mountAlert = () => i18nMount(ErrorAlert, {
     messages,
     props: {execution},
     global: {
         stubs: {
-            RouterLink: {template: "<a><slot /></a>"},
+            RouterLink: {props: ["to"], template: "<a :data-execution=\"to.params.id\"><slot /></a>"},
             LogLine: {props: ["log"], template: "<div class=\"log-line\">{{ log.message }}</div>"},
         },
     },
@@ -112,6 +122,60 @@ describe("ErrorAlert", () => {
         await flushPromises()
 
         expect(wrapper.find(".error-preview").text()).toContain("The real reason it failed")
+    })
+
+    it("collapses and empties the card on switch, then quotes and links the new execution", async () => {
+        const e2 = deferred()
+        vi.spyOn(useExecutionsStore(), "loadLogs").mockImplementation(({executionId}) =>
+            executionId === "e2" ? e2.promise : Promise.resolve(errorLogs as never),
+        )
+        const wrapper = mountAlert()
+        await flushPromises()
+        await wrapper.find("[data-test=\"error-alert-toggle\"]").trigger("click")
+        expect(wrapper.find("[data-execution]").attributes("data-execution")).toBe("e1")
+
+        await wrapper.setProps({execution: {...execution, id: "e2"} as Execution})
+        await flushPromises()
+        expect(wrapper.find(".body").exists()).toBe(false)
+
+        e2.resolve(errorLogs.map(log => ({...log, message: `e2 ${log.message}`})))
+        await flushPromises()
+        const toggle = wrapper.find("[data-test=\"error-alert-toggle\"]")
+        expect(toggle.attributes("aria-expanded")).toBe("false")
+        expect(wrapper.find(".error-preview").text()).toContain("e2 Ledger APAC is off")
+        await toggle.trigger("click")
+        expect(wrapper.find("[data-execution]").attributes("data-execution")).toBe("e2")
+    })
+
+    it("ignores the previous execution's errors when they arrive after the switch", async () => {
+        const e1 = deferred()
+        vi.spyOn(useExecutionsStore(), "loadLogs").mockImplementation(({executionId}) =>
+            executionId === "e1" ? e1.promise : Promise.resolve([{level: "ERROR", taskId: "fail", message: "e2 failure reason"}] as never),
+        )
+        const wrapper = mountAlert()
+        await wrapper.setProps({execution: {...execution, id: "e2"} as Execution})
+        await flushPromises()
+
+        e1.resolve([{level: "ERROR", taskId: "fail", message: "e1 failure reason"}])
+        await flushPromises()
+
+        expect(wrapper.find(".error-preview").text()).toContain("e2 failure reason")
+    })
+
+    it("keeps a late failure for the previous execution out of the global toast", async () => {
+        const e1 = deferred()
+        vi.spyOn(useExecutionsStore(), "loadLogs").mockImplementation(({executionId}) =>
+            executionId === "e1" ? e1.promise : Promise.resolve(errorLogs as never),
+        )
+        const wrapper = mountAlert()
+        await wrapper.setProps({execution: {...execution, id: "e2"} as Execution})
+        await flushPromises()
+
+        const error: {status: number, __kestra_handled?: boolean} = {status: 500}
+        e1.reject(error)
+        await flushPromises()
+
+        expect(error.__kestra_handled).toBe(true)
     })
 
     it("keeps the failure title visible when error logs are unavailable", async () => {

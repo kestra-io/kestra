@@ -31,6 +31,8 @@
                     :data-required-path="requiredGroupPath(section.key)"
                 >
                     <button
+                        data-test="task-object-toggle-group"
+                        :data-value="section.key"
                         type="button"
                         class="group-head"
                         data-group-toggle
@@ -63,6 +65,7 @@
                     :data-group-open="activeNames.includes('deprecated')"
                 >
                     <button
+                        data-test="task-object-chevron-down"
                         type="button"
                         class="group-head"
                         data-group-toggle
@@ -384,22 +387,14 @@
     }
 </script>
 
-<!-- eslint-disable-next-line vue/enforce-style-attribute -->
-<style>
-    .kel-popper.ks-tooltip.singleton-tooltip.is-light,
-    .kel-popper.ks-tooltip.singleton-tooltip.is-dark {
-        max-width: 300px !important;
-        background: var(--ks-bg-overlay);
-    }
-</style>
-
 <style scoped src="../../styles/code.css" />
 <style scoped>
 .task-object-form {
     width: 100%;
 }
 
-.kel-form-item {
+.field-form-item,
+.unknown-field-item {
     width: 100%;
     margin-bottom: 0;
 }

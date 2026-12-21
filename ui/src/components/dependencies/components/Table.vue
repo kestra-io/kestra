@@ -10,6 +10,7 @@
     />
 
     <KsTable
+        data-test="components-table-nodes-table"
         :data="results"
         :emptyText="$t('dependency.search.no_results', {term: search})"
         :showHeader="false"
@@ -62,6 +63,7 @@
                             size="small"
                         />
                         <RouterLink
+                            data-test="components-table-router-link"
                             v-if="isAssetView || [FLOW, NAMESPACE, ASSET].includes(row.data.metadata.subtype)"
                             :to="isAssetView ? openRoute(row.data) : baseOpenRoute(row.data)"
                             :title="isAssetView ? $t('open') : undefined"
@@ -128,7 +130,7 @@
             return
         }
         await nextTick()
-        document.querySelector<HTMLElement>(".kel-table__row.selected")
+        document.querySelector<HTMLElement>(".nodes tr.selected")
             ?.scrollIntoView({behavior: "smooth", block: "center"})
     })
 
@@ -245,7 +247,7 @@
     color: var(--ks-text-primary);
 }
 
-.kel-table.nodes {
+.nodes {
     outline: none;
     border-radius: 0;
 
@@ -358,7 +360,7 @@ section#row section#right a {
 
 section#row:hover section#right a,
 section#row:focus-within section#right a,
-.kel-table__row.selected section#row section#right a {
+tr.selected section#row section#right a {
     visibility: visible;
 }
 </style>

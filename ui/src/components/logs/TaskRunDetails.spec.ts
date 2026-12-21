@@ -393,4 +393,29 @@ describe("TaskRunDetails log loading across executions", () => {
         expect(vi.mocked(taskRunOutputs).mock.calls.length).toBe(calls)
         wrapper.unmount()
     })
+
+    it("should keep refreshing the loop progress after one outputs request fails", async () => {
+        let loopOutputs = {iterationCount: 4, runningIterations: 2, terminatedIterations: {FAILED: 1, SUCCESS: 1}}
+        let failing = false
+        vi.mocked(taskRunOutputs).mockImplementation(() => failing ? Promise.reject(new Error("502")) : Promise.resolve(loopOutputs))
+        store.executions.execution = {
+            ...execution("exec-1", "FAILED"),
+            taskRunList: [{id: "tr-loop", taskId: "loop", state: {current: "FAILED"}, attempts: [{state: {current: "FAILED"}}]}],
+        } as never
+        const wrapper = mount(TaskRunDetails, {
+            props: {targetFlow: {id: "simple-dag", namespace: "company.team", disabled: false, draft: false, deleted: false, tasks: [{id: "loop", type: "io.kestra.plugin.core.flow.Loop"}]}},
+            global: {plugins: [i18n, KestraDesignSystem, memoryRouter(), createPinia()], stubs: {TaskIcon: true}},
+        })
+        await flushPromises()
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("50.0%")
+
+        failing = true
+        await vi.advanceTimersByTimeAsync(10_000)
+
+        failing = false
+        loopOutputs = {iterationCount: 4, runningIterations: 0, terminatedIterations: {FAILED: 1, SUCCESS: 3}}
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(wrapper.findComponent(TaskRunLoopProgress).text()).toContain("100.0%")
+        wrapper.unmount()
+    })
 })

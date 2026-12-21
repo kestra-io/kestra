@@ -764,11 +764,11 @@
                 return
             }
 
-            // Closed here so the `!logsSSE.value` guards below cannot read a stream still following the previous execution as "already covered" (kestra-io/kestra#14018).
             if (oldExecution && oldExecution.id !== newExecution.id) {
                 clearLoopRefreshTimers()
             }
 
+            // Closed here so the `!logsSSE.value` guards below cannot read a stream still following the previous execution as "already covered" (kestra-io/kestra#14018).
             if (logsExecutionId.value !== undefined && logsExecutionId.value !== newExecution.id) {
                 closeLogsSSE()
                 rawLogs.value = []
@@ -896,16 +896,17 @@
                 return
             }
             loopOutputsByTaskRunId.value[taskRunId] = outputs
-            refreshLoopStatusWhileIterationsRun(taskRunId, outputs)
         } catch {
             // ignore fetch errors
+        } finally {
+            refreshLoopStatusWhileIterationsRun(taskRunId)
         }
     }
 
     // Once the Loop task run is terminated the execution follow stream may have ended, while iterations already started still report their result.
-    function refreshLoopStatusWhileIterationsRun(taskRunId: string, outputs: LoopOutputs) {
+    function refreshLoopStatusWhileIterationsRun(taskRunId: string) {
         const loopState = taskRunById.value[taskRunId]?.state.current
-        if (disposed || loopRefreshTimerByTaskRunId.has(taskRunId) || !loopState || !State.isTerminated(loopState) || !outputs.runningIterations) return
+        if (disposed || loopRefreshTimerByTaskRunId.has(taskRunId) || !loopState || !State.isTerminated(loopState) || !loopOutputsByTaskRunId.value[taskRunId]?.runningIterations) return
         loopRefreshTimerByTaskRunId.set(taskRunId, setTimeout(() => {
             loopRefreshTimerByTaskRunId.delete(taskRunId)
             updateLoopStatus(taskRunId)

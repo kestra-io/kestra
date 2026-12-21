@@ -71,6 +71,17 @@ describe("useRunTaskGlyphs", () => {
         expect(runGlyphs.value?.map(glyph => glyph.markLabel)).toEqual(["playground.reuse.mark_ran", "playground.run_position.breakpoint"])
     })
 
+    it("keeps the mark icons but drops the labels after the code once the Playground tab is closed", () => {
+        Object.assign(store, {latestExecution: stoppedBeforeSecond, panelOpen: false})
+
+        const {runGlyphs} = useRunTaskGlyphs(ref(true), ref("tasks"))
+
+        expect(runGlyphs.value?.map(({mark, markLabel}) => ({mark, markLabel}))).toEqual([
+            {mark: "ran", markLabel: undefined},
+            {mark: undefined, markLabel: undefined},
+        ])
+    })
+
     it.each([
         ["the Playground panel is closed", {panelOpen: false}],
         ["the playground is unavailable", {available: false}],

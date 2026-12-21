@@ -2814,7 +2814,8 @@
         "reuses_last_run": "ponownie wykorzystuje poprzednie uruchomienie Playground",
         "reuses_execution": "ponownie używa egzekucji {id} ({state})",
         "change": "Zmień",
-        "set": "Ustaw"
+        "set": "Ustaw",
+        "edit_inputs": "Edytuj Inputy"
       },
       "last_run": {
         "title": "Ostatnie uruchomienie",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "Taski poprzedzające uruchamiany Task pochodzą z wybranej egzekucji.",
         "use": "Użyj",
         "reusable": "Wielokrotnego użytku",
+        "none_reusable": "Żadna z egzekucji na tej stronie nie może zostać ponownie użyta.",
         "blocker": {
           "noSource": "Wybierz egzekucję, z której dane chcesz wykorzystać ponownie.",
           "stillRunning": "Egzekucja {id} jeszcze się nie zakończyła, więc jej wyników nie można jeszcze ponownie wykorzystać.",
@@ -2853,6 +2855,7 @@
         "mark_reused": "Użyto ponownie z {id}",
         "mark_failed": "Niepowodzenie",
         "mark_running": "W trakcie działania",
+        "mark_skipped": "Pominięto",
         "group_playground": "Ten Playground",
         "group_executions": "Zakończone egzekucje tego Flow",
         "group_none": "Lub",

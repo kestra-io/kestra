@@ -2814,7 +2814,8 @@
         "reuses_last_run": "复用上一次 Playground 运行结果",
         "reuses_execution": "复用 execution {id} ({state})",
         "change": "更改",
-        "set": "设置"
+        "set": "设置",
+        "edit_inputs": "编辑 input"
       },
       "last_run": {
         "title": "上次运行",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "所运行 task 之前的 task 均来自你所选择的 execution。",
         "use": "使用",
         "reusable": "可复用",
+        "none_reusable": "此页面上的执行均无法复用。",
         "blocker": {
           "noSource": "选择要复用数据的 execution。",
           "stillRunning": "Execution {id} 尚未结束，因此其结果暂无法复用。",
@@ -2853,6 +2855,7 @@
         "mark_reused": "复用于 {id}",
         "mark_failed": "失败",
         "mark_running": "运行中",
+        "mark_skipped": "已跳过",
         "group_playground": "此 playground",
         "group_executions": "此 flow 已完成的 execution",
         "group_none": "或",

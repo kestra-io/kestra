@@ -2814,7 +2814,8 @@
         "reuses_last_run": "повторно использует предыдущий запуск playground",
         "reuses_execution": "повторно использует исполнение {id} ({state})",
         "change": "Изменить",
-        "set": "Задать"
+        "set": "Задать",
+        "edit_inputs": "Изменить input"
       },
       "last_run": {
         "title": "Последний запуск",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "Task перед запускаемым берутся из выбранного execution.",
         "use": "Использовать",
         "reusable": "Многоразовый",
+        "none_reusable": "Ни одно из выполнений на этой странице не может быть использовано повторно.",
         "blocker": {
           "noSource": "Выберите execution для повторного использования данных.",
           "stillRunning": "Execution {id} еще не завершилось, поэтому его результаты пока нельзя переиспользовать.",
@@ -2853,6 +2855,7 @@
         "mark_reused": "Повторно использовано из {id}",
         "mark_failed": "Не выполнено",
         "mark_running": "Выполняется",
+        "mark_skipped": "Пропущено",
         "group_playground": "Этот Playground",
         "group_executions": "Завершённые выполнения этого flow",
         "group_none": "Или",

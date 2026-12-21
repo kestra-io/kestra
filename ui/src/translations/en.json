@@ -2814,7 +2814,8 @@
         "reuses_last_run": "reuses the previous playground run",
         "reuses_execution": "reuses execution {id} ({state})",
         "change": "Change",
-        "set": "Set"
+        "set": "Set",
+        "edit_inputs": "Edit inputs"
       },
       "last_run": {
         "title": "Last run",
@@ -2833,6 +2834,7 @@
         "picker_hint_no_task": "The tasks before the one you run come from the execution you pick.",
         "use": "Use",
         "reusable": "Reusable",
+        "none_reusable": "None of the executions on this page can be reused.",
         "blocker": {
           "noSource": "Choose an execution to reuse data from.",
           "stillRunning": "Execution {id} has not ended, so its results cannot be reused yet.",
@@ -2853,6 +2855,7 @@
         "mark_reused": "Reused from {id}",
         "mark_failed": "Failed",
         "mark_running": "Running",
+        "mark_skipped": "Skipped",
         "group_playground": "This playground",
         "group_executions": "Finished executions of this flow",
         "group_none": "Or",

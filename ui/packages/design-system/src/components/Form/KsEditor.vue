@@ -244,8 +244,8 @@
     }
 
     .ks-editor .monaco-editor .ks-editor-run-mark-running {
-        color: var(--ks-text-info);
-        background: var(--ks-bg-info);
+        color: var(--ks-status-running);
+        background: color-mix(in srgb, var(--ks-status-running) 12%, transparent);
     }
 
     .editor-content-widget-content {

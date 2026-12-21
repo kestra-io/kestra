@@ -38,10 +38,7 @@ const olderRevision = {
     taskRunList: [taskRun("tr-4", "extract", "SUCCESS")],
 }
 
-const meta: Meta<typeof PlaygroundReuseSource> = {
-    title: "Components/Flows/Playground/PlaygroundReuseSource",
-    component: PlaygroundReuseSource,
-    render: () => ({
+const renderWith = (listed: typeof failed[]) => () => ({
         components: {PlaygroundReuseSource},
         setup() {
             useFlowStore().flow = flow
@@ -49,7 +46,7 @@ const meta: Meta<typeof PlaygroundReuseSource> = {
             usePlaygroundStore().reuseExecution = undefined
             const light = (execution: typeof failed) => ({...execution, taskRunList: undefined})
             mockStoryApiRoutes({
-                "GET /executions/search": {results: [running, failed, olderRevision].map(light), total: 3},
+                "GET /executions/search": {results: listed.map(light), total: listed.length},
                 [`GET /executions/${failed.id}`]: failed,
                 [`GET /executions/${running.id}`]: running,
                 [`GET /executions/${olderRevision.id}`]: olderRevision,
@@ -60,7 +57,12 @@ const meta: Meta<typeof PlaygroundReuseSource> = {
             return {}
         },
         template: "<PlaygroundReuseSource />",
-    }),
+})
+
+const meta: Meta<typeof PlaygroundReuseSource> = {
+    title: "Components/Flows/Playground/PlaygroundReuseSource",
+    component: PlaygroundReuseSource,
+    render: renderWith([running, failed, olderRevision]),
 }
 
 export default meta
@@ -102,11 +104,37 @@ export const BrowseAllExecutions: Story = {
         expect(byTest(rows()[0], "playground-reuse-use")).toBeDisabled()
         expect(byTest(rows()[2], "playground-reuse-blocker")).toHaveTextContent("variables of the flow changed")
         expect(byTest(rows()[1], "playground-reuse-blocker")).toBeNull()
+        expect(rows().map(row => row.classList.contains("disabled"))).toEqual([true, false, true])
+        expect(byTest(canvasElement.ownerDocument.body, "playground-reuse-none-reusable")).toBeNull()
+
+        await userEvent.hover(byTest(rows()[0], "playground-reuse-use")!)
+        expect(await within(canvasElement.ownerDocument.body).findByRole("tooltip")).toHaveTextContent("has not ended")
 
         await userEvent.click(byTest(rows()[1], "playground-reuse-use")!)
 
         await waitFor(() => expect(usePlaygroundStore().reuseExecution?.id).toBe(failed.id))
         expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.EXECUTION)
+    },
+}
+
+export const NoReusableExecution: Story = {
+    render: renderWith([running, olderRevision]),
+    async play({canvasElement}) {
+        usePlaygroundStore().reuseMode = ReuseMode.LAST_RUN
+        const body = await openSelect(canvasElement)
+        await userEvent.click(await body.findByRole("option", {name: "Browse all executions..."}))
+
+        const alert = await waitFor(() => {
+            const found = byTest(canvasElement.ownerDocument.body, "playground-reuse-none-reusable")
+            expect(found).not.toBeNull()
+            return found!
+        })
+        expect(alert).toHaveTextContent("None of the executions on this page can be reused.")
+
+        await userEvent.click(byTest(alert, "playground-reuse-run-every-task")!)
+
+        expect(usePlaygroundStore().reuseMode).toBe(ReuseMode.NONE)
+        await waitFor(() => expect(byTest(canvasElement.ownerDocument.body, "playground-reuse-picker")).toBeNull())
     },
 }
 

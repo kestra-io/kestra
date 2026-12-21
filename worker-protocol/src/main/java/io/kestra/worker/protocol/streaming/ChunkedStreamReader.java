@@ -10,6 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Iterator;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import com.google.protobuf.ByteString;
@@ -20,7 +22,7 @@ import io.grpc.Context;
 import io.grpc.StatusRuntimeException;
 
 /**
- * Reassembles a {@link StreamChunk} stream, into a local file or as it is read.
+ * Reassembles a chunk stream, {@link StreamChunk} unless the call names another, into a local file or as it is read.
  */
 public final class ChunkedStreamReader {
 
@@ -56,15 +58,32 @@ public final class ChunkedStreamReader {
      * stream before its end cancels the call, rather than leaking it.
      *
      * @throws StatusRuntimeException if the call fails before its first chunk, which is how a server reports a
-     *     missing payload.
+     *         missing payload.
      */
     public static InputStream open(Supplier<Iterator<StreamChunk>> call) {
+        return open(call, StreamChunk::getContent, first ->
+        {
+        });
+    }
+
+    /**
+     * Same as {@link #open(Supplier)} for chunks of another message type.
+     *
+     * @param content the part of the payload a chunk carries.
+     * @param first receives the first chunk before this returns, unless the payload has none.
+     */
+    public static <T> InputStream open(Supplier<Iterator<T>> call, Function<T, ByteString> content, Consumer<T> first) {
         Context.CancellableContext context = Context.current().withCancellation();
         Context previous = context.attach();
         try {
-            Iterator<StreamChunk> chunks = call.get();
-            chunks.hasNext();
-            return new ChunkInputStream(chunks, context);
+            Iterator<T> chunks = call.get();
+            ChunkInputStream<T> stream = new ChunkInputStream<>(chunks, content, context);
+            if (chunks.hasNext()) {
+                T chunk = chunks.next();
+                first.accept(chunk);
+                stream.current = content.apply(chunk).newInput();
+            }
+            return stream;
         } catch (RuntimeException e) {
             context.cancel(null);
             throw e;
@@ -108,13 +127,15 @@ public final class ChunkedStreamReader {
         }
     }
 
-    private static final class ChunkInputStream extends InputStream {
-        private final Iterator<StreamChunk> chunks;
+    private static final class ChunkInputStream<T> extends InputStream {
+        private final Iterator<T> chunks;
+        private final Function<T, ByteString> content;
         private final Context.CancellableContext context;
         private InputStream current = InputStream.nullInputStream();
 
-        private ChunkInputStream(Iterator<StreamChunk> chunks, Context.CancellableContext context) {
+        private ChunkInputStream(Iterator<T> chunks, Function<T, ByteString> content, Context.CancellableContext context) {
             this.chunks = chunks;
+            this.content = content;
             this.context = context;
         }
 
@@ -148,7 +169,7 @@ public final class ChunkedStreamReader {
                 if (!chunks.hasNext()) {
                     return false;
                 }
-                current = chunks.next().getContent().newInput();
+                current = content.apply(chunks.next()).newInput();
                 return true;
             } catch (StatusRuntimeException e) {
                 throw new IOException("Cannot read a payload streamed by the server.", e);

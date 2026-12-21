@@ -3,6 +3,7 @@ package io.kestra.worker.protocol.streaming;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,13 +17,13 @@ import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 
 /**
- * Streams an {@link InputStream} to a gRPC client as {@link StreamChunk} messages.
+ * Streams an {@link InputStream} to a gRPC client as chunk messages, {@link StreamChunk} unless the call names another.
  * <p>
  * Chunks are only produced while the transport reports itself ready, so a single chunk per call is
  * held in memory whatever the size of the payload. Writing the whole payload eagerly would instead
  * buffer it per concurrent call, and a plugin resync is broadcast to the whole worker fleet at once.
  */
-public final class ChunkedStreamWriter {
+public final class ChunkedStreamWriter<T> {
 
     /**
      * Small enough to stay well below the default {@code kestra.grpc.max-inbound-message-size} of
@@ -33,13 +34,15 @@ public final class ChunkedStreamWriter {
     private static final Logger log = LoggerFactory.getLogger(ChunkedStreamWriter.class);
 
     private final InputStream source;
-    private final ServerCallStreamObserver<StreamChunk> observer;
-    private final RequestOrResponseHeader header;
+    private final ServerCallStreamObserver<T> observer;
+    private final Function<ByteString, T> chunk;
     private final byte[] buffer;
 
     private final AtomicBoolean writing = new AtomicBoolean(false);
     private final AtomicBoolean terminated = new AtomicBoolean(false);
     private final AtomicBoolean closed = new AtomicBoolean(false);
+    // Only read and written while holding the writing guard.
+    private boolean sent;
 
     /**
      * Streams the source to the client and closes it, using {@link #DEFAULT_CHUNK_SIZE}.
@@ -58,19 +61,32 @@ public final class ChunkedStreamWriter {
      * @throws IllegalArgumentException if the observer does not belong to a server-streaming call.
      */
     public static void write(InputStream source, StreamObserver<StreamChunk> observer, RequestOrResponseHeader header, int chunkSize) {
-        if (!(observer instanceof ServerCallStreamObserver<StreamChunk> serverObserver)) {
+        write(source, observer, content -> StreamChunk.newBuilder().setHeader(header).setContent(content).build(), chunkSize);
+    }
+
+    /**
+     * Streams the source to the client as the messages {@code chunk} builds, and closes it. An empty source still
+     * sends one empty chunk, so that what a first chunk carries besides its content reaches the client.
+     *
+     * @param source the payload, closed once fully written, on error and on cancellation.
+     * @param chunk builds the message carrying the given part of the payload, called in order.
+     * @param chunkSize the maximum number of bytes per message.
+     * @throws IllegalArgumentException if the observer does not belong to a server-streaming call.
+     */
+    public static <T> void write(InputStream source, StreamObserver<T> observer, Function<ByteString, T> chunk, int chunkSize) {
+        if (!(observer instanceof ServerCallStreamObserver<T> serverObserver)) {
             close(source);
             throw new IllegalArgumentException(
                 "Cannot stream chunks to a '%s': only the observer of a server-streaming call reports readiness.".formatted(observer.getClass().getName())
             );
         }
-        new ChunkedStreamWriter(source, serverObserver, header, chunkSize).start();
+        new ChunkedStreamWriter<>(source, serverObserver, chunk, chunkSize).start();
     }
 
-    private ChunkedStreamWriter(InputStream source, ServerCallStreamObserver<StreamChunk> observer, RequestOrResponseHeader header, int chunkSize) {
+    private ChunkedStreamWriter(InputStream source, ServerCallStreamObserver<T> observer, Function<ByteString, T> chunk, int chunkSize) {
         this.source = source;
         this.observer = observer;
-        this.header = header;
+        this.chunk = chunk;
         this.buffer = new byte[chunkSize];
     }
 
@@ -110,15 +126,14 @@ public final class ChunkedStreamWriter {
             while (!terminated.get() && observer.isReady()) {
                 int read = source.read(buffer);
                 if (read == -1) {
+                    if (!sent) {
+                        observer.onNext(chunk.apply(ByteString.EMPTY));
+                    }
                     complete();
                     return;
                 }
-                observer.onNext(
-                    StreamChunk.newBuilder()
-                        .setHeader(header)
-                        .setContent(ByteString.copyFrom(buffer, 0, read))
-                        .build()
-                );
+                observer.onNext(chunk.apply(ByteString.copyFrom(buffer, 0, read)));
+                sent = true;
             }
         } catch (Exception e) {
             fail(e);

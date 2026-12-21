@@ -57,6 +57,16 @@ class ChunkedStreamWriterTest {
     }
 
     @Test
+    void shouldWriteOneEmptyChunkWhenTheSourceIsEmpty() {
+        RecordingObserver observer = new RecordingObserver(false);
+
+        ChunkedStreamWriter.write(InputStream.nullInputStream(), observer, HEADER, 4);
+
+        assertThat(observer.chunks).containsExactly(ByteString.EMPTY);
+        assertThat(observer.isCompleted).isTrue();
+    }
+
+    @Test
     void shouldCloseTheSourceOnceTheWholePayloadIsWritten() {
         ClosingInputStream source = new ClosingInputStream("payload".getBytes(StandardCharsets.UTF_8));
 

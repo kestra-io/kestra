@@ -1,10 +1,12 @@
 package io.kestra.worker.protocol.streaming;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
@@ -63,6 +65,16 @@ class ChunkedStreamReaderTest {
         ChunkedStreamReader.writeTo(() -> chunks("payload"), target, 7);
 
         assertThat(Files.getPosixFilePermissions(target)).isEqualTo(Files.getPosixFilePermissions(reference));
+    }
+
+    @Test
+    void shouldHandTheFirstChunkOverBeforeTheContentIsRead() throws IOException {
+        List<StreamChunk> first = new ArrayList<>();
+
+        try (InputStream content = ChunkedStreamReader.open(() -> chunks("chunk-one", "chunk-two"), StreamChunk::getContent, first::add)) {
+            assertThat(first).extracting(chunk -> chunk.getContent().toStringUtf8()).containsExactly("chunk-one");
+            assertThat(content.readAllBytes()).asString(StandardCharsets.UTF_8).isEqualTo("chunk-onechunk-two");
+        }
     }
 
     private static Iterator<StreamChunk> chunks(String... contents) {

@@ -1,0 +1,72 @@
+diff --git a/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.esm.js b/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.esm.js
+index 8c5962e..5c76a9a 100644
+--- a/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.esm.js
++++ b/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.esm.js
+@@ -652,6 +652,10 @@ var script$2 = {
+ 
+     getScroll () {
+       const { $el: el, direction } = this;
++
++      // The root element can be gone when a queued scroll or resize frame lands after the scroller was torn down.
++      if (!el) return { start: 0, end: 0 }
++
+       const isVertical = direction === 'vertical';
+       let scrollState;
+ 
+@@ -959,7 +963,10 @@ var script$1 = {
+     },
+ 
+     itemsWithSize (next, prev) {
+-      const scrollTop = this.$el.scrollTop;
++      const el = this.$el;
++      if (!el) return
++
++      const scrollTop = el.scrollTop;
+ 
+       // Calculate total diff between prev and next sizes
+       // over current scroll top. Then add it to scrollTop to
+@@ -979,7 +986,7 @@ var script$1 = {
+         return
+       }
+ 
+-      this.$el.scrollTop += offset;
++      el.scrollTop += offset;
+     },
+   },
+ 
+diff --git a/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.umd.js b/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.umd.js
+index fac9e84..41f0d54 100644
+--- a/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.umd.js
++++ b/node_modules/vue-virtual-scroller/dist/vue-virtual-scroller.umd.js
+@@ -1006,6 +1006,10 @@
+ 
+       getScroll () {
+         const { $el: el, direction } = this;
++
++        // The root element can be gone when a queued scroll or resize frame lands after the scroller was torn down.
++        if (!el) return { start: 0, end: 0 }
++
+         const isVertical = direction === 'vertical';
+         let scrollState;
+ 
+@@ -1334,7 +1338,10 @@
+       },
+ 
+       itemsWithSize (next, prev) {
+-        const scrollTop = this.$el.scrollTop;
++        const el = this.$el;
++        if (!el) return
++
++        const scrollTop = el.scrollTop;
+ 
+         // Calculate total diff between prev and next sizes
+         // over current scroll top. Then add it to scrollTop to
+@@ -1354,7 +1361,7 @@
+           return
+         }
+ 
+-        this.$el.scrollTop += offset;
++        el.scrollTop += offset;
+       },
+     },
+ 

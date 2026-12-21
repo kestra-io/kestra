@@ -44,8 +44,8 @@
             </KsText>
         </div>
 
-        <KsTabs v-model="tab" type="box">
-            <KsTabPane v-for="item in tabs" :key="item.name" :name="item.name">
+        <KsTabs data-test="ks-change-review-tab-tabs" v-model="tab" type="box">
+            <KsTabPane data-test="ks-change-review-tab" v-for="item in tabs" :key="item.name" :name="item.name">
                 <template #label>
                     <span class="ks-change-review__tab">
                         {{ item.label }}

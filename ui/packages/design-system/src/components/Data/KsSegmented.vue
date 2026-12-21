@@ -1,5 +1,6 @@
 <template>
     <ElSegmented
+        ref="segmented"
         :modelValue="props.modelValue"
         @update:modelValue="(value: string | number | boolean) => emit('update:modelValue', value as T)"
         :class="[props.disabled ? 'is-disabled' : undefined, props.variant === 'neutral' ? 'ks-segmented-neutral' : undefined, {'ks-segmented-equal': props.equalWidth}]"
@@ -20,7 +21,7 @@
 
 <script setup lang="ts" generic="T extends string | number | boolean = string">
     import type {NativeAttributes} from "../../utils/nativeAttributes"
-    import {computed, type Component, type HTMLAttributes} from "vue"
+    import {computed, onMounted, useTemplateRef, watch, type Component, type ComponentPublicInstance, type HTMLAttributes} from "vue"
     import {ElSegmented, type SegmentedProps} from "element-plus"
     import KsIcon from "../Basic/KsIcon.vue"
     import {useFilteredProps} from "../../utils/filteredProps"
@@ -44,6 +45,20 @@
         "update:modelValue": [value: T]
         change: [value: T]
     }>()
+
+    const segmented = useTemplateRef<ComponentPublicInstance>("segmented")
+
+    /** Element Plus gives its items no attribute of their own. Lets a test choose one by its value, not its translated label. */
+    function nameItems() {
+        const items = (segmented.value?.$el as HTMLElement | undefined)?.querySelectorAll(".kel-segmented__item") ?? []
+        items.forEach((item, index) => {
+            const option = props.options?.[index]
+            item.setAttribute("data-value", String(typeof option === "object" ? option.value : option))
+        })
+    }
+
+    onMounted(nameItems)
+    watch(() => props.options, nameItems, {flush: "post", deep: true})
 
     const filteredProps = useFilteredProps(props, ["variant", "equalWidth", "modelValue"])
 

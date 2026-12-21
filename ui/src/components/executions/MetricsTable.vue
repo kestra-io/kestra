@@ -1,5 +1,6 @@
 <template>
     <KsDataTable
+        data-test="metrics-table-current-page-table"
         ref="dataTable"
         v-model:currentPage="currentPage"
         v-model:pageSize="pageSize"
@@ -71,14 +72,14 @@
 
         <KsTableColumn className="row-action">
             <template #default="scope">
-                <KsIconButton :tooltip="$t('view metrics')" @click="openChart(scope.row as {name: string; type: string; taskId?: string | null})">
+                <KsIconButton data-test="metrics-table-open-chart" :tooltip="$t('view metrics')" @click="openChart(scope.row as {name: string; type: string; taskId?: string | null})">
                     <ChartAreaspline />
                 </KsIconButton>
             </template>
         </KsTableColumn>
     </KsDataTable>
 
-    <KsDrawer v-model="chartOpen" :title="chartMetricName">
+    <KsDrawer data-test="metrics-table-chart-open-drawer" v-model="chartOpen" :title="chartMetricName">
         <KsBar
             class="chart"
             :data="chartSeries"

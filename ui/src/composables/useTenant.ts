@@ -8,6 +8,9 @@ export function tenantGuard(_router: Router, to: RouteLocationNormalized, from: 
     if (to.meta?.anonymous === true) {
         return true
     }
+    if (to.redirectedFrom?.name === "root" && to.params.tenant && to.params.tenant !== "main") {
+        return {path: `/main${to.redirectedFrom.path}`, query: to.query, hash: to.hash}
+    }
     if (to.path !== "/" && !to.params.tenant) {
         // Use current tenant from route context, fallback to "main"
         const currentTenant = from.params?.tenant || "main"

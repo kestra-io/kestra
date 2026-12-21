@@ -172,7 +172,7 @@ public class RetryCaseTest {
     }
 
     public void retrySubflow(String tenant) throws TimeoutException, QueueException {
-        Execution execution = runnerUtils.runOne(tenant, "io.kestra.tests", "retry-subflow");
+        Execution execution = runnerUtils.runOne(tenant, "io.kestra.tests", "retry-subflow", Duration.ofSeconds(30));
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
         assertThat(execution.getTaskRunList().get(0).getAttempts().size()).isEqualTo(3);
     }
@@ -214,6 +214,24 @@ public class RetryCaseTest {
             attempt2 -> assertThat(attempt2.getState().getCurrent()).isEqualTo(State.Type.SUCCESS)
         );
         assertThat(execution.getTaskRunList().get(2).attemptNumber()).isEqualTo(2);
+    }
+
+    public void shouldRetryTaskWhenItIsInFlowableErrors(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("flowable").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(execution.findTaskRunsByTaskId("alert").getFirst().getAttempts()).satisfiesExactly(
+            attempt1 -> assertThat(attempt1.getState().getCurrent()).isEqualTo(State.Type.FAILED),
+            attempt2 -> assertThat(attempt2.getState().getCurrent()).isEqualTo(State.Type.SUCCESS)
+        );
+    }
+
+    public void shouldRetryTaskWhenItIsInFlowableFinally(Execution execution) {
+        assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        assertThat(execution.findTaskRunsByTaskId("cleanup").getFirst().getAttempts()).satisfiesExactly(
+            attempt1 -> assertThat(attempt1.getState().getCurrent()).isEqualTo(State.Type.FAILED),
+            attempt2 -> assertThat(attempt2.getState().getCurrent()).isEqualTo(State.Type.SUCCESS)
+        );
+        assertThat(execution.findTaskRunsByTaskId("after").getFirst().getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
     }
 
     public void retryFlowableBehavior(Execution execution) {

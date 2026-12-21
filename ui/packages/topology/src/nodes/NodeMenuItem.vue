@@ -1,5 +1,6 @@
 <template>
     <KsDropdownItem
+        data-test="node-menu-item-node-action-danger-item"
         :divided="action.divided"
         :icon="action.icon"
         :class="{'node-action--danger': action.danger}"

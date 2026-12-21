@@ -1,8 +1,10 @@
 <template>
     <span v-if="handle.totalCount.value !== undefined" class="loop-chips" data-test="gantt-loop-chips">
-        <KsTag size="xs" data-test="gantt-loop-total">
-            {{ $t("gantt_loop_iterations_count", {count: handle.totalCount.value}, handle.totalCount.value) }}
-        </KsTag>
+        <span class="loop-total">
+            <KsTag size="xs" data-test="gantt-loop-total">
+                {{ $t("gantt_loop_iterations_count", {count: handle.totalCount.value}, handle.totalCount.value) }}
+            </KsTag>
+        </span>
         <KsTag
             v-if="handle.failedCount.value"
             type="error"
@@ -58,6 +60,10 @@
         flex-shrink: 0;
         align-items: center;
         gap: var(--ks-spacing-1);
+    }
+
+    .loop-total {
+        display: var(--gantt-loop-total-display, inline-flex);
     }
 
     .failed-chip {

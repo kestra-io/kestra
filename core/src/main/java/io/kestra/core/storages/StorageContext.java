@@ -11,15 +11,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.google.common.annotations.VisibleForTesting;
 
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowId;
+import io.kestra.core.models.namespaces.NamespaceInterface;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
+import io.kestra.core.utils.WindowsUtils;
 import io.kestra.plugin.core.flow.Subflow;
 import io.kestra.plugin.core.trigger.Flow;
 
@@ -37,8 +40,12 @@ public class StorageContext {
     public static final String KESTRA_PROTOCOL = KESTRA_SCHEME + "://";
     public static final String PREFIX_MESSAGES = "/_messages";
 
+    static final Pattern NAMESPACE_ID = Pattern.compile(NamespaceInterface.ID_PATTERN);
+
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+    public static final String STATES_DIR_NAME = "states";
+    public static final String CACHE_DIR_NAME = "cache";
 
     /** Prefix of namespace-level metadata directories ({@code _files}, {@code _kv}, …). */
     public static final String RESERVED_NAMESPACE_DIR_PREFIX = "_";
@@ -83,6 +90,22 @@ public class StorageContext {
     }
 
     /**
+     * Returns a decoded storage path as the storage resolves it, with backslashes turned into separators, colons
+     * dropped and empty and {@code .} segments removed, so that an access check sees the object that will be reached.
+     *
+     * @throws IllegalArgumentException if the path has a parent directory segment once resolved, such as {@code ..:}
+     */
+    public static String canonicalPath(String path) {
+        String unixPath = WindowsUtils.windowsToUnixPath(path);
+        if (FileUtils.isParentTraversal(unixPath)) {
+            throw new IllegalArgumentException("The storage path '%s' must not contain parent directory traversal.".formatted(path));
+        }
+        return Arrays.stream(unixPath.split("/"))
+            .filter(segment -> !segment.isEmpty() && !".".equals(segment))
+            .collect(Collectors.joining("/", "/", ""));
+    }
+
+    /**
      * Static counterpart of {@link #getNamespaceAsPath()}.
      */
     public static String namespaceAsPath(@NotNull String namespace) {
@@ -109,13 +132,17 @@ public class StorageContext {
     /**
      * Lists every namespace the given storage path may belong to, as each leading run of segments is a possible
      * namespace: a namespace can contain words such as {@code executions}, so the path alone is ambiguous.
-     * Checking all of them is the only way to never miss the real one.
+     * Checking all of them is the only way to never miss the real one. The full path is one of them, as the folder of a
+     * namespace can be accessed directly, unless it cannot be a namespace id: it is most often a file.
      */
     public static List<String> candidateNamespaces(URI path) {
         String[] segments = Arrays.stream(path.getPath().split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
-        List<String> namespaces = new ArrayList<>(Math.max(segments.length - 1, 0));
-        for (int end = 1; end < segments.length; end++) {
-            namespaces.add(String.join(".", Arrays.copyOfRange(segments, 0, end)));
+        List<String> namespaces = new ArrayList<>(segments.length);
+        for (int end = 1; end <= segments.length; end++) {
+            String namespace = String.join(".", Arrays.copyOfRange(segments, 0, end));
+            if (end < segments.length || NAMESPACE_ID.matcher(namespace).matches()) {
+                namespaces.add(namespace);
+            }
         }
         return namespaces;
     }
@@ -136,7 +163,7 @@ public class StorageContext {
             || !(trigger.get("executionId") instanceof String executionId)) {
             return null;
         }
-        return forExecution(null, namespace, flowId, executionId).getExecutionStorageURI().getPath() + "/";
+        return canonicalPath(namespaceAsPath(namespace)) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/" + executionId + "/";
     }
 
     /**
@@ -326,7 +353,7 @@ public class StorageContext {
             paths.add(Slugify.of(getFlowId()));
         }
 
-        paths.add("states");
+        paths.add(STATES_DIR_NAME);
 
         if (id != null) {
             paths.add(id);

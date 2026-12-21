@@ -1,5 +1,5 @@
 <template>
-    <KsCard :bodyStyle="{height: '100%', display: 'flex', padding: '0'}">
+    <KsCard class="topology-card" data-test="topology-unable-to-generate-graph-card" :bodyStyle="{height: '100%', display: 'flex', padding: '0'}">
         <div class="vueflow">
             <LowCodeEditor
                 ref="editor"
@@ -17,7 +17,7 @@
                 @expand-subflow="onExpandSubflow"
             />
             <div v-else-if="loading" v-ks-loading="true" style="height:100%;position:relative" />
-            <KsAlert v-else type="warning" :closable="false">
+            <KsAlert data-test="topology-unable-to-generate-graph-alert" v-else type="warning" :closable="false">
                 {{ $t("unable to generate graph") }}
             </KsAlert>
         </div>
@@ -290,7 +290,7 @@
     }
 </script>
 <style scoped>
-    .kel-card {
+    .topology-card {
         /* A fixed height left most of a tall viewport unused: */
         /* https://github.com/kestra-io/kestra/issues/19685. */
         height: 100%;

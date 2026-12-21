@@ -37,7 +37,6 @@ const mountTable = (showDefault: boolean) =>
         props: {chart: executionsChart as never, showDefault, dashboardId: "stored"},
         global: {
             stubs: {
-                KsDataTable: {name: "KsDataTable", props: ["rowKey"], template: "<div><slot /></div>"},
                 KsTableColumn: {name: "KsTableColumn", props: ["label"], template: "<div class='column-header'>{{ label }}</div>"},
                 KsNoData: true,
                 Motion: true,
@@ -126,7 +125,8 @@ describe("Table Upcoming tab", () => {
         const wrapper = mountTable(true)
         await flushPromises()
 
-        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("page-changed", {page: 2, size: 10})
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:pageSize", 10)
+        wrapper.findComponent({name: "KsDataTable"}).vm.$emit("update:currentPage", 2)
         await flushPromises()
 
         await tabs(wrapper).at(-1)!.trigger("click")

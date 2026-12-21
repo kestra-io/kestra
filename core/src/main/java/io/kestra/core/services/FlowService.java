@@ -198,6 +198,38 @@ public class FlowService {
     }
 
     /**
+     * Sets the {@code disabled} flag of the flow whose latest revision is {@code latest}. When that revision is a draft,
+     * the latest published revision, the one that executes, is updated as well, then the draft is saved again on top of
+     * it, still as a draft.
+     *
+     * @return false when every revision involved was already in the requested state, so nothing was saved
+     */
+    public boolean setDisabled(FlowWithSource latest, boolean disabled) throws FlowProcessingException, QueueException {
+        if (!latest.isDraft()) {
+            if (disabled == latest.isDisabled()) {
+                return false;
+            }
+            update(withDisabled(latest, disabled), latest);
+            return true;
+        }
+
+        Optional<FlowWithSource> published = flowRepository.findByIdWithSourceForExecutionWithoutAcl(latest.getTenantId(), latest.getNamespace(), latest.getId())
+            .filter(flow -> disabled != flow.isDisabled());
+        // an unparsable draft always reads as enabled, so its source is kept as is rather than edited
+        boolean draftChanged = isParsable(latest) && disabled != latest.isDisabled();
+        if (published.isEmpty() && !draftChanged) {
+            return false;
+        }
+
+        FlowInterface previous = latest;
+        if (published.isPresent()) {
+            previous = update(withDisabled(published.get(), disabled), latest);
+        }
+        update(draftChanged ? withDisabled(latest, disabled) : toGenericFlow(latest, latest.getSource()), previous);
+        return true;
+    }
+
+    /**
      * Validates the given flow the way {@link #create(GenericFlow)} and {@link #update(GenericFlow, FlowInterface)} do,
      * without writing it. A draft is only checked for a non-blank source. Missing plugins may be installed as a side effect.
      */
@@ -226,8 +258,37 @@ public class FlowService {
      * Delete a flow.
      */
     public FlowWithSource delete(FlowWithSource flow) {
-        FlowWithSource deleted = flowRepository.delete(flow);
+        return propagateDeletion(flowRepository.delete(flow));
+    }
 
+    /**
+     * Same as {@link #delete(FlowWithSource)} but bypasses ACL checks: the caller must have authorized the deletion.
+     */
+    public FlowWithSource deleteWithoutAcl(FlowWithSource flow) {
+        return propagateDeletion(flowRepository.deleteWithoutAcl(flow));
+    }
+
+    /**
+     * Whether the flow exists and was not deleted, bypassing ACL checks. A flow with only draft revisions is live.
+     */
+    public boolean isLive(String tenantId, String namespace, String id) {
+        return flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty())
+            .filter(latest -> !latest.isDeleted())
+            .isPresent();
+    }
+
+    /**
+     * Whether {@code revision} when set, or else the latest published revision, is disabled, bypassing ACL checks.
+     * A flow with only draft revisions reads its latest draft.
+     */
+    public boolean isDisabled(String tenantId, String namespace, String id, Optional<Integer> revision) {
+        Optional<Flow> flow = revision.isPresent()
+            ? flowRepository.findByIdWithoutAcl(tenantId, namespace, id, revision)
+            : flowRepository.findByIdForExecutionWithoutAcl(tenantId, namespace, id).or(() -> flowRepository.findByIdWithoutAcl(tenantId, namespace, id, Optional.empty()));
+        return flow.filter(Flow::isDisabled).isPresent();
+    }
+
+    private FlowWithSource propagateDeletion(FlowWithSource deleted) {
         // impact downstream consumers: topology, scheduler and flow metastore
         try {
             impactDownstreamConsumers(deleted);
@@ -237,6 +298,17 @@ public class FlowService {
         }
 
         return deleted;
+    }
+
+    /**
+     * Deletes revisions of a flow. Deleting its latest revision deletes the flow itself.
+     */
+    public void deleteRevisions(FlowWithSource latest, List<Integer> revisions) {
+        if (revisions.contains(latest.getRevision())) {
+            // must come first, as it reads the previous revisions to find the triggers to remove
+            delete(latest);
+        }
+        flowRepository.deleteRevisions(latest.getTenantId(), latest.getNamespace(), latest.getId(), revisions);
     }
 
     // overridden in EE
@@ -257,6 +329,12 @@ public class FlowService {
     @VisibleForTesting
     void updateTopology(FlowWithSource flow) {
         try {
+            // Skips loading every flow of the tenant, which adds up when many flows are deleted at once.
+            if (flow.isDeleted() && !isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())) {
+                flowTopologyRepository.save(flow, List.of());
+                return;
+            }
+
             // Runs on a background thread with no HTTP request / user context, so the ACL-aware
             // findAllWithSource() would return zero flows in EE: bypass ACLs with findAllWithSourceWithNoAcl().
             List<FlowWithSource> allFlows = flowRepository.findAllWithSourceWithNoAcl(flow.getTenantId())
@@ -384,13 +462,8 @@ public class FlowService {
      * scheduler and the executor currently reflect, since a draft never impacts them.
      */
     protected Optional<Flow> findPreviousPublishedRevision(FlowInterface flow) {
-        for (int revision = flow.getRevision() - 1; revision >= 1; revision--) {
-            Optional<Flow> found = flowRepository.findById(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.of(revision));
-            if (found.isEmpty() || !found.get().isDraft()) {
-                return found;
-            }
-        }
-        return Optional.empty();
+        // Without ACL, as the side effects of a change must not depend on what its author can read.
+        return flowRepository.findLastNonDraftRevisionBeforeWithoutAcl(flow.getTenantId(), flow.getNamespace(), flow.getId(), flow.getRevision());
     }
 
     private void removeConcurrencyLimit(FlowWithSource flow) {
@@ -452,6 +525,14 @@ public class FlowService {
      * @return a list of checks whose conditions evaluated to {@code false} or failed to evaluate
      */
     public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs) {
+        return getFailedChecks(flow, inputs, true);
+    }
+
+    /**
+     * @param exposeEvaluationError whether a check that cannot be evaluated reports why. Pass {@code false} when the
+     *        result goes to a caller that is not authenticated, as the cause may quote what the expression read.
+     */
+    public List<Check> getFailedChecks(Flow flow, Map<String, Object> inputs, boolean exposeEvaluationError) {
         if (!ListUtils.isEmpty(flow.getChecks())) {
             RunContext runContext = runContextFactory.get().of(flow, Map.of("inputs", inputs));
             List<Check> falseConditions = new ArrayList<>();
@@ -473,7 +554,7 @@ public class FlowService {
                     falseConditions.add(
                         Check
                             .builder()
-                            .message("Failed to evaluate check condition. Cause: " + e.getMessage())
+                            .message(exposeEvaluationError ? "Failed to evaluate check condition. Cause: " + e.getMessage() : "Failed to evaluate check condition.")
                             .behavior(Check.Behavior.BLOCK_EXECUTION)
                             .style(Check.Style.ERROR)
                             .build()
@@ -1143,14 +1224,44 @@ public class FlowService {
     }
 
     public static String injectDisabled(String source, Boolean disabled) {
-        String regex = disabled ? "^disabled\\s*:\\s*false\\s*" : "^disabled\\s*:\\s*true\\s*";
-
-        Pattern p = Pattern.compile(regex, Pattern.MULTILINE);
+        // YAML accepts true/True/yes and their false counterparts, and an unmatched value appends a duplicate key.
+        Pattern p = Pattern.compile("^disabled\\s*:.*$", Pattern.MULTILINE);
         if (p.matcher(source).find()) {
-            return p.matcher(source).replaceAll(String.format("disabled: %s\n", disabled));
+            return p.matcher(source).replaceAll(String.format("disabled: %s", disabled));
         }
 
         return source + String.format("\ndisabled: %s", disabled);
+    }
+
+    private static GenericFlow withDisabled(FlowWithSource flow, boolean disabled) {
+        return toGenericFlow(flow, disabled == flow.isDisabled() ? flow.getSource() : injectDisabled(flow.getSource(), disabled));
+    }
+
+    private static boolean isParsable(FlowWithSource flow) {
+        try {
+            GenericFlow.fromYaml(flow.getTenantId(), flow.getSource());
+            return true;
+        } catch (ConstraintViolationException e) {
+            return false;
+        }
+    }
+
+    // A draft whose YAML does not parse is saved with only its identity, as the flow API saves it.
+    private static GenericFlow toGenericFlow(FlowWithSource flow, String source) {
+        try {
+            return GenericFlow.fromYaml(flow.getTenantId(), source).toBuilder().draft(flow.isDraft()).build();
+        } catch (ConstraintViolationException e) {
+            if (!flow.isDraft()) {
+                throw e;
+            }
+            return GenericFlow.builder()
+                .tenantId(flow.getTenantId())
+                .namespace(flow.getNamespace())
+                .id(flow.getId())
+                .source(source)
+                .draft(true)
+                .build();
+        }
     }
 
     // Used in Git plugin

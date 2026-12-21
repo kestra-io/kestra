@@ -20,6 +20,7 @@ const meta: Meta<typeof KsExecutionStatus> = {
         clickable: {control: "boolean"},
         disabled: {control: "boolean"},
         dot: {control: "boolean"},
+        iconOnly: {control: "boolean"},
     },
     parameters: {
         docs: {description: {component: "KsExecutionStatus displays an execution status badge with optional icon, color-coded by status."}},
@@ -231,4 +232,24 @@ export const Dot: Story = {
             </div>
         `,
     }),
+}
+
+/** Icon only: the badge keeps its icon and colour, and its label moves to `aria-label` (callers add a tooltip for hover) */
+export const IconOnly: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsExecutionStatus},
+        setup: () => ({statuses}),
+        template: `
+            <div style="display: flex; gap: 12px; padding: 16px; align-items: center; flex-wrap: wrap;">
+                <KsExecutionStatus v-for="status in statuses" :key="status" :status="status" iconOnly />
+            </div>
+        `,
+    }),
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        const badge = canvas.getByRole("button", {name: "Failed"})
+        expect(badge.innerText.trim()).toBe("")
+        expect(badge.getBoundingClientRect().width).toBeLessThan(badge.getBoundingClientRect().height * 1.5)
+    },
 }

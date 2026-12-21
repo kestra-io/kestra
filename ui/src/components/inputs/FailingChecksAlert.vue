@@ -1,6 +1,6 @@
 <template>
     <div v-if="checks.length" class="failing-checks" data-test="failing-checks">
-        <KsAlert v-if="isCollapsible" :type="summaryType" :data-type="summaryType" :title="$t('checks_failing', {count: checks.length}, checks.length)">
+        <KsAlert data-test="failing-checks-alert-checks-failing-alert" v-if="isCollapsible" :type="summaryType" :data-type="summaryType" :title="$t('checks_failing', {count: checks.length}, checks.length)">
             <template #action>
                 <KsButton size="small" :aria-expanded="expanded" data-test="failing-checks-toggle" @click="expanded = !expanded">
                     {{ $t(expanded ? 'collapse' : 'expand') }}
@@ -8,7 +8,7 @@
             </template>
         </KsAlert>
         <template v-if="!isCollapsible || expanded">
-            <KsAlert v-for="(check, index) in checks" :key="index" :type="alertType(check.style)" :data-type="alertType(check.style)">
+            <KsAlert data-test="failing-checks-alert" v-for="(check, index) in checks" :key="index" :type="alertType(check.style)" :data-type="alertType(check.style)">
                 {{ check.message }}
             </KsAlert>
         </template>

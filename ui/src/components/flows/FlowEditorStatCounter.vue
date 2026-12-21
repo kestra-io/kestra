@@ -6,6 +6,7 @@
         :showAfter="500"
     >
         <button
+            data-test="flow-editor-stat-counter-navigate"
             type="button"
             class="stat"
             :aria-label="tooltip"

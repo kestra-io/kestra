@@ -167,27 +167,27 @@
 
             <Controls :showZoom="false" :showInteractive="false" :showFitView="false">
                 <KsTooltip :content="$t('topology-graph.zoom-in')" placement="right">
-                    <ControlButton @click.stop="zoomIn()">
+                    <ControlButton data-test="topology-zoom-in" @click.stop="zoomIn()">
                         <Plus />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('topology-graph.zoom-out')" placement="right">
-                    <ControlButton @click.stop="zoomOut()">
+                    <ControlButton data-test="topology-zoom-out" @click.stop="zoomOut()">
                         <Minus />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('topology-graph.zoom-fit')" placement="right">
-                    <ControlButton @click.stop="fitGraph()">
+                    <ControlButton data-test="topology-fit-graph" @click.stop="fitGraph()">
                         <Fullscreen />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip v-if="toggleOrientationButton" :content="$t('topology-graph.graph-orientation')" placement="right">
-                    <ControlButton @click.stop="emit('toggle-orientation', $event)">
+                    <ControlButton data-test="topology-toggle-orientation" @click.stop="emit('toggle-orientation', $event)">
                         <component :is="isHorizontal ? AlignHorizontalCenter : AlignVerticalCenter" />
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip :content="$t('download')" placement="right">
-                    <ControlButton @click.stop="toggleDropdown">
+                    <ControlButton data-test="topology-toggle-dropdown" @click.stop="toggleDropdown">
                         <Download />
                     </ControlButton>
                 </KsTooltip>
@@ -197,15 +197,15 @@
                     </ControlButton>
                 </KsTooltip>
                 <KsTooltip v-if="collapsed.size > 0" :content="$t('expand all')" placement="right">
-                    <ControlButton @click.stop="uncollapseAll()">
+                    <ControlButton data-test="topology-uncollapse-all" @click.stop="uncollapseAll()">
                         <ArrowExpandAll />
                     </ControlButton>
                 </KsTooltip>
                 <ul v-if="isDropdownOpen" class="exporting">
-                    <li @click="exportAsImage('jpeg')" class="item">
+                    <li data-test="topology-export-as-image" @click="exportAsImage('jpeg')" class="item">
                         {{ $t("export_as", {format: "JPEG"}) }}
                     </li>
-                    <li @click="exportAsImage('png')" class="item">
+                    <li data-test="topology-export-as" @click="exportAsImage('png')" class="item">
                         {{ $t("export_as", {format: "PNG"}) }}
                     </li>
                 </ul>
@@ -285,8 +285,8 @@
     import ArrowExpandAll from "vue-material-design-icons/ArrowExpandAll.vue"
     import ArrowCollapseAll from "vue-material-design-icons/ArrowCollapseAll.vue"
     import {cssVar as cssVariable, State, KsTooltip, useTaskIcon, type PluginIconData, type PluginIconMap} from "@kestra-io/design-system"
-    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, MINIMAP, NODE_DETAILS_PEEK, ZOOM_LOD, pillZoomCompensation} from "./utils/constants"
-    import {type CustomActionConfig, type ShowDetailsConfig, type LodLevel, EVENTS} from "./utils/constants"
+    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, MINIMAP, NODE_DETAILS_PEEK, ZOOM_LOD} from "./utils/constants"
+    import {type CustomActionConfig, type ShowDetailsConfig, EVENTS} from "./utils/constants"
     import * as VueFlowUtils from "./utils/vueFlowUtils"
     import {afterLastDot, shortPluginType} from "./utils/utils"
     import NodeDetailsPeek from "./nodes/NodeDetailsPeek.vue"
@@ -296,7 +296,7 @@
     import {useViewportRefit} from "./composables/useViewportRefit"
     import {useCollapsedLanesStorage} from "./composables/useCollapsedLanesStorage"
     import {ancestorLaneUids, centeredViewport, findTaskUid, firstRunningTaskId, graphBounds, isLargeGraph, isRectInView, layoutRects, startViewport, visibleRect, type Rect} from "./utils/openingView"
-    import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, LOD_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, PILL_ZOOM_COMPENSATION_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
+    import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
     import type {TaskDiffStatus} from "./utils/flowDiff"
     import type {LoopLaneData} from "./utils/loopOutcome"
     import BasicNode from "./nodes/BasicNode.vue"
@@ -326,6 +326,7 @@
         execution?: VueFlowUtils.GraphExecution;
         subflowsExecutions?: Record<string, VueFlowUtils.GraphExecution>;
         playgroundEnabled?: boolean;
+        playgroundRunActive?: boolean;
         playgroundReadyToStart?: boolean;
         replayEnabled?: boolean;
         getNodeDimensions?: VueFlowUtils.NodeDimensionsFn;
@@ -360,6 +361,7 @@
         execution: undefined,
         enableSubflowInteraction: true,
         playgroundEnabled: false,
+        playgroundRunActive: false,
         playgroundReadyToStart: false,
         replayEnabled: false,
         subflowsExecutions: () => ({}),
@@ -401,15 +403,6 @@
     const clusterToNode = ref<VueFlowUtils.MinimalNode[]>([])
     const {capture} = useScreenshot()
 
-    // Driven by zoom, never by state: crossing PILL/EXPANDED only changes what a node draws
-    // inside its (constant) footprint — see NODE_SIZES.TASK_HEIGHT in constants.ts.
-    const lod = computed<LodLevel>(() => {
-        const zoom = vueFlowStore.viewport.value.zoom
-        if (zoom < ZOOM_LOD.PILL) return "pill"
-        if (zoom > ZOOM_LOD.EXPANDED) return "expanded"
-        return "default"
-    })
-
     const effectiveGetNodeDimensions = computed(() =>
         VueFlowUtils.buildEffectiveGetNodeDimensions(Boolean(props.execution), props.getNodeDimensions),
     )
@@ -427,7 +420,7 @@
         scopeBar?(props: {setLanesCollapsed: (uids: string[], shouldCollapse: boolean) => void; collapsedLanes: Set<string>}): unknown;
         taskDetails?(props: Node): unknown;
     }>()
-    const isZoomedInEnoughForPeek = computed(() => lod.value === "expanded")
+    const isZoomedInEnoughForPeek = computed(() => vueFlowStore.viewport.value.zoom > ZOOM_LOD.EXPANDED)
     const hoveredNodeUid = ref<string | undefined>(undefined)
     const pinnedNodeUid = ref<string | undefined>(undefined)
     const peekHeight = ref(0)
@@ -482,8 +475,6 @@
 
     provide(EXECUTION_INJECTION_KEY, computed(() => props.execution))
     provide(SUBFLOWS_EXECUTIONS_INJECTION_KEY, computed(() => props.subflowsExecutions))
-    provide(LOD_INJECTION_KEY, lod)
-    provide(PILL_ZOOM_COMPENSATION_INJECTION_KEY, computed(() => pillZoomCompensation(vueFlowStore.viewport.value.zoom)))
     provide(VALIDATION_ISSUES_INJECTION_KEY, computed(() => props.validationIssuesByTask ?? new Map()))
     const taskIdWearingTheFocusRing = computed(() =>
         props.focusedTaskId ?? (pinnedNodeUid.value ? afterLastDot(pinnedNodeUid.value) : undefined),
@@ -598,7 +589,7 @@
     )
 
     const openingTaskUid = () => {
-        const taskId = props.openingTaskId ?? (props.playgroundEnabled ? undefined : firstRunningTaskId(props.execution))
+        const taskId = props.openingTaskId ?? (props.playgroundRunActive ? undefined : firstRunningTaskId(props.execution))
         return taskId ? findTaskUid(taskId, props.flowGraph.nodes.map((node) => node.uid)) : undefined
     }
 

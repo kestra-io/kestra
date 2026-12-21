@@ -39,6 +39,7 @@ vi.mock("monaco-editor/editor/editor.api", () => ({
     Uri: {file: (path: string) => ({toString: () => path})},
     editor: {
         EditorType: {ICodeEditor: "vs.editor.ICodeEditor"},
+        EditorOption: {lineNumbersMinChars: 0},
         onDidChangeMarkers,
         getModelMarkers,
         create: vi.fn(() => ({
@@ -67,6 +68,8 @@ vi.mock("monaco-editor/editor/editor.api", () => ({
             onMouseLeave: vi.fn(() => ({dispose: vi.fn()})),
             onDidChangeModelContent: vi.fn(() => ({dispose: vi.fn()})),
             updateOptions: vi.fn(),
+            getOption: vi.fn(() => 5),
+            createDecorationsCollection: vi.fn(() => ({set: vi.fn(), clear: vi.fn()})),
             layout: vi.fn(),
         })),
         createModel: vi.fn(() => ({
@@ -172,9 +175,10 @@ vi.mock("./PlaceholderContentWidget", () => ({
     },
 }))
 
-function mountEditor(emit: KsEditorEmit, modelValue = ref("")) {
+function mountEditor(emit: KsEditorEmit, modelValue = ref(""), original?: string) {
     const props = reactive({
         modelValue,
+        original,
         options: {},
         theme: "vs",
         readOnly: false,
@@ -370,5 +374,33 @@ describe("useKsEditor suggestions on cursor settle", () => {
         const {trigger} = await mountAndSettle({selectionEmpty: true, suggestOpen: false, enteredPebble: true})
 
         expect(trigger).toHaveBeenCalledWith("triggerSuggestionsInPebbleBlock", "editor.action.triggerSuggest", {})
+    })
+})
+
+describe("useKsEditor diff editor", () => {
+    /** A stand-in for a Monaco object: every method exists and returns a disposable. */
+    function fake(overrides: Record<string, unknown> = {}): unknown {
+        return new Proxy(overrides, {
+            get: (target, key) => key in target ? target[key as string] : vi.fn(() => ({dispose: vi.fn()})),
+        })
+    }
+
+    it("names its older and newer sides", async () => {
+        const original = document.createElement("div")
+        const modified = document.createElement("div")
+        const originalEditor = fake({getContainerDomNode: () => original})
+        const modifiedEditor = fake({getContainerDomNode: () => modified})
+        vi.mocked(monaco.editor.createDiffEditor).mockReturnValue(fake({
+            getOriginalEditor: () => originalEditor,
+            getModifiedEditor: () => modifiedEditor,
+            getModel: () => null,
+        }) as unknown as monaco.editor.IStandaloneDiffEditor)
+
+        const wrapper = mountEditor(vi.fn() as unknown as KsEditorEmit, ref("new"), "old")
+        await flushPromises()
+
+        expect(original.getAttribute("data-test")).toBe("ks-editor-diff-original")
+        expect(modified.getAttribute("data-test")).toBe("ks-editor-diff-modified")
+        wrapper.unmount()
     })
 })

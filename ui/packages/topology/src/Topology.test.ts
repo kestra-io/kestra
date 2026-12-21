@@ -303,6 +303,12 @@ describe("Topology opening view", () => {
         expect(screenCentreX(vueFlow, "t50")).toBeCloseTo(CONTAINER.width / 2)
     })
 
+    it("should open on the running task when the playground is only available", async () => {
+        const {vueFlow} = await open({playgroundEnabled: true, execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING")]}})
+
+        expect(screenCentreX(vueFlow, "t50")).toBeCloseTo(CONTAINER.width / 2)
+    })
+
     it("should keep the start when the target is already visible from it", async () => {
         const {vueFlow} = await open({execution: {id: "e", taskRunList: [taskRun("t1", "RUNNING")]}})
 
@@ -311,7 +317,7 @@ describe("Topology opening view", () => {
     })
 
     it("should not open on a running task in the playground", async () => {
-        const {vueFlow} = await open({playgroundEnabled: true, execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING")]}})
+        const {vueFlow} = await open({playgroundRunActive: true, execution: {id: "e", taskRunList: [taskRun("t50", "RUNNING")]}})
 
         const leftmost = Math.min(...vueFlow.getNodes.value.map((node) => node.position.x))
         expect(leftmost * READABLE_ZOOM + vueFlow.viewport.value.x).toBeCloseTo(OPENING_VIEW.PADDING_PX)

@@ -10,7 +10,7 @@ const executionsStore = vi.hoisted(() => ({
     taskRunSelections: new Map(),
     loadAugmentedGraph: vi.fn(),
 }))
-const playgroundStore = vi.hoisted(() => ({enabled: false, readyToStart: false, runUntilTask: vi.fn()}))
+const playgroundStore = vi.hoisted(() => ({latestExecution: undefined as object | undefined, readyToStart: false, runUntilTask: vi.fn()}))
 
 vi.mock("../../stores/flow", () => ({
     useFlowStore: () => ({flowYaml: "", flowParsed: undefined, flow: undefined, save: vi.fn(), loadGraphFromSource: vi.fn()}),
@@ -58,7 +58,7 @@ describe("LowCodeEditor opening task", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         executionsStore.execution = FAILED_EXECUTION
-        playgroundStore.enabled = false
+        playgroundStore.latestExecution = undefined
     })
 
     it("shouldOpenAnExecutionOnItsFirstFailedTask", async () => {
@@ -70,7 +70,7 @@ describe("LowCodeEditor opening task", () => {
     })
 
     it("shouldOpenThePlaygroundOnTheStartEvenAfterAFailure", async () => {
-        playgroundStore.enabled = true
+        playgroundStore.latestExecution = {}
 
         expect(await openingTaskId(true)).toBeUndefined()
     })

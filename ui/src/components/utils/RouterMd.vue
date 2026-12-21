@@ -1,10 +1,10 @@
 <template>
     <span>
-        <router-link :to="{name: 'executions/update', params: {id: props.execution, namespace: props.namespace, flowId: props.flowId}}">
+        <router-link data-test="router-md-executions-update-link" :to="{name: 'executions/update', params: {id: props.execution, namespace: props.namespace, flowId: props.flowId}}">
             {{ props.execution }}
         </router-link>
         {{ $t('for flow') }}
-        <router-link :to="{name: 'flows/update', params: {namespace: props.namespace, id: props.flowId}}">
+        <router-link data-test="router-md-flows-update-link" :to="{name: 'flows/update', params: {namespace: props.namespace, id: props.flowId}}">
             {{ props.namespace }}.{{ props.flowId }}
         </router-link>
     </span>

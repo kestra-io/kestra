@@ -187,6 +187,31 @@ describe("TaskRunPopup", () => {
         expect(interrupt!.disabled).toBe(false)
     })
 
+    it("shouldHideResubmitWhenTheTaskRunIsNotSubmitted", async () => {
+        // Given
+        mountPopup({execution: executionWith([taskRun("run-1", "RUNNING")], "RUNNING")})
+        await flushPromises()
+
+        // When
+        const resubmit = document.body.querySelector<HTMLButtonElement>("[data-test='task-run-resubmit']")
+
+        // Then
+        expect(resubmit).toBeNull()
+    })
+
+    it("shouldShowEnabledResubmitWhenTheTaskRunIsSubmitted", async () => {
+        // Given
+        mountPopup({execution: executionWith([taskRun("run-1", "SUBMITTED")], "RUNNING")})
+        await flushPromises()
+
+        // When
+        const resubmit = document.body.querySelector<HTMLButtonElement>("[data-test='task-run-resubmit']")
+
+        // Then
+        expect(resubmit).not.toBeNull()
+        expect(resubmit!.disabled).toBe(false)
+    })
+
     it("shouldShowACounterOnEachTab", async () => {
         // Given
         const artifacts = artifactsContext([

@@ -8,6 +8,7 @@
             #actions
         >
             <Action
+                data-test="mcp-servers-create"
                 :label="$t('mcp.create')"
                 :to="{name: 'admin/mcp-servers/create', params: {tab: 'edit', tenant: route.params.tenant}}"
             />
@@ -45,6 +46,8 @@
                 </header>
 
                 <McpServerCard
+                    data-test="mcp-server-card"
+                    :data-value="server.id"
                     v-for="server in displayServers"
                     :id="server.id"
                     :key="serverKey(server)"

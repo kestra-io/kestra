@@ -18,6 +18,7 @@
             :execution="executionsStore.execution"
             :subflowsExecutions="executionsStore.graphExecutions"
             :playgroundEnabled="playgroundStore.available"
+            :playgroundRunActive="Boolean(playgroundStore.latestExecution)"
             :playgroundReadyToStart="playgroundStore.readyToStart"
             :replayEnabled="replayEnabled"
             :validationIssuesByTask="validationIssuesByTask"
@@ -136,12 +137,12 @@
             @close="commandMenuOpen = false"
         />
 
-        <KsDrawer v-if="isDrawerOpen && selectedTask" v-model="isDrawerOpen">
+        <KsDrawer data-test="low-code-editor-is-drawer-open-drawer" v-if="isDrawerOpen && selectedTask" v-model="isDrawerOpen">
             <template #header>
                 <code>{{ selectedTask.id }}</code>
             </template>
-            <KsTabs v-if="isInspectOpen" v-model="inspectTab" type="box" class="inspect-tabs">
-                <KsTabPane :label="$t('logs')" name="logs">
+            <KsTabs data-test="low-code-editor-no-outputs-available-tabs" v-if="isInspectOpen" v-model="inspectTab" type="box" class="inspect-tabs">
+                <KsTabPane data-test="low-code-editor-logs-tab" :label="$t('logs')" name="logs">
                     <div class="tab-body">
                         <TaskRunLogs
                             v-model:level="inspectLogLevel"
@@ -151,7 +152,7 @@
                         />
                     </div>
                 </KsTabPane>
-                <KsTabPane :label="$t('outputs')" name="outputs">
+                <KsTabPane data-test="low-code-editor-outputs-tab" :label="$t('outputs')" name="outputs">
                     <div class="tab-body outputs-view">
                         <section
                             v-for="taskRun in selectedTask.taskRuns"
@@ -174,7 +175,7 @@
                         </section>
                     </div>
                 </KsTabPane>
-                <KsTabPane :label="$t('metrics')" name="metrics" lazy>
+                <KsTabPane data-test="low-code-editor-metrics-tab" :label="$t('metrics')" name="metrics" lazy>
                     <div class="tab-body outputs-view">
                         <section v-for="taskRun in selectedTask.taskRuns" :key="taskRun.id" class="taskrun-card">
                             <div v-if="selectedTask.taskRuns && selectedTask.taskRuns.length > 1" class="taskrun-card__header">
@@ -195,7 +196,7 @@
                 <div v-for="taskRun in selectedTask.taskRuns" :key="taskRun.id" class="replay-picker__item">
                     <KsExecutionStatus size="small" :status="taskRun.state.current" />
                     <code class="replay-picker__value">{{ taskRun.value ?? taskRun.id }}</code>
-                    <KsButton size="small" :icon="PlayBoxMultiple" @click="openReplayDialog(selectedTask.execution, taskRun)">
+                    <KsButton data-test="low-code-editor-open-replay-dialog" size="small" :icon="PlayBoxMultiple" @click="openReplayDialog(selectedTask.execution, taskRun)">
                         {{ $t("replay") }}
                     </KsButton>
                 </div>
@@ -207,6 +208,7 @@
             </div>
             <div v-if="isShowConditionOpen">
                 <KsEditor
+                    data-test="low-code-editor-run-if-editor"
                     v-bind="editorBindings"
                     :readOnly="true"
                     :inline="true"
@@ -440,7 +442,7 @@
     const flowSource = computed(() => flowStore.flowYaml || props.source)
 
     const openingTaskId = computed(() => {
-        if (!props.isReadOnly || !exec.value?.id || playgroundStore.enabled) return undefined
+        if (!props.isReadOnly || !exec.value?.id || playgroundStore.latestExecution) return undefined
         return findFirstFailedTaskRun(exec.value, (taskId) => FlowUtils.findTaskById(flowStore.flow, taskId)?.type)?.taskId
     })
 
@@ -878,7 +880,7 @@
     const flowPropertiesOpen = ref(false)
 
     const parsedFlowSummary = computed(() =>
-        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? ""),
+        YAML_UTILS.parse<Record<string, unknown>>(flowSource.value ?? "", false),
     )
     const flowDescription = computed(() => flowDescriptionOf(parsedFlowSummary.value))
     const flowLabels = computed(() => flowLabelEntriesOf(parsedFlowSummary.value))

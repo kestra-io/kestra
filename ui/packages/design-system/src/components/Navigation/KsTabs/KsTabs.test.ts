@@ -1,5 +1,5 @@
 import {describe, test, expect} from "vitest"
-import {mount} from "@vue/test-utils"
+import {flushPromises, mount} from "@vue/test-utils"
 import KestraDesignSystem from "../../../index"
 import KsTabs from "./KsTabs.vue"
 import KsTabPane from "./KsTabPane.vue"
@@ -72,5 +72,37 @@ describe("KsTabs", () => {
             `,
         }, {global: globalConfig})
         expect(wrapper.find(".is-disabled").exists()).toBe(true)
+    })
+
+    test("data-test names the clickable tab, not its panel", async () => {
+        const wrapper = mount({
+            components: {KsTabs, KsTabPane},
+            data: () => ({extra: false}),
+            template: `
+                <ks-tabs model-value="tab1">
+                    <ks-tab-pane data-test="first-tab" label="Tab 1" name="tab1">
+                        <ks-tabs model-value="tab2">
+                            <ks-tab-pane data-test="nested-tab" label="Nested" name="tab2">Nested content</ks-tab-pane>
+                        </ks-tabs>
+                    </ks-tab-pane>
+                    <ks-tab-pane data-test="lazy-tab" label="Tab 2" name="tab2" lazy>Content 2</ks-tab-pane>
+                    <ks-tab-pane v-if="extra" data-test="extra-tab" label="Tab 3" name="tab3">Content 3</ks-tab-pane>
+                </ks-tabs>
+            `,
+        }, {global: globalConfig})
+        await flushPromises()
+        await wrapper.setData({extra: true})
+        await flushPromises()
+
+        const named = wrapper.findAll("[data-test]").map(element => [
+            element.attributes("data-test"), element.attributes("data-value"), element.attributes("role"), element.text(),
+        ])
+        expect(named).toHaveLength(4)
+        expect(named).toEqual(expect.arrayContaining([
+            ["first-tab", "tab1", "tab", "Tab 1"],
+            ["nested-tab", "tab2", "tab", "Nested"],
+            ["lazy-tab", "tab2", "tab", "Tab 2"],
+            ["extra-tab", "tab3", "tab", "Tab 3"],
+        ]))
     })
 })

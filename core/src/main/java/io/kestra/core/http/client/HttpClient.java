@@ -49,6 +49,7 @@ import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
 import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.HttpRequestInterceptor;
 import org.apache.hc.core5.http.HttpResponseInterceptor;
@@ -93,7 +94,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class HttpClient implements Closeable {
-    private static final Pattern PROXY_HOST_FORBIDDEN_CHARACTERS = Pattern.compile("[@/?#\\\\\\s]");
+    private static final Pattern HOST_FORBIDDEN_CHARACTERS = Pattern.compile("[@/?#\\\\\\s]");
 
     private transient CloseableHttpClient client;
     private transient BasicCredentialsProvider defaultCredentialsProvider;
@@ -146,6 +147,7 @@ public class HttpClient implements Closeable {
             (request, scope, chain) ->
             {
                 validateUri(HttpService.safeURI(request));
+                validateHostHeader(request);
                 return chain.proceed(request, scope);
             }
         );
@@ -369,6 +371,7 @@ public class HttpClient implements Closeable {
             {
                 try {
                     validateUri(HttpService.safeURI(request));
+                    validateHostHeader(request);
                 } catch (RuntimeException e) {
                     // On a redirect hop this runs in an I/O callback, where a thrown exception would leave the request pending forever.
                     asyncExecCallback.failed(e);
@@ -895,7 +898,7 @@ public class HttpClient implements Closeable {
         }
 
         // These characters would make the guard read a different host than the one connected to.
-        if (PROXY_HOST_FORBIDDEN_CHARACTERS.matcher(host).find()) {
+        if (HOST_FORBIDDEN_CHARACTERS.matcher(host).find()) {
             throw new IllegalArgumentException("The proxy address '%s' is not valid (options.proxy.address).".formatted(host));
         }
 
@@ -928,14 +931,53 @@ public class HttpClient implements Closeable {
         }
     }
 
+    // A Host header naming another host would reach a virtual host the lists were never checked against.
+    private void validateHostHeader(org.apache.hc.core5.http.HttpRequest request) {
+        Header[] hostHeaders = request.getHeaders(HttpHeaders.HOST);
+        if (hostHeaders.length == 0 || allowedList().isEmpty() && deniedList().isEmpty()) {
+            return;
+        }
+
+        URI uri = HttpService.safeURI(request);
+        String value = hostHeaders[0].getValue() == null ? "" : hostHeaders[0].getValue().trim();
+        if (hostHeaders.length > 1 || !isSameAuthority(value, uri)) {
+            throw new IllegalArgumentException("The Host header '%s' does not match the host of the URI %s.".formatted(value, uri));
+        }
+    }
+
+    private static boolean isSameAuthority(String hostHeader, URI uri) {
+        if (HOST_FORBIDDEN_CHARACTERS.matcher(hostHeader).find()) {
+            return false;
+        }
+
+        UriAccessGuard.ResolvedAuthority requestAuthority = UriAccessGuard.resolveAuthority(uri);
+        UriAccessGuard.ResolvedAuthority headerAuthority;
+        try {
+            headerAuthority = UriAccessGuard.resolveAuthority(URI.create("//" + hostHeader));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+
+        if (headerAuthority == null || !UriAccessGuard.canonicalHost(headerAuthority.host()).equals(UriAccessGuard.canonicalHost(requestAuthority.host()))) {
+            return false;
+        }
+
+        return headerAuthority.port() == -1
+            || headerAuthority.port() == UriAccessGuard.defaultedPort(uri.getScheme(), requestAuthority.port());
+    }
+
     private static void reject(UriAccessGuard.Violation violation) {
+        if (violation.address() != null) {
+            log.debug("The host '{}' resolves to the denied address '{}'.", violation.target(), violation.address());
+        }
+
         throw new IllegalArgumentException(switch (violation.reason()) {
             // A list is configured but the URI carries no authority at all, so there is no host to check it
             // against: fail closed on both directions instead of silently letting an unmatchable URI through.
             case NO_HOST -> "The URI %s has no resolvable host to check against the configured allow/deny lists (kestra.tasks.http.allowed-list / kestra.tasks.http.denied-list).".formatted(violation.target());
             case NOT_ALLOWED -> "The URI %s is not in the configured allowed list (kestra.tasks.http.allowed-list).".formatted(violation.target());
             case DENIED -> "The URI %s is in the configured denied list (kestra.tasks.http.denied-list).".formatted(violation.target());
-            case DENIED_ADDRESS -> "The host '%s' resolves to the address '%s', which is in the configured denied list (kestra.tasks.http.denied-list).".formatted(violation.target(), violation.address());
+            case DENIED_ADDRESS -> "The host '%s' resolves to an address that is in the configured denied list (kestra.tasks.http.denied-list).".formatted(violation.target());
         });
     }
 

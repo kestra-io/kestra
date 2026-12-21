@@ -1,5 +1,6 @@
 <template>
     <KsDialog
+        data-test="key-shortcuts-dialog"
         v-model="isKeyShortcutsDialogShown"
         class="key-shortcuts-dialog"
         headerClass="dialog-header"
@@ -25,7 +26,7 @@
             >
                 <div class="keys">
                     <template v-for="(key, index) in command.keys" :key="index">
-                        <KsTag>{{ key }}</KsTag>
+                        <KsTag class="key-tag">{{ key }}</KsTag>
                         <span
                             v-if="index < command.keys.length - 1"
                             class="key-separator"
@@ -158,7 +159,7 @@
     overflow-wrap: anywhere;
 }
 
-.kel-tag {
+.key-tag {
     background-color: var(--ks-bg-tag);
     color: var(--ks-text-primary);
     font-size: var(--kel-tag-font-size);
@@ -170,7 +171,7 @@
     padding: 6px 10px;
 }
 
-.kel-tag::after {
+.key-tag::after {
     content: attr(data-content);
     text-transform: none;
 }

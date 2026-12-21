@@ -33,15 +33,16 @@
         @update:model-value="onInput"
     />
     <template v-else>
-        <KsFormItem stacked class="anyof-switch">
+        <KsFormItem data-test="task-any-of-anyof-switch-field" stacked class="anyof-switch">
             <KsSegmented
+                data-test="task-any-of-selected-schema-segmented"
                 v-model="selectedSchema"
                 :options="schemaOptions"
                 size="small"
                 @change="(value) => onSelectType(String(value))"
             />
         </KsFormItem>
-        <KsForm labelPosition="top" v-if="selectedSchema">
+        <KsForm labelPosition="top" class="anyof-form" v-if="selectedSchema">
             <component
                 :is="currentSchemaType"
                 v-if="currentSchema"
@@ -451,7 +452,7 @@
 </script>
 
 <style scoped>
-.kel-form {
+.anyof-form {
     width: 100%;
 }
 

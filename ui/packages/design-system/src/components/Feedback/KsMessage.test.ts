@@ -36,7 +36,7 @@ describe("KsMessage", () => {
     test("is callable as a function", () => {
         KsMessage({message: "test", type: "info"})
         expect(ElMessage).toHaveBeenCalledWith({
-            message: "test",
+            message: expect.objectContaining({props: {"data-test": "ks-message-info"}, children: "test"}),
             type: "info",
             plain: true,
             icon: InformationOutline,
@@ -46,7 +46,7 @@ describe("KsMessage", () => {
     test("KsMessage.success delegates to ElMessage.success", () => {
         KsMessage.success("saved")
         expect(ElMessage.success).toHaveBeenCalledWith({
-            message: "saved",
+            message: expect.objectContaining({props: {"data-test": "ks-message-success"}, children: "saved"}),
             plain: true,
             icon: CheckCircleOutline,
         })
@@ -55,7 +55,7 @@ describe("KsMessage", () => {
     test("KsMessage.warning delegates to ElMessage.warning", () => {
         KsMessage.warning("check this")
         expect(ElMessage.warning).toHaveBeenCalledWith({
-            message: "check this",
+            message: expect.objectContaining({props: {"data-test": "ks-message-warning"}, children: "check this"}),
             plain: true,
             icon: AlertCircleOutline,
         })
@@ -64,7 +64,7 @@ describe("KsMessage", () => {
     test("KsMessage.info delegates to ElMessage.info", () => {
         KsMessage.info({message: "fyi"})
         expect(ElMessage.info).toHaveBeenCalledWith({
-            message: "fyi",
+            message: expect.objectContaining({props: {"data-test": "ks-message-info"}, children: "fyi"}),
             plain: true,
             icon: InformationOutline,
         })
@@ -73,7 +73,7 @@ describe("KsMessage", () => {
     test("KsMessage.error delegates to ElMessage.error", () => {
         KsMessage.error("something broke")
         expect(ElMessage.error).toHaveBeenCalledWith({
-            message: "something broke",
+            message: expect.objectContaining({props: {"data-test": "ks-message-error"}, children: "something broke"}),
             plain: true,
             icon: AlertOutline,
         })
@@ -92,5 +92,10 @@ describe("KsMessage", () => {
     test("returns a MessageHandler with a close function", () => {
         const handler = KsMessage({message: "hello"})
         expect(handler).toHaveProperty("close")
+    })
+
+    test("leaves an HTML message as it is", () => {
+        KsMessage.error({message: "<b>broke</b>", dangerouslyUseHTMLString: true})
+        expect(ElMessage.error).toHaveBeenCalledWith(expect.objectContaining({message: "<b>broke</b>"}))
     })
 })

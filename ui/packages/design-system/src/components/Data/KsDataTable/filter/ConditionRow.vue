@@ -1,5 +1,6 @@
 <template>
     <KsSelect
+        data-test="condition-row-key-select"
         class="cond-field"
         :modelValue="filter.key"
         :showArrow="false"
@@ -10,6 +11,7 @@
     </KsSelect>
 
     <KsSelect
+        data-test="condition-row-comparator-select"
         class="cond-op"
         :modelValue="filter.comparator"
         :showArrow="false"
@@ -30,6 +32,7 @@
     />
 
     <KsInput
+        data-test="condition-row-text-value-input"
         v-else-if="isTextValue"
         class="cond-value-input"
         :modelValue="textValue"
@@ -39,6 +42,7 @@
     />
 
     <KsPopover
+        data-test="condition-row-filter-select-option-popover"
         v-else-if="valueKind === 'select' && isMulti"
         v-model:visible="popoverOpen"
         trigger="click"
@@ -48,7 +52,7 @@
         popperClass="cond-value-popover"
     >
         <template #reference>
-            <button class="cond-value-trigger" type="button" :disabled="readOnly">
+            <button data-test="condition-row-filter-select-option" class="cond-value-trigger" type="button" :disabled="readOnly">
                 <span
                     v-if="multiDraft.length && isStatusColored"
                     ref="valueTagsRef"
@@ -81,6 +85,7 @@
     </KsPopover>
 
     <KsSelect
+        data-test="condition-row-select-model-select"
         v-else-if="valueKind === 'select'"
         class="cond-value-select"
         :modelValue="selectModel"
@@ -104,6 +109,7 @@
     </KsSelect>
 
     <KsPopover
+        data-test="condition-row-popover-open-popover"
         v-else
         v-model:visible="popoverOpen"
         trigger="click"
@@ -113,7 +119,7 @@
         popperClass="cond-value-popover"
     >
         <template #reference>
-            <button class="cond-value-trigger" type="button" :disabled="readOnly">
+            <button data-test="condition-row-chevron-down" class="cond-value-trigger" type="button" :disabled="readOnly">
                 <span class="label" :class="{placeholder: !filter.valueLabel}">
                     {{ filter.valueLabel || $t("filter.select_option") }}
                 </span>
@@ -128,6 +134,7 @@
     </KsPopover>
 
     <KsButton
+        data-test="condition-row-remove"
         v-if="!readOnly && keyConfig?.removable !== false"
         link
         class="cond-delete"

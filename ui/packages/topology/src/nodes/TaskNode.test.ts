@@ -8,7 +8,6 @@ import {
     SUBFLOWS_EXECUTIONS_INJECTION_KEY,
     VALIDATION_ISSUES_INJECTION_KEY,
     LOOP_LANES_INJECTION_KEY,
-    LOD_INJECTION_KEY,
     ARTIFACT_COUNTS_INJECTION_KEY,
 } from "../injectionKeys"
 
@@ -48,11 +47,10 @@ function taskRunWithHistory(taskId: string, histories: {date: number; state: str
     }
 }
 
-function mountTaskNode({execution, subflows = {}, executionId = EXECUTION_ID, taskRuns = [], replayEnabled = false, task = TASK, isReadOnly = true, isFlowable = false, realBasicNode = false, validationIssues = new Map(), loopLanes, uid = "root.my-task", artifactCounts = {}, lod = "default", nodeExecutionId, sourcePosition}: {
+function mountTaskNode({execution, subflows = {}, executionId = EXECUTION_ID, taskRuns = [], replayEnabled = false, task = TASK, isReadOnly = true, isFlowable = false, realBasicNode = false, validationIssues = new Map(), loopLanes, uid = "root.my-task", artifactCounts = {}, nodeExecutionId, sourcePosition}: {
     sourcePosition?: string,
     loopLanes?: Record<string, LoopLaneData>,
     artifactCounts?: Record<string, number>,
-    lod?: "pill" | "default" | "expanded",
     nodeExecutionId?: string,
     uid?: string,
     execution?: GraphExecution,
@@ -105,7 +103,6 @@ function mountTaskNode({execution, subflows = {}, executionId = EXECUTION_ID, ta
                 [SUBFLOWS_EXECUTIONS_INJECTION_KEY as symbol]: computed(() => subflows),
                 [VALIDATION_ISSUES_INJECTION_KEY as symbol]: computed(() => validationIssues),
                 [LOOP_LANES_INJECTION_KEY as symbol]: computed(() => loopLanes ?? {}),
-                [LOD_INJECTION_KEY as symbol]: computed(() => lod),
                 [ARTIFACT_COUNTS_INJECTION_KEY as symbol]: computed(() => artifactCounts),
             },
         },
@@ -454,17 +451,6 @@ describe("TaskNode status chip row", () => {
         expect(wrapper.find("[data-test='node-status-row']").exists()).toBe(false)
     })
 
-    it("should render no chip row once zoomed out to the pill", () => {
-        const wrapper = mountTaskNode({
-            execution: {state: {current: "SUCCESS"}},
-            taskRuns: [taskRun()],
-            realBasicNode: true,
-            lod: "pill",
-        })
-
-        expect(wrapper.find("[data-test='node-status-row']").exists()).toBe(false)
-    })
-
     it("should keep the progress bar inside the card footer", () => {
         const wrapper = mountWithState("SUCCESS")
 
@@ -601,11 +587,5 @@ describe("TaskNode handles in a vertical layout", () => {
         const wrapper = mountTaskNode({execution: {state: {current: "SUCCESS"}}, taskRuns: [taskRun()], sourcePosition: "bottom"})
 
         expect(bottomOf(wrapper)).toBe(`${NODE_SIZES.TASK_STATUS_ROW_HEIGHT}px`)
-    })
-
-    it("should keep the outgoing edge at the node bottom once zoomed out to the pill, where no row is rendered", () => {
-        const wrapper = mountTaskNode({execution: {state: {current: "SUCCESS"}}, taskRuns: [taskRun()], sourcePosition: "bottom", lod: "pill"})
-
-        expect(bottomOf(wrapper)).toBe("")
     })
 })

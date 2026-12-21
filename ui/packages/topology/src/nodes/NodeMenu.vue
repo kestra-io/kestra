@@ -1,5 +1,6 @@
 <template>
     <KsIconButton
+        data-test="node-menu-node-action-button"
         v-if="actions.length === 1"
         :tooltip="actions[0].tooltip ?? actions[0].label"
         placement="right-start"
@@ -14,8 +15,8 @@
         />
     </KsIconButton>
 
-    <KsDropdown v-else-if="actions.length > 1" trigger="click" placement="right-start" @click.stop>
-        <KsIconButton :aria-label="$t('more actions')" class="node-action-button">
+    <KsDropdown data-test="node-menu-dropdown" v-else-if="actions.length > 1" trigger="click" placement="right-start" @click.stop>
+        <KsIconButton data-test="node-menu-more-actions" :aria-label="$t('more actions')" class="node-action-button">
             <DotsVertical :title="$t('more actions')" />
         </KsIconButton>
         <template #dropdown>

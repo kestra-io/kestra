@@ -1,6 +1,7 @@
 <template>
     <div ref="tokensRef" class="filter-tokens">
         <KsPopover
+            data-test="main-filter-customize-popover"
             v-if="filter.hasFilterKeys?.value"
             v-model:visible="isCustomizeFiltersVisible"
             placement="bottom-start"
@@ -13,6 +14,7 @@
         >
             <template #reference>
                 <KsButton
+                    data-test="main-filter-customize-click"
                     :icon="FilterOutline"
                     size="default"
                     class="customize-button"
@@ -48,6 +50,7 @@
             }"
         >
             <KsSearch
+                data-test="filter-search"
                 v-model="localSearchQuery"
                 @update:modelValue="(v) => debouncedUpdateSearch(v ?? '')"
                 :placeholder="filter.configuration?.value?.searchPlaceholder"
@@ -65,6 +68,7 @@
             }"
         >
             <KsButton
+                data-test="main-filter-open-advanced"
                 size="default"
                 class="rules-pill"
                 :disabled="filter.readOnly?.value"
@@ -134,9 +138,10 @@
             v-if="filter.hasFilterKeys?.value"
             placement="top"
             :content="$t('filter.reset_all')"
-            :disabled="filter.readOnly?.value"
+            :disabled="!canReset || filter.readOnly?.value"
         >
             <KsButton
+                data-test="main-filter-reset"
                 link
                 class="refresh-btn"
                 @click="handleReset"
@@ -245,13 +250,7 @@
             : t("filter.rules_count", {count: ruleCount.value}),
     )
 
-    const canReset = computed(() => {
-        return (
-            !!filter.hasAppliedFilters?.value ||
-            !!filter.hasDismissedDefaultVisibleKeys?.value ||
-            !!filter.searchQuery?.value
-        )
-    })
+    const canReset = computed(() => !!filter.canClear?.value)
 
     const handleAddFilter = (newFilter: AppliedFilter) => {
         filter.addFilter(newFilter)

@@ -5,8 +5,8 @@
         class="ks-stepbar__seg"
         :class="`is-${segState}`"
         role="listitem"
-        :aria-label="title || undefined"
-        :aria-current="segState === 'active' ? 'step' : undefined"
+        :aria-label="segState === 'error' && title ? $t('ks_steps.stopped', {title}) : title || undefined"
+        :aria-current="segState === 'active' || segState === 'error' ? 'step' : undefined"
     />
     <ElStep
         v-else
@@ -53,13 +53,15 @@
     const filteredProps = useFilteredProps(props)
 
     // Provided by a parent KsSteps. In the "bar" variant this step is a progress segment whose state
-    // comes from its own `status`: process -> active, success/finish -> filled, anything else -> upcoming.
+    // comes from its own `status`: process -> active, success/finish -> filled, error -> error, anything else -> upcoming.
     const ksStepsVariant = inject<Ref<"steps" | "bar" | undefined> | undefined>("ksStepsVariant", undefined)
     const isBar = computed(() => ksStepsVariant?.value === "bar")
     const segState = computed(() =>
         props.status === "process"
             ? "active"
-            : (props.status === "success" || props.status === "finish") ? "filled" : "upcoming",
+            : props.status === "error"
+                ? "error"
+                : (props.status === "success" || props.status === "finish") ? "filled" : "upcoming",
     )
 
     defineSlots<{

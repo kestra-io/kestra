@@ -3,7 +3,6 @@
         <slot name="top-bar" />
         <Topology
             ref="topology"
-            :key="`topology-${!!executionsStore.execution?.id}`"
             :id="vueflowId"
             :isHorizontal="isHorizontal"
             :isReadOnly="isReadOnly"
@@ -19,10 +18,12 @@
             :execution="executionsStore.execution"
             :subflowsExecutions="executionsStore.graphExecutions"
             :playgroundEnabled="playgroundStore.available"
+            :playgroundRunActive="Boolean(playgroundStore.latestExecution)"
             :playgroundReadyToStart="playgroundStore.readyToStart"
             :replayEnabled="replayEnabled"
             :validationIssuesByTask="validationIssuesByTask"
             :focusedTaskId="focusedTaskId"
+            :openingTaskId="openingTaskId"
             :loopLanes="loopLanes"
             :artifactCounts="artifactCounts"
             @loop-step="({uid, delta}) => loopScoping.stepLane(uid, delta)"
@@ -327,6 +328,8 @@
         type BlockSection,
     } from "../../utils/flowableBlockOps"
     import {trackAuthoringAction} from "../../utils/tabTracking"
+    import {findFirstFailedTaskRun} from "../../utils/executionUtils"
+    import * as FlowUtils from "../../utils/flowUtils"
     import {useAuthStore} from "override/stores/auth"
     import action from "../../models/action"
     import resource from "../../models/resource"
@@ -437,6 +440,11 @@
     const exec = computed(() => executionsStore.execution as Execution | undefined)
 
     const flowSource = computed(() => flowStore.flowYaml || props.source)
+
+    const openingTaskId = computed(() => {
+        if (!props.isReadOnly || !exec.value?.id || playgroundStore.latestExecution) return undefined
+        return findFirstFailedTaskRun(exec.value, (taskId) => FlowUtils.findTaskById(flowStore.flow, taskId)?.type)?.taskId
+    })
 
     const effectiveFlowGraph = computed(() =>
         playgroundStore.latestExecution ? (executionsStore.scopedFlowGraph ?? props.flowGraph) : props.flowGraph,

@@ -106,6 +106,12 @@ import {useVueFlow} from "@xyflow/vue"
 const {fitView, zoomIn, zoomOut} = useVueFlow()
 ```
 
+### Opening view
+
+A flow that fits the canvas at `READABLE_ZOOM` (0.75) or closer opens fitted to the canvas. A larger flow no longer opens fitted, since its tasks would be too small to read: it opens at `READABLE_ZOOM` on its start, the left edge of a horizontal flow or the top edge of a vertical one. With `openingTaskId`, or a running task in `execution`, it opens centred on that task instead, unless the task is already visible from the start. A task drawn inside a collapsed lane opens on that lane.
+
+The canvas keeps its view when the graph or the execution changes. It only reopens when the orientation changes, and on a resize when the user has not moved the view since it was set.
+
 ## Props
 
 | Prop | Type | Default | |
@@ -123,6 +129,7 @@ const {fitView, zoomIn, zoomOut} = useVueFlow()
 | `enableSubflowInteraction` | `boolean` | `true` | Let subflow tasks expand and link to their subflow |
 | `icons` | `PluginIconMap` | `{}` | Plugin icons, passed to the task icon component |
 | `loadIcon` | `(cls: string) => Promise<PluginIconData \| undefined>` | | Loads an icon missing from `icons` |
+| `openingTaskId` | `string` | | Task to open a large flow on, see [Opening view](#opening-view) |
 
 The component accepts a few more props for the Kestra UI's own features (playground, validation, loop lanes, artifacts). [`Topology.vue`](https://github.com/kestra-io/kestra/blob/develop/ui/packages/topology/src/Topology.vue) lists them all.
 

@@ -19,7 +19,7 @@ describe("custom-label-never-rewritten", () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify([page]))
         const store = useBookmarksStore()
 
-        store.refreshLabel({path, label: "Tableaux de bord: Ops", labelParts: dashboardParts})
+        store.refreshLabel({path, label: "Tableaux: Ops", labelParts: dashboardParts})
         store.refreshLabel({path, label: "Ops"})
 
         expect(store.pages[0].label).toBe(page.label)

@@ -167,7 +167,7 @@ describe("bookmarks store", () => {
 
     it("should refresh the text and the parts of a derived bookmark when the page is visited", () => {
         const store = useBookmarksStore()
-        store.add({path: "/dashboards/ops", label: "Tableaux de bord: Ops"})
+        store.add({path: "/dashboards/ops", label: "Tableaux: Ops"})
 
         store.refreshLabel({path: "/dashboards/ops", label: "Dashboards: Ops", labelParts: dashboardParts})
 

@@ -7,6 +7,8 @@ import java.util.function.Consumer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.collect.ImmutableMap;
 
+import io.kestra.core.encryption.DefaultEncryptor;
+import io.kestra.core.encryption.Encryptor;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.models.Label;
 import io.kestra.core.models.executions.Execution;
@@ -368,14 +370,14 @@ public final class RunVariables {
         protected Map<String, ?> envs;
         protected Map<?, ?> globals;
         private KestraConfiguration kestraConfiguration;
-        private final Optional<String> secretKey;
+        private final Encryptor encryptor;
 
         public DefaultBuilder() {
-            this(Optional.empty());
+            this(DefaultEncryptor.ofKey(Optional.empty()));
         }
 
-        public DefaultBuilder(final Optional<String> secretKey) {
-            this.secretKey = secretKey;
+        public DefaultBuilder(final Encryptor encryptor) {
+            this.encryptor = encryptor;
         }
 
         // Note: for performance reason, cloning maps should be avoided as much as possible.
@@ -453,7 +455,7 @@ public final class RunVariables {
                                 // every secret in the variables map must be encrypted until it is read, otherwise it
                                 // would be serialized in cleartext onto the worker job queue
                                 if (Type.SECRET == input.getType() && value != null) {
-                                    value = EncryptedString.from(new Secret(secretKey, logger::logger).encrypt(value.toString()));
+                                    value = EncryptedString.from(new Secret(encryptor, logger::logger).encrypt(value.toString()));
                                 }
                                 putNested(inputs, input.getId(), value);
                             } catch (IllegalVariableEvaluationException e) {

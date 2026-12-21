@@ -7,17 +7,17 @@ import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 
-import io.kestra.core.encryption.EncryptionService;
+import io.kestra.core.encryption.Encryptor;
 import io.kestra.core.models.tasks.common.EncryptedString;
 
 final class Secret {
 
-    private final Optional<String> secretKey;
+    private final Encryptor encryptor;
     private final Supplier<Logger> logger;
     private final Consumer<String> onSecretDecrypted;
 
-    Secret(final Optional<String> secretKey, final Supplier<Logger> logger) {
-        this(secretKey, logger, value -> {});
+    Secret(final Encryptor encryptor, final Supplier<Logger> logger) {
+        this(encryptor, logger, value -> {});
     }
 
     /**
@@ -25,15 +25,15 @@ final class Secret {
      * successfully decrypted out of a {@code Map} (see {@link #decrypt(Map)}) — used to re-register
      * a SECRET flow output's plaintext for log masking once it has been decrypted.
      */
-    Secret(final Optional<String> secretKey, final Supplier<Logger> logger, final Consumer<String> onSecretDecrypted) {
-        this.secretKey = Objects.requireNonNull(secretKey, "secretKey cannot be null");
+    Secret(final Encryptor encryptor, final Supplier<Logger> logger, final Consumer<String> onSecretDecrypted) {
+        this.encryptor = Objects.requireNonNull(encryptor, "encryptor cannot be null");
         this.logger = Objects.requireNonNull(logger, "logger cannot be null");
         this.onSecretDecrypted = Objects.requireNonNull(onSecretDecrypted, "onSecretDecrypted cannot be null");
     }
 
     String decrypt(final String encrypted) throws GeneralSecurityException {
-        if (secretKey.isPresent()) {
-            return EncryptionService.decrypt(secretKey.get(), encrypted);
+        if (encryptor.isConfigured()) {
+            return encryptor.decrypt(encrypted);
         } else {
             logger.get().warn("Unable to decrypt the output as encryption is not configured");
             return encrypted;
@@ -41,8 +41,8 @@ final class Secret {
     }
 
     String encrypt(final String plaintext) throws GeneralSecurityException {
-        if (secretKey.isPresent()) {
-            return EncryptionService.encrypt(secretKey.get(), plaintext);
+        if (encryptor.isConfigured()) {
+            return encryptor.encrypt(plaintext);
         } else {
             logger.get().warn("Unable to encrypt the output as encryption is not configured");
             return plaintext;

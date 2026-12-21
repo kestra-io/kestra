@@ -22,7 +22,8 @@ import com.google.common.collect.ImmutableMap;
 
 import io.kestra.core.assets.AssetEmitContext;
 import io.kestra.core.assets.AssetManagerFactory;
-import io.kestra.core.encryption.EncryptionConfig;
+import io.kestra.core.encryption.DefaultEncryptor;
+import io.kestra.core.encryption.Encryptor;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.metrics.MetricRegistry;
 import io.kestra.core.models.Plugin;
@@ -75,7 +76,7 @@ public class DefaultRunContext extends RunContext {
     private VersionProvider version;
     private KVStoreService kvStoreService;
     private AssetManagerFactory assetManagerFactory;
-    private Optional<String> secretKey;
+    private Encryptor encryptor;
     private WorkingDir workingDir;
     private Validator validator;
     private LocalPath localPath;
@@ -155,12 +156,12 @@ public class DefaultRunContext extends RunContext {
     private Map<String, Object> decryptSecretSubtrees(Map<String, Object> variables) {
         // an absent key is not a reason to skip: Secret unwraps the value and warns, which is how a run context
         // with no encryption configured has always exposed an EncryptedString
-        if (variables == null || secretKey == null) {
+        if (variables == null || encryptor == null) {
             return variables;
         }
 
         Map<String, Object> decrypted = null;
-        final Secret secret = new Secret(secretKey, this::logger, this::usedSecretOutput);
+        final Secret secret = new Secret(encryptor, this::logger, this::usedSecretOutput);
         for (String key : SECRET_BEARING_VARIABLES) {
             if (variables.get(key) instanceof Map<?, ?> subtree) {
                 if (decrypted == null) {
@@ -218,7 +219,7 @@ public class DefaultRunContext extends RunContext {
             this.meterRegistry = applicationContext.getBean(MetricRegistry.class);
             this.version = applicationContext.getBean(VersionProvider.class);
             this.kvStoreService = applicationContext.getBean(KVStoreService.class);
-            this.secretKey = applicationContext.getBean(EncryptionConfig.class).asOptional();
+            this.encryptor = applicationContext.getBean(Encryptor.class);
             this.validator = applicationContext.getBean(Validator.class);
             this.localPath = applicationContext.getBean(LocalPathFactory.class).createLocalPath(this);
             this.assetManagerFactory = applicationContext.getBean(AssetManagerFactory.class);
@@ -449,7 +450,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public String decrypt(String encrypted) throws GeneralSecurityException {
-        return new Secret(secretKey, this::logger).decrypt(encrypted);
+        return new Secret(encryptor, this::logger).decrypt(encrypted);
     }
 
     /**
@@ -457,7 +458,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public String encrypt(String plaintext) throws GeneralSecurityException {
-        return new Secret(secretKey, this::logger).encrypt(plaintext);
+        return new Secret(encryptor, this::logger).encrypt(plaintext);
     }
 
     /**
@@ -558,8 +559,8 @@ public class DefaultRunContext extends RunContext {
     }
 
     private Map<String, Object> decryptVariables(Map<String, Object> variables) {
-        if (secretKey.isPresent()) {
-            final Secret secret = new Secret(secretKey, logger, logger::usedSecret);
+        if (encryptor.isConfigured()) {
+            final Secret secret = new Secret(encryptor, logger, logger::usedSecret);
             return secret.decrypt(variables);
         }
         return variables;
@@ -856,7 +857,7 @@ public class DefaultRunContext extends RunContext {
         private boolean decryptVariables = true;
         private List<WorkerTaskResult> dynamicWorkerResults;
         private Map<String, Object> pluginConfiguration;
-        private Optional<String> secretKey = Optional.empty();
+        private Encryptor encryptor = DefaultEncryptor.ofKey(Optional.empty());
         private WorkingDir workingDir;
         private Storage storage;
         private String triggerExecutionId;
@@ -880,7 +881,7 @@ public class DefaultRunContext extends RunContext {
             context.decryptVariables = decryptVariables;
             context.pluginConfiguration = Optional.ofNullable(pluginConfiguration).map(ImmutableMap::copyOf).orElse(ImmutableMap.of());
             context.logger = logger;
-            context.secretKey = secretKey;
+            context.encryptor = encryptor;
             context.workingDir = workingDir;
             context.storage = storage;
             context.triggerExecutionId = triggerExecutionId;

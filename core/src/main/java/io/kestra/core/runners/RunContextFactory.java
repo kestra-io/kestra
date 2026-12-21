@@ -9,7 +9,7 @@ import com.google.common.annotations.VisibleForTesting;
 
 import io.kestra.core.assets.AssetManagerFactory;
 import io.kestra.core.contexts.configuration.KestraConfiguration;
-import io.kestra.core.encryption.EncryptionConfig;
+import io.kestra.core.encryption.Encryptor;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.exceptions.KestraRuntimeException;
 import io.kestra.core.metrics.MetricRegistry;
@@ -67,7 +67,7 @@ public class RunContextFactory {
     protected WorkingDirFactory workingDirFactory;
 
     @Inject
-    protected EncryptionConfig encryptionConfig;
+    protected Encryptor encryptor;
 
     @Inject
     protected KestraConfiguration kestraConfiguration;
@@ -280,14 +280,14 @@ public class RunContextFactory {
             .withMeterRegistry(metricRegistry)
             .withVariableRenderer(this.variableRenderer)
             .withStorageInterface(storageInterface)
-            .withSecretKey(encryptionConfig.asOptional())
+            .withEncryptor(encryptor)
             .withWorkingDir(workingDirFactory.createWorkingDirectory())
             .withKvStoreService(kvStoreService)
             .withAssetManagerFactory(assetManagerFactory);
     }
 
     protected RunVariables.Builder newRunVariablesBuilder() {
-        return new RunVariables.DefaultBuilder(encryptionConfig.asOptional())
+        return new RunVariables.DefaultBuilder(encryptor)
             .withEnvs(runContextCache.getEnvVars())
             .withGlobals(runContextCache.getGlobalVars())
             .withKestraConfiguration(

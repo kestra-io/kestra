@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.event.KeyValuePair;
 import org.slf4j.event.Level;
 
+import io.kestra.core.encryption.DefaultEncryptor;
 import io.kestra.core.encryption.EncryptionService;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.LogEntry;
@@ -208,7 +209,7 @@ class RunContextLoggerTest {
 
         // When the outputs are decrypted as the run context reads them
         new DefaultRunContext.Builder()
-            .withSecretKey(Optional.of(secretKey))
+            .withEncryptor(DefaultEncryptor.ofKey(Optional.of(secretKey)))
             .withLogger(runContextLogger)
             .withVariables(Map.of("outputs", outputs))
             .build()

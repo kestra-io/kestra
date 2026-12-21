@@ -30,7 +30,9 @@ import io.kestra.core.serializers.YamlParser;
 import io.kestra.core.services.FlowService;
 import io.kestra.core.tenant.TenantService;
 import io.kestra.core.utils.TestsUtils;
+import io.kestra.plugin.core.flow.Sequential;
 import io.kestra.plugin.core.log.Log;
+import io.kestra.plugin.core.runner.Process;
 
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolation;
@@ -1493,5 +1495,58 @@ class FlowValidationTest {
         File file = new File(resource.getFile());
 
         return YamlParser.parse(file, Flow.class);
+    }
+
+    @Test
+    void shouldRejectTaskRunnerWhenTaskIsFlowable() {
+        Flow flow = Flow.builder()
+            .id(TestsUtils.randomString())
+            .namespace(TestsUtils.randomNamespace())
+            .tasks(List.of(
+                Sequential.builder()
+                    .id("seq")
+                    .type(Sequential.class.getName())
+                    .tasks(List.of(Log.builder().id("log").type(Log.class.getName()).message("hi").build()))
+                    .taskRunner(Process.builder().type(Process.class.getName()).build())
+                    .build()
+            ))
+            .build();
+
+        Optional<ConstraintViolationException> violations = modelValidator.isValid(flow);
+
+        assertThat(violations).isPresent();
+        assertThat(violations.get().getMessage()).contains("Task 'seq' is a flowable task, so it cannot set a taskRunner.");
+    }
+
+    @Test
+    void shouldRejectTaskRunnerInOssWhenTaskDoesNotDeclareIt() {
+        Flow flow = Flow.builder()
+            .id(TestsUtils.randomString())
+            .namespace(TestsUtils.randomNamespace())
+            .tasks(List.of(
+                Log.builder()
+                    .id("log")
+                    .type(Log.class.getName())
+                    .message("hi")
+                    .taskRunner(Process.builder().type(Process.class.getName()).build())
+                    .build()
+            ))
+            .build();
+
+        Optional<ConstraintViolationException> violations = modelValidator.isValid(flow);
+
+        assertThat(violations).isPresent();
+        assertThat(violations.get().getMessage()).contains("Task 'log' sets a taskRunner, but running a task on a task runner requires the Enterprise Edition.");
+    }
+
+    @Test
+    void shouldAcceptFlowWhenNoTaskSetsTaskRunner() {
+        Flow flow = Flow.builder()
+            .id(TestsUtils.randomString())
+            .namespace(TestsUtils.randomNamespace())
+            .tasks(List.of(Log.builder().id("log").type(Log.class.getName()).message("hi").build()))
+            .build();
+
+        assertThat(modelValidator.isValid(flow)).isEmpty();
     }
 }

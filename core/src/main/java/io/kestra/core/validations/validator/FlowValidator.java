@@ -21,6 +21,7 @@ import io.kestra.core.models.flows.input.TableInput;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.ExecutableTask;
 import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.tasks.runners.TaskRunners;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.runners.FlowInputOutput;
 import io.kestra.core.serializers.JacksonMapper;
@@ -183,6 +184,7 @@ public class FlowValidator implements ConstraintValidator<FlowValidation, Flow> 
             .collect(Collectors.toList());
 
         violations.addAll(EEViolations(value));
+        violations.addAll(taskRunnerViolations(allTasks));
         violations.addAll(assetsDeclarationViolations(value));
 
         if (!invalidTasks.isEmpty()) {
@@ -252,6 +254,29 @@ public class FlowValidator implements ConstraintValidator<FlowValidation, Flow> 
 
             return List.of("%s '%s' declares a malformed `assets.%s`: %s.".formatted(kind, id, field, e.getMessage()));
         }
+    }
+
+    private List<String> taskRunnerViolations(List<Task> allTasks) {
+        List<String> violations = new ArrayList<>();
+        for (Task task : allTasks) {
+            if (task == null || task.getTaskRunner() == null) {
+                continue;
+            }
+            if (task.isFlowable()) {
+                violations.add("Task '%s' is a flowable task, so it cannot set a taskRunner.".formatted(task.getId()));
+            } else if (!canRunOnTaskRunner(task)) {
+                violations.add("Task '%s' sets a taskRunner, but running a task on a task runner requires the Enterprise Edition.".formatted(task.getId()));
+            }
+        }
+        return violations;
+    }
+
+    /**
+     * Whether a runnable task setting a {@code taskRunner} can be run on it: only the tasks declaring their own
+     * {@code taskRunner} field, which run it themselves, unless an edition runs the others on it.
+     */
+    protected boolean canRunOnTaskRunner(Task task) {
+        return TaskRunners.declaresOwnTaskRunner(task.getClass());
     }
 
     protected List<String> EEViolations(Flow flow) {

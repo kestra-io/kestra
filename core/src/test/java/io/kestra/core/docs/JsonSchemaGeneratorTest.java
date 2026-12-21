@@ -57,6 +57,7 @@ import io.kestra.core.test.flow.Assertion;
 import io.kestra.plugin.core.dashboard.data.Executions;
 import io.kestra.plugin.core.debug.Return;
 import io.kestra.plugin.core.flow.Dag;
+import io.kestra.plugin.core.flow.Sequential;
 import io.kestra.plugin.core.log.Log;
 import io.kestra.plugin.core.storage.Reverse;
 import io.kestra.plugin.core.trigger.Schedule;
@@ -121,14 +122,21 @@ class JsonSchemaGeneratorTest {
 
         Map<String, Object> generate = jsonSchemaGenerator.properties(Task.class, cls);
         Map<String, Map<String, Object>> generatedProperties = (Map<String, Map<String, Object>>) generate.get("properties");
-        assertThat(generatedProperties.size(), is(7));
+        assertThat(generatedProperties.size(), is(8));
         assertThat(generatedProperties.containsKey("assets"), is(true));
+        assertThat(generatedProperties.containsKey("taskRunner"), is(true));
 
         Map<String, Object> format = properties(generate).get("format");
         assertThat(format.get("default"), is("{}"));
 
         generate = jsonSchemaGenerator.outputs(Task.class, cls);
         assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).size(), is(1));
+    }
+
+    @Test
+    void shouldOmitTaskRunnerFromFlowableTaskSchemaOnly() {
+        assertThat(properties(jsonSchemaGenerator.properties(Task.class, Sequential.class)).containsKey("taskRunner"), is(false));
+        assertThat(properties(jsonSchemaGenerator.properties(Task.class, Log.class)).containsKey("taskRunner"), is(true));
     }
 
     @SuppressWarnings("unchecked")
@@ -628,7 +636,7 @@ class JsonSchemaGeneratorTest {
     void testEnum() {
         Map<String, Object> generate = jsonSchemaGenerator.properties(Task.class, TaskWithEnum.class);
         assertThat(generate, is(not(nullValue())));
-        assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).size(), is(7));
+        assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).size(), is(8));
         assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).get("stringWithDefault").get("default"), is("default"));
         assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).get("uri").get("$internalStorageURI"), is(true));
     }
@@ -639,7 +647,7 @@ class JsonSchemaGeneratorTest {
         Map<String, Object> generate = jsonSchemaGenerator.properties(Task.class, BetaTask.class);
         assertThat(generate, is(not(nullValue())));
         assertThat(generate.get("$beta"), is(true));
-        assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).size(), is(3));
+        assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).size(), is(4));
         assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).get("beta").get("$beta"), is(true));
         assertThat(((Map<String, Map<String, Object>>) generate.get("properties")).get("beta").get("$language"), is(MonacoLanguages.PYTHON.toString()));
     }
@@ -807,7 +815,7 @@ class JsonSchemaGeneratorTest {
         Map<String, Object> generate = jsonSchemaGenerator.properties(null, TaskWithSubTaskAndSubTrigger.class);
         var definitions = (Map<String, Map<String, Object>>) generate.get("$defs");
         // the assets declaration of the task base counts the custom asset, the free-form branch of assets.outputs, and the trigger base has its own
-        assertThat(definitions.size(), is(14));
+        assertThat(definitions.size(), is(15));
     }
 
     private static Map<String, Object> definitionOf(Map<String, Map<String, Object>> definitions, Class<?> cls) {

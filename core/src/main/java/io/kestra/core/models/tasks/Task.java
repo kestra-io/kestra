@@ -17,6 +17,7 @@ import io.kestra.core.models.assets.AssetsDeclaration;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.retrys.AbstractRetry;
+import io.kestra.core.models.tasks.runners.TaskRunner;
 import io.kestra.core.runners.RunContext;
 import io.kestra.plugin.core.flow.Subflow;
 
@@ -111,6 +112,12 @@ abstract public class Task implements TaskInterface {
         description = "Assets this task consumes as inputs or produces as outputs, for lineage tracking and the asset graph (Enterprise Edition). A flow declaring this property on a task is rejected in the open-source edition."
     )
     private AssetsDeclaration assets;
+
+    @PluginProperty(group = "advanced")
+    @Valid
+    @Nullable
+    @Schema(title = "Where this task runs. By default, in the worker.")
+    private TaskRunner<?> taskRunner;
 
     public Optional<Task> findById(String id) {
         if (this.getId().equals(id)) {

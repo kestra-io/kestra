@@ -51,6 +51,7 @@ import io.kestra.core.models.enums.MonacoLanguages;
 import io.kestra.core.models.property.Data;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.flows.OutputType;
+import io.kestra.core.models.tasks.FlowableTask;
 import io.kestra.core.models.tasks.Output;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.common.EncryptedString;
@@ -1472,6 +1473,12 @@ public class JsonSchemaGenerator {
                     (fieldScope.getAnnotation(PluginProperty.class) == null || fieldScope.getAnnotation(PluginProperty.class).hidden()) &&
                     fieldScope.getDeclaringType().getTypeName().equals(base.getName())) || fieldScope.getAnnotation(Hidden.class) != null
             );
+
+        if (FlowableTask.class.isAssignableFrom(cls)) {
+            builder
+                .forFields()
+                .withIgnoreCheck(fieldScope -> "taskRunner".equals(fieldScope.getName()) && fieldScope.getDeclaringType().getTypeName().equals(Task.class.getName()));
+        }
 
         SchemaGeneratorConfig schemaGeneratorConfig = builder.build();
 

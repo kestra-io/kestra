@@ -15,7 +15,14 @@ vi.mock("../stores/api", () => ({
 vi.mock("override/stores/misc", () => ({useMiscStore: () => ({configs: {}})}))
 vi.mock("../utils/uid", () => ({ensureUid: () => "uid", getUid: () => "uid"}))
 
-import {initPostHogForSetup} from "./usePosthog"
+import type {CaptureResult} from "posthog-js"
+import {dropNetworkFailureExceptions, initPostHogForSetup} from "./usePosthog"
+
+const exception = (values: unknown): CaptureResult => ({
+    uuid: "1",
+    event: "$exception",
+    properties: {$exception_values: values},
+}) as CaptureResult
 
 describe("initPostHogForSetup", () => {
     beforeEach(() => vi.clearAllMocks())
@@ -32,5 +39,46 @@ describe("initPostHogForSetup", () => {
             rageclick: true,
             capture_performance: {web_vitals: true},
         }))
+    })
+
+    it("registers the network failure filter as before_send", async () => {
+        await initPostHogForSetup({uuid: "instance", version: "1.0.0"})
+
+        expect(posthogMock.init).toHaveBeenCalledWith("phc_test", expect.objectContaining({
+            before_send: dropNetworkFailureExceptions,
+        }))
+    })
+})
+
+describe("dropNetworkFailureExceptions", () => {
+    it.each(["Failed to fetch", "  failed to fetch ", "Load failed", "NetworkError when attempting to fetch resource."])(
+        "drops the generic network failure %j",
+        (message) => {
+            expect(dropNetworkFailureExceptions(exception([message]))).toBeNull()
+        },
+    )
+
+    it("keeps other exceptions", () => {
+        const event = exception(["Cannot read properties of undefined (reading 'id')"])
+        expect(dropNetworkFailureExceptions(event)).toBe(event)
+    })
+
+    it("keeps an exception chain that only partly matches", () => {
+        const event = exception(["Failed to fetch", "Cannot read properties of undefined"])
+        expect(dropNetworkFailureExceptions(event)).toBe(event)
+    })
+
+    it("keeps exceptions without a readable message", () => {
+        const event = exception(undefined)
+        expect(dropNetworkFailureExceptions(event)).toBe(event)
+    })
+
+    it("never touches other events", () => {
+        const event = {uuid: "2", event: "$pageview", properties: {$exception_values: ["Failed to fetch"]}} as CaptureResult
+        expect(dropNetworkFailureExceptions(event)).toBe(event)
+    })
+
+    it("passes through an already dropped event", () => {
+        expect(dropNetworkFailureExceptions(null)).toBeNull()
     })
 })

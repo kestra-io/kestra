@@ -1,0 +1,4 @@
+#
+#Tue Dec 22 16:33:12 CET 2026
+classes\ that\ are\ not\ assignable\ to\ io.kestra.cli.BaseCommand\ should\ not\ inject\ their\ fields,\ because\ field\ injection\ hides\ a\ class's\ dependencies\ and\ prevents\ final\ fields;\ declare\ the\ dependency\ as\ a\ final\ field\ assigned\ in\ an\ @Inject\ constructor,\ as\ in\ executor/src/main/java/io/kestra/executor/KillSwitchActionService.java=aa72397b-4fd6-4949-8b6d-44c4067f6680
+methods\ that\ are\ declared\ in\ classes\ that\ are\ annotated\ with\ @Controller\ and\ are\ meta-annotated\ with\ @HttpMethodMapping\ and\ are\ not\ annotated\ with\ @Error\ should\ be\ annotated\ with\ @ExecuteOn,\ because\ a\ blocking\ route\ method\ must\ not\ run\ on\ the\ event\ loop,\ so\ annotate\ it\ with\ @ExecuteOn(TaskExecutors.IO),\ as\ in\ webserver/src/main/java/io/kestra/webserver/controllers/api/PluginEndpointController.java=c04176f3-86ab-4c7c-ba66-b14401a80400

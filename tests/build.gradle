@@ -29,3 +29,8 @@ dependencies {
     // otherwise miss (webserver, jdbc*, queue*, script, storage-local, repository-memory).
     testImplementation project(':cli')
 }
+
+tasks.withType(Test).configureEach {
+    // On CI a frozen store that is not committed fails the build: otherwise ArchUnit freezes every current violation again when a rule's text changes.
+    systemProperty 'archunit.freeze.store.default.allowStoreUpdate', System.getenv('CI') == null
+}

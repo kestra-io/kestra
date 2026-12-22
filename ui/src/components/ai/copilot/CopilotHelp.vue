@@ -20,6 +20,7 @@
                 :to="{name: 'blueprints', params: {kind: 'flow', tab: 'community'}}"
             />
             <OverviewCard
+                data-value="slack"
                 :title="$t('welcome_copilot.success_page.items.slack.title')"
                 :description="$t('welcome_copilot.success_page.items.slack.description')"
                 :icon="Slack"

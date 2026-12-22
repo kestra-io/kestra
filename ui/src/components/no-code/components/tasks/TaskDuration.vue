@@ -55,6 +55,7 @@
                 data-test="task-duration-apply-preset"
                 v-for="preset in PRESETS"
                 :key="preset.label"
+                :data-value="build([{value: preset.value, unit: preset.unit}])"
                 type="button"
                 class="task-duration-preset"
                 :class="{active: isActivePreset(preset)}"

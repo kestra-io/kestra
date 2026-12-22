@@ -45,7 +45,7 @@
                     :value="scope.row.flowId"
                     :to="{name: 'flows/update', params: {namespace: scope.row.namespace, id: scope.row.flowId}}"
                 />
-                <span v-else>
+                <span v-else :data-test="`concurrency-limits-${column.prop}`">
                     {{ scope.row[column.prop] }}
                 </span>
             </template>

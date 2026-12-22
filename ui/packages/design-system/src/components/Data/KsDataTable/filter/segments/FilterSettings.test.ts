@@ -21,6 +21,7 @@ function makeContext(chartVisibleRef: ReturnType<typeof ref<boolean>>, tableOpti
         hasFilterKeys: computed(() => false),
         showSearchInput: computed(() => false),
         hasAppliedFilters: computed(() => false),
+        canClear: computed(() => false),
         hasDismissedDefaultVisibleKeys: computed(() => false),
         tableOptions: computed(() => tableOptionsRef.value),
         savedFilters: computed(() => []),

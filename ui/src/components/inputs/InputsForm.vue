@@ -14,6 +14,21 @@
         </div>
 
         <template v-for="input in visibleInputs" :key="input.id">
+            <template v-for="section in sectionStarts.get(input.id)" :key="section.kind">
+                <KsDivider v-if="section.kind === 'plain' || !(section.displayName || section.description)" data-test="inputs-section-end" />
+                <div v-else class="wizard-step-header" data-test="inputs-section">
+                    <h5 v-if="section.displayName" class="wizard-step-title">
+                        {{ section.displayName }}
+                        <KsTooltip v-if="section.description && section.descriptionDisplayMode === 'TOOLTIP'" placement="right" enterable>
+                            <template #content>
+                                <KsMarkdown class="description-tooltip" :content="section.description" />
+                            </template>
+                            <KsButton :icon="InformationIcon" :aria-label="$t('description')" link />
+                        </KsTooltip>
+                    </h5>
+                    <KsMarkdown v-if="section.description && !(section.displayName && section.descriptionDisplayMode === 'TOOLTIP')" :content="section.description" class="text-description" />
+                </div>
+            </template>
             <KsFormItem v-if="isLocked(input)" :class="{centered}" :error="inputError(input.id)" :inlineMessage="true" data-testid="locked-input">
                 <template #label>
                     <KsMarkdown :content="inputLabel(input)" class="md-label" />
@@ -28,6 +43,7 @@
             <KsFormItem
                 data-test="inputs-form-no-file-choosen-field"
                 v-else
+                class="input-form-item"
                 :ref="(el) => setFormItem(input.id, el)"
                 :required="input.required !== false"
                 :rules="requiredRules(input)"
@@ -41,11 +57,12 @@
                         data-test="inputs-form-label"
                         :data-value="input.id"
                         class="input-label-row"
-                        draggable="true"
-                        @dragstart="onInputDragStart($event, input.id)"
+                        :draggable="references ? 'true' : undefined"
+                        @dragstart="references && onInputDragStart($event, input.id)"
                     >
                         <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
+                            v-if="references"
                             data-test="inputs-form-copy-input-ref"
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
@@ -433,7 +450,7 @@
     }
 
     type PrefillInput = Pick<InputMetaData, "id"> & {type?: InputType | string}
-    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined}
+    type FormItemHandle = {validate: (trigger: string) => Promise<unknown> | undefined; $el?: HTMLElement}
 
     const modelValue = defineModel<Record<string, unknown>>({default: () => ({})})
 
@@ -443,7 +460,8 @@
         flow?: Flow;
         execution?: Execution;
         selectedTrigger?: SelectedTrigger;
-        mode?: "flat" | "wizard";
+        /** "wizard" gives each FORM its own step and ends on a recap; "sections" keeps them on one page, each under its title. */
+        mode?: "flat" | "wizard" | "sections";
         hideRecapNavigation?: boolean;
         formGroups?: Record<string, {displayName?: string; description?: string; descriptionDisplayMode?: "TEXT" | "TOOLTIP"}>;
         // Labels the execution will be created with, as `key:value`. Inputs are rendered against them,
@@ -451,6 +469,8 @@
         renderLabels?: string[];
         /** Centres each label vertically against its input, for inputs taller than one line. */
         centered?: boolean;
+        /** Lets each label hand out its input's expression, by a copy button and by dragging it: for someone writing a flow, not for someone filling a form. */
+        references?: boolean;
         /** Validates against the caller's endpoint instead of the flow's, for a flow the caller runs through its own (a case action). */
         validate?: (formData?: FormData) => Promise<ValidationResponse>;
         /** Ids of the inputs a caller fixed: shown read-only, and never required of the user. */
@@ -466,6 +486,7 @@
         formGroups: undefined,
         renderLabels: undefined,
         centered: false,
+        references: true,
         validate: undefined,
         lockedInputs: undefined,
     })
@@ -499,6 +520,11 @@
         } else {
             formItems.delete(id)
         }
+    }
+
+    /** Moves the keyboard focus to an input's control, for a caller that has just refused the form because of it. */
+    function focusInput(id: string): void {
+        formItems.get(id)?.$el?.querySelector<HTMLElement>("input, textarea, [tabindex]:not([tabindex='-1'])")?.focus()
     }
 
     const editingArrayId = ref<string | null>(null)
@@ -538,6 +564,7 @@
         isOnRecap,
         stepStatus,
         visibleInputs,
+        sectionStarts,
         inputLabel,
         recapSections,
         recapDisplayValue,
@@ -904,6 +931,10 @@
             }, [])
             await nextTick() // wait for the DOM to update validations before updating defaults
             updateDefaults()
+            // A default the server computed has to reach the form's model too, or its field fails "required" while showing a value.
+            if (Object.keys(inputsValues).some(id => inputsValues[id] !== modelValue.value[id])) {
+                modelValue.value = {...inputsValues}
+            }
         }
 
         const run = async (): Promise<void> => {
@@ -1009,7 +1040,7 @@
             }]
         }
 
-        return undefined
+        return [{required: true, message: t("is required", {field: inputLabel(input)})}]
     }
 
     function parseArrayValue(inputId: string): unknown[] {
@@ -1204,6 +1235,7 @@
 
     defineExpose({
         goBack,
+        focusInput,
         validateInputs,
         inputsValues,
         multiSelectInputs,
@@ -1448,7 +1480,7 @@
     }
 }
 
-.kel-form-item {
+.input-form-item {
     &:has(.edit_input) {
         padding: 1rem;
         border-radius: 8px;
@@ -1478,6 +1510,10 @@
     padding: 4px 0 4px 0;
     position: relative;
     max-width: 100%;
+
+    &:focus-within {
+      box-shadow: 0 0 0 1px var(--ks-border-focus) inset;
+    }
   }
 
   .custom-file-input {

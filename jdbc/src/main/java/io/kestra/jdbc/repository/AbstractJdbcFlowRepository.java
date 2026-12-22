@@ -11,6 +11,7 @@ import org.jooq.Record;
 import org.jooq.exception.IntegrityConstraintViolationException;
 import org.jooq.impl.DSL;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -265,7 +266,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                 if (flow instanceof FlowWithException fwe) {
                     return Optional.of(fwe.toBuilder().source(source).build());
                 }
-                return Optional.of(FlowWithSource.of(flow, source).toBuilder().hash(hashOf(fetched.get(VALUE_FIELD, String.class))).build());
+                return Optional.of(FlowWithSource.of(flow, source).toBuilder().hash(storedRevisionOf(fetched.get(VALUE_FIELD, String.class)).hash()).build());
             });
     }
 
@@ -422,25 +423,25 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
         return findRevisions(namespace, id, revisions, this.defaultFilterWithNoACL(tenantId, Boolean.TRUE.equals(allowDeleted)));
     }
 
-    // The revision carries where it comes from in Git inside its stored value. The flow model itself does not read it
-    @Nullable
-    private static RevisionGit gitOf(String value) {
+    // The revision keeps where it comes from in Git and the hash of its source inside its stored value
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StoredRevision(@Nullable RevisionGit git, @Nullable String hash) {
+    }
+
+    private static StoredRevision storedRevisionOf(String value) {
         try {
-            JsonNode git = MAPPER.readTree(value).get("git");
-            return git == null || git.isNull() ? null : MAPPER.treeToValue(git, RevisionGit.class);
+            return MAPPER.readValue(value, StoredRevision.class);
         } catch (IOException e) {
-            return null;
+            return new StoredRevision(null, null);
         }
     }
 
-    @Nullable
-    private static String hashOf(String value) {
-        try {
-            JsonNode hash = MAPPER.readTree(value).get("hash");
-            return hash == null || hash.isNull() ? null : hash.asText();
-        } catch (IOException e) {
-            return null;
-        }
+    private static FlowWithSource withStoredRevision(FlowWithSource flow, String value) {
+        StoredRevision stored = storedRevisionOf(value);
+        return flow.toBuilder()
+            .git(stored.git())
+            .hash(stored.hash())
+            .build();
     }
 
     private List<FlowWithSource> findRevisions(String namespace, String id, List<Integer> revisions, Condition baseFilter) {
@@ -462,7 +463,10 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     .orderBy(REVISION_FIELD.asc());
 
                 return select.fetch()
-                    .map(record -> FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)).toBuilder().git(gitOf(record.get(VALUE_FIELD, String.class))).hash(hashOf(record.get(VALUE_FIELD, String.class))).build());
+                    .map(record -> withStoredRevision(
+                        FlowWithSource.of((Flow) jdbcRepository.map(record), record.get(SOURCE_FIELD)),
+                        record.get(VALUE_FIELD, String.class)
+                    ));
             });
     }
 
@@ -582,7 +586,7 @@ public abstract class AbstractJdbcFlowRepository extends AbstractJdbcRepository 
                     record -> FlowWithSource.of(
                         (Flow) jdbcRepository.map(record),
                         record.get(SOURCE_FIELD)
-                    ).toBuilder().hash(hashOf(record.get(VALUE_FIELD, String.class))).build()
+                    ).toBuilder().hash(storedRevisionOf(record.get(VALUE_FIELD, String.class)).hash()).build()
                 );
             });
     }

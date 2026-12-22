@@ -56,7 +56,7 @@
         hideTitle?: boolean;
     }>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: []}>()
 
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
@@ -101,9 +101,12 @@
                 commentField.value?.$el?.scrollIntoView({block: "nearest"})
                 return
             }
-            if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
-                return
-            }
+            if (!valid) return
+            const sent = await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined).catch((e: unknown) => {
+                emit("failed")
+                throw e
+            })
+            if (!sent) return
             emit("reviewed", decision)
             toast.success(t("approval.review done"))
         })

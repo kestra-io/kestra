@@ -259,12 +259,12 @@ public class ExecutorService {
     }
 
     /**
-     * Fails a RETRIED execution that no other execution will replace because its flow was deleted, so that it reports to its parent.
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted or disabled, so that it reports to its parent.
      * Only its afterExecution tasks are left running: a late result of any other task would make it report twice.
      */
     public ExecutorContext failRetriedExecution(ExecutorContext executor, FlowWithSource flow) {
         Execution execution = executor.getExecution();
-        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted.", execution.getNamespace(), execution.getFlowId());
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted or disabled.", execution.getNamespace(), execution.getFlowId());
 
         Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
             .flatMap(flow::allTasksWithChilds)
@@ -596,6 +596,19 @@ public class ExecutorService {
                     Optional<WorkerTaskResult> flowableResult = this.childWorkerTaskResult(executor.getFlow(), executor.getExecution(), taskRun, runContext);
                     if (flowableResult.isPresent()) {
                         list.add(flowableResult.get());
+                        TaskRun resolvedTaskRun = flowableResult.get().getTaskRun();
+                        if (task instanceof Pause pause && pause.getOnPause() != null && resolvedTaskRun.getState().isPaused()) {
+                            // sent right away, as a paused execution is not processed again until it is resumed
+                            TaskRun onPauseTaskRun = TaskRun.of(executor.getExecution(), FlowableUtils.resolveTasks(List.of(pause.getOnPause()), taskRun).getFirst());
+                            RunContext onPauseRunContext = runContextFactory.of(executor.getFlow(), pause.getOnPause(), executor.getExecution(), onPauseTaskRun);
+                            WorkerTask onPauseWorkerTask = WorkerTask.builder()
+                                .data(WorkerTaskData.from(onPauseRunContext))
+                                .taskRun(onPauseTaskRun)
+                                .task(pause.getOnPause())
+                                .executionKind(executor.getExecution().getKind())
+                                .build();
+                            onPauses.add(new ExecutorContext.ExecutorWorkerTask(onPauseWorkerTask, onPauseRunContext));
+                        }
                         // fail-fast: a flowable that just resolved to FAILED asks to interrupt its still-running children
                         if (flowableResult.get().getTaskRun().getState().isFailed() && task instanceof OnChildFailureInterface onChildFailure) {
                             this.interruptOnChildFailure(executor, onChildFailure, taskRun, runContext);
@@ -703,25 +716,6 @@ public class ExecutorService {
                                 } else {
                                     executor.withExecution(executor.getExecution().withTaskRun(taskRun), "handleWaitFor");
                                 }
-                            }
-                        }
-                        case Pause pause when pause.getOnPause() != null -> {
-                            // if a Pause task defines an onPause, we must create a TaskRun and a WorkerTask
-                            // A Pause whose runIf is false is skipped when its worker task is handled, so it has no onPause.
-                            RunContext runContext = runContextFactory.of(executor.getFlow(), executor.getExecution());
-                            if (TruthUtils.isTruthy(runContext.render(pause.getRunIf()))) {
-                                WorkerTask pauseWorkerTask = WorkerTask.builder()
-                                    .data(WorkerTaskData.from(runContext))
-                                    .taskRun(
-                                        TaskRun.of(
-                                            executor.getExecution(),
-                                            ResolvedTask.of(pause.getOnPause())
-                                        )
-                                    )
-                                    .task(pause.getOnPause())
-                                    .executionKind(executor.getExecution().getKind())
-                                    .build();
-                                onPauses.add(new ExecutorContext.ExecutorWorkerTask(pauseWorkerTask, runContext));
                             }
                         }
                         case Loop loop -> {
@@ -872,6 +866,7 @@ public class ExecutorService {
                 List<TaskRun> updated = executor.getExecution().findChildren(taskRun).stream()
                     .filter(child -> !child.getState().isTerminated())
                     .filter(child -> flow.findTaskByTaskIdOrNull(child.getTaskId()) instanceof FlowableTask<?>)
+                    .filter(child -> !(task instanceof Pause pause && pause.isOnPause(child)))
                     .map(throwFunction(child -> child.withState(taskRun.getState().getCurrent())))
                     .toList();
                 if (!updated.isEmpty()) {
@@ -1005,6 +1000,9 @@ public class ExecutorService {
             Task parentTask;
             do {
                 parentTask = executor.getFlow().findParentTasksByTaskId(taskId);
+                if (parentTask instanceof Pause pause && pause.isOnPause(taskId)) {
+                    return null;
+                }
                 if (parentTask != null) {
                     taskId = parentTask.getId();
                 }

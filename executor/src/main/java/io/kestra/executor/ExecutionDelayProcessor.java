@@ -166,7 +166,10 @@ public class ExecutionDelayProcessor {
                         && execution.getState().getCurrent() != State.Type.KILLING
                 ) {
                     FlowWithSource flow = flowMetaStore.findByExecutionForRuntime(execution).orElseThrow(() -> new FlowNotFoundException(execution));
-                    if (!flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())) {
+                    if (
+                        !flowService.isLive(execution.getTenantId(), execution.getNamespace(), execution.getFlowId())
+                            || flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.empty())
+                    ) {
                         // the execution was marked RETRIED in anticipation of its replacement, so anything else means it was changed since
                         return State.Type.RETRIED == execution.getState().getCurrent() ? executorService.failRetriedExecution(executor, flow) : null;
                     }

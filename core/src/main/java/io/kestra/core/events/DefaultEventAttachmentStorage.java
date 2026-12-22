@@ -15,7 +15,7 @@ import jakarta.inject.Singleton;
 @Singleton
 public class DefaultEventAttachmentStorage implements EventAttachmentStorage {
     @Override
-    public URI store(RunContext runContext, String eventId, String name, URI file, boolean shareable) throws IOException {
+    public URI store(RunContext runContext, String eventId, String name, URI file) throws IOException {
         URI target = URI.create(StorageContext.namespaceRootUri(runContext.flowInfo().namespace()) + "_events/" + eventId + "/" + fileName(name, file));
         try (InputStream inputStream = runContext.storage().getFile(file)) {
             return runContext.storage().putFile(inputStream, target);

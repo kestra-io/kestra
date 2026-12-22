@@ -1,6 +1,8 @@
 package io.kestra.plugin.core.event;
 
 import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +11,7 @@ import io.kestra.core.events.Event;
 import io.kestra.core.events.EventAttachmentStorage;
 import io.kestra.core.events.EventSchemaValidator;
 import io.kestra.core.events.EventTypes;
+import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.property.Property;
@@ -41,7 +44,7 @@ import lombok.experimental.SuperBuilder;
 
         The event is published once the task succeeds. Its inline `data` is limited to 64 KiB once serialized; larger payloads belong in `attachments`, which are copied to the internal storage of the event.
 
-        `shareable` lets the event and its attachments cross Event Shares to other tenants, in Enterprise Edition only."""
+        `sharing` lets the event cross Event Shares to other tenants, with or without its attachments, in Enterprise Edition only."""
 )
 @Plugin(
     examples = {
@@ -86,6 +89,31 @@ import lombok.experimental.SuperBuilder;
                       attachments:
                         invoice: "{{ outputs.download.uri }}"
                 """
+        ),
+        @Example(
+            title = "Let other tenants receive an event and its file, for 7 days.",
+            full = true,
+            code = """
+                id: share_invoice
+                namespace: company.billing
+
+                tasks:
+                  - id: download
+                    type: io.kestra.plugin.core.http.Download
+                    uri: https://example.com/invoice.pdf
+
+                  - id: emit
+                    type: io.kestra.plugin.core.event.Emit
+                    event:
+                      type: billing.invoice.issued
+                      subject: "{{ execution.id }}"
+                      attachments:
+                        invoice: "{{ outputs.download.uri }}"
+                      sharing:
+                        enabled: true
+                        attachments: true
+                        attachmentsExpireAfter: P7D
+                """
         )
     }
 )
@@ -128,15 +156,22 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
         EventSchemaValidator schemaValidator = ((DefaultRunContext) runContext).services().eventSchemaValidator();
         URI dataschema = schemaValidator.validate(runContext, type, event.getSchemaVersion(), data).orElse(null);
 
-        boolean shareable = runContext.render(event.getShareable()).as(Boolean.class).orElse(false);
+        Sharing sharing = event.getSharing() == null ? new Sharing() : event.getSharing();
+        boolean shareable = runContext.render(sharing.getEnabled()).as(Boolean.class).orElse(false);
+        boolean shareAttachments = shareable && runContext.render(sharing.getAttachments()).as(Boolean.class).orElse(false);
+        Instant expiresAt = shareAttachments ? expiresAt(runContext, type, sharing) : null;
         EventAttachmentStorage attachmentStorage = ((DefaultRunContext) runContext).services().eventAttachmentStorage();
-        if (shareable) {
-            attachmentStorage.checkShareable(runContext, type);
+        Map<String, String> files = runContext.render(event.getAttachments()).asMap(String.class, String.class);
+        if (shareAttachments && !files.isEmpty()) {
+            attachmentStorage.checkCanShareAttachments(runContext, type);
         }
 
         Map<String, String> attachments = new LinkedHashMap<>();
-        for (Map.Entry<String, String> attachment : runContext.render(event.getAttachments()).asMap(String.class, String.class).entrySet()) {
-            URI stored = attachmentStorage.store(runContext, id, attachment.getKey(), URI.create(attachment.getValue()), shareable);
+        for (Map.Entry<String, String> attachment : files.entrySet()) {
+            URI file = URI.create(attachment.getValue());
+            URI stored = shareAttachments
+                ? attachmentStorage.storeShared(runContext, id, attachment.getKey(), file, expiresAt)
+                : attachmentStorage.store(runContext, id, attachment.getKey(), file);
             attachments.put(attachment.getKey(), stored.toString());
         }
 
@@ -157,6 +192,17 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
             .correlationId(correlationId)
             .events(List.of(emitted))
             .build();
+    }
+
+    private static Instant expiresAt(RunContext runContext, String type, Sharing sharing) throws IllegalVariableEvaluationException {
+        Duration expireAfter = runContext.render(sharing.getAttachmentsExpireAfter()).as(Duration.class).orElse(null);
+        if (expireAfter == null) {
+            return null;
+        }
+        if (!expireAfter.isPositive()) {
+            throw new IllegalArgumentException("Cannot emit event '%s': 'attachmentsExpireAfter' must be a positive duration, but it is '%s'.".formatted(type, expireAfter));
+        }
+        return Instant.now().plus(expireAfter);
     }
 
     /** Derived rather than the execution id itself, so that an event never reveals the producing execution to its consumers. */
@@ -218,16 +264,41 @@ public class Emit extends Task implements RunnableTask<Emit.Output> {
         private Property<Map<String, String>> attachments;
 
         @Schema(
-            title = "Whether the event may cross Event Shares to other tenants, with its attachments.",
-            description = "Takes effect in Enterprise Edition only."
+            title = "What other tenants may receive of the event, through Event Shares.",
+            description = "By default, the event stays in its tenant. Takes effect in Enterprise Edition only."
         )
-        @Builder.Default
-        private Property<Boolean> shareable = Property.ofValue(false);
+        @Valid
+        private Sharing sharing;
 
         @AssertTrue(message = "Event types starting with 'kestra.' are reserved.")
         boolean isTypeNotReserved() {
             return !EventTypes.isReserved(type);
         }
+    }
+
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Getter
+    @ToString
+    @EqualsAndHashCode
+    public static class Sharing {
+        @Schema(title = "Whether the event may cross Event Shares to other tenants.")
+        @Builder.Default
+        private Property<Boolean> enabled = Property.ofValue(false);
+
+        @Schema(
+            title = "Whether the attachments may cross with the event.",
+            description = "The Event Share must share attachments too. When `false`, the files stay in the storage of the tenant and other tenants receive the event without them."
+        )
+        @Builder.Default
+        private Property<Boolean> attachments = Property.ofValue(false);
+
+        @Schema(
+            title = "How long the links to the shared attachments open the files, such as `P7D`.",
+            description = "Counted from the moment the task runs, for every tenant including this one. The files themselves are not deleted. Without a duration, the links do not expire."
+        )
+        private Property<Duration> attachmentsExpireAfter;
     }
 
     @Builder

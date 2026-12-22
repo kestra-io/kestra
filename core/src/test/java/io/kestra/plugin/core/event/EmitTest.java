@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -158,8 +159,8 @@ class EmitTest {
     }
 
     @Test
-    void shouldMarkEventShareableWhenShareableIsSet() throws Exception {
-        Emit emit = emit(Emit.EventSpec.builder().type("orders.created").shareable(Property.ofValue(true)).build());
+    void shouldMarkEventShareableWhenSharingIsEnabled() throws Exception {
+        Emit emit = emit(Emit.EventSpec.builder().type("orders.created").sharing(Emit.Sharing.builder().enabled(Property.ofValue(true)).build()).build());
 
         Emit.Output output = emit.run(TestsUtils.mockRunContext(runContextFactory, emit, Map.of()));
 
@@ -173,6 +174,22 @@ class EmitTest {
         Emit.Output output = emit.run(TestsUtils.mockRunContext(runContextFactory, emit, Map.of()));
 
         assertThat(output.getEvents()).singleElement().satisfies(event -> assertThat(event).containsEntry("shareable", false));
+    }
+
+    @Test
+    void shouldFailWhenAttachmentsExpireImmediately() {
+        Emit emit = emit(Emit.EventSpec.builder()
+            .type("orders.created")
+            .sharing(Emit.Sharing.builder()
+                .enabled(Property.ofValue(true))
+                .attachments(Property.ofValue(true))
+                .attachmentsExpireAfter(Property.ofValue(Duration.ZERO))
+                .build())
+            .build());
+
+        assertThatThrownBy(() -> emit.run(TestsUtils.mockRunContext(runContextFactory, emit, Map.of())))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Cannot emit event 'orders.created': 'attachmentsExpireAfter' must be a positive duration, but it is 'PT0S'.");
     }
 
     @Test

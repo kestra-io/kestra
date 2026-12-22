@@ -345,8 +345,8 @@ index beade0d..3bf9158 100644
 +      await loadUsedTypes(ls, document, languageSettings.schemas);
 +      return fn(document, ...args);
 +    });
-+    // The schema service keeps one handle per spelling of a URI and a reset only clears the normalized one.
-+    languageSettings.schemas = languageSettings.schemas?.map((schema) => isLazySchema(schema.uri) ? { ...schema, uri: normalizeId(schema.uri) } : schema);
++    // A reset only clears the normalized spelling of a URI, and normalizing a relative one would make it a `file:` URI.
++    languageSettings.schemas = languageSettings.schemas?.map((schema) => isLazySchema(schema.uri) ? { ...schema, uri: normalizeId(new URL(schema.uri, self.location.href).href) } : schema);
      ls.configure({ ...languageSettings, format: Boolean(format2?.enable) });
      return {
 -      doValidation: withDocument(

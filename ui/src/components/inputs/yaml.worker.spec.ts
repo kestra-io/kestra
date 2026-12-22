@@ -123,7 +123,7 @@ describe("yaml worker type discriminator", () => {
 })
 
 describe("yaml worker lazy definitions", () => {
-    const SCHEMA_URL = "http://kestra.local/api/v1/main/plugins/schemas/flow?includeCatalog=true&stubs=true"
+    const SCHEMA_PATH = "/api/v1/plugins/schemas/flow?includeCatalog=true&stubs=true"
     const stub = (type: string) => ({type: "object", $stub: true, properties: {type: {const: type}}, required: ["type"]})
     const stubbed = {
         type: "object",
@@ -132,7 +132,10 @@ describe("yaml worker lazy definitions", () => {
     }
     const definition = {"a.Log": {type: "object", properties: {type: {const: "a.Log"}, message: {type: "string"}}, required: ["type", "message"]}}
 
-    it("validates a used type against its loaded definition, and leaves one that cannot be loaded alone", async () => {
+    it.each([
+        ["absolute", "http://kestra.local", "http://kestra.local"],
+        ["relative", "", location.origin],
+    ])("validates a used type against its loaded definition, and leaves one that cannot be loaded alone, with an %s schema URL", async (_, base, origin) => {
         const requested: string[] = []
         vi.stubGlobal("fetch", (url: string) => {
             requested.push(url)
@@ -144,15 +147,15 @@ describe("yaml worker lazy definitions", () => {
         const text = "tasks:\n  - type: a.Log\n  - type: a.Broken\n    anything: true"
         const service = worker.create!(
             {getMirrorModels: () => [{uri: URI, version: 1, getValue: () => text}]},
-            {validate: true, completion: true, enableSchemaRequest: true, schemas: [{uri: SCHEMA_URL, fileMatch: ["flow-*.yaml"]}]},
+            {validate: true, completion: true, enableSchemaRequest: true, schemas: [{uri: `${base}${SCHEMA_PATH}`, fileMatch: ["flow-*.yaml"]}]},
         )
 
         const diagnostics = await service.doValidation(URI)
 
         expect(diagnostics.map((d) => `${d.range.start.line}: ${d.message}`)).toEqual(["1: Missing property \"message\"."])
         expect(requested.filter((url) => url.includes("/definitions/")).sort()).toEqual([
-            "http://kestra.local/api/v1/main/plugins/schemas/definitions/a.Broken",
-            "http://kestra.local/api/v1/main/plugins/schemas/definitions/a.Log",
+            `${origin}/api/v1/plugins/schemas/definitions/a.Broken`,
+            `${origin}/api/v1/plugins/schemas/definitions/a.Log`,
         ])
         vi.restoreAllMocks()
         vi.unstubAllGlobals()

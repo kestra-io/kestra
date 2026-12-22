@@ -150,3 +150,23 @@ export const PatternOnlyBranches: Story = {
         expect(canvas.queryByRole("combobox")).toBeNull();
     },
 };
+
+// Definitions loaded for a single type carry its name as a suffix, which must not reach the labels.
+export const DefinitionsOfASingleType: Story = {
+    render: renderWithResult,
+    args: {
+        modelValue: undefined,
+        schema: {
+            anyOf: [
+                {$ref: "#/definitions/io.kestra.core.models.tasks.retrys.Constant-2@io.kestra.plugin.core.log.Log"},
+                {$ref: "#/definitions/io.kestra.core.models.tasks.retrys.Random@io.kestra.plugin.core.log.Log"},
+            ],
+        } as Schema,
+    },
+    async play({canvasElement}) {
+        const canvas = within(canvasElement);
+
+        expect(await canvas.findByText("Constant")).toBeVisible();
+        expect(canvas.getByText("Random")).toBeVisible();
+    },
+};

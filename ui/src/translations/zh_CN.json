@@ -634,8 +634,8 @@
       "graph-orientation": "图表方向",
       "zoom-in": "放大",
       "zoom-out": "缩小",
-      "zoom-reset": "重置缩放",
       "zoom-fit": "适应屏幕",
+      "minimap": "整个图表的概览。点击或拖动以移动视图。",
       "invalid": "图形错误",
       "invalid_description": "加载图表时发生错误。请检查源代码中的错误。",
       "load_error": "无法加载拓扑图。请重试。",
@@ -768,6 +768,13 @@
     "task runs duration (in minutes)": "总 Task 运行持续时间（分钟）",
     "since {date}": "自 {date} 起",
     "usage period": "使用期限",
+    "usage tasks": "Task 定义",
+    "usage task runners": "Task runner 定义",
+    "usage hint namespaces": "包括父级 namespace",
+    "usage hint flows": "不包括教程",
+    "usage hint tasks": "跨 Flow 定义",
+    "usage hint task runners": "跨 Flow 定义",
+    "usage hint triggers": "跨 Flow 定义",
     "email": "电子邮件",
     "password": "密码",
     "confirm password": "确认密码",
@@ -3424,6 +3431,19 @@
       "timeline": "时间线"
     },
     "search_in_flow_source": "在流程源码中搜索 \"{query}\"",
-    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。"
+    "flows_matched_query": "ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。 | ID 或命名空间中包含 \"{query}\" 的 {count} 个流程。",
+    "subflowPanel": {
+      "emptyTitle": "没有打开的 subflow",
+      "emptyDescription": "在代码中按住 Cmd/Ctrl 并点击 subflow ID，或在拓扑结构中对 subflow 节点使用“打开”，即可在此处查看其定义。",
+      "pinned": "已固定 · 修订版 {revision}",
+      "latest": "最新",
+      "latestRevision": "最新 · 修订版 {revision}",
+      "copyFlowId": "复制 Flow ID",
+      "forbiddenTitle": "您没有读取此Flow的权限。",
+      "notFoundTitle": "此 Flow 不存在。",
+      "revisionNotFoundTitle": "此 Flow 的 Revision {revision} 不存在。",
+      "closeTab": "关闭标签页",
+      "errorTitle": "无法加载 Flow。"
+    }
   }
 }

@@ -212,6 +212,7 @@
                     v-else-if="kv.type === 'DATETIME'"
                     v-model="kv.value"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
                 />
                 <KsDatePicker
                     data-test="kv-table-kv-date"
@@ -243,7 +244,7 @@
                 <KsInput data-test="kv-table-description-input" v-model="kv.description" />
             </KsFormItem>
 
-            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl">
+            <KsFormItem :label="$t('expiration')" prop="ttl" data-test="kv-ttl" :data-value="kv.ttl">
                 <TimeSelect
                     :fromNow="false"
                     allowInfinite
@@ -576,7 +577,7 @@
     const rules = ref({
         key: [
             {required: true, trigger: "change"},
-            {validator: kvKeyDuplicate, trigger: "change"},
+            {validator: kvKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {required: true, trigger: "change"},

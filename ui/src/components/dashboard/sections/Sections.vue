@@ -4,6 +4,8 @@
             <div
                 v-for="chart in props.charts"
                 :key="`chart__${chart.id}`"
+                data-test="dashboard-chart"
+                :data-value="chart.id"
                 class="dashboard-block"
                 :class="{
                     [`dash-width-${chart.chartOptions?.width || 6}`]: true

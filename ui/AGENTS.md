@@ -37,9 +37,9 @@ These rules are what keep the UI maintainable as it grows. Treat any deviation a
 11. **Check that a token exists before using it.** With an invalid `var(--ks-…)` and no fallback, the property is silently inherited instead, so the mistake remains invisible until the computed style is measured. The cases feature was released using `--ks-font-size-medium`, `--ks-font-size-small`, `--ks-radius-2` and `--ks-border-active`, none of which are declared anywhere, and the interval filter's Apply-to row shipped with no visible selection for the same reason (kestra-io/kestra#18777).
 
     Your editor underlines it: `kestra-tokens/no-undeclared-css-token` (eslint, `@eslint/css`) covers `.css` and plain `<style>` blocks, `kestra-tokens/no-undeclared-ks-token` (eslint) covers `cssVar("--ks-…")` and tokens written inside strings, and `ks/no-undeclared-custom-property` (stylelint) covers the design system's remaining SCSS. All three propose a replacement, and `npm run lint` runs them all. See [scripts/tokens/README.md](scripts/tokens/README.md).
-12. **Copying an existing rule is not proof that it is correct.** Several hundred `:deep()` selectors, some hex codes and some raw pixel values are older than these rules and are being removed over time. Treat them as debt rather than as precedent: don't add more, and clean up the ones in the component you are already editing.
+12. **Copying an existing rule is not proof that it is correct.** Older code still breaks some of these rules, and where a guard spec has an `ALLOWED` map, it lists what is left, file by file, with its reason. Treat those entries as debt rather than as precedent: don't add more, and clean up the ones in the component you are already editing.
 13. **Bootstrap is gone; don't use its utility classes.** Write layout and spacing as scoped CSS with `--ks-*` tokens. `tests/unit/designSystem/bootstrapGuard.spec.ts` fails on any Bootstrap utility class and on any `--kbs-*` variable.
-14. **Fix what a rule reports; don't silence it.** `tests/unit/designSystem/suppressionGuard.spec.ts` fails on any new `eslint-disable`, `oxlint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` or `design-system-disable-*` in `src` and `packages/topology/src`. A real exception goes in its `ALLOWED` map, with its reason, and is visible in review.
+14. **Fix what a rule reports; don't silence it.** `src` and `packages/topology/src` hold zero inline suppressions: `tests/unit/designSystem/suppressionGuard.spec.ts` fails on any `eslint-disable`, `oxlint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` or `design-system-disable-*` there. A real exception lives in central config, scoped to its file, where review sees it: a `files` override in `eslint.config.js` or `.oxlintrc.json`, or the guard spec's `ALLOWED` map with its reason (`colorGuard.spec.ts` for artwork colours). A package that ships no types gets a declaration in a `src/*.d.ts` file.
 
 ## Best practices for keeping the design system healthy
 
@@ -313,16 +313,11 @@ For a user-visible change, `npm run evidence -- --label <name> /flows /execution
 
 Colour is gated automatically. `tests/unit/designSystem/colorGuard.spec.ts` fails on any hex, `rgb()`, `hsl()`, `oklch()`, `--el-*`, `--bs-*`, SCSS colour variable or bare keyword colour reaching a colour property anywhere under `ui/src` and `ui/packages/topology/src`, skipping `*.spec.ts`, `*.test.ts` and `*.stories.ts`, and prints `path:line (colours)` for every offending line. It runs with `npm run test:unit` and on every PR. Replace what it reports with a `--ks-*` token, a `Ks*` prop, or a change in the design system.
 
-Two escape hatches exist, each taking a reason, for the case the guard cannot judge: artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface. Nothing else qualifies, and a hardcoded colour that a token could carry is a bug whether or not the guard is silenced. There is deliberately no whole-file opt-out, and a `-start` with no `-end` is reported instead of muting the rest of the file.
+An exception is for artwork whose colours **are** the asset (a brand mark, a third-party logo) rather than a themed surface, and nothing else: a hardcoded colour that a token could carry is a bug. It goes in the `ALLOWED` map of `colorGuard.spec.ts` with its reason and its number of lines, never as an inline comment (rule 14). A generated file the design system already checks goes in its `GENERATED` map.
 
-```scss
-/* design-system-disable-next-line: the Kestra mark is fixed artwork */
-/* design-system-disable-start: … */  /* … */  /* design-system-disable-end */
-```
+The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`).
 
-The guard reads `.vue`, `.scss`, `.css`, `.ts` and `.js`; in a `.vue` file it reads `<style>` blocks plus `fill=` / `stroke=` attributes, and in a script it reads a hex under a colour-named key (`colorHex: "#…"`), so a `//`, `/* */` or `<!-- -->` comment all work.
-
-Spacing, radii and `:deep()` are not gated, so still read your own diff for those:
+`:deep()` is gated by `deepSelectorGuard.spec.ts`, but spacing and radii are not, so still read your own diff for those:
 
 ```bash
 git diff -U0 develop... -- '*.vue' '*.scss' \
@@ -439,7 +434,7 @@ If your `<style>` block needs to exist:
 | `KsEntityLink` | Clickable cross-entity reference (namespace / flow) for table cells — neutral tag with leading icon, violet on hover. Pass `noIcon` in dense embedded tables (e.g. dashboard chart tables, ~90px columns) where the icon's 20px costs more than it tells |
 | `KsBadge` | Small indicator badge; `size="small"` shrinks the pill so it sits on an icon button instead of covering it; `type="neutral"` is a grey pill for counts next to content (the KsFilter value counts) |
 | `KsNewBadge` | Compact uppercase "NEW" pill flagging a newly shipped feature — caller supplies the label via the default slot |
-| `KsTag` / `KsCheckTag` | Tag / label; clickable checkbox-style tag. Pass `truncate` to clip a long label with an ellipsis instead of letting the tag outgrow its container; `--ks-tag-close-color` colours the close glyph at rest; `--ks-tag-font-size` / `--ks-tag-font-weight` set the label and its icon (semibold at the inherited size by default), set on a container of tags |
+| `KsTag` / `KsCheckTag` | Tag / label; clickable checkbox-style tag. Both take `truncate` to clip a long label with an ellipsis instead of letting the tag outgrow its container; `--ks-tag-close-color` colours the close glyph at rest; `--ks-tag-font-size` / `--ks-tag-font-weight` set the label and its icon (semibold at the inherited size by default), set on a container of tags |
 | `KsAvatar` | Avatar with fallback |
 | `KsProgress` | Progress bar; `--ks-progress-track-color` paints the unfilled track; the default slot replaces the percentage text |
 | `KsPagination` | Pagination controls |
@@ -479,7 +474,7 @@ If your `<style>` block needs to exist:
 | `KsSideBar` / `KsSideBarSection` / `KsSideBarItem` | Left sidebar shell (header / scrollable body / footer slots), section with title, and styled link primitive with icon, active and locked states |
 | `KsSelectableListItem` | Button list item with title, optional subtitle and leading slot, selected and disabled states |
 | `KsBreadcrumb` / `KsBreadcrumbItem` | Breadcrumb navigation. An item's `siblings` loader (or `children` on the first item, and the `titleSiblings` prop for the current page) adds a chevron whose hover menu lists that level, headed by the level above (its `scope` when the label is not the right name for its content); an entry with a `children` loader flies out its own content to the right, as deep as the tree goes. Level loaders run as soon as the bar renders and an empty result shows no chevron; a loader marked `lazy` (`Object.assign(loader, {lazy: true})`) runs each time its menu opens instead, for a list that costs a request, and always shows the chevron. Fly-outs load once the pointer rests on their row. An entry with `divided` starts a group inside a menu, ruled off from the entries above. Namespace and flow pages build theirs with `useNamespaceBreadcrumb` |
-| `KsSteps` / `KsStep` | Step / wizard progress indicator |
+| `KsSteps` / `KsStep` | Step / wizard progress indicator; in `variant="bar"`, a step with `status="error"` draws the segment a process stopped on in `--ks-status-error` |
 
 ## Utilities (import from the design system)
 

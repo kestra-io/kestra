@@ -634,8 +634,8 @@
       "graph-orientation": "Ориентация графика",
       "zoom-in": "Увеличить",
       "zoom-out": "Уменьшить",
-      "zoom-reset": "Сбросить масштаб",
       "zoom-fit": "Подогнать",
+      "minimap": "Обзор всего графа. Нажмите или перетащите, чтобы переместить вид.",
       "invalid": "Ошибка графа",
       "invalid_description": "Произошла ошибка при загрузке графа. Пожалуйста, проверьте исходный код на наличие ошибок.",
       "load_error": "Не удалось загрузить граф топологии. Повторите попытку.",
@@ -768,6 +768,13 @@
     "task runs duration (in minutes)": "Общая длительность Task Run (в минутах)",
     "since {date}": "с {date}",
     "usage period": "Период использования",
+    "usage tasks": "Определения Task'ов",
+    "usage task runners": "Определения Task runner'ов",
+    "usage hint namespaces": "включая родительские namespace'ы",
+    "usage hint flows": "исключая учебные пособия",
+    "usage hint tasks": "определено для всех Flow",
+    "usage hint task runners": "определено для Flow'ов",
+    "usage hint triggers": "определено для всех Flow",
     "email": "Email",
     "password": "Пароль",
     "confirm password": "Подтвердить пароль",
@@ -3424,6 +3431,19 @@
       "timeline": "Временная шкала"
     },
     "search_in_flow_source": "Искать «{query}» в исходном коде потока",
-    "flows_matched_query": "{count} поток с «{query}» в идентификаторе или пространстве имен. | {count} потока с «{query}» в идентификаторе или пространстве имен. | {count} потоков с «{query}» в идентификаторе или пространстве имен."
+    "flows_matched_query": "{count} поток с «{query}» в идентификаторе или пространстве имен. | {count} потока с «{query}» в идентификаторе или пространстве имен. | {count} потоков с «{query}» в идентификаторе или пространстве имен.",
+    "subflowPanel": {
+      "emptyTitle": "Нет открытых subflow",
+      "emptyDescription": "Нажмите Cmd/Ctrl+клик по ID subflow в коде или используйте «Открыть» на узле subflow в топологии, чтобы прочитать его определение здесь.",
+      "pinned": "Закреплено · ревизия {revision}",
+      "latest": "Последний",
+      "latestRevision": "Последняя · ревизия {revision}",
+      "copyFlowId": "Копировать ID Flow",
+      "forbiddenTitle": "У вас нет разрешения на чтение этого Flow.",
+      "notFoundTitle": "Этот Flow не существует.",
+      "revisionNotFoundTitle": "Ревизия {revision} этого Flow не существует.",
+      "closeTab": "Закрыть вкладку",
+      "errorTitle": "Не удалось загрузить Flow."
+    }
   }
 }

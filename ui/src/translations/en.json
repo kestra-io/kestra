@@ -634,8 +634,8 @@
       "graph-orientation": "Graph orientation",
       "zoom-in": "Zoom in",
       "zoom-out": "Zoom out",
-      "zoom-reset": "Reset zoom",
       "zoom-fit": "Fit",
+      "minimap": "Overview of the whole graph. Click or drag to move the view.",
       "invalid": "Graph error",
       "invalid_description": "An error occurred while loading the graph. Please check the source code for errors.",
       "load_error": "Could not load the topology graph. Please try again.",
@@ -768,6 +768,13 @@
     "task runs duration (in minutes)": "Total task runs duration (in minutes)",
     "since {date}": "since {date}",
     "usage period": "Usage period",
+    "usage tasks": "Task definitions",
+    "usage task runners": "Task runner definitions",
+    "usage hint namespaces": "including parent namespaces",
+    "usage hint flows": "excluding tutorials",
+    "usage hint tasks": "defined across flows",
+    "usage hint task runners": "defined across flows",
+    "usage hint triggers": "defined across flows",
     "email": "Email",
     "password": "Password",
     "confirm password": "Confirm password",
@@ -3424,6 +3431,19 @@
       "timeline": "Timeline"
     },
     "search_in_flow_source": "Search \"{query}\" in flow source",
-    "flows_matched_query": "{count} flow with \"{query}\" in the ID or namespace. | {count} flows with \"{query}\" in the ID or namespace."
+    "flows_matched_query": "{count} flow with \"{query}\" in the ID or namespace. | {count} flows with \"{query}\" in the ID or namespace.",
+    "subflowPanel": {
+      "emptyTitle": "No subflow open",
+      "emptyDescription": "Cmd/Ctrl+click a subflow ID in the code, or use Open on a subflow node in the topology, to read its definition here.",
+      "pinned": "Pinned · rev {revision}",
+      "latest": "Latest",
+      "latestRevision": "Latest · rev {revision}",
+      "copyFlowId": "Copy flow ID",
+      "forbiddenTitle": "You do not have permission to read this flow.",
+      "notFoundTitle": "This flow does not exist.",
+      "revisionNotFoundTitle": "Revision {revision} of this flow does not exist.",
+      "closeTab": "Close tab",
+      "errorTitle": "The flow could not be loaded."
+    }
   }
 }

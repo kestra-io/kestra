@@ -634,8 +634,8 @@
       "graph-orientation": "Orientacja grafu",
       "zoom-in": "Powiększ",
       "zoom-out": "Pomniejsz",
-      "zoom-reset": "Zresetuj powiększenie",
       "zoom-fit": "Dopasuj",
+      "minimap": "Przegląd całego wykresu. Kliknij lub przeciągnij, aby przesunąć widok.",
       "invalid": "Błąd grafu",
       "invalid_description": "Wystąpił błąd podczas ładowania grafu. Proszę sprawdzić kod źródłowy pod kątem błędów.",
       "load_error": "Nie udało się załadować grafu topologii. Spróbuj ponownie.",
@@ -768,6 +768,13 @@
     "task runs duration (in minutes)": "Całkowity czas trwania Task Runów (w minutach)",
     "since {date}": "od {date}",
     "usage period": "Okres użytkowania",
+    "usage tasks": "Definicje Tasków",
+    "usage task runners": "Definicje Task runnera",
+    "usage hint namespaces": "w tym nadrzędne namespace'y",
+    "usage hint flows": "z wyłączeniem samouczków",
+    "usage hint tasks": "zdefiniowane w Flowach",
+    "usage hint task runners": "zdefiniowane w Flowach",
+    "usage hint triggers": "zdefiniowane w Flowach",
     "email": "E-mail",
     "password": "Hasło",
     "confirm password": "Potwierdź hasło",
@@ -3424,6 +3431,19 @@
       "timeline": "Oś czasu"
     },
     "search_in_flow_source": "Szukaj „{query}” w kodzie źródłowym przepływu",
-    "flows_matched_query": "{count} przepływ z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływy z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływów z „{query}” w identyfikatorze lub przestrzeni nazw."
+    "flows_matched_query": "{count} przepływ z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływy z „{query}” w identyfikatorze lub przestrzeni nazw. | {count} przepływów z „{query}” w identyfikatorze lub przestrzeni nazw.",
+    "subflowPanel": {
+      "emptyTitle": "Brak otwartego Subflow",
+      "emptyDescription": "Kliknij ID Subflowa w kodzie z wciśniętym klawiszem Cmd/Ctrl lub użyj opcji Otwórz na węźle Subflowa w topologii, aby odczytać jego definicję tutaj.",
+      "pinned": "Przypięte · wersja {revision}",
+      "latest": "Najnowsze",
+      "latestRevision": "Najnowsza · wersja {revision}",
+      "copyFlowId": "Kopiuj ID Flow",
+      "forbiddenTitle": "Nie masz uprawnień do odczytu tego Flow.",
+      "notFoundTitle": "Ten Flow nie istnieje.",
+      "revisionNotFoundTitle": "Wersja {revision} tego Flow nie istnieje.",
+      "closeTab": "Zamknij zakładkę",
+      "errorTitle": "Nie można załadować Flow."
+    }
   }
 }

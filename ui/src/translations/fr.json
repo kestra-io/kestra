@@ -634,8 +634,8 @@
       "graph-orientation": "Orientation du graph",
       "zoom-in": "Zoomer",
       "zoom-out": "Dézoomer",
-      "zoom-reset": "Zoom par défaut",
       "zoom-fit": "Voir tout",
+      "minimap": "Aperçu de l'ensemble du graphe. Cliquez ou faites glisser pour déplacer la vue.",
       "invalid": "Erreur de graphe",
       "invalid_description": "Une erreur s'est produite lors du chargement du graphique. Veuillez vérifier le code source pour les erreurs.",
       "load_error": "Impossible de charger le graphe de topologie. Veuillez réessayer.",
@@ -768,6 +768,13 @@
     "task runs duration (in minutes)": "Durée totale des exécutions de Task (en minutes)",
     "since {date}": "depuis le {date}",
     "usage period": "Période d'utilisation",
+    "usage tasks": "Définitions de Task",
+    "usage task runners": "Définitions du Task runner",
+    "usage hint namespaces": "y compris les namespaces parents",
+    "usage hint flows": "hors tutoriels",
+    "usage hint tasks": "défini sur plusieurs flows",
+    "usage hint task runners": "défini sur plusieurs flows",
+    "usage hint triggers": "défini sur plusieurs flows",
     "email": "E-mail",
     "password": "Mot de passe",
     "confirm password": "Confirmer le mot de passe",
@@ -3424,6 +3431,19 @@
       "timeline": "Chronologie"
     },
     "search_in_flow_source": "Rechercher « {query} » dans le code source du flux",
-    "flows_matched_query": "{count} flux avec « {query} » dans l’id ou le namespace. | {count} flux avec « {query} » dans l’id ou le namespace."
+    "flows_matched_query": "{count} flux avec « {query} » dans l’id ou le namespace. | {count} flux avec « {query} » dans l’id ou le namespace.",
+    "subflowPanel": {
+      "emptyTitle": "Aucun subflow ouvert",
+      "emptyDescription": "Fais un Cmd/Ctrl+clic sur l'ID d'un subflow dans le code, ou utilise Ouvrir sur un nœud de subflow dans la topologie, pour lire sa définition ici.",
+      "pinned": "Épinglé · rev {revision}",
+      "latest": "Dernier",
+      "latestRevision": "Dernière · rév {revision}",
+      "copyFlowId": "Copier l'ID du flow",
+      "forbiddenTitle": "Vous n'avez pas la permission de lire ce Flow.",
+      "notFoundTitle": "Ce Flow n'existe pas.",
+      "revisionNotFoundTitle": "La révision {revision} de ce Flow n'existe pas.",
+      "closeTab": "Fermer l'onglet",
+      "errorTitle": "Le Flow n'a pas pu être chargé."
+    }
   }
 }

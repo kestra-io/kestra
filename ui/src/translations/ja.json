@@ -558,14 +558,13 @@
       "comment required": "この決定にはコメントが必要です。",
       "inputs invalid": "一部の入力が無効です: {errors}",
       "review done": "レビューが記録されました",
+      "deadline": "締め切り",
+      "not reviewer": "このリクエストを承認または拒否することはできません。",
       "reviewed": {
-        "title": "Execution {id} の承認リクエスト",
         "explanation": "この承認リクエストはレビュー待ちではありません。",
         "decision": "決定",
-        "by": "決定者",
-        "on": "決定済み",
-        "cancelled by": "キャンセル者",
-        "cancelled on": "キャンセル日時",
+        "by": "{name} によって決定されました",
+        "cancelled by": "{name} によりキャンセルされました",
         "decisions": {
           "approved": "承認済み",
           "denied": "拒否されました",
@@ -578,8 +577,7 @@
       "cancel confirm": "実行 {id} の承認リクエストをキャンセルしてもよろしいですか？決定ブランチは実行されません。",
       "cancel done": "承認リクエストはキャンセルされました",
       "banner": {
-        "pausing": "このExecutionは一時停止中です。すべてのonWait Taskが完了すると、承認リクエストを確認できます。",
-        "paused": "このExecutionはレビューを待機しています。続行するには承認または拒否してください。"
+        "pausing": "このExecutionは一時停止中です。すべてのonWait Taskが完了すると、承認リクエストを確認できます。"
       }
     },
     "resume from breakpoint done": "ブレークポイントから実行が再開されました",

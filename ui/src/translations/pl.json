@@ -558,14 +558,13 @@
       "comment required": "Komentarz jest wymagany dla tej decyzji.",
       "inputs invalid": "Niektóre Inputy są nieprawidłowe: {errors}",
       "review done": "Twoja recenzja została zapisana",
+      "deadline": "Termin ostateczny",
+      "not reviewer": "Nie możesz zatwierdzić ani odrzucić tego wniosku.",
       "reviewed": {
-        "title": "Żądanie zatwierdzenia egzekucji {id}",
         "explanation": "To żądanie zatwierdzenia nie czeka już na recenzję.",
         "decision": "Decyzja",
-        "by": "Zdecydowano przez",
-        "on": "Zdecydowano na",
-        "cancelled by": "Anulowane przez",
-        "cancelled on": "Anulowano dnia",
+        "by": "Zdecydowano przez {name}",
+        "cancelled by": "Anulowane przez {name}",
         "decisions": {
           "approved": "Zatwierdzono",
           "denied": "Odmówiono",
@@ -578,8 +577,7 @@
       "cancel confirm": "Czy na pewno chcesz anulować prośbę o zatwierdzenie egzekucji {id}? Żadna gałąź decyzyjna nie zostanie uruchomiona.",
       "cancel done": "Żądanie zatwierdzenia zostało anulowane",
       "banner": {
-        "pausing": "Ta egzekucja jest wstrzymywana. Żądanie zatwierdzenia będzie można przejrzeć, gdy wszystkie Taski onWait zostaną zakończone.",
-        "paused": "Ta egzekucja czeka na weryfikację. Zatwierdź lub odrzuć, aby kontynuować."
+        "pausing": "Ta egzekucja jest wstrzymywana. Żądanie zatwierdzenia będzie można przejrzeć, gdy wszystkie Taski onWait zostaną zakończone."
       }
     },
     "resume from breakpoint done": "Egzekucja została wznowiona od Breakpointa",

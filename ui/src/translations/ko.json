@@ -558,14 +558,13 @@
       "comment required": "이 결정에는 주석이 필요합니다.",
       "inputs invalid": "일부 입력이 유효하지 않습니다: {errors}",
       "review done": "귀하의 검토가 기록되었습니다.",
+      "deadline": "마감 시간",
+      "not reviewer": "이 요청을 승인하거나 거부할 수 없습니다.",
       "reviewed": {
-        "title": "실행 {id}에 대한 승인 요청",
         "explanation": "이 승인 요청은 더 이상 검토를 기다리지 않습니다.",
         "decision": "결정",
-        "by": "결정 기준",
-        "on": "결정됨",
-        "cancelled by": "취소자",
-        "cancelled on": "취소됨",
+        "by": "{name}이(가) 결정함",
+        "cancelled by": "{name}에 의해 취소됨",
         "decisions": {
           "approved": "승인됨",
           "denied": "거부됨",
@@ -578,8 +577,7 @@
       "cancel confirm": "execution {id}에 대한 승인 요청을 취소하시겠습니까? 결정 branch는 실행되지 않습니다.",
       "cancel done": "승인 요청이 취소되었습니다.",
       "banner": {
-        "pausing": "이 Execution이 일시 중지됩니다. 모든 onWait Task가 완료되면 승인 요청을 검토할 수 있습니다.",
-        "paused": "이 Execution은 검토를 기다리고 있습니다. 계속하려면 승인하거나 거부하세요."
+        "pausing": "이 Execution이 일시 중지됩니다. 모든 onWait Task가 완료되면 승인 요청을 검토할 수 있습니다."
       }
     },
     "resume from breakpoint done": "실행이 중단점부터 재개되었습니다",

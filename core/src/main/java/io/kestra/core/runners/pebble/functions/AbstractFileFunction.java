@@ -127,7 +127,9 @@ abstract class AbstractFileFunction implements KestraFunction {
     // functionName names the caller in the 'revision' argument's error message.
     protected InputStream openStream(String functionName, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         return switch (path.getScheme()) {
-            case StorageContext.KESTRA_SCHEME -> storageInterface.get().get(tenantId, namespace, path);
+            case StorageContext.KESTRA_SCHEME -> StorageContext.isInNamespaceFiles(namespace, path)
+                ? namespaceFactory.get().of(tenantId, namespace).getFileContentFromStorageUri(path)
+                : storageInterface.get().get(tenantId, namespace, path);
             case LocalPath.FILE_SCHEME -> localPathFactory.get().createLocalPath().get(path);
             case Namespace.NAMESPACE_FILE_SCHEME -> namespaceFileContentInputStream(functionName, path, namespace, tenantId, args);
             default -> throw new IllegalArgumentException(SCHEME_NOT_SUPPORTED_ERROR.formatted(path));

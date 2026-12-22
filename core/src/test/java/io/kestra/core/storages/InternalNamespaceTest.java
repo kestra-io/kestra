@@ -489,6 +489,24 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldReadFromStorageUriOnlyWhenALiveFileHoldsTheRevision() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v1".getBytes()));
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v2".getBytes()));
+        URI untracked = NamespaceFile.of(namespaceId, Path.of("untracked.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, namespaceId, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        try (InputStream is = namespace.getFileContentFromStorageUri(NamespaceFile.of(namespaceId, Path.of("file.txt"), 2).uri())) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("v2");
+        }
+        try (InputStream is = namespace.getFileContentFromStorageUri(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1).uri())) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("v1");
+        }
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(untracked)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldResolveAPathThatHoldsNoFileToItsFirstRevision() throws IOException, URISyntaxException {
         // Callers build the URI of a file still to be written from a path that holds nothing yet
         final String namespaceId = TestsUtils.randomNamespace();

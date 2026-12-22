@@ -30,6 +30,9 @@ jackson:
   deserialization-features:
     FAIL_ON_UNKNOWN_PROPERTIES: false
 kestra:
+  webserver:
+    schema-warmup:
+      enabled: false
   grpc:
     maxRetryAttempts: 1
     shutdownTimeout: 3s

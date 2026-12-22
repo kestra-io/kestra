@@ -157,6 +157,10 @@ kestra:
     enabled: true
 
   webserver:
+    # Generates the flow, task and trigger JSON schemas used by the editor in the background, at startup and after a plugin change.
+    # It uses about one CPU core while it runs and keeps the schemas in memory, so disable it on small instances.
+    schema-warmup:
+      enabled: true
     # Browser security response headers, added to every HTTP response (UI and API).
     # Set a value to "" to disable that single header, or security-headers.enabled to false to disable the whole filter.
     security-headers:

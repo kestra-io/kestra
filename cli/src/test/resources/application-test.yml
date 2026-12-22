@@ -1,4 +1,7 @@
 kestra:
+  webserver:
+    schema-warmup:
+      enabled: false
   repository:
     type: h2
   queue:

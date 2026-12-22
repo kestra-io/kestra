@@ -51,4 +51,10 @@ public interface OperationContext<O extends OperationOutput> {
      * @return {@code true} once the operation timed out or the worker is stopping, so a loop can end early.
      */
     boolean isStopping();
+
+    /**
+     * A service of the worker, for an operation of a plugin that needs more than its own properties, such as a
+     * repository or a resolver.
+     */
+    <T> T service(Class<T> type);
 }

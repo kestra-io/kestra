@@ -25,6 +25,7 @@ import io.kestra.core.operations.UntypedOutput;
 import io.kestra.core.operations.WorkerInfo;
 import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.plugins.RegisteredPlugin;
+import io.kestra.core.runners.DefaultRunContext;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextProperty;
 import io.kestra.core.runners.WorkerOperation;
@@ -130,6 +131,12 @@ final class DefaultOperationContext<O extends OperationOutput> implements Operat
         try (InputStream data = Files.newInputStream(file)) {
             return storage.put(scope.tenantId(), namespace, StorageContext.operationRootUri(namespace, job.getOperationId()).resolve(name), data);
         }
+    }
+
+    @Override
+    public <T> T service(Class<T> type) {
+        checkOpen();
+        return ((DefaultRunContext) runContext).services().additionalService(type);
     }
 
     @Override

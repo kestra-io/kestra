@@ -538,7 +538,7 @@
     const rules = ref({
         key: [
             {required: true, trigger: "change"},
-            {validator: kvKeyDuplicate, trigger: "change"},
+            {validator: kvKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {required: true, trigger: "change"},

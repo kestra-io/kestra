@@ -116,8 +116,25 @@ public class InternalStorage implements Storage {
     public InputStream getFile(final URI uri) throws IOException {
         checkAccess(uri);
 
-        return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
+        Optional<String> namespaceFilesOwner = namespaceFilesOwner(uri);
+        if (namespaceFilesOwner.isPresent()) {
+            return namespaceFactory.of(logger, context.getTenantId(), namespaceFilesOwner.get()).getFileContentFromStorageUri(uri);
+        }
 
+        return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
+    }
+
+    // a namespace segment may be named _files, so the own flow and triggering execution storage are never taken for namespace files
+    private Optional<String> namespaceFilesOwner(URI uri) {
+        String canonicalPath = StorageContext.canonicalPath(uri.getPath());
+        String directoryPath = canonicalPath + PATH_SEPARATOR;
+        if (isInOwnFlowStorage(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+            return Optional.empty();
+        }
+
+        return StorageContext.candidateNamespaces(toUri(canonicalPath)).stream()
+            .filter(namespace -> StorageContext.isInNamespaceFiles(namespace, uri))
+            .findFirst();
     }
 
     @Override

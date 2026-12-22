@@ -292,7 +292,8 @@ public class StorageContext {
     }
 
     /**
-     * Tells whether the path is under the namespace files prefix of the given namespace, without parent traversal.
+     * Tells whether the path, once resolved as the storage does, is under the namespace files prefix of the given
+     * namespace, without parent traversal.
      * <p>
      * This only checks the prefix: a child namespace named {@code _files} stores its flows under the same one, so
      * the file must still be resolved through {@link Namespace}.
@@ -300,7 +301,7 @@ public class StorageContext {
     public static boolean isInNamespaceFiles(String namespace, URI path) {
         return path.getPath() != null
             && !FileUtils.isParentTraversal(path)
-            && path.getPath().startsWith(String.format(PREFIX_FORMAT_NAMESPACE_FILE, namespaceAsPath(namespace)) + "/");
+            && canonicalPath(path.getPath()).startsWith(canonicalPath(String.format(PREFIX_FORMAT_NAMESPACE_FILE, namespaceAsPath(namespace))) + "/");
     }
 
     /**

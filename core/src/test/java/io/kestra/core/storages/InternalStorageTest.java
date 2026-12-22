@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
@@ -33,11 +34,17 @@ class InternalStorageTest {
 
     private StorageInterface storageInterface;
     private NamespaceService namespaceService;
+    private NamespaceFactory namespaceFactory;
+    private Namespace namespace;
 
     @BeforeEach
     void setUp() throws IOException {
         storageInterface = mock(StorageInterface.class);
         namespaceService = mock(NamespaceService.class);
+        namespaceFactory = mock(NamespaceFactory.class);
+        namespace = mock(Namespace.class);
+        when(namespaceFactory.of(any(Logger.class), any(), any())).thenReturn(namespace);
+        when(namespace.getFileContentFromStorageUri(any())).thenReturn(new ByteArrayInputStream(new byte[0]));
         when(storageInterface.get(any(), any(), any())).thenReturn(new ByteArrayInputStream(new byte[0]));
         when(storageInterface.exists(any(), any(), any())).thenReturn(true);
         when(namespaceService.isAllowedNamespace(any(), any(), any(), any())).thenReturn(false);
@@ -55,7 +62,7 @@ class InternalStorageTest {
             StorageContext.forTask(TENANT, "company.team", "my-flow", "exec1", "task", "taskrun", null),
             storageInterface,
             namespaceService,
-            mock(NamespaceFactory.class),
+            namespaceFactory,
             triggeringExecutionPrefix
         );
     }
@@ -85,7 +92,7 @@ class InternalStorageTest {
             StorageContext.forTask(TENANT, "team.", "my-flow", "exec1", "task", "taskrun", null),
             storageInterface,
             namespaceService,
-            mock(NamespaceFactory.class)
+            namespaceFactory
         );
 
         assertThatCode(() -> {
@@ -93,6 +100,24 @@ class InternalStorageTest {
             storage.getFile(URI.create("kestra:///team//_files/a.txt"));
         }).doesNotThrowAnyException();
         assertThatThrownBy(() -> storage.getFile(URI.create("kestra:///victim/flow/executions/exec/a.txt"))).isInstanceOf(ResourceAccessDeniedException.class);
+    }
+
+    @Test
+    void shouldReadNamespaceFilesThroughTheirNamespaceGivenAnyPathSpelling() throws IOException {
+        InternalStorage storage = storage(null);
+        List<URI> spellings = List.of(
+            URI.create("kestra:///company//team/./_files/a.txt"),
+            URI.create("kestra:///company%5Cteam%5C_files%5Ca.txt"),
+            URI.create("kestra:///company/team%5C_files/a.txt")
+        );
+
+        for (URI spelling : spellings) {
+            storage.getFile(spelling);
+
+            verify(namespace).getFileContentFromStorageUri(spelling);
+        }
+        verify(namespaceFactory, times(spellings.size())).of(any(Logger.class), eq(TENANT), eq("company.team"));
+        verify(storageInterface, never()).get(any(), any(), any());
     }
 
     @Test
@@ -181,7 +206,7 @@ class InternalStorageTest {
             StorageContext.forTask(TENANT, "company", "team", "exec1", "task", "taskrun", null),
             storageInterface,
             namespaceService,
-            mock(NamespaceFactory.class)
+            namespaceFactory
         );
         when(namespaceService.isNamespaceExists(TENANT, "company.team")).thenReturn(true);
         doThrow(new ResourceAccessDeniedException("Namespace company.team is not allowed."))

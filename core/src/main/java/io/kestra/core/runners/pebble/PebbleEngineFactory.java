@@ -17,9 +17,11 @@ import io.kestra.core.runners.pebble.functions.FromJsonFunction;
 import io.kestra.core.runners.pebble.functions.HourOfDayFunction;
 import io.kestra.core.runners.pebble.functions.IsDateBetweenFunction;
 import io.kestra.core.runners.pebble.functions.IsDayWeekInMonthFunction;
+import io.kestra.core.runners.pebble.functions.IsLastDayOfMonthFunction;
 import io.kestra.core.runners.pebble.functions.IsLastWorkingDayFunction;
 import io.kestra.core.runners.pebble.functions.IsPublicHolidayFunction;
 import io.kestra.core.runners.pebble.functions.IsWeekendFunction;
+import io.kestra.core.runners.pebble.functions.LoopOutputsFunction;
 import io.kestra.core.runners.pebble.functions.MonthOfYearFunction;
 import io.kestra.core.runners.pebble.functions.RenderingFunctionInterface;
 import io.kestra.core.runners.pebble.functions.SecretFunction;
@@ -87,8 +89,10 @@ public class PebbleEngineFactory {
         IsWeekendFunction.NAME,
         IsDateBetweenFunction.NAME,
         IsDayWeekInMonthFunction.NAME,
+        IsLastDayOfMonthFunction.NAME,
         IsLastWorkingDayFunction.NAME,
         IsPublicHolidayFunction.NAME,
+        LoopOutputsFunction.NAME,
         TasksWithStateFunction.NAME
     );
 

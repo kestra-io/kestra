@@ -2,6 +2,7 @@ package io.kestra.core.storages;
 
 import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,12 +13,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.storages.kv.KVBackend;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
 import io.kestra.core.utils.WindowsUtils;
@@ -44,6 +47,8 @@ public class InternalStorage implements Storage {
     private final NamespaceService namespaceService;
     @Nullable
     private final String triggeringExecutionPrefix;
+    @Nullable
+    private final KVBackend kvBackend;
 
     /**
      * Creates a new {@link InternalStorage} instance.
@@ -63,7 +68,19 @@ public class InternalStorage implements Storage {
      *                                  {@link StorageContext#triggeringExecutionPrefix(java.util.Map)}.
      */
     public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory, @Nullable String triggeringExecutionPrefix) {
+        this(logger, context, storage, namespaceService, namespaceFactory, triggeringExecutionPrefix, null);
+    }
+
+    /**
+     * Creates a new {@link InternalStorage} instance.
+     *
+     * @param kvBackend The K/V store values are read through, so that a deleted, expired or replaced value is not
+     *                  served; without it, no value of a K/V store can be read.
+     */
+    public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory,
+        @Nullable String triggeringExecutionPrefix, @Nullable KVBackend kvBackend) {
         this.triggeringExecutionPrefix = triggeringExecutionPrefix;
+        this.kvBackend = kvBackend;
         this.logger = logger;
         this.context = context;
         this.storage = storage;
@@ -116,16 +133,24 @@ public class InternalStorage implements Storage {
     public InputStream getFile(final URI uri) throws IOException {
         checkAccess(uri);
 
-        Optional<String> namespaceFilesOwner = namespaceFilesOwner(uri);
+        Optional<String> namespaceFilesOwner = owner(uri, StorageContext::isInNamespaceFiles);
         if (namespaceFilesOwner.isPresent()) {
             return namespaceFactory.of(logger, context.getTenantId(), namespaceFilesOwner.get()).getFileContentFromStorageUri(uri);
+        }
+
+        Optional<String> kvStoreOwner = owner(uri, StorageContext::isInKvStore);
+        if (kvStoreOwner.isPresent()) {
+            if (kvBackend == null) {
+                throw new FileNotFoundException("The K/V store value '%s' cannot be read from this context.".formatted(uri));
+            }
+            return kvBackend.getRawValueFromStorageUri(context.getTenantId(), kvStoreOwner.get(), uri);
         }
 
         return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
     }
 
-    // a namespace segment may be named _files, so the own flow and triggering execution storage are never taken for namespace files
-    private Optional<String> namespaceFilesOwner(URI uri) {
+    // a namespace segment may be named _files or _kv, so the own flow and triggering execution storage are never taken for them
+    private Optional<String> owner(URI uri, BiPredicate<String, URI> isUnderNamespacePrefix) {
         String canonicalPath = StorageContext.canonicalPath(uri.getPath());
         String directoryPath = canonicalPath + PATH_SEPARATOR;
         if (isInOwnFlowStorage(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
@@ -133,7 +158,7 @@ public class InternalStorage implements Storage {
         }
 
         return StorageContext.candidateNamespaces(toUri(canonicalPath)).stream()
-            .filter(namespace -> StorageContext.isInNamespaceFiles(namespace, uri))
+            .filter(namespace -> isUnderNamespacePrefix.test(namespace, uri))
             .findFirst();
     }
 

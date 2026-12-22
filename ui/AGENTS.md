@@ -260,11 +260,11 @@ Rules:
 
 ### Types
 
-**A prop or event the component does not declare is a type error.** `@vue/content-mapper` always reports both, with `data-*` and `aria-*` accepted everywhere and native `click`/`keydown` typed for every component in the design system's `utils/nativeListeners.ts`. When `tsc` rejects a prop, it is either dead (remove it) or forwarded through `$attrs` without a type (type it, as in "When extending the design system"). A library component missing a prop it forwards gets a typed re-export, like `DynamicScroller` below.
+**A prop or event the component does not declare is a type error.** `@vue/content-mapper` reports both, accepting `data-*`, `aria-*` and the native listeners of the design system's `utils/nativeListeners.ts`. Such a prop is dead (remove it) or forwarded through `$attrs` untyped (type it, as in "When extending the design system").
 
 **Keep `v-model`; fit the bound state to the child's model type.** When the model type rejects a binding (`undefined` from a cleared field, a wider union), widen the parent's ref (`ref<number | undefined>(0)`, read with `?? 0`) instead of splitting it into `:modelValue` + `@update:modelValue` with a conversion. Only a wrapper's binding to the Element Plus component it wraps stays split, since widening the wrapper's model would break every caller's `v-model` (`KsCheckbox`).
 
-**`typescript` is 7.1, whose root export is only `{version}`.** Tools still on the TS 6 compiler API (typescript-eslint, `vue/compiler-sfc`, hey-api, Storybook docgen) get `@typescript/typescript6` through `scripts/typescript6.mjs` and `scripts/vue-sfc-typescript6.mjs`. That package installs TS 6 under the name `@typescript/old`, which npm would hoist and let win `node_modules/.bin/tsc`. The root devDependency `"@typescript/old": "npm:typescript@7.1…"` only takes that name, so TS 6 nests under `@typescript/typescript6` and `.bin/tsc` stays TS 7: keep it on the same version as `typescript`, never 6, and drop it with `@typescript/typescript6` and both scripts once those tools support TS 7.
+**`typescript` is 7.1, whose root export is only `{version}`.** Tools on the TS 6 API load `@typescript/typescript6` via `scripts/typescript6.mjs`, which says why the `@typescript/old` devDependency must stay on the version of `typescript`.
 
 **Import `DynamicScroller` from `src/utils/virtualScroller.ts`**, not from `vue-virtual-scroller`. `no-restricted-imports` rejects the direct import. Its 3.0.5 types (the latest) leave out what it forwards to `RecycleScroller` (`buffer`, `prerender`, `emitUpdate`, `updateInterval`, HTML attributes), and the re-export adds them.
 

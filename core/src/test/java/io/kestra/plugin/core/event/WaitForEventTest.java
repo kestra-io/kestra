@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.NextTaskRun;
 import io.kestra.core.models.executions.TaskRun;
@@ -189,6 +190,21 @@ class WaitForEventTest {
         assertThat(modelValidator.isValid(withOn(on(List.of("Not A Type"), null)))).isPresent();
         assertThat(modelValidator.isValid(withOn(on(List.of(), null)))).isPresent();
         assertThat(modelValidator.isValid(waitForEvent().toBuilder().timeout(null).build())).isPresent();
+    }
+
+    @Test
+    void shouldValidateExternalTenantsWhenValidated() {
+        assertThat(modelValidator.isValid(withOn(onExternal(List.of("sales", "partner_*"))))).isEmpty();
+        assertThat(modelValidator.isValid(withOn(onExternal(List.of("Not A Tenant"))))).isPresent();
+        assertThat(modelValidator.isValid(withOn(onExternal(List.of())))).isPresent();
+    }
+
+    private static WaitForEvent.On onExternal(List<String> tenants) {
+        return WaitForEvent.On.builder()
+            .types(List.of("com.acme.order.shipped"))
+            .subject(Property.ofValue("order-1"))
+            .external(ExternalEvents.builder().tenants(tenants).build())
+            .build();
     }
 
     private static WaitForEvent waitForEvent(Task... tasks) {

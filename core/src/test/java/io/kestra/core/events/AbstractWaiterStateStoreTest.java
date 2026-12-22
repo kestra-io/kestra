@@ -75,6 +75,7 @@ public abstract class AbstractWaiterStateStoreTest {
             partitionKey,
             List.of("order.paid"),
             List.of("order.failed"),
+            List.of("partner_*"),
             vNode
         );
     }

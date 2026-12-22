@@ -106,7 +106,7 @@ class CachedWaiterStateStoreTest {
         EventWaiter waiter = waiter("order-1");
         EventWaiter moved = new EventWaiter(
             waiter.tenantId(), waiter.namespace(), waiter.flowId(), waiter.executionId(), waiter.taskRunId(),
-            "order-2", waiter.types(), waiter.failOn(), VNodes.computeVNode(VNODES, "order-2")
+            "order-2", waiter.types(), waiter.failOn(), waiter.externalTenants(), VNodes.computeVNode(VNODES, "order-2")
         );
         store.init(Set.of(waiter.vNode(), moved.vNode()));
         store.save(waiter);
@@ -152,6 +152,7 @@ class CachedWaiterStateStoreTest {
             IdUtils.create(),
             partitionKey,
             List.of("order.paid"),
+            List.of(),
             List.of(),
             VNodes.computeVNode(VNODES, partitionKey)
         );

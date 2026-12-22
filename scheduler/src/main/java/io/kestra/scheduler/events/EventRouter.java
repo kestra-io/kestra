@@ -19,6 +19,7 @@ import io.kestra.core.events.EventShareResolver;
 import io.kestra.core.events.EventSources;
 import io.kestra.core.events.EventTypes;
 import io.kestra.core.events.EventWaiter;
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.events.SharedDelivery;
 import io.kestra.core.events.WaiterStateStore;
 import io.kestra.core.exceptions.FlowBlockedException;
@@ -224,7 +225,7 @@ public class EventRouter implements AutoCloseable {
             }
             Optional<Create> create;
             try {
-                create = eventMatcher.matches(meta, event) ? forRuntime(meta).map(runtime -> toCreate(runtime, event)) : Optional.empty();
+                create = eventMatcher.matches(meta, event) ? forRuntime(meta).filter(runtime -> isAccepted(runtime, event)).map(runtime -> toCreate(runtime, event)) : Optional.empty();
             } catch (Exception e) {
                 log.error(
                     "Unable to start flow '{}.{}' from trigger '{}' for event '{}'.",
@@ -250,6 +251,13 @@ public class EventRouter implements AutoCloseable {
             if (!failed && !matchesAny(waiter.types(), event.type())) {
                 continue;
             }
+            if (!isAccepted(event, waiter.externalTenants())) {
+                log.warn(
+                    "Not delivering event '{}' to task run '{}' of execution '{}': the task does not accept events from tenant '{}'.",
+                    event.id(), waiter.taskRunId(), waiter.executionId(), event.origin().tenantId()
+                );
+                continue;
+            }
             if (!isAllowed(event, waiter.tenantId(), waiter.namespace())) {
                 log.warn(
                     "Not delivering event '{}' to task run '{}' of execution '{}': namespace '{}' does not allow namespace '{}'.",
@@ -259,6 +267,22 @@ public class EventRouter implements AutoCloseable {
             }
             emit(toDelivery(waiter, event, failed), event);
         }
+    }
+
+    private static boolean isAccepted(EventTriggerMeta meta, Event event) {
+        boolean accepted = isAccepted(event, ExternalEvents.tenantsOf(meta.trigger().getOn().getExternal()));
+        if (!accepted) {
+            log.debug(
+                "Skipping trigger '{}' of flow '{}.{}' for event '{}': it does not accept events from tenant '{}'.",
+                meta.triggerId(), meta.namespace(), meta.flowId(), event.id(), event.origin().tenantId()
+            );
+        }
+        return accepted;
+    }
+
+    /** Whether the event was emitted in the tenant receiving it, or in one of the external tenants the receiver accepts. */
+    private static boolean isAccepted(Event event, List<String> externalTenants) {
+        return event.origin() == null || externalTenants.stream().anyMatch(pattern -> ExternalEvents.matches(pattern, event.origin().tenantId()));
     }
 
     /** Whether the producer's namespace lets a flow of that tenant and namespace receive the event, as for a Flow trigger. */

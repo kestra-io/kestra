@@ -16,11 +16,13 @@ public record EventWaiter(
     String partitionKey,
     List<String> types,
     List<String> failOn,
+    List<String> externalTenants,
     int vNode
 ) implements HasUID {
     public EventWaiter {
         types = types == null ? List.of() : List.copyOf(types);
         failOn = failOn == null ? List.of() : List.copyOf(failOn);
+        externalTenants = externalTenants == null ? List.of() : List.copyOf(externalTenants);
     }
 
     @Override

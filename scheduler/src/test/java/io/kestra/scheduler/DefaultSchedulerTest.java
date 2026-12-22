@@ -249,7 +249,7 @@ class DefaultSchedulerTest {
 
             EventWaiter waiter = new EventWaiter(
                 "main", "io.kestra.tests", "flow", IdUtils.create(), IdUtils.create(), "order-1",
-                List.of("order.paid"), List.of(), VNodes.computeVNode(SCHEDULER_CONFIGURATION.vnodes(), "order-1")
+                List.of("order.paid"), List.of(), List.of(), VNodes.computeVNode(SCHEDULER_CONFIGURATION.vnodes(), "order-1")
             );
             Mockito.when(delegate.findAllForVNodes(Mockito.anySet())).thenReturn(List.of(waiter));
 

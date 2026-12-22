@@ -83,7 +83,7 @@ class EventRouterWaiterTest {
     }
 
     @Test
-    void shouldDeliverToTargetTenantWaiterWhenShareableEventIsShared() throws QueueException {
+    void shouldDeliverOnlyToWaitersAcceptingTheSourceTenantWhenEventIsShared() throws QueueException {
         EventShareResolver resolver = mock(EventShareResolver.class);
         when(resolver.resolve(any())).thenReturn(List.of(new SharedDelivery("share-1", "finance", "finance.inbound", Map.of())));
         EventRouter sharingRouter = new EventRouter(
@@ -98,7 +98,9 @@ class EventRouterWaiterTest {
             new ExecutionDepthConfiguration(100),
             waiterStateStore
         );
-        waiterStateStore.save(waiter("taskrun-1", "finance"));
+        waiterStateStore.save(waiter("no-external", "finance", List.of()));
+        waiterStateStore.save(waiter("other-tenant", "finance", List.of("partner_*")));
+        waiterStateStore.save(waiter("accepting", "finance", List.of("tenant")));
         Event event = event(CREATED, "tenant");
         Event shareable = new Event(
             event.id(), event.type(), event.source(), event.subject(), event.time(), event.tenantId(), event.namespace(), event.data(),
@@ -109,6 +111,7 @@ class EventRouterWaiterTest {
 
         DeliverEvent delivery = singleDelivery();
         assertThat(delivery.tenantId()).isEqualTo("finance");
+        assertThat(delivery.taskRunId()).isEqualTo("accepting");
         assertThat(delivery.event()).containsEntry("source", "/finance/shares/share-1");
     }
 
@@ -239,6 +242,10 @@ class EventRouterWaiterTest {
     }
 
     private static EventWaiter waiter(String taskRunId, String tenantId) {
+        return waiter(taskRunId, tenantId, List.of());
+    }
+
+    private static EventWaiter waiter(String taskRunId, String tenantId, List<String> externalTenants) {
         return new EventWaiter(
             tenantId,
             "company.shipping",
@@ -248,6 +255,7 @@ class EventRouterWaiterTest {
             SUBJECT,
             List.of("sales.order.*"),
             List.of(CANCELLED),
+            externalTenants,
             VNodes.computeVNode(CONFIGURATION.vnodes(), SUBJECT)
         );
     }

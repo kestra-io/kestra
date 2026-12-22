@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.kestra.core.events.EmittedEvent;
 import io.kestra.core.events.Event;
 import io.kestra.core.events.EventCausality;
 import io.kestra.core.events.EventProducer;
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
@@ -20,10 +22,12 @@ import io.kestra.core.queues.VNodeDispatchQueueInterface;
 import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.scheduler.SchedulerConfiguration;
 import io.kestra.plugin.core.event.Emit;
+import io.kestra.plugin.core.event.WaitForEvent;
 import io.kestra.plugin.core.log.Log;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class EventPublisherTest {
     @SuppressWarnings("unchecked")
@@ -120,6 +124,23 @@ class EventPublisherTest {
         WorkerTaskResult result = result("emit", State.Type.SUCCESS, "sales.order.created", "x".repeat(251));
 
         assertThat(eventPublisher.toEmittedEvents(flow, execution, result)).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldRegisterAcceptedExternalTenantsWhenTaskWaits() throws Exception {
+        VNodeDispatchQueueInterface<EmittedEvent> queue = mock(VNodeDispatchQueueInterface.class);
+        EventPublisher publisher = new EventPublisher(queue, new SchedulerConfiguration(16, Duration.ofSeconds(5), 100, Duration.ofMinutes(5)));
+        WaitForEvent.On on = WaitForEvent.On.builder()
+            .types(List.of("sales.order.shipped"))
+            .external(ExternalEvents.builder().tenants(List.of("partner_*")).build())
+            .build();
+
+        publisher.publishWaiterRegistered(execution, TaskRun.builder().id("taskrun-id").build(), WaitForEvent.builder().id("wait").on(on).build(), "order-1");
+
+        ArgumentCaptor<EmittedEvent> captor = ArgumentCaptor.forClass(EmittedEvent.class);
+        verify(queue).emit(captor.capture());
+        assertThat(captor.getValue().event().data()).containsEntry("externalTenants", List.of("partner_*"));
     }
 
     private WorkerTaskResult result(String taskId, State.Type state) {

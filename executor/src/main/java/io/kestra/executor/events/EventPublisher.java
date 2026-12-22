@@ -14,6 +14,7 @@ import io.kestra.core.events.EventProducer;
 import io.kestra.core.events.EventSources;
 import io.kestra.core.events.EventTypes;
 import io.kestra.core.events.EventWaiter;
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.Flow;
@@ -83,6 +84,7 @@ public class EventPublisher {
             subject,
             waitForEvent.getOn().getTypes(),
             waitForEvent.getOn().getFailOn(),
+            ExternalEvents.tenantsOf(waitForEvent.getOn().getExternal()),
             VNodes.computeVNode(schedulerConfiguration.vnodes(), subject)
         );
         emittedEventQueue.emit(waiterEvent(execution, taskRun, EmittedEvent.WAITER_REGISTERED, "_registered", subject, JacksonMapper.toMap(waiter)));

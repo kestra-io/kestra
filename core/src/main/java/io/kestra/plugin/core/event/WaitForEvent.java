@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import io.kestra.core.events.Event;
 import io.kestra.core.events.EventTypes;
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.annotations.Example;
@@ -55,7 +56,7 @@ import lombok.experimental.SuperBuilder;
 @Schema(
     title = "Wait for an event about a subject.",
     description = """
-        Runs the optional `tasks`, then pauses the execution until an event whose subject is `on.subject` and whose type matches `on.types` or `on.failOn` is emitted in the same tenant.
+        Runs the optional `tasks`, then pauses the execution until an event whose subject is `on.subject` and whose type matches `on.types` or `on.failOn` is emitted in the same tenant, or in another tenant that `on.external` accepts.
 
         A type in `on.types` ends the task in SUCCESS, a type in `on.failOn` ends it in FAILED. An event emitted while `tasks` are still running is kept, and the task ends as soon as they finish. Types are exact, such as `sales.order.shipped`, or prefixes ending with `.*`; types starting with `kestra.` are reserved.
 
@@ -375,9 +376,17 @@ public class WaitForEvent extends Task implements FlowableTask<WaitForEvent.Outp
         @NotNull
         @Schema(
             title = "The subject of the awaited event.",
-            description = "Only an event emitted with this exact subject, in the same tenant, ends the wait. Use a value the other side cannot guess, such as an execution id."
+            description = "Only an event emitted with this exact subject ends the wait. Use a value the other side cannot guess, such as an execution id."
         )
         private Property<String> subject;
+
+        @Nullable
+        @Valid
+        @Schema(
+            title = "The events of other tenants to accept.",
+            description = "Without this block, only events emitted in the same tenant are accepted, even when an Event Share delivers others."
+        )
+        private ExternalEvents external;
 
         @AssertTrue(message = "Each type in 'types' and 'failOn' must be a valid event type, optionally ending with '.*', and must not start with 'kestra.'.")
         boolean isTypesValid() {

@@ -48,6 +48,25 @@ class EventTest {
     }
 
     @Test
+    void shouldValidateExternalTenantsWhenReadFromYaml() throws Exception {
+        String yaml = """
+            id: event
+            type: io.kestra.plugin.core.trigger.Event
+            on:
+              types: com.acme.order.*
+              external:
+                tenants: %s
+            """;
+
+        Event accepted = JacksonMapper.ofYaml().readValue(yaml.formatted("partner_*"), Event.class);
+
+        assertThat(accepted.getOn().getExternal().getTenants()).containsExactly("partner_*");
+        assertThat(modelValidator.isValid(accepted)).isEmpty();
+        assertThat(modelValidator.isValid(JacksonMapper.ofYaml().readValue(yaml.formatted("Not A Tenant"), Event.class))).isPresent();
+        assertThat(modelValidator.isValid(JacksonMapper.ofYaml().readValue(yaml.formatted("[]"), Event.class))).isPresent();
+    }
+
+    @Test
     void shouldBeUnscheduledWhenTypeResolved() {
         assertThat(TriggerType.from(event("com.acme.order.*"))).isEqualTo(TriggerType.UNSCHEDULED);
     }

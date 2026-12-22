@@ -109,7 +109,7 @@ class WaiterMonitorTest {
 
     @Test
     void shouldLookUpExecutionOnceWhenItHasSeveralWaiters() {
-        EventWaiter other = new EventWaiter("tenant", "company.shipping", "ship", "execution-1", "taskrun-2", "order-2", List.of("sales.order.*"), List.of(), 1);
+        EventWaiter other = new EventWaiter("tenant", "company.shipping", "ship", "execution-1", "taskrun-2", "order-2", List.of("sales.order.*"), List.of(), List.of(), 1);
         when(waiterStateStore.findAllForVNodes(VNODES)).thenReturn(List.of(waiter(), other));
         when(executionRepository.findByIdWithoutAcl("tenant", "execution-1")).thenReturn(Optional.of(execution(State.Type.KILLED)));
 
@@ -135,7 +135,7 @@ class WaiterMonitorTest {
     }
 
     private static EventWaiter waiter() {
-        return new EventWaiter("tenant", "company.shipping", "ship", "execution-1", "taskrun-1", "order-1", List.of("sales.order.*"), List.of(), 0);
+        return new EventWaiter("tenant", "company.shipping", "ship", "execution-1", "taskrun-1", "order-1", List.of("sales.order.*"), List.of(), List.of(), 0);
     }
 
     private static Execution execution(State.Type current) {

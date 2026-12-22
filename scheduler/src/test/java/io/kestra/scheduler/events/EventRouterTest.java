@@ -16,6 +16,7 @@ import io.kestra.core.events.EventCausality;
 import io.kestra.core.events.EventOrigin;
 import io.kestra.core.events.EventProducer;
 import io.kestra.core.events.EventShareResolver;
+import io.kestra.core.events.ExternalEvents;
 import io.kestra.core.events.NoEventShareResolver;
 import io.kestra.core.events.SharedDelivery;
 import io.kestra.core.events.WaiterStateStore;
@@ -219,6 +220,37 @@ class EventRouterTest {
     }
 
     @Test
+    void shouldStartOnlyFlowsAcceptingTheSourceTenantWhenEventIsShared() throws QueueException {
+        when(eventTriggerMetaStore.findByType("finance", TYPE)).thenReturn(
+            List.of(
+                meta("finance", "finance.inbound", "no_external", null),
+                meta("finance", "finance.inbound", "other_tenant", ExternalEvents.builder().tenants(List.of("partner_*")).build()),
+                meta("finance", "finance.inbound", "accepting", ExternalEvents.builder().tenants(List.of("partner_*", "ten*")).build())
+            )
+        );
+        when(eventMatcher.matches(any(), any())).thenReturn(true);
+
+        router.route(shareableEvent(1));
+
+        ArgumentCaptor<ExecutionCommand> captor = ArgumentCaptor.forClass(ExecutionCommand.class);
+        verify(executionCommandQueue).emit(captor.capture());
+        assertThat(((Create) captor.getValue()).flowId()).isEqualTo("accepting");
+    }
+
+    @Test
+    void shouldNotStartFlowWhenGovernanceRemovesTheExternalBlock() throws Exception {
+        EventTriggerMeta meta = meta("finance", "finance.inbound", "book");
+        when(eventTriggerMetaStore.findByType("finance", TYPE)).thenReturn(List.of(meta));
+        when(eventMatcher.matches(any(), any())).thenReturn(true);
+        when(flowParsingService.parseForRuntime(meta.flow()))
+            .thenReturn(ProcessedFlow.of(meta.flow().toBuilder().triggers(List.of(trigger(null, false, List.of()))).build()));
+
+        router.route(shareableEvent(1));
+
+        verify(executionCommandQueue, never()).emit(any(ExecutionCommand.class));
+    }
+
+    @Test
     void shouldNotAskResolverWhenEventIsNotShareable() throws QueueException {
         router.route(event(TYPE));
 
@@ -274,7 +306,11 @@ class EventRouterTest {
     }
 
     private static EventTriggerMeta meta(String tenantId, String namespace, String flowId) {
-        io.kestra.plugin.core.trigger.Event trigger = trigger(null, false, List.of());
+        return meta(tenantId, namespace, flowId, ExternalEvents.builder().tenants(List.of("tenant")).build());
+    }
+
+    private static EventTriggerMeta meta(String tenantId, String namespace, String flowId, ExternalEvents external) {
+        io.kestra.plugin.core.trigger.Event trigger = trigger(null, false, List.of(), external);
         FlowWithSource flow = FlowWithSource.builder().tenantId(tenantId).namespace(namespace).id(flowId).revision(1).triggers(List.of(trigger)).build();
         return new EventTriggerMeta(tenantId, namespace, flowId, 1, "on_order", List.of("sales.order.*"), null, flow, trigger);
     }
@@ -286,10 +322,15 @@ class EventRouterTest {
     }
 
     private static io.kestra.plugin.core.trigger.Event trigger(String when, boolean disabled, List<Label> labels) {
+        return trigger(when, disabled, labels, null);
+    }
+
+    private static io.kestra.plugin.core.trigger.Event trigger(String when, boolean disabled, List<Label> labels, ExternalEvents external) {
         return io.kestra.plugin.core.trigger.Event.builder()
             .id("on_order")
             .type(io.kestra.plugin.core.trigger.Event.class.getName())
             .labels(labels)
+            .on(io.kestra.plugin.core.trigger.Event.On.builder().types(List.of("sales.order.*")).external(external).build())
             .when(when)
             .disabled(disabled)
             .build();

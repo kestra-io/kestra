@@ -203,13 +203,13 @@ describe("ReviewDialog", () => {
         await wrapper.find("[data-test='review-deny']").trigger("click")
         await flushPromises()
 
-        expect(wrapper.find("[data-test='review-dialog-approval-comment-field']").attributes("data-status")).toBe("error")
+        expect(wrapper.find("[data-test='review-comment-field']").attributes("data-status")).toBe("error")
         expect(error).not.toHaveBeenCalled()
         expect(validateReview).not.toHaveBeenCalled()
         expect(review).not.toHaveBeenCalled()
 
         await wrapper.find("[data-test='review-comment']").setValue("too expensive")
-        expect(wrapper.find("[data-test='review-dialog-approval-comment-field']").attributes("data-status")).toBeUndefined()
+        expect(wrapper.find("[data-test='review-comment-field']").attributes("data-status")).toBeUndefined()
     })
 
     it("does not send a decision the server rejects the inputs of", async () => {

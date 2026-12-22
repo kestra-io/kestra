@@ -12,7 +12,7 @@
                     @validation="validateInputs"
                     @ready="baseline = snapshot()"
                 />
-                <KsFormItem ref="commentField" :validateStatus="commentMissing ? 'error' : undefined" data-test="review-dialog-approval-comment-field" :label="$t('approval.comment')">
+                <KsFormItem ref="commentField" :validateStatus="commentMissing ? 'error' : undefined" data-test="review-comment-field" :label="$t('approval.comment')">
                     <KsInput v-model="comment" type="textarea" :rows="3" data-test="review-comment" />
                     <KsText size="small" :type="commentMissing ? 'danger' : 'info'" data-test="review-comment-hint">
                         {{ $t(commentHintKey) }}

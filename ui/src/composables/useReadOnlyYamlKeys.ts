@@ -112,7 +112,7 @@ export function useReadOnlyYamlKeys(options: ReadOnlyYamlKeysOptions) {
             options: {
                 isWholeLine: true,
                 className: READ_ONLY_LINE_CLASS,
-                ...(hover ? {hoverMessage: {value: hover}} : {}),
+                ...(hover ? {hoverMessage: {value: `$(lock) ${hover}`, supportThemeIcons: true}} : {}),
             },
         })))
     }

@@ -57,17 +57,18 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     private final JdbcFilterService filterService;
 
     @Getter
-    private final Map<Executions.Fields, String> fieldsMapping = Map.of(
-        Executions.Fields.ID, "key",
-        Executions.Fields.NAMESPACE, "namespace",
-        Executions.Fields.FLOW_ID, "flow_id",
-        Executions.Fields.STATE, "state_current",
-        Executions.Fields.DURATION, "state_duration",
-        Executions.Fields.LABELS, "labels",
-        Executions.Fields.START_DATE, "start_date",
-        Executions.Fields.END_DATE, "end_date",
-        Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id",
-        Executions.Fields.KIND, "kind"
+    private final Map<Executions.Fields, String> fieldsMapping = Map.ofEntries(
+        Map.entry(Executions.Fields.ID, "key"),
+        Map.entry(Executions.Fields.NAMESPACE, "namespace"),
+        Map.entry(Executions.Fields.FLOW_ID, "flow_id"),
+        Map.entry(Executions.Fields.STATE, "state_current"),
+        Map.entry(Executions.Fields.DURATION, "state_duration"),
+        Map.entry(Executions.Fields.LABELS, "labels"),
+        Map.entry(Executions.Fields.START_DATE, "start_date"),
+        Map.entry(Executions.Fields.END_DATE, "end_date"),
+        Map.entry(Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id"),
+        Map.entry(Executions.Fields.KIND, "kind"),
+        Map.entry(Executions.Fields.PARENT_ID, "parent_id")
     );
 
     @Override

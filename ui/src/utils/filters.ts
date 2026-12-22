@@ -10,9 +10,6 @@ export function humanizeNumber (value:number | string) {
     // so very small values such as 5e-7 are not rounded to 0.
     return Number(value).toLocaleString(Utils.getLanguageTag(), {maximumSignificantDigits: 15})
 }
-export function cap (value:string) {
-    return value ? value.toString().capitalize() : ""
-}
 export function lower (value:string) {
     return value ? value.toString().toLowerCase() : ""
 }
@@ -40,7 +37,6 @@ export interface FilterObject{
 export default {
     humanizeDuration,
     humanizeNumber,
-    cap,
     lower,
     date,
 }

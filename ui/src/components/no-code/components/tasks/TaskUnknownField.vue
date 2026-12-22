@@ -1,5 +1,5 @@
 <template>
-    <KsFormItem stacked :data-test="`unknown-field-${fieldKey}`">
+    <KsFormItem class="unknown-field-item" stacked :data-test="`unknown-field-${fieldKey}`">
         <template #label>
             <div class="unknown-head">
                 <span class="label">{{ fieldKey }}</span>

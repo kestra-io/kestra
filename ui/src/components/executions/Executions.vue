@@ -57,7 +57,7 @@
             :pageSize="currentSize"
             @page-changed="onPageChanged"
             @sort-change="({prop, order}: {prop: string | null; order: string | null}) => { if (!props.embed) router.push({query: {...route.query, sort: `${prop}:${order === 'ascending' ? 'asc' : 'desc'}`}}) }"
-            @row-dblclick="(row: Execution) => router.push({name: dblClickRouteName, params: executionParams(row)})"
+            @row-dblclick="(row: Execution) => { if (!openRow) router.push({name: dblClickRouteName, params: executionParams(row)}) }"
             @row-click="onRowClick"
             :mobileColumns="mobileColumns"
             :selectionMapper="selectionMapper"
@@ -96,6 +96,7 @@
                         />
                     </template>
                 </KSFilter>
+                <slot name="afterFilter" />
             </template>
 
             <template v-if="showStatChart('counts')" #top>
@@ -218,6 +219,7 @@
             </template>
 
             <KsTableColumn
+                v-if="!hidden?.includes('id')"
                 prop="id"
                 sortable="custom"
                 :sortOrders="['ascending', 'descending']"
@@ -256,7 +258,7 @@
                 <template #default="scope">
                     <template v-if="col.prop === 'state.startDate'">
                         <span data-test="executions-start-date">
-                            <KsDateAgo :inverted="!isMobile" :date="scope.row?.state?.startDate" />
+                            <KsDateAgo :inverted="!isMobile && !relativeDates" :date="scope.row?.state?.startDate" />
                         </span>
                     </template>
                     <template v-else-if="col.prop === 'state.endDate'">
@@ -535,7 +537,7 @@
     import ChartLineVariant from "vue-material-design-icons/ChartLineVariant.vue"
     import Counter from "vue-material-design-icons/Counter.vue"
 
-    import {KsId, type KsBreadcrumbItem} from "@kestra-io/design-system"
+    import {KsId, type KsBreadcrumbItem, type KsDataTableMobileColumns} from "@kestra-io/design-system"
     import {State} from "@kestra-io/design-system"
     import {KsExecutionStatus} from "@kestra-io/design-system"
     import Labels from "../layout/Labels.vue"
@@ -618,6 +620,11 @@
         columnsStorageKey?: string | undefined;
         defaultColumns?: string[];
         childFilter?: "MAIN" | "CHILD";
+        /** Replaces opening the execution: a plain click on a row calls it, at every width. */
+        openRow?: (row: Execution) => void;
+        mobileColumns?: KsDataTableMobileColumns;
+        /** Shows the start date as time elapsed at every width, the exact date staying in its tooltip. */
+        relativeDates?: boolean;
     }>(), {
         embed: false,
         filter: true,
@@ -639,6 +646,9 @@
         columnsStorageKey: undefined,
         defaultColumns: () => [],
         childFilter: undefined,
+        openRow: undefined,
+        mobileColumns: undefined,
+        relativeDates: false,
     })
 
     const emit = defineEmits<{
@@ -760,10 +770,17 @@
             : storageKeys.DISPLAY_EXECUTIONS_COLUMNS),
     )
 
-    const allColumns = computed(() => [
-        ...optionalColumns.value,
-        ...getExtraColumns(route.name as string).map(col => ({...col, label: t(col.label)})),
-    ])
+    const allColumns = computed(() => {
+        const columns = [
+            ...optionalColumns.value,
+            ...getExtraColumns(route.name as string).map(col => ({...col, label: t(col.label)})),
+        ]
+        const rank = (prop: string) => {
+            const index = props.defaultColumns.indexOf(prop)
+            return index === -1 ? props.defaultColumns.length : index
+        }
+        return columns.sort((a, b) => rank(a.prop) - rank(b.prop))
+    })
 
     const {visibleColumns: displayColumns, orderedVisibleColumns, updateVisibleColumns: updateDisplayColumns} = useTableColumns({
         columns: allColumns.value,
@@ -783,10 +800,11 @@
     const isMobile = useIsMobile()
 
     const mobileColumns = computed(() => {
-        const shown = new Set(["id", ...visibleColumns.value.map((column) => column.prop)])
+        if (props.mobileColumns) return props.mobileColumns
+        const shown = new Set([...(props.hidden?.includes("id") ? [] : ["id"]), ...visibleColumns.value.map((column) => column.prop)])
         const inFlow = routeFamily(route.name) === "flows/update"
         const pick = (prop: string) => shown.has(prop) && !(inFlow && (prop === "flowId" || prop === "namespace")) ? prop : undefined
-        const title = pick("flowId") ?? "id"
+        const title = pick("flowId") ?? pick("id") ?? visibleColumns.value[0]?.prop ?? "id"
         return {
             leading: pick("state.current"),
             title,
@@ -797,7 +815,9 @@
     })
 
     const onRowClick = (row: Execution, column: {type?: string} | null | undefined, event: Event) => {
-        if (isMobile.value && isPlainRowActivation(column, event)) router.push({name: dblClickRouteName.value, params: executionParams(row)})
+        if (!isPlainRowActivation(column, event)) return
+        if (props.openRow) props.openRow(row)
+        else if (isMobile.value) router.push({name: dblClickRouteName.value, params: executionParams(row)})
     }
 
     const isColumnSortable = (prop: string) => {

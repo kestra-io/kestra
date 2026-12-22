@@ -89,8 +89,7 @@
                     id: props.flow.id,
                 })
             } catch (error) {
-                // oxlint-disable-next-line preserve-caught-error
-                throw new Error(`Failed to load flow: ${error}`)
+                throw new Error(`Failed to load flow: ${error}`, {cause: error})
             }
         }
     })

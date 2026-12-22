@@ -6,6 +6,7 @@ import FileDocumentIcon from "vue-material-design-icons/FileDocument.vue"
 import MouseRightClickIcon from "vue-material-design-icons/MouseRightClick.vue"
 import FileTreeOutlineIcon from "vue-material-design-icons/FileTreeOutline.vue"
 import ShapePlusOutline from "vue-material-design-icons/ShapePlusOutline.vue"
+import FileCodeOutlineIcon from "vue-material-design-icons/FileCodeOutline.vue"
 import FlaskOutline from "vue-material-design-icons/FlaskOutline.vue"
 
 import NoCode from "../../../components/no-code/NoCode.vue"
@@ -14,6 +15,7 @@ import PluginListWrapper from "../../../components/plugins/PluginListWrapper.vue
 import LowCodeEditorWrapper from "../../../components/inputs/LowCodeEditorWrapper.vue"
 import FileExplorerWrapper from "../../../components/inputs/FileExplorerWrapper.vue"
 import BlueprintsWrapper from "../../../components/flows/blueprints/BlueprintsWrapper.vue"
+import SubflowCodePanel from "../../../components/flows/SubflowCodePanel.vue"
 import FlowPlayground from "../../../components/flows/FlowPlayground.vue"
 import {EditorElement} from "../../../utils/multiPanelTypes"
 
@@ -75,6 +77,14 @@ export const EDITOR_ELEMENTS: EditorElement[] = [
         },
         uid: "blueprints",
         component: markRaw(BlueprintsWrapper),
+    },
+    {
+        button: {
+            icon: markRaw(FileCodeOutlineIcon),
+            label: "Subflow",
+        },
+        uid: "subflow",
+        component: markRaw(SubflowCodePanel),
     },
     {
         button: {

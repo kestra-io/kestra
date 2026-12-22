@@ -314,7 +314,13 @@ describe("FlowTriggers - execute backfill button", () => {
         setup: (_, {emit}) => () => h("button", {type: "button", "data-test": "date-picker", onClick: () => emit("update:modelValue", new Date("2026-01-01T00:00:00Z"))}),
     })
 
+    const originalTz = process.env.TZ
+
     afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        localStorage.removeItem("timezone")
+        vi.useRealTimers()
         delete (flowStore.flow as {inputs?: unknown}).inputs
         // the open dialog locks the body scroll; unmount first so the lock is released, then drop what is left
         while (mounted.length) mounted.pop()?.unmount()
@@ -322,7 +328,7 @@ describe("FlowTriggers - execute backfill button", () => {
         document.body.innerHTML = ""
     })
 
-    async function openBackfill(inputs: Record<string, unknown>[] = flowInputs) {
+    async function openBackfill(inputs: Record<string, unknown>[] = flowInputs, {realDatePicker = false} = {}) {
         permissions.isAllowed = (resource: string, action: string) => resource === "TRIGGER" && action === "BACKFILL"
         Object.assign(flowStore.flow, {inputs})
 
@@ -331,7 +337,7 @@ describe("FlowTriggers - execute backfill button", () => {
             attachTo: document.body,
             global: {
                 plugins: [createPinia()],
-                stubs: {RouterLink: RouterLinkStub, TestEventDialog: true, FlowRun: FlowRunStub, KsDatePicker: DatePickerStub},
+                stubs: {RouterLink: RouterLinkStub, TestEventDialog: true, FlowRun: FlowRunStub, ...(realDatePicker ? {} : {KsDatePicker: DatePickerStub})},
             },
         })
         mounted.push(wrapper)
@@ -405,6 +411,24 @@ describe("FlowTriggers - execute backfill button", () => {
 
         expect(createBackfill).toHaveBeenCalledTimes(1)
         expect(createBackfill.mock.calls[0][0].backfill.inputs).toEqual({day: "2026-01-15", at: "09:30:00"})
+    })
+
+    // https://github.com/kestra-io/kestra/issues/23085
+    it("reads the typed start and end in the Time Zone preference, not the browser zone", async () => {
+        process.env.TZ = "Asia/Kolkata"
+        localStorage.setItem("timezone", "Europe/Paris")
+        vi.useFakeTimers({toFake: ["Date"], now: new Date("2026-11-25T12:00:00Z")})
+        createBackfill.mockReset().mockResolvedValue({})
+        const wrapper = await openBackfill([], {realDatePicker: true})
+
+        const [start, end] = wrapper.findAllComponents({name: "ElDatePicker"})
+        start.vm.$emit("update:modelValue", new Date(2026, 10, 24, 9, 0, 0))
+        end.vm.$emit("update:modelValue", new Date(2026, 10, 24, 18, 0, 0))
+        await flushPromises()
+        executeButton()?.click()
+        await flushPromises()
+
+        expect(createBackfill.mock.calls[0][0].backfill).toMatchObject({start: "2026-11-24T08:00:00.000Z", end: "2026-11-24T17:00:00.000Z"})
     })
 })
 

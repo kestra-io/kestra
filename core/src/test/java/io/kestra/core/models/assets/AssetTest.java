@@ -223,6 +223,67 @@ class AssetTest {
     }
 
     @Test
+    void shouldReplaceAMetadataListWhenDeclaredAgain() {
+        // Given
+        Custom previous = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(
+                Map.of(
+                    "disks", List.of(Map.of("name", "sda", "sizeGb", 100), Map.of("name", "sdb", "sizeGb", 500)),
+                    "network", Map.of("zone", "eu-west-1a", "ips", List.of("10.0.0.1", "10.0.0.2"))
+                )
+            ).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(
+                Map.of(
+                    "disks", List.of(Map.of("name", "sda", "sizeGb", 200)),
+                    "network", Map.of("ips", List.of("10.0.0.2"))
+                )
+            ).build();
+
+        // When
+        Custom updated = incoming.toUpdated(previous);
+
+        // Then
+        assertThat(updated.getMetadata()).isEqualTo(
+            Map.of(
+                "disks", List.of(Map.of("name", "sda", "sizeGb", 200)),
+                "network", Map.of("zone", "eu-west-1a", "ips", List.of("10.0.0.2"))
+            )
+        );
+    }
+
+    @Test
+    void shouldEmptyAMetadataListWhenDeclaredEmpty() {
+        // Given
+        Custom previous = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(Map.of("ips", List.of("10.0.0.1"), "region", "eu-west-1")).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(Map.of("ips", List.of())).build();
+
+        // When
+        Custom updated = incoming.toUpdated(previous);
+
+        // Then
+        assertThat(updated.getMetadata()).isEqualTo(Map.of("ips", List.of(), "region", "eu-west-1"));
+    }
+
+    @Test
+    void shouldAddToASystemMetadataListWhenDeclaredAgain() {
+        // Given
+        String key = Asset.SYSTEM_METADATA_PREFIX + "tools";
+        Custom previous = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(Map.of(key, List.of("AWS", "Terraform"))).build();
+        Custom incoming = Custom.builder().namespace("io.kestra").id("my-asset").type("EC2")
+            .metadata(Map.of(key, List.of("AWS", "Ansible"))).build();
+
+        // When
+        Custom updated = incoming.toUpdated(previous);
+
+        // Then
+        assertThat(updated.getMetadata()).containsEntry(key, List.of("AWS", "Terraform", "Ansible"));
+    }
+
+    @Test
     void shouldReadTheSystemPropertiesDeclaredAtRootLevel() throws JsonProcessingException {
         Asset asset = JacksonMapper.ofYaml().readValue(
             """

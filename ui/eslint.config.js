@@ -8,6 +8,7 @@ import {defineConfig, globalIgnores} from "eslint/config"
 import kestraTokens from "./scripts/tokens/eslintPlugin.mjs"
 import kestraI18n from "./scripts/translations/eslintPlugin.mjs"
 import {vueWithStyles} from "./scripts/css-lint/vueStyleProcessor.mjs"
+import {NATIVE_CONTROL_FILES, NATIVE_CONTROL_RESTRICTIONS, NATIVE_CONTROLS_ALLOWED} from "./scripts/native-controls/nativeControls.mjs"
 
 const TYPED_VIRTUAL_SCROLLER = "src/utils/virtualScroller.ts"
 
@@ -127,6 +128,13 @@ export default defineConfig([
                 message: `Import DynamicScroller from ${TYPED_VIRTUAL_SCROLLER}, which types the props it forwards to RecycleScroller.`,
             }]}],
         },
+    },
+    {
+        // Anchored to this directory so ui-ee, which spreads this config, does not inherit the rule before its own controls are migrated.
+        basePath: import.meta.dirname,
+        files: NATIVE_CONTROL_FILES,
+        ignores: Object.keys(NATIVE_CONTROLS_ALLOWED),
+        rules: {"vue/no-restricted-syntax": ["error", ...NATIVE_CONTROL_RESTRICTIONS]},
     },
     {
         files: [TYPED_VIRTUAL_SCROLLER],

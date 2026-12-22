@@ -184,7 +184,6 @@
     --ks-btn-secondary-border-inactive: var(--ks-gray-neutral-50);
     --ks-icon-default: var(--ks-gray-neutral-600);
     --ks-icon-error: var(--ks-red-500);
-    --ks-icon-hover: var(--ks-primary-500);
     --ks-icon-inactive: var(--ks-gray-neutral-300);
     --ks-icon-muted: var(--ks-gray-neutral-400);
     --ks-shadow-element: #3a1d6d0a;
@@ -269,7 +268,6 @@
     --ks-btn-secondary-border-inactive: var(--ks-gray-cool-700);
     --ks-icon-default: var(--ks-gray-cool-white);
     --ks-icon-error: var(--ks-red-200);
-    --ks-icon-hover: var(--ks-primary-400);
     --ks-icon-inactive: var(--ks-gray-cool-300);
     --ks-icon-muted: var(--ks-gray-cool-300);
     --ks-shadow-element: #0d06180d;

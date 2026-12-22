@@ -2,14 +2,15 @@
     <Transition name="undo-toast">
         <div v-if="state" class="undo-toast" role="status" aria-live="polite">
             <span class="undo-toast-label">{{ state.label }}</span>
-            <button
-                type="button"
-                class="undo-toast-btn"
+            <KsButton
+                text
+                type="primary"
+                size="small"
                 data-test="undo-toast-button"
                 @click="emit('undo')"
             >
                 {{ $t("block_editor.undo") }}
-            </button>
+            </KsButton>
         </div>
     </Transition>
 </template>
@@ -40,27 +41,6 @@
 
     .undo-toast-label {
         white-space: nowrap;
-    }
-
-    .undo-toast-btn {
-        border: none;
-        background: transparent;
-        color: var(--ks-text-link);
-        font-weight: 600;
-        font-size: var(--ks-font-size-sm);
-        cursor: pointer;
-        padding: var(--ks-spacing-1) var(--ks-spacing-2);
-        border-radius: var(--ks-radius-sm);
-        transition: background-color var(--ks-duration-fast) var(--ks-ease-standard);
-    }
-
-    .undo-toast-btn:hover {
-        background: var(--ks-bg-hover);
-    }
-
-    .undo-toast-btn:focus-visible {
-        outline: 2px solid var(--ks-border-focus);
-        outline-offset: 1px;
     }
 
     .undo-toast-enter-active,

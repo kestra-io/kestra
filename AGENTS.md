@@ -169,6 +169,26 @@ See [Comments](#comments) for when a Javadoc block is worth writing at all. Once
 
 ## Executor Constraints
 - Run the `H2RunnerTest` whenever you update part of the executor
+- Keep task types and features out of `ExecutorService`: a state transition belongs to the task, in `FlowableTask.resolveState()` or the `PausableTask` API.
+- Code on the path of every task run result must not load what a single task type needs.
+- New state or steps for `ExecutorService`, `WorkerTaskProcessor` or `ExecutionService` go in a dedicated class, with one instance per unit of work when it holds state. A single small method stays on the service that owns the concept.
+
+## Design Constraints
+- **One accessor per concept on `RunContext`** (`acl()`, `workingDir()`, `assets()`): overload it instead of adding a sibling method.
+- **A field belongs to a type only if it means something for every instance.** The fields of one event or one task type form one nested record.
+- **A factory that only reads one type's fields is a method of that type.**
+- **Shared code gets a generic mechanism, not a branch per type.**
+- **Anything that costs on every execution is opt-in**, off by default.
+
+## Known-bad precedents
+| Still in the code, don't copy | Write this instead |
+|---|---|
+| Several `additionalService()` calls in one task (`Approval`) | One call to the service that owns the work |
+| A branch for one task type in `ExecutorService` (`Pause`, `LoopUntil`) | A method of the interface the task implements (`FlowableTask.resolveState()`, `PausableTask`) |
+| A hand-written URL for an endpoint the SDK covers (`isResumeAllowed` in `ui/src/stores/executions.ts`) | The generated function (`ExecutionsAPI.isResumeAllowed`) |
+
+### Architecture tests
+The rules a test can check are in `tests/src/test/java/io/kestra/tests/architecture/`. Run them with `./gradlew :tests:test --tests "io.kestra.tests.architecture.*"`. `archunit_store/` lists the violations older than a rule: never add an entry, except to follow a rename or a move. ArchUnit removes the entry of a violation you fixed: commit that file with the fix, or CI fails with `Updating frozen violations is disabled`.
 
 ## Testing Guidelines
 

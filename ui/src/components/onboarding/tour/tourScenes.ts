@@ -3,12 +3,18 @@ import {FLOW_PARENT_ROUTE} from "../../flows/flowTabs"
 import {EXECUTION_PARENT_ROUTE} from "../../executions/executionTabs"
 import type {useProductTourStore} from "../../../stores/productTour"
 import {
+    TOUR_COPILOT_PROMPT_ADD_NOTIFY,
+    TOUR_COPILOT_PROMPT_CREATE,
     TOUR_FIXED_EXPRESSION,
     TOUR_FLOW_ID,
     TOUR_NAMESPACE,
     TOUR_NOTIFY_TASK_TYPE,
     TOUR_TEST_EVENT_PAYLOAD,
     TOUR_WEBHOOK_TRIGGER_TYPE,
+    appendWebhookTrigger,
+    fixTourTypo,
+    injectTourTypo,
+    isValidTourBaseFlow,
     tourFlowSource,
 } from "./tourFlows"
 import type {Execution} from "../../../stores/executions"
@@ -214,9 +220,25 @@ export const TOUR_SCENES: TourScene[] = [
         step: 1,
         enter: async ({actions}) => {
             await actions.removeReportFlow()
-            await actions.openCopilot()
+            actions.clearCopilotPromptLock()
+            if (await actions.canUseCopilot()) {
+                await actions.openCopilot()
+                actions.prepareCopilotPrompt(TOUR_COPILOT_PROMPT_CREATE, {newThread: true})
+            }
         },
-        action: ({actions}) => actions.generateFlow(),
+        action: async ({actions}) => {
+            if (await actions.canUseCopilot()) {
+                const result = await actions.sendAndAwaitCopilotTurn(TOUR_COPILOT_PROMPT_CREATE)
+                actions.clearCopilotPromptLock()
+                const yaml = !result?.error && result?.draftYaml && isValidTourBaseFlow(result.draftYaml)
+                    ? result.draftYaml
+                    : undefined
+                await actions.generateFlow(yaml)
+                return
+            }
+            actions.clearCopilotPromptLock()
+            await actions.generateFlow()
+        },
         completedByUser: ({route}) => route.name === "flows/create" || isFlowEditor(route),
     },
     {
@@ -225,13 +247,19 @@ export const TOUR_SCENES: TourScene[] = [
         targetSelector: EDITOR,
         placement: "left",
         enter: async ({actions, store}) => {
+            actions.clearCopilotPromptLock()
+            actions.openCopilotDock()
             if (await actions.tourFlowExists()) {
-                await actions.openEditorWith(tourFlowSource.generated(store.state.tour.taskRunner))
+                await actions.openEditorWith(
+                    store.state.tour.generatedFlowYaml ?? tourFlowSource.generated(store.state.tour.taskRunner),
+                )
             }
         },
         action: async (context) => {
             const {actions, store} = context
-            await actions.applySource(tourFlowSource.generated(store.state.tour.taskRunner))
+            await actions.applySource(
+                store.state.tour.generatedFlowYaml ?? tourFlowSource.generated(store.state.tour.taskRunner),
+            )
             const execution = await actions.executeFlow(TOUR_FLOW_ID, context)
             await acceptFirstExecution(context, execution)
         },
@@ -264,10 +292,31 @@ export const TOUR_SCENES: TourScene[] = [
         id: "add_task",
         step: 2,
         targetSelector: EDITOR,
+        placement: "left",
         callout: true,
         enter: async ({actions, store}) => {
-            actions.showDocsPanel()
-            await actions.openEditorWith(tourFlowSource.withBrokenNotify(store.state.tour.taskRunner))
+            actions.clearCopilotPromptLock()
+            await actions.openEditorWith(
+                store.state.tour.generatedFlowYaml ?? tourFlowSource.generated(store.state.tour.taskRunner),
+            )
+            if (await actions.canUseCopilot()) {
+                actions.prepareCopilotPrompt(TOUR_COPILOT_PROMPT_ADD_NOTIFY)
+            }
+        },
+        action: async ({actions, store}) => {
+            if (await actions.canUseCopilot()) {
+                const result = await actions.sendAndAwaitCopilotTurn(TOUR_COPILOT_PROMPT_ADD_NOTIFY)
+                actions.clearCopilotPromptLock()
+                const broken = !result?.error && result?.draftYaml ? injectTourTypo(result.draftYaml) : null
+                const nextSource = broken ?? tourFlowSource.withBrokenNotify(store.state.tour.taskRunner)
+                store.setTourState({generatedFlowYaml: nextSource})
+                await actions.openEditorWith(nextSource)
+                return
+            }
+            actions.clearCopilotPromptLock()
+            const fallback = tourFlowSource.withBrokenNotify(store.state.tour.taskRunner)
+            store.setTourState({generatedFlowYaml: fallback})
+            await actions.openEditorWith(fallback)
         },
     },
     {
@@ -276,7 +325,11 @@ export const TOUR_SCENES: TourScene[] = [
         targetSelector: DOCS_PANEL,
         callout: true,
         placement: "left",
-        enter: ({actions}) => actions.showTaskDocs(TOUR_NOTIFY_TASK_TYPE),
+        enter: async ({actions}) => {
+            actions.closeContextDrawer()
+            actions.showDocsPanel()
+            await actions.showTaskDocs(TOUR_NOTIFY_TASK_TYPE)
+        },
         action: async (context) => {
             const execution = await context.actions.executeFlow(TOUR_FLOW_ID, context)
             await acceptExpectedFailure(context, execution)
@@ -313,7 +366,11 @@ export const TOUR_SCENES: TourScene[] = [
         avoid: REVISION_CHANGES,
         placement: "left",
         enter: async ({actions, store}) => {
-            await actions.saveSource(tourFlowSource.withFixedNotify(store.state.tour.taskRunner))
+            const fixed = store.state.tour.generatedFlowYaml
+                ? fixTourTypo(store.state.tour.generatedFlowYaml, store.state.tour.taskRunner)
+                : tourFlowSource.withFixedNotify(store.state.tour.taskRunner)
+            store.setTourState({generatedFlowYaml: fixed})
+            await actions.saveSource(fixed)
             await actions.openRevisionDiff(TOUR_FIXED_EXPRESSION)
         },
         action: async ({actions, ...context}) => {
@@ -342,9 +399,10 @@ export const TOUR_SCENES: TourScene[] = [
         targetSelector: EDITOR,
         enter: async ({actions, store}) => {
             actions.showDocsPanel()
-            await actions.openEditorWith(
-                tourFlowSource.withWebhook(actions.ensureWebhookKey(), store.state.tour.taskRunner),
-            )
+            const withWebhook = store.state.tour.generatedFlowYaml
+                ? appendWebhookTrigger(store.state.tour.generatedFlowYaml, actions.ensureWebhookKey(), store.state.tour.taskRunner)
+                : tourFlowSource.withWebhook(actions.ensureWebhookKey(), store.state.tour.taskRunner)
+            await actions.openEditorWith(withWebhook)
             await actions.showTaskDocs(TOUR_WEBHOOK_TRIGGER_TYPE)
         },
         action: ({actions}) => actions.openTriggersTab(),

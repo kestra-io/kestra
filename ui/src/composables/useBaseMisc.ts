@@ -8,6 +8,12 @@ import {sendPosthogEvent} from "../utils/analytics/posthogEvents"
 import {ensureUid} from "../utils/uid"
 import type {SelectedTheme} from "../utils/utils"
 
+export interface CopilotTurnResult {
+    draftYaml?: string;
+    draftId?: string;
+    error?: boolean;
+}
+
 export const useBaseMiscStore = () => {
     const configs = ref<MiscControllerConfiguration>()
     const contextInfoBarOpenTab = ref("")
@@ -21,16 +27,20 @@ export const useBaseMiscStore = () => {
     const copilotNewThread = ref(false)
     /** Sends this one seeded prompt straight away, for entry points the user already committed to by clicking. */
     const copilotSendInitialMessage = ref(false)
+    const copilotPromptReadonly = ref(false)
+    const copilotTurnRunning = ref(false)
+    const copilotTurnResult = ref<CopilotTurnResult | null>(null)
 
     function openCopilot() {
         lastContextTab.value = "ai"
         contextInfoBarOpenTab.value = "ai"
     }
 
-    function promptCopilot(prompt: string, options?: {title?: string, newThread?: boolean, sendInitialMessage?: boolean}) {
+    function promptCopilot(prompt: string, options?: {title?: string, newThread?: boolean, sendInitialMessage?: boolean, readonly?: boolean}) {
         copilotPrompt.value = prompt
         copilotThreadTitle.value = options?.title ?? null
         copilotSendInitialMessage.value = options?.sendInitialMessage === true
+        copilotPromptReadonly.value = options?.readonly === true
         openCopilot()
     }
 
@@ -111,6 +121,9 @@ export const useBaseMiscStore = () => {
         copilotThreadTitle,
         copilotNewThread,
         copilotSendInitialMessage,
+        copilotPromptReadonly,
+        copilotTurnRunning,
+        copilotTurnResult,
         openCopilot,
         promptCopilot,
         loadConfigs,

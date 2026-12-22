@@ -1,3 +1,4 @@
+import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
 import {TUTORIAL_NAMESPACE} from "../../../utils/constants"
 
 export const TOUR_NAMESPACE = TUTORIAL_NAMESPACE
@@ -112,5 +113,77 @@ export const tourFlowSource = {
 }
 
 export const TOUR_MANUAL_LABEL = "started_by:you"
+
+export const TOUR_COPILOT_PROMPT_CREATE =
+    `Create a flow with id "${TOUR_FLOW_ID}" in namespace "${TOUR_NAMESPACE}" containing two tasks: `
+    + "1) \"fetch_orders\" (type io.kestra.plugin.core.http.Download) with uri \"https://dummyjson.com/carts\", and "
+    + "2) \"summarize\" (type io.kestra.plugin.scripts.python.Script) with dependencies [\"kestra\"] that reads \"{{ outputs.fetch_orders.uri }}\", sums the cart totals into a rounded revenue variable, prints it, and calls Kestra.outputs({'revenue': revenue})."
+
+export const TOUR_COPILOT_PROMPT_ADD_NOTIFY =
+    `Add a flow variable "${TOUR_SLACK_VARIABLE}" set to "${TOUR_SLACK_MOCK_URL}" and add a "notify" task (type ${TOUR_NOTIFY_TASK_TYPE}) at the end of the flow with url "{{ vars.${TOUR_SLACK_VARIABLE} }}" and messageText "Revenue today: \${{ outputs.summarize.vars.revenue }}".`
+
+interface ParsedTask {
+    id?: unknown;
+    type?: unknown;
+}
+
+interface ParsedFlow {
+    id?: unknown;
+    namespace?: unknown;
+    tasks?: unknown;
+    triggers?: unknown;
+}
+
+const parseFlowObject = (yaml: string): ParsedFlow | null => {
+    try {
+        const parsed = YAML_UTILS.parse(yaml)
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed as ParsedFlow
+            : null
+    } catch {
+        return null
+    }
+}
+
+const hasTask = (tasks: unknown, id: string, type?: string): boolean =>
+    Array.isArray(tasks) && tasks.some((task) => {
+        if (!task || typeof task !== "object") return false
+        const candidate = task as ParsedTask
+        return candidate.id === id && (!type || candidate.type === type)
+    })
+
+export const isValidTourBaseFlow = (yaml: string): boolean => {
+    const parsed = parseFlowObject(yaml)
+    if (!parsed) return false
+    return parsed.id === TOUR_FLOW_ID
+        && parsed.namespace === TOUR_NAMESPACE
+        && hasTask(parsed.tasks, "fetch_orders", "io.kestra.plugin.core.http.Download")
+        && hasTask(parsed.tasks, "summarize", "io.kestra.plugin.scripts.python.Script")
+        && yaml.includes("revenue")
+}
+
+export const isValidTourNotifyFlow = (yaml: string): boolean => {
+    const parsed = parseFlowObject(yaml)
+    if (!parsed || !isValidTourBaseFlow(yaml)) return false
+    return hasTask(parsed.tasks, "notify", TOUR_NOTIFY_TASK_TYPE)
+        && yaml.includes("vars.revenue")
+}
+
+export const injectTourTypo = (yaml: string): string | null => {
+    if (!isValidTourNotifyFlow(yaml)) return null
+    const broken = yaml.replace(/vars\.revenue(?=\s*}})/, "vars.revenu")
+    return broken !== yaml ? broken : null
+}
+
+export const fixTourTypo = (yaml: string, runner: TourTaskRunner = "docker"): string => {
+    const fixed = yaml.replace(/vars\.revenu(?=\s*}})/, "vars.revenue")
+    return fixed !== yaml ? fixed : tourFlowSource.withFixedNotify(runner)
+}
+
+export const appendWebhookTrigger = (yaml: string, key: string, runner: TourTaskRunner = "docker"): string => {
+    const parsed = parseFlowObject(yaml)
+    if (!parsed || parsed.triggers) return tourFlowSource.withWebhook(key, runner)
+    return `${yaml.trimEnd()}${tourWebhookTrigger(key)}`
+}
 
 export {SAMPLE_TEST_EVENT_PAYLOAD as TOUR_TEST_EVENT_PAYLOAD} from "../../flows/testEvent"

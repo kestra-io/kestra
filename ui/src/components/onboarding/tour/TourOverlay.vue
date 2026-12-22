@@ -339,7 +339,7 @@
     const notice = ref<string | null>(null)
     const showFinale = ref(false)
 
-    const isWorking = computed(() => isBusy.value || !isReady.value)
+    const isWorking = computed(() => isBusy.value || !isReady.value || Boolean(miscStore.copilotTurnRunning))
 
     const sceneIndex = computed(() => sceneIndexOf(scenes, tourStore.state.currentStepId))
     const scene = computed(() => scenes[sceneIndex.value])
@@ -885,6 +885,16 @@
         [() => route.fullPath, () => tourStore.state.tour, () => tourStore.state.data],
         () => void followUserStep(),
         {deep: true},
+    )
+
+    watch(
+        () => miscStore.copilotTurnResult,
+        (result) => {
+            if (!result || isBusy.value || showIntro.value || !tourStore.isGuidedActive) {
+                return
+            }
+            void next()
+        },
     )
 
     let pollTimer: number | null = null

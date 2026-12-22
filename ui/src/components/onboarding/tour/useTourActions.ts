@@ -1,9 +1,18 @@
+import {watch} from "vue"
 import {useRoute, useRouter} from "vue-router"
+import {useClient} from "@kestra-io/kestra-sdk"
+import * as AiApi from "@kestra-io/kestra-sdk/ai"
 import * as FlowsAPI from "@kestra-io/kestra-sdk/flows"
 import type {Flow} from "@kestra-io/kestra-sdk"
 import {State} from "@kestra-io/design-system"
+import {apiUrl} from "override/utils/route"
 import {handledIf} from "../../../utils/kestraHttp"
 
+import {useMiscStore} from "override/stores/misc"
+import {useAuthStore} from "override/stores/auth"
+import resource from "../../../models/resource"
+import type {AiUsageStatus} from "../../ai/copilot/useAiUsage"
+import type {CopilotTurnResult} from "../../../composables/useBaseMisc"
 import {useFlowStore} from "../../../stores/flow"
 import {useExecutionsStore} from "../../../stores/executions"
 import {usePluginsStore} from "../../../stores/plugins"
@@ -49,6 +58,9 @@ const randomWebhookKey = () => {
 export function useTourActions() {
     const route = useRoute()
     const router = useRouter()
+    const client = useClient()
+    const miscStore = useMiscStore()
+    const authStore = useAuthStore()
     const flowStore = useFlowStore()
     const executionsStore = useExecutionsStore()
     const pluginsStore = usePluginsStore()
@@ -69,22 +81,118 @@ export function useTourActions() {
         }
     }
 
-    const generateFlow = async () => {
+    const generateFlow = async (yaml?: string) => {
+        const source = yaml ?? tourFlowSource.generated(tour().taskRunner)
+        tourStore.setTourState({generatedFlowYaml: yaml ?? null})
+
         if (await tourFlowExists()) {
+            await saveSource(source)
             await openFlowEditor()
+            openCopilotDock()
             return
         }
 
-        sessionStorage.setItem(ONBOARDING_FLOW_PRESET_KEY, tourFlowSource.generated(tour().taskRunner))
+        sessionStorage.setItem(ONBOARDING_FLOW_PRESET_KEY, source)
         await router.push({
             name: "flows/create",
             query: {onboardingPreset: "true"},
             params: {tenant: tenant()},
         })
+        openCopilotDock()
     }
 
     const openCopilot = async () => {
         await router.push({name: "ai", params: {tenant: tenant()}})
+    }
+
+    const openCopilotDock = () => {
+        if (miscStore.configs?.isAiEnabled !== false && miscStore.configs?.isAiApiKeyConfigured !== false) {
+            miscStore.openCopilot()
+        }
+    }
+
+    const closeContextDrawer = () => {
+        miscStore.contextInfoBarOpenTab = ""
+    }
+
+    const canUseCopilot = async (): Promise<boolean> => {
+        if (miscStore.configs?.isAiEnabled === false || miscStore.configs?.isAiApiKeyConfigured === false) {
+            return false
+        }
+        if (authStore.user && !authStore.user.hasAny(resource.COPILOT)) {
+            return false
+        }
+        let defaultProviderId: string | undefined
+        try {
+            const providers = await AiApi.providers()
+            if (!providers?.length) {
+                return false
+            }
+            defaultProviderId = (providers.find((provider) => provider.isDefault) ?? providers[0])?.id
+        } catch {
+            return false
+        }
+        try {
+            const {data} = await client.get<AiUsageStatus>(`${apiUrl()}/ai/usage`, {
+                params: defaultProviderId ? {providerId: defaultProviderId} : undefined,
+                showMessageOnError: false,
+            })
+            if (data?.enabled && data?.exceeded) {
+                return false
+            }
+        } catch {
+            // Usage read failure does not block sending; sendChat will surface any backend failure.
+        }
+        return true
+    }
+
+    const clearCopilotPromptLock = () => {
+        miscStore.copilotPromptReadonly = false
+        miscStore.copilotTurnRunning = false
+        miscStore.copilotTurnResult = null
+    }
+
+    const prepareCopilotPrompt = (prompt: string, options?: {newThread?: boolean}) => {
+        miscStore.copilotTurnRunning = false
+        miscStore.copilotTurnResult = null
+        if (options?.newThread) {
+            try {
+                localStorage.removeItem("kestra.copilot.activeThread")
+            } catch { /* ignore */ }
+            miscStore.copilotNewThread = true
+        }
+        miscStore.promptCopilot(prompt, {readonly: true})
+    }
+
+    const sendAndAwaitCopilotTurn = async (prompt: string, timeoutMs = 90_000): Promise<CopilotTurnResult | null> => {
+        if (miscStore.copilotTurnResult) {
+            return miscStore.copilotTurnResult
+        }
+
+        const resultPromise = new Promise<CopilotTurnResult | null>((resolve) => {
+            let stopWatch: (() => void) | undefined
+            const timer = window.setTimeout(() => {
+                stopWatch?.()
+                resolve(null)
+            }, timeoutMs)
+
+            stopWatch = watch(
+                () => miscStore.copilotTurnResult,
+                (result) => {
+                    if (!result) return
+                    window.clearTimeout(timer)
+                    stopWatch?.()
+                    resolve(result)
+                },
+                {immediate: true},
+            )
+        })
+
+        if (!miscStore.copilotTurnRunning) {
+            miscStore.promptCopilot(prompt, {sendInitialMessage: true, readonly: true})
+        }
+
+        return resultPromise
     }
 
     const openFlowEditor = async (id: string = TOUR_FLOW_ID) => {
@@ -440,6 +548,12 @@ export function useTourActions() {
     return {
         generateFlow,
         openCopilot,
+        openCopilotDock,
+        closeContextDrawer,
+        canUseCopilot,
+        prepareCopilotPrompt,
+        clearCopilotPromptLock,
+        sendAndAwaitCopilotTurn,
         openFlowEditor,
         openRevisionDiff,
         showTaskDocs,

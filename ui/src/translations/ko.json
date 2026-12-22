@@ -3202,6 +3202,7 @@
     "pricing": "가격 책정",
     "license": "라이선스",
     "block_editor": {
+      "definition_load_error": "이 유형의 속성을 로드할 수 없습니다.",
       "add_switch_case": "케이스 추가",
       "adding_to": "{section}에 새 항목",
       "add_task": "Task 추가",

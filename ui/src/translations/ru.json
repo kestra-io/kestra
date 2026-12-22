@@ -3202,6 +3202,7 @@
     "pricing": "Цены",
     "license": "Лицензия",
     "block_editor": {
+      "definition_load_error": "Не удалось загрузить свойства этого типа.",
       "add_switch_case": "Добавить case",
       "adding_to": "Новая запись в {section}",
       "add_task": "Добавить task",

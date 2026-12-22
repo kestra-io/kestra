@@ -3202,6 +3202,7 @@
     "pricing": "मूल्य निर्धारण",
     "license": "लाइसेंस",
     "block_editor": {
+      "definition_load_error": "इस प्रकार के गुण लोड नहीं किए जा सके।",
       "add_switch_case": "केस जोड़ें",
       "adding_to": "{section} में नई एंट्री",
       "add_task": "Task जोड़ें",

@@ -3202,6 +3202,7 @@
     "pricing": "Fiyatlandırma",
     "license": "Lisans",
     "block_editor": {
+      "definition_load_error": "Bu türün özellikleri yüklenemedi.",
       "add_switch_case": "Case ekle",
       "adding_to": "{section} bölümüne yeni öğe",
       "add_task": "Task ekle",

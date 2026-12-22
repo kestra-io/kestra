@@ -38,7 +38,7 @@ import {
     taskIdentityAtCursor,
 } from "./taskCompletionScoping"
 import {splitPluginTypeLabel} from "./pluginTypeCompletionLabel"
-import {parseValueCompletion} from "./valueCompletion"
+import {parseValueCompletion, valueColumns} from "./valueCompletion"
 import {registerIndentedBlockScalarTokenizer} from "./yamlBlockScalarTokenizer"
 import {registerPebbleDefinitionProvider} from "./pebbleDefinitionProvider"
 import {registerPebbleHoverProvider, registerPebbleHoverToggle} from "./pebbleHoverProvider"
@@ -419,6 +419,9 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
                         elementUnderCursor.range![0],
                     ).lineNumber
 
+                    const lineContent = model.getLineContent(position.lineNumber)
+                    const value = valueColumns(lineContent, position.column, elementUnderCursor.key)
+
                     let autoCompletions = []
                     try {
                         autoCompletions = await yamlAutoCompletion.valueAutoCompletion(
@@ -433,45 +436,37 @@ export class YamlLanguageConfigurator extends AbstractLanguageConfigurator {
                     return {
                         suggestions: autoCompletions.map((autoCompletion) => {
                             const {label, isKey} = parseValueCompletion(autoCompletion)
-                            let insertText = label
-                            const endColumn = endOfWordColumn(position, model)
-
-                            // If completion is a value, insert a leading space when cursor is after `:`.
                             if (!isKey) {
-                                if (source.charAt(cursorPosition - 1) === ":") {
-                                    insertText = ` ${label}`
-                                }
-                            } else {
-                                // If completion is a key, keep indentation and `key: ` formatting.
-                                if (parentStartLine === position.lineNumber) {
-                                    insertText = `\n  ${label}: `
-                                } else {
-                                    insertText =
-                                        model
-                                            .getLineContent(position.lineNumber)
-                                            .charAt(endColumn - 1) === ":"
-                                            ? label
-                                            : `${label}: `
+                                return {
+                                    kind: monaco.languages.CompletionItemKind.Value,
+                                    label,
+                                    insertText: lineContent.charAt(value.startColumn - 2) === ":" ? ` ${label}` : label,
+                                    range: {
+                                        startLineNumber: position.lineNumber,
+                                        endLineNumber: position.lineNumber,
+                                        ...value,
+                                    },
                                 }
                             }
 
+                            // Keep indentation and `key: ` formatting.
+                            const endColumn = endOfWordColumn(position, model)
+                            let insertText = `${label}: `
+                            if (parentStartLine === position.lineNumber) {
+                                insertText = `\n  ${label}: `
+                            } else if (lineContent.charAt(endColumn - 1) === ":") {
+                                insertText = label
+                            }
+
                             return {
-                                kind:
-                                    !isKey
-                                        ? monaco.languages.CompletionItemKind
-                                            .Value
-                                        : monaco.languages.CompletionItemKind
-                                            .Property,
+                                kind: monaco.languages.CompletionItemKind.Property,
                                 label,
-                                insertText: insertText,
+                                insertText,
                                 range: {
                                     startLineNumber: position.lineNumber,
                                     endLineNumber: position.lineNumber,
-                                    startColumn:
-                                        position.column -
-                                        (currentWord?.matches?.[0]?.length ??
-                                            0),
-                                    endColumn: endColumn,
+                                    startColumn: position.column - (currentWord?.matches?.[0]?.length ?? 0),
+                                    endColumn,
                                 },
                             }
                         }),

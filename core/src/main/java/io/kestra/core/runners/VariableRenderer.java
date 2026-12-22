@@ -130,9 +130,9 @@ public class VariableRenderer {
             // The Handlebars fallback only bridges legacy syntax differences; it can't fix a real
             // runtime error (e.g. secret() failing because Vault is unreachable) and would only mask
             // it behind a cryptic syntax error. Skip it in that case and let the real cause propagate.
-            boolean hasNonTemplateCause = findNonTemplateCause(e) != null;
+            boolean isRuntimeFailure = e instanceof RenderLimitExceededException || findNonTemplateCause(e) != null;
 
-            String alternativeRender = hasNonTemplateCause ? null : this.alternativeRender(e, (String) inline, variables);
+            String alternativeRender = isRuntimeFailure ? null : this.alternativeRender(e, (String) inline, variables);
             if (alternativeRender == null) {
                 if (e instanceof PebbleException pebbleException) {
                     throw properPebbleException(pebbleException);

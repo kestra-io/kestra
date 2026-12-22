@@ -1,7 +1,9 @@
 package io.kestra.core.runners;
 
 import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -13,6 +15,10 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import lombok.Getter;
 
+/**
+ * Holds the variables shared by every run context of the JVM. They are deeply unmodifiable, since expressions can call
+ * the methods of any variable they can read.
+ */
 @Singleton
 public class RunContextCache {
     // List of env variables that should be redacted from the execution run context variables to avoid information disclosure.
@@ -31,11 +37,25 @@ public class RunContextCache {
     @PostConstruct
     void init() {
         String envPrefix = applicationContext.getProperty("kestra.variables.env-vars-prefix", String.class, "ENV_");
-        envVars = this.envVariables(envPrefix);
+        envVars = Collections.unmodifiableMap(this.envVariables(envPrefix));
 
-        globalVars = applicationContext
-            .getProperty("kestra.variables.globals", Map.class)
-            .orElseGet(Map::of);
+        globalVars = (Map<?, ?>) deepUnmodifiable(
+            applicationContext
+                .getProperty("kestra.variables.globals", Map.class)
+                .orElseGet(Map::of)
+        );
+    }
+
+    private static Object deepUnmodifiable(Object value) {
+        return switch (value) {
+            case Map<?, ?> map -> {
+                Map<Object, Object> copy = LinkedHashMap.newLinkedHashMap(map.size());
+                map.forEach((key, nested) -> copy.put(key, deepUnmodifiable(nested)));
+                yield Collections.unmodifiableMap(copy);
+            }
+            case List<?> list -> list.stream().map(RunContextCache::deepUnmodifiable).toList();
+            case null, default -> value;
+        };
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })

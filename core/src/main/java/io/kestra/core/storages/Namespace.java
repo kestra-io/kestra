@@ -138,7 +138,8 @@ public interface Namespace {
     /**
      * Resolves the namespace file of this namespace stored at the given internal storage URI, such as
      * {@code kestra:///company/team/_files/data.csv.v2}, from its metadata only, with the same checks as
-     * {@link #getFileContent(Path, Integer)}.
+     * {@link #getFileContent(Path, Integer)} but without falling back to another revision: the returned file is the
+     * object the URI names, whether or not the storage still holds it.
      *
      * @throws IllegalArgumentException if the URI is not under the namespace files of this namespace.
      * @throws java.io.FileNotFoundException if no live file of this namespace is stored at that URI.

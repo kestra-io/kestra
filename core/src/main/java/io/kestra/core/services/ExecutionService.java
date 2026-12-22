@@ -212,7 +212,9 @@ public class ExecutionService {
                 TaskRun parentTaskRun = maybeParentTaskRun.get();
                 Task parentTask = flow.findTaskByTaskId(parentTaskRun.getTaskId());
                 // a retried errors or finally task keeps the task runs of its own block, as it is one of them
-                if (parentTask instanceof FlowableTask<?> flowableTask && !isErrorsOrFinallyTask(flowableTask, taskRun)) {
+                if (parentTask instanceof FlowableTask<?> flowableTask
+                    && !isErrorsOrFinallyTask(flowableTask, taskRun)
+                    && !(parentTask instanceof Pause pause && pause.isOnPause(taskRun))) {
                     if (flowableTask.getErrors() != null) {
                         List<Task> allErrors = Stream.concat(
                             flowableTask.getErrors().stream()
@@ -502,6 +504,7 @@ public class ExecutionService {
         }
 
         Set<String> taskRunToRestart = this.taskRunToRestart(
+            flow,
             execution,
             taskRun -> taskRun.getState().canBeRestarted()
         );
@@ -644,10 +647,11 @@ public class ExecutionService {
         }
     }
 
-    private Set<String> taskRunToRestart(Execution execution, Predicate<TaskRun> predicate) {
+    private Set<String> taskRunToRestart(Flow flow, Execution execution, Predicate<TaskRun> predicate) {
         // Original tasks to be restarted
         Set<String> finalTaskRunToRestart = this
             .taskRunWithAncestors(
+                flow,
                 execution,
                 execution.getTaskRunList()
                     .stream()
@@ -682,11 +686,14 @@ public class ExecutionService {
         List<TaskRun> newTaskRuns = new ArrayList<>();
         if (taskRunId != null) {
             Set<String> taskRunToRestart = this.taskRunToRestart(
+                flow,
                 execution,
                 taskRun -> taskRun.getId().equals(taskRunId)
             );
 
             TaskRun replayedTaskRun = execution.findTaskRunByTaskRunId(taskRunId);
+            // unlike a restart, a replay from an onPause drops the tasks that follow it, so its Pause must be resolved again
+            execution.findParents(replayedTaskRun).forEach(parent -> taskRunToRestart.add(parent.getId()));
             GraphCluster graphCluster = GraphUtils.of(flow, execution);
             if (!GraphUtils.hasTaskRun(graphCluster, taskRunId)) {
                 throw new IllegalArgumentException(
@@ -1042,14 +1049,15 @@ public class ExecutionService {
 
     private Execution markAs(final Execution execution, FlowInterface flow, String taskRunId, State.Type newState, @Nullable Map<String, Object> onResumeInputs,
         @Nullable PausableTask.Resumed resumed, @Nullable PausableTask.Decision decision) throws Exception {
-        Set<String> taskRunToRestart = this.taskRunToRestart(
-            execution,
-            taskRun -> taskRun.getId().equals(taskRunId)
-        );
-
         Execution newExecution = execution.withMetadata(execution.getMetadata().nextAttempt());
 
         final FlowWithSource flowWithSource = flow instanceof FlowWithSource fws ? fws : flowParsingService.parse(flow, false);
+
+        Set<String> taskRunToRestart = this.taskRunToRestart(
+            flowWithSource,
+            execution,
+            taskRun -> taskRun.getId().equals(taskRunId)
+        );
 
         for (String s : taskRunToRestart) {
             TaskRun originalTaskRun = newExecution.findTaskRunByTaskRunId(s);
@@ -1724,6 +1732,10 @@ public class ExecutionService {
             return execution;
         }
         var parentTaskRun = maybeParent.get();
+        // A killed onPause must not change its Pause, unless the whole execution is killed as nothing else would end a waiting Pause.
+        if ((parentTaskRun.getState().isPaused() && execution.getState().getCurrent() != State.Type.KILLING) || parentTaskRun.getState().isTerminatedNoFail()) {
+            return execution;
+        }
         Execution newExecution = execution;
         if (parentTaskRun.getState().getCurrent() != State.Type.KILLED) {
             newExecution = newExecution.withTaskRun(parentTaskRun.withStateAndAttempt(State.Type.KILLED));
@@ -1795,16 +1807,23 @@ public class ExecutionService {
             .collect(Collectors.toSet());
     }
 
-    private Set<String> getAncestors(Execution execution, TaskRun taskRun) {
-        return Stream
-            .concat(
-                execution
-                    .findParents(taskRun)
-                    .stream(),
-                Stream.of(taskRun)
-            )
-            .map(TaskRun::getId)
-            .collect(Collectors.toSet());
+    private Set<String> getAncestors(Flow flow, Execution execution, TaskRun taskRun) {
+        Set<String> ancestors = new HashSet<>();
+        Optional<TaskRun> current = Optional.of(taskRun);
+        while (current.isPresent()) {
+            TaskRun child = current.get();
+            ancestors.add(child.getId());
+            current = execution.findTaskRunByTaskRunIdIfPresent(child.getParentTaskRunId())
+                .filter(parent -> !this.isOnPauseToRunAlone(flow, child, parent));
+        }
+        return ancestors;
+    }
+
+    /** An onPause never changes a Pause that waits or ended without failure, so running it again must not reopen the Pause. */
+    private boolean isOnPauseToRunAlone(Flow flow, TaskRun taskRun, TaskRun parent) {
+        return (parent.getState().isPaused() || parent.getState().isTerminated() && !parent.getState().isFailed())
+            && flow.findTaskByTaskIdOrNull(parent.getTaskId()) instanceof Pause pause
+            && pause.isOnPause(taskRun);
     }
 
     private Map<String, String> mapTaskRunId(Execution execution, boolean keep) {
@@ -1855,10 +1874,10 @@ public class ExecutionService {
             );
     }
 
-    private Set<String> taskRunWithAncestors(Execution execution, List<TaskRun> taskRuns) {
+    private Set<String> taskRunWithAncestors(Flow flow, Execution execution, List<TaskRun> taskRuns) {
         return taskRuns
             .stream()
-            .flatMap(throwFunction(taskRun -> this.getAncestors(execution, taskRun).stream()))
+            .flatMap(throwFunction(taskRun -> this.getAncestors(flow, execution, taskRun).stream()))
             .collect(Collectors.toSet());
     }
 

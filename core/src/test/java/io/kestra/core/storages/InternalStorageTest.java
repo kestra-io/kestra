@@ -2,6 +2,7 @@ package io.kestra.core.storages;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.storages.kv.KVBackend;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -117,6 +119,27 @@ class InternalStorageTest {
             verify(namespace).getFileContentFromStorageUri(spelling);
         }
         verify(namespaceFactory, times(spellings.size())).of(any(Logger.class), eq(TENANT), eq("company.team"));
+        verify(storageInterface, never()).get(any(), any(), any());
+    }
+
+    @Test
+    void shouldReadKvStoreValuesThroughTheKvBackendWhenOneIsGiven() throws IOException {
+        KVBackend kvBackend = mock(KVBackend.class);
+        URI value = URI.create("kestra:///company/team/_kv/KEY.ion");
+        InternalStorage withKvBackend = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class),
+            StorageContext.forTask(TENANT, CALLER_NAMESPACE, "my-flow", "exec1", "task", "taskrun", null),
+            storageInterface,
+            namespaceService,
+            namespaceFactory,
+            null,
+            kvBackend
+        );
+
+        withKvBackend.getFile(value);
+
+        verify(kvBackend).getRawValueFromStorageUri(TENANT, CALLER_NAMESPACE, value);
+        assertThatThrownBy(() -> storage(null).getFile(value)).isInstanceOf(FileNotFoundException.class);
         verify(storageInterface, never()).get(any(), any(), any());
     }
 

@@ -456,7 +456,7 @@ This copies the gitignored `cli/src/main/resources/application-*.yml` files from
 - Keep the branch rebased on `develop` rather than merged.
 - Fill in `.github/pull_request_template.md`, and delete the checklist section that does not apply instead of leaving it unticked.
 - Write the description as problem, fix and evidence, once each. No table restating the diff, and no checklist of tests that all passed.
-- Never commit generated output by hand: the twelve non-English translation files, `fingerprints.json`, and the generated SDK are produced by their scripts or by CI.
+- Never commit generated output by hand: the non-English translation files, `fingerprints.json`, and the generated SDK are produced by their scripts or by CI.
 
 ## Issue guidelines
 - **Classify an issue with its GitHub issue type, not a `kind/*` label.** The `kind/bug` label is retired — do not add it. Set the type instead: `gh issue create --title … ` followed by `gh issue edit <number> --type Bug`, or `gh issue edit <number> --type Task|Feature|Epic`. Available types are `Task`, `Bug`, `Feature` and `Epic` (list them with `gh api /orgs/kestra-io/issue-types`).
@@ -483,30 +483,23 @@ A clean run reports `No missing keys.`, `No extra keys.` and `No stale keys.` fo
 
 ### Editing English strings
 
-**Changing an existing English value is a translation change.** Every key carries a fingerprint of the English text its translations were generated from, so editing `en.json` — even just the capitalisation — marks that key stale in all twelve languages and fails `translations:check` until it is regenerated. Run `npm run translations:generate` and commit the result alongside your change.
+**Changing an existing English value is a translation change.** Every key carries a fingerprint of the English text its translations were generated from, so editing `en.json` — even just the capitalisation — marks that key stale in every other language and fails `translations:check` until it is regenerated. Run `npm run translations:generate` and commit the result alongside your change.
 
 This is deliberate: before it existed, edited values were never propagated, and a rename of "SuperAdmin" to "Superadmin" sat un-translated in eleven locales for a year (kestra-io/kestra#10656).
 
 ### Adding or regenerating translations
 
-Prefer `npm run translations:generate` (needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials, since Gemini is reached through Vertex AI: run `gcloud auth application-default login` once); it fills missing keys and re-translates stale ones on its own, with no flag to remember. Pass `true` to force a full re-translation of everything.
+Run `npm run translations:generate` (needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials, since Gemini is reached through Vertex AI: run `gcloud auth application-default login` once); it fills missing keys and re-translates stale ones on its own, with no flag to remember. Pass `true` to force a full re-translation of everything.
 
-If you must write a translation by hand:
+Without Vertex AI access, commit the English key only. On a branch of this repository, the `translations-generate` job of the pull request workflow pushes the other languages and `fingerprints.json` to the PR branch, but it skips drafts, so push again once the PR is ready for review; for a fork, a maintainer runs the `Translations - Generate for a pull request` workflow. `translations:check` fails locally until then, which is expected. Never write the other languages by hand.
 
-1. Identify gaps by running `npm run translations:check`.
-2. Follow these translation rules (mirroring `ui/scripts/translations/generateTranslations.ts`, the generator shared by OSS and EE):
-   - **Reserved English terms — never translate:** `kv store`, `namespace`, `tenant`, `flow`, `subflow`, `task`, `log`, `blueprint`, `id`, `trigger`, `label`, `key`, `value`, `input`, `output`, `port`, `worker`, `backfill`, `healthcheck`, `artifact`, `min`, `max`. One exception: French translates `task` as "tâche".
-   - **ALL-CAPS status labels stay in English:** `WARNING`, `FAILED`, `SUCCESS`, `PAUSED`, `RUNNING`, etc.
-   - **Preserve `{placeholder}` variables** exactly — vue-i18n uses a **single** pair of braces. Do not translate the name inside the braces, do not rename it, and never write `{{placeholder}}`: double braces are a compile error (`Not allowed nest placeholder`) and make `t()` throw at render time. Each translation must carry exactly the same placeholders as the English source — no invented ones, none dropped.
-   - **Use natural UI terminology** — avoid false friends or overly literal translations (e.g. German: Expand → Ausklappen, Creation → Erstellung), and follow the language's glossary in `generateTranslations.ts`, which keeps nouns such as Execution, Status and Theme in English for German.
-3. Insert the translated keys into the correct position in the target language JSON, mirroring the key order of `en.json`.
-4. Re-run `npm run translations:check` to confirm everything is clean before committing.
+Write a placeholder in `en.json` with a single pair of braces, `{name}`: `{{name}}` is a compile error (`Not allowed nest placeholder`) and makes `t()` throw at render time.
 
 The tooling itself lives in `ui/scripts/translations/` and is shared with EE, which keeps only thin entry points. Rules live in `.mjs` so the dependency-free PR gate can apply them; file IO and orchestration stay in `.ts`.
 
 ### Conflicts in `fingerprints.json`
 
-Two branches that both touch `en.json` will both regenerate `ui/scripts/translations/fingerprints.json`, so it conflicts often. **Never hand-merge the hashes and never pick a side** — a hash says "this English text is what the twelve translations were generated from", so choosing the wrong one silently marks a drifted key as current and the drift becomes invisible again.
+Two branches that both touch `en.json` will both regenerate `ui/scripts/translations/fingerprints.json`, so it conflicts often. **Never hand-merge the hashes and never pick a side** — a hash says "this English text is what the translations were generated from", so choosing the wrong one silently marks a drifted key as current and the drift becomes invisible again.
 
 Resolve it the same way as a `kestra-sdk` conflict — regenerate:
 

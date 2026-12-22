@@ -1389,8 +1389,7 @@ public class ExecutionController {
         long size = switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
                 if (StorageContext.isInNamespaceFiles(execution.get().getNamespace(), path)) {
-                    // Namespace has no metadata lookup for a given revision, opening its content is what refuses a deleted one
-                    namespaceFileContent(execution.get(), path).close();
+                    namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace()).getFileFromStorageUri(path);
                 }
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }

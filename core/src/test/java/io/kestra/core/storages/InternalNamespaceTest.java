@@ -504,6 +504,8 @@ class InternalNamespaceTest {
             assertThat(new String(is.readAllBytes())).isEqualTo("v1");
         }
         assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(untracked)).isInstanceOf(FileNotFoundException.class);
+        URI hugeRevision = URI.create(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1).uri() + ".v99999999999");
+        assertThatThrownBy(() -> namespace.getFileFromStorageUri(hugeRevision)).isInstanceOf(FileNotFoundException.class);
     }
 
     @Test

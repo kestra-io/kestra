@@ -136,7 +136,14 @@ public class StorageContext {
      * namespace can be accessed directly, unless it cannot be a namespace id: it is most often a file.
      */
     public static List<String> candidateNamespaces(URI path) {
-        String[] segments = Arrays.stream(path.getPath().split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
+        return candidateNamespaces(path.getPath());
+    }
+
+    /**
+     * Same as {@link #candidateNamespaces(URI)} for a decoded path, such as one returned by {@link #canonicalPath(String)}.
+     */
+    public static List<String> candidateNamespaces(String path) {
+        String[] segments = Arrays.stream(path.split("/")).filter(s -> !s.isEmpty()).toArray(String[]::new);
         List<String> namespaces = new ArrayList<>(segments.length);
         for (int end = 1; end <= segments.length; end++) {
             String namespace = String.join(".", Arrays.copyOfRange(segments, 0, end));
@@ -301,11 +308,15 @@ public class StorageContext {
     }
 
     /**
-     * Tells whether the path, once resolved as the storage does, is under the K/V store prefix of the given
-     * namespace, without parent traversal.
+     * Tells whether the path, once resolved as the storage does, is directly in the K/V store folder of the given
+     * namespace, where its values are: a key holds no separator, so a deeper path belongs to another namespace.
      */
     public static boolean isInKvStore(String namespace, URI path) {
-        return isUnder(PREFIX_FORMAT_KV, namespace, path);
+        if (!isUnder(PREFIX_FORMAT_KV, namespace, path)) {
+            return false;
+        }
+        String relative = canonicalPath(path.getPath()).substring(canonicalPath(String.format(PREFIX_FORMAT_KV, namespaceAsPath(namespace))).length() + 1);
+        return !relative.contains("/");
     }
 
     private static boolean isUnder(String prefixFormat, String namespace, URI path) {

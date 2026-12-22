@@ -17,6 +17,7 @@ import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.kv.KVBackend;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -123,9 +124,22 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldNotDiscloseANamespaceFileObjectWhenNoLiveFileHoldsIt() throws IOException {
+        InternalStorage storage = storage(null);
+        URI untracked = URI.create("kestra:///company/team/_files/untracked.txt");
+        when(namespace.getFileFromStorageUri(untracked)).thenThrow(new FileNotFoundException("not found"));
+
+        assertThat(storage.isFileExist(untracked)).isFalse();
+        assertThatThrownBy(() -> storage.getAttributes(untracked)).isInstanceOf(FileNotFoundException.class);
+        verify(storageInterface, never()).exists(any(), any(), any());
+        verify(storageInterface, never()).getAttributes(any(), any(), any());
+    }
+
+    @Test
     void shouldReadKvStoreValuesThroughTheKvBackendWhenOneIsGiven() throws IOException {
         KVBackend kvBackend = mock(KVBackend.class);
         URI value = URI.create("kestra:///company/team/_kv/KEY.ion");
+        when(kvBackend.getRawValueFromStorageUri(any(), any(), any())).thenReturn(new ByteArrayInputStream(new byte[0]));
         InternalStorage withKvBackend = new InternalStorage(
             LoggerFactory.getLogger(InternalStorageTest.class),
             StorageContext.forTask(TENANT, CALLER_NAMESPACE, "my-flow", "exec1", "task", "taskrun", null),
@@ -139,6 +153,9 @@ class InternalStorageTest {
         withKvBackend.getFile(value);
 
         verify(kvBackend).getRawValueFromStorageUri(TENANT, CALLER_NAMESPACE, value);
+        URI valueOfANamespaceWithAFilesSegment = URI.create("kestra:///company/team/_files/_kv/KEY.ion");
+        withKvBackend.getFile(valueOfANamespaceWithAFilesSegment);
+        verify(kvBackend).getRawValueFromStorageUri(TENANT, "company.team._files", valueOfANamespaceWithAFilesSegment);
         assertThatThrownBy(() -> storage(null).getFile(value)).isInstanceOf(FileNotFoundException.class);
         verify(storageInterface, never()).get(any(), any(), any());
     }

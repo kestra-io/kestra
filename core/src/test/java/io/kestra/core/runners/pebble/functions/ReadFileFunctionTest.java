@@ -157,6 +157,19 @@ class ReadFileFunctionTest {
     }
 
     @Test
+    void shouldNotReadANamespaceFileOfAnotherNamespaceWhenItTakesTheShapeOfAnExecutionFile() throws IOException {
+        String otherNamespace = TestsUtils.randomNamespace();
+        URI untracked = NamespaceFile.of(otherNamespace, Path.of("flow/executions/exec/tasks/task/run/out.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, otherNamespace, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        IllegalVariableEvaluationException exception = assertThrows(
+            IllegalVariableEvaluationException.class,
+            () -> variableRenderer.render("{{ read('" + untracked + "') }}", getVariablesWithExecution(TestsUtils.randomNamespace()))
+        );
+        assertThat(exception).rootCause().isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void readInternalStorageFile() throws IOException, IllegalVariableEvaluationException {
         // task output URI format: 'kestra:///$namespace/$flowId/executions/$executionId/tasks/$taskName/$taskRunId/$random.ion'
         String namespace = "my.namespace";

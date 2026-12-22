@@ -3,6 +3,7 @@ package io.kestra.core.runners.pebble.functions;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -87,14 +88,14 @@ abstract class AbstractFileFunction implements KestraFunction {
                 } else if (str.startsWith(LocalPath.FILE_PROTOCOL)) {
                     fileUri = URI.create(str);
                     namespace = checkEnabledLocalFileAndReturnNamespace(args, flow);
-                } else if (str.startsWith(Namespace.NAMESPACE_FILE_SCHEME)) {
+                } else if (str.startsWith(Namespace.NAMESPACE_FILE_SCHEME + ":")) {
                     fileUri = URI.create(str);
                     namespace = checkedAllowedNamespaceAndReturnNamespace(args, fileUri, tenantId, flow);
                 } else if (URI_PATTERN.matcher(str).matches()) {
                     // it is an unsupported URI
                     throw new IllegalArgumentException(SCHEME_NOT_SUPPORTED_ERROR.formatted(str));
                 } else {
-                    fileUri = URI.create(Namespace.NAMESPACE_FILE_SCHEME + ":///" + str);
+                    fileUri = new URI(Namespace.NAMESPACE_FILE_SCHEME, "", "/" + str, null);
                     namespace = (String) Optional.ofNullable(args.get(NAMESPACE)).orElse(flow.get(NAMESPACE));
                     namespaceService.get().checkAllowedNamespace(tenantId, namespace, tenantId, flow.get(NAMESPACE));
                 }
@@ -102,7 +103,7 @@ abstract class AbstractFileFunction implements KestraFunction {
                 throw new PebbleException(null, "Unable to read the file " + path, lineNumber, self.getName());
             }
             return fileFunction(context, fileUri, namespace, tenantId, args);
-        } catch (IOException | IllegalArgumentException e) { // IllegalArgumentException may be thrown for path traversal, catch it to have proper error handling
+        } catch (IOException | IllegalArgumentException | URISyntaxException e) { // IllegalArgumentException may be thrown for path traversal, catch it to have proper error handling
             throw new PebbleException(e, e.getMessage(), lineNumber, self.getName());
         }
     }

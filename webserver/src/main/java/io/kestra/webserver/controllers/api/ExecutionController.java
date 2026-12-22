@@ -33,6 +33,7 @@ import com.google.common.annotations.VisibleForTesting;
 import io.kestra.core.debug.Breakpoint;
 import io.kestra.core.events.CrudEvent;
 import io.kestra.core.events.CrudEventType;
+import io.kestra.core.exceptions.ConflictException;
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.exceptions.InternalException;
 import io.kestra.core.models.Label;
@@ -136,6 +137,9 @@ import static io.kestra.core.models.Label.SYSTEM_PREFIX;
 import static io.kestra.core.utils.Rethrow.throwConsumer;
 import static io.kestra.core.utils.Rethrow.throwFunction;
 
+/**
+ * Whether an action is allowed on an execution of a deleted or disabled flow is described on {@link Execution}.
+ */
 @Slf4j
 @Validated
 @Controller("/api/v1/{tenant}/executions")
@@ -1131,6 +1135,16 @@ public class ExecutionController {
                         executionId
                     )
                 );
+            } else if (flowService.isDisabled(execution.get().getTenantId(), execution.get().getNamespace(), execution.get().getFlowId(), Optional.empty())) {
+                invalids.add(
+                    ManualConstraintViolation.of(
+                        "flow disabled",
+                        executionId,
+                        String.class,
+                        "execution",
+                        executionId
+                    )
+                );
             } else {
                 executions.add(execution.get());
             }
@@ -1283,6 +1297,15 @@ public class ExecutionController {
         } else {
             controlFlowLive(execution);
         }
+        controlFlowEnabled(execution, revision);
+    }
+
+    private void controlFlowEnabled(Execution execution, @Nullable Integer revision) {
+        if (flowService.isDisabled(execution.getTenantId(), execution.getNamespace(), execution.getFlowId(), Optional.ofNullable(revision))) {
+            throw new ConflictException(
+                "Cannot run execution '%s' again: flow '%s.%s' is disabled.".formatted(execution.getId(), execution.getNamespace(), execution.getFlowId())
+            );
+        }
     }
 
     private void controlFlowLive(Execution execution) {
@@ -1323,6 +1346,7 @@ public class ExecutionController {
             return null;
         }
         controlFlowLive(execution.get());
+        controlFlowEnabled(execution.get(), null);
 
         Flow flow = flowRepository.findByExecution(execution.get());
 

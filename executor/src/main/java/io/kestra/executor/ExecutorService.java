@@ -1471,12 +1471,12 @@ public class ExecutorService {
      *      WARNING: ATM, only the first violation will update the execution.
      */
     /**
-     * Fails a RETRIED execution that no other execution will replace because its flow was deleted.
+     * Fails a RETRIED execution that no other execution will replace because its flow was deleted or disabled.
      * Only its afterExecution tasks are left running.
      */
     public Executor failRetriedExecution(Executor executor, FlowWithSource flow) {
         Execution execution = executor.getExecution();
-        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted.", execution.getNamespace(), execution.getFlowId());
+        runContextLoggerFactory.create(execution).logger().error("The execution is not retried: flow '{}.{}' was deleted or disabled.", execution.getNamespace(), execution.getFlowId());
 
         Set<String> afterExecutionTaskIds = ListUtils.emptyOnNull(flow.getAfterExecution()).stream()
             .flatMap(flow::allTasksWithChilds)

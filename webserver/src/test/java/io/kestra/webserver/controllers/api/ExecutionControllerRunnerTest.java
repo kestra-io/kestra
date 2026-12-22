@@ -67,6 +67,7 @@ import io.kestra.jdbc.JdbcTestUtils;
 import io.kestra.plugin.core.trigger.Webhook;
 import io.kestra.plugin.core.trigger.WebhookResponse;
 import io.kestra.webserver.controllers.api.ExecutionController.StateRequest;
+import io.kestra.webserver.controllers.domain.IdWithNamespace;
 import io.kestra.webserver.responses.BulkErrorResponse;
 import io.kestra.webserver.responses.BulkResponse;
 import io.kestra.webserver.responses.PagedResults;
@@ -3043,6 +3044,59 @@ class ExecutionControllerRunnerTest {
         assertThat(bulkException.getResponse().getBody(String.class).orElseThrow()).contains("flow not found");
         assertThat(executionRepositoryInterface.findById(MAIN_TENANT, execution.getId()).orElseThrow().getState().getHistories())
             .noneMatch(history -> history.getState() == State.Type.RESTARTED);
+    }
+
+    @Test
+    void shouldNotRunAgainAnExecutionOfADisabledFlowUnlessAnEnabledRevisionIsRequested() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/flows",
+                """
+                    id: %s
+                    namespace: %s
+                    tasks:
+                      - id: fail
+                        type: io.kestra.plugin.core.execution.Fail
+                    """.formatted(flowId, TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        String taskRunId = awaitExecution(execution.getId()).getTaskRunList().getFirst().getId();
+        client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(new IdWithNamespace(TESTS_FLOW_NS, flowId))), BulkResponse.class);
+
+        HttpClientResponseException restartException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(POST("/api/v1/main/executions/" + execution.getId() + "/restart", null), Execution.class)
+        );
+        assertThat(restartException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+
+        HttpClientResponseException stateException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/state", new StateRequest(taskRunId, State.Type.SUCCESS)), Execution.class
+            )
+        );
+        assertThat(stateException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+
+        HttpClientResponseException bulkException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(POST("/api/v1/main/executions/restart/by-ids", List.of(execution.getId())), BulkResponse.class)
+        );
+        assertThat(bulkException.getStatus().getCode()).isEqualTo(HttpStatus.BAD_REQUEST.getCode());
+        assertThat(bulkException.getResponse().getBody(String.class).orElseThrow()).contains("flow disabled");
+        assertThat(executionRepositoryInterface.findById(MAIN_TENANT, execution.getId()).orElseThrow().getState().getHistories())
+            .noneMatch(history -> history.getState() == State.Type.RESTARTED);
+
+        HttpClientResponseException disabledRevisionException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(POST("/api/v1/main/executions/" + execution.getId() + "/restart?revision=2", null), Execution.class)
+        );
+        assertThat(disabledRevisionException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+
+        Execution restarted = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + execution.getId() + "/restart?revision=1", null), Execution.class);
+        assertThat(restarted.getFlowRevision()).isEqualTo(1);
     }
 
     @Test

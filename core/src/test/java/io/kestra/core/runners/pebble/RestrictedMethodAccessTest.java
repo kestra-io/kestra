@@ -3,14 +3,19 @@ package io.kestra.core.runners.pebble;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.junit.annotations.KestraTest;
+import io.kestra.core.runners.RunContextCache;
 import io.kestra.core.runners.VariableRenderer;
 
 import jakarta.inject.Inject;
@@ -24,6 +29,9 @@ class RestrictedMethodAccessTest {
 
     @Inject
     private VariableRenderer variableRenderer;
+
+    @Inject
+    private RunContextCache runContextCache;
 
     @Test
     void shouldRejectOpeningAUriFromAnExpression(@TempDir Path tempDir) throws Exception {
@@ -73,5 +81,34 @@ class RestrictedMethodAccessTest {
 
         assertThat(variableRenderer.render("{{ uri }} {{ uri.host }} {{ uri.getPath() }} {{ uri.resolve('/c') }}", variables))
             .isEqualTo("https://example.org/a/b example.org /a/b https://example.org/c");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{{ envs.put('added', 'value') }}",
+        "{{ envs.clear() }}",
+        "{{ globals.put('added', 'value') }}",
+        "{{ globals.nested.put('added', 'value') }}",
+        "{{ globals.nested.clear() }}",
+        "{{ globals.list.add('added') }}"
+    })
+    void shouldRejectChangingTheSharedVariables(String expression) {
+        Map<String, Object> variables = Map.of("envs", runContextCache.getEnvVars(), "globals", runContextCache.getGlobalVars());
+
+        assertThatThrownBy(() -> variableRenderer.render(expression, variables))
+            .isInstanceOf(IllegalVariableEvaluationException.class);
+
+        assertThat(runContextCache.getEnvVars()).isNotEmpty().doesNotContainKey("added");
+        assertThat(runContextCache.getGlobalVars().get("nested")).isEqualTo(Map.of("int", 2));
+        assertThat(runContextCache.getGlobalVars().get("list")).isEqualTo(List.of("b", "c", "a"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = { "sort;a,b,c", "rsort;c,b,a", "reverse;a,c,b" })
+    void shouldApplyInPlaceFiltersToTheSharedVariables(String filter, String expected) throws IllegalVariableEvaluationException {
+        Map<String, Object> variables = Map.of("globals", runContextCache.getGlobalVars());
+
+        assertThat(variableRenderer.render("{{ globals.list | " + filter + " | join(',') }}", variables)).isEqualTo(expected);
+        assertThat(runContextCache.getGlobalVars().get("list")).isEqualTo(List.of("b", "c", "a"));
     }
 }

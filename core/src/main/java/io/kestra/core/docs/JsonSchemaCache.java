@@ -28,7 +28,7 @@ import jakarta.inject.Singleton;
  */
 @Singleton
 public class JsonSchemaCache {
-    // In serialized characters. Every definition of a full catalog retains about 350 MB of heap, while one costs milliseconds to generate again.
+    // In serialized characters: about 4 MB of JSON, measured at 10 to 14 MB of heap. An evicted definition costs milliseconds to generate again.
     static final long MAX_DEFINITIONS_SIZE = 4_000_000;
     private static final ObjectMapper MAPPER = JacksonMapper.ofJson();
     private static final Set<SchemaType> STUBBABLE_TYPES = Set.of(SchemaType.FLOW, SchemaType.TASK, SchemaType.TRIGGER);

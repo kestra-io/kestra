@@ -19,11 +19,13 @@
             :source="flowYaml"
             :isAllowedEdit="isAllowedEdit"
             :expandedSubflows="expandedSubflows"
+            remembersLanes
             @loading="loadingState"
             @expand-subflow="onExpandSubflow"
         />
         <div v-else-if="invalidGraph">
             <KsAlert
+                data-test="low-code-editor-wrapper-invalid-graph-alert"
                 :title="$t('topology-graph.invalid')"
                 type="error"
                 class="invalid-graph"
@@ -46,11 +48,32 @@
     const toast = useToast()
     const {t} = useI18n()
 
+    function nonEmptyMetadataValue(value: unknown): string | undefined {
+        if (typeof value === "string") {
+            const trimmed = value.trim()
+            return trimmed.length > 0 ? trimmed : undefined
+        }
+        if (typeof value === "number" || typeof value === "boolean") {
+            return String(value)
+        }
+        return undefined
+    }
+
     const flowYaml = computed(() => flowStore.flowYaml)
     const flowGraph = computed(() => flowStore.flowGraph)
     const invalidGraph = computed(() => flowStore.invalidGraph)
-    const flowId = computed(() => flowStore.flow?.id)
-    const namespace = computed(() => flowStore.flow?.namespace)
+    const flowId = computed<string | undefined>((previous) => {
+        if (!flowStore.isCreating) {
+            return flowStore.flow?.id
+        }
+        return nonEmptyMetadataValue(flowStore.flowParsed?.id) ?? previous ?? flowStore.flow?.id
+    })
+    const namespace = computed<string | undefined>((previous) => {
+        if (!flowStore.isCreating) {
+            return flowStore.flow?.namespace
+        }
+        return nonEmptyMetadataValue(flowStore.flowParsed?.namespace) ?? previous ?? flowStore.flow?.namespace
+    })
     const expandedSubflows = computed<string[]>(() => flowStore.expandedSubflows)
     const isAllowedEdit = computed(() => flowStore.isAllowedEdit)
     const isReadOnly = computed(() => flowStore.isReadOnly)

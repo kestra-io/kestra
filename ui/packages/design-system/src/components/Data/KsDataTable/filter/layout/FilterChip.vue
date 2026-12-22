@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="filter-chip-toggle-dialog"
         class="chip"
         :class="{toggled: isToggled}"
         @click="editPopover?.toggleDialog()"

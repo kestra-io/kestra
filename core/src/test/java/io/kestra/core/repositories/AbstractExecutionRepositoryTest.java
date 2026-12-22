@@ -976,6 +976,35 @@ public abstract class AbstractExecutionRepositoryTest {
     }
 
     @Test
+    protected void dashboard_fetchData_parentId() throws IOException {
+        var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Execution parent = executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).build());
+        Execution child = executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).parentId(parent.getId()).build());
+        executionRepository.save(builder(tenantId, State.Type.SUCCESS, null).parentId(IdUtils.create()).build());
+
+        var now = ZonedDateTime.now();
+        var dataFilter = Executions.builder()
+            .type(Executions.class.getName())
+            .columns(
+                Map.of(
+                    "count", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).agg(AggregationType.COUNT).build(),
+                    "id", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.ID).build(),
+                    "date", ColumnDescriptor.<Executions.Fields> builder().field(Executions.Fields.START_DATE).build()
+                )
+            )
+            .build();
+        dataFilter.updateWhereWithGlobalFilters(
+            List.of(QueryFilter.builder().field(Field.PARENT_ID).operation(Op.EQUALS).value(parent.getId()).build()),
+            null,
+            null
+        );
+
+        ArrayListTotal<Map<String, Object>> data = executionRepository.fetchData(tenantId, dataFilter, now.minusHours(1), now, null);
+
+        assertThat(data).singleElement().hasFieldOrPropertyWithValue("id", child.getId());
+    }
+
+    @Test
     protected void dashboard_fetchData_durationAggregationInSeconds() throws IOException {
         var tenantId = TestsUtils.randomTenant(this.getClass().getSimpleName());
         var executionCreateDate = Instant.now().minus(Duration.ofMinutes(5));
@@ -1330,10 +1359,10 @@ public abstract class AbstractExecutionRepositoryTest {
         );
 
         for (int i = 0; i < 2; i++) {
-            executionRepository.save(parent.loopExecution(loop1TaskRun, i, null, "value" + i, false));
+            executionRepository.save(parent.loopExecution(loop1TaskRun, i, null, "value" + i, false, false));
         }
         for (int i = 0; i < 3; i++) {
-            executionRepository.save(parent.loopExecution(loop2TaskRun, i, null, "value" + i, false));
+            executionRepository.save(parent.loopExecution(loop2TaskRun, i, null, "value" + i, false, false));
         }
 
         // When / Then: scoping to a single loop task returns only that task's iterations
@@ -1360,7 +1389,7 @@ public abstract class AbstractExecutionRepositoryTest {
             )
         );
         for (int i = 0; i < 3; i++) {
-            executionRepository.save(parent.loopExecution(loopTaskRun, i, null, "CUST-" + i, false));
+            executionRepository.save(parent.loopExecution(loopTaskRun, i, null, "CUST-" + i, false, false));
         }
         QueryFilter parentFilter = QueryFilter.builder().field(QueryFilter.Field.PARENT_ID).operation(QueryFilter.Op.EQUALS).value(parent.getId()).build();
         QueryFilter kindFilter = QueryFilter.builder().field(QueryFilter.Field.KIND).operation(QueryFilter.Op.EQUALS).value(ExecutionKind.LOOP).build();

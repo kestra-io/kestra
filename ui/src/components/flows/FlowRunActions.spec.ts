@@ -1,4 +1,6 @@
 import {describe, test, expect} from "vitest"
+import {markRaw} from "vue"
+import Play from "vue-material-design-icons/Play.vue"
 import FlowRunActions from "./FlowRunActions.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
@@ -13,7 +15,7 @@ function makeFlowRun(over: Record<string, unknown> = {}) {
         hasBlockingChecks: false,
         blockingChecksCount: 0,
         buttonText: "launch execution",
-        buttonIcon: {},
+        buttonIcon: markRaw(Play),
         buttonTestId: "execute-dialog-button",
         showExecuteButton: true,
         ...over,

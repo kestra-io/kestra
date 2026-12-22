@@ -29,8 +29,9 @@
             </div>
 
             <template v-if="type === 'flows'">
-                <KsCollapse v-model="expanded.flows" class="results-collapse">
+                <KsCollapse data-test="source-search-results-read-only-collapse" v-model="expanded.flows" class="results-collapse">
                     <KsCollapseItem
+                        data-test="source-search-results-read-only-section"
                         v-for="group in flowsResults"
                         :key="groupKey(group)"
                         :name="groupKey(group)"
@@ -71,6 +72,7 @@
                                 </KsTag>
                                 <span class="result-group-actions" :class="{'result-group-actions--persistent': replaceMode}">
                                     <KsButton
+                                        data-test="source-search-results-replace-flow"
                                         v-if="replaceMode && group.editable"
                                         size="small"
                                         class="result-group-replace"
@@ -107,6 +109,7 @@
                                 @keydown.space.prevent="emit('select', {type: 'flows', namespace: group.namespace, id: group.id, line: match.line, column: match.column})"
                             >
                                 <KsCheckbox
+                                    data-test="source-search-results-select-match-checkbox"
                                     v-if="replaceMode"
                                     :modelValue="selectedMatchKeys.has(matchKey(group, match))"
                                     :disabled="!group.editable"
@@ -125,6 +128,7 @@
                                     <code><template v-for="(part, index) in snippetParts(match.snippet)" :key="index"><mark v-if="part.kind === 'match'">{{ part.old }}</mark><template v-else-if="part.kind === 'replace'"><del class="result-match-old">{{ part.old }}</del><template v-if="part.next"><span class="result-match-arrow" aria-hidden="true"> → </span><ins class="result-match-new">{{ part.next }}</ins></template></template><template v-else>{{ part.old }}</template></template></code>
                                 </div>
                                 <KsButton
+                                    data-test="source-search-results-replace-match"
                                     v-if="replaceContext && group.editable && !secretKey(match.snippet)"
                                     size="small"
                                     type="primary"
@@ -141,8 +145,9 @@
             </template>
 
             <template v-else-if="type === 'files'">
-                <KsCollapse v-model="expanded.files" class="results-collapse">
+                <KsCollapse data-test="source-search-results-files-collapse" v-model="expanded.files" class="results-collapse">
                     <KsCollapseItem
+                        data-test="source-search-results-result-group-section"
                         v-for="group in fileGroups"
                         :key="`files:${group.namespace}`"
                         :name="`files:${group.namespace}`"
@@ -207,7 +212,7 @@
                         </i18n-t>
                         <span>{{ namespaceState.errorMessage || $t('source_search.namespace_search_failed_detail') }}</span>
                     </span>
-                    <KsButton size="small" @click="emit('retry-namespace', {namespace: namespaceState.namespace})">
+                    <KsButton data-test="source-search-results-retry-namespace" size="small" @click="emit('retry-namespace', {namespace: namespaceState.namespace})">
                         <Refresh />
                         {{ $t('source_search.retry_namespace') }}
                     </KsButton>
@@ -215,8 +220,9 @@
             </template>
 
             <template v-else-if="type === 'kv'">
-                <KsCollapse v-model="expanded.kv" class="results-collapse">
+                <KsCollapse data-test="source-search-results-kv-collapse" v-model="expanded.kv" class="results-collapse">
                     <KsCollapseItem
+                        data-test="source-search-results-kv-group"
                         v-for="group in kvGroups"
                         :key="`kv:${group.namespace}`"
                         :name="`kv:${group.namespace}`"
@@ -257,8 +263,9 @@
             </template>
 
             <template v-else>
-                <KsCollapse v-model="expanded.secrets" class="results-collapse">
+                <KsCollapse data-test="source-search-results-secrets-collapse" v-model="expanded.secrets" class="results-collapse">
                     <KsCollapseItem
+                        data-test="source-search-results-secrets-group"
                         v-for="group in secretsGroups"
                         :key="`secrets:${group.namespace}`"
                         :name="`secrets:${group.namespace}`"

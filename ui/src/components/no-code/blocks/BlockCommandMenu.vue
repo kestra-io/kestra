@@ -7,6 +7,7 @@
             @click="emit('close')"
         >
             <div
+                data-test="block-command-menu-title"
                 class="block-command-menu"
                 role="dialog"
                 :aria-label="$t('block_editor.command_menu.title')"
@@ -53,6 +54,7 @@
                                 :aria-disabled="item.disabled"
                                 :disabled="item.disabled"
                                 data-test="block-command-menu-item"
+                                :data-command-id="item.id"
                                 @click="run(item)"
                                 @mouseenter="activeIndex = index"
                             >

@@ -161,7 +161,7 @@
     onMounted(() => playgroundStore.runPendingRun())
 
     onUnmounted(() => {
-        playgroundStore.clearExecutions()
+        playgroundStore.reset()
     })
 
     function setTabValue(tabValue: string) {

@@ -5,11 +5,12 @@
                 <h6>{{ $t("filter.customize columns") }}</h6>
                 <small>{{ $t("filter.drag to reorder columns") }}</small>
             </div>
-            <KsButton link :aria-label="$t('filter.close')" :icon="Close" @click="$emit('close')" size="small" class="close-icon" />
+            <KsButton data-test="custom-columns-filter-close" link :aria-label="$t('filter.close')" :icon="Close" @click="$emit('close')" size="small" class="close-icon" />
         </div>
 
         <div class="search">
             <KsInput
+                data-test="custom-columns-search-input"
                 ref="searchInput"
                 v-model="search"
                 size="small"

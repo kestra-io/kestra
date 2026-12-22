@@ -1,5 +1,6 @@
 <template>
     <KsPopover
+        data-test="log-value-actions-filter-for-popover"
         trigger="click"
         placement="bottom-start"
         width="fit-content"
@@ -8,25 +9,25 @@
         @update:visible="open = $event"
     >
         <template #reference>
-            <span class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
+            <span data-test="log-value-actions-trigger" class="log-value-trigger" :class="{'is-action': filterable || to}" role="button" tabindex="0" @keydown.enter.prevent="open = true">
                 <slot />
             </span>
         </template>
         <template #default>
             <div class="log-value-menu">
-                <button v-if="filterable" type="button" class="log-value-action" @click="apply(false)">
+                <button data-test="log-value-actions-apply" v-if="filterable" type="button" class="log-value-action" @click="apply(false)">
                     <MagnifyPlusOutline :size="16" />
                     <span>{{ $t("filter_for") }}</span>
                 </button>
-                <button v-if="filterable" type="button" class="log-value-action" @click="apply(true)">
+                <button data-test="log-value-actions-filter-out" v-if="filterable" type="button" class="log-value-action" @click="apply(true)">
                     <MagnifyMinusOutline :size="16" />
                     <span>{{ $t("filter_out") }}</span>
                 </button>
-                <button type="button" class="log-value-action" @click="copyValue">
+                <button data-test="log-value-actions-copy-value" type="button" class="log-value-action" @click="copyValue">
                     <ContentCopy :size="16" />
                     <span>{{ $t("copy_value") }}</span>
                 </button>
-                <router-link v-if="to" :to="to" class="log-value-action" @click="open = false">
+                <router-link data-test="log-value-actions-open-page-link" v-if="to" :to="to" class="log-value-action" @click="open = false">
                     <OpenInNew :size="16" />
                     <span>{{ $t("open_page") }}</span>
                 </router-link>

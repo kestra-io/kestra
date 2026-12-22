@@ -86,6 +86,24 @@ describe("KsEntityLink", () => {
         expect(wrapper.find(".material-design-icon").attributes("aria-hidden")).toBe("true")
     })
 
+    test("names the link ks-entity-link when the caller gives no data-test", () => {
+        const wrapper = mount(KsEntityLink, {
+            props: {entity: "flow", value: "order_pipeline", to: "/flows/edit/company.team/order_pipeline"},
+            global: globalConfig,
+        })
+        expect(wrapper.find("a").attributes("data-test")).toBe("ks-entity-link")
+    })
+
+    test("puts the caller's data-test on the link, since the tooltip root renders no element", () => {
+        const wrapper = mount(KsEntityLink, {
+            props: {entity: "flow", value: "order_pipeline", to: "/flows/edit/company.team/order_pipeline"},
+            attrs: {"data-test": "mcp-tool-flows-entity-link"},
+            global: globalConfig,
+        })
+        expect(wrapper.find("a").attributes("data-test")).toBe("mcp-tool-flows-entity-link")
+        expect(wrapper.findAll("[data-test='ks-entity-link']")).toHaveLength(0)
+    })
+
     test("stops click propagation while still triggering navigation", async () => {
         const pushSpy = vi.spyOn(router, "push")
         let rowClicked = false

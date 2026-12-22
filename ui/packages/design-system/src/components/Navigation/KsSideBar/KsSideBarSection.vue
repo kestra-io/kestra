@@ -1,7 +1,9 @@
 <template>
     <section class="ks-sidebar-section">
         <button
+            data-test="ks-side-bar-section-chevron-down"
             v-if="title && collapsible"
+            :data-value="value"
             type="button"
             class="ks-sidebar-section__title is-collapsible"
             :aria-expanded="!collapsed"
@@ -33,10 +35,13 @@
         collapsible?: boolean
         defaultCollapsed?: boolean
         collapsed?: boolean
+        /** Stable key of the section, exposed as `data-value` on its collapsible title so tests can find it without its translated title. */
+        value?: string
     }>(), {
         collapsible: false,
         defaultCollapsed: false,
         collapsed: undefined,
+        value: undefined,
     })
 
     const emit = defineEmits<{

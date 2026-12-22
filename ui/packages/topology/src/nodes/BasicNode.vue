@@ -1,5 +1,6 @@
 <template>
     <div
+        data-test="basic-node-card-click"
         class="node-wrapper"
         :class="[{'node-wrapper--dragging': dragging, 'node-wrapper--with-footer': $slots.footer, 'node-wrapper--with-status-row': hasStatusRow}, tracedPathClasses]"
         :draggable="movable"

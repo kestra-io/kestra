@@ -100,11 +100,11 @@
             await docStore.initResourceUrlTemplate(config.version)
 
             if (config.uuid) {
-                apiStore.loadFeeds({
+                void apiStore.loadFeeds({
                     version: config.version,
                     iid: config.uuid,
                     uid: uid,
-                })
+                }).catch(() => undefined)
             }
         }
 

@@ -52,6 +52,7 @@ kestra:
       bool: true
       nested:
         int: 2
+      list: ["b", "c", "a"]
 
   server:
     liveness:

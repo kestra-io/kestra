@@ -327,10 +327,11 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public InputStream getFileContent(Path path, @Nullable Integer revision) throws IOException {
-        return backend.get(tenant, resolve(path, revision));
+        NamespaceFileMetadata metadata = liveFileMetadata(path, revision);
+        return backend.get(tenant, resolveExistingRevision(NamespaceFile.normalize(path), metadata.getRevision()));
     }
 
-    private NamespaceFile resolve(Path path, @Nullable Integer revision) throws IOException {
+    private NamespaceFileMetadata liveFileMetadata(Path path, @Nullable Integer revision) throws IOException {
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         if (revision != null && revision <= deletedFloor(normalizedPath)) {
@@ -346,7 +347,7 @@ public class InternalNamespace implements Namespace {
             );
         }
 
-        return resolveExistingRevision(normalizedPath, namespaceFileMetadata.getRevision());
+        return namespaceFileMetadata;
     }
 
     @Override
@@ -369,12 +370,16 @@ public class InternalNamespace implements Namespace {
         Path file = Path.of(StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace)))
             .relativize(Path.of(StorageContext.canonicalPath(storageUri.getPath())));
 
-        Matcher revision = STORAGE_REVISION_SUFFIX.matcher(file.toString());
-        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return resolve(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
+        Matcher suffix = STORAGE_REVISION_SUFFIX.matcher(file.toString());
+        Path path = file;
+        int revision = 1;
+        if (suffix.matches() && Integer.parseInt(suffix.group(2)) > 1) {
+            path = Path.of(suffix.group(1));
+            revision = Integer.parseInt(suffix.group(2));
         }
 
-        return resolve(file, 1);
+        liveFileMetadata(path, revision);
+        return NamespaceFile.of(namespace, NamespaceFile.normalize(path), revision);
     }
 
     /**

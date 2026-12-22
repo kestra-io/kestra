@@ -509,6 +509,18 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldNotServeAnotherRevisionFromStorageUriWhenItsObjectIsMissing() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v1".getBytes()));
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v2".getBytes()));
+        URI secondRevision = NamespaceFile.of(namespaceId, Path.of("file.txt"), 2).uri();
+        storageInterface.delete(MAIN_TENANT, namespaceId, secondRevision);
+
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(secondRevision)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldResolveAPathThatHoldsNoFileToItsFirstRevision() throws IOException, URISyntaxException {
         // Callers build the URI of a file still to be written from a path that holds nothing yet
         final String namespaceId = TestsUtils.randomNamespace();

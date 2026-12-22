@@ -567,8 +567,11 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
             return current;
         }
 
+        Map<String, Object> defaults = new HashMap<>();
         Map<String, Object> opened;
         try {
+            defaults.put(URL_OUTPUT, this.executionUrl(runContext));
+            defaults.put(TITLE_OUTPUT, this.renderTitle(runContext));
             opened = this.autoApproved(runContext)
                 ? Map.of(DECISION_OUTPUT, Decision.Type.APPROVED.name(), AUTO_OUTPUT, true)
                 : this.open(runContext, execution, taskRun);
@@ -576,14 +579,11 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
             runContext.logger().error("Failed to open the approval request of task run {}: {}", taskRun.getId(), e.getMessage(), e);
             opened = Map.of(OPEN_ERROR_OUTPUT, String.valueOf(e.getMessage()));
         }
-        if (opened.isEmpty()) {
-            return current;
-        }
 
         TaskOutputService taskOutputService = ((DefaultRunContext) runContext).services().additionalService(TaskOutputService.class);
         try {
             // The handler may have saved outputs of its own while opening the request.
-            Map<String, Object> merged = MapUtils.merge(taskOutputService.getOutputs(taskRun), opened);
+            Map<String, Object> merged = MapUtils.merge(MapUtils.merge(defaults, taskOutputService.getOutputs(taskRun)), opened);
             taskOutputService.saveOutputs(taskRun, merged);
             return merged;
         } catch (InternalException e) {

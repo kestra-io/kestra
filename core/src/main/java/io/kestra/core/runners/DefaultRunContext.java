@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static io.kestra.core.utils.MapUtils.mergeWithNullableValues;
 
@@ -573,6 +574,17 @@ public class DefaultRunContext extends RunContext {
     @Override
     public boolean isInitialized() {
         return isInitialized.get();
+    }
+
+    /**
+     * Ensure a secret consumer is set in the context.
+     * This is used only when using RunContextInitilizer.forPlugin.
+     */
+    void ensureSecretConsumer() {
+        if (variables.containsKey(RunVariables.SECRET_CONSUMER_VARIABLE_NAME)) {
+            return;
+        }
+        variables.put(RunVariables.SECRET_CONSUMER_VARIABLE_NAME, (Consumer<String>) logger::usedSecret);
     }
 
     /**

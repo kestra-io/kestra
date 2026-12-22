@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 
+import io.micronaut.context.ApplicationContext;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -31,6 +32,7 @@ import jakarta.inject.Inject;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @KestraTest
 class DefaultOperationContextTest {
@@ -47,6 +49,8 @@ class DefaultOperationContextTest {
 
     @Inject
     private StorageInterface storageInterface;
+
+    private final ApplicationContext applicationContext = mock(ApplicationContext.class);
 
     @Test
     void shouldResolveSecretsAndReadTheKVStoreOfItsNamespace() throws Exception {
@@ -115,6 +119,15 @@ class DefaultOperationContextTest {
         }
     }
 
+    @Test
+    void shouldGiveTheServicesOfTheWorker() throws Exception {
+        when(applicationContext.getBean(StorageInterface.class)).thenReturn(storageInterface);
+
+        try (DefaultOperationContext<EchoWorkerOperation.Output> context = context(new OperationScope.Tenant(TestsUtils.randomTenant()))) {
+            assertThat(context.service(StorageInterface.class)).isSameAs(storageInterface);
+        }
+    }
+
     private DefaultOperationContext<EchoWorkerOperation.Output> context(OperationScope scope) {
         WorkerOperation job = WorkerOperation.builder()
             .operationId(IdUtils.create())
@@ -133,7 +146,8 @@ class DefaultOperationContextTest {
             ignored -> {},
             () -> false,
             runContextInitializer.forOperation(scope),
-            storageInterface
+            storageInterface,
+            applicationContext
         );
     }
 }

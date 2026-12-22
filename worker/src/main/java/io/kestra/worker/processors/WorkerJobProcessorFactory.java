@@ -26,6 +26,7 @@ import io.kestra.worker.WorkerSecurityService;
 import io.kestra.worker.queues.WorkerQueueRegistry;
 import io.kestra.worker.services.ExecutionKilledManager;
 
+import io.micronaut.context.ApplicationContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -39,6 +40,8 @@ public class WorkerJobProcessorFactory {
     private WorkerSecurityService workerSecurityService;
     @Inject
     private RunContextInitializer runContextInitializer;
+    @Inject
+    private ApplicationContext applicationContext;
     @Inject
     private RunContextLoggerFactory runContextLoggerFactory;
     @Inject
@@ -111,7 +114,8 @@ public class WorkerJobProcessorFactory {
                 modelValidator,
                 runContextInitializer,
                 workerQueueRegistry.getOrCreate(context, WorkerOperationResult.class),
-                storageInterface
+                storageInterface,
+                applicationContext
             );
         }
 

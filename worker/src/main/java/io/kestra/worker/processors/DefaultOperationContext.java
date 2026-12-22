@@ -25,7 +25,6 @@ import io.kestra.core.operations.UntypedOutput;
 import io.kestra.core.operations.WorkerInfo;
 import io.kestra.core.plugins.PluginRegistry;
 import io.kestra.core.plugins.RegisteredPlugin;
-import io.kestra.core.runners.DefaultRunContext;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.runners.RunContextProperty;
 import io.kestra.core.runners.WorkerOperation;
@@ -35,6 +34,7 @@ import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.worker.models.WorkerContext;
 import io.kestra.core.worker.models.WorkerOperationResult;
 
+import io.micronaut.context.ApplicationContext;
 import jakarta.annotation.Nullable;
 
 final class DefaultOperationContext<O extends OperationOutput> implements OperationContext<O>, AutoCloseable {
@@ -47,6 +47,7 @@ final class DefaultOperationContext<O extends OperationOutput> implements Operat
     private final BooleanSupplier stopping;
     private final RunContext runContext;
     private final StorageInterface storage;
+    private final ApplicationContext applicationContext;
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
     DefaultOperationContext(WorkerOperation job,
@@ -58,7 +59,8 @@ final class DefaultOperationContext<O extends OperationOutput> implements Operat
         Consumer<WorkerOperationResult> sink,
         BooleanSupplier stopping,
         RunContext runContext,
-        StorageInterface storage) {
+        StorageInterface storage,
+        ApplicationContext applicationContext) {
         this.job = job;
         this.worker = new DefaultWorkerInfo(workerContext, workerName, pluginRegistry);
         this.logger = logger;
@@ -66,6 +68,7 @@ final class DefaultOperationContext<O extends OperationOutput> implements Operat
         this.stopping = stopping;
         this.runContext = runContext;
         this.storage = storage;
+        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -136,7 +139,7 @@ final class DefaultOperationContext<O extends OperationOutput> implements Operat
     @Override
     public <T> T service(Class<T> type) {
         checkOpen();
-        return ((DefaultRunContext) runContext).services().additionalService(type);
+        return applicationContext.getBean(type);
     }
 
     @Override

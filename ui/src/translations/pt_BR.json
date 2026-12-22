@@ -321,7 +321,7 @@
     "healthcheck date": "Data do HealthCheck",
     "last execution status": "Último status de execução",
     "jump to": "Ir para",
-    "jump to...": "Ir para...",
+    "jump to...": "Ir para",
     "global_search": {
       "open_flow": "Abrir flow",
       "flow_executions": "Execuções do flow",
@@ -804,7 +804,7 @@
     "variable_explorer": {
       "task_outputs": "Outputs do Task",
       "title": "Entrada/Saída",
-      "search_placeholder": "Pesquisar Key ou value...",
+      "search_placeholder": "Pesquisar Key ou value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Expressão",
       "searchable": "Pesquisável",
@@ -880,7 +880,7 @@
       "detail": {
         "category": "Tipo de categoria",
         "links": "Link & Recursos",
-        "openInEditor": "Abrir em Edit Flow",
+        "openInEditor": "Abrir no editor de flows",
         "openInAppsEditor": "Abrir no Editor de Apps",
         "openInDashboardEditor": "Abrir no Editor do Dashboard"
       },
@@ -917,7 +917,7 @@
       "documentation_sections": "Seções da documentação",
       "dynamic": "dinâmico",
       "filter_all": "Todos",
-      "filter_properties": "Filtrar propriedades…",
+      "filter_properties": "Filtrar propriedades",
       "filter_required": "Obrigatório",
       "intro_callout_prefix": "Clique no ",
       "intro_callout_suffix": " de um task no editor para abrir a documentação do plugin aqui.",
@@ -926,7 +926,7 @@
       "intro_no_matches_sub": "Nenhuma função, filtro ou propriedade corresponde à sua pesquisa.",
       "intro_no_matches_title": "Sem resultados para \"{q}\"",
       "intro_result_count": "{count} resultados",
-      "intro_search_placeholder": "Pesquisar na referência…",
+      "intro_search_placeholder": "Pesquisar na referência",
       "intro_start_here": "Comece aqui",
       "intro_step1_cta": "Ver a referência de flow",
       "intro_step1_desc_mid": " dentro de um ",
@@ -965,7 +965,7 @@
       "min_length": "Comprimento mín.",
       "minimum": "Mínimo",
       "unit": "Unidade",
-      "validation_regexp": "RegExp de Validação",
+      "validation_regexp": "Regex de validação",
       "possible_values": "Valores possíveis",
       "sub_type": "Subtipo",
       "required": "Obrigatório"
@@ -993,7 +993,7 @@
     },
     "triggers_tabs_add": "Adicionar",
     "triggers_tabs_manage": "Gerenciar",
-    "triggers_add_search_placeholder": "Procurar triggers...",
+    "triggers_add_search_placeholder": "Procurar triggers",
     "triggers_add_filter_core": "Núcleo",
     "triggers_add_filter_realtime": "Tempo real",
     "triggers_add_filter_all": "Todos",
@@ -1667,7 +1667,7 @@
         "localization": {
           "label": "Idioma e Região",
           "fields": {
-            "time_zone": "Fuso Horário",
+            "time_zone": "Fuso horário",
             "date_format": "Formato de Data"
           },
           "descriptions": {
@@ -2224,7 +2224,7 @@
       "clearSelection": "Limpar seleção",
       "labels": {
         "yaml": "Editor YAML",
-        "no_code": "Editor Sem Código"
+        "no_code": "Editor sem código"
       },
       "sections": {
         "deprecated": "Propriedades obsoletas",
@@ -2305,7 +2305,7 @@
           "week": "semanas"
         }
       },
-      "expression_placeholder": "Seu {field} aqui...",
+      "expression_placeholder": "Seu {field} aqui",
       "nav": {
         "back": "Voltar",
         "breadcrumb_aria": "Caminho do campo",
@@ -2591,7 +2591,7 @@
       },
       "copilot": {
         "title": "Copiloto de IA",
-        "placeholder": "Diga-me o que construir…",
+        "placeholder": "Diga-me o que construir",
         "send": "Enviar",
         "stop": "Parar",
         "usage": {
@@ -2919,8 +2919,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Pesquisar por flow ou namespace...",
-          "asset": "Pesquisar por asset, flow ou namespace..."
+          "default": "Pesquisar por flow ou namespace",
+          "asset": "Pesquisar por asset, flow ou namespace"
         },
         "namespace": {
           "select": "Selecione um namespace",
@@ -2952,7 +2952,7 @@
     "delete revision confirm": "Tem certeza de que deseja excluir a revisão {revision}?",
     "delete revision error": "Erro ao excluir a revisão {revision} com erro {error}",
     "no_history": "Sem histórico disponível",
-    "export_as": "Exportar como .{format}",
+    "export_as": "Exportar como {format}",
     "publish_and_execute": "Publicar e Executar",
     "publish_and_execute_blocked": "Corrija os erros antes de publicar e executar.",
     "welcome_copilot": {
@@ -3141,7 +3141,7 @@
       "replace_apply_skipped": "{count} flow ignorado ({reasons}) | {count} flows ignorados ({reasons})",
       "replace_apply_success": "{count} flow atualizado | {count} flows atualizados",
       "replace_aria": "Substituir por",
-      "replace_placeholder": "Substituir…",
+      "replace_placeholder": "Substituir",
       "replace_preview_failed": "Falha ao calcular a pré-visualização da substituição",
       "replace_scope_hint": "A substituição aplica-se apenas a flows. Os outros três tipos são apenas de busca.",
       "replace_skip_reason": {
@@ -3164,7 +3164,7 @@
       "search_aria": "Pesquisar código-fonte do flow",
       "search_failed": "A pesquisa falhou",
       "search_in": "Buscar em",
-      "search_placeholder": "Buscar no código-fonte de flows, caminhos de arquivos, keys de KV e secrets…",
+      "search_placeholder": "Buscar no código-fonte de flows, caminhos de arquivos, keys de KV e secrets",
       "searching_namespace": "A buscar em {namespace}",
       "secret_match_notice": "Os valores dos secrets nunca são lidos pela busca. Só os nomes das keys são comparados.",
       "select_all_in_flow": "Selecionar todas as correspondências em {namespace} / {id}",
@@ -3233,7 +3233,7 @@
         "open": "Abrir {name}",
         "paste": "Colar",
         "save": "Salvar rascunho",
-        "search_placeholder": "Digite um comando ou pesquise uma task…",
+        "search_placeholder": "Digite um comando ou pesquise uma task",
         "title": "Menu de comandos"
       },
       "configure": "Configurar",
@@ -3245,7 +3245,7 @@
       "declared_outputs": "Saídas declaradas",
       "delete": "Excluir",
       "depends_on_label": "Depende de",
-      "depends_on_placeholder": "Selecionar tasks…",
+      "depends_on_placeholder": "Selecionar tasks",
       "depth_pill": "Profundidade {depth}",
       "drag_reorder": "Arraste para reordenar",
       "drop_forbidden": "Não é possível soltar aqui",
@@ -3253,7 +3253,7 @@
       "empty_add_hint": "ou pressione / para pesquisar tasks",
       "empty_add_lead": "Clique para adicionar {label}",
       "execution_context": "Contexto de execução",
-      "filter_data": "Filtrar dados disponíveis…",
+      "filter_data": "Filtrar dados disponíveis",
       "flow_inputs": "Inputs do flow",
       "footer": {
         "canvas": "Canvas",
@@ -3302,7 +3302,7 @@
         "remove": "Remover {label}",
         "remove_from": "Remover {name} de {field}",
         "replace": "Substituir…",
-        "search_placeholder": "Pesquisar…",
+        "search_placeholder": "Pesquisar",
         "secret_summary": "{label} a partir de Secret",
         "stored_value": "Valor armazenado",
         "summary_overflow": "+{count}",
@@ -3320,7 +3320,7 @@
         "title": "Não é possível salvar o flow"
       },
       "schema_default_tooltip": "Valor padrão usado quando o campo não está definido",
-      "search_task_placeholder": "Pesquisar ou descrever uma task…",
+      "search_task_placeholder": "Pesquisar ou descrever uma task",
       "shortcuts": {
         "add_after": "Inserir um bloco após a seleção",
         "add_before": "Inserir um bloco antes da seleção",

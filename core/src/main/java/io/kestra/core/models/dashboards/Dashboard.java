@@ -21,7 +21,6 @@ import io.kestra.core.validations.TenantId;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -85,10 +84,6 @@ public class Dashboard implements HasUID, SoftDeletable<Dashboard> {
 
     @Hidden
     private String sourceCode;
-
-    @Nullable
-    @Schema(title = "SHA-256 of the source, as saved.", description = "Set on every save. Null for dashboards saved before the hash was kept.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String hash;
 
     @Override
     @JsonIgnore

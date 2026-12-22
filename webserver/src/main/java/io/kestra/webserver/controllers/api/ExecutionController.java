@@ -18,8 +18,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -183,7 +181,6 @@ public class ExecutionController {
     private static final Duration AVERAGE_DURATION_LOOKBACK = Duration.ofDays(30);
     private static final Duration EXECUTION_LOOKUP_DELAY = Duration.ofMillis(500);
     private static final long EXECUTION_LOOKUP_RETRIES = 20;
-    private static final Pattern NAMESPACE_FILE_REVISION = Pattern.compile("(.+)\\.v(\\d+)");
     private static final Duration FOLLOW_HEARTBEAT_INTERVAL = Duration.ofSeconds(30);
     static final String FOLLOW_HEARTBEAT_ID = "heartbeat";
 
@@ -1362,15 +1359,7 @@ public class ExecutionController {
      * so a deleted file and the revisions it held before being deleted are not served.
      */
     private InputStream namespaceFileContent(Execution execution, URI path) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        Path file = Path.of(StorageContext.namespaceFilePrefix(execution.getNamespace())).relativize(Path.of(path.getPath()));
-
-        Matcher revision = NAMESPACE_FILE_REVISION.matcher(file.toString());
-        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return namespace.getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
-        }
-
-        return namespace.getFileContent(file, 1);
+        return namespaceFactory.of(execution.getTenantId(), execution.getNamespace()).getFileContentFromStorageUri(path);
     }
 
     @ExecuteOn(TaskExecutors.IO)

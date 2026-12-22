@@ -8,6 +8,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -39,6 +40,7 @@ public class InternalNamespace implements Namespace {
 
     // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
     private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
+    private static final Pattern STORAGE_REVISION_SUFFIX = Pattern.compile("(.+)\\.v(\\d+)");
 
     private final String namespace;
     private final String tenant;
@@ -351,6 +353,24 @@ public class InternalNamespace implements Namespace {
             );
         }
         return backend.get(tenant, file);
+    }
+
+    @Override
+    public InputStream getFileContentFromStorageUri(URI storageUri) throws IOException {
+        if (!StorageContext.isInNamespaceFiles(namespace, storageUri)) {
+            throw new IllegalArgumentException(
+                "Cannot read '%s' through namespace '%s': it is not one of its namespace files.".formatted(storageUri, namespace)
+            );
+        }
+        Path file = Path.of(StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace)))
+            .relativize(Path.of(StorageContext.canonicalPath(storageUri.getPath())));
+
+        Matcher revision = STORAGE_REVISION_SUFFIX.matcher(file.toString());
+        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
+            return getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
+        }
+
+        return getFileContent(file, 1);
     }
 
     /**

@@ -155,12 +155,14 @@ public class StorageContext {
      */
     @Nullable
     public static String triggeringExecutionPrefix(Map<String, Object> variables) {
-        if (!(variables.get("trigger") instanceof Map<?, ?> trigger)
-            || !(trigger.get("_context") instanceof Map<?, ?> triggerContext)
-            || !EXECUTION_TRIGGER_TYPES.contains(triggerContext.get("type"))
-            || !(trigger.get("namespace") instanceof String namespace)
-            || !(trigger.get("flowId") instanceof String flowId)
-            || !(trigger.get("executionId") instanceof String executionId)) {
+        if (
+            !(variables.get("trigger") instanceof Map<?, ?> trigger)
+                || !(trigger.get("_context") instanceof Map<?, ?> triggerContext)
+                || !EXECUTION_TRIGGER_TYPES.contains(triggerContext.get("type"))
+                || !(trigger.get("namespace") instanceof String namespace)
+                || !(trigger.get("flowId") instanceof String flowId)
+                || !(trigger.get("executionId") instanceof String executionId)
+        ) {
             return null;
         }
         return canonicalPath(namespaceAsPath(namespace)) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/" + executionId + "/";
@@ -571,7 +573,7 @@ public class StorageContext {
                     inputName,
                     fileName
                 );
-                return new URI("//" + prefix);
+                return new URI(null, "", prefix, null);
             } catch (URISyntaxException e) {
                 throw new IllegalArgumentException(e);
             }

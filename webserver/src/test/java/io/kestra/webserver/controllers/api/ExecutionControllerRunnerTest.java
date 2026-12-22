@@ -74,7 +74,6 @@ import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
-import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.tenant.TenantService;
@@ -747,6 +746,37 @@ class ExecutionControllerRunnerTest {
         Execution execution = triggerExecutionExecution(tenantId, TESTS_FLOW_NS, "inputs-small-files", requestBody, true);
 
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
+    @LoadFlows(value = { "flows/valids/inputs-small-files.yaml" }, tenantId = "triggerexecutioninputurifilenames")
+    void shouldTriggerExecutionWhenFileInputNameNeedsUriEncoding() {
+        String tenantId = "triggerexecutioninputurifilenames";
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+
+        Map<String, String> fileNames = Map.of(
+            "my report.csv", "my%20report.csv",
+            "100%.csv", "100%25.csv",
+            "[draft].csv", "%5Bdraft%5D.csv",
+            "report.csv", "report.csv",
+            "résultat.csv", "résultat.csv"
+        );
+
+        fileNames.forEach((fileName, encodedFileName) ->
+        {
+            MultipartBody requestBody = MultipartBody.builder()
+                .addPart("f", fileName, MediaType.TEXT_PLAIN_TYPE, "content".getBytes(StandardCharsets.UTF_8))
+                .build();
+
+            Execution execution = triggerExecutionExecution(tenantId, TESTS_FLOW_NS, "inputs-small-files", requestBody, true);
+
+            assertThat(execution.getState().getCurrent()).as(fileName).isEqualTo(State.Type.SUCCESS);
+            String input = (String) execution.getInputs().get("f");
+            assertThat(input).as(fileName).endsWith("/" + encodedFileName);
+            URI inputUri = URI.create(input);
+            assertThat(inputUri.getPath()).as(fileName).endsWith("/" + fileName);
+            assertThat(storageInterface.exists(tenantId, null, inputUri)).as(fileName).isTrue();
+        });
     }
 
     @Test

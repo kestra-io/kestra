@@ -95,14 +95,14 @@ describe("KsTabs", () => {
         await flushPromises()
 
         const named = wrapper.findAll("[data-test]").map(element => [
-            element.attributes("data-test"), element.attributes("role"), element.text(),
+            element.attributes("data-test"), element.attributes("data-value"), element.attributes("role"), element.text(),
         ])
         expect(named).toHaveLength(4)
         expect(named).toEqual(expect.arrayContaining([
-            ["first-tab", "tab", "Tab 1"],
-            ["nested-tab", "tab", "Nested"],
-            ["lazy-tab", "tab", "Tab 2"],
-            ["extra-tab", "tab", "Tab 3"],
+            ["first-tab", "tab1", "tab", "Tab 1"],
+            ["nested-tab", "tab2", "tab", "Nested"],
+            ["lazy-tab", "tab2", "tab", "Tab 2"],
+            ["extra-tab", "tab3", "tab", "Tab 3"],
         ]))
     })
 })

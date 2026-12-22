@@ -50,7 +50,7 @@
         hideTitle?: boolean;
     }>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: []}>()
 
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
@@ -96,9 +96,12 @@
         }
 
         form.value?.validate(async (valid: boolean) => {
-            if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
-                return
-            }
+            if (!valid) return
+            const sent = await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined).catch((e: unknown) => {
+                emit("failed")
+                throw e
+            })
+            if (!sent) return
             emit("reviewed", decision)
             const afterReview = props.afterReview
             toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})

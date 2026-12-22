@@ -18,14 +18,16 @@ function executionProps(id: string): Execution {
     return {id, flowId: "flow-1", namespace: "ns-1", flowRevision: 1, originalId: id, metadata: {originalCreatedDate: ""}, state: state("SUCCESS")}
 }
 
-vi.mock("vue-router", () => ({
+vi.mock("vue-router", async (importOriginal) => ({
+    ...await importOriginal<typeof import("vue-router")>(),
     useRoute: vi.fn(() => ({
         params: {namespace: "ns-1"},
     })),
     useRouter: vi.fn(() => ({})),
 }))
 
-vi.mock("../../utils/toast", () => ({
+vi.mock("../../utils/toast", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../utils/toast")>(),
     useToast: vi.fn(() => ({
         confirm: vi.fn((_msg: string, callback: () => void) => callback()),
     })),
@@ -80,6 +82,42 @@ function mountActions(propsData: Partial<TaskRunActionsProps>) {
             },
         },
     })
+}
+
+function mountActionsWithMenu(propsData: Partial<TaskRunActionsProps>) {
+    return i18nMount(TaskRunActions, {
+        props: propsData as TaskRunActionsProps,
+        global: {
+            stubs: {
+                KsDropdown: {template: "<div><slot name=\"dropdown\" /></div>"},
+                KsDropdownMenu: {template: "<div><slot /></div>"},
+                KsDropdownItem: {
+                    props: ["disabled", "divided", "icon"],
+                    template: "<button :disabled=\"disabled\" @click=\"$emit('click', $event)\"><slot /></button>",
+                },
+                KsTooltip: {template: "<div><slot /></div>"},
+                KsIcon: {template: "<span><slot /></span>"},
+                KsText: {template: "<span><slot /></span>"},
+                KsScrollbar: {template: "<div><slot /></div>"},
+                KsButton: {template: "<button class=\"ks-button\"><slot /></button>"},
+                Metrics: true,
+                Outputs: true,
+                TaskEdit: true,
+                SubFlowLink: true,
+                WorkerInfo: true,
+                AiIcon: true,
+                DotsVertical: true,
+                Download: true,
+                Copy: true,
+                Delete: true,
+                NodeMenuItem: true,
+            },
+        },
+    })
+}
+
+function isDisabled(wrapper: ReturnType<typeof mountActionsWithMenu>, selector: string) {
+    return wrapper.get(selector).attributes("disabled") !== undefined
 }
 
 describe("TaskRunActions", () => {
@@ -336,5 +374,144 @@ describe("TaskRunActions", () => {
             ],
             size: 100,
         })
+    })
+
+    it("enables replay, replay with overrides, and change state for a single-attempt task when attemptIndex is omitted", () => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {id: "tr-1", taskId: "deliver", state: state("FAILED"), attempts: [{state: state("FAILED")}]},
+            execution: {...executionProps("ex-single"), state: state("FAILED")},
+        })
+
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(true)
+    })
+
+    it("enables replay, replay with overrides, and change state for a restarted multi-attempt task when attemptIndex is omitted", () => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state("FAILED"),
+                attempts: [{state: state("FAILED")}, {state: state("FAILED")}],
+            },
+            execution: {...executionProps("ex-restart"), state: state("FAILED")},
+        })
+
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(true)
+    })
+
+    it.each([
+        ["FAILED", true],
+        ["SUCCESS", false],
+    ] as const)("handles retried tasks with final state %s when attemptIndex is omitted", (finalState, expectsFixWithAi) => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state(finalState),
+                attempts: [{state: state("FAILED")}, {state: state(finalState)}],
+            },
+            execution: {...executionProps(`ex-retry-${finalState}`), state: state(finalState)},
+        })
+
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(false)
+        expect(wrapper.find("[data-test='task-run-actions-fix-error-with-ai-item']").exists()).toBe(expectsFixWithAi)
+    })
+
+    it("enables interrupt and disables terminal actions when the last attempt is running and attemptIndex is omitted", () => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state("RUNNING"),
+                attempts: [{state: state("FAILED")}, {state: state("RUNNING")}],
+            },
+            execution: {...executionProps("ex-running"), state: state("RUNNING")},
+        })
+
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(true)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(true)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(true)
+    })
+
+    it("resolves attemptIndex to 0 when attempts is empty or absent", () => {
+        const emptyAttempts = mountActionsWithMenu({
+            taskRun: {id: "tr-empty", taskId: "deliver", state: state("CREATED"), attempts: []},
+            execution: {...executionProps("ex-empty"), state: state("FAILED")},
+        })
+        const noAttempts = mountActionsWithMenu({
+            taskRun: {id: "tr-none", taskId: "deliver", state: state("FAILED")},
+            execution: {...executionProps("ex-none"), state: state("FAILED")},
+        })
+
+        expect((emptyAttempts.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(0)
+        expect((noAttempts.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(0)
+        expect(isDisabled(noAttempts, "[data-test='restart-action']")).toBe(false)
+        expect(isDisabled(noAttempts, "[data-test='replay-with-overrides']")).toBe(false)
+        expect(isDisabled(noAttempts, "[data-test='change-status-item']")).toBe(false)
+    })
+
+    it("reactively updates to the new last attempt when another attempt arrives", async () => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {id: "tr-1", taskId: "deliver", state: state("FAILED"), attempts: [{state: state("FAILED")}]},
+            execution: {...executionProps("ex-live"), state: state("RUNNING")},
+        })
+
+        expect((wrapper.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(0)
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(true)
+
+        await wrapper.setProps({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state("RUNNING"),
+                attempts: [{state: state("FAILED")}, {state: state("RUNNING")}],
+            },
+        })
+
+        expect((wrapper.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(1)
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(false)
+
+        await wrapper.setProps({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state("FAILED"),
+                attempts: [{state: state("FAILED")}, {state: state("FAILED")}],
+            },
+            execution: {...executionProps("ex-live"), state: state("FAILED")},
+        })
+
+        expect((wrapper.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(1)
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(false)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(false)
+    })
+
+    it("keeps replay, replay with overrides, change state, and interrupt disabled when an explicit older attemptIndex is passed", () => {
+        const wrapper = mountActionsWithMenu({
+            taskRun: {
+                id: "tr-1",
+                taskId: "deliver",
+                state: state("FAILED"),
+                attempts: [{state: state("FAILED")}, {state: state("FAILED")}],
+            },
+            execution: {...executionProps("ex-older"), state: state("FAILED")},
+            attemptIndex: 0,
+        })
+
+        expect((wrapper.vm as unknown as {currentAttemptIndex: number}).currentAttemptIndex).toBe(0)
+        expect(isDisabled(wrapper, "[data-test='restart-action']")).toBe(true)
+        expect(isDisabled(wrapper, "[data-test='replay-with-overrides']")).toBe(true)
+        expect(isDisabled(wrapper, "[data-test='change-status-item']")).toBe(true)
+        expect(isDisabled(wrapper, "[data-test='interrupt-item']")).toBe(true)
     })
 })

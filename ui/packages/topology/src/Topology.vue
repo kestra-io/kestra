@@ -230,6 +230,17 @@
                     </NodeDetailsPeek>
                 </Transition>
             </div>
+
+            <Panel v-if="showsMinimap && minimapBounds" position="bottom-right">
+                <TopologyMinimap
+                    :items="minimapItemList"
+                    :bounds="minimapBounds"
+                    :stateTokens="minimapStateTokens"
+                    :viewport="vueFlowStore.viewport.value"
+                    :container="vueFlowState.dimensions"
+                    @pan="panTo"
+                />
+            </Panel>
         </VueFlow>
     </div>
 
@@ -253,7 +264,7 @@
 </template>
 
 <script lang="ts" setup>
-    import {computed, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, watch} from "vue"
+    import {computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, provide, ref, shallowRef, watch} from "vue"
     import {Background, ControlButton, Controls, getNodesBounds, isEdge, isNode, Panel, setupVueFlow, useVueFlowStore, VueFlow, type Node, type Viewport} from "@xyflow/vue"
     import ClusterNode from "./nodes/ClusterNode.vue"
     import DotNode from "./nodes/DotNode.vue"
@@ -274,20 +285,25 @@
     import ArrowExpandAll from "vue-material-design-icons/ArrowExpandAll.vue"
     import ArrowCollapseAll from "vue-material-design-icons/ArrowCollapseAll.vue"
     import {cssVar as cssVariable, State, KsTooltip, useTaskIcon, type PluginIconData, type PluginIconMap} from "@kestra-io/design-system"
-    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, NODE_DETAILS_PEEK, ZOOM_LOD} from "./utils/constants"
+    import {CLUSTER_PREFIX, GRAPH_BACKGROUND, MIN_ZOOM, MINIMAP, NODE_DETAILS_PEEK, ZOOM_LOD} from "./utils/constants"
     import {type CustomActionConfig, type ShowDetailsConfig, EVENTS} from "./utils/constants"
     import * as VueFlowUtils from "./utils/vueFlowUtils"
     import {afterLastDot, shortPluginType} from "./utils/utils"
     import NodeDetailsPeek from "./nodes/NodeDetailsPeek.vue"
     import {placePeek, type PeekRect} from "./utils/peekPlacement"
+    import {minimapItems, stateTokensByTaskId, type MinimapItem, type Point} from "./utils/minimap"
     import {untilNodesMeasured, useScreenshot} from "./composables/useScreenshot"
     import {useViewportRefit} from "./composables/useViewportRefit"
+    import {useCollapsedLanesStorage} from "./composables/useCollapsedLanesStorage"
+    import {ancestorLaneUids, centeredViewport, findTaskUid, firstRunningTaskId, graphBounds, isLargeGraph, isRectInView, layoutRects, startViewport, visibleRect, type Rect} from "./utils/openingView"
     import {EXECUTION_INJECTION_KEY, SUBFLOWS_EXECUTIONS_INJECTION_KEY, VALIDATION_ISSUES_INJECTION_KEY, FOCUSED_TASK_INJECTION_KEY, DROP_EDGE_INJECTION_KEY, DRAGGING_NODE_INJECTION_KEY, CANVAS_HOVERED_INJECTION_KEY, LOOP_LANES_INJECTION_KEY, ARTIFACT_COUNTS_INJECTION_KEY, DIFF_INJECTION_KEY, TRACED_PATH_INJECTION_KEY, type TracedPath} from "./injectionKeys"
     import type {TaskDiffStatus} from "./utils/flowDiff"
     import type {LoopLaneData} from "./utils/loopOutcome"
     import BasicNode from "./nodes/BasicNode.vue"
     import {provideGlobalConfig} from "element-plus"
     import {registerTopologyMessages} from "./i18n"
+
+    const TopologyMinimap = defineAsyncComponent(() => import("./nodes/TopologyMinimap.vue"))
 
     const props = withDefaults(defineProps<{
         id: string;
@@ -310,6 +326,7 @@
         execution?: VueFlowUtils.GraphExecution;
         subflowsExecutions?: Record<string, VueFlowUtils.GraphExecution>;
         playgroundEnabled?: boolean;
+        playgroundRunActive?: boolean;
         playgroundReadyToStart?: boolean;
         replayEnabled?: boolean;
         getNodeDimensions?: VueFlowUtils.NodeDimensionsFn;
@@ -327,6 +344,8 @@
         selectedNodeUid?: string;
         // For Storybook / tests only, to start the canvas pre-zoomed at a given level of detail.
         defaultViewport?: Partial<Viewport>;
+        openingTaskId?: string;
+        lanesStorageKey?: string;
     }>(), {
         isHorizontal: false,
         isReadOnly: true,
@@ -342,6 +361,7 @@
         execution: undefined,
         enableSubflowInteraction: true,
         playgroundEnabled: false,
+        playgroundRunActive: false,
         playgroundReadyToStart: false,
         replayEnabled: false,
         subflowsExecutions: () => ({}),
@@ -356,6 +376,8 @@
         diffStatuses: undefined,
         selectedNodeUid: undefined,
         defaultViewport: undefined,
+        openingTaskId: undefined,
+        lanesStorageKey: undefined,
     })
 
     // The Ks* components render Element Plus markup in the `kel` namespace their styles target.
@@ -468,7 +490,7 @@
         }
         : undefined))
 
-    const initialFitDone = ref(false)
+    const initialViewportDone = ref(false)
 
     const dropEdgeId = ref<string | undefined>(undefined)
     const draggingNodeId = ref<string | undefined>(undefined)
@@ -566,50 +588,87 @@
         ],
     )
 
+    const openingTaskUid = () => {
+        const taskId = props.openingTaskId ?? (props.playgroundRunActive ? undefined : firstRunningTaskId(props.execution))
+        return taskId ? findTaskUid(taskId, props.flowGraph.nodes.map((node) => node.uid)) : undefined
+    }
+
     onMounted(() => {
         generateGraph()
     })
 
-    let expandedSubflowsAtLastGraph = props.expandedSubflows
-
     watch(() => props.flowGraph, () => {
-        const subflowExpanded = props.expandedSubflows !== expandedSubflowsAtLastGraph
-        expandedSubflowsAtLastGraph = props.expandedSubflows
-        generateGraph(subflowExpanded)
+        generateGraph()
     })
 
     watch(() => props.isHorizontal, () => {
         generateGraph(true)
     })
 
-    watch(isRunning, () => {
+    watch([isRunning, () => Boolean(props.execution)], () => {
         generateGraph()
     })
 
     const shell = ref<HTMLDivElement>()
-    const {fitGraph} = useViewportRefit(shell, vueFlowStore)
+    const {fitGraph, applyView} = useViewportRefit(shell, vueFlowStore)
+
+    let laidOutRects = new Map<string, Rect>()
+    const minimapItemList = shallowRef<MinimapItem[]>([])
+    const minimapBounds = shallowRef<Rect>()
+    const minimapStateTokens = computed(() => stateTokensByTaskId(props.execution))
+    const hasMinimap = ref(false)
+    let isMinimapDecided = false
+    const showsMinimap = computed(() =>
+        hasMinimap.value && vueFlowState.dimensions.width >= MINIMAP.MIN_CONTAINER_WIDTH_PX,
+    )
+
+    function decideMinimap(isLarge: boolean) {
+        if (isMinimapDecided) return
+        isMinimapDecided = true
+        hasMinimap.value = isLarge
+    }
+
+    function panTo(center: Point) {
+        vueFlowStore.setCenter(center.x, center.y, {zoom: vueFlowStore.viewport.value.zoom})
+    }
+
+    function openingView() {
+        const targetUid = openingTaskUid()
+        return () => {
+            const container = vueFlowState.dimensions
+            const bounds = graphBounds(laidOutRects)
+            if (!container.width || !container.height || !bounds) return vueFlowStore.fitView()
+            const isLarge = isLargeGraph(bounds, container)
+            decideMinimap(isLarge)
+            if (!isLarge) return vueFlowStore.fitView()
+            const start = startViewport(laidOutRects, bounds, container, props.isHorizontal)
+            const target = targetUid ? visibleRect(targetUid, laidOutRects) : undefined
+            const isTargetOffscreen = target !== undefined && !isRectInView(target, start, container)
+            return vueFlowStore.setViewport(isTargetOffscreen ? centeredViewport(target, bounds, container) : start)
+        }
+    }
 
     const FOCUS_MAX_ZOOM = 1
 
     function focusTask(taskId: string) {
         const node = getNodes.value.find((candidate) => afterLastDot(candidate.id) === taskId)
-        if (node) vueFlowStore.fitView({nodes: [{id: node.id}], maxZoom: FOCUS_MAX_ZOOM, duration: 300})
+        if (node) applyView(() => vueFlowStore.fitView({nodes: [{id: node.id}], maxZoom: FOCUS_MAX_ZOOM, duration: 300}))
     }
 
     defineExpose({focusTask})
 
-    const refitOnNodesInitialized = ref(false)
+    const reopenOnNodesInitialized = ref(false)
     onNodesInitialized(() => {
-        if (!initialFitDone.value) {
-            initialFitDone.value = true
+        if (!initialViewportDone.value) {
+            initialViewportDone.value = true
             // A caller passing its own starting zoom (Storybook, tests) means fitView() would
             // immediately discard it.
-            if (!props.defaultViewport) fitGraph()
+            if (!props.defaultViewport) applyView(openingView())
             return
         }
-        if (refitOnNodesInitialized.value) {
-            refitOnNodesInitialized.value = false
-            fitGraph()
+        if (reopenOnNodesInitialized.value) {
+            reopenOnNodesInitialized.value = false
+            applyView(openingView())
         }
     })
 
@@ -617,13 +676,14 @@
         generateGraph()
     })
 
-    const generateGraph = (shouldFit = false) => {
+    const generateGraph = (shouldReopen = false) => {
         setEdges([])
         setNodes([])
 
         nextTick(() => {
             emit("loading", true)
 
+            restoreStoredLanes()
             const oldCollapsed = collapsed.value
             collapsed.value = new Set<string>()
             hiddenNodes.value = []
@@ -650,9 +710,12 @@
             )
 
             if (elements) {
+                laidOutRects = layoutRects(elements)
+                minimapItemList.value = minimapItems(elements, laidOutRects)
+                minimapBounds.value = graphBounds(laidOutRects)
                 setNodes(elements.filter(isNode))
                 setEdges(elements.filter(isEdge))
-                if (shouldFit) refitOnNodesInitialized.value = true
+                if (shouldReopen) reopenOnNodesInitialized.value = true
                 emit("loading", false)
             }
         })
@@ -778,7 +841,8 @@
         }
 
         if (regenerate) {
-            generateGraph(true)
+            rememberLanes()
+            generateGraph()
         }
     }
 
@@ -795,23 +859,63 @@
         hiddenNodes.value = []
         clusterToNode.value = []
         collapsed.value.delete(expandData.id)
+        forgetLanesKeptOpen([expandData.id])
 
         collapsed.value.forEach(n => collapseCluster(CLUSTER_PREFIX + n, false))
 
-        generateGraph(true)
+        rememberLanes()
+        generateGraph()
     }
 
 
     const uncollapseAll = () => {
         collapsed.value = new Set()
+        lanesKeptOpenForTarget = new Set()
         hiddenNodes.value = []
         edgeReplacer.value = {}
         clusterToNode.value = []
-        generateGraph(true)
+        rememberLanes()
+        generateGraph()
     }
 
     const outermostLaneUids = (uids: string[]) =>
         uids.filter((uid) => !uids.some((other) => other !== uid && uid.startsWith(`${other}.`)))
+
+    const lanesStorage = useCollapsedLanesStorage(() => props.lanesStorageKey)
+    let areStoredLanesRestored = false
+    let lanesKeptOpenForTarget = new Set<string>()
+
+    watch(() => props.lanesStorageKey, () => {
+        lanesStorage.flush()
+        areStoredLanesRestored = false
+        lanesKeptOpenForTarget = new Set()
+        collapsed.value = new Set()
+    })
+
+    const isLaneOrNested = (uid: string, laneUid: string) => uid === laneUid || uid.startsWith(`${laneUid}.`)
+
+    function forgetLanesKeptOpen(laneUidsToForget: string[]) {
+        lanesKeptOpenForTarget = new Set([...lanesKeptOpenForTarget].filter((uid) => !laneUidsToForget.some((laneUid) => isLaneOrNested(uid, laneUid))))
+    }
+
+    function restoreStoredLanes() {
+        if (areStoredLanesRestored || !props.lanesStorageKey || !props.flowGraph.nodes.length) return
+        areStoredLanesRestored = true
+        const storedLanes = lanesStorage.read()
+        if (!storedLanes.length) return
+        const targetUid = openingTaskUid()
+        const targetLanes = new Set(targetUid ? ancestorLaneUids(targetUid) : [])
+        const lanes = outermostLaneUids(storedLanes)
+        lanesKeptOpenForTarget = new Set(lanes.filter((uid) => targetLanes.has(uid)))
+        collapsed.value = new Set(lanes.filter((uid) => !targetLanes.has(uid)))
+    }
+
+    const laneUids = computed(() => new Set(collapsibleClusters.value.map((entry) => entry.cluster.uid.replace(CLUSTER_PREFIX, ""))))
+
+    function rememberLanes() {
+        const lanes = outermostLaneUids([...collapsed.value, ...lanesKeptOpenForTarget])
+        lanesStorage.write(lanes.filter((uid) => laneUids.value.has(uid)))
+    }
 
     const collapsibleLaneUids = computed(() =>
         outermostLaneUids(
@@ -824,7 +928,9 @@
     const setLanesCollapsed = (uids: string[], shouldCollapse: boolean) => {
         const next = new Set(collapsed.value)
         uids.forEach((uid) => (shouldCollapse ? next.add(uid) : next.delete(uid)))
+        if (!shouldCollapse) forgetLanesKeptOpen(uids)
         collapsed.value = new Set(outermostLaneUids([...next]))
+        rememberLanes()
         generateGraph()
     }
 

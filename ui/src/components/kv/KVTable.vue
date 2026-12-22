@@ -212,6 +212,7 @@
                     v-else-if="kv.type === 'DATETIME'"
                     v-model="kv.value"
                     type="datetime"
+                    :timezone="dateUtils.currentTimezone()"
                 />
                 <KsDatePicker
                     data-test="kv-table-kv-date"
@@ -576,7 +577,7 @@
     const rules = ref({
         key: [
             {required: true, trigger: "change"},
-            {validator: kvKeyDuplicate, trigger: "change"},
+            {validator: kvKeyDuplicate, trigger: "blur"},
         ],
         value: [
             {required: true, trigger: "change"},

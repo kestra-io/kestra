@@ -18,6 +18,10 @@ inputs:
 tasks:
   - id: approval
     type: io.kestra.core.tasks.test.ApprovalAfterTask
+    onWait:
+      - id: notify
+        type: io.kestra.plugin.core.debug.Return
+        format: "{{ outputs.approval.url }}"
     onApprove:
       - id: approved
         type: io.kestra.plugin.core.log.Log

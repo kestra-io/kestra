@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -73,6 +74,7 @@ class ApprovalBeforeDecisionTest {
             taskOutputService.saveOutputs(taskRun, MapUtils.merge(taskOutputService.getOutputs(taskRun), Map.of(HANDLER_OUTPUT, true)));
             return new ApprovalRequestHandler.OpenedRequest(null, "case-" + execution.getId());
         }).when(handler).open(any(), any(), any(), any(), any());
+        doNothing().when(handler).validate(any());
         return handler;
     }
 
@@ -106,6 +108,15 @@ class ApprovalBeforeDecisionTest {
         Map<String, Object> outputs = taskOutputService.getOutputs(paused.findTaskRunsByTaskId("approval").getFirst());
 
         assertThat(outputs).containsEntry(HANDLER_OUTPUT, true).containsEntry(Approval.CASE_ID_OUTPUT, "case-" + paused.getId());
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/approval-before-decision.yaml" })
+    void shouldExposeTheExecutionUrlToOnWaitWhenTheHandlerReturnsNoUrl() throws Exception {
+        Execution paused = runnerUtils.runOneUntilPaused(MAIN_TENANT, "io.kestra.tests", "approval-before-decision", null, null, Duration.ofSeconds(30));
+
+        assertThat((String) taskOutputService.getOutputs(paused.findTaskRunsByTaskId("notify").getFirst()).get("value"))
+            .endsWith("/executions/io.kestra.tests/approval-before-decision/" + paused.getId());
     }
 
     @Test
@@ -181,6 +192,8 @@ class ApprovalBeforeDecisionTest {
         Map<String, Object> outputs = taskOutputService.getOutputs(execution.findTaskRunsByTaskId("approval").getFirst());
         assertThat(outputs.get(Approval.DECISION_OUTPUT)).isEqualTo("APPROVED");
         assertThat(outputs.get(Approval.AUTO_OUTPUT)).isEqualTo(true);
+        assertThat(outputs.get(Approval.TITLE_OUTPUT)).isEqualTo("Review approval-auto-after-tasks");
+        assertThat((String) outputs.get(Approval.URL_OUTPUT)).endsWith(execution.getId());
     }
 
     @Test

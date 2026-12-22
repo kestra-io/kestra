@@ -4,4 +4,5 @@ namespace: io.kestra.tests
 tasks:
   - id: approval
     type: io.kestra.core.tasks.test.ApprovalAfterLoopTask
+    title: "Review {{ flow.id }}"
     autoApprove: true

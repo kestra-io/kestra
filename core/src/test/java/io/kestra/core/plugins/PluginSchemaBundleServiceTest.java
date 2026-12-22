@@ -329,6 +329,35 @@ class PluginSchemaBundleServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void shouldAddCatalogTypesAsStubsAndServeTheirDefinitionsSeparately() throws IOException {
+        // Given
+        Files.writeString(tempDir.resolve("plugins-schema.json"), """
+            {
+              "definitions": {
+                "io.kestra.core.models.tasks.Task": {"anyOf": [{"$ref": "#/definitions/a.Task"}]},
+                "a.Task": {"type": "object", "title": "A task", "properties": {"type": {"const": "a.Task"}, "level": {"type": "integer"}}},
+                "a.Nested": {"type": "object"}
+              },
+              "roots": {"task": "#/definitions/io.kestra.core.models.tasks.Task"}
+            }
+            """);
+        PluginSchemaBundleService service = new PluginSchemaBundleService(config(tempDir.resolve("plugins-schema.json").toString(), null), versionProvider);
+        Map<String, Object> localSchema = Map.of("definitions", Map.of("io.kestra.core.models.tasks.Task", Map.of("anyOf", java.util.List.of())));
+
+        // When
+        Map<String, Object> merged = service.mergeStubsWithBundle(localSchema);
+
+        // Then
+        Map<String, Object> stub = (Map<String, Object>) ((Map<String, Object>) merged.get("definitions")).get("a.Task");
+        assertThat(stub).containsEntry("$stub", true).containsEntry("title", "A task");
+        assertThat((Map<String, Object>) stub.get("properties")).containsOnlyKeys("type");
+        Map<String, Object> definition = (Map<String, Object>) service.definitionsOf("a.Task").orElseThrow().get("a.Task");
+        assertThat((Map<String, Object>) definition.get("properties")).containsKeys("type", "level");
+        assertThat(service.definitionsOf("a.Nested")).isEmpty();
+    }
+
+    @Test
     void shouldPreferExplicitPathOverClasspathAndUrl() throws Exception {
         // Given: all three sources present
         Path localFile = Files.writeString(tempDir.resolve("plugins-schema.json"), "{}");

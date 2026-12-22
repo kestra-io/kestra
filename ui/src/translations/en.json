@@ -3202,6 +3202,7 @@
     "pricing": "Pricing",
     "license": "License",
     "block_editor": {
+      "definition_load_error": "The properties of this type could not be loaded.",
       "add_switch_case": "Add case",
       "adding_to": "New entry in {section}",
       "add_task": "Add task",

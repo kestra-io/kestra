@@ -152,13 +152,81 @@ public class JsonSchemaGenerator {
         return this.schemas(cls, arrayOf, allowedPluginTypes, false);
     }
 
+    /**
+     * Same schema as {@link #schemas(Class, boolean)}, except that each task and trigger outside {@code fullTypes} is a stub:
+     * its type and aliases, title and deprecation, marked {@code $stub}. Stubbed classes are not walked by reflection.
+     */
+    public <T> Map<String, Object> schemasWithStubs(Class<? extends T> cls, boolean arrayOf, Set<Class<?>> fullTypes) {
+        return this.schemas(cls, arrayOf, Collections.emptyList(), false, fullTypes);
+    }
+
+    /**
+     * The definitions completing the stubs of the task or trigger named {@code typeName} in a schema of {@link #schemasWithStubs}.
+     * Each registered class of that name (one per installed version) gets the definition replacing its stub, plus helper
+     * definitions suffixed with that name. References to other tasks and triggers point to the stubs of the receiving schema.
+     */
+    public Map<String, Object> definitionsOf(String typeName) {
+        Map<String, Object> definitions = new LinkedHashMap<>();
+        this.getRegisteredPlugins()
+            .stream()
+            .flatMap(plugin -> Stream.concat(plugin.getTasks().stream(), plugin.getTriggers().stream()))
+            .filter(type -> type.getName().equals(typeName))
+            .distinct()
+            .forEach(type -> definitions.putAll(this.definitionsOfClass(type)));
+        return definitions;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> definitionsOfClass(Class<?> type) {
+        Map<String, Object> schema = this.schemasWithStubs(type, false, Set.of(type));
+        String main = definitionName((String) schema.get("$ref"));
+        Map<String, Object> own = new LinkedHashMap<>((Map<String, Object>) schema.get("definitions"));
+        own.values().removeIf(definition -> definition instanceof Map<?, ?> map && map.containsKey("$stub"));
+
+        Map<String, Object> compacted = (Map<String, Object>) JsonSchemaCompactor.compact(Map.of("definitions", own)).get("definitions");
+        Map<String, Object> renamed = new LinkedHashMap<>();
+        compacted.forEach((name, definition) -> renamed.put(
+            name.equals(main) ? name : name + "@" + main,
+            withSuffixedRefs(definition, compacted.keySet(), main)
+        ));
+        return renamed;
+    }
+
+    private static Object withSuffixedRefs(Object node, Set<String> ownNames, String main) {
+        if (node instanceof Map<?, ?> map) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            map.forEach((key, value) ->
+            {
+                if ("$ref".equals(key) && value instanceof String ref && ownNames.contains(definitionName(ref)) && !definitionName(ref).equals(main)) {
+                    copy.put("$ref", ref + "@" + main);
+                } else {
+                    copy.put((String) key, withSuffixedRefs(value, ownNames, main));
+                }
+            });
+            return copy;
+        }
+        return node instanceof List<?> list ? list.stream().map(value -> withSuffixedRefs(value, ownNames, main)).toList() : node;
+    }
+
     public <T> Map<String, Object> schemas(Class<? extends T> cls, boolean arrayOf, List<String> allowedPluginTypes, boolean withOutputs) {
+        return this.schemas(cls, arrayOf, allowedPluginTypes, withOutputs, null);
+    }
+
+    private <T> Map<String, Object> schemas(Class<? extends T> cls, boolean arrayOf, List<String> allowedPluginTypes, boolean withOutputs, Set<Class<?>> fullTypes) {
         SchemaGeneratorConfigBuilder builder = new SchemaGeneratorConfigBuilder(
             SchemaVersion.DRAFT_7,
             OptionPreset.PLAIN_JSON
         );
 
+        // Before build(), so that no other definition provider scans the members of a stubbed class.
+        if (fullTypes != null) {
+            stubTypesOutside(builder, fullTypes);
+        }
         this.build(builder, true, allowedPluginTypes, withOutputs);
+        // After build(), which sets the naming strategy this one replaces.
+        if (fullTypes != null) {
+            nameDuplicatedTypesByVersion(builder);
+        }
 
         SchemaGeneratorConfig schemaGeneratorConfig = builder.build();
 
@@ -1242,6 +1310,78 @@ public class JsonSchemaGenerator {
                 property, withDocumentationOf(properties.get(property), context.getGeneratorConfig().createObjectNode())
                     .put("const", defaultValue)
             );
+        });
+    }
+
+    private void stubTypesOutside(SchemaGeneratorConfigBuilder builder, Set<Class<?>> fullTypes) {
+        Set<Class<?>> stubbed = new HashSet<>();
+        Map<Class<?>, List<String>> aliases = new HashMap<>();
+        for (RegisteredPlugin plugin : this.getRegisteredPlugins()) {
+            stubbed.addAll(plugin.getTasks());
+            stubbed.addAll(plugin.getTriggers());
+            if (plugin.getAliases() != null) {
+                plugin.getAliases().values().forEach(alias -> aliases.computeIfAbsent(alias.getValue(), key -> new ArrayList<>()).add(alias.getKey()));
+            }
+        }
+        stubbed.removeAll(fullTypes);
+
+        builder.forTypesInGeneral().withCustomDefinitionProvider((javaType, context) ->
+        {
+            Class<?> type = javaType.getErasedType();
+            if (!stubbed.contains(type)) {
+                return null;
+            }
+            LinkedHashSet<String> names = new LinkedHashSet<>(List.of(type.getName()));
+            Optional.ofNullable(io.kestra.core.models.Plugin.getAliases(type)).ifPresent(names::addAll);
+            names.addAll(aliases.getOrDefault(type, List.of()));
+
+            ObjectNode stub = context.getGeneratorConfig().createObjectNode().put("type", "object").put("$stub", true);
+            ObjectNode typeNode = stub.putObject("properties").putObject("type");
+            if (names.size() == 1) {
+                typeNode.put("const", type.getName());
+            } else {
+                names.forEach(typeNode.putArray("enum")::add);
+            }
+            stub.putArray("required").add("type");
+            Schema schema = type.getAnnotation(Schema.class);
+            if (schema != null && !schema.title().isEmpty()) {
+                stub.put("title", schema.title());
+            }
+            if ((schema != null && schema.deprecated()) || type.isAnnotationPresent(Deprecated.class)) {
+                stub.put("$deprecated", "true");
+            }
+            return new CustomDefinition(stub, CustomDefinition.DefinitionType.STANDARD, CustomDefinition.AttributeInclusion.NO);
+        });
+    }
+
+    /**
+     * Several versions of a plugin give several classes of one name, which victools numbers in the order it meets them. A stub
+     * and the definition replacing it come from two generations, so they are named after the version instead.
+     */
+    private void nameDuplicatedTypesByVersion(SchemaGeneratorConfigBuilder builder) {
+        Map<String, Map<Class<?>, String>> versionsByName = new HashMap<>();
+        for (RegisteredPlugin plugin : this.getRegisteredPlugins()) {
+            Stream.concat(plugin.getTasks().stream(), plugin.getTriggers().stream()).forEach(
+                type -> versionsByName.computeIfAbsent(type.getName(), name -> new HashMap<>()).put(type, Objects.toString(plugin.version(), ""))
+            );
+        }
+        versionsByName.values().removeIf(versions -> versions.size() < 2);
+        if (versionsByName.isEmpty()) {
+            return;
+        }
+
+        builder.forTypesInGeneral().withDefinitionNamingStrategy(new DefaultSchemaDefinitionNamingStrategy() {
+            @Override
+            public String getDefinitionNameForKey(DefinitionKey key, SchemaGenerationContext context) {
+                String name = context.getTypeContext().getFullTypeDescription(key.getType());
+                String version = versionsByName.getOrDefault(name, Map.of()).get(key.getType().getErasedType());
+                return version == null ? name : name + "_" + version;
+            }
+
+            @Override
+            public String adjustNullableName(DefinitionKey key, String definitionName, SchemaGenerationContext context) {
+                return definitionName;
+            }
         });
     }
 

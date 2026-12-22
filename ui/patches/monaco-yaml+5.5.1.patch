@@ -1,5 +1,5 @@
 diff --git a/node_modules/monaco-yaml/yaml.worker.js b/node_modules/monaco-yaml/yaml.worker.js
-index beade0d..cd9a295 100644
+index beade0d..3bf9158 100644
 --- a/node_modules/monaco-yaml/yaml.worker.js
 +++ b/node_modules/monaco-yaml/yaml.worker.js
 @@ -2610,7 +2610,7 @@ var SchemaCollector2 = class _SchemaCollector {
@@ -248,3 +248,122 @@ index beade0d..cd9a295 100644
                this.addSchemaValueCompletions(propertySchema, separatorAfter, collector, types, ignoreScalars);
              }
            }
+@@ -9568,13 +9701,86 @@ function getLanguageService(params) {
+ }
+ 
+ // src/yaml.worker.ts
+-async function schemaRequestService(uri) {
+-  const response = await fetch(uri);
++// A schema asked with `stubs=true` holds `$stub` definitions, completed with those of the types a document uses before a request is served.
++var lazySchemas = /* @__PURE__ */ new Map();
++var LAZY_RETRY_DELAY = 3e4;
++async function fetchText(uri, options) {
++  const response = await fetch(uri, options);
+   if (response.ok) {
+     return response.text();
+   }
+   throw new Error(`Schema request failed for ${uri}`);
+ }
++function isLazySchema(uri) {
++  return /[?&]stubs=true(&|$)/.test(decodeURIComponent(uri));
++}
++function stubbedTypes(definitions) {
++  const types = /* @__PURE__ */ new Set();
++  for (const definition of Object.values(definitions)) {
++    if (!definition.$stub) continue;
++    for (const type of definition.properties.type.enum ?? [definition.properties.type.const]) types.add(type);
++  }
++  return types;
++}
++function lazyEntry(uri) {
++  if (!lazySchemas.has(uri)) {
++    const entry = fetchText(uri).then((body) => {
++      const schema = JSON.parse(body);
++      return { schema, stubs: stubbedTypes(schema.definitions), pending: /* @__PURE__ */ new Map(), failedAt: /* @__PURE__ */ new Map() };
++    });
++    entry.catch(() => lazySchemas.delete(uri));
++    lazySchemas.set(uri, entry);
++  }
++  return lazySchemas.get(uri);
++}
++async function schemaRequestService(requestedUri) {
++  if (!isLazySchema(requestedUri)) return fetchText(requestedUri);
++  // The language service encodes the query string.
++  return JSON.stringify((await lazyEntry(decodeURIComponent(requestedUri))).schema);
++}
++function loadDefinitions(uri, entry, type, lastAttempt) {
++  if (!entry.pending.has(type)) {
++    const url = uri.replace(/schemas\/.*/, `schemas/definitions/${encodeURIComponent(type)}`);
++    entry.pending.set(type, fetchText(url, { signal: AbortSignal.timeout(LAZY_RETRY_DELAY) }).then((body) => {
++      const definitions = JSON.parse(body);
++      // A reference to a definition that the schema lacks means the installed plugins changed since it was fetched.
++      const outdated = [...body.matchAll(/"#\/definitions\/([^"]+)"/g)].some(([, name]) => !(name in entry.schema.definitions) && !(name in definitions));
++      if (outdated && !lastAttempt) {
++        lazySchemas.delete(uri);
++      } else {
++        Object.assign(entry.schema.definitions, definitions);
++        entry.stubs = stubbedTypes(entry.schema.definitions);
++        if (entry.stubs.has(type)) entry.failedAt.set(type, Date.now());
++      }
++      return outdated && !lastAttempt ? "outdated" : "loaded";
++    }).catch((error) => {
++      entry.failedAt.set(type, Date.now());
++      console.warn("monaco-yaml: cannot load a type definition", error);
++      return "failed";
++    }).finally(() => entry.pending.delete(type)));
++  }
++  return entry.pending.get(type);
++}
++async function loadUsedTypes(ls, document, schemas) {
++  const fileName = document.uri.split("/").pop();
++  const used = [...new Set([...document.getText().matchAll(/\btype\s*:\s*["']?([\w.$]+)/g)].map((match) => match[1]))];
++  for (const { uri: schemaUri, fileMatch } of schemas ?? []) {
++    if (!isLazySchema(schemaUri) || !fileMatch.some((match) => fileName.startsWith(match.split("*")[0]))) continue;
++    const uri = decodeURIComponent(schemaUri);
++    for (let attempt = 0; attempt < 2; attempt++) {
++      let entry;
++      try {
++        entry = await lazyEntry(uri);
++      } catch {
++        break;
++      }
++      const missing = used.filter((type) => entry.stubs.has(type) && !(Date.now() - entry.failedAt.get(type) < LAZY_RETRY_DELAY));
++      const results = await Promise.all(missing.map((type) => loadDefinitions(uri, entry, type, attempt === 1)));
++      if (results.some((result) => result !== "failed")) ls.resetSchema(schemaUri);
++      if (!results.includes("outdated")) break;
++    }
++  }
++}
+ var telemetry = {
+   send() {
+   },
+@@ -9617,12 +9823,18 @@ initialize(
+         }
+       }
+     };
++    const withDefinitions = (fn) => withDocument(async (document, ...args) => {
++      await loadUsedTypes(ls, document, languageSettings.schemas);
++      return fn(document, ...args);
++    });
++    // The schema service keeps one handle per spelling of a URI and a reset only clears the normalized one.
++    languageSettings.schemas = languageSettings.schemas?.map((schema) => isLazySchema(schema.uri) ? { ...schema, uri: normalizeId(schema.uri) } : schema);
+     ls.configure({ ...languageSettings, format: Boolean(format2?.enable) });
+     return {
+-      doValidation: withDocument(
++      doValidation: withDefinitions(
+         (document) => ls.doValidation(document, Boolean(languageSettings.isKubernetes))
+       ),
+-      doComplete: withDocument(
++      doComplete: withDefinitions(
+         (document, position) => ls.doComplete(document, position, Boolean(languageSettings.isKubernetes))
+       ),
+       doDefinition: withDocument(
+@@ -9631,7 +9843,7 @@ initialize(
+       doDocumentOnTypeFormatting: withDocument(
+         (document, position, ch, options) => ls.doDocumentOnTypeFormatting(document, { ch, options, position, textDocument: document })
+       ),
+-      doHover: withDocument(ls.doHover),
++      doHover: withDefinitions(ls.doHover),
+       doRename: withDocument(
+         (document, position, newName) => ls.doRename(document, { newName, position, textDocument: document })
+       ),

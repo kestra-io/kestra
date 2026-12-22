@@ -51,16 +51,20 @@ final class PluginSchemaBundleMerger {
      * always emits the full registered subtype list at such sites and the subtype sets of distinct
      * discriminators are disjoint. Dedup is by FQCN per site, so an installed subtype is never
      * shadowed and re-merging is idempotent.
+     *
+     * <p>
+     * With {@code stubs}, the added definitions of tasks and triggers carry no property and are marked {@code $stub}.
      */
-    static void mergeLightweightSubtypes(ObjectNode local, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+    static void mergeLightweightSubtypes(ObjectNode local, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots, boolean stubs) {
         JsonNode localDefsNode = local.get("definitions");
         ObjectNode localDefinitions = localDefsNode instanceof ObjectNode existing ? existing : local.putObject("definitions");
 
         List<ArrayNode> anyOfSites = new ArrayList<>();
         collectAnyOfSites(local, anyOfSites);
 
-        bundleRoots.values().forEach(bundleRootRef ->
+        bundleRoots.forEach((type, bundleRootRef) ->
         {
+            boolean stubbed = stubs && isStubbable(type);
             ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(bundleRootRef));
             if (bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
                 return;
@@ -76,7 +80,7 @@ final class PluginSchemaBundleMerger {
             ObjectNode localEntry = definitionEntry(localDefinitions, definitionKeyFromRef(bundleRootRef));
             if (localEntry != null) {
                 ArrayNode namedAnyOf = localEntry.get("anyOf") instanceof ArrayNode existing ? existing : localEntry.putArray("anyOf");
-                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions);
+                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions, stubbed);
             }
 
             anyOfSites.forEach(site ->
@@ -84,13 +88,27 @@ final class PluginSchemaBundleMerger {
                 if (Collections.disjoint(refKeys(site), bundleSubtypes)) {
                     return;
                 }
-                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions);
+                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions, stubbed);
             });
         });
     }
 
+    /** The lightweight definition of {@code fqcn} when the bundle lists it as a task or a trigger, {@code null} otherwise. */
+    @Nullable
+    static ObjectNode taskOrTriggerDefinition(String fqcn, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+        boolean listed = bundleRoots.entrySet().stream()
+            .filter(root -> isStubbable(root.getKey()))
+            .map(root -> definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue())))
+            .anyMatch(entry -> entry != null && entry.get("anyOf") instanceof ArrayNode branches && refKeys(branches).contains(fqcn));
+        return listed ? lightweightDefinition(fqcn, definitionEntry(bundleDefinitions, fqcn)) : null;
+    }
+
+    private static boolean isStubbable(SchemaType type) {
+        return type == SchemaType.TASK || type == SchemaType.TRIGGER;
+    }
+
     /** Appends a {@code $ref} branch (and its lightweight definition when missing) for every bundle subtype not already listed at {@code site}. */
-    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions) {
+    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions, boolean stubbed) {
         Set<String> existingSubtypes = refKeys(site);
         bundleSubtypes.forEach(subtypeKey ->
         {
@@ -98,10 +116,20 @@ final class PluginSchemaBundleMerger {
                 return;
             }
             if (!localDefinitions.has(subtypeKey)) {
-                localDefinitions.set(subtypeKey, lightweightDefinition(subtypeKey, definitionEntry(bundleDefinitions, subtypeKey)));
+                ObjectNode definition = lightweightDefinition(subtypeKey, definitionEntry(bundleDefinitions, subtypeKey));
+                localDefinitions.set(subtypeKey, stubbed ? stub(definition) : definition);
             }
             site.add(JsonNodeFactory.instance.objectNode().put("$ref", "#/definitions/" + subtypeKey));
         });
+    }
+
+    private static ObjectNode stub(ObjectNode definition) {
+        ObjectNode stub = JsonNodeFactory.instance.objectNode().put("type", "object").put("$stub", true);
+        stub.putObject("properties").set("type", definition.path("properties").path("type"));
+        stub.putArray("required").add("type");
+        copyText(definition, stub, "title");
+        copyText(definition, stub, "$deprecated");
+        return stub;
     }
 
     /** Collects every {@code anyOf} array node in the tree (before any mutation, so patching sites can't re-trigger traversal). */

@@ -4,15 +4,15 @@ import {SchemasSettings} from "monaco-yaml"
 export const yamlSchemas: () => SchemasSettings[] = () => [
     {
         fileMatch: ["flow-*.yaml"],
-        uri: `${apiUrlWithoutTenants()}/plugins/schemas/flow?includeCatalog=true`,
+        uri: `${apiUrlWithoutTenants()}/plugins/schemas/flow?includeCatalog=true&stubs=true`,
     },
     {
         fileMatch: ["task-*.yaml"],
-        uri: `${apiUrlWithoutTenants()}/plugins/schemas/task?includeCatalog=true`,
+        uri: `${apiUrlWithoutTenants()}/plugins/schemas/task?includeCatalog=true&stubs=true`,
     },
     {
         fileMatch: ["trigger-*.yaml"],
-        uri: `${apiUrlWithoutTenants()}/plugins/schemas/trigger?includeCatalog=true`,
+        uri: `${apiUrlWithoutTenants()}/plugins/schemas/trigger?includeCatalog=true&stubs=true`,
     },
     {
         fileMatch: ["plugindefault-*.yaml"],

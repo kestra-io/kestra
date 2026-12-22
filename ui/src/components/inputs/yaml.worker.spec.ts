@@ -12,7 +12,7 @@ interface YamlService {
 
 type CreateService = (
     ctx: {getMirrorModels: () => {uri: string; version: number; getValue: () => string}[]},
-    options: {validate: boolean; completion: boolean; schemas: {uri: string; fileMatch: string[]; schema: object}[]},
+    options: {validate: boolean; completion: boolean; enableSchemaRequest?: boolean; schemas: {uri: string; fileMatch: string[]; schema?: object}[]},
 ) => YamlService
 
 const worker = vi.hoisted(() => ({create: undefined as CreateService | undefined}))
@@ -119,5 +119,42 @@ describe("yaml worker type discriminator", () => {
         const completion = await service.doComplete(URI, {line: 6, character: "    type: io.kestra.Log".length})
 
         expect(completion.items.map((item) => item.label)).toEqual(expect.arrayContaining(TYPES))
+    })
+})
+
+describe("yaml worker lazy definitions", () => {
+    const SCHEMA_URL = "http://kestra.local/api/v1/main/plugins/schemas/flow?includeCatalog=true&stubs=true"
+    const stub = (type: string) => ({type: "object", $stub: true, properties: {type: {const: type}}, required: ["type"]})
+    const stubbed = {
+        type: "object",
+        properties: {tasks: {type: "array", items: {anyOf: [{$ref: "#/definitions/a.Log"}, {$ref: "#/definitions/a.Broken"}]}}},
+        definitions: {"a.Log": stub("a.Log"), "a.Broken": stub("a.Broken")},
+    }
+    const definition = {"a.Log": {type: "object", properties: {type: {const: "a.Log"}, message: {type: "string"}}, required: ["type", "message"]}}
+
+    it("validates a used type against its loaded definition, and leaves one that cannot be loaded alone", async () => {
+        const requested: string[] = []
+        vi.stubGlobal("fetch", (url: string) => {
+            requested.push(url)
+            const body = url.includes("/definitions/a.Log") ? definition : url.includes("/definitions/") ? undefined : stubbed
+            return Promise.resolve(new Response(JSON.stringify(body), {status: body ? 200 : 500}))
+        })
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        await import("monaco-yaml/yaml.worker")
+        const text = "tasks:\n  - type: a.Log\n  - type: a.Broken\n    anything: true"
+        const service = worker.create!(
+            {getMirrorModels: () => [{uri: URI, version: 1, getValue: () => text}]},
+            {validate: true, completion: true, enableSchemaRequest: true, schemas: [{uri: SCHEMA_URL, fileMatch: ["flow-*.yaml"]}]},
+        )
+
+        const diagnostics = await service.doValidation(URI)
+
+        expect(diagnostics.map((d) => `${d.range.start.line}: ${d.message}`)).toEqual(["1: Missing property \"message\"."])
+        expect(requested.filter((url) => url.includes("/definitions/")).sort()).toEqual([
+            "http://kestra.local/api/v1/main/plugins/schemas/definitions/a.Broken",
+            "http://kestra.local/api/v1/main/plugins/schemas/definitions/a.Log",
+        ])
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
     })
 })

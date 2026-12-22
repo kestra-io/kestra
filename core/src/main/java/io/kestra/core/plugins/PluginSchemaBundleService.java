@@ -189,6 +189,29 @@ public class PluginSchemaBundleService {
      * @return merged schema, or the original when nothing to merge
      */
     public Map<String, Object> mergeWithBundle(SchemaType type, Map<String, Object> localSchema) {
+        return mergeWithBundle(localSchema, false);
+    }
+
+    /** Same as {@link #mergeWithBundle}, adding each catalog type as a stub, completed by {@link #definitionsOf}. */
+    public Map<String, Object> mergeStubsWithBundle(Map<String, Object> localSchema) {
+        return mergeWithBundle(localSchema, true);
+    }
+
+    /**
+     * Returns the lightweight definition of a task or trigger of the catalog, keyed by its type, or empty when the bundle
+     * does not list it as one.
+     */
+    public Optional<Map<String, Object>> definitionsOf(String typeName) {
+        if (!isEnabled()) {
+            return Optional.empty();
+        }
+        Bundle loaded = getBundle();
+        return Optional.ofNullable(PluginSchemaBundleMerger.taskOrTriggerDefinition(typeName, loaded.definitions(), loaded.roots()))
+            .map(definition -> Map.of(typeName, MAPPER.convertValue(definition, MAP_TYPE)));
+    }
+
+    // Each local schema instance is either a full or a stub one, so it only ever gets merged one way.
+    private Map<String, Object> mergeWithBundle(Map<String, Object> localSchema, boolean stubs) {
         if (!isEnabled()) {
             return localSchema;
         }
@@ -201,7 +224,7 @@ public class PluginSchemaBundleService {
         return mergedSchemas.get(localSchema, local ->
         {
             ObjectNode mutable = MAPPER.convertValue(local, ObjectNode.class);
-            PluginSchemaBundleMerger.mergeLightweightSubtypes(mutable, loaded.definitions(), loaded.roots());
+            PluginSchemaBundleMerger.mergeLightweightSubtypes(mutable, loaded.definitions(), loaded.roots(), stubs);
             // The stubs repeat the documentation of every inherited property, once per catalog type.
             JsonSchemaCompactor.sharePropertySchemas(mutable);
             return MAPPER.convertValue(mutable, MAP_TYPE);

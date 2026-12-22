@@ -69,6 +69,8 @@ export interface FilterKeyConfig {
      */
     valueProvider?: (options?: {search?: string, meta?: FilterMeta}) => Promise<FilterValue[]>;
     valueType: "text" | "number" | "select" | "date" | "multi-select" | "key-value" | "radio" | "time-range";
+    /** For {@link valueType} === "select": the options are searched through `valueProvider({search})`, and a value that isn't one of them is used as typed. */
+    allowCustomValue?: boolean;
     allLabel?: string;
     allDescription?: string;
     /**

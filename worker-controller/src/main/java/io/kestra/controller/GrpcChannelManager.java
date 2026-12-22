@@ -108,7 +108,7 @@ public class GrpcChannelManager {
      * <li>{@code heartbeat} — the fixed-rate {@code AbstractServiceLivenessTask} schedule is already the
      * retry, and retrying in-call delays that cadence while briefly masking a real disconnect.</li>
      * <li>{@code getMaintenanceMode} — no client caller anywhere; only a server-side implementation.</li>
-     * <li>{@code sendWorkerTaskResults} / {@code sendWorkerTriggerResults} / {@code sendWorkerLogEntries} /
+     * <li>{@code sendWorkerTaskResults} / {@code sendWorkerTriggerResults} / {@code sendWorkerOperationResults} / {@code sendWorkerLogEntries} /
      * {@code sendWorkerMetricEntries} — {@code GrpcWorkerIOSender} owns redelivery, re-queuing results and
      * deliberately dropping logs and metrics so a high-volume stream cannot back-pressure the worker; a
      * channel policy would multiply attempts inside every redrive and duplicate the dropped log lines.</li>

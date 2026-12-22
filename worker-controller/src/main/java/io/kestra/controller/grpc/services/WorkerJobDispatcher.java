@@ -32,6 +32,7 @@ import io.kestra.controller.grpc.WorkerJobPayload;
 import io.kestra.controller.grpc.WorkerJobResponse;
 import io.kestra.controller.messages.MessageFormats;
 import io.kestra.controller.messages.RequestOrResponseHeaderFactory;
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.metrics.MetricRegistry;
@@ -42,6 +43,7 @@ import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.TriggerContext;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.operations.OperationError;
 import io.kestra.core.queues.BroadcastQueueInterface;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
@@ -169,6 +171,8 @@ public class WorkerJobDispatcher {
      */
     private final RunContextLoggerFactory runContextLoggerFactory;
 
+    private final AsyncOperationService asyncOperationService;
+
     @Inject
     public WorkerJobDispatcher(
         KeyedDispatchQueueInterface<WorkerJobEvent> workerJobEventQueue,
@@ -181,7 +185,8 @@ public class WorkerJobDispatcher {
         MetadataChangeListener metadataChangeListener,
         WorkerQueueResolver workerQueueResolver,
         List<WorkerLifecycleListener> lifecycleListeners,
-        RunContextLoggerFactory runContextLoggerFactory) {
+        RunContextLoggerFactory runContextLoggerFactory,
+        AsyncOperationService asyncOperationService) {
         this.workerJobEventQueue = workerJobEventQueue;
         this.workerJobRunningStateStore = workerJobRunningStateStore;
         this.workerTaskResultQueue = workerTaskResultQueue;
@@ -191,6 +196,7 @@ public class WorkerJobDispatcher {
         this.workerQueueResolver = workerQueueResolver;
         this.lifecycleListeners = List.copyOf(lifecycleListeners);
         this.runContextLoggerFactory = runContextLoggerFactory;
+        this.asyncOperationService = asyncOperationService;
 
         // Construct broadcast subscribers and gauges with cleanup on partial failure.
         // @PreDestroy is not invoked when bean construction fails, so any subscriber that has
@@ -818,6 +824,10 @@ public class WorkerJobDispatcher {
      * Fails a sticky job that could not reach its worker, so the task's retry and the flow's error handling apply.
      */
     public void failSticky(WorkerJobEvent event) {
+        if (event.job() instanceof WorkerOperation operation) {
+            failOperation(operation, OperationError.Code.WORKER_LOST, "The worker '%s' that must run this operation cannot be reached.".formatted(event.stickyRouting().workerId()));
+            return;
+        }
         if (!(event.job() instanceof WorkerTask workerTask)) {
             return;
         }
@@ -1051,6 +1061,8 @@ public class WorkerJobDispatcher {
         } else if (job instanceof WorkerTrigger workerTrigger) {
             workerJobRunningStateStore.save(NoTransactionContext.INSTANCE, WorkerTriggerRunning.of(workerTrigger, workerInstance));
             triggerEventQueue.send(new TriggerReceived(workerTrigger.triggerId(), context.getWorkerId()));
+        } else if (job instanceof WorkerOperation workerOperation) {
+            workerJobRunningStateStore.save(NoTransactionContext.INSTANCE, WorkerOperationRunning.of(workerOperation, workerInstance));
         }
     }
 
@@ -1142,7 +1154,13 @@ public class WorkerJobDispatcher {
             );
 
             triggerEventQueue.send(new TriggerEvaluated(workerTrigger.triggerId(), null));
+        } else if (job instanceof WorkerOperation operation) {
+            failOperation(operation, OperationError.Code.PAYLOAD_TOO_LARGE, oversizedPayloadMessage("operation", context.getWorkerId(), payloadSize, workerLimit));
         }
+    }
+
+    private void failOperation(WorkerOperation operation, OperationError.Code code, String message) {
+        asyncOperationService.failOperation(operation.getOperationId(), operation.getScope(), code, message);
     }
 
     private static String oversizedPayloadMessage(String jobKind, String workerId, int payloadSize, int workerLimit) {

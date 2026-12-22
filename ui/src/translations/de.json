@@ -380,7 +380,26 @@
         },
         "processed": "{count} verarbeitet",
         "rejected": "{count} abgelehnt",
-        "elapsed": "läuft seit {duration}"
+        "elapsed": "läuft seit {duration}",
+        "backToList": "Zurück zu Benachrichtigungen",
+        "inProgress": "Der Vorgang läuft. Diese Ansicht wird aktualisiert, sobald er beendet ist.",
+        "failed": "Der Vorgang ist fehlgeschlagen.",
+        "timedOut": "Der Vorgang wurde nicht rechtzeitig beendet.",
+        "expired": "Der Vorgang ist abgelaufen, bevor er ausgeführt werden konnte.",
+        "noOutput": "Die Operation hat ohne einen Wert geantwortet.",
+        "readError": "Die Operation konnte nicht gelesen werden.",
+        "failedItems": "Fehlgeschlagen",
+        "moreItems": "und {count} weitere",
+        "showInList": "In Liste anzeigen",
+        "widen": "Panel verbreitern",
+        "narrow": "Panel verkleinern",
+        "formatted": "Formatiert",
+        "raw": "Rohes JSON",
+        "details": {
+          "operation": "Operation",
+          "worker": "Worker",
+          "workerQueue": "Worker Queue"
+        }
       },
       "markAllRead": "Alle als gelesen markieren",
       "markUnread": "Als ungelesen markieren",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "Eine ähnliche Execution von Anfang an erstellen",
     "replay latest revision": "Replay mit neuester Revision",
     "replayed": "Replay der Execution wurde gestartet",
+    "replayOverrides": {
+      "action": "Replay mit Overrides",
+      "dialog_title": "Replay von {taskId} mit Overrides",
+      "note": "Läuft auf Revision {revision}. Vorherige Tasks werden nicht erneut ausgeführt. Die von dir geänderten Werte ersetzen ihre Outputs in der neuen Execution, für diesen Task und jeden Task danach.",
+      "load_error": "Die Outputs, die dieser Task liest, konnten nicht geladen werden.",
+      "empty_title": "Nichts zum Überschreiben",
+      "empty": "{taskId} liest keine Output einer vorherigen Task über einen festen Pfad.",
+      "invalid_number": "Gib eine Zahl ein.",
+      "invalid_boolean": "Gib „true“ oder „false“ ein.",
+      "invalid_json": "Gib gültiges JSON ein."
+    },
     "reused_task_run": {
       "label": "Wiederverwendet",
       "tooltip": "In dieser Execution nicht erneut ausgeführt. Sie wurde am {date} ausgeführt, und ihre Logs und Outputs stammen von diesem Run."
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "Diese Datei ist {size} groß. Das Laden kann eine Weile dauern und deinen Browser blockieren. Möchtest du sie trotzdem laden?",
       "big_file_download_only": "Diese Datei ist {size} groß. Sie ist zu groß, um sie im Editor zu öffnen. Lade sie stattdessen herunter.",
+      "binary_file_warning": "Dieser Dateityp kann nicht im Editor angezeigt werden. Lade die Datei herunter oder öffne sie trotzdem als Text.",
       "load_anyway": "Trotzdem laden",
+      "open_anyway": "Trotzdem öffnen",
       "load_error": "Die Dateivorschau konnte nicht geladen werden. Möglicherweise handelt es sich um ein vorübergehendes Problem oder ein Berechtigungsproblem.",
       "image_alt": "Vorschau des Bild-Outputs",
       "retry": "Erneut versuchen",

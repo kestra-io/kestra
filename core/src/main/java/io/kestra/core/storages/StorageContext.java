@@ -39,6 +39,8 @@ public class StorageContext {
 
     /** Per-flow subdir that holds execution storage. */
     public static final String EXECUTIONS_DIR_NAME = "executions";
+    public static final String STATES_DIR_NAME = "states";
+    public static final String CACHE_DIR_NAME = "cache";
 
     /** Prefix of namespace-level metadata directories ({@code _files}, {@code _kv}, …). */
     public static final String RESERVED_NAMESPACE_DIR_PREFIX = "_";
@@ -80,6 +82,16 @@ public class StorageContext {
         Objects.requireNonNull(flowId, "flowId");
         requireNoEmptySegment(namespace);
         return URI.create(KESTRA_PROTOCOL + "/" + namespaceAsPath(namespace) + "/" + Slugify.of(flowId) + "/" + EXECUTIONS_DIR_NAME + "/");
+    }
+
+    /**
+     * {@code kestra:///<namespace-as-path>/_operations/<operation-id>/}, or {@code kestra:///_operations/<operation-id>/}
+     * at the root of the tenant when {@code namespace} is {@code null}: where an operation keeps its files.
+     */
+    public static URI operationRootUri(@Nullable String namespace, @NotNull String operationId) {
+        Objects.requireNonNull(operationId, "operationId");
+        String root = namespace == null ? "" : "/" + namespaceAsPath(namespace);
+        return URI.create(KESTRA_PROTOCOL + root + "/_operations/" + operationId + "/");
     }
 
     /**
@@ -326,7 +338,7 @@ public class StorageContext {
             paths.add(Slugify.of(getFlowId()));
         }
 
-        paths.add("states");
+        paths.add(STATES_DIR_NAME);
 
         if (id != null) {
             paths.add(id);

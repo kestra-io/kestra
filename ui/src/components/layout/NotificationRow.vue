@@ -84,29 +84,18 @@
     import BellOutline from "vue-material-design-icons/BellOutline.vue"
     import Check from "vue-material-design-icons/Check.vue"
     import EmailMarkAsUnread from "vue-material-design-icons/EmailMarkAsUnread.vue"
-    import {humanizeNumber} from "../../utils/filters"
     import type {Notification} from "../../stores/notifications"
     import {NOTIFICATION_ICONS} from "../../utils/notificationIcons"
     import {progressColor, progressPercentage} from "../../utils/notificationProgress"
     import {isAbsoluteNotificationUrl, isNotificationLinkable} from "../../utils/notificationRoute"
+    import {notificationTitle} from "../../utils/notificationTitle"
 
     const props = defineProps<{notification: Notification}>()
     defineEmits<{click: []; "mark-read": []; "mark-unread": []}>()
 
     const {t, te} = useI18n()
 
-    const title = computed(() => {
-        const {asyncOperationType, totalItems} = props.notification
-        if (!asyncOperationType) {
-            return props.notification.title
-        }
-
-        const count = totalItems ?? 0
-        const key = `notifications.operation.requested.${asyncOperationType}`
-        return te(key)
-            ? t(key, {count: humanizeNumber(String(count))}, count)
-            : props.notification.title
-    })
+    const title = computed(() => notificationTitle(props.notification, t, te))
 </script>
 
 <style scoped>

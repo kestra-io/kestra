@@ -63,7 +63,7 @@ class WorkerAgentTest {
             mock(MaintenanceService.class),
             mock(MetricRegistry.class),
             mock(ServerConfig.class),
-            new WorkerConfig(null, jobBufferSize),
+            new WorkerConfig(null, jobBufferSize, null),
             workerInfo
         );
     }

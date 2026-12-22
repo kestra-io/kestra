@@ -26,6 +26,7 @@ public interface AsyncOperationType {
         EXECUTION,
         TRIGGER,
         PLUGIN,
-        SYNC
+        SYNC,
+        OPERATION
     }
 }

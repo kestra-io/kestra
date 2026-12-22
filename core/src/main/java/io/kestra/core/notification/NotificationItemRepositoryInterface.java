@@ -6,7 +6,9 @@ import java.util.Map;
 import io.kestra.core.notification.model.Notification;
 import io.kestra.core.notification.model.NotificationItem;
 import io.kestra.core.notification.model.NotificationItemOutcome;
+import io.kestra.core.repositories.ArrayListTotal;
 
+import io.micronaut.data.model.Pageable;
 import jakarta.annotation.Nullable;
 
 /**
@@ -51,6 +53,17 @@ public interface NotificationItemRepositoryInterface {
      * that backend has no cross-index join/EXISTS equivalent to the JDBC correlated subquery.
      */
     List<String> findResourceIds(@Nullable String tenantId, String operationId, @Nullable NotificationItemOutcome outcome);
+
+    /**
+     * The items of the operation tracked by {@code (tenantId, operationId)}, via the {@code (tenantId, operationId)} index.
+     */
+    List<NotificationItem> findByOperationId(@Nullable String tenantId, String operationId);
+
+    /**
+     * A page of the items of the operation tracked by {@code (tenantId, operationId)}, optionally narrowed to one
+     * {@code outcome}, ordered by resource id.
+     */
+    ArrayListTotal<NotificationItem> findByOperationId(Pageable pageable, @Nullable String tenantId, String operationId, @Nullable NotificationItemOutcome outcome);
 
     /**
      * Retention purge, cascaded from {@code NotificationService#purge()}: deletes every item row

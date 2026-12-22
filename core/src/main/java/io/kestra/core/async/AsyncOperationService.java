@@ -3,8 +3,13 @@ package io.kestra.core.async;
 import java.time.Instant;
 import java.util.Objects;
 
+import io.kestra.core.operations.OperationError;
+import io.kestra.core.operations.OperationResult;
+import io.kestra.core.operations.OperationScope;
 import io.kestra.core.queues.BroadcastQueueInterface;
+import io.kestra.core.queues.MessageTooBigException;
 import io.kestra.core.queues.QueueException;
+import io.kestra.core.worker.models.WorkerOperationResult;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -62,5 +67,46 @@ public class AsyncOperationService {
         } catch (QueueException e) {
             log.error("Failed to emit AsyncOperationProcessedEvent for op {} item {}. Ignored", event.operationId(), event.itemId(), e);
         }
+    }
+
+    /**
+     * Emits what a worker reported for an operation. When a terminal result cannot be published, such as an answer
+     * over the queue message limit, a failure without the answer is published in its place so that the operation
+     * still ends.
+     *
+     * @return whether an event reached the queue.
+     */
+    public boolean emitOperationResult(WorkerOperationResult result) {
+        try {
+            asyncOperationProcessedEventQueue.emit(result.toEvent());
+            return true;
+        } catch (QueueException e) {
+            log.error("Unable to emit the result of operation '{}'.", result.operationId(), e);
+            return result.isTerminal() && emitUnpublishable(result, e);
+        }
+    }
+
+    /**
+     * Ends the worker operation {@code operationId} as {@link OperationResult.Failed} when its worker cannot report it.
+     * A failure to emit is logged, not thrown.
+     */
+    public void failOperation(String operationId, OperationScope scope, OperationError.Code code, String message) {
+        emit(failed(operationId, scope, code, message).toEvent());
+    }
+
+    private boolean emitUnpublishable(WorkerOperationResult result, QueueException cause) {
+        OperationError.Code code = cause instanceof MessageTooBigException ? OperationError.Code.PAYLOAD_TOO_LARGE : OperationError.Code.OPERATION_FAILED;
+        WorkerOperationResult failed = failed(result.operationId(), result.scope(), code, "The answer of the operation could not be published: %s".formatted(cause.getMessage()));
+        try {
+            asyncOperationProcessedEventQueue.emit(failed.toEvent());
+            return true;
+        } catch (QueueException e) {
+            log.error("Unable to emit the failure of operation '{}'.", result.operationId(), e);
+            return false;
+        }
+    }
+
+    private static WorkerOperationResult failed(String operationId, OperationScope scope, OperationError.Code code, String message) {
+        return WorkerOperationResult.ended(operationId, scope, new OperationResult.Failed<>(new OperationError(code, message)));
     }
 }

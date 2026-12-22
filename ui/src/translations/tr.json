@@ -380,7 +380,26 @@
         },
         "processed": "{count} işlendi",
         "rejected": "{count} reddedildi",
-        "elapsed": "çalışma süresi: {duration}"
+        "elapsed": "çalışma süresi: {duration}",
+        "backToList": "Bildirimlere geri dön",
+        "inProgress": "İşlem çalışıyor. Bittiğinde bu görünüm güncellenir.",
+        "failed": "İşlem başarısız oldu.",
+        "timedOut": "İşlem zamanında tamamlanamadı.",
+        "expired": "İşlem çalışamadan zaman aşımına uğradı.",
+        "noOutput": "İşlem bir value döndürmeden yanıt verdi.",
+        "readError": "İşlem okunamadı.",
+        "failedItems": "Başarısız",
+        "moreItems": "ve {count} tane daha",
+        "showInList": "Listede göster",
+        "widen": "Paneli genişlet",
+        "narrow": "Paneli daralt",
+        "formatted": "Biçimlendirilmiş",
+        "raw": "Ham JSON",
+        "details": {
+          "operation": "İşlem",
+          "worker": "Worker",
+          "workerQueue": "Worker Queue"
+        }
       },
       "markAllRead": "Tümünü okundu olarak işaretle",
       "markUnread": "Okunmadı olarak işaretle",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "Baştan başlayarak benzer bir çalıştırma oluştur",
     "replay latest revision": "Son revizyonla yeniden oynat",
     "replayed": "Çalıştırma yeniden oynatıldı",
+    "replayOverrides": {
+      "action": "Geçersiz kılmalarla tekrar oynat",
+      "dialog_title": "{taskId} öğesinden geçersiz kılmalarla Replay",
+      "note": "Revizyon {revision} üzerinde çalışır. Önceki Task'lar tekrar çalıştırılmaz. Değiştirdiğin değerler, bu Task ve sonraki her Task için yeni çalıştırmadaki Output'larını değiştirir.",
+      "load_error": "Bu Task'ın okuduğu Output'lar yüklenemedi.",
+      "empty_title": "Geçersiz kılınacak bir şey yok",
+      "empty": "{taskId} sabit bir yol aracılığıyla önceki bir Task'ın Output'unu okumuyor.",
+      "invalid_number": "Bir sayı gir.",
+      "invalid_boolean": "Doğru veya yanlış gir.",
+      "invalid_json": "Geçerli JSON gir."
+    },
     "reused_task_run": {
       "label": "Yeniden kullanıldı",
       "tooltip": "Bu çalıştırmada tekrar çalıştırılmadı. {date} tarihinde çalıştı ve Log'ları ile Output'ları o çalıştırmadan geliyor."
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "Bu dosya {size} boyutunda. Yüklenmesi biraz sürebilir ve bu sırada tarayıcın donabilir. Yine de yüklemek istiyor musun?",
       "big_file_download_only": "Bu dosya {size} boyutunda. Editörde açılamayacak kadar büyük, onun yerine indir.",
+      "binary_file_warning": "Bu dosya türü editörde gösterilemez. İndir veya yine de metin olarak aç.",
       "load_anyway": "Yine de yükle",
+      "open_anyway": "Yine de aç",
       "load_error": "Dosya önizlemesi yüklenemedi. Geçici bir sorun veya izin sorunu olabilir.",
       "image_alt": "Görsel Output önizlemesi",
       "retry": "Tekrar dene",

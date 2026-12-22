@@ -380,7 +380,26 @@
         },
         "processed": "Przetworzone: {count}",
         "rejected": "Odrzucone: {count}",
-        "elapsed": "trwa od {duration}"
+        "elapsed": "trwa od {duration}",
+        "backToList": "Wróć do powiadomień",
+        "inProgress": "Operacja jest w toku. Ten widok zaktualizuje się po jej zakończeniu.",
+        "failed": "Operacja nie powiodła się.",
+        "timedOut": "Operacja nie zakończyła się na czas.",
+        "expired": "Operacja wygasła, zanim mogła zostać uruchomiona.",
+        "noOutput": "Operacja zwróciła odpowiedź bez value.",
+        "readError": "Nie udało się odczytać operacji.",
+        "failedItems": "Niepowodzenie",
+        "moreItems": "i jeszcze {count}",
+        "showInList": "Pokaż na liście",
+        "widen": "Rozszerz panel",
+        "narrow": "Zwęź panel",
+        "formatted": "Sformatowane",
+        "raw": "Surowy JSON",
+        "details": {
+          "operation": "Operacja",
+          "worker": "Worker",
+          "workerQueue": "Worker Queue"
+        }
       },
       "markAllRead": "Oznacz wszystkie jako przeczytane",
       "markUnread": "Oznacz jako nieprzeczytane",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "Utwórz podobną egzekucję, zaczynając od początku",
     "replay latest revision": "Replay z najnowszą wersją",
     "replayed": "Uruchomiono Replay egzekucji",
+    "replayOverrides": {
+      "action": "Replay z nadpisaniami",
+      "dialog_title": "Replay z {taskId} z nadpisaniami",
+      "note": "Działa na wersji {revision}. Poprzednie Taski nie są uruchamiane ponownie. Zmienione wartości zastępują ich Outputy w nowej egzekucji, dla tego Taska i każdego kolejnego Taska.",
+      "load_error": "Nie można załadować outputów odczytywanych przez ten Task.",
+      "empty_title": "Brak elementów do nadpisania",
+      "empty": "{taskId} nie odczytuje żadnych danych wyjściowych poprzedniego Taska poprzez stałą ścieżkę.",
+      "invalid_number": "Wprowadź liczbę.",
+      "invalid_boolean": "Wpisz „true” lub „false”.",
+      "invalid_json": "Wprowadź prawidłowy JSON."
+    },
     "reused_task_run": {
       "label": "Ponownie użyte",
       "tooltip": "Nie uruchomiono ponownie w tej egzekucji. Uruchomiono {date}, a jego logi i outputy pochodzą z tego uruchomienia."
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "Ten plik ma rozmiar {size}. Może to chwilę potrwać, blokując przeglądarkę. Czy chcesz go mimo to załadować?",
       "big_file_download_only": "Ten plik ma rozmiar {size}. Jest zbyt duży, aby otworzyć go w edytorze — pobierz go zamiast tego.",
+      "binary_file_warning": "Tego typu pliku nie można wyświetlić w edytorze. Pobierz go lub mimo to otwórz jako tekst.",
       "load_anyway": "Załaduj mimo to",
+      "open_anyway": "Otwórz mimo to",
       "load_error": "Nie udało się załadować podglądu pliku. Może to być problem tymczasowy lub problem z uprawnieniami.",
       "image_alt": "Podgląd output obrazu",
       "retry": "Ponów próbę",

@@ -12,6 +12,7 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.runners.LogEntryEmitter;
 import io.kestra.core.runners.WorkerTaskResult;
 import io.kestra.core.utils.Logs;
+import io.kestra.core.worker.models.WorkerOperationResult;
 import io.kestra.core.worker.models.WorkerTriggerResult;
 import io.kestra.worker.fetchers.WorkerJobFetcher;
 import io.kestra.worker.queues.WorkerQueueRegistry;
@@ -90,6 +91,31 @@ public class GrpcWorkerIOSenderFactory {
             {
                 if (result.isTerminal()) {
                     workerJobFetcher.onTerminalResultAccepted(result.id().uid());
+                }
+            }
+        );
+    }
+
+    /**
+     * Creates a sender for {@link WorkerOperationResult} events (sent per-item).
+     */
+    @Singleton
+    public GrpcWorkerIOSender<WorkerOperationResult> operationResultSender(
+        final WorkerControllerServiceStub controllerServiceStub,
+        final WorkerQueueRegistry workerQueueRegistry,
+        final WorkerJobFetcher workerJobFetcher) {
+        return new GrpcWorkerIOSender<>(
+            workerQueueRegistry,
+            "OperationResultWorkerIOSender",
+            WorkerOperationResult.class,
+            SendStrategy.PER_ITEM,
+            controllerServiceStub::sendWorkerOperationResults,
+            null,
+            true,
+            result ->
+            {
+                if (result.isTerminal()) {
+                    workerJobFetcher.onTerminalResultAccepted(result.operationId());
                 }
             }
         );

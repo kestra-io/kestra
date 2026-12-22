@@ -872,8 +872,8 @@ public class Approval extends Task implements FlowableTask<Approval.Output>, Pau
         private Property<Duration> sla;
 
         @Schema(
-            title = "Reuse the open approval case created with the same key, from any execution.",
-            description = "The case takes the new title and description and follows this execution's request; the execution that was waiting on it is killed, so only the latest request can be decided."
+            title = "Reuse the open approval case an earlier execution of this flow created with the same key.",
+            description = "The case takes the new title and description and follows this execution's request; the execution that was waiting on it is killed, so only the latest request can be decided. Another flow using the same key gets its own case, and so does another request of the same execution, its loop iterations and its subflows included."
         )
         private Property<String> deduplicationKey;
     }

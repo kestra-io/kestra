@@ -210,6 +210,21 @@ public class PluginSchemaBundleService {
             .map(definition -> Map.of(typeName, MAPPER.convertValue(definition, MAP_TYPE)));
     }
 
+    /**
+     * Returns {@code definitions}, those of an installed task or trigger, with the catalog types listed wherever they nest tasks
+     * or triggers. Not cached, unlike the merged schemas: it would retain a copy per type, outside the bound of the definitions cache.
+     */
+    public Map<String, Object> withCatalogBranches(Map<String, Object> definitions) {
+        if (!isEnabled()) {
+            return definitions;
+        }
+        Bundle loaded = getBundle();
+        ObjectNode mutable = MAPPER.convertValue(definitions, ObjectNode.class);
+        return PluginSchemaBundleMerger.addCatalogBranches(mutable, loaded.definitions(), loaded.roots())
+            ? MAPPER.convertValue(mutable, MAP_TYPE)
+            : definitions;
+    }
+
     // Each local schema instance is either a full or a stub one, so it only ever gets merged one way.
     private Map<String, Object> mergeWithBundle(Map<String, Object> localSchema, boolean stubs) {
         if (!isEnabled()) {

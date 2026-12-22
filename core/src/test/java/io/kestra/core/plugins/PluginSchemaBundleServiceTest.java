@@ -358,6 +358,31 @@ class PluginSchemaBundleServiceTest {
     }
 
     @Test
+    void shouldListCatalogTypesWhereADefinitionNestsTasksOnly() throws IOException {
+        // Given
+        Files.writeString(tempDir.resolve("plugins-schema.json"), """
+            {
+              "definitions": {
+                "io.kestra.core.models.tasks.Task": {"anyOf": [{"$ref": "#/definitions/a.Installed"}, {"$ref": "#/definitions/a.Catalog"}]},
+                "a.Installed": {"type": "object"},
+                "a.Catalog": {"type": "object"}
+              },
+              "roots": {"task": "#/definitions/io.kestra.core.models.tasks.Task"}
+            }
+            """);
+        PluginSchemaBundleService service = new PluginSchemaBundleService(config(tempDir.resolve("plugins-schema.json").toString(), null), versionProvider);
+        Map<String, Object> installed = Map.of("$ref", "#/definitions/a.Installed");
+        Map<String, Object> flowable = Map.of("a.Parallel", Map.of("items", Map.of("anyOf", java.util.List.of(installed))));
+        Map<String, Object> plain = Map.of("a.Log", Map.of("anyOf", java.util.List.of(Map.of("$ref", "#/definitions/a.Other"))));
+
+        // When / Then
+        assertThat(service.withCatalogBranches(flowable)).isEqualTo(
+            Map.of("a.Parallel", Map.of("items", Map.of("anyOf", java.util.List.of(installed, Map.of("$ref", "#/definitions/a.Catalog")))))
+        );
+        assertThat(service.withCatalogBranches(plain)).isSameAs(plain);
+    }
+
+    @Test
     void shouldPreferExplicitPathOverClasspathAndUrl() throws Exception {
         // Given: all three sources present
         Path localFile = Files.writeString(tempDir.resolve("plugins-schema.json"), "{}");

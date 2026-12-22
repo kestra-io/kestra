@@ -111,6 +111,24 @@ describe("plugins store schema load", () => {
         expect(store.flowSchema).toBe(schema)
     })
 
+    it("reloads the schema once, not for each type, when definitions keep referring to what it lacks", async () => {
+        const stub = (type: string) => ({$stub: true, properties: {type: {const: type}}})
+        schemasFromTypeMock.mockImplementation((url: string) => {
+            const type = url.split("/definitions/")[1]
+            return type
+                ? {[type]: {properties: {type: {const: type}, next: {$ref: "#/definitions/a.Elsewhere"}}}}
+                : {definitions: {"a.One": stub("a.One"), "a.Two": stub("a.Two")}}
+        })
+        const schemaRequests = () => schemasFromTypeMock.mock.calls.filter(([url]) => !url.includes("/definitions/")).length
+        await store.lazyLoadSchemaType({type: "flow"})
+
+        await store.loadFlowDefinitions("a.One")
+        await store.loadFlowDefinitions("a.Two")
+
+        expect(schemaRequests()).toBe(2)
+        expect([...store.flowStubTypes]).toEqual([])
+    })
+
     // Topology also mounts read-only on an execution, where nothing ever needs the megabytes of schema.
     it("fetches the flow schema only once a form calls the loader, and reports it on its way", () => {
         expect(schemasFromTypeMock).not.toHaveBeenCalled()

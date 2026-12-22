@@ -157,24 +157,31 @@ public class PluginController {
     @ApiResponse(responseCode = "404", description = "Not a known task or trigger")
     public HttpResponse<Map<String, Object>> getDefinitionsFromClass(
         @Parameter(description = "The type of a task or trigger, aliases included") @PathVariable String cls,
+        @Parameter(description = "Whether to include the types of the pre-baked plugin schema bundle that are not installed") @Nullable
+        @QueryValue(value = "includeCatalog", defaultValue = "false") Boolean includeCatalog,
         @Parameter(hidden = true) @Nullable @Header(HttpHeaders.IF_NONE_MATCH) String ifNoneMatch) {
         Optional<String> installed = pluginRegistry.findMetadataByIdentifier(cls)
             .<Class<?>> map(PluginClassAndMetadata::type)
             .filter(type -> (Task.class.isAssignableFrom(type) || AbstractTrigger.class.isAssignableFrom(type)) && !isInternal(type))
             .map(Class::getName);
-        Optional<Map<String, Object>> catalog = installed.isEmpty() && isCatalogMergeAllowed()
+        final boolean mergeCatalog = Boolean.TRUE.equals(includeCatalog) && isCatalogMergeAllowed();
+        Optional<Map<String, Object>> catalog = installed.isEmpty() && mergeCatalog
             ? pluginSchemaBundleService.definitionsOf(cls)
             : Optional.empty();
         if (installed.isEmpty() && catalog.isEmpty()) {
             return HttpResponse.notFound();
         }
 
-        final String kind = catalog.isPresent() ? "definitions-catalog-" + pluginSchemaBundleService.fingerprint() : "definitions";
+        final String kind = mergeCatalog ? "definitions-catalog-" + pluginSchemaBundleService.fingerprint() : "definitions";
         final String etag = "\"" + kind + "-" + installed.orElse(cls) + "-" + versionProvider.getVersion() + "-" + pluginRegistry.hash() + "\"";
         if (etag.equals(ifNoneMatch)) {
             return notModified(etag);
         }
-        return HttpResponse.ok(catalog.orElseGet(() -> jsonSchemaCache.getDefinitionsOf(installed.orElseThrow())))
+        Map<String, Object> definitions = catalog.orElseGet(() -> jsonSchemaCache.getDefinitionsOf(installed.orElseThrow()));
+        if (mergeCatalog && catalog.isEmpty()) {
+            definitions = pluginSchemaBundleService.withCatalogBranches(definitions);
+        }
+        return HttpResponse.ok(definitions)
             .header(HttpHeaders.ETAG, etag)
             .header(HttpHeaders.CACHE_CONTROL, REVALIDATE_CACHE_DIRECTIVE);
     }

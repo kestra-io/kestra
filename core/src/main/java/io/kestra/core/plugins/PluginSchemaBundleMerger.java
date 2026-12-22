@@ -93,6 +93,39 @@ final class PluginSchemaBundleMerger {
         });
     }
 
+    /**
+     * Adds a {@code $ref} branch for every catalog task and trigger missing from the subtype lists of {@code definitions}, whose
+     * receiving schema holds the stubs those branches point to.
+     *
+     * @return whether a branch was added
+     */
+    static boolean addCatalogBranches(ObjectNode definitions, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
+        List<ArrayNode> anyOfSites = new ArrayList<>();
+        collectAnyOfSites(definitions, anyOfSites);
+
+        boolean added = false;
+        for (Map.Entry<SchemaType, String> root : bundleRoots.entrySet()) {
+            ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue()));
+            if (!isStubbable(root.getKey()) || bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
+                continue;
+            }
+            Set<String> bundleSubtypes = refKeys(bundleBranches);
+            for (ArrayNode site : anyOfSites) {
+                Set<String> listed = refKeys(site);
+                if (Collections.disjoint(listed, bundleSubtypes)) {
+                    continue;
+                }
+                for (String subtype : bundleSubtypes) {
+                    if (listed.add(subtype)) {
+                        site.add(JsonNodeFactory.instance.objectNode().put("$ref", "#/definitions/" + subtype));
+                        added = true;
+                    }
+                }
+            }
+        }
+        return added;
+    }
+
     /** The lightweight definition of {@code fqcn} when the bundle lists it as a task or a trigger, {@code null} otherwise. */
     @Nullable
     static ObjectNode taskOrTriggerDefinition(String fqcn, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {

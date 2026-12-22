@@ -81,6 +81,7 @@ export interface RootJsonSchema extends JsonSchemaDef {
 
 /** The schema types whose tasks and triggers are served as `$stub` definitions, completed per type on demand. */
 const STUBBED_SCHEMA_TYPES = ["flow", "task", "trigger"]
+const OUTDATED_RELOAD_DELAY = 30_000
 
 interface StubDefinition {
     $stub?: boolean;
@@ -481,7 +482,9 @@ export const usePluginsStore = defineStore("plugins", () => {
         return pending
     }
 
-    async function fetchFlowDefinitions(type: string, reloaded = false): Promise<void> {
+    let lastOutdatedReload = -Infinity
+
+    async function fetchFlowDefinitions(type: string): Promise<void> {
         let data: Record<string, unknown>
         try {
             data = (await axios.get<Record<string, unknown>>(`${apiUrlWithoutTenants()}/plugins/schemas/definitions/${encodeURIComponent(type)}`)).data
@@ -494,9 +497,11 @@ export const usePluginsStore = defineStore("plugins", () => {
         const outdated = [...JSON.stringify(data).matchAll(/"#\/definitions\/([^"]+)"/g)]
             .some(([, name]) => !(name in known) && !(name in data))
         // A reference to a definition the schema lacks means the installed plugins changed since it was fetched.
-        if (outdated && !reloaded) {
+        // Reloading stubs every type again, so web servers with different plugins would otherwise have it reload without end.
+        if (outdated && Date.now() - lastOutdatedReload > OUTDATED_RELOAD_DELAY) {
+            lastOutdatedReload = Date.now()
             await loadSchemaType({type: "flow"})
-            return fetchFlowDefinitions(type, true)
+            return fetchFlowDefinitions(type)
         }
 
         const {definitions} = inflateCompactSchema({definitions: data})

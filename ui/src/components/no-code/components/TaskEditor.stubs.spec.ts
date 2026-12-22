@@ -14,6 +14,9 @@ const LOG = "io.kestra.Log"
 const STUB = {type: "object", $stub: true, properties: {type: {const: LOG}}, required: ["type"]}
 const FULL = {type: "object", properties: {id: {type: "string"}, type: {const: LOG}, message: {type: "string"}}, required: ["id", "type"]}
 
+const PARALLEL = "io.kestra.Parallel"
+const TASKS = `shared-tasks@${PARALLEL}`
+
 const definitions = shallowRef<Record<string, object>>({})
 const loadFlowDefinitions = vi.fn()
 
@@ -23,7 +26,7 @@ vi.mock("../../../stores/plugins", async (importOriginal) => ({
         icons: {},
         allTypes: [],
         get flowStubTypes() {
-            return new Set((definitions.value[LOG] as {$stub?: boolean}).$stub ? [LOG] : [])
+            return new Set(Object.keys(definitions.value).filter((type) => (definitions.value[type] as {$stub?: boolean}).$stub))
         },
         loadFlowDefinitions,
         load: vi.fn(() => Promise.resolve({})),
@@ -49,7 +52,7 @@ function completeStub() {
     return Promise.resolve()
 }
 
-async function mountEditor() {
+async function mountEditor(blockSchemaPath = "#/definitions/Flow/properties/tasks/items") {
     const schema = computed(() => ({
         $ref: "#/definitions/Flow",
         definitions: {
@@ -68,7 +71,7 @@ async function mountEditor() {
             provide: {
                 [FULL_SCHEMA_INJECTION_KEY as symbol]: schema,
                 [SCHEMA_DEFINITIONS_INJECTION_KEY as symbol]: computed(() => schema.value.definitions),
-                [BLOCK_SCHEMA_PATH_INJECTION_KEY as symbol]: computed(() => "#/definitions/Flow/properties/tasks/items"),
+                [BLOCK_SCHEMA_PATH_INJECTION_KEY as symbol]: computed(() => blockSchemaPath),
                 [PARENT_PATH_INJECTION_KEY as symbol]: "tasks",
             },
         },
@@ -104,6 +107,29 @@ describe("TaskEditor on a stubbed type", () => {
         await flushPromises()
 
         expect(wrapper.find("[data-test='task-editor-definition-error']").exists()).toBe(false)
+        expect(wrapper.find("[data-test='field-message']").exists()).toBe(true)
+    })
+
+    test.each([`${PARALLEL}/properties/tasks/items`, `${TASKS}/items`])("loads the parent definition a nested task is described by, at %s", async (path) => {
+        definitions.value = {[LOG]: FULL, [PARALLEL]: {...STUB, properties: {type: {const: PARALLEL}}}}
+        let completeParent = () => {}
+        loadFlowDefinitions.mockImplementation(() => new Promise<void>((resolve) => {
+            completeParent = () => {
+                const tasks = {type: "array", items: {anyOf: [{$ref: `#/definitions/${LOG}`}]}}
+                definitions.value = {...definitions.value, [PARALLEL]: {type: "object", properties: {type: {const: PARALLEL}, tasks}}, [TASKS]: tasks}
+                resolve()
+            }
+        }))
+
+        const wrapper = await mountEditor(`#/definitions/${path}`)
+
+        expect(loadFlowDefinitions).toHaveBeenCalledExactlyOnceWith(PARALLEL)
+        expect(wrapper.find("[data-test='task-editor-definition-skeleton']").exists()).toBe(true)
+
+        completeParent()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='task-editor-definition-skeleton']").exists()).toBe(false)
         expect(wrapper.find("[data-test='field-message']").exists()).toBe(true)
     })
 })

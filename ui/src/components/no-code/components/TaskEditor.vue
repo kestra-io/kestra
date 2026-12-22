@@ -34,8 +34,8 @@
             <FieldValidationErrors :errors="typeErrors" />
         </KsFormItem>
     </KsForm>
-    <KsSkeleton v-if="!isAwaitingSchema && isSelectedStub && !hasFailedDefinitions" :rows="5" animated data-test="task-editor-definition-skeleton" />
-    <div data-test="task-editor-click" v-if="!isAwaitingSchema && !isSelectedStub" @click="() => onTaskEditorClick(taskModel)">
+    <KsSkeleton v-if="!isAwaitingSchema && isAwaitingDefinition && !hasFailedDefinitions" :rows="5" animated data-test="task-editor-definition-skeleton" />
+    <div data-test="task-editor-click" v-if="!isAwaitingSchema && !isAwaitingDefinition" @click="() => onTaskEditorClick(taskModel)">
         <TaskObject
             v-ks-loading="isLoading || isPluginSchemaLoading"
             v-if="!navStack.length && (selectedTaskType || !isTaskDefinitionBasedOnType) && schema"
@@ -319,12 +319,21 @@
     ))
 
     // A stub only holds `type`: it is a definition still to be loaded, not a type without properties.
-    const isSelectedStub = computed(() => isTaskDefinitionBasedOnType.value
-        && resolvedTypes.value.some((type) => definitions.value?.[type]?.$stub))
+    const isAwaitingDefinition = computed(() => parentStubType.value !== undefined || (isTaskDefinitionBasedOnType.value
+        && resolvedTypes.value.some((type) => definitions.value?.[type]?.$stub)))
+
+    // A nested block path goes through the definition of its parent, or through a helper named `<name>@<parent>`.
+    const parentStubType = computed(() => {
+        const name = blockSchemaPath.value.match(/^#\/definitions\/([^/]+)\/./)?.[1].split("@").pop()
+        const parent = name ? definitions.value?.[name] : undefined
+        const type = parent?.properties?.type
+        return parent?.$stub ? String(type?.const ?? type?.enum?.[0]) : undefined
+    })
 
     // Nested types too, for the implementations and required fields read from their definitions.
     const stubTypesInUse = computed(() => {
         const used = new Set<string>(selectedTaskType.value ? [selectedTaskType.value] : [])
+        if (parentStubType.value) used.add(parentStubType.value)
         collectTypes(taskModel.value, used)
         return [...used].filter((type) => pluginsStore.flowStubTypes.has(type))
     })

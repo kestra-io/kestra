@@ -144,7 +144,7 @@ describe("yaml worker lazy definitions", () => {
         })
         vi.spyOn(console, "warn").mockImplementation(() => {})
         await import("monaco-yaml/yaml.worker")
-        const text = "tasks:\n  - type: a.Log\n  - type: a.Broken\n    anything: true"
+        const text = "tasks:\n  - \"type\": a.Log\n  - type: a.Broken\n    anything: true"
         const service = worker.create!(
             {getMirrorModels: () => [{uri: URI, version: 1, getValue: () => text}]},
             {validate: true, completion: true, enableSchemaRequest: true, schemas: [{uri: `${base}${SCHEMA_PATH}`, fileMatch: ["flow-*.yaml"]}]},
@@ -154,8 +154,8 @@ describe("yaml worker lazy definitions", () => {
 
         expect(diagnostics.map((d) => `${d.range.start.line}: ${d.message}`)).toEqual(["1: Missing property \"message\"."])
         expect(requested.filter((url) => url.includes("/definitions/")).sort()).toEqual([
-            `${origin}/api/v1/plugins/schemas/definitions/a.Broken`,
-            `${origin}/api/v1/plugins/schemas/definitions/a.Log`,
+            `${origin}/api/v1/plugins/schemas/definitions/a.Broken?includeCatalog=true`,
+            `${origin}/api/v1/plugins/schemas/definitions/a.Log?includeCatalog=true`,
         ])
         vi.restoreAllMocks()
         vi.unstubAllGlobals()

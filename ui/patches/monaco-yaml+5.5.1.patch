@@ -293,7 +293,7 @@ index beade0d..3bf9158 100644
 +}
 +function loadDefinitions(uri, entry, type, lastAttempt) {
 +  if (!entry.pending.has(type)) {
-+    const url = uri.replace(/schemas\/.*/, `schemas/definitions/${encodeURIComponent(type)}`);
++    const url = uri.replace(/schemas\/.*/, `schemas/definitions/${encodeURIComponent(type)}${uri.includes("includeCatalog=true") ? "?includeCatalog=true" : ""}`);
 +    entry.pending.set(type, fetchText(url, { signal: AbortSignal.timeout(LAZY_RETRY_DELAY) }).then((body) => {
 +      const definitions = JSON.parse(body);
 +      // A reference to a definition that the schema lacks means the installed plugins changed since it was fetched.
@@ -316,7 +316,7 @@ index beade0d..3bf9158 100644
 +}
 +async function loadUsedTypes(ls, document, schemas) {
 +  const fileName = document.uri.split("/").pop();
-+  const used = [...new Set([...document.getText().matchAll(/\btype\s*:\s*["']?([\w.$]+)/g)].map((match) => match[1]))];
++  const used = [...new Set([...document.getText().matchAll(/\btype["']?\s*:\s*["']?([\w.$]+)/g)].map((match) => match[1]))];
 +  for (const { uri: schemaUri, fileMatch } of schemas ?? []) {
 +    if (!isLazySchema(schemaUri) || !fileMatch.some((match) => fileName.startsWith(match.split("*")[0]))) continue;
 +    const uri = decodeURIComponent(schemaUri);

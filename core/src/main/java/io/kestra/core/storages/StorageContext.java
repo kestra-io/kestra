@@ -299,9 +299,21 @@ public class StorageContext {
      * the file must still be resolved through {@link Namespace}.
      */
     public static boolean isInNamespaceFiles(String namespace, URI path) {
+        return isUnder(PREFIX_FORMAT_NAMESPACE_FILE, namespace, path);
+    }
+
+    /**
+     * Tells whether the path, once resolved as the storage does, is under the K/V store prefix of the given
+     * namespace, without parent traversal.
+     */
+    public static boolean isInKvStore(String namespace, URI path) {
+        return isUnder(PREFIX_FORMAT_KV, namespace, path);
+    }
+
+    private static boolean isUnder(String prefixFormat, String namespace, URI path) {
         return path.getPath() != null
             && !FileUtils.isParentTraversal(path)
-            && canonicalPath(path.getPath()).startsWith(canonicalPath(String.format(PREFIX_FORMAT_NAMESPACE_FILE, namespaceAsPath(namespace))) + "/");
+            && canonicalPath(path.getPath()).startsWith(canonicalPath(String.format(prefixFormat, namespaceAsPath(namespace))) + "/");
     }
 
     /**

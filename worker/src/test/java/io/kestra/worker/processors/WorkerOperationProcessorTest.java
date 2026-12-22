@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+import io.micronaut.context.ApplicationContext;
 import org.junit.jupiter.api.Test;
 
 import io.kestra.core.async.AsyncOperationProcessedEvent.Progress;
@@ -126,7 +127,7 @@ class WorkerOperationProcessorTest {
         RunContextInitializer runContextInitializer = mock(RunContextInitializer.class);
         when(runContextInitializer.forOperation(any())).thenReturn(mock(RunContext.class, RETURNS_DEEP_STUBS));
         return new WorkerOperationProcessor(
-            new WorkerContext("worker-1", "group-1", 1), "worker-name", pluginRegistry, mock(ModelValidator.class), runContextInitializer, results, mock(StorageInterface.class)
+            new WorkerContext("worker-1", "group-1", 1), "worker-name", pluginRegistry, mock(ModelValidator.class), runContextInitializer, results, mock(StorageInterface.class), mock(ApplicationContext.class)
         );
     }
 

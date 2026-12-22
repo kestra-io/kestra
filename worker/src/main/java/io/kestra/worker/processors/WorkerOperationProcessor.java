@@ -28,6 +28,7 @@ import io.kestra.core.worker.models.WorkerOperationResult;
 import io.kestra.worker.queues.WorkerQueue;
 
 import jakarta.annotation.Nullable;
+import io.micronaut.context.ApplicationContext;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 
@@ -46,6 +47,7 @@ public class WorkerOperationProcessor implements WorkerJobProcessor<WorkerOperat
     private final RunContextInitializer runContextInitializer;
     private final WorkerQueue<WorkerOperationResult> resultQueue;
     private final StorageInterface storage;
+    private final ApplicationContext applicationContext;
 
     private final AtomicBoolean stopping = new AtomicBoolean(false);
     // Whoever gets here first reports the operation: its run, or the worker giving up on it at the timeout.
@@ -59,7 +61,8 @@ public class WorkerOperationProcessor implements WorkerJobProcessor<WorkerOperat
         ModelValidator modelValidator,
         RunContextInitializer runContextInitializer,
         WorkerQueue<WorkerOperationResult> resultQueue,
-        StorageInterface storage) {
+        StorageInterface storage,
+        ApplicationContext applicationContext) {
         this.workerContext = workerContext;
         this.workerName = workerName;
         this.pluginRegistry = pluginRegistry;
@@ -67,6 +70,7 @@ public class WorkerOperationProcessor implements WorkerJobProcessor<WorkerOperat
         this.runContextInitializer = runContextInitializer;
         this.resultQueue = resultQueue;
         this.storage = storage;
+        this.applicationContext = applicationContext;
     }
 
     @Override
@@ -142,7 +146,8 @@ public class WorkerOperationProcessor implements WorkerJobProcessor<WorkerOperat
             resultQueue::put,
             stopping::get,
             runContextInitializer.forOperation(job.getScope()),
-            storage
+            storage,
+            applicationContext
         );
         try (MDC.MDCCloseable ignored = MDC.putCloseable("operationId", job.getOperationId())) {
             OperationOutput output = operation.run(context);

@@ -321,7 +321,7 @@
     "healthcheck date": "Data Healthcheck",
     "last execution status": "Status ostatniej egzekucji",
     "jump to": "Przejdź do",
-    "jump to...": "Przejdź do…",
+    "jump to...": "Przejdź do",
     "global_search": {
       "open_flow": "Otwórz flow",
       "flow_executions": "Egzekucje flow",
@@ -811,7 +811,7 @@
     "variable_explorer": {
       "task_outputs": "Outputy Taska",
       "title": "Input/Output",
-      "search_placeholder": "Szukaj Key lub Value…",
+      "search_placeholder": "Szukaj Key lub Value",
       "tasks_outputs": "Outputy Tasków",
       "expression": "Wyrażenie",
       "searchable": "Możliwe do wyszukania",
@@ -924,7 +924,7 @@
       "documentation_sections": "Sekcje dokumentacji",
       "dynamic": "dynamiczny",
       "filter_all": "Wszystkie",
-      "filter_properties": "Filtruj właściwości…",
+      "filter_properties": "Filtruj właściwości",
       "filter_required": "Wymagane",
       "intro_callout_prefix": "Kliknij ",
       "intro_callout_suffix": " Taska w edytorze, aby otworzyć tutaj dokumentację jego pluginu.",
@@ -933,7 +933,7 @@
       "intro_no_matches_sub": "Żadna funkcja, filtr ani właściwość nie pasuje do Twojego wyszukiwania.",
       "intro_no_matches_title": "Brak wyników dla \"{q}\"",
       "intro_result_count": "{count} wyników",
-      "intro_search_placeholder": "Przeszukaj dokumentację…",
+      "intro_search_placeholder": "Przeszukaj dokumentację",
       "intro_start_here": "Zacznij tutaj",
       "intro_step1_cta": "Zobacz dokumentację Flow",
       "intro_step1_desc_mid": " w obrębie ",
@@ -972,7 +972,7 @@
       "min_length": "Min długość",
       "minimum": "Min",
       "unit": "Jednostka",
-      "validation_regexp": "RegExp walidacji",
+      "validation_regexp": "Regex walidacji",
       "possible_values": "Możliwe wartości",
       "sub_type": "Podtyp",
       "required": "Wymagane"
@@ -1000,7 +1000,7 @@
     },
     "triggers_tabs_add": "Dodaj",
     "triggers_tabs_manage": "Zarządzaj",
-    "triggers_add_search_placeholder": "Szukaj Triggerów…",
+    "triggers_add_search_placeholder": "Szukaj Triggerów",
     "triggers_add_filter_core": "Core",
     "triggers_add_filter_realtime": "Realtime",
     "triggers_add_filter_all": "Wszystko",
@@ -2231,7 +2231,7 @@
       "clearSelection": "Wyczyść zaznaczenie",
       "labels": {
         "yaml": "Edytor YAML",
-        "no_code": "Edytor No Code"
+        "no_code": "Edytor no-code"
       },
       "sections": {
         "deprecated": "Właściwości przestarzałe",
@@ -2312,7 +2312,7 @@
           "week": "tygodnie"
         }
       },
-      "expression_placeholder": "Twój {field} tutaj…",
+      "expression_placeholder": "Twój {field} tutaj",
       "nav": {
         "back": "Wstecz",
         "breadcrumb_aria": "Ścieżka pola",
@@ -2598,7 +2598,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "Powiedz mi, co zbudować…",
+        "placeholder": "Powiedz mi, co zbudować",
         "send": "Wyślij",
         "stop": "Zatrzymaj",
         "usage": {
@@ -2926,8 +2926,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Szukaj według Flow lub namespace'u…",
-          "asset": "Szukaj według Assetu, Flow lub namespace'u…"
+          "default": "Szukaj według Flow lub namespace'u",
+          "asset": "Szukaj według Assetu, Flow lub namespace'u"
         },
         "namespace": {
           "select": "Wybierz namespace",
@@ -2959,7 +2959,7 @@
     "delete revision confirm": "Czy na pewno chcesz usunąć wersję {revision}?",
     "delete revision error": "Błąd podczas usuwania wersji {revision}: {error}",
     "no_history": "Brak dostępnej historii",
-    "export_as": "Eksportuj jako .{format}",
+    "export_as": "Eksportuj jako {format}",
     "publish_and_execute": "Opublikuj i wykonaj",
     "publish_and_execute_blocked": "Napraw błędy przed opublikowaniem i wykonaniem.",
     "welcome_copilot": {
@@ -3148,7 +3148,7 @@
       "replace_apply_skipped": "Pominięto {count} Flow ({reasons}) | Pominięto {count} Flowy ({reasons}) | Pominięto {count} Flowów ({reasons})",
       "replace_apply_success": "Zaktualizowano {count} Flow | Zaktualizowano {count} Flowy | Zaktualizowano {count} Flowów",
       "replace_aria": "Zastąp przez",
-      "replace_placeholder": "Zastąp…",
+      "replace_placeholder": "Zastąp",
       "replace_preview_failed": "Nie udało się obliczyć podglądu zastąpienia",
       "replace_scope_hint": "Zamiana dotyczy tylko Flowów. Pozostałe trzy typy służą wyłącznie do wyszukiwania.",
       "replace_skip_reason": {
@@ -3171,7 +3171,7 @@
       "search_aria": "Szukaj w kodzie źródłowym Flow",
       "search_failed": "Wyszukiwanie nie powiodło się",
       "search_in": "Szukaj w",
-      "search_placeholder": "Szukaj w kodzie źródłowym Flowów, ścieżkach plików, Keyach KV i sekretów…",
+      "search_placeholder": "Szukaj w kodzie źródłowym Flowów, ścieżkach plików, Keyach KV i sekretów",
       "searching_namespace": "Przeszukiwanie {namespace}",
       "secret_match_notice": "Wartości sekretów nigdy nie są odczytywane przez wyszukiwanie. Dopasowywane są tylko nazwy Keyów.",
       "select_all_in_flow": "Wybierz wszystkie dopasowania w {namespace} / {id}",
@@ -3240,7 +3240,7 @@
         "open": "Otwórz {name}",
         "paste": "Wklej",
         "save": "Zapisz szkic",
-        "search_placeholder": "Wpisz polecenie lub wyszukaj Taska…",
+        "search_placeholder": "Wpisz polecenie lub wyszukaj Taska",
         "title": "Menu poleceń"
       },
       "configure": "Konfiguruj",
@@ -3252,7 +3252,7 @@
       "declared_outputs": "Zadeklarowane Outputy",
       "delete": "Usuń",
       "depends_on_label": "Zależy od",
-      "depends_on_placeholder": "Wybierz Taski…",
+      "depends_on_placeholder": "Wybierz Taski",
       "depth_pill": "Głębokość {depth}",
       "drag_reorder": "Przeciągnij, aby zmienić kolejność",
       "drop_forbidden": "Nie można tu upuścić",
@@ -3260,7 +3260,7 @@
       "empty_add_hint": "lub naciśnij /, aby wyszukać Taski",
       "empty_add_lead": "Kliknij, aby dodać {label}",
       "execution_context": "Kontekst egzekucji",
-      "filter_data": "Filtruj dostępne dane…",
+      "filter_data": "Filtruj dostępne dane",
       "flow_inputs": "Inputy Flow",
       "footer": {
         "canvas": "Canvas",
@@ -3309,7 +3309,7 @@
         "remove": "Usuń {label}",
         "remove_from": "Usuń {name} z {field}",
         "replace": "Zastąp…",
-        "search_placeholder": "Szukaj…",
+        "search_placeholder": "Szukaj",
         "secret_summary": "{label} z Secret",
         "stored_value": "Zapisana wartość",
         "summary_overflow": "+{count}",
@@ -3327,7 +3327,7 @@
         "title": "Nie można zapisać Flow"
       },
       "schema_default_tooltip": "Wartość domyślna używana, gdy pole nie jest ustawione",
-      "search_task_placeholder": "Wyszukaj lub opisz Task…",
+      "search_task_placeholder": "Wyszukaj lub opisz Task",
       "shortcuts": {
         "add_after": "Wstaw blok po zaznaczeniu",
         "add_before": "Wstaw blok przed zaznaczeniem",

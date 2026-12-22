@@ -48,7 +48,7 @@ test.describe("Block editor — insertions", () => {
         await walkTo(page, "last_task")
         await page.keyboard.press("/")
 
-        const menuInput = page.getByPlaceholder("Type a command or search a task…")
+        const menuInput = page.getByPlaceholder("Type a command or search a task")
         await expect(menuInput).toBeFocused()
         await menuInput.fill("trigger")
         await expect(page.locator("[data-test='block-command-menu']").getByText("Insert Triggers", {exact: false})).toBeVisible()
@@ -130,7 +130,7 @@ test.describe("Block editor — insertions", () => {
         await walkTo(page, "middle_task")
         await page.keyboard.press("ControlOrMeta+Shift+P")
 
-        const menuInput = page.getByPlaceholder("Type a command or search a task…")
+        const menuInput = page.getByPlaceholder("Type a command or search a task")
         await expect(menuInput).toBeFocused()
         await expect(page.getByText("context: middle_task")).toBeVisible()
         await expect(page.getByText("Insert after middle_task")).toBeVisible()

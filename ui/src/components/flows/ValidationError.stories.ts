@@ -29,7 +29,7 @@ export const Errors: Story = {
     args: {errors},
     async play({canvasElement}) {
         const canvas = within(canvasElement)
-        await expect(await canvas.findByText("2 Error(s)")).toBeVisible()
+        await expect(await canvas.findByText("2 error(s)")).toBeVisible()
         await expect(canvas.queryByRole("button")).toBeNull()
     },
 }
@@ -39,7 +39,7 @@ export const ErrorsWithNavigation: Story = {
     async play({canvasElement, args}) {
         const canvas = within(canvasElement)
         const button = await canvas.findByRole("button", {name: "2 error(s), go to the next error"})
-        await expect(button).toHaveTextContent("2 Error(s)")
+        await expect(button).toHaveTextContent("2 error(s)")
 
         await userEvent.click(button)
         await userEvent.click(button)

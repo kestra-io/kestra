@@ -130,6 +130,8 @@ export default defineConfig([
         },
     },
     {
+        // Anchored to this directory so ui-ee, which spreads this config, does not inherit the rule before its own controls are migrated.
+        basePath: import.meta.dirname,
         files: NATIVE_CONTROL_FILES,
         ignores: Object.keys(NATIVE_CONTROLS_ALLOWED),
         rules: {"vue/no-restricted-syntax": ["error", ...NATIVE_CONTROL_RESTRICTIONS]},

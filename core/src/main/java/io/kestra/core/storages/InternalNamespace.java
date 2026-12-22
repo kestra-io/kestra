@@ -40,7 +40,7 @@ public class InternalNamespace implements Namespace {
 
     // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
     private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
-    private static final Pattern STORAGE_REVISION_SUFFIX = Pattern.compile("(.+)\\.v(\\d+)");
+    private static final Pattern STORAGE_REVISION_SUFFIX = Pattern.compile("(.+)\\.v([1-9]\\d{0,8})");
 
     private final String namespace;
     private final String tenant;
@@ -327,6 +327,10 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public InputStream getFileContent(Path path, @Nullable Integer revision) throws IOException {
+        return backend.get(tenant, resolve(path, revision));
+    }
+
+    private NamespaceFile resolve(Path path, @Nullable Integer revision) throws IOException {
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         if (revision != null && revision <= deletedFloor(normalizedPath)) {
@@ -342,7 +346,7 @@ public class InternalNamespace implements Namespace {
             );
         }
 
-        return backend.get(tenant, resolveExistingRevision(normalizedPath, namespaceFileMetadata.getRevision()));
+        return resolveExistingRevision(normalizedPath, namespaceFileMetadata.getRevision());
     }
 
     @Override
@@ -356,7 +360,7 @@ public class InternalNamespace implements Namespace {
     }
 
     @Override
-    public InputStream getFileContentFromStorageUri(URI storageUri) throws IOException {
+    public NamespaceFile getFileFromStorageUri(URI storageUri) throws IOException {
         if (!StorageContext.isInNamespaceFiles(namespace, storageUri)) {
             throw new IllegalArgumentException(
                 "Cannot read '%s' through namespace '%s': it is not one of its namespace files.".formatted(storageUri, namespace)
@@ -367,10 +371,10 @@ public class InternalNamespace implements Namespace {
 
         Matcher revision = STORAGE_REVISION_SUFFIX.matcher(file.toString());
         if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
+            return resolve(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
         }
 
-        return getFileContent(file, 1);
+        return resolve(file, 1);
     }
 
     /**

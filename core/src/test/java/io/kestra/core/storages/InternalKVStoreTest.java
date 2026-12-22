@@ -170,10 +170,24 @@ class InternalKVStoreTest {
         URI untracked = kv.storageUri("untracked");
         storageInterface.put(MAIN_TENANT, kv.namespace(), untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
 
+        kv.put("dotted.ion", new KVValueAndMetadata(null, "dotted"));
+
         try (InputStream is = kvBackend.getRawValueFromStorageUri(MAIN_TENANT, kv.namespace(), kv.storageUri("replaced", 2))) {
             assertThat(new String(is.readAllBytes())).isEqualTo("\"new\"");
         }
-        for (URI notCurrent : List.of(kv.storageUri("replaced"), kv.storageUri("deleted"), kv.storageUri("expired"), URI.create(kv.storageUri("replaced") + ".v1"), untracked)) {
+        try (InputStream is = kvBackend.getRawValueFromStorageUri(MAIN_TENANT, kv.namespace(), kv.storageUri("dotted.ion"))) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("\"dotted\"");
+        }
+        List<URI> notCurrentValues = List.of(
+            kv.storageUri("replaced"),
+            kv.storageUri("deleted"),
+            kv.storageUri("expired"),
+            URI.create(kv.storageUri("replaced") + ".v1"),
+            URI.create(kv.storageUri("replaced") + ".v99999999999"),
+            kv.storageUri("_invalid-key"),
+            untracked
+        );
+        for (URI notCurrent : notCurrentValues) {
             assertThatThrownBy(() -> kvBackend.getRawValueFromStorageUri(MAIN_TENANT, kv.namespace(), notCurrent)).isInstanceOf(FileNotFoundException.class);
         }
     }

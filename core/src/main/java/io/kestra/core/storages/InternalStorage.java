@@ -6,6 +6,7 @@ import java.io.FileNotFoundException;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Duration;
@@ -119,6 +120,17 @@ public class InternalStorage implements Storage {
     public boolean isFileExist(URI uri) {
         checkAccess(uri);
 
+        Optional<MetadataEntry> entry = metadataEntry(uri);
+        if (entry.isPresent()) {
+            try {
+                requireLive(entry.get(), uri);
+            } catch (FileNotFoundException e) {
+                return false;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
         return exists(uri);
     }
 
@@ -133,20 +145,39 @@ public class InternalStorage implements Storage {
     public InputStream getFile(final URI uri) throws IOException {
         checkAccess(uri);
 
-        Optional<String> namespaceFilesOwner = owner(uri, StorageContext::isInNamespaceFiles);
-        if (namespaceFilesOwner.isPresent()) {
-            return namespaceFactory.of(logger, context.getTenantId(), namespaceFilesOwner.get()).getFileContentFromStorageUri(uri);
-        }
-
-        Optional<String> kvStoreOwner = owner(uri, StorageContext::isInKvStore);
-        if (kvStoreOwner.isPresent()) {
-            if (kvBackend == null) {
-                throw new FileNotFoundException("The K/V store value '%s' cannot be read from this context.".formatted(uri));
-            }
-            return kvBackend.getRawValueFromStorageUri(context.getTenantId(), kvStoreOwner.get(), uri);
+        Optional<MetadataEntry> entry = metadataEntry(uri);
+        if (entry.isPresent()) {
+            return switch (entry.get().kind()) {
+                case NAMESPACE_FILE -> namespace(entry.get()).getFileContentFromStorageUri(uri);
+                case KV_STORE_VALUE -> kvBackend(uri).getRawValueFromStorageUri(context.getTenantId(), entry.get().namespace(), uri);
+            };
         }
 
         return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
+    }
+
+    // a K/V store value is a direct child of its folder, so it is matched before a namespace file of a parent namespace
+    private Optional<MetadataEntry> metadataEntry(URI uri) {
+        return owner(uri, StorageContext::isInKvStore).map(namespace -> new MetadataEntry(MetadataEntryKind.KV_STORE_VALUE, namespace))
+            .or(() -> owner(uri, StorageContext::isInNamespaceFiles).map(namespace -> new MetadataEntry(MetadataEntryKind.NAMESPACE_FILE, namespace)));
+    }
+
+    private void requireLive(MetadataEntry entry, URI uri) throws IOException {
+        switch (entry.kind()) {
+            case NAMESPACE_FILE -> namespace(entry).getFileFromStorageUri(uri);
+            case KV_STORE_VALUE -> kvBackend(uri).getKeyFromStorageUri(context.getTenantId(), entry.namespace(), uri);
+        }
+    }
+
+    private Namespace namespace(MetadataEntry entry) {
+        return namespaceFactory.of(logger, context.getTenantId(), entry.namespace());
+    }
+
+    private KVBackend kvBackend(URI uri) throws FileNotFoundException {
+        if (kvBackend == null) {
+            throw new FileNotFoundException("The K/V store value '%s' cannot be read from this context.".formatted(uri));
+        }
+        return kvBackend;
     }
 
     // a namespace segment may be named _files or _kv, so the own flow and triggering execution storage are never taken for them
@@ -157,7 +188,7 @@ public class InternalStorage implements Storage {
             return Optional.empty();
         }
 
-        return StorageContext.candidateNamespaces(toUri(canonicalPath)).stream()
+        return StorageContext.candidateNamespaces(canonicalPath).stream()
             .filter(namespace -> isUnderNamespacePrefix.test(namespace, uri))
             .findFirst();
     }
@@ -165,6 +196,11 @@ public class InternalStorage implements Storage {
     @Override
     public FileAttributes getAttributes(URI uri) throws IOException {
         checkAccess(uri);
+
+        Optional<MetadataEntry> entry = metadataEntry(uri);
+        if (entry.isPresent()) {
+            requireLive(entry.get(), uri);
+        }
 
         return this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri);
     }
@@ -477,5 +513,13 @@ public class InternalStorage implements Storage {
         checkFolderAccess(uri);
 
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
+    }
+
+    private enum MetadataEntryKind {
+        NAMESPACE_FILE,
+        KV_STORE_VALUE
+    }
+
+    private record MetadataEntry(MetadataEntryKind kind, String namespace) {
     }
 }

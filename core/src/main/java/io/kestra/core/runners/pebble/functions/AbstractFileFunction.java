@@ -136,6 +136,15 @@ abstract class AbstractFileFunction implements KestraFunction {
         };
     }
 
+    /**
+     * Fails when the URI is under the namespace files but no live namespace file holds the object, so that its size or existence is not disclosed.
+     */
+    protected void requireLiveNamespaceFile(URI path, String namespace, String tenantId) throws IOException {
+        if (StorageContext.isInNamespaceFiles(namespace, path)) {
+            namespaceFactory.get().of(tenantId, namespace).getFileFromStorageUri(path);
+        }
+    }
+
     private InputStream namespaceFileContentInputStream(String functionName, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         Namespace namespaceStorage = namespaceFactory.get().of(tenantId, namespace);
 
@@ -206,7 +215,12 @@ abstract class AbstractFileFunction implements KestraFunction {
 
     private String checkIfFileFromAllowedNamespaceAndReturnIt(URI path, String tenantId, String fromNamespace) {
 
-        String namespace = extractNamespace(path);
+        String executionNamespace = extractNamespace(path);
+        // a namespace file of a parent namespace can take the shape of an execution file of a child namespace named _files
+        String namespace = StorageContext.candidateNamespaces(StorageContext.canonicalPath(path.getPath())).stream()
+            .filter(candidate -> StorageContext.isInNamespaceFiles(candidate, path))
+            .findFirst()
+            .orElse(executionNamespace);
         if (canonicalNamespacePath(namespace).equals(canonicalNamespacePath(fromNamespace))) {
             return fromNamespace;
         }

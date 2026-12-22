@@ -136,13 +136,21 @@ public interface Namespace {
     InputStream getFileContent(NamespaceFile file) throws IOException;
 
     /**
-     * Retrieves the content of the namespace file of this namespace stored at the given internal storage URI, such as
-     * {@code kestra:///company/team/_files/data.csv.v2}, with the same checks as {@link #getFileContent(Path, Integer)}.
+     * Resolves the namespace file of this namespace stored at the given internal storage URI, such as
+     * {@code kestra:///company/team/_files/data.csv.v2}, from its metadata only, with the same checks as
+     * {@link #getFileContent(Path, Integer)}.
      *
      * @throws IllegalArgumentException if the URI is not under the namespace files of this namespace.
      * @throws java.io.FileNotFoundException if no live file of this namespace is stored at that URI.
      */
-    InputStream getFileContentFromStorageUri(URI storageUri) throws IOException;
+    NamespaceFile getFileFromStorageUri(URI storageUri) throws IOException;
+
+    /**
+     * Retrieves the content of the namespace file resolved by {@link #getFileFromStorageUri(URI)}.
+     */
+    default InputStream getFileContentFromStorageUri(URI storageUri) throws IOException {
+        return getFileContent(getFileFromStorageUri(storageUri));
+    }
 
     /**
      * Retrieves the metadata of the namespace file at the given path.

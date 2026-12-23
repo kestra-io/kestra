@@ -29,7 +29,7 @@ vi.mock("./useFlowEditorActions", () => ({
 import FlowSaveActions from "./FlowSaveActions.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
-const messages = {publish: "Publish", save_draft: "Save draft", publish_and_execute: "Publish & Execute"}
+const messages = {publish: "Publish", save_draft: "Save draft", publish_and_execute: "Publish & execute"}
 
 let wrapper: VueWrapper | undefined
 
@@ -102,22 +102,22 @@ describe("FlowSaveActions", () => {
         expect(publish).toHaveBeenCalledOnce()
     })
 
-    it("offers Publish & Execute on a saved draft with no unsaved changes", async () => {
+    it("offers Publish & execute on a saved draft with no unsaved changes", async () => {
         state.isDraft = true
         mainButton()
         await flushPromises()
 
-        await (await menuItem("Publish & Execute")).trigger("click")
+        await (await menuItem("Publish & execute")).trigger("click")
 
         expect(publishAndExecute).toHaveBeenCalledOnce()
     })
 
-    it("offers no Publish & Execute to a user who may not execute the flow", async () => {
+    it("offers no Publish & execute to a user who may not execute the flow", async () => {
         Object.assign(state, {isDraft: true, haveChange: true, canExecute: false})
         await mainButton().trigger("click")
 
         await publishMenuItem()
-        expect(wrapper!.findAllComponents(KsDropdownItem).map(item => item.text())).not.toContain("Publish & Execute")
+        expect(wrapper!.findAllComponents(KsDropdownItem).map(item => item.text())).not.toContain("Publish & execute")
     })
 
     it("keeps an invalid draft savable, but not publishable", async () => {

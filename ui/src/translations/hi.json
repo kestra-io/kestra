@@ -321,7 +321,7 @@
     "healthcheck date": "HealthCheck दिनांक",
     "last execution status": "अंतिम निष्पादन स्थिति",
     "jump to": "यहाँ जाएँ",
-    "jump to...": "कूदें...",
+    "jump to...": "कूदें",
     "global_search": {
       "open_flow": "flow खोलें",
       "flow_executions": "flow निष्पादन",
@@ -558,14 +558,13 @@
       "comment required": "इस निर्णय के लिए एक टिप्पणी आवश्यक है।",
       "inputs invalid": "कुछ इनपुट अमान्य हैं: {errors}",
       "review done": "आपकी समीक्षा रिकॉर्ड कर ली गई है",
+      "deadline": "समय सीमा",
+      "not reviewer": "आप इस अनुरोध को स्वीकृत या अस्वीकृत नहीं कर सकते।",
       "reviewed": {
-        "title": "execution {id} के अनुमोदन का अनुरोध",
         "explanation": "यह अनुमोदन अनुरोध अब समीक्षा के लिए प्रतीक्षा नहीं कर रहा है।",
         "decision": "निर्णय",
-        "by": "द्वारा तय किया गया",
-        "on": "पर निर्णय लिया गया",
-        "cancelled by": "द्वारा रद्द किया गया",
-        "cancelled on": "पर रद्द किया गया",
+        "by": "{name} द्वारा निर्धारित",
+        "cancelled by": "{name} द्वारा रद्द किया गया",
         "decisions": {
           "approved": "अनुमोदित",
           "denied": "अस्वीकृत",
@@ -578,8 +577,7 @@
       "cancel confirm": "क्या आप वाकई execution {id} के अनुमोदन अनुरोध को रद्द करना चाहते हैं? कोई निर्णय शाखा नहीं चलेगी।",
       "cancel done": "अनुमोदन अनुरोध रद्द कर दिया गया है",
       "banner": {
-        "pausing": "यह execution रुक रहा है। सभी onWait Task समाप्त होते ही अनुमोदन अनुरोध की समीक्षा की जा सकती है।",
-        "paused": "यह execution समीक्षा के लिए प्रतीक्षा कर रहा है। जारी रखने के लिए इसे स्वीकृत या अस्वीकृत करें।"
+        "pausing": "यह execution रुक रहा है। सभी onWait Task समाप्त होते ही अनुमोदन अनुरोध की समीक्षा की जा सकती है।"
       }
     },
     "resume from breakpoint done": "निष्पादन विराम बिंदु से फिर से शुरू किया गया है",
@@ -634,8 +632,8 @@
       "graph-orientation": "ग्राफ़ अभिविन्यास",
       "zoom-in": "ज़ूम इन करें",
       "zoom-out": "ज़ूम आउट करें",
-      "zoom-reset": "ज़ूम रीसेट करें",
       "zoom-fit": "फिट",
+      "minimap": "पूरे ग्राफ़ का अवलोकन। दृश्य को स्थानांतरित करने के लिए क्लिक करें या खींचें।",
       "invalid": "ग्राफ़ त्रुटि",
       "invalid_description": "ग्राफ़ लोड करते समय एक त्रुटि हुई। कृपया त्रुटियों के लिए स्रोत कोड की जाँच करें।",
       "load_error": "टोपोलॉजी ग्राफ़ लोड नहीं किया जा सका। कृपया पुनः प्रयास करें।",
@@ -768,6 +766,13 @@
     "task runs duration (in minutes)": "कुल Task रन की अवधि (मिनटों में)",
     "since {date}": "{date} से",
     "usage period": "उपयोग अवधि",
+    "usage tasks": "Task परिभाषाएँ",
+    "usage task runners": "Task रनर परिभाषाएँ",
+    "usage hint namespaces": "पैरेंट namespace सहित",
+    "usage hint flows": "ट्यूटोरियल को छोड़कर",
+    "usage hint tasks": "Flows में परिभाषित",
+    "usage hint task runners": "Flows में परिभाषित",
+    "usage hint triggers": "Flows में परिभाषित",
     "email": "ईमेल",
     "password": "पासवर्ड",
     "confirm password": "पासवर्ड की पुष्टि करें",
@@ -804,7 +809,7 @@
     "variable_explorer": {
       "task_outputs": "Task आउटपुट",
       "title": "इनपुट/आउटपुट",
-      "search_placeholder": "Key या value खोजें...",
+      "search_placeholder": "Key या value खोजें",
       "tasks_outputs": "Tasks outputs",
       "expression": "एक्सप्रेशन",
       "searchable": "खोजने योग्य",
@@ -880,7 +885,7 @@
       "detail": {
         "category": "श्रेणी प्रकार",
         "links": "लिंक और संसाधन",
-        "openInEditor": "एडिट Flow में खोलें",
+        "openInEditor": "flow एडिटर में खोलें",
         "openInAppsEditor": "Apps एडिटर में खोलें",
         "openInDashboardEditor": "डैशबोर्ड एडिटर में खोलें"
       },
@@ -917,7 +922,7 @@
       "documentation_sections": "दस्तावेज़ीकरण अनुभाग",
       "dynamic": "गतिशील",
       "filter_all": "सभी",
-      "filter_properties": "गुण फ़िल्टर करें…",
+      "filter_properties": "गुण फ़िल्टर करें",
       "filter_required": "आवश्यक",
       "intro_callout_prefix": "किसी task का ",
       "intro_callout_suffix": " एडिटर में क्लिक करें, तो उसकी plugin डॉक्यूमेंटेशन यहाँ खुलेगी।",
@@ -926,7 +931,7 @@
       "intro_no_matches_sub": "कोई भी फ़ंक्शन, फ़िल्टर या प्रॉपर्टी आपकी खोज से मेल नहीं खाती।",
       "intro_no_matches_title": "\"{q}\" के लिए कोई परिणाम नहीं",
       "intro_result_count": "{count} परिणाम",
-      "intro_search_placeholder": "रेफरेंस में खोजें…",
+      "intro_search_placeholder": "रेफरेंस में खोजें",
       "intro_start_here": "यहाँ से शुरू करें",
       "intro_step1_cta": "flow संदर्भ देखें",
       "intro_step1_desc_mid": " के भीतर एक अद्वितीय ",
@@ -965,7 +970,7 @@
       "min_length": "न्यूनतम लंबाई",
       "minimum": "न्यूनतम",
       "unit": "यूनिट",
-      "validation_regexp": "वैलिडेशन रेगएक्स",
+      "validation_regexp": "वैलिडेशन regex",
       "possible_values": "संभावित मान",
       "sub_type": "उपप्रकार",
       "required": "आवश्यक"
@@ -993,7 +998,7 @@
     },
     "triggers_tabs_add": "जोड़ें",
     "triggers_tabs_manage": "प्रबंधित करें",
-    "triggers_add_search_placeholder": "ट्रिगर्स खोजें...",
+    "triggers_add_search_placeholder": "ट्रिगर्स खोजें",
     "triggers_add_filter_core": "कोर",
     "triggers_add_filter_realtime": "रियलटाइम",
     "triggers_add_filter_all": "सभी",
@@ -2243,7 +2248,7 @@
       "clearSelection": "चयन साफ़ करें",
       "labels": {
         "yaml": "YAML संपादक",
-        "no_code": "कोड संपादक नहीं"
+        "no_code": "नो-कोड एडिटर"
       },
       "sections": {
         "deprecated": "अप्रचलित गुण",
@@ -2324,7 +2329,7 @@
           "week": "हफ़्ते"
         }
       },
-      "expression_placeholder": "आपका {field} यहाँ...",
+      "expression_placeholder": "आपका {field} यहाँ",
       "nav": {
         "back": "वापस",
         "breadcrumb_aria": "फ़ील्ड पाथ",
@@ -2610,7 +2615,7 @@
       },
       "copilot": {
         "title": "एआई सहपायलट",
-        "placeholder": "मुझे बताएं कि क्या बनाना है…",
+        "placeholder": "मुझे बताएं कि क्या बनाना है",
         "send": "भेजें",
         "stop": "रोकें",
         "usage": {
@@ -2938,8 +2943,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow या namespace द्वारा खोजें...",
-          "asset": "एसेट, flow या namespace द्वारा खोजें..."
+          "default": "flow या namespace द्वारा खोजें",
+          "asset": "एसेट, flow या namespace द्वारा खोजें"
         },
         "namespace": {
           "select": "कृपया एक namespace चुनें",
@@ -2971,7 +2976,7 @@
     "delete revision confirm": "क्या आप वाकई संशोधन {revision} को हटाना चाहते हैं?",
     "delete revision error": "त्रुटि {error} के साथ संशोधन {revision} हटाने में त्रुटि",
     "no_history": "कोई इतिहास उपलब्ध नहीं है",
-    "export_as": ".{format} के रूप में निर्यात करें",
+    "export_as": "{format} के रूप में निर्यात करें",
     "publish_and_execute": "प्रकाशित करें और निष्पादित करें",
     "publish_and_execute_blocked": "प्रकाशित और निष्पादित करने से पहले त्रुटियों को ठीक करें।",
     "welcome_copilot": {
@@ -3160,7 +3165,7 @@
       "replace_apply_skipped": "{count} flow छोड़ा गया ({reasons}) | {count} flows छोड़े गए ({reasons})",
       "replace_apply_success": "{count} flow अपडेट किया गया | {count} flows अपडेट किए गए",
       "replace_aria": "इससे बदलें",
-      "replace_placeholder": "बदलें…",
+      "replace_placeholder": "बदलें",
       "replace_preview_failed": "रिप्लेस प्रीव्यू की गणना करने में विफल रहा",
       "replace_scope_hint": "बदलना केवल flow पर लागू होता है। बाकी तीन प्रकार केवल खोज के लिए हैं।",
       "replace_skip_reason": {
@@ -3183,7 +3188,7 @@
       "search_aria": "flow स्रोत खोजें",
       "search_failed": "खोज विफल रही",
       "search_in": "खोजें इसमें",
-      "search_placeholder": "flow स्रोत, फ़ाइल पथ, KV और secret key खोजें…",
+      "search_placeholder": "flow स्रोत, फ़ाइल पथ, KV और secret key खोजें",
       "searching_namespace": "{namespace} खोजा जा रहा है",
       "secret_match_notice": "secret के मान कभी भी खोज द्वारा नहीं पढ़े जाते। केवल key नामों की तुलना की जाती है।",
       "select_all_in_flow": "{namespace} / {id} में सभी मिलान चुनें",
@@ -3252,7 +3257,7 @@
         "open": "{name} खोलें",
         "paste": "चिपकाएँ",
         "save": "ड्राफ्ट सहेजें",
-        "search_placeholder": "एक कमांड टाइप करें या किसी task को खोजें…",
+        "search_placeholder": "एक कमांड टाइप करें या किसी task को खोजें",
         "title": "कमांड मेनू"
       },
       "configure": "कॉन्फ़िगर करें",
@@ -3264,7 +3269,7 @@
       "declared_outputs": "घोषित outputs",
       "delete": "हटाएँ",
       "depends_on_label": "निर्भर करता है",
-      "depends_on_placeholder": "टास्क चुनें…",
+      "depends_on_placeholder": "टास्क चुनें",
       "depth_pill": "गहराई {depth}",
       "drag_reorder": "पुनः क्रमित करने के लिए खींचें",
       "drop_forbidden": "यहां छोड़ना संभव नहीं है",
@@ -3272,7 +3277,7 @@
       "empty_add_hint": "या tasks खोजने के लिए / दबाएँ",
       "empty_add_lead": "{label} जोड़ने के लिए क्लिक करें",
       "execution_context": "एक्सेक्यूशन कॉन्टेक्स्ट",
-      "filter_data": "उपलब्ध डेटा फ़िल्टर करें…",
+      "filter_data": "उपलब्ध डेटा फ़िल्टर करें",
       "flow_inputs": "Flow inputs",
       "footer": {
         "canvas": "कैनवास",
@@ -3321,7 +3326,7 @@
         "remove": "{label} हटाएँ",
         "remove_from": "{field} से {name} हटाएँ",
         "replace": "बदलें…",
-        "search_placeholder": "खोजें…",
+        "search_placeholder": "खोजें",
         "secret_summary": "Secret से {label}",
         "stored_value": "संग्रहीत मान",
         "summary_overflow": "+{count}",
@@ -3339,7 +3344,7 @@
         "title": "flow को सहेजा नहीं जा सकता"
       },
       "schema_default_tooltip": "जब फ़ील्ड सेट नहीं होती है तब उपयोग किया जाने वाला डिफ़ॉल्ट मान",
-      "search_task_placeholder": "किसी task को खोजें या उसका वर्णन करें…",
+      "search_task_placeholder": "किसी task को खोजें या उसका वर्णन करें",
       "shortcuts": {
         "add_after": "चयन के बाद एक ब्लॉक डालें",
         "add_before": "चयन से पहले एक ब्लॉक डालें",
@@ -3443,6 +3448,19 @@
       "timeline": "टाइमलाइन"
     },
     "search_in_flow_source": "फ़्लो स्रोत में \"{query}\" खोजें",
-    "flows_matched_query": "आईडी या नेमस्पेस में \"{query}\" वाला {count} फ़्लो। | आईडी या नेमस्पेस में \"{query}\" वाले {count} फ़्लो।"
+    "flows_matched_query": "आईडी या नेमस्पेस में \"{query}\" वाला {count} फ़्लो। | आईडी या नेमस्पेस में \"{query}\" वाले {count} फ़्लो।",
+    "subflowPanel": {
+      "emptyTitle": "कोई subflow खुला नहीं है",
+      "emptyDescription": "कोड में सबफ्लो ID पर Cmd/Ctrl+क्लिक करें, या इसकी परिभाषा यहां पढ़ने के लिए टोपोलॉजी में सबफ्लो नोड पर 'ओपन' का उपयोग करें।",
+      "pinned": "पिन किया गया · rev {revision}",
+      "latest": "नवीनतम",
+      "latestRevision": "नवीनतम · rev {revision}",
+      "copyFlowId": "Flow ID कॉपी करें",
+      "forbiddenTitle": "आपके पास इस Flow को पढ़ने की अनुमति नहीं है।",
+      "notFoundTitle": "यह Flow मौजूद नहीं है।",
+      "revisionNotFoundTitle": "इस Flow का रिविज़न {revision} मौजूद नहीं है।",
+      "closeTab": "टैब बंद करें",
+      "errorTitle": "Flow लोड नहीं किया जा सका।"
+    }
   }
 }

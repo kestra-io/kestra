@@ -210,7 +210,7 @@
         overflow?: boolean
     }>(), {
         flow: undefined,
-        attemptIndex: 0,
+        attemptIndex: undefined,
         forcedAttemptNumber: undefined,
         attemptLogs: () => [],
         nodeActions: () => [],

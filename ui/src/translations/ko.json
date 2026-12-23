@@ -321,7 +321,7 @@
     "healthcheck date": "HealthCheck 날짜",
     "last execution status": "마지막 실행 상태",
     "jump to": "이동",
-    "jump to...": "이동...",
+    "jump to...": "이동",
     "global_search": {
       "open_flow": "flow 열기",
       "flow_executions": "flow 실행",
@@ -558,14 +558,13 @@
       "comment required": "이 결정에는 주석이 필요합니다.",
       "inputs invalid": "일부 입력이 유효하지 않습니다: {errors}",
       "review done": "귀하의 검토가 기록되었습니다.",
+      "deadline": "마감 시간",
+      "not reviewer": "이 요청을 승인하거나 거부할 수 없습니다.",
       "reviewed": {
-        "title": "실행 {id}에 대한 승인 요청",
         "explanation": "이 승인 요청은 더 이상 검토를 기다리지 않습니다.",
         "decision": "결정",
-        "by": "결정 기준",
-        "on": "결정됨",
-        "cancelled by": "취소자",
-        "cancelled on": "취소됨",
+        "by": "{name}이(가) 결정함",
+        "cancelled by": "{name}에 의해 취소됨",
         "decisions": {
           "approved": "승인됨",
           "denied": "거부됨",
@@ -578,8 +577,7 @@
       "cancel confirm": "execution {id}에 대한 승인 요청을 취소하시겠습니까? 결정 branch는 실행되지 않습니다.",
       "cancel done": "승인 요청이 취소되었습니다.",
       "banner": {
-        "pausing": "이 Execution이 일시 중지됩니다. 모든 onWait Task가 완료되면 승인 요청을 검토할 수 있습니다.",
-        "paused": "이 Execution은 검토를 기다리고 있습니다. 계속하려면 승인하거나 거부하세요."
+        "pausing": "이 Execution이 일시 중지됩니다. 모든 onWait Task가 완료되면 승인 요청을 검토할 수 있습니다."
       }
     },
     "resume from breakpoint done": "실행이 중단점부터 재개되었습니다",
@@ -634,8 +632,8 @@
       "graph-orientation": "그래프 방향",
       "zoom-in": "확대",
       "zoom-out": "축소",
-      "zoom-reset": "확대/축소 재설정",
       "zoom-fit": "맞춤",
+      "minimap": "전체 그래프 개요. 클릭하거나 드래그하여 뷰를 이동합니다.",
       "invalid": "그래프 오류",
       "invalid_description": "그래프를 로드하는 중 오류가 발생했습니다. 소스 코드에서 오류를 확인하세요.",
       "load_error": "토폴로지 그래프를 로드할 수 없습니다. 다시 시도하세요.",
@@ -768,6 +766,13 @@
     "task runs duration (in minutes)": "총 Task 실행 기간 (분)",
     "since {date}": "{date} 이후",
     "usage period": "사용 기간",
+    "usage tasks": "Task 정의",
+    "usage task runners": "Task runner 정의",
+    "usage hint namespaces": "상위 namespace 포함",
+    "usage hint flows": "튜토리얼 제외",
+    "usage hint tasks": "Flow 전반에 걸쳐 정의됨",
+    "usage hint task runners": "Flow 전체에 정의됨",
+    "usage hint triggers": "Flow 전반에 걸쳐 정의됨",
     "email": "이메일",
     "password": "비밀번호",
     "confirm password": "비밀번호 확인",
@@ -804,7 +809,7 @@
     "variable_explorer": {
       "task_outputs": "Task outputs",
       "title": "입력/출력",
-      "search_placeholder": "Key 또는 value 검색...",
+      "search_placeholder": "Key 또는 value 검색",
       "tasks_outputs": "Tasks outputs",
       "expression": "표현식",
       "searchable": "검색 가능",
@@ -880,7 +885,7 @@
       "detail": {
         "category": "카테고리 유형",
         "links": "링크 및 리소스",
-        "openInEditor": "편집 Flow에서 열기",
+        "openInEditor": "flow 편집기에서 열기",
         "openInAppsEditor": "앱 편집기에서 열기",
         "openInDashboardEditor": "대시보드 편집기에서 열기"
       },
@@ -917,7 +922,7 @@
       "documentation_sections": "문서 섹션",
       "dynamic": "동적",
       "filter_all": "전체",
-      "filter_properties": "속성 필터링…",
+      "filter_properties": "속성 필터링",
       "filter_required": "필수",
       "intro_callout_prefix": "편집기에서 task의 ",
       "intro_callout_suffix": "을 클릭하면 이곳에서 plugin 문서를 볼 수 있습니다.",
@@ -926,7 +931,7 @@
       "intro_no_matches_sub": "검색 조건에 일치하는 함수, 필터 또는 속성이 없습니다.",
       "intro_no_matches_title": "\"{q}\"에 대한 결과 없음",
       "intro_result_count": "{count}개 결과",
-      "intro_search_placeholder": "레퍼런스 검색…",
+      "intro_search_placeholder": "레퍼런스 검색",
       "intro_start_here": "시작하기",
       "intro_step1_cta": "flow 참조 보기",
       "intro_step1_desc_mid": " 안에서 고유한 ",
@@ -965,7 +970,7 @@
       "min_length": "최소 길이",
       "minimum": "최소",
       "unit": "단위",
-      "validation_regexp": "유효성 검사 RegExp",
+      "validation_regexp": "유효성 검사 regex",
       "possible_values": "가능한 값",
       "sub_type": "하위 유형",
       "required": "필수"
@@ -993,7 +998,7 @@
     },
     "triggers_tabs_add": "추가",
     "triggers_tabs_manage": "관리",
-    "triggers_add_search_placeholder": "트리거 검색...",
+    "triggers_add_search_placeholder": "트리거 검색",
     "triggers_add_filter_core": "코어",
     "triggers_add_filter_realtime": "실시간",
     "triggers_add_filter_all": "모두",
@@ -2243,7 +2248,7 @@
       "clearSelection": "선택 해제",
       "labels": {
         "yaml": "YAML 편집기",
-        "no_code": "코드 없는 편집기"
+        "no_code": "노코드 편집기"
       },
       "sections": {
         "deprecated": "사용되지 않는 속성",
@@ -2324,7 +2329,7 @@
           "week": "주"
         }
       },
-      "expression_placeholder": "여기에 {field} 입력...",
+      "expression_placeholder": "여기에 {field} 입력",
       "nav": {
         "back": "뒤로",
         "breadcrumb_aria": "필드 경로",
@@ -2938,8 +2943,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow 또는 namespace로 검색...",
-          "asset": "자산, flow 또는 namespace로 검색..."
+          "default": "flow 또는 namespace로 검색",
+          "asset": "자산, flow 또는 namespace로 검색"
         },
         "namespace": {
           "select": "namespace 선택",
@@ -2971,7 +2976,7 @@
     "delete revision confirm": "{revision} 개정을 삭제하시겠습니까?",
     "delete revision error": "{error} 오류로 인해 {revision} 수정본 삭제 오류 발생",
     "no_history": "기록 없음",
-    "export_as": ".{format}로 내보내기",
+    "export_as": "{format}로 내보내기",
     "publish_and_execute": "게시 및 실행",
     "publish_and_execute_blocked": "게시 및 실행하기 전에 오류를 수정하세요.",
     "welcome_copilot": {
@@ -3160,7 +3165,7 @@
       "replace_apply_skipped": "{count}개의 flow 건너뛰기 ({reasons}) | {count}개의 flow 건너뛰기 ({reasons})",
       "replace_apply_success": "{count}개의 flow가 업데이트되었습니다.",
       "replace_aria": "다음으로 교체",
-      "replace_placeholder": "교체…",
+      "replace_placeholder": "교체",
       "replace_preview_failed": "미리보기 교체 계산 실패",
       "replace_scope_hint": "바꾸기는 flow에만 적용됩니다. 나머지 세 유형은 검색 전용입니다.",
       "replace_skip_reason": {
@@ -3183,7 +3188,7 @@
       "search_aria": "flow 소스 검색",
       "search_failed": "검색 실패",
       "search_in": "검색 대상",
-      "search_placeholder": "flow 소스, 파일 경로, KV·비밀 key 검색…",
+      "search_placeholder": "flow 소스, 파일 경로, KV·비밀 key 검색",
       "searching_namespace": "{namespace} 검색 중",
       "secret_match_notice": "비밀 값은 검색에서 읽히지 않습니다. key 이름만 비교됩니다.",
       "select_all_in_flow": "{namespace} / {id}에서 일치하는 항목 모두 선택",
@@ -3252,7 +3257,7 @@
         "open": "{name} 열기",
         "paste": "붙여넣기",
         "save": "초안 저장",
-        "search_placeholder": "명령어를 입력하거나 task를 검색하세요...",
+        "search_placeholder": "명령어를 입력하거나 task를 검색하세요",
         "title": "명령 메뉴"
       },
       "configure": "구성",
@@ -3264,7 +3269,7 @@
       "declared_outputs": "선언된 output",
       "delete": "삭제",
       "depends_on_label": "종속 항목",
-      "depends_on_placeholder": "task 선택…",
+      "depends_on_placeholder": "task 선택",
       "depth_pill": "깊이 {depth}",
       "drag_reorder": "드래그하여 순서 변경",
       "drop_forbidden": "여기에는 놓을 수 없습니다",
@@ -3272,7 +3277,7 @@
       "empty_add_hint": "또는 /를 눌러 task 검색",
       "empty_add_lead": "{label}을(를) 추가하려면 클릭하세요",
       "execution_context": "실행 컨텍스트",
-      "filter_data": "사용 가능한 데이터 필터링…",
+      "filter_data": "사용 가능한 데이터 필터링",
       "flow_inputs": "flow input",
       "footer": {
         "canvas": "캔버스",
@@ -3321,7 +3326,7 @@
         "remove": "{label} 제거",
         "remove_from": "{field}에서 {name} 제거",
         "replace": "교체…",
-        "search_placeholder": "검색…",
+        "search_placeholder": "검색",
         "secret_summary": "Secret에서 가져온 {label}",
         "stored_value": "저장된 값",
         "summary_overflow": "+{count}",
@@ -3339,7 +3344,7 @@
         "title": "flow를 저장할 수 없습니다"
       },
       "schema_default_tooltip": "필드가 설정되지 않은 경우 사용되는 기본값",
-      "search_task_placeholder": "Task 검색 또는 설명…",
+      "search_task_placeholder": "Task 검색 또는 설명",
       "shortcuts": {
         "add_after": "선택 영역 뒤에 블록 삽입",
         "add_before": "선택 영역 앞에 블록 삽입",
@@ -3443,6 +3448,19 @@
       "timeline": "타임라인"
     },
     "search_in_flow_source": "플로우 소스에서 \"{query}\" 검색",
-    "flows_matched_query": "ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우. | ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우."
+    "flows_matched_query": "ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우. | ID 또는 네임스페이스에 \"{query}\"이(가) 포함된 {count}개의 플로우.",
+    "subflowPanel": {
+      "emptyTitle": "열린 subflow 없음",
+      "emptyDescription": "코드에서 subflow ID를 Cmd/Ctrl+클릭하거나 토폴로지에서 subflow 노드의 열기를 사용하여 여기에서 정의를 읽으세요.",
+      "pinned": "고정됨 · rev {revision}",
+      "latest": "최신",
+      "latestRevision": "최신 · rev {revision}",
+      "copyFlowId": "Flow ID 복사",
+      "forbiddenTitle": "이 Flow를 읽을 권한이 없습니다.",
+      "notFoundTitle": "이 Flow는 존재하지 않습니다.",
+      "revisionNotFoundTitle": "이 Flow의 Revision {revision}이 존재하지 않습니다.",
+      "closeTab": "탭 닫기",
+      "errorTitle": "Flow를 로드할 수 없습니다."
+    }
   }
 }

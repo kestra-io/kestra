@@ -77,6 +77,9 @@ class NamespaceFilesUtilsTest {
 
     @Test
     void shouldLoadAFileWhoseNameLooksLikeAVersionedObject() throws Exception {
+        List<LogEntry> logs = new CopyOnWriteArrayList<>();
+        Flux<LogEntry> receive = TestsUtils.receive(workerTaskLogQueue, either -> logs.add(either.getLeft()));
+
         Log task = Log.builder().id(IdUtils.create()).type(Log.class.getName()).message("Yo!").build();
         var runContext = TestsUtils.mockRunContext(runContextFactory, task, Collections.emptyMap());
         String namespace = IdUtils.create();
@@ -84,6 +87,10 @@ class NamespaceFilesUtilsTest {
             .putFile(Path.of("/schema.v2"), new ByteArrayInputStream("content".getBytes(StandardCharsets.UTF_8)));
 
         NamespaceFilesUtils.loadNamespaceFiles(runContext, NamespaceFiles.builder().namespaces(Property.ofValue(List.of(namespace))).build());
+
+        // the queue is shared, so an unread log would be received by the next test
+        TestsUtils.awaitLogs(logs, 1);
+        receive.blockLast();
 
         assertThat(runContext.workingDir().path().resolve("schema.v2")).hasContent("content");
     }

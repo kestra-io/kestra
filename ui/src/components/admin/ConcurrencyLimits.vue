@@ -22,10 +22,15 @@
             :label="$t(column.label)"
         >
             <template #default="scope">
-                <button v-if="column.prop === 'running' && canReset(scope.row as ConcurrencyLimit)" class="edit-running" data-test="edit-running" @click="openDialog(scope.row as ConcurrencyLimit)">
-                    {{ scope.row[column.prop] }}
-                    <IconEdit />
-                </button>
+                <KsButton
+                    v-if="column.prop === 'running' && canReset(scope.row as ConcurrencyLimit)"
+                    text
+                    size="small"
+                    data-test="edit-running"
+                    @click="openDialog(scope.row as ConcurrencyLimit)"
+                >
+                    {{ scope.row[column.prop] }} <IconEdit />
+                </KsButton>
                 <KsEntityLink
                     data-test="concurrency-limits-namespaces-update-entity-link"
                     v-else-if="column.prop === 'namespace' && scope.row.namespace"
@@ -186,17 +191,5 @@
         margin-top: var(--ks-spacing-2);
         color: var(--ks-text-error);
         font-size: var(--ks-font-size-sm);
-    }
-
-    .edit-running {
-        border: solid 1px transparent;
-        background: none;
-        display: flex;
-        gap: .5rem;
-        align-items: center;
-        border-radius: var(--ks-radius-xs);
-        &:hover{
-            border-color: var(--ks-border-default);
-        }
     }
 </style>

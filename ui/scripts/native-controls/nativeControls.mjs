@@ -1,0 +1,61 @@
+export const NATIVE_CONTROL_RESTRICTIONS = [{
+    selector: "VElement[rawName='button']",
+    message: "Use KsButton (text, link, dashed or tag=\"a\" variants) or KsIconButton instead of a native <button> (ui/AGENTS.md golden rule 1).",
+}, {
+    selector: "VElement[rawName='select']",
+    message: "Use KsSelect instead of a native <select> (ui/AGENTS.md golden rule 1).",
+}, {
+    selector: "VElement[rawName='textarea']",
+    message: "Use KsInput type=\"textarea\" instead of a native <textarea> (ui/AGENTS.md golden rule 1).",
+}, {
+    selector: "VElement[rawName='table']",
+    message: "Use KsTable or KsDataTable for data, and CSS grid or flex for layout, instead of a native <table> (ui/AGENTS.md golden rule 1).",
+}, {
+    selector: "VElement[rawName='input']:not(:has(VAttribute[directive=false][key.name='type'][value.value=/^(hidden|file)$/]))",
+    message: "Use KsInput, KsInputNumber, KsCheckbox, KsRadio, KsSwitch or KsUpload instead of a native <input>. Only a static type=\"hidden\" in a form POST or type=\"file\" behind a styled trigger stays native (ui/AGENTS.md golden rule 1).",
+}]
+
+export const NATIVE_CONTROL_FILES = ["src/**/*.vue", "packages/topology/src/**/*.vue"]
+
+export const NATIVE_CONTROLS_ALLOWED = {
+    "packages/topology/src/misc/Duration.vue": {count: 1, reason: "bare duration text inside a topology node that opens its history popover; no Ks trigger renders unstyled inline text"},
+    "packages/topology/src/nodes/EdgeNode.vue": {count: 1, reason: "add handle floating on a vue-flow edge at a computed position with drop-target states; no Ks component draws an edge handle"},
+    "packages/topology/src/nodes/FlowSummaryChip.vue": {count: 1, reason: "the chip's identity area (icon, namespace and id with a tooltip) is the click target; no Ks clickable chip exists"},
+    "packages/topology/src/nodes/TaskNode.vue": {count: 2, reason: "playground run glyph and artifact count drawn inside the node card; no Ks component renders node affordances"},
+    "src/components/MultiPanelEditorTabs.vue": {count: 1, reason: "toolbar toggles that open several panels at once with a panel-state marker; KsSegmented holds a single value"},
+    "src/components/MultiPanelTabs.vue": {count: 3, reason: "draggable editor tabs and the edge slivers of a maximized panel; KsTabs cannot drag a tab between panels"},
+    "src/components/ai/copilot/CopilotComposer.vue": {count: 1, reason: "the composer measures and grows the native textarea through its ref inside its own frame; KsInput textarea exposes neither the element nor a frameless auto-grow"},
+    "src/components/dashboard/sections/TableQuickFilter.vue": {count: 1, reason: "status tabs each tinted with their status token; KsTabs and KsSegmented take no per-item colour"},
+    "src/components/executions/LoopIterationPicker.vue": {count: 2, reason: "options of the iteration listbox with a check mark column; KsSelectableListItem has no check slot and draws a bordered selected state"},
+    "src/components/executions/LoopMergedLogs.vue": {count: 1, reason: "scope link inside a virtualized log row that takes the row's font size; KsButton link adds its own height"},
+    "src/components/executions/gantt/GanttPanelListRow.vue": {count: 1, reason: "a whole gantt list row with name, offset, duration and status columns; no Ks row component lays out columns"},
+    "src/components/executions/gantt/GanttRow.vue": {count: 1, reason: "expand chevron inside a gantt row that keeps Enter and Space from reaching the row; no Ks tree toggle"},
+    "src/components/executions/gantt/GanttRunPanel.vue": {count: 1, reason: "iteration crumb that selects a tree node by callback; KsBreadcrumbItem navigates by route"},
+    "src/components/executions/timeline/TimelineBar.vue": {count: 1, reason: "a timeline bar positioned and sized from the execution's time range; no Ks component draws chart marks"},
+    "src/components/executions/timeline/TimelineRow.vue": {count: 1, reason: "row title that drills into a flow with a trailing chevron; no Ks drill-in title"},
+    "src/components/filter/QuickFilters.vue": {count: 1, reason: "log-level chips each tinted with their level token; KsCheckTag takes no per-item colour"},
+    "src/components/flows/FlowEditorStatCounter.vue": {count: 1, reason: "icon, count and label stat in the editor header; no Ks stat button"},
+    "src/components/flows/FlowPlayground.vue": {count: 1, reason: "playground result tabs that swap a panel rendered elsewhere; KsTabs owns its panes"},
+    "src/components/flows/FlowsSearch.vue": {count: 1, reason: "example query chips that fill the search box; KsCheckTag carries a checked state these do not have"},
+    "src/components/flows/TaskEditData.vue": {count: 4, reason: "collapsed rail, section headers, draggable expression chips and the flush filter field of the data panel; no Ks rail, disclosure header or draggable chip"},
+    "src/components/flows/ValidationError.vue": {count: 1, reason: "makes the whole KsCodeStatus badge the click target; KsCodeStatus has no clickable mode"},
+    "src/components/flows/playground/PlaygroundLog.vue": {count: 1, reason: "two-row history entries with a status column in a grid; KsSelectableListItem has no trailing slot"},
+    "src/components/flows/recipe/SelectableTile.vue": {count: 1, reason: "radio or checkbox tile hosting custom content; KsRadioCardGroup is options-driven and renders its own content"},
+    "src/components/layout/Labels.vue": {count: 1, reason: "+N overflow counter sized to the KsTag labels beside it; no Ks counter chip"},
+    "src/components/layout/SideBar.vue": {count: 1, reason: "menuitem of the sidebar's right-click menu opened at the pointer; KsDropdown opens from a trigger"},
+    "src/components/logs/LogValueActions.vue": {count: 3, reason: "action rows of a popover menu next to a router-link row; KsDropdownItem renders only inside a KsDropdown"},
+    "src/components/logs/TaskRunDetails.vue": {count: 1, reason: "more-lines row inside the virtualized log list, bordered with the log level colour"},
+    "src/components/no-code/blocks/BlockCommandMenu.vue": {count: 1, reason: "options of the slash-command listbox; no Ks listbox option"},
+    "src/components/no-code/blocks/BlockEditor.vue": {count: 1, reason: "flow summary card (path, description, labels) that opens the flow properties; no Ks clickable card"},
+    "src/components/no-code/blocks/BlockEditorStatusBar.vue": {count: 1, reason: "status-bar shortcut hint showing a kbd glyph; no Ks button renders a key cap"},
+    "src/components/no-code/blocks/BlockEmptyDrop.vue": {count: 1, reason: "empty drop zone that is also the add button, with drag-over states"},
+    "src/components/no-code/blocks/BlockTaskPicker.vue": {count: 3, reason: "tabs, app tiles and listbox options of the task picker; no Ks listbox or tile"},
+    "src/components/no-code/blocks/BranchLane.vue": {count: 1, reason: "add slot of a branch lane with drag-over states and a keyboard focus id"},
+    "src/components/no-code/components/FieldNavBreadcrumb.vue": {count: 2, reason: "crumbs that pop the field stack by callback; KsBreadcrumbItem navigates by route"},
+    "src/components/no-code/components/tasks/ImplementationCard.vue": {count: 1, reason: "disclosure header of an implementation card with chevron and plugin glyph; KsCollapseItem owns its body"},
+    "src/components/no-code/components/tasks/ImplementationPicker.vue": {count: 1, reason: "listbox options of the implementation picker; no Ks listbox option"},
+    "src/components/no-code/components/tasks/TaskDuration.vue": {count: 1, reason: "preset chips that light up when the current value matches; KsSegmented requires the value to be one of its options"},
+    "src/components/no-code/components/tasks/TaskObject.vue": {count: 2, reason: "collapsible group headers with title and count that toggle sections rendered below; KsCollapseItem owns its body"},
+    "src/components/plugins/PluginDocumentation.vue": {count: 5, reason: "section chips and numbered quick-start rows of the docs intro; no Ks chip or step-row component"},
+    "src/override/components/auth/Auth.vue": {count: 1, reason: "brand switcher trigger with the Kestra logo at the sidebar foot; no Ks trigger renders a logo row"},
+}

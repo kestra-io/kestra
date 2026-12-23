@@ -32,6 +32,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.core.annotation.Nullable;
 import io.pebbletemplates.pebble.PebbleEngine;
+import io.pebbletemplates.pebble.attributes.methodaccess.AllowlistMethodAccessValidator;
 import io.pebbletemplates.pebble.extension.Extension;
 import io.pebbletemplates.pebble.extension.Function;
 import io.pebbletemplates.pebble.lexer.Syntax;
@@ -56,14 +57,14 @@ public class PebbleEngineFactory {
 
     public PebbleEngine create() {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
-        this.applicationContext.getBeansOfType(Extension.class).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(Extension.class).forEach(extension -> builder.extension(new RenderBudgetExtension(extension)));
         return builder.build();
     }
 
     public PebbleEngine createWithCustomSyntax(Syntax syntax, Class<? extends Extension> extension) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder()
             .syntax(syntax);
-        this.applicationContext.getBeansOfType(extension).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(extension).forEach(bean -> builder.extension(new RenderBudgetExtension(bean)));
         return builder.build();
     }
 
@@ -119,6 +120,7 @@ public class PebbleEngineFactory {
         // so the display filtering has to be applied explicitly to each bean extension.
         this.applicationContext.getBeansOfType(Extension.class).stream()
             .map(extension -> new DisplayExtensionCustomizer(extension, secretPlaceholder))
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -147,6 +149,7 @@ public class PebbleEngineFactory {
                         ? extensionWithMaskedFunctions(renderer, e, functionsToMask, functionsToBlock)
                         : e
             )
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -168,12 +171,16 @@ public class PebbleEngineFactory {
 
     private PebbleEngine.Builder newPebbleEngineBuilder() {
         PebbleEngine.Builder builder = new PebbleEngine.Builder()
-            .registerExtensionCustomizer(ExtensionCustomizer::new)
+            .registerExtensionCustomizer(extension -> new RenderBudgetExtension(new ExtensionCustomizer(extension)))
             .strictVariables(true)
             .cacheActive(this.variableConfiguration.getCacheEnabled())
             .newLineTrimming(false)
             .autoEscaping(false)
-            .allowOverrideCoreOperators(true);
+            .allowOverrideCoreOperators(true)
+            .methodAccessValidator(AllowlistMethodAccessValidator.builder()
+                .allowDefaults()
+                .allowPackages("io.kestra")
+                .build());
 
         if (this.variableConfiguration.getCacheEnabled()) {
             PebbleLruCache cache = new PebbleLruCache(this.variableConfiguration.getCacheSize());

@@ -321,7 +321,7 @@
     "healthcheck date": "Дата HealthCheck",
     "last execution status": "Последний статус выполнения",
     "jump to": "Перейти",
-    "jump to...": "Перейти к...",
+    "jump to...": "Перейти к",
     "global_search": {
       "open_flow": "Открыть flow",
       "flow_executions": "Выполнения flow",
@@ -558,14 +558,13 @@
       "comment required": "Для этого решения требуется комментарий.",
       "inputs invalid": "Некоторые input'ы недействительны: {errors}",
       "review done": "Ваш отзыв был записан",
+      "deadline": "Дедлайн",
+      "not reviewer": "Вы не можете одобрить или отклонить этот запрос.",
       "reviewed": {
-        "title": "Запрос на утверждение execution {id}",
         "explanation": "Этот запрос на утверждение больше не ожидает рассмотрения.",
         "decision": "Решение",
-        "by": "Решено",
-        "on": "Принято решение",
-        "cancelled by": "Отменено",
-        "cancelled on": "Отменено в",
+        "by": "Решение принял(а) {name}",
+        "cancelled by": "Отменено пользователем {name}",
         "decisions": {
           "approved": "Одобрено",
           "denied": "Отказано",
@@ -578,8 +577,7 @@
       "cancel confirm": "Вы уверены, что хотите отменить запрос на одобрение execution {id}? Ни одна ветка решения не будет запущена.",
       "cancel done": "Запрос на утверждение отменен",
       "banner": {
-        "pausing": "Эта Execution приостанавливается. Запрос на утверждение можно будет рассмотреть, как только все onWait Task'и завершатся.",
-        "paused": "Эта egzekucja ожидает проверки. Одобрите или отклоните ее, чтобы продолжить."
+        "pausing": "Эта Execution приостанавливается. Запрос на утверждение можно будет рассмотреть, как только все onWait Task'и завершатся."
       }
     },
     "resume from breakpoint done": "Выполнение возобновлено с точки останова",
@@ -635,6 +633,7 @@
       "zoom-in": "Увеличить",
       "zoom-out": "Уменьшить",
       "zoom-fit": "Подогнать",
+      "minimap": "Обзор всего графа. Нажмите или перетащите, чтобы переместить вид.",
       "invalid": "Ошибка графа",
       "invalid_description": "Произошла ошибка при загрузке графа. Пожалуйста, проверьте исходный код на наличие ошибок.",
       "load_error": "Не удалось загрузить граф топологии. Повторите попытку.",
@@ -810,7 +809,7 @@
     "variable_explorer": {
       "task_outputs": "Выводы Task'а",
       "title": "Ввод/Вывод",
-      "search_placeholder": "Поиск по Key или value...",
+      "search_placeholder": "Поиск по Key или value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Выражение",
       "searchable": "С возможностью поиска",
@@ -886,7 +885,7 @@
       "detail": {
         "category": "Тип категории",
         "links": "Ссылка и ресурсы",
-        "openInEditor": "Открыть в Edit Flow",
+        "openInEditor": "Открыть в редакторе flow",
         "openInAppsEditor": "Открыть в редакторе Apps",
         "openInDashboardEditor": "Открыть в редакторе Dashboard"
       },
@@ -923,7 +922,7 @@
       "documentation_sections": "Разделы документации",
       "dynamic": "динамический",
       "filter_all": "Все",
-      "filter_properties": "Фильтр свойств…",
+      "filter_properties": "Фильтр свойств",
       "filter_required": "Обязательные",
       "intro_callout_prefix": "Нажмите на ",
       "intro_callout_suffix": " задачи в редакторе, чтобы открыть здесь документацию по плагину.",
@@ -932,7 +931,7 @@
       "intro_no_matches_sub": "Ни одна функция, фильтр или свойство не соответствуют вашему запросу.",
       "intro_no_matches_title": "Ничего не найдено для «{q}»",
       "intro_result_count": "{count} результатов",
-      "intro_search_placeholder": "Поиск по справочнику…",
+      "intro_search_placeholder": "Поиск по справочнику",
       "intro_start_here": "С чего начать",
       "intro_step1_cta": "Смотреть справку по flow",
       "intro_step1_desc_mid": " в пределах ",
@@ -999,7 +998,7 @@
     },
     "triggers_tabs_add": "Добавить",
     "triggers_tabs_manage": "Управление",
-    "triggers_add_search_placeholder": "Поиск triggers...",
+    "triggers_add_search_placeholder": "Поиск triggers",
     "triggers_add_filter_core": "Ядро",
     "triggers_add_filter_realtime": "Реальное время",
     "triggers_add_filter_all": "Все",
@@ -2230,7 +2229,7 @@
       "clearSelection": "Очистить выбор",
       "labels": {
         "yaml": "Редактор YAML",
-        "no_code": "Редактор No Code"
+        "no_code": "Редактор no-code"
       },
       "sections": {
         "deprecated": "Устаревшие свойства",
@@ -2311,7 +2310,7 @@
           "week": "недели"
         }
       },
-      "expression_placeholder": "Ваш {field} здесь...",
+      "expression_placeholder": "Ваш {field} здесь",
       "nav": {
         "back": "Назад",
         "breadcrumb_aria": "Путь поля",
@@ -2597,7 +2596,7 @@
       },
       "copilot": {
         "title": "ИИ Копилот",
-        "placeholder": "Расскажите, что создать…",
+        "placeholder": "Расскажите, что создать",
         "send": "Отправить",
         "stop": "Остановить",
         "usage": {
@@ -2925,8 +2924,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Поиск по flow или namespace...",
-          "asset": "Поиск по asset, flow или namespace..."
+          "default": "Поиск по flow или namespace",
+          "asset": "Поиск по asset, flow или namespace"
         },
         "namespace": {
           "select": "Выберите namespace",
@@ -2958,7 +2957,7 @@
     "delete revision confirm": "Вы уверены, что хотите удалить ревизию {revision}?",
     "delete revision error": "Ошибка при удалении ревизии {revision} с ошибкой {error}",
     "no_history": "История недоступна",
-    "export_as": "Экспортировать как .{format}",
+    "export_as": "Экспортировать как {format}",
     "publish_and_execute": "Опубликовать и выполнить",
     "publish_and_execute_blocked": "Исправьте ошибки перед публикацией и выполнением.",
     "welcome_copilot": {
@@ -3147,7 +3146,7 @@
       "replace_apply_skipped": "{count} flow пропущен ({reasons}) | {count} flows пропущено ({reasons})",
       "replace_apply_success": "{count} flow обновлен | {count} flows обновлены",
       "replace_aria": "Заменить на",
-      "replace_placeholder": "Заменить…",
+      "replace_placeholder": "Заменить",
       "replace_preview_failed": "Не удалось вычислить предварительный просмотр замены",
       "replace_scope_hint": "Замена применяется только к flows. Остальные три типа доступны только для поиска.",
       "replace_skip_reason": {
@@ -3170,7 +3169,7 @@
       "search_aria": "Поиск исходного кода flow",
       "search_failed": "Поиск не удался",
       "search_in": "Искать в",
-      "search_placeholder": "Поиск по исходному коду flows, путям файлов, ключам KV и secrets…",
+      "search_placeholder": "Поиск по исходному коду flows, путям файлов, ключам KV и secrets",
       "searching_namespace": "Поиск в {namespace}",
       "secret_match_notice": "Значения secrets никогда не читаются при поиске. Сравниваются только имена ключей.",
       "select_all_in_flow": "Выбрать все совпадения в {namespace} / {id}",
@@ -3239,7 +3238,7 @@
         "open": "Открыть {name}",
         "paste": "Вставить",
         "save": "Сохранить черновик",
-        "search_placeholder": "Введите команду или найдите task…",
+        "search_placeholder": "Введите команду или найдите task",
         "title": "Меню команд"
       },
       "configure": "Настроить",
@@ -3251,7 +3250,7 @@
       "declared_outputs": "Объявленные output'ы",
       "delete": "Удалить",
       "depends_on_label": "Зависит от",
-      "depends_on_placeholder": "Выберите tasks…",
+      "depends_on_placeholder": "Выберите tasks",
       "depth_pill": "Глубина {depth}",
       "drag_reorder": "Перетащите для изменения порядка",
       "drop_forbidden": "Нельзя перетащить сюда",
@@ -3259,7 +3258,7 @@
       "empty_add_hint": "или нажмите /, чтобы найти tasks",
       "empty_add_lead": "Нажмите, чтобы добавить {label}",
       "execution_context": "Контекст выполнения",
-      "filter_data": "Фильтровать доступные данные…",
+      "filter_data": "Фильтровать доступные данные",
       "flow_inputs": "Входные данные flow",
       "footer": {
         "canvas": "Холст",
@@ -3308,7 +3307,7 @@
         "remove": "Удалить {label}",
         "remove_from": "Удалить {name} из {field}",
         "replace": "Заменить…",
-        "search_placeholder": "Поиск…",
+        "search_placeholder": "Поиск",
         "secret_summary": "{label} из Secret",
         "stored_value": "Сохранённое значение",
         "summary_overflow": "+{count}",
@@ -3326,7 +3325,7 @@
         "title": "Невозможно сохранить flow"
       },
       "schema_default_tooltip": "Значение по умолчанию, используемое, когда поле не задано",
-      "search_task_placeholder": "Поиск или описание task…",
+      "search_task_placeholder": "Поиск или описание task",
       "shortcuts": {
         "add_after": "Вставить блок после выделения",
         "add_before": "Вставить блок перед выделением",
@@ -3430,6 +3429,19 @@
       "timeline": "Временная шкала"
     },
     "search_in_flow_source": "Искать «{query}» в исходном коде потока",
-    "flows_matched_query": "{count} поток с «{query}» в идентификаторе или пространстве имен. | {count} потока с «{query}» в идентификаторе или пространстве имен. | {count} потоков с «{query}» в идентификаторе или пространстве имен."
+    "flows_matched_query": "{count} поток с «{query}» в идентификаторе или пространстве имен. | {count} потока с «{query}» в идентификаторе или пространстве имен. | {count} потоков с «{query}» в идентификаторе или пространстве имен.",
+    "subflowPanel": {
+      "emptyTitle": "Нет открытых subflow",
+      "emptyDescription": "Нажмите Cmd/Ctrl+клик по ID subflow в коде или используйте «Открыть» на узле subflow в топологии, чтобы прочитать его определение здесь.",
+      "pinned": "Закреплено · ревизия {revision}",
+      "latest": "Последний",
+      "latestRevision": "Последняя · ревизия {revision}",
+      "copyFlowId": "Копировать ID Flow",
+      "forbiddenTitle": "У вас нет разрешения на чтение этого Flow.",
+      "notFoundTitle": "Этот Flow не существует.",
+      "revisionNotFoundTitle": "Ревизия {revision} этого Flow не существует.",
+      "closeTab": "Закрыть вкладку",
+      "errorTitle": "Не удалось загрузить Flow."
+    }
   }
 }

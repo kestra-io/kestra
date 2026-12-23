@@ -4,7 +4,7 @@
       "slack_title": "Community Slack",
       "slack_description": "Discuss topics with other users and the Kestra team",
       "github_description": "Give our open-source project a star",
-      "help_center_title": "Help Center",
+      "help_center_title": "Help center",
       "help_center_description": "Contact support for help with your Enterprise account"
     },
     "versionUpgradeNotice": {
@@ -13,9 +13,9 @@
     },
     "loading": "Loading...",
     "namespace_files_tip": {
-      "title": "Manage your scripts as Namespace Files",
+      "title": "Manage your scripts as namespace files",
       "description": "Instead of writing your script inline, open the Files panel, add it as a file (e.g. main.py) and run it from your flow:",
-      "open_files": "Open Files",
+      "open_files": "Open files",
       "dont_show_again": "Don't show again",
       "show_example": "Show example",
       "hide_example": "Hide example"
@@ -136,7 +136,7 @@
     "remove this item": "Remove this item",
     "add label": "Add label",
     "remove label": "Remove label",
-    "id": "Id",
+    "id": "ID",
     "type": "Type",
     "ok": "OK",
     "valid": "Valid",
@@ -169,7 +169,7 @@
       },
       "create": {
         "title": "Flow already exists",
-        "description": "A flow with the same id already exists in this namespace.",
+        "description": "A flow with the same ID already exists in this namespace.",
         "details": "Save to override and create a new revision."
       }
     },
@@ -201,7 +201,7 @@
       "draft_only": "This flow is a draft. It has no published revision, so triggers and other flows do not start it. Run it from the Playground, or publish it to make it live.",
       "over_published": "The latest revision is a draft. Schedules, webhooks and other flows still run the published revision until you publish this draft. Flow triggers do not start the flow meanwhile."
     },
-    "save task": "Save Task",
+    "save task": "Save task",
     "saved": "Successfully saved",
     "saved as draft": "Successfully saved as draft",
     "saved done": "<em>{name}</em> is successfully saved",
@@ -226,7 +226,7 @@
     "edit flow": "Edit flow",
     "executions": "Executions",
     "execution": "Execution",
-    "execution id": "Execution Id",
+    "execution id": "Execution ID",
     "details": "Details",
     "overview": "Overview",
     "gantt": "Gantt",
@@ -318,10 +318,10 @@
     "created date": "Created date",
     "latest_update": "Latest update",
     "expiration date": "Expiration date",
-    "healthcheck date": "HealthCheck Date",
+    "healthcheck date": "Healthcheck date",
     "last execution status": "Last execution status",
     "jump to": "Jump to",
-    "jump to...": "Jump to...",
+    "jump to...": "Jump to",
     "global_search": {
         "open_flow": "Open flow",
         "flow_executions": "Flow executions",
@@ -403,7 +403,7 @@
     "source": "Source",
     "home": "Home",
     "create": "Create",
-    "create_flow": "Create Flow",
+    "create_flow": "Create flow",
     "create_child_namespace": "Create child namespace",
     "view_all_flows": "View all flows",
     "from": "From",
@@ -438,7 +438,7 @@
     "end date": "End date",
     "restart": "Restart",
     "restart tooltip": "Restart the execution from the <code>{state}</code> task",
-    "restarted": "Execution is Restarted",
+    "restarted": "Execution is restarted",
     "restart confirm": "Are you sure you want to restart execution {id}? It reruns the failed tasks on revision {revision}, the revision this execution ran on.",
     "restart subflow warning": "This execution was created by a parent execution and should be restarted from there. Restarting it alone leaves the parent execution FAILED and its next tasks will not run. Go to the {parent} to restart it.",
     "restart subflow warning link": "parent execution",
@@ -446,7 +446,7 @@
     "replay from task tooltip": "Create a similar execution starting from task <code>{taskId}</code>",
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
-    "replayed": "Execution is Replayed",
+    "replayed": "Execution is replayed",
     "replayOverrides": {
       "action": "Replay with overrides",
       "dialog_title": "Replay from {taskId} with overrides",
@@ -558,14 +558,13 @@
       "comment required": "A comment is required for this decision.",
       "inputs invalid": "Some inputs are invalid: {errors}",
       "review done": "Your review has been recorded",
+      "deadline": "Deadline",
+      "not reviewer": "You can't approve or deny this request.",
       "reviewed": {
-        "title": "Approval request of execution {id}",
         "explanation": "This approval request is no longer waiting for a review.",
         "decision": "Decision",
-        "by": "Decided by",
-        "on": "Decided on",
-        "cancelled by": "Cancelled by",
-        "cancelled on": "Cancelled on",
+        "by": "Decided by {name}",
+        "cancelled by": "Cancelled by {name}",
         "decisions": {
           "approved": "Approved",
           "denied": "Denied",
@@ -578,8 +577,7 @@
       "cancel confirm": "Are you sure you want to cancel the approval request of execution {id}? No decision branch will run.",
       "cancel done": "The approval request has been cancelled",
       "banner": {
-        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish.",
-        "paused": "This execution is waiting for a review. Approve or deny it to continue."
+        "pausing": "This execution is pausing. The approval request can be reviewed as soon as all onWait tasks finish."
       }
     },
     "resume from breakpoint done": "Execution is resumed from breakpoint",
@@ -603,12 +601,12 @@
     "no metrics available": "No metrics recorded for this task run.",
     "no outputs available": "No outputs available for this task run.",
     "outputs": "Outputs",
-    "flow_inputs": "Flow Inputs",
+    "flow_inputs": "Flow inputs",
     "output": "Output",
-    "flow_outputs": "Flow Outputs",
+    "flow_outputs": "Flow outputs",
     "eval": {
       "failed": "Failed to evaluate expression",
-      "title": "Debug Expression",
+      "title": "Debug expression",
       "preview": "Preview",
       "expression": "Expression"
     },
@@ -618,7 +616,7 @@
     "value": "Value",
     "parent execution": "Parent execution",
     "original execution": "Original execution",
-    "add-trigger-in-editor": "Add a Trigger to your Flow first",
+    "add-trigger-in-editor": "Add a trigger to your flow first",
     "refresh": "Refresh",
     "filter by status": "Filter executions by {status} status",
     "loop-lineage": {
@@ -635,6 +633,7 @@
       "zoom-in": "Zoom in",
       "zoom-out": "Zoom out",
       "zoom-fit": "Fit",
+      "minimap": "Overview of the whole graph. Click or drag to move the view.",
       "invalid": "Graph error",
       "invalid_description": "An error occurred while loading the graph. Please check the source code for errors.",
       "load_error": "Could not load the topology graph. Please try again.",
@@ -755,8 +754,8 @@
       "execution": "Execution {id}",
       "tab": "{tab} tab"
     },
-    "concurrency limits": "Concurrency Limits",
-    "system overview": "System Overview",
+    "concurrency limits": "Concurrency limits",
+    "system overview": "System overview",
     "workspace": "Workspace",
     "resources": "Resources",
     "usage": "Usage",
@@ -778,7 +777,7 @@
     "password": "Password",
     "confirm password": "Confirm password",
     "change_password": {
-      "title": "Change Password",
+      "title": "Change password",
       "current_password": "Current password",
       "new_password": "New password",
       "success": "Your credentials have been updated."
@@ -809,8 +808,8 @@
     },
     "variable_explorer": {
       "task_outputs": "Task outputs",
-      "title": "Input/Output",
-      "search_placeholder": "Search Key or value...",
+      "title": "Input/output",
+      "search_placeholder": "Search key or value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Expression",
       "searchable": "Searchable",
@@ -842,7 +841,7 @@
       "value_truncated": "Showing a truncated preview of this {size} value."
     },
     "concurrency_limit": {
-      "dialog_title": "Concurrency Limits",
+      "dialog_title": "Concurrency limits",
       "warning": "Changing the running counter may corrupt concurrency, so executions may exceed the allowed limit.",
       "queued": "Queued",
       "save_error": "Failed to update the concurrency limit, the previous value is kept.",
@@ -877,18 +876,18 @@
           "1": "The first step is always the hardest.",
           "2": "Explore blueprints to kick-start your next {kind}."
         },
-        "alt": "Blueprints Icon"
+        "alt": "Blueprints icon"
       },
-      "custom": "Custom Blueprints",
-      "flows": "Flow Blueprints",
-      "apps": "App Blueprints",
-      "dashboards": "Dashboard Blueprints",
+      "custom": "Custom blueprints",
+      "flows": "Flow blueprints",
+      "apps": "App blueprints",
+      "dashboards": "Dashboard blueprints",
       "detail": {
         "category": "Category type",
-        "links": "Link & Resources",
-        "openInEditor": "Open in Edit Flow",
-        "openInAppsEditor": "Open in Apps Editor",
-        "openInDashboardEditor": "Open in Dashboard Editor"
+        "links": "Link & resources",
+        "openInEditor": "Open in flow editor",
+        "openInAppsEditor": "Open in apps editor",
+        "openInDashboardEditor": "Open in dashboard editor"
       },
       "missingPlugins": {
         "title": "Unavailable tasks",
@@ -923,7 +922,7 @@
       "documentation_sections": "Documentation sections",
       "dynamic": "dynamic",
       "filter_all": "All",
-      "filter_properties": "Filter properties…",
+      "filter_properties": "Filter properties",
       "filter_required": "Required",
       "intro_callout_prefix": "Click a task's ",
       "intro_callout_suffix": " in the editor to open its plugin documentation right here.",
@@ -932,13 +931,13 @@
       "intro_no_matches_sub": "No functions, filters, or properties match your search.",
       "intro_no_matches_title": "No matches for \"{q}\"",
       "intro_result_count": "{count} results",
-      "intro_search_placeholder": "Search the reference…",
+      "intro_search_placeholder": "Search the reference",
       "intro_start_here": "Start here",
       "intro_step1_cta": "View flow reference",
       "intro_step1_desc_mid": " within a ",
       "intro_step1_desc_prefix": "Every flow needs a unique ",
       "intro_step1_desc_suffix": ".",
-      "intro_step1_title": "Give it an id & namespace",
+      "intro_step1_title": "Give it an ID & namespace",
       "intro_step2_cta": "View task reference",
       "intro_step2_desc": "Atomic actions, run in order. Click a task to see its docs.",
       "intro_step2_title": "Add tasks",
@@ -971,8 +970,8 @@
       "min_length": "Min length",
       "minimum": "Minimum",
       "unit": "Unit",
-      "validation_regexp": "Validation RegExp",
-      "possible_values": "Possible Values",
+      "validation_regexp": "Validation regex",
+      "possible_values": "Possible values",
       "sub_type": "SubType",
       "required": "Required"
     },
@@ -999,7 +998,7 @@
     },
     "triggers_tabs_add": "Add",
     "triggers_tabs_manage": "Manage",
-    "triggers_add_search_placeholder": "Search triggers...",
+    "triggers_add_search_placeholder": "Search triggers",
     "triggers_add_filter_core": "Core",
     "triggers_add_filter_realtime": "Realtime",
     "triggers_add_filter_all": "All",
@@ -1016,7 +1015,7 @@
     "triggers_add_modal_trigger_id": "Trigger ID",
     "triggers_add_modal_trigger_id_placeholder": "Unique identifier for this trigger",
     "triggers_add_modal_properties_hint": "Configure trigger properties in the flow editor after adding the trigger.",
-    "triggers_add_modal_add_button": "Add Trigger to Flow",
+    "triggers_add_modal_add_button": "Add trigger to flow",
     "trigger details": "Trigger details",
     "triggerflow disabled": "Trigger is disabled from flow definition",
     "last trigger date": "Last triggered date",
@@ -1056,10 +1055,10 @@
     "sign in not confirmed": "We could not confirm that you are signed in. Sign in in the other tab, then continue.",
     "server unreachable": "Cannot reach the Kestra server",
     "server unreachable description": "Copy any unsaved work (for example the flow YAML) somewhere safe before refreshing this page. This banner disappears once the server responds again.",
-    "unsaved changes": "Unsaved Changes",
+    "unsaved changes": "Unsaved changes",
     "unsaved changes warning": "You have unsaved changes. If you leave this page, your changes will be lost.",
-    "leave page": "Leave Page",
-    "open full page": "Open Full Page",
+    "leave page": "Leave page",
+    "open full page": "Open full page",
     "drill down preview": "Preview",
     "errors": {
       "401": {
@@ -1230,7 +1229,7 @@
     "bulk action ineligible already terminated": "{count} of {total} selected executions have already terminated.",
     "cancel": "Cancel",
     "errorLogs": "Error logs",
-    "product_tour": "Product Tour",
+    "product_tour": "Product tour",
     "executions replayed": "<code>{executionCount}</code> execution(s) replayed",
     "executions state changed": "The state of <code>{executionCount}</code> execution(s) has been changed",
     "executions resumed": "<code>{executionCount}</code> execution(s) resumed",
@@ -1243,7 +1242,7 @@
     "execution not found": "Execution {executionId} is not found.",
     "seeing old revision": "You are seeing an old revision: {revision}",
     "export": "Export",
-    "export_csv": "Export as CSV",
+    "export_csv": "Export to CSV",
     "flow_export": "Export flow",
     "flow export": "Are you sure you want to export <code>{flowCount}</code> flow(s)?",
     "flows exported": "<code>{count}</code> Flow(s) exported",
@@ -1260,12 +1259,12 @@
     "flows enabled": "<code>{count}</code> Flow(s) enabled",
     "dependencies": "Dependencies",
     "see timeline": "See timeline",
-    "run timeline": "Run Timeline",
+    "run timeline": "Run timeline",
     "dependencies delete flow": "This flow has dependencies. Deleting it will prevent their dependencies to be executed.<br /><br /> Here is the list of affected flows:",
     "reset": "Restart",
     "validate": "Validate",
     "add error handler": "Add an error handler",
-    "taskDefaults": "Task Defaults",
+    "taskDefaults": "Task defaults",
     "disabled": "Disabled",
     "before": "before",
     "after": "after",
@@ -1330,15 +1329,15 @@
     "informative notice": "Note(s)",
     "open": "Open",
     "admin": "Admin",
-    "main_configuration": "Main Configuration",
-    "commit_id": "Commit id",
+    "main_configuration": "Main configuration",
+    "commit_id": "Commit ID",
     "unlock trigger": {
       "success": "Trigger is unlocked"
     },
     "trigger blocked": "Blocked",
     "trigger blocked policy check failed": "Governance policies could not be checked.",
     "trigger blocked unknown": "Blocked for an unknown reason.",
-    "trigger disabled": "Trigger is disabled within Flow source",
+    "trigger disabled": "Trigger is disabled within flow source",
     "trigger not toggleable": "This trigger is not evaluated by the Scheduler, disable it in the Flow source",
     "bulk not toggleable warning": "{count} selected trigger(s) will be skipped: the Scheduler does not evaluate them, so they can only be disabled in the Flow source.",
     "bulk none applied": "No triggers were affected: none of the selected ones could be processed.",
@@ -1374,20 +1373,20 @@
     "execution_starts_progress": "Once the execution starts, you'll see progress updates here.",
     "trigger filter": {
       "options": {
-        "CHILD": "Child Executions",
-        "MAIN": "Parent Executions"
+        "CHILD": "Child executions",
+        "MAIN": "Parent executions"
       }
     },
     "namespace files": {
       "filter": "Filter",
-      "new_file": "New File",
+      "new_file": "New file",
       "read_only": "You don't have permission to manage files in this namespace",
       "no_items": {
         "heading": "No files found in your namespace yet.",
         "paragraph": "Create or import files to share code across flows in your namespace."
       },
       "no_selection": {
-        "heading": "No Files Selected",
+        "heading": "No files selected",
         "description": "Select a file from the tree to view its content."
       },
       "create": {
@@ -1542,7 +1541,7 @@
         "createdBy": "Created by",
         "managedBy": "Managed by",
         "pluginType": "Plugin type",
-        "linksResources": "Links & Resources",
+        "linksResources": "Links & resources",
         "minKestraVersion": "Min. compatible Kestra vers.: {version}",
         "minKestraVersionShort": "Min. Kestra version {version}"
       },
@@ -1572,23 +1571,23 @@
       "updated": "{name} updated",
       "blocks": {
         "configuration": {
-          "label": "Main Configuration",
+          "label": "Main configuration",
           "fields": {
             "language": "Language",
-            "default_namespace": "Default Namespace",
-            "log_level": "Default Log Level",
-            "log_display": "Default Log Display",
-            "editor_type": "Default Editor Type",
-            "topology_orientation": "Default Topology Orientation",
-            "execute_flow": "Execute the Flow",
-            "execute_default_tab": "Default Execution Tab",
-            "flow_default_tab": "Default Flow Tab",
-            "triggers_default_tab": "Default Triggers Tab",
+            "default_namespace": "Default namespace",
+            "log_level": "Default log level",
+            "log_display": "Default log display",
+            "editor_type": "Default editor type",
+            "topology_orientation": "Default topology orientation",
+            "execute_flow": "Execute the flow",
+            "execute_default_tab": "Default execution tab",
+            "flow_default_tab": "Default flow tab",
+            "triggers_default_tab": "Default triggers tab",
             "playground": "Playground",
-            "open_docs_tab": "Open Docs Tab",
-            "auto_refresh_interval": "Auto Refresh Interval",
-            "task_edit_default_mode": "Default Task Edit Mode",
-            "flow_template": "Default Flow Template"
+            "open_docs_tab": "Open docs tab",
+            "auto_refresh_interval": "Auto refresh interval",
+            "task_edit_default_mode": "Default task edit mode",
+            "flow_template": "Default flow template"
           },
           "descriptions": {
             "default_namespace": "Used when creating new flows without a namespace.",
@@ -1604,7 +1603,7 @@
             "playground": "Run tasks individually in the editor playground.",
             "open_docs_tab": "Open the Docs tab next to the editor. Applies to new flows and flows you haven't opened before.",
             "task_edit_default_mode": "How a task opens by default from the no-code editor.",
-            "flow_template": "YAML opened in the editor when you create a new flow. The id and namespace can be left out, since they are generated for you. When this is empty, the template configured for the instance is used."
+            "flow_template": "YAML opened in the editor when you create a new flow. The ID and namespace can be left out, since they are generated for you. When this is empty, the template configured for the instance is used."
           },
           "task_edit_default_mode_options": {
             "modal": "Modal",
@@ -1623,19 +1622,19 @@
         "theme": {
           "label": "Appearance",
           "fields": {
-            "app_font_size": "App Font Size",
+            "app_font_size": "App font size",
             "color_mode": "Color mode",
-            "editor_dark_theme": "Editor Theme in Dark Mode",
-            "editor_folding_stratgy": "Automatic Code Folding in the Editor",
-            "editor_font_family": "Editor Font Family",
-            "editor_font_size": "Editor Font Size",
+            "editor_dark_theme": "Editor theme in dark mode",
+            "editor_folding_stratgy": "Automatic code folding in the editor",
+            "editor_font_family": "Editor font family",
+            "editor_font_size": "Editor font size",
             "editor_hover_description": "Hover on property to see description",
             "editor_pebble_hover": "Hover on Pebble reference to see its definition",
-            "editor_light_theme": "Editor Theme in Light Mode",
-            "environment_color": "Environment Color",
-            "environment_name": "Environment Name",
+            "editor_light_theme": "Editor theme in light mode",
+            "environment_color": "Environment color",
+            "environment_name": "Environment name",
             "environment_name_tooltip": "This environment name is set from the config but can be changed.",
-            "logs_font_size": "Logs Font Size"
+            "logs_font_size": "Logs font size"
           },
           "color_modes": {
             "dark_2": "Dark 2.0",
@@ -1671,10 +1670,10 @@
           }
         },
         "localization": {
-          "label": "Language and Region",
+          "label": "Language and region",
           "fields": {
-            "time_zone": "Time Zone",
-            "date_format": "Date Format"
+            "time_zone": "Timezone",
+            "date_format": "Date format"
           },
           "descriptions": {
             "language": "Interface language for menus and labels.",
@@ -1685,7 +1684,7 @@
         "sidebar": {
           "label": "Sidebar",
           "fields": {
-            "items": "Navigation Items"
+            "items": "Navigation items"
           },
           "descriptions": {
             "items": "Show, hide, and reorder items in the sidebar."
@@ -1698,13 +1697,13 @@
       "label": "Promote"
     },
     "demos": {
-      "get_a_demo_button": "Get a Demo",
-      "contact_sales": "Contact Sales",
+      "get_a_demo_button": "Get a demo",
+      "contact_sales": "Contact sales",
       "secrets": {
-        "title": "Upgrade your Secrets Management",
+        "title": "Upgrade your secrets management",
         "message": "The Enterprise Edition lets you add, edit, and delete secrets straight from the UI, organize them by namespace with RBAC, and back them with HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager, or Elasticsearch.",
         "add_env": {
-          "intro": "Create a New Secret",
+          "intro": "Create a new secret",
           "first": "Encode the <a href=\"https://kestra.io/docs/how-to-guides/secrets?utm_source=app&utm_medium=referral&utm_campaign=secrets-inlinedoc#using-secrets-in-kestra\" target=\"_blank\">secret value in Base64</a>",
           "second": "Set an environment variable named <code>SECRET_&lt;MY_SECRET_KEY&gt;</code> with the encoded value.",
           "third": "Restart your Kestra instance so the secret is loaded."
@@ -1713,11 +1712,11 @@
       "credentials": {
         "label": "Credentials",
         "header": "Credentials",
-        "title": "Authenticate Once, Reuse It in Every Task",
+        "title": "Authenticate once, reuse it in every task",
         "message": "In Kestra Enterprise Edition, server-to-server authentication can be configured once as a credential, so access tokens are requested and refreshed at runtime instead of being hardcoded in your flows. Credentials can be created at the tenant or namespace level and referenced from any task."
       },
       "apps": {
-        "title": "Build custom Apps with Kestra",
+        "title": "Build custom apps with Kestra",
         "message": "Apps in Kestra Enterprise Edition allow you to build custom UIs that interact with Kestra workflows from outside the platform. This feature lets you use your workflows as a backend for custom applications, enabling non-technical users to submit data through forms or resume paused workflows awaiting approval.",
         "blueprints": {
           "title": "Start from an app blueprint.",
@@ -1726,28 +1725,28 @@
       },
       "tests": {
         "label": "Tests",
-        "header": "Unit Tests for Flows",
-        "title": "Ensure Reliability with Every Change",
+        "header": "Unit tests for flows",
+        "title": "Ensure reliability with every change",
         "message": "Verify the logic of your flows in isolation, detect regressions early, and maintain confidence in your automations as they change and grow."
       },
       "assets": {
         "label": "Assets",
-        "header": "Assets Metadata and Observability",
+        "header": "Assets metadata and observability",
         "title": "Bring every dataset, service, and dependency into view.",
         "message": "Assets connect observability, lineage, and ownership metadata so platform teams can troubleshoot faster and deploy with confidence."
       },
       "cases": {
         "label": "Cases",
-        "header": "Incident Management",
+        "header": "Incident management",
         "title": "Triage and resolve incidents without leaving Kestra.",
         "message": "Cases in Kestra Enterprise Edition let you open, assign, and track incidents directly from failed executions, with SLA tracking, activity timelines, and linked executions and assets to speed up root-cause analysis."
       },
       "promote": {
-        "title": "Promote Flows Across Environments",
+        "title": "Promote flows across environments",
         "message": "Kestra Enterprise Edition lets you promote flows from one environment to another, such as dev to staging to production, directly from the UI, no Git or CI/CD pipelines required. Review a diff of exactly what will change before promoting, protect sensitive targets with a confirmation gate, spot drift at a glance, and keep a full history of who promoted what, where, and when."
       },
       "dashboards": {
-        "header": "Custom Dashboards",
+        "header": "Custom dashboards",
         "title": "Build custom dashboards tailored to your team.",
         "message": "Custom dashboards in Kestra Enterprise Edition let you create and share your own views on top of executions, logs and metrics, combining time series, KPIs, tables and Markdown charts, with a code and no-code editor, live preview, and per-tenant default dashboards.",
         "blueprints": {
@@ -1760,67 +1759,67 @@
         "message": "Kestra Enterprise Edition has built-in IAM capabilities with single sign-on (SSO), SCIM directory sync, and role-based access control (RBAC), integrating with multiple identity providers and letting you assign fine-grained permissions for users and service accounts."
       },
       "tenants": {
-        "title": "Manage Workflows in Isolated Tenants",
+        "title": "Manage workflows in isolated tenants",
         "message": "Kestra Enterprise Edition supports multi-tenancy, giving you fully isolated environments for different teams or projects, each with its own resources such as dedicated worker groups or secrets and internal storage backends."
       },
       "audit-logs": {
-        "title": "Track Changes with Audit Logs",
+        "title": "Track changes with audit logs",
         "message": "Kestra Enterprise Edition logs every activity with robust, immutable records, making it easy to track changes, maintain compliance, and troubleshoot issues."
       },
       "quotas": {
-        "title": "Enforce Execution Quotas on Flows",
+        "title": "Enforce execution quotas on flows",
         "message": "Kestra Enterprise Edition lets you define quotas on flows to limit the number of concurrent or total executions within a time window. Quotas help you protect shared infrastructure, enforce SLAs, and prevent runaway workflows from consuming excessive resources."
       },
       "instance": {
-        "title": "Manage Infrastructure Across Your Instance",
+        "title": "Manage infrastructure across your instance",
         "message": "Kestra Enterprise Edition provides an operational dashboard to help you observe the health of your platform and track the uptime metrics of all services such as a.o. Workers, Schedulers, and Executors. From the same page, you can also create Announcements to notify your users about planned downtime, and you can enter a maintenance mode which temporarily puts all services and workflow executions into a paused state to perform an upgrade."
       },
       "blueprints": {
-        "title": "Add Custom Blueprints",
+        "title": "Add custom blueprints",
         "message": "In Kestra Enterprise Edition, you can create custom Blueprints only available to your organization. You can use them as best-practices templates to share, centralize, and document commonly used workflows in your team."
       },
       "policies": {
-        "header": "Governance Policies",
+        "header": "Governance policies",
         "label": "Policies",
         "message": "Policies let platform teams centrally manage and enforce rules across all flows: inject shared defaults, block plugins, bound property values, and require compliance labels. Rules apply at the tenant or namespace level with staged rollout, and every injected or replaced value stays visible to flow authors.",
-        "title": "Govern Every Flow with Policies"
+        "title": "Govern every flow with policies"
       },
       "namespace": {
         "edit": {
-          "title": "Upgrade Your Namespace Management",
+          "title": "Upgrade your namespace management",
           "message": "In Kestra Enterprise Edition, namespaces provide advanced isolation and control of secrets, variables, and governance Policies at scale. Administrators can configure custom secrets managers, isolated storage backends, dedicated worker groups, and fine-grained permissions on a per-namespace basis. This ensures that secrets, variables and governance rules remain secure and easy to maintain across different teams and projects."
         },
         "secrets": {
-          "title": "Manage Secrets in a Secure Way",
+          "title": "Manage secrets in a secure way",
           "message": "In Kestra Enterprise Edition, you can store and control secrets at the namespace level, minimizing risk and ensuring each team's credentials remain isolated. Thanks to the nested hierarchy, you can also configure credentials in a parent namespace, and they will be inherited by all child namespaces. Support for dedicated secrets managers and fine-grained namespace-level permission settings further strengthens security and compliance."
         },
         "credentials": {
-          "title": "Scope Credentials to This Namespace",
+          "title": "Scope credentials to this namespace",
           "message": "In Kestra Enterprise Edition, you can configure credentials at the namespace level, so tasks in this namespace and its children request and refresh access tokens at runtime instead of storing them in flows. A credential defined in a parent namespace is inherited by all child namespaces."
         },
         "assets": {
-          "title": "Centralize Asset Management",
+          "title": "Centralize asset management",
           "message": "In Kestra Enterprise Edition, Assets keeps a live inventory of resources that your workflows interact with. These resources can be database tables, virtual machines, files, or any external system you work with."
         },
         "variables": {
-          "title": "Centrally Govern Your Variables",
+          "title": "Centrally govern your variables",
           "message": "In Kestra Enterprise Edition, you can define and manage namespace-level variables to eliminate repetitive configurations across flows. These variables ensure consistency, simplify configuration updates, and can be easily referenced by any task or trigger for cleaner, more maintainable workflows."
         },
         "policies": {
-          "title": "Enforce Governance Rules Across This Namespace",
+          "title": "Enforce governance rules across this namespace",
           "message": "In Kestra Enterprise Edition, Policies let you define rules that apply to every flow in this namespace and its children: inject shared defaults, restrict property values, block plugins, and require compliance labels, with every change fully visible to flow authors."
         },
         "reusable-inputs": {
-          "label": "Reusable Inputs",
-          "title": "Define Inputs Once, Reuse Them Everywhere",
+          "label": "Reusable inputs",
+          "title": "Define inputs once, reuse them everywhere",
           "message": "In Kestra Enterprise Edition, reusable inputs let you define a named group of typed inputs once at the namespace level and reference them in any flow. A set in a parent namespace is available to child namespaces, so teams share the same input definitions instead of repeating them in every flow."
         },
         "history": {
-          "title": "Manage Revision History in One Place",
+          "title": "Manage revision history in one place",
           "message": "In Kestra Enterprise Edition, you can manage revision history of your Namespaces"
         },
         "audit-logs": {
-          "title": "Track All Changes in One Place",
+          "title": "Track all changes in one place",
           "message": "In Kestra Enterprise Edition, you can view namespace-level audit logs with detailed diffs, giving you a clear history of who changed what and when across all resources."
         }
       }
@@ -2004,7 +2003,7 @@
         }
       }
     },
-    "auditlogs": "Audit Logs",
+    "auditlogs": "Audit logs",
     "quotas": "Quotas",
     "iam": "IAM",
     "tenant": {
@@ -2048,9 +2047,9 @@
       "tags": "Tags",
       "addTag": "Add tag"
     },
-    "workerId": "Worker Id",
+    "workerId": "Worker ID",
     "kv": {
-      "name": "KV Store",
+      "name": "KV store",
       "type": "Type",
       "add": "Create",
       "update": "Update value for key '{key}'",
@@ -2075,7 +2074,7 @@
     },
     "webhook": {
       "curl_command": "Webhook cURL command",
-      "payload": "Webhook Payload (JSON)",
+      "payload": "Webhook payload (JSON)",
       "curl_note": "Use this cURL command to trigger the flow via webhook with custom JSON payload",
       "no_triggers": "This flow has no enabled webhook triggers",
       "copy_url": "Copy webhook URL"
@@ -2135,26 +2134,26 @@
     },
     "execution_guide": {
       "get_started": {
-        "title": "Get Started",
+        "title": "Get started",
         "text": "Follow the Quickstart Guide to install Kestra and start building your first workflows."
       },
       "namespaces": {
-        "title": "About Namespaces",
+        "title": "About namespaces",
         "text": "Namespaces are logical groupings of flows and their components."
       },
       "workflow_components": {
-        "title": "Workflow Components",
+        "title": "Workflow components",
         "text": "Get to know the main orchestration components of a Kestra workflow."
       },
       "videos_tutorials": {
-        "title": "Video Tutorials",
+        "title": "Video tutorials",
         "text": "Get started with our video tutorials."
       }
     },
     "customize sidebar": "Customize sidebar",
     "reset to defaults": "Reset to defaults",
     "drop items here": "Drop items here",
-    "files": "Namespace Files",
+    "files": "Namespace files",
     "optional": "Optional",
     "no_data": "Looks like there's nothing here… yet!<br/>Adjust your filters, or give it another go!",
     "remove_bookmark": "Are you sure you want to remove this bookmark?",
@@ -2222,23 +2221,23 @@
     "custom value": "Custom value",
     "chart": "Chart",
     "no_code": {
-      "unknown_schema": "Unknown Schema",
+      "unknown_schema": "Unknown schema",
       "toggle_pebble": "Toggle Pebble editor",
-      "version_oss_placeholder": "Unlock Plugin Versioning with Enterprise Edition",
+      "version_oss_placeholder": "Unlock plugin versioning with Enterprise Edition",
       "adding": "+ Add a {what}",
       "adding_default": "+ Add a new value",
       "clearSelection": "Clear selection",
       "labels": {
-        "yaml": "YAML Editor",
-        "no_code": "No Code Editor"
+        "yaml": "YAML editor",
+        "no_code": "No-code editor"
       },
       "sections": {
         "deprecated": "Deprecated properties",
         "operators": "Operators",
         "tasks": "Tasks",
         "triggers": "Triggers",
-        "errors": "Error Handlers",
-        "afterExecution": "After Execution",
+        "errors": "Error handlers",
+        "afterExecution": "After execution",
         "finally": "Finally",
         "flow": "Flow"
       },
@@ -2258,13 +2257,13 @@
           "concurrency": "Concurrency",
           "disabled": "Disabled",
           "listeners": "Listeners",
-          "taskDefaults": "Task Defaults",
-          "workerGroup": "Worker Group",
-          "workerSelector": "Worker Selector",
+          "taskDefaults": "Task defaults",
+          "workerGroup": "Worker group",
+          "workerSelector": "Worker selector",
           "checks": "Checks",
           "updated": "Updated",
           "quotas": "Quotas",
-          "policyRefs": "Policy References"
+          "policyRefs": "Policy references"
         }
       },
       "select": {
@@ -2311,7 +2310,7 @@
           "week": "weeks"
         }
       },
-      "expression_placeholder": "Your {field} here...",
+      "expression_placeholder": "Your {field} here",
       "nav": {
         "back": "Back",
         "breadcrumb_aria": "Field path",
@@ -2328,8 +2327,8 @@
       "toggle_ai_agent": "Toggle AI agent",
       "move_line": "Move line",
       "duplicate_cursor": "Duplicate cursor",
-      "fold_unfold": "Fold/Unfold code",
-      "comment_uncomment": "Comment/Uncomment",
+      "fold_unfold": "Fold/unfold code",
+      "comment_uncomment": "Comment/uncomment",
       "comment": "Comment",
       "uncomment": "Uncomment",
       "decrease_fontsize": "Decrease editor font size",
@@ -2359,20 +2358,20 @@
     "light_background": "This is the preferred option when working with a light background.",
     "monogram": "Monogram",
     "wordmark_colors": "The wordmark colors adapt based on the background, while the icon remains without a background when placed on a dark background.",
-    "download_logos": "Download Logo Pack",
+    "download_logos": "Download logo pack",
     "this_task_has": "This task has",
     "deleted_label": "Deleted",
-    "fold_all_multi_lines": "Fold All Multi Lines",
+    "fold_all_multi_lines": "Fold all multi lines",
     "watch": "Watch",
     "for flow": "for flow",
     "forbidden system labels": "Only system.correlationId can be used as a system label",
     "confirm": "Confirm",
-    "taskRunners": "Task Runners",
-    "additionalPlugins": "Additional Plugins",
-    "appBlocks": "App Blocks",
+    "taskRunners": "Task runners",
+    "additionalPlugins": "Additional plugins",
+    "appBlocks": "App blocks",
     "charts": "Charts",
-    "dataFilters": "Data Filters",
-    "logExporters": "Log Exporters",
+    "dataFilters": "Data filters",
+    "logExporters": "Log exporters",
     "empty": {
       "secrets": {
         "title": "You have no Secrets yet!",
@@ -2407,7 +2406,7 @@
         "content": "Open a Case to triage and track an incident, or link one automatically from a failed execution."
       },
       "apiTokens": {
-        "title": "Manage your API Tokens",
+        "title": "Manage your API tokens",
         "content": "API tokens are used anytime you want to grant programmatic access to the Kestra API."
       },
       "concurrency_executions": {
@@ -2469,7 +2468,7 @@
         "content": "You've closed all panels.\nPick a tab above to continue."
       }
     },
-    "toggle_word_wrap": "Toggle Word Wrap",
+    "toggle_word_wrap": "Toggle word wrap",
     "copied_logs_to_clipboard": "Copied logs to clipboard.",
     "multi_panel_editor": {
       "move_right": "Move right",
@@ -2484,9 +2483,9 @@
     "search_docs": "Search",
     "no_results_found": "No results found",
     "searching": "Searching...",
-    "worker information": "Worker Information",
+    "worker information": "Worker information",
     "test-badge-text": "Test",
-    "test-badge-tooltip": "This execution was created by a Test",
+    "test-badge-tooltip": "This execution was created by a test",
     "no_results": {
       "executions": "No executions found",
       "triggers": "No triggers found",
@@ -2501,16 +2500,16 @@
       "labels": {
         "plural": "Dashboards"
       },
-      "default": "Default Dashboard",
+      "default": "Default dashboard",
       "set_default": "Set as default",
       "empty": "There are no results to be shown.",
       "overdue": "Overdue — {date}",
       "edition": {
-        "label": "Edit Dashboard",
+        "label": "Edit dashboard",
         "chart": "Edit this chart"
       },
       "creation": {
-        "label": "Create Dashboard"
+        "label": "Create dashboard"
       },
       "no_description": "No description",
       "no_description_hint": "Add a description to this flow to document what it does.<br>Markdown is supported.",
@@ -2597,7 +2596,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "Tell me what to build…",
+        "placeholder": "Tell me what to build",
         "send": "Send",
         "stop": "Stop",
         "usage": {
@@ -2743,7 +2742,7 @@
           "applyConfirmDashboard": "Apply the dashboard {id}? It will be created, or overwritten if it already exists.",
           "applyError": "Couldn't apply the flow. Please try again.",
           "applyErrorDashboard": "Couldn't apply the dashboard. Please try again.",
-          "applyNoTarget": "This draft has no namespace or id to apply.",
+          "applyNoTarget": "This draft has no namespace or ID to apply.",
           "applyTitleDashboard": "Apply dashboard",
           "title": {
             "flow": "Proposed flow",
@@ -2925,8 +2924,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Search by flow or namespace...",
-          "asset": "Search by asset, flow or namespace..."
+          "default": "Search by flow or namespace",
+          "asset": "Search by asset, flow or namespace"
         },
         "namespace": {
           "select": "Select a namespace",
@@ -2958,8 +2957,8 @@
     "delete revision confirm": "Are you sure you want to delete revision {revision}?",
     "delete revision error": "Error deleting revision {revision} with error {error}",
     "no_history": "No history available",
-    "export_as": "Export as .{format}",
-    "publish_and_execute": "Publish & Execute",
+    "export_as": "Export to {format}",
+    "publish_and_execute": "Publish & execute",
     "publish_and_execute_blocked": "Fix the errors before publishing and executing.",
     "welcome_copilot": {
       "button_cta": "Create flow from scratch",
@@ -2971,7 +2970,7 @@
             "description": "Pre-built workflow templates for common use cases"
           },
           "slack": {
-            "title": "Slack Community",
+            "title": "Slack community",
             "description": "Connect with other users and get help from the community"
           },
           "videos": {
@@ -2979,33 +2978,33 @@
             "description": "Step-by-step video guides"
           },
           "demo": {
-            "title": "Get a Demo",
+            "title": "Get a demo",
             "description": "Explore Kestra Enterprise Edition with a personalized demo"
           }
         }
       }
     },
     "mcp": {
-      "your_servers": "Your Servers",
-      "servers_count": "{count} MCP Server | {count} MCP Servers",
+      "your_servers": "Your servers",
+      "servers_count": "{count} MCP server | {count} MCP servers",
       "managed_by_kestra": "Managed by Kestra",
-      "servers": "MCP Servers",
+      "servers": "MCP servers",
       "client_setup": "Client setup",
       "page_description": "Expose your Kestra flows as tools for MCP-compatible AI agents",
-      "create": "Create a Server",
+      "create": "Create a server",
       "instructions": "Instructions",
       "auth_type": "Authentication",
       "private": "Private",
       "private_server": "Private server",
       "public": "Public",
       "public_hint": "Warning: Public servers require no authentication. Anyone with the URL can call every tool exposed by this server, with no namespace or permission checks. Use only for servers safe to expose externally.",
-      "basic_auth": "Basic Auth",
-      "api_token": "API Token",
+      "basic_auth": "Basic auth",
+      "api_token": "API token",
       "oauth": "OAuth",
       "username_password": "Username & password",
       "bearer_token": "Bearer token authentication",
       "oauth_hint": "Bearer JWT from your OIDC provider",
-      "oauth_provider": "OAuth Provider",
+      "oauth_provider": "OAuth provider",
       "oauth_provider_placeholder": "Select a configured OIDC provider",
       "oauth_provider_required": "OAuth provider is required when authentication type is OAuth",
       "scopes_supported": "Supported scopes",
@@ -3021,11 +3020,11 @@
       "main_tenant": "main",
       "tab_edit": "Edit",
       "tab_connect": "Connect",
-      "tab_tool_flows": "Tool Flows",
+      "tab_tool_flows": "Tool flows",
       "tools": {
         "no_tools": "No tool flows match your search.",
         "create_tool_flow": "Create a tool flow",
-        "tool_name": "Tool Name",
+        "tool_name": "Tool name",
         "trigger_id": "Trigger ID",
         "title": "Title",
         "description": "Description",
@@ -3075,7 +3074,7 @@
         "tooltip": "View flow tests"
       },
       "errors": {
-        "label": "{count} Error(s)",
+        "label": "{count} error(s)",
         "action": "{count} error(s), go to the next error"
       }
     },
@@ -3147,7 +3146,7 @@
       "replace_apply_skipped": "{count} flow skipped ({reasons}) | {count} flows skipped ({reasons})",
       "replace_apply_success": "{count} flow updated | {count} flows updated",
       "replace_aria": "Replace with",
-      "replace_placeholder": "Replace…",
+      "replace_placeholder": "Replace",
       "replace_preview_failed": "Failed to compute replace preview",
       "replace_scope_hint": "Replace applies to Flows only. The other three types are search-only.",
       "replace_skip_reason": {
@@ -3170,7 +3169,7 @@
       "search_aria": "Search flow source",
       "search_failed": "Search failed",
       "search_in": "Search in",
-      "search_placeholder": "Search flow source, file paths, KV and secret keys…",
+      "search_placeholder": "Search flow source, file paths, KV and secret keys",
       "searching_namespace": "Searching {namespace}",
       "secret_match_notice": "Secret values are never read by search. Only key names are matched.",
       "select_all_in_flow": "Select all matches in {namespace} / {id}",
@@ -3197,7 +3196,7 @@
       "value_never_shown": "Never shown or searched",
       "value_withheld": "Not shown"
     },
-    "open source": "Open Source",
+    "open source": "Open source",
     "pricing": "Pricing",
     "license": "License",
     "block_editor": {
@@ -3231,7 +3230,7 @@
         "group_insert": "Insert",
         "group_types": "Task types",
         "insert_after": "Insert after {name}",
-        "insert_at_end": "Insert at end of Tasks",
+        "insert_at_end": "Insert at end of tasks",
         "insert_before": "Insert before {name}",
         "insert_in_section": "Insert in {section}",
         "insert_kind": "Insert {kind}",
@@ -3239,7 +3238,7 @@
         "open": "Open {name}",
         "paste": "Paste",
         "save": "Save draft",
-        "search_placeholder": "Type a command or search a task…",
+        "search_placeholder": "Type a command or search a task",
         "title": "Command menu"
       },
       "configure": "Configure",
@@ -3251,7 +3250,7 @@
       "declared_outputs": "Declared outputs",
       "delete": "Delete",
       "depends_on_label": "Depends on",
-      "depends_on_placeholder": "Select tasks…",
+      "depends_on_placeholder": "Select tasks",
       "depth_pill": "Depth {depth}",
       "drag_reorder": "Drag to reorder",
       "drop_forbidden": "Can't drop here",
@@ -3259,7 +3258,7 @@
       "empty_add_hint": "or press / to search tasks",
       "empty_add_lead": "Click to add {label}",
       "execution_context": "Execution context",
-      "filter_data": "Filter available data…",
+      "filter_data": "Filter available data",
       "flow_inputs": "Flow inputs",
       "footer": {
         "canvas": "Canvas",
@@ -3308,7 +3307,7 @@
         "remove": "Remove {label}",
         "remove_from": "Remove {name} from {field}",
         "replace": "Replace…",
-        "search_placeholder": "Search…",
+        "search_placeholder": "Search",
         "secret_summary": "{label} from secret",
         "stored_value": "Stored value",
         "summary_overflow": "+{count}",
@@ -3326,7 +3325,7 @@
         "title": "Cannot save the flow"
       },
       "schema_default_tooltip": "Default value used when the field is not set",
-      "search_task_placeholder": "Search or describe a task…",
+      "search_task_placeholder": "Search or describe a task",
       "shortcuts": {
         "add_after": "Insert a block after selection",
         "add_before": "Insert a block before selection",
@@ -3430,6 +3429,19 @@
       "timeline": "Timeline"
     },
     "search_in_flow_source": "Search \"{query}\" in flow source",
-    "flows_matched_query": "{count} flow with \"{query}\" in the id or namespace. | {count} flows with \"{query}\" in the id or namespace."
+    "flows_matched_query": "{count} flow with \"{query}\" in the ID or namespace. | {count} flows with \"{query}\" in the ID or namespace.",
+    "subflowPanel": {
+      "emptyTitle": "No subflow open",
+      "emptyDescription": "Cmd/Ctrl+click a subflow ID in the code, or use Open on a subflow node in the topology, to read its definition here.",
+      "pinned": "Pinned · rev {revision}",
+      "latest": "Latest",
+      "latestRevision": "Latest · rev {revision}",
+      "copyFlowId": "Copy flow ID",
+      "forbiddenTitle": "You do not have permission to read this flow.",
+      "notFoundTitle": "This flow does not exist.",
+      "revisionNotFoundTitle": "Revision {revision} of this flow does not exist.",
+      "closeTab": "Close tab",
+      "errorTitle": "The flow could not be loaded."
+    }
   }
 }

@@ -380,7 +380,26 @@
         },
         "processed": "{count} processadas",
         "rejected": "{count} rejeitadas",
-        "elapsed": "em andamento há {duration}"
+        "elapsed": "em andamento há {duration}",
+        "backToList": "Voltar para as notificações",
+        "inProgress": "A operação está em execução. Esta visualização será atualizada assim que terminar.",
+        "failed": "A operação falhou.",
+        "timedOut": "A operação não terminou a tempo.",
+        "expired": "A operação expirou antes que pudesse ser executada.",
+        "noOutput": "A operação respondeu sem um value.",
+        "readError": "Não foi possível ler a operação.",
+        "failedItems": "Falhou",
+        "moreItems": "e mais {count}",
+        "showInList": "Mostrar na lista",
+        "widen": "Alargar o painel",
+        "narrow": "Diminuir painel",
+        "formatted": "Formatado",
+        "raw": "JSON bruto",
+        "details": {
+          "operation": "Operação",
+          "worker": "Worker",
+          "workerQueue": "Fila de worker"
+        }
       },
       "markAllRead": "Marcar tudo como lido",
       "markUnread": "Marcar como não lida",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "Criar uma execução similar começando do início",
     "replay latest revision": "Repetir usando a última revisão",
     "replayed": "Execução Reexecutada",
+    "replayOverrides": {
+      "action": "Replay com substituições",
+      "dialog_title": "Replay de {taskId} com substituições",
+      "note": "Executa na revisão {revision}. Tasks anteriores não são executadas novamente. Os valores que você altera substituem suas saídas na nova execução, para esta task e para cada task após ela.",
+      "load_error": "Os outputs que esta Task lê não puderam ser carregados.",
+      "empty_title": "Nada para sobrescrever",
+      "empty": "{taskId} não lê nenhuma saída de uma Task anterior através de um caminho fixo.",
+      "invalid_number": "Digite um número.",
+      "invalid_boolean": "Insira verdadeiro ou falso.",
+      "invalid_json": "Insira um JSON válido."
+    },
     "reused_task_run": {
       "label": "Reutilizado",
       "tooltip": "Não executar novamente nesta Execution. Foi executado em {date}, e seus logs e outputs vêm dessa execução."
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "Este arquivo tem {size}. Pode demorar um pouco para carregar, bloqueando seu navegador. Deseja carregá-lo mesmo assim?",
       "big_file_download_only": "Este arquivo tem {size}. É muito grande para abrir no editor, baixe-o em vez disso.",
+      "binary_file_warning": "Este tipo de arquivo não pode ser exibido no editor. Baixe-o ou abra-o mesmo assim como texto.",
       "load_anyway": "Carregar mesmo assim",
+      "open_anyway": "Abrir mesmo assim",
       "load_error": "Falha ao carregar a pré-visualização do arquivo. Pode ser um problema temporário ou de permissões.",
       "image_alt": "Pré-visualização do output de imagem",
       "retry": "Tentar novamente",

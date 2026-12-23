@@ -380,7 +380,26 @@
         },
         "processed": "{count} 件処理済み",
         "rejected": "{count} 件拒否",
-        "elapsed": "経過時間 {duration}"
+        "elapsed": "経過時間 {duration}",
+        "backToList": "通知に戻る",
+        "inProgress": "処理を実行中です。完了するとこのビューが更新されます。",
+        "failed": "操作が失敗しました。",
+        "timedOut": "操作が制限時間内に終了しませんでした。",
+        "expired": "実行される前に操作の有効期限が切れました。",
+        "noOutput": "操作はvalueなしで応答しました。",
+        "readError": "操作を読み取ることができませんでした。",
+        "failedItems": "失敗",
+        "moreItems": "他 {count} 件",
+        "showInList": "一覧で表示",
+        "widen": "パネルの幅を広げる",
+        "narrow": "パネルの幅を狭める",
+        "formatted": "フォーマット済み",
+        "raw": "未加工のJSON",
+        "details": {
+          "operation": "操作",
+          "worker": "Worker",
+          "workerQueue": "Workerキュー"
+        }
       },
       "markAllRead": "すべて既読にする",
       "markUnread": "未読にする",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "最初から開始する同様の実行を作成",
     "replay latest revision": "最新のリビジョンを使用してリプレイ",
     "replayed": "実行がリプレイされました",
+    "replayOverrides": {
+      "action": "オーバーライドでReplay",
+      "dialog_title": "オーバーライドを使用して{taskId}からReplay",
+      "note": "リビジョン {revision} で実行されます。以前の Task は再度実行されません。変更した値は、この Task とその後のすべての Task の新しい Execution で、それらの output を置き換えます。",
+      "load_error": "このTaskが読み取るoutputをロードできませんでした。",
+      "empty_title": "上書きするものはありません",
+      "empty": "{taskId} は、固定パスを介して以前の Task の output を読み取りません。",
+      "invalid_number": "数値を入力してください。",
+      "invalid_boolean": "true または false を入力してください。",
+      "invalid_json": "有効なJSONを入力してください。"
+    },
     "reused_task_run": {
       "label": "再利用",
       "tooltip": "このExecutionでは再度実行されません。{date}に実行され、そのlogとoutputはその実行からのものです。"
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "このファイルのサイズは{size}です。読み込みに時間がかかり、ブラウザがブロックされる可能性があります。それでも読み込みますか？",
       "big_file_download_only": "このファイルのサイズは{size}です。エディタで開くには大きすぎるため、代わりにダウンロードしてください。",
+      "binary_file_warning": "この種類のファイルはエディタで表示できません。ダウンロードするか、テキストとしてそのまま開いてください。",
       "load_anyway": "読み込みを続行",
+      "open_anyway": "それでも開く",
       "load_error": "ファイルプレビューの読み込みに失敗しました。一時的な問題または権限の問題である可能性があります。",
       "image_alt": "画像 output のプレビュー",
       "retry": "再試行",

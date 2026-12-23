@@ -3,6 +3,7 @@ package io.kestra.core.runners;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -16,6 +17,7 @@ import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerContext;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.operations.OperationScope;
 import io.kestra.core.plugins.PluginConfigurations;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.InternalStorage;
@@ -246,6 +248,46 @@ public class RunContextInitializer {
             .runContext(runContext)
             .variables(data.conditionVariables())
             .build();
+    }
+
+    /**
+     * Builds the {@link RunContext} behind the capabilities of a worker operation: its working directory and the rendering
+     * of its properties, with {@code secret()} and {@code kv()} resolved within its scope.
+     */
+    public RunContext forOperation(final OperationScope scope) {
+        Map<String, Object> variables = new HashMap<>();
+        operationFlowVariables(scope).ifPresent(flow -> variables.put("flow", flow));
+        enrichVariablesWithWorkerState(variables);
+        variables.put(RunVariables.SECRET_CONSUMER_VARIABLE_NAME, (Consumer<String>) _ -> {});
+
+        DefaultRunContext runContext = new DefaultRunContext.Builder()
+            .withVariables(variables)
+            .withLogger(new RunContextLogger())
+            .build();
+        runContext.init(applicationContext);
+        return runContext;
+    }
+
+    // The instance has no tenant, so it gets no flow variable: secret() and the KV store cannot be reached from it.
+    private static Optional<Map<String, Object>> operationFlowVariables(OperationScope scope) {
+        Map<String, Object> flow = new HashMap<>();
+        switch (scope) {
+            case OperationScope.Instance _ -> {
+                return Optional.empty();
+            }
+            case OperationScope.Tenant tenant -> flow.put("tenantId", tenant.tenantId());
+            case OperationScope.Namespace namespace -> {
+                flow.put("tenantId", namespace.tenantId());
+                flow.put("namespace", namespace.namespace());
+            }
+            case OperationScope.Flow target -> {
+                flow.put("tenantId", target.tenantId());
+                flow.put("namespace", target.namespace());
+                flow.put("id", target.flowId());
+                flow.put("revision", target.revision());
+            }
+        }
+        return Optional.of(flow);
     }
 
     /**

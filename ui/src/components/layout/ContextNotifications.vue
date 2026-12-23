@@ -1,69 +1,78 @@
 <template>
     <ContextInfoContent ref="content">
-        <header class="header">
-            <h4>{{ $t("notifications.heading") }}</h4>
-            <KsButton
-                v-if="store.unreadCount > 0"
-                size="small"
-                link
-                :icon="CheckAll"
-                @click="store.markAllRead()"
-            >
-                {{ $t("notifications.markAllRead") }}
-            </KsButton>
-        </header>
+        <OperationDetail
+            v-if="selected"
+            :notification="selected"
+            @back="selectedId = null"
+            @navigate="navigate(selected)"
+        />
 
-        <section v-if="ongoing.length > 0" class="ongoing">
-            <h5>
-                {{ $t("notifications.ongoing") }}
-                <KsBadge :value="ongoing.length" type="info" inline />
-            </h5>
-            <div class="operations">
-                <OperationCard
-                    v-for="notification in ongoing"
-                    :key="notification.id"
-                    :notification="notification"
-                    @click="open(notification)"
-                />
-            </div>
-        </section>
-
-        <KsTabs v-model="activeTab" type="segmented" class="tabs">
-            <KsTabPane name="all" :label="$t('notifications.tabs.all')" />
-            <KsTabPane name="unread" :label="$t('notifications.tabs.unread')" />
-        </KsTabs>
-
-        <p v-if="visible.length === 0" class="empty">
-            {{ $t(activeTab === "unread" ? "notifications.emptyUnread" : "notifications.empty") }}
-        </p>
-
-        <DynamicScroller
-            v-else
-            :items="visible"
-            :minItemSize="72"
-            keyField="id"
-            :prerender="30"
-            pageMode
-            emitUpdate
-            :scrollParent="scrollParent ?? undefined"
-            @scroll-end="store.loadMore()"
-        >
-            <template #default="{item, active}">
-                <DynamicScrollerItem
-                    :key="item.id"
-                    :item="item"
-                    :active="active"
-                    :data-index="item.id"
+        <template v-else>
+            <header class="header">
+                <h4>{{ $t("notifications.heading") }}</h4>
+                <KsButton
+                    v-if="store.unreadCount > 0"
+                    size="small"
+                    link
+                    :icon="CheckAll"
+                    @click="store.markAllRead()"
                 >
-                    <NotificationRow
-                        :notification="item"
-                        @click="open(item)"
-                        @mark-read="setRead(item, true)"
-                        @mark-unread="setRead(item, false)"
+                    {{ $t("notifications.markAllRead") }}
+                </KsButton>
+            </header>
+
+            <section v-if="ongoing.length > 0" class="ongoing">
+                <h5>
+                    {{ $t("notifications.ongoing") }}
+                    <KsBadge :value="ongoing.length" type="info" inline />
+                </h5>
+                <div class="operations">
+                    <OperationCard
+                        v-for="notification in ongoing"
+                        :key="notification.id"
+                        :notification="notification"
+                        @click="open(notification)"
                     />
-                </DynamicScrollerItem>
-            </template>
-        </DynamicScroller>
+                </div>
+            </section>
+
+            <KsTabs v-model="activeTab" type="segmented" class="tabs">
+                <KsTabPane name="all" :label="$t('notifications.tabs.all')" />
+                <KsTabPane name="unread" :label="$t('notifications.tabs.unread')" />
+            </KsTabs>
+
+            <p v-if="visible.length === 0" class="empty">
+                {{ $t(activeTab === "unread" ? "notifications.emptyUnread" : "notifications.empty") }}
+            </p>
+
+            <DynamicScroller
+                v-else
+                :items="visible"
+                :minItemSize="72"
+                keyField="id"
+                :prerender="30"
+                pageMode
+                emitUpdate
+                :scrollParent="scrollParent ?? undefined"
+                @scroll-end="store.loadMore()"
+            >
+                <template #default="{item, active}">
+                    <DynamicScrollerItem
+                        :key="item.id"
+                        :item="item"
+                        :active="active"
+                        :data-index="item.id"
+                    >
+                        <NotificationRow
+                            :notification="item"
+                            @click="open(item)"
+                            @mark-read="setRead(item, true)"
+                            @mark-unread="setRead(item, false)"
+                        />
+                    </DynamicScrollerItem>
+                </template>
+            </DynamicScroller>
+        </template>
     </ContextInfoContent>
 </template>
 
@@ -78,6 +87,7 @@
     import ContextInfoContent from "../ContextInfoContent.vue"
     import NotificationRow from "./NotificationRow.vue"
     import OperationCard from "./OperationCard.vue"
+    import OperationDetail from "./OperationDetail.vue"
     import {useScrollMemory} from "../../composables/useScrollMemory"
     import {useNotificationsStore, type Notification} from "../../stores/notifications"
     import {isAbsoluteNotificationUrl, isRelativeNotificationUrl, resolveNotificationRoute} from "../../utils/notificationRoute"
@@ -88,6 +98,8 @@
     const content = useTemplateRef<InstanceType<typeof ContextInfoContent>>("content")
 
     const activeTab = ref("all")
+    const selectedId = ref<string | null>(null)
+    const selected = computed(() => store.notifications.find(n => n.id === selectedId.value) ?? null)
     const ongoing = computed(() => store.notifications.filter(n => n.ongoing))
     /** Newest first in both tabs: grouping unread rows first would reorder them as reads land mid-scroll. */
     const visible = computed(() =>
@@ -111,6 +123,15 @@
             await setRead(notification, true)
         }
 
+        if (notification.type === "ASYNC_OPERATION") {
+            selectedId.value = notification.id ?? null
+            return
+        }
+
+        await navigate(notification)
+    }
+
+    async function navigate(notification: Notification) {
         if (isRelativeNotificationUrl(notification.url)) {
             await beforeNotificationNavigation(notification)
             miscStore.contextInfoBarOpenTab = ""

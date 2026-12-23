@@ -380,7 +380,26 @@
         },
         "processed": "{count} processed",
         "rejected": "{count} rejected",
-        "elapsed": "running for {duration}"
+        "elapsed": "running for {duration}",
+        "backToList": "Back to notifications",
+        "inProgress": "The operation is running. This view updates once it ends.",
+        "failed": "The operation failed.",
+        "timedOut": "The operation did not end in time.",
+        "expired": "The operation expired before it could run.",
+        "noOutput": "The operation answered without a value.",
+        "readError": "Could not read the operation.",
+        "failedItems": "Failed",
+        "moreItems": "and {count} more",
+        "showInList": "Show in list",
+        "widen": "Widen the panel",
+        "narrow": "Narrow the panel",
+        "formatted": "Formatted",
+        "raw": "Raw JSON",
+        "details": {
+          "operation": "Operation",
+          "worker": "Worker",
+          "workerSelector": "Worker selector"
+        }
       },
       "markAllRead": "Mark all as read",
       "markUnread": "Mark as unread",
@@ -441,6 +460,17 @@
     "replay from beginning tooltip": "Create a similar execution starting from the beginning",
     "replay latest revision": "Replay using latest revision",
     "replayed": "Execution is Replayed",
+    "replayOverrides": {
+      "action": "Replay with overrides",
+      "dialog_title": "Replay from {taskId} with overrides",
+      "note": "Runs on revision {revision}. Previous tasks are not run again. The values you change replace their outputs in the new execution, for this task and every task after it.",
+      "load_error": "The outputs this task reads could not be loaded.",
+      "empty_title": "Nothing to override",
+      "empty": "{taskId} reads no output of a previous task through a fixed path.",
+      "invalid_number": "Enter a number.",
+      "invalid_boolean": "Enter true or false.",
+      "invalid_json": "Enter valid JSON."
+    },
     "reused_task_run": {
       "label": "Reused",
       "tooltip": "Not run again in this execution. It ran on {date}, and its logs and outputs come from that run."
@@ -801,7 +831,9 @@
     "file_preview": {
       "big_file_warning": "This file is {size}. It may take a while to load blocking your browser. Do you want to load it anyway?",
       "big_file_download_only": "This file is {size}. It is too large to open in the editor, download it instead.",
+      "binary_file_warning": "This file type cannot be shown in the editor. Download it, or open it anyway as text.",
       "load_anyway": "Load anyway",
+      "open_anyway": "Open anyway",
       "load_error": "Failed to load the file preview. This may be a temporary issue or a permissions problem.",
       "image_alt": "Image output preview",
       "retry": "Retry",

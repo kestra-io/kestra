@@ -2018,6 +2018,11 @@ public abstract class AbstractFlowRepositoryTest {
             ArrayListTotal<Flow> page2 = flowRepository.find(Pageable.from(2, 2), tenant, (List<QueryFilter>) null);
             assertThat(page2.getTotal()).isEqualTo(3);
             assertThat(page2).hasSize(1);
+
+            // page past the end: no rows, but the total is still the real total
+            ArrayListTotal<Flow> pagePastEnd = flowRepository.find(Pageable.from(3, 2), tenant, (List<QueryFilter>) null);
+            assertThat(pagePastEnd.getTotal()).isEqualTo(3);
+            assertThat(pagePastEnd).isEmpty();
         } finally {
             deleteFlow(flow1);
             deleteFlow(flow2);
@@ -2099,6 +2104,10 @@ public abstract class AbstractFlowRepositoryTest {
             ArrayListTotal<FlowWithSource> page2 = flowRepository.findWithSource(Pageable.from(2, 2), tenant, null);
             assertThat(page2.getTotal()).isEqualTo(3);
             assertThat(page2).hasSize(1);
+
+            ArrayListTotal<FlowWithSource> pagePastEnd = flowRepository.findWithSource(Pageable.from(3, 2), tenant, null);
+            assertThat(pagePastEnd.getTotal()).isEqualTo(3);
+            assertThat(pagePastEnd).isEmpty();
         } finally {
             deleteFlow(flow1);
             deleteFlow(flow2);

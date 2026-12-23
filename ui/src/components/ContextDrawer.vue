@@ -49,13 +49,14 @@
 </template>
 
 <script setup lang="ts">
-    import {computed, ref, watch, PropType} from "vue"
+    import {computed, provide, ref, watch, PropType} from "vue"
     import {useWindowSize} from "@vueuse/core"
 
     import OpenInNew from "vue-material-design-icons/OpenInNew.vue"
 
     import {useMiscStore} from "override/stores/misc"
     import {useContextButtons, type Button} from "override/composables/contextButtons"
+    import {CONTEXT_DRAWER_EXPANDED} from "./contextDrawer"
 
     const props = defineProps({
         additionalButtons: {
@@ -95,14 +96,32 @@
 
     const MIN_DRAWER_WIDTH = 360
     const drawerWidth = ref(640)
+    const expanded = ref(false)
+    provide(CONTEXT_DRAWER_EXPANDED, expanded)
+
     const {width: windowWidth} = useWindowSize()
-    const maxDrawerWidth = computed(() => Math.min(windowWidth.value, Math.max(windowWidth.value * 0.5, MIN_DRAWER_WIDTH)))
+    const maxDrawerWidth = computed(() => Math.min(
+        windowWidth.value,
+        Math.max(windowWidth.value * (expanded.value ? 0.9 : 0.5), MIN_DRAWER_WIDTH),
+    ))
 
     const spacerWidth = computed(() => Math.max(maxDrawerWidth.value - drawerWidth.value, 0))
 
     watch(maxDrawerWidth, (value) => {
         drawerWidth.value = Math.min(Math.max(drawerWidth.value, MIN_DRAWER_WIDTH), value)
     }, {immediate: true})
+
+    let widthBeforeExpanding = drawerWidth.value
+    watch(expanded, (value) => {
+        if (value) {
+            widthBeforeExpanding = drawerWidth.value
+            drawerWidth.value = maxDrawerWidth.value
+        } else {
+            drawerWidth.value = Math.min(widthBeforeExpanding, maxDrawerWidth.value)
+        }
+    })
+
+    watch(activeTab, () => expanded.value = false)
 
     function setActiveTab(tab: string) {
         if (tab) miscStore.lastContextTab = tab

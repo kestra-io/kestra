@@ -1,6 +1,7 @@
 package io.kestra.core.notification.model;
 
 import java.time.Instant;
+import java.util.Map;
 
 import io.kestra.core.models.HasUID;
 
@@ -33,6 +34,13 @@ public class Notification implements HasUID {
 
     @Nullable
     private String tenantId;
+
+    /**
+     * The namespace an {@link CoreNotificationType#ASYNC_OPERATION} targets, so that the files it kept in the storage of
+     * that namespace are found again when the notification is purged. {@code null} when it targets no namespace.
+     */
+    @Nullable
+    private String namespace;
 
     @NotNull
     @Builder.Default
@@ -73,6 +81,20 @@ public class Notification implements HasUID {
     private String url;
 
     /**
+     * What an {@link CoreNotificationType#ASYNC_OPERATION} targets, by name, such as the operation and the worker it
+     * runs on. {@code null} when there is nothing to show beyond the title.
+     */
+    @Nullable
+    private Map<String, String> details;
+
+    /**
+     * After this instant, an item of an {@link CoreNotificationType#ASYNC_OPERATION} still pending will never end, so it
+     * reads as failed. {@code null} when the operation does not expire.
+     */
+    @Nullable
+    private Instant expiresAt;
+
+    /**
      * Progress indicators for {@link CoreNotificationType#ASYNC_OPERATION}, {@code null} for every
      * other type. These are <strong>not</strong> persisted: the source of truth is the
      * {@code notification_items} table (see {@link NotificationItem}), one row per targeted
@@ -99,6 +121,10 @@ public class Notification implements HasUID {
     @Override
     public String uid() {
         return id;
+    }
+
+    public boolean isExpiredAt(Instant now) {
+        return expiresAt != null && now.isAfter(expiresAt);
     }
 
     /**

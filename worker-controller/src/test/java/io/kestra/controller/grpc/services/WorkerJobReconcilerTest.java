@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import io.kestra.core.async.AsyncOperationService;
 import io.kestra.core.executor.WorkerJobRunningStateStore;
 import io.kestra.core.killswitch.EvaluationType;
 import io.kestra.core.killswitch.KillSwitchService;
@@ -21,6 +22,8 @@ import io.kestra.core.models.flows.State;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerId;
+import io.kestra.core.operations.OperationError;
+import io.kestra.core.operations.OperationScope;
 import io.kestra.core.queues.KeyedDispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
@@ -28,6 +31,7 @@ import io.kestra.core.runners.TransactionContext;
 import io.kestra.core.runners.WorkerInstance;
 import io.kestra.core.runners.WorkerJobEvent;
 import io.kestra.core.runners.WorkerJobRunning;
+import io.kestra.core.runners.WorkerOperationRunning;
 import io.kestra.core.runners.WorkerTask;
 import io.kestra.core.runners.WorkerTaskRunning;
 import io.kestra.core.runners.WorkerTriggerData;
@@ -63,6 +67,7 @@ class WorkerJobReconcilerTest {
     private ExecutionRepositoryInterface executionRepository;
     private KillSwitchService killSwitchService;
     private SimpleMeterRegistry meterRegistry;
+    private AsyncOperationService asyncOperationService;
     private WorkerJobReconciler reconciler;
 
     @BeforeEach
@@ -77,7 +82,8 @@ class WorkerJobReconcilerTest {
         killSwitchService = mock(KillSwitchService.class);
         when(killSwitchService.evaluate(any(TaskRun.class))).thenReturn(EvaluationType.PASS);
         meterRegistry = new SimpleMeterRegistry();
-        reconciler = new WorkerJobReconciler(store, workerJobEventQueue, triggerEventQueue, stickyWorkerRouting, executionRepository, killSwitchService, new MetricRegistry(meterRegistry, new MetricConfig()));
+        asyncOperationService = mock(AsyncOperationService.class);
+        reconciler = new WorkerJobReconciler(store, workerJobEventQueue, triggerEventQueue, stickyWorkerRouting, executionRepository, killSwitchService, new MetricRegistry(meterRegistry, new MetricConfig()), asyncOperationService);
     }
 
     @Test
@@ -248,6 +254,24 @@ class WorkerJobReconcilerTest {
     }
 
     @SuppressWarnings("unchecked")
+    @Test
+    void shouldFailOperationWithWorkerLostWhenWorkerDoesNotHoldIt() throws QueueException {
+        // Given
+        givenRunningEntries(WorkerOperationRunning.builder()
+            .operationId("op-1")
+            .scope(new OperationScope.Instance())
+            .workerInstance(new WorkerInstance(WORKER_ID, "queue-1", 1L))
+            .build());
+
+        // When
+        reconciler.reconcile(WORKER_ID, "group-1", 2L, List.of());
+
+        // Then
+        verify(asyncOperationService).failOperation(eq("op-1"), eq(new OperationScope.Instance()), eq(OperationError.Code.WORKER_LOST), anyString());
+        verify(store).deleteByKeyAndWorker(any(), eq("op-1"), eq(WORKER_ID));
+        verify(workerJobEventQueue, never()).emit(anyString(), any(WorkerJobEvent.class));
+    }
+
     private void givenRunningEntries(WorkerJobRunning... entries) {
         doAnswer(invocation ->
         {

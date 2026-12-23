@@ -34,6 +34,7 @@ import io.kestra.core.models.tasks.logs.LogExporter;
 import io.kestra.core.models.tasks.runners.TaskRunner;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.ui.PluginUiModule;
+import io.kestra.core.operations.Operation;
 import io.kestra.core.plugins.endpoint.PluginEndpoint;
 import io.kestra.core.preview.FileRenderer;
 import io.kestra.core.repositories.LogDataStoreInterface;
@@ -135,6 +136,7 @@ public class PluginScanner {
         List<Class<? extends DataFilter<?, ?>>> dataFilters = new ArrayList<>();
         List<Class<? extends DataFilterKPI<?, ?>>> dataFiltersKPI = new ArrayList<>();
         List<Class<? extends LogExporter<?>>> logExporter = new ArrayList<>();
+        List<Class<? extends Operation<?, ?>>> operations = new ArrayList<>();
         List<Class<? extends RulePluginInterface>> rules = new ArrayList<>();
         List<Class<? extends AdditionalPlugin>> additionalPlugins = new ArrayList<>();
         List<Class<? extends FileRenderer>> fileRenderers = new ArrayList<>();
@@ -217,6 +219,10 @@ public class PluginScanner {
                     case LogExporter<?> shipper -> {
                         log.debug("Loading LogExporter plugin: '{}'", plugin.getClass());
                         logExporter.add((Class<? extends LogExporter<?>>) shipper.getClass());
+                    }
+                    case Operation<?, ?> operation -> {
+                        log.debug("Loading Operation plugin: '{}'", plugin.getClass());
+                        operations.add((Class<? extends Operation<?, ?>>) operation.getClass());
                     }
                     case RulePluginInterface rule -> {
                         log.debug("Loading Rule plugin: '{}'", plugin.getClass());
@@ -313,6 +319,7 @@ public class PluginScanner {
             .dataFiltersKPI(dataFiltersKPI)
             .guides(guides)
             .logExporters(logExporter)
+            .operations(operations)
             .rules(rules)
             .additionalPlugins(additionalPlugins)
             .fileRenderers(fileRenderers)

@@ -9,7 +9,8 @@ import io.kestra.core.models.HasUID;
 @JsonSubTypes(
     {
         @JsonSubTypes.Type(value = WorkerTask.class, name = "task"),
-        @JsonSubTypes.Type(value = WorkerTrigger.class, name = "trigger")
+        @JsonSubTypes.Type(value = WorkerTrigger.class, name = "trigger"),
+        @JsonSubTypes.Type(value = WorkerOperation.class, name = "operation")
     }
 )
 public abstract class WorkerJob implements HasUID {

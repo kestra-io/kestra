@@ -176,7 +176,7 @@ public class Concat extends Task implements RunnableTask<Concat.Output> {
         try (FileOutputStream fileOutputStream = new FileOutputStream(tempFile)) {
             List<String> finalFiles;
             if (this.files instanceof List<?> listValue) {
-                finalFiles = (List<String>) listValue;
+                finalFiles = runContext.render((List<String>) listValue);
             } else if (this.files instanceof String stringValue) {
                 final TypeReference<List<String>> reference = new TypeReference<>() {
                 };
@@ -191,7 +191,7 @@ public class Concat extends Task implements RunnableTask<Concat.Output> {
 
             finalFiles.forEach(throwConsumer(s ->
             {
-                URI from = new URI(runContext.render(s));
+                URI from = new URI(s);
                 try (InputStream inputStream = runContext.storage().getFile(from)) {
                     IOUtils.copyLarge(inputStream, fileOutputStream);
                 }

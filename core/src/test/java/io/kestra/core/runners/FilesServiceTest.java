@@ -80,6 +80,16 @@ class FilesServiceTest {
     }
 
     @Test
+    void shouldNotRenderInputFileNamesTwice() throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("marker", "rendered", "filename", "{{ marker }}.txt"));
+
+        FilesService.inputFiles(runContext, Map.of("{{ filename }}", "content"));
+
+        assertThat(runContext.workingDir().path().resolve("{{ marker }}.txt")).exists();
+        assertThat(runContext.workingDir().path().resolve("rendered.txt")).doesNotExist();
+    }
+
+    @Test
     void renderRawFile() throws Exception {
         RunContext runContext = runContextFactory.of(Map.of("filename", "file.txt", "content", "Hello World"));
         Map<String, String> content = FilesService.inputFiles(runContext, Map.of("{{filename}}", "{% raw %}{{content}}{% endraw %}"));

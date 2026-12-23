@@ -1,13 +1,14 @@
 package io.kestra.core.utils;
 
-import java.util.Collection;
+import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * A read-only maps that delegate all method calls to a delegate map.
+ * A read-only map backed by a delegate map. Its key, value and entry views are read-only too.
  */
-public abstract class ReadOnlyDelegatingMap<K, V> implements Map<K, V> {
+public abstract class ReadOnlyDelegatingMap<K, V> extends AbstractMap<K, V> {
 
     protected abstract Map<K, V> getDelegate();
 
@@ -57,17 +58,7 @@ public abstract class ReadOnlyDelegatingMap<K, V> implements Map<K, V> {
     }
 
     @Override
-    public Set<K> keySet() {
-        return getDelegate().keySet();
-    }
-
-    @Override
-    public Collection<V> values() {
-        return getDelegate().values();
-    }
-
-    @Override
     public Set<Entry<K, V>> entrySet() {
-        return getDelegate().entrySet();
+        return Collections.unmodifiableMap(getDelegate()).entrySet();
     }
 }

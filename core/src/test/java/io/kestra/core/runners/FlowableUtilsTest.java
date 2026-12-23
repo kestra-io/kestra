@@ -311,6 +311,36 @@ class FlowableUtilsTest {
     }
 
     @Test
+    void resolveValues_withExpressionRenderingToJsonObject_shouldNotRenderItsValues() throws Exception {
+        // Given
+        RunContext runContext = runContextFactory.of(Map.of(
+            "marker", "rendered",
+            "data", "{\"text\": \"{{ marker }}\", \"nested\": {\"text\": \"{{ marker }}\"}}"
+        ));
+
+        // When
+        Either<List<String>, List<Pair<String, String>>> result = FlowableUtils.resolveValues(runContext, "{{ data }}");
+
+        // Then
+        assertThat(result.getRight()).containsExactly(
+            Pair.of("text", "{{ marker }}"),
+            Pair.of("nested", "{\"text\":\"{{ marker }}\"}")
+        );
+    }
+
+    @Test
+    void resolveValues_withMapOfExpressions_shouldRenderItsValues() throws Exception {
+        // Given
+        RunContext runContext = runContextFactory.of(Map.of("marker", "rendered"));
+
+        // When
+        Either<List<String>, List<Pair<String, String>>> result = FlowableUtils.resolveValues(runContext, Map.of("text", "{{ marker }}"));
+
+        // Then
+        assertThat(result.getRight()).containsExactly(Pair.of("text", "rendered"));
+    }
+
+    @Test
     void resolveValues_withList_shouldReturnListOfStrings() throws Exception {
         // Given
         RunContext runContext = runContextFactory.of();

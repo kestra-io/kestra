@@ -6,7 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.runners.pebble.RenderBudget;
 
 import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.error.PebbleException;
@@ -37,10 +39,12 @@ import lombok.extern.slf4j.Slf4j;
 public class DisplayExpressionRenderer {
 
     private final PebbleEngine displayEngine;
+    private final VariableConfiguration variableConfiguration;
 
     @Inject
-    public DisplayExpressionRenderer(PebbleEngineFactory pebbleEngineFactory) {
+    public DisplayExpressionRenderer(PebbleEngineFactory pebbleEngineFactory, VariableConfiguration variableConfiguration) {
         this.displayEngine = pebbleEngineFactory.createRestricted();
+        this.variableConfiguration = variableConfiguration;
     }
 
     /**
@@ -83,7 +87,10 @@ public class DisplayExpressionRenderer {
         try {
             var compiled = displayEngine.getLiteralTemplate(template);
             var writer = new StringWriter();
-            compiled.evaluate(writer, variables);
+            RenderBudget.run(variableConfiguration, variables, () -> {
+                compiled.evaluate(writer, variables);
+                return null;
+            });
             return writer.toString();
         } catch (PebbleException | IOException e) {
             // Missing variable, bad syntax, or a non-allowlisted function (removed from the display

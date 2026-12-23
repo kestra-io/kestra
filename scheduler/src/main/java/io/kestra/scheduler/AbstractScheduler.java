@@ -379,11 +379,7 @@ public abstract class AbstractScheduler implements Scheduler {
                         RunContext runContext = runContextFactory.of(flowAndTrigger.flow(), flowAndTrigger.trigger());
                         ConditionContext conditionContext = conditionService.conditionContext(runContext, flowAndTrigger.flow(), null);
                         try {
-                            // new worker triggers will be evaluated immediately except schedule that will be evaluated at the next cron schedule
-                            // a trigger disabled in its flow is never evaluated, so it gets no next execution date
-                            ZonedDateTime nextExecutionDate = flowAndTrigger.trigger().isDisabled() ? null
-                                : flowAndTrigger.trigger() instanceof Schedulable schedule ? schedule.nextEvaluationDate(conditionContext, Optional.empty())
-                                : now();
+                            ZonedDateTime nextExecutionDate = initialNextExecutionDate(flowAndTrigger.trigger(), conditionContext);
                             Trigger newTrigger = Trigger.builder()
                                 .tenantId(flowAndTrigger.flow().getTenantId())
                                 .namespace(flowAndTrigger.flow().getNamespace())
@@ -545,6 +541,22 @@ public abstract class AbstractScheduler implements Scheduler {
             return Optional.empty();
         }
         return Optional.of(current.toBuilder().nextExecutionDate(null).build());
+    }
+
+    /**
+     * Computes the next execution date of a trigger that has no state yet.
+     */
+    private ZonedDateTime initialNextExecutionDate(AbstractTrigger abstractTrigger, ConditionContext conditionContext) throws InvalidTriggerConfigurationException {
+        // a trigger disabled in its flow is never evaluated, so it gets no next execution date
+        if (abstractTrigger.isDisabled()) {
+            return null;
+        }
+        // a schedule is evaluated at its next cron date
+        if (abstractTrigger instanceof Schedulable schedule) {
+            return schedule.nextEvaluationDate(conditionContext, Optional.empty());
+        }
+        // any other new worker trigger is evaluated immediately
+        return now();
     }
 
     private Duration interval(AbstractTrigger abstractTrigger) {

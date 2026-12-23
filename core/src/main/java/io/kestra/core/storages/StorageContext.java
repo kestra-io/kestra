@@ -18,6 +18,7 @@ import com.google.common.annotations.VisibleForTesting;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.TaskRun;
 import io.kestra.core.models.flows.FlowId;
+import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Hashing;
 import io.kestra.core.utils.Slugify;
 import io.kestra.core.utils.WindowsUtils;
@@ -113,7 +114,7 @@ public class StorageContext {
      * Lists every namespace the given canonical path may belong to: a namespace can contain words such as
      * {@code executions}, so the path alone does not tell where the namespace stops.
      */
-    static List<String> candidateNamespaces(String canonicalPath) {
+    public static List<String> candidateNamespaces(String canonicalPath) {
         String[] segments = canonicalPath.substring(1).split("/");
         List<String> namespaces = new ArrayList<>(segments.length);
         for (int end = 1; end <= segments.length; end++) {
@@ -285,6 +286,41 @@ public class StorageContext {
     public static boolean isInExecutionStorage(Execution execution, URI path) {
         String executionPrefix = forExecution(execution).getExecutionStorageURI().getPath() + "/";
         return path.getPath() != null && path.getPath().startsWith(executionPrefix);
+    }
+
+    /**
+     * Tells whether the path, once resolved as the storage does, is under the namespace files prefix of the given
+     * namespace, without parent traversal.
+     * <p>
+     * This only checks the prefix: a child namespace named {@code _files} stores its flows under the same one, so
+     * the file must still be resolved through {@link Namespace}.
+     */
+    public static boolean isInNamespaceFiles(String namespace, URI path) {
+        return isUnder(PREFIX_FORMAT_NAMESPACE_FILE, namespace, path);
+    }
+
+    /**
+     * Tells whether the path, once resolved as the storage does, is directly in the K/V store folder of the given
+     * namespace, where its values are: a key holds no separator, so a deeper path belongs to another namespace.
+     */
+    public static boolean isInKvStore(String namespace, URI path) {
+        if (!isUnder(PREFIX_FORMAT_KV, namespace, path)) {
+            return false;
+        }
+        String relative = canonicalPath(path.getPath()).substring(canonicalPath(String.format(PREFIX_FORMAT_KV, namespaceAsPath(namespace))).length() + 1);
+        return !relative.contains("/");
+    }
+
+    // the folder name is matched whatever its case, as a storage on a case-insensitive file system resolves _FILES to _files
+    private static boolean isUnder(String prefixFormat, String namespace, URI path) {
+        if (path.getPath() == null || FileUtils.isParentTraversal(path)) {
+            return false;
+        }
+        String canonicalPath = canonicalPath(path.getPath());
+        String prefix = canonicalPath(String.format(prefixFormat, namespaceAsPath(namespace))) + "/";
+        int folder = prefix.lastIndexOf('/', prefix.length() - 2) + 1;
+        return canonicalPath.startsWith(prefix.substring(0, folder))
+            && canonicalPath.regionMatches(true, folder, prefix, folder, prefix.length() - folder);
     }
 
     /**

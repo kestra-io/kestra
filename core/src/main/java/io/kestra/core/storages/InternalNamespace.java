@@ -8,6 +8,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -42,6 +43,7 @@ public class InternalNamespace implements Namespace {
 
     // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
     private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
+    private static final Pattern STORAGE_VERSION_SUFFIX = Pattern.compile("(.+)\\.v([1-9]\\d{0,8})");
 
     private final String namespace;
     private final String tenant;
@@ -331,6 +333,21 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public InputStream getFileContent(Path path, @Nullable Integer version) throws IOException {
+        NamespaceFileMetadata metadata = liveFileMetadata(path, version);
+        return storage.get(tenant, namespace, resolveExistingRevisionUri(NamespaceFile.normalize(path), metadata.getVersion()));
+    }
+
+    @Override
+    public InputStream getFileContent(NamespaceFile file) throws IOException {
+        if (!namespace.equals(file.namespace())) {
+            throw new IllegalArgumentException(
+                "Cannot read '%s' of namespace '%s' through namespace '%s'.".formatted(file.path(), file.namespace(), namespace)
+            );
+        }
+        return storage.get(tenant, namespace, file.uri());
+    }
+
+    private NamespaceFileMetadata liveFileMetadata(Path path, @Nullable Integer version) throws IOException {
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         if (version != null && version <= deletedFloor(normalizedPath)) {
@@ -338,9 +355,30 @@ public class InternalNamespace implements Namespace {
         }
 
         // Throw if file not found OR if it's deleted
-        NamespaceFileMetadata namespaceFileMetadata = findByPath(normalizedPath, version).orElseThrow(() -> fileNotFound(normalizedPath, version));
+        return findByPath(normalizedPath, version).orElseThrow(() -> fileNotFound(normalizedPath, version));
+    }
 
-        return storage.get(tenant, namespace, resolveExistingRevisionUri(normalizedPath, namespaceFileMetadata.getVersion()));
+    @Override
+    public NamespaceFile getFileFromStorageUri(URI storageUri) throws IOException {
+        if (!StorageContext.isInNamespaceFiles(namespace, storageUri)) {
+            throw new IllegalArgumentException(
+                "Cannot read '%s' through namespace '%s': it is not one of its namespace files.".formatted(storageUri, namespace)
+            );
+        }
+        String prefix = StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace));
+        Path path = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
+
+        Matcher suffix = STORAGE_VERSION_SUFFIX.matcher(path.toString());
+        int version = 1;
+        if (suffix.matches() && Integer.parseInt(suffix.group(2)) > 1) {
+            path = Path.of(suffix.group(1));
+            version = Integer.parseInt(suffix.group(2));
+        }
+
+        if (liveFileMetadata(path, version).isDirectory()) {
+            throw new FileNotFoundException("'%s' is a directory in namespace '%s', it has no content to read.".formatted(path, namespace));
+        }
+        return NamespaceFile.of(namespace, NamespaceFile.normalize(path), version);
     }
 
     /**

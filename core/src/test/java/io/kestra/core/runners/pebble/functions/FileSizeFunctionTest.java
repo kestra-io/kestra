@@ -2,6 +2,7 @@ package io.kestra.core.runners.pebble.functions;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -20,6 +21,7 @@ import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.core.storages.NamespaceFile;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
 
@@ -171,6 +173,19 @@ public class FileSizeFunctionTest {
 
         String size = variableRenderer.render("{{ fileSize(file) }}", variables);
         assertThat(size).isEqualTo(FILE_SIZE);
+    }
+
+    @Test
+    void shouldFailWhenNoLiveNamespaceFileHoldsTheObject() throws IOException {
+        String namespace = TestsUtils.randomNamespace();
+        URI untracked = NamespaceFile.of(namespace, Path.of("untracked.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, namespace, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        IllegalVariableEvaluationException exception = assertThrows(
+            IllegalVariableEvaluationException.class,
+            () -> variableRenderer.render("{{ fileSize('" + untracked + "') }}", FunctionTestUtils.getVariablesWithExecution(namespace))
+        );
+        assertThat(exception).rootCause().isInstanceOf(FileNotFoundException.class);
     }
 
     @Test

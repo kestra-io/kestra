@@ -14,6 +14,7 @@ import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.models.triggers.TriggerContext;
 import io.kestra.core.plugins.PluginConfigurations;
+import io.kestra.core.services.KVStoreService;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.storages.InternalStorage;
 import io.kestra.core.storages.NamespaceFactory;
@@ -49,6 +50,9 @@ public class RunContextInitializer {
 
     @Inject
     protected NamespaceService namespaceService;
+
+    @Inject
+    protected KVStoreService kvStoreService;
 
     @Value("${kestra.encryption.secret-key}")
     protected Optional<String> secretKey;
@@ -131,7 +135,7 @@ public class RunContextInitializer {
         runContext.setPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()));
         runContext.setStorage(
             new InternalStorage(
-                runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(enrichedVariables)
+                runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(enrichedVariables), kvStoreService
             )
         );
         runContext.setLogger(runContextLogger);
@@ -232,7 +236,9 @@ public class RunContextInitializer {
             context,
             storageInterface,
             namespaceService,
-            namespaceFactory
+            namespaceFactory,
+            null,
+            kvStoreService
         );
 
         runContext.setLogger(runContextLogger);

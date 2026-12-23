@@ -76,6 +76,19 @@ class NamespaceFilesUtilsTest {
     }
 
     @Test
+    void shouldLoadAFileWhoseNameLooksLikeAVersionedObject() throws Exception {
+        Log task = Log.builder().id(IdUtils.create()).type(Log.class.getName()).message("Yo!").build();
+        var runContext = TestsUtils.mockRunContext(runContextFactory, task, Collections.emptyMap());
+        String namespace = IdUtils.create();
+        namespaceFactory.of(MAIN_TENANT, namespace, storageInterface)
+            .putFile(Path.of("/schema.v2"), new ByteArrayInputStream("content".getBytes(StandardCharsets.UTF_8)));
+
+        NamespaceFilesUtils.loadNamespaceFiles(runContext, NamespaceFiles.builder().namespaces(Property.ofValue(List.of(namespace))).build());
+
+        assertThat(runContext.workingDir().path().resolve("schema.v2")).hasContent("content");
+    }
+
+    @Test
     void customNs() throws Exception {
         List<LogEntry> logs = new CopyOnWriteArrayList<>();
         Flux<LogEntry> receive = TestsUtils.receive(workerTaskLogQueue, either -> logs.add(either.getLeft()));

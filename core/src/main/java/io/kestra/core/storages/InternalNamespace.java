@@ -8,6 +8,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -39,6 +40,7 @@ public class InternalNamespace implements Namespace {
 
     // Case-insensitive because files have always been writable to mixed-case namespaces that no flow can belong to.
     private static final Pattern VALID_NAMESPACE = Pattern.compile(NamespaceInterface.ID_PATTERN, Pattern.CASE_INSENSITIVE);
+    private static final Pattern STORAGE_REVISION_SUFFIX = Pattern.compile("(.+)\\.v([1-9]\\d{0,8})");
 
     private final String namespace;
     private final String tenant;
@@ -319,6 +321,11 @@ public class InternalNamespace implements Namespace {
      **/
     @Override
     public InputStream getFileContent(Path path, @Nullable Integer revision) throws IOException {
+        NamespaceFileMetadata metadata = liveFileMetadata(path, revision);
+        return backend.get(tenant, resolveExistingRevision(NamespaceFile.normalize(path), metadata.getRevision()));
+    }
+
+    private NamespaceFileMetadata liveFileMetadata(Path path, @Nullable Integer revision) throws IOException {
         final Path normalizedPath = NamespaceFile.normalize(path);
 
         if (revision != null && revision <= deletedFloor(normalizedPath)) {
@@ -334,7 +341,7 @@ public class InternalNamespace implements Namespace {
             );
         }
 
-        return backend.get(tenant, resolveExistingRevision(normalizedPath, namespaceFileMetadata.getRevision()));
+        return namespaceFileMetadata;
     }
 
     @Override
@@ -345,6 +352,28 @@ public class InternalNamespace implements Namespace {
             );
         }
         return backend.get(tenant, file);
+    }
+
+    @Override
+    public NamespaceFile getFileFromStorageUri(URI storageUri) throws IOException {
+        if (!StorageContext.isInNamespaceFiles(namespace, storageUri)) {
+            throw new IllegalArgumentException(
+                "Cannot read '%s' through namespace '%s': it is not one of its namespace files.".formatted(storageUri, namespace)
+            );
+        }
+        String prefix = StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace));
+        Path file = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
+
+        Matcher suffix = STORAGE_REVISION_SUFFIX.matcher(file.toString());
+        Path path = file;
+        int revision = 1;
+        if (suffix.matches() && Integer.parseInt(suffix.group(2)) > 1) {
+            path = Path.of(suffix.group(1));
+            revision = Integer.parseInt(suffix.group(2));
+        }
+
+        liveFileMetadata(path, revision);
+        return NamespaceFile.of(namespace, NamespaceFile.normalize(path), revision);
     }
 
     /**

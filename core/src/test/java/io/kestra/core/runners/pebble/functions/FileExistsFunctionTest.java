@@ -18,6 +18,7 @@ import io.kestra.core.runners.LocalPath;
 import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
+import io.kestra.core.storages.NamespaceFile;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -87,6 +88,17 @@ class FileExistsFunctionTest {
             )
         );
         assertTrue(render);
+    }
+
+    @Test
+    void shouldReturnFalseWhenNoLiveNamespaceFileHoldsTheObject() throws IOException, IllegalVariableEvaluationException {
+        String namespace = TestsUtils.randomNamespace();
+        URI untracked = NamespaceFile.of(namespace, Path.of("untracked.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, namespace, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        String render = variableRenderer.render("{{ fileExists('" + untracked + "') }}", FunctionTestUtils.getVariablesWithExecution(namespace));
+
+        assertThat(render).isEqualTo("false");
     }
 
     @Test

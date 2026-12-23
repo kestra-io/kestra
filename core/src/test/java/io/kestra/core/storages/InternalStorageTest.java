@@ -2,17 +2,20 @@ package io.kestra.core.storages;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.models.executions.Execution;
 import io.kestra.core.services.NamespaceService;
+import io.kestra.core.storages.kv.KVBackend;
 import io.kestra.core.utils.IdUtils;
 
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -267,6 +270,83 @@ class InternalStorageTest {
         verifyNoInteractions(storageMock);
     }
 
+    @Test
+    void shouldReachNamespaceFilesOnlyThroughTheirMetadataGivenAnyPathSpelling() throws IOException {
+        StorageInterface storageMock = mock(StorageInterface.class);
+        when(storageMock.exists(any(), any(), any())).thenReturn(true);
+        NamespaceFactory factory = mock(NamespaceFactory.class);
+        Namespace namespace = mock(Namespace.class);
+        when(factory.of(any(Logger.class), eq(MAIN_TENANT), eq("company.team"))).thenReturn(namespace);
+        when(namespace.getFileFromStorageUri(any())).thenThrow(new FileNotFoundException("not found"));
+        when(namespace.getFileContentFromStorageUri(any())).thenThrow(new FileNotFoundException("not found"));
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class), taskContext("company.team"), storageMock, mock(NamespaceService.class), factory
+        );
+
+        for (String uri : List.of(
+            "kestra:///company//team/./_files/a.txt",
+            "kestra:///company%5Cteam%5C_files%5Ca.txt",
+            "kestra:///company/team%5C_files/a.txt",
+            "kestra:///company/team/_FILES/a.txt"
+        )) {
+            assertThatThrownBy(() -> storage.getFile(URI.create(uri))).as(uri).isInstanceOf(FileNotFoundException.class);
+            assertThatThrownBy(() -> storage.getAttributes(URI.create(uri))).as(uri).isInstanceOf(FileNotFoundException.class);
+            assertThat(storage.isFileExist(URI.create(uri))).as(uri).isFalse();
+        }
+        verifyNoInteractions(storageMock);
+    }
+
+    @Test
+    void shouldRefuseToListNamespaceFilesAndKvStoreFolders() throws IOException {
+        StorageInterface storageMock = mock(StorageInterface.class);
+        InternalStorage storage = guardedStorage(storageMock, mock(NamespaceService.class), "company.team", null);
+
+        for (String uri : List.of(
+            "kestra:///company/team/_files",
+            "kestra:///company/team/_files/",
+            "kestra:///company/team/_files/folder/",
+            "kestra:///company/team/_FILES/",
+            "kestra:///company/team/_kv",
+            "kestra:///company/team/_kv/",
+            "kestra:///company/team/_kv/KEY.ion"
+        )) {
+            assertThatThrownBy(() -> storage.list(URI.create(uri))).as(uri).isInstanceOf(IllegalArgumentException.class);
+        }
+        verifyNoInteractions(storageMock);
+    }
+
+    @Test
+    void shouldListTheOwnExecutionOfAFlowWhoseNamespaceHasAFilesSegment() throws IOException {
+        StorageInterface storageMock = mock(StorageInterface.class);
+        URI ownExecution = URI.create("kestra:///company/_files/my-flow/executions/exec1/");
+
+        guardedStorage(storageMock, mock(NamespaceService.class), "company._files", null).list(ownExecution);
+
+        verify(storageMock).list(MAIN_TENANT, "company._files", ownExecution);
+    }
+
+    @Test
+    void shouldReadKvStoreValuesOnlyThroughTheKvBackend() throws IOException {
+        StorageInterface storageMock = mock(StorageInterface.class);
+        KVBackend kvBackend = mock(KVBackend.class);
+        when(kvBackend.getRawValueFromStorageUri(any(), any(), any())).thenReturn(new ByteArrayInputStream(new byte[0]));
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class), taskContext("company.team"), storageMock, mock(NamespaceService.class), mock(NamespaceFactory.class), null, kvBackend
+        );
+        URI value = URI.create("kestra:///company/team/_kv/KEY.ion");
+        URI valueOfANamespaceWithAFilesSegment = URI.create("kestra:///company/team/_files/_kv/KEY.ion");
+
+        storage.getFile(value);
+        storage.getFile(valueOfANamespaceWithAFilesSegment);
+
+        verify(kvBackend).getRawValueFromStorageUri(MAIN_TENANT, "company.team", value);
+        verify(kvBackend).getRawValueFromStorageUri(MAIN_TENANT, "company.team._files", valueOfANamespaceWithAFilesSegment);
+        InternalStorage withoutKvBackend = guardedStorage(storageMock, mock(NamespaceService.class), "company.team", null);
+        assertThatThrownBy(() -> withoutKvBackend.getFile(value)).isInstanceOf(FileNotFoundException.class);
+        assertThatThrownBy(() -> withoutKvBackend.getFile(URI.create("kestra:///company/team/_KV/KEY.ion"))).isInstanceOf(FileNotFoundException.class);
+        verifyNoInteractions(storageMock);
+    }
+
     private static NamespaceService denying(String... namespaces) {
         NamespaceService namespaceService = mock(NamespaceService.class);
         when(namespaceService.isAllowedNamespace(any(), any(), any(), any())).thenReturn(false);
@@ -279,18 +359,24 @@ class InternalStorageTest {
     }
 
     private static InternalStorage guardedStorage(StorageInterface storage, NamespaceService namespaceService, String namespace, String triggeringExecutionPrefix) {
+        NamespaceFactory namespaceFactory = mock(NamespaceFactory.class);
+        when(namespaceFactory.of(any(Logger.class), any(), any())).thenReturn(mock(Namespace.class));
         return new InternalStorage(
             LoggerFactory.getLogger(InternalStorageTest.class),
-            StorageContext.forTask(MAIN_TENANT, namespace, "my-flow", "exec1", "task", "taskrun", null),
+            taskContext(namespace),
             storage,
             namespaceService,
-            mock(NamespaceFactory.class),
+            namespaceFactory,
             triggeringExecutionPrefix
         );
     }
 
     private InternalStorage storageForNamespace(String namespace) {
         return new InternalStorage(context(namespace), storageInterface, namespaceFactory);
+    }
+
+    private static StorageContext taskContext(String namespace) {
+        return StorageContext.forTask(MAIN_TENANT, namespace, "my-flow", "exec1", "task", "taskrun", null);
     }
 
     private static StorageContext context(String namespace) {

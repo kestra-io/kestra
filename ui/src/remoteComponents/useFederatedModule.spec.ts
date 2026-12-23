@@ -54,4 +54,34 @@ describe("useFederatedModule", () => {
 
         expect(wrapper.text()).toBe("5")
     })
+
+    it("should show the load error in place of a module that failed to load", async () => {
+        loadRemote.mockRejectedValueOnce(new Error("404") as never)
+        pluginUiManifest.mockResolvedValue({
+            manifest: {"io.kestra.plugin.dbt.cli.DbtCLI": [{uiModule: "execution-artifact", group: "io.kestra.plugin.dbt"}]},
+        })
+        const {RemoteComponent, resolveRemoteComponent} = useFederatedModule("execution-artifact")
+        await resolveRemoteComponent([{cls: "io.kestra.plugin.dbt.cli.DbtCLI", version: undefined}])
+
+        const wrapper = mount(RemoteComponent, {props: {taskType: "io.kestra.plugin.dbt.cli.DbtCLI"}})
+
+        expect(wrapper.find("[data-test='federated-module-error']").text()).toBe("plugins.ui_load_error")
+    })
+
+    it("should show the same error when a loaded module throws while rendering", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const Broken = defineComponent({setup: () => () => { throw new Error("boom") }})
+        loadRemote.mockResolvedValueOnce({default: Broken} as never)
+        pluginUiManifest.mockResolvedValue({
+            manifest: {"io.kestra.plugin.dbt.cli.DbtCLI": [{uiModule: "execution-artifact", group: "io.kestra.plugin.dbt"}]},
+        })
+        const {RemoteComponent, resolveRemoteComponent} = useFederatedModule("execution-artifact")
+        await resolveRemoteComponent([{cls: "io.kestra.plugin.dbt.cli.DbtCLI", version: undefined}])
+
+        const wrapper = mount(RemoteComponent, {props: {taskType: "io.kestra.plugin.dbt.cli.DbtCLI"}})
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='federated-module-error']").text()).toBe("plugins.ui_load_error")
+        vi.restoreAllMocks()
+    })
 })

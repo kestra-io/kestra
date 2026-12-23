@@ -7,7 +7,7 @@ const permissions = vi.hoisted(() => ({review: true}))
 
 vi.mock("../stores/executions", () => ({
     useExecutionsStore: () => ({
-        flow: {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}]},
+        flow: {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}]},
         isReviewAllowed,
     }),
 }))

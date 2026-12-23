@@ -313,7 +313,8 @@ public final class ExecutorTestHarness {
                 Mockito.mock(AsyncOperationsConfiguration.class),
                 Mockito.mock(TriggerEventQueue.class),
                 Mockito.mock(LogEntryEmitter.class),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
             )
         );
         // every evaluate overload defaults to PASS; tests re-stub the overload they exercise
@@ -639,6 +640,11 @@ public final class ExecutorTestHarness {
     /** Deletes {@code flow} the way production does: its revisions still resolve, but it is no longer live. */
     public void deleteFlow(FlowWithSource flow) {
         Mockito.when(flowService.isLive(flow.getTenantId(), flow.getNamespace(), flow.getId())).thenReturn(false);
+    }
+
+    /** Disables {@code flow}: its latest published revision is disabled. */
+    public void disableFlow(FlowWithSource flow) {
+        Mockito.when(flowService.isDisabled(flow.getTenantId(), flow.getNamespace(), flow.getId(), Optional.empty())).thenReturn(true);
     }
 
     /** Fires the execution-delay loop at {@code now}. */

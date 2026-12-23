@@ -37,15 +37,14 @@ const messages = {
     },
 }
 
-function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string, afterReview?: {label: string; to: string}) {
+function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: InputMetaData[], commentRequired?: string) {
     return i18nMount(ReviewDialog, {
         messages,
         props: {
             modelValue: true,
             execution: {id: "e1", namespace: "ns"} as unknown as Execution,
             taskRun: {id: "tr1", taskId: "approval"},
-            task: {id: "approval", type: "io.kestra.plugin.core.flow.Approval", decisions, inputs, commentRequired},
-            afterReview,
+            task: {id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true, decisions, inputs, commentRequired},
         },
         global: {
             stubs: {
@@ -62,9 +61,9 @@ function mountDialog(decisions?: {approve?: string; deny?: string}, inputs?: Inp
                     template: "<div />",
                 },
                 KsForm: {methods: {validate: (callback: (valid: boolean) => void) => callback(true)}, template: "<form><slot /></form>"},
-                KsFormItem: {template: "<div><slot /></div>"},
+                KsFormItem: {props: ["validateStatus"], template: "<div :data-status=\"validateStatus\"><slot /></div>"},
                 KsInput: {props: ["modelValue"], emits: ["update:modelValue"], template: "<textarea data-test=\"review-comment\" :value=\"modelValue\" @input=\"$emit('update:modelValue', $event.target.value)\" />"},
-                KsText: {template: "<span><slot /></span>"},
+                KsText: {props: ["type"], template: "<span :data-type=\"type\"><slot /></span>"},
                 KsButton: {template: "<button><slot /></button>"},
             },
         },
@@ -81,20 +80,7 @@ describe("ReviewDialog", () => {
         loadTaskRunOutputs.mockReset().mockResolvedValue({})
     })
 
-    it("offers the given way back in the confirmation of a decision", async () => {
-        const wrapper = mountDialog(undefined, undefined, undefined, {label: "Back to Approvals", to: "/approvals?page=2"})
-        await flushPromises()
-
-        await wrapper.find("[data-test='review-approve']").trigger("click")
-        await flushPromises()
-
-        const {action} = success.mock.lastCall![2] as {action: {label: string; onClick: () => void}}
-        expect(action.label).toBe("Back to Approvals")
-        action.onClick()
-        expect(push).toHaveBeenCalledWith("/approvals?page=2")
-    })
-
-    it("confirms a decision without any action when no way back is given", async () => {
+    it("confirms a decision and closes", async () => {
         const wrapper = mountDialog()
         await flushPromises()
 
@@ -102,7 +88,8 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(success).toHaveBeenCalledOnce()
-        expect(success.mock.lastCall![2]?.action).toBeUndefined()
+        expect(wrapper.emitted("update:modelValue")).toEqual([[false]])
+        expect(wrapper.emitted("reviewed")).toEqual([["APPROVE"]])
     })
 
     it("names the approval task and the execution in its header", async () => {
@@ -118,6 +105,15 @@ describe("ReviewDialog", () => {
         await flushPromises()
 
         expect(wrapper.find("[data-test='review-title']").text()).toBe("Deploy release 1.4 to prod")
+    })
+
+    it("names the decisions as the approval request rendered them", async () => {
+        loadTaskRunOutputs.mockResolvedValue({decisionNames: {approve: "Revert the drift", deny: "Keep the drift"}})
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        expect(wrapper.find("[data-test='review-approve']").text()).toBe("Revert the drift")
+        expect(wrapper.find("[data-test='review-deny']").text()).toBe("Keep the drift")
     })
 
     it("validates the inputs against this approval's task run, not against whichever task resume would pick", async () => {
@@ -165,7 +161,7 @@ describe("ReviewDialog", () => {
 
         expect(loadTaskRunOutputs).toHaveBeenCalledWith("e1", "tr1")
         expect(wrapper.find("[data-test='review-comment-hint']").text()).toBe("approval.comment hint.on deny")
-        expect(error).toHaveBeenCalledWith("approval.comment required")
+        expect(wrapper.find("[data-test='review-comment-hint']").attributes("data-type")).toBe("danger")
         expect(review).not.toHaveBeenCalled()
     })
 
@@ -192,6 +188,22 @@ describe("ReviewDialog", () => {
         expect((review.mock.calls[0][0].formData as FormData).get("kestra_review_comment")).toBe("ship it")
     })
 
+    it("tells its caller the decision once the review is sent, and not when the server rejects it", async () => {
+        const wrapper = mountDialog()
+        await flushPromises()
+
+        await wrapper.find("[data-test='review-deny']").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.emitted("reviewed")).toEqual([["DENY"]])
+
+        validateReview.mockResolvedValue({inputs: [{errors: [{message: "too small"}]}]})
+        await wrapper.find("[data-test='review-approve']").trigger("click")
+        await flushPromises()
+
+        expect(wrapper.emitted("reviewed")).toEqual([["DENY"]])
+    })
+
     it("labels each decision with the translated default unless the task names it", async () => {
         const wrapper = mountDialog({approve: "Ship it"})
         await flushPromises()
@@ -209,16 +221,20 @@ describe("ReviewDialog", () => {
         expect(wrapper.find("[data-test='review-dialog']").attributes("data-dirty")).toBe("false")
     })
 
-    it("refuses a decision that needs a comment without sending it", async () => {
+    it("refuses a decision that needs a comment on the comment field, where no toast hides the buttons", async () => {
         const wrapper = mountDialog(undefined, undefined, "ON_DENY")
         await flushPromises()
 
         await wrapper.find("[data-test='review-deny']").trigger("click")
         await flushPromises()
 
-        expect(error).toHaveBeenCalledWith("approval.comment required")
+        expect(wrapper.find("[data-test='review-comment-field']").attributes("data-status")).toBe("error")
+        expect(error).not.toHaveBeenCalled()
         expect(validateReview).not.toHaveBeenCalled()
         expect(review).not.toHaveBeenCalled()
+
+        await wrapper.find("[data-test='review-comment']").setValue("too expensive")
+        expect(wrapper.find("[data-test='review-comment-field']").attributes("data-status")).toBeUndefined()
     })
 
     it("does not send a decision the server rejects the inputs of", async () => {

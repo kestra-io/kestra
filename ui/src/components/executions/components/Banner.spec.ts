@@ -266,28 +266,20 @@ describe("Banner", () => {
         expect(banner.text()).toContain("approval.banner.pausing")
     })
 
-    test("asks for a review only when the paused task run is an approval", () => {
-        useExecutionsStore().flow = {tasks: [
-            {id: "approval", type: "io.kestra.plugin.core.flow.Approval"},
-            {id: "pause", type: "io.kestra.plugin.core.flow.Pause"},
-        ]} as never
-        const pausedOn = (taskId: string) => ({
-            ...buildExecution("PAUSED"),
-            taskRunList: [{id: "tr", taskId, state: {current: "PAUSED"}}],
-        }) as unknown as Execution
+    test("leaves an execution waiting for an approval to the review panel", () => {
+        useExecutionsStore().flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}]} as never
+        const execution = {...buildExecution("PAUSED"), taskRunList: [{id: "tr", taskId: "approval", state: {current: "PAUSED"}}]} as unknown as Execution
 
-        expect(mountBanner(pausedOn("approval")).find("[data-test='approval-banner']").text()).toContain("approval.banner.paused")
-        expect(mountBanner(pausedOn("pause")).find("[data-test='approval-banner']").exists()).toBe(false)
+        expect(mountBanner(execution).find("[data-test='approval-banner']").exists()).toBe(false)
     })
 
-    test("hands the approval task run to the review actions, while it pauses as once it is paused", () => {
-        useExecutionsStore().flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}]} as never
+    test("hands the approval task run to the review actions while it pauses", () => {
+        useExecutionsStore().flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}]} as never
         const approvalIn = (state: string) => ({
             ...buildExecution(state),
             taskRunList: [{id: `tr-${state}`, taskId: "approval", state: {current: state}}],
         }) as unknown as Execution
 
         expect(mountBanner(approvalIn("PAUSING")).find("[data-test='approval-action']").text()).toBe("tr-PAUSING")
-        expect(mountBanner(approvalIn("PAUSED")).find("[data-test='approval-action']").text()).toBe("tr-PAUSED")
     })
 })

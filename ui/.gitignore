@@ -9,3 +9,5 @@ packages/*/package-lock.json
 
 # module federation build files
 .__mf__temp
+
+.evidence

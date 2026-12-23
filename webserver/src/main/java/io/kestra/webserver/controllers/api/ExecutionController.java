@@ -18,8 +18,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -175,6 +173,9 @@ import static io.kestra.core.models.Label.CORRELATION_ID;
 import static io.kestra.core.utils.Rethrow.throwConsumer;
 import static io.kestra.core.utils.Rethrow.throwFunction;
 
+/**
+ * Whether an action is allowed on an execution of a deleted or disabled flow is described on {@link Execution}.
+ */
 @Slf4j
 @Controller("/api/v1/{tenant}/executions")
 public class ExecutionController {
@@ -182,7 +183,6 @@ public class ExecutionController {
     private static final Duration AVERAGE_DURATION_LOOKBACK = Duration.ofDays(30);
     private static final Duration EXECUTION_LOOKUP_DELAY = Duration.ofMillis(500);
     private static final long EXECUTION_LOOKUP_RETRIES = 20;
-    private static final Pattern NAMESPACE_FILE_REVISION = Pattern.compile("(.+)\\.v(\\d+)");
     private static final Duration FOLLOW_HEARTBEAT_INTERVAL = Duration.ofSeconds(30);
     static final String FOLLOW_HEARTBEAT_ID = "heartbeat";
 
@@ -1367,15 +1367,7 @@ public class ExecutionController {
      * so a deleted file and the revisions it held before being deleted are not served.
      */
     private InputStream namespaceFileContent(Execution execution, URI path) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        Path file = Path.of(StorageContext.namespaceFilePrefix(execution.getNamespace())).relativize(Path.of(path.getPath()));
-
-        Matcher revision = NAMESPACE_FILE_REVISION.matcher(file.toString());
-        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return namespace.getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
-        }
-
-        return namespace.getFileContent(file, 1);
+        return namespaceFactory.of(execution.getTenantId(), execution.getNamespace()).getFileContentFromStorageUri(path);
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1397,8 +1389,7 @@ public class ExecutionController {
         long size = switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
                 if (StorageContext.isInNamespaceFiles(execution.get().getNamespace(), path)) {
-                    // Namespace has no metadata lookup for a given revision, opening its content is what refuses a deleted one
-                    namespaceFileContent(execution.get(), path).close();
+                    namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace()).getFileFromStorageUri(path);
                 }
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }
@@ -1424,7 +1415,7 @@ public class ExecutionController {
     )
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
     @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
-    @ApiResponse(responseCode = "409", description = "if the execution cannot be restarted")
+    @ApiResponse(responseCode = "409", description = "if the execution cannot be restarted, or the flow is disabled")
     public Mono<HttpResponse<Execution>> restartExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @Parameter(
@@ -1684,12 +1675,13 @@ public class ExecutionController {
     @Operation(tags = { "Executions" }, summary = "Change state for a taskrun in an execution")
     @ApiResponse(responseCode = "200", description = "On success", content = { @Content(schema = @Schema(implementation = Execution.class)) })
     @ApiResponse(responseCode = "404", description = "if the execution or its flow does not exist, or the flow was deleted")
-    @ApiResponse(responseCode = "409", description = "if the task run state cannot be changed")
+    @ApiResponse(responseCode = "409", description = "if the task run state cannot be changed, or the flow is disabled")
     public Mono<HttpResponse<Execution>> updateTaskRunState(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @RequestBody(description = "the taskRun id and state to apply") @Valid @Body StateRequest stateRequest) throws Exception {
         Execution execution = executionRepository.findById(tenantService.resolveTenant(), executionId).orElseThrow(NotFoundException::new);
         executionReplayService.controlFlowLive(execution);
+        executionReplayService.controlFlowEnabled(execution, null);
 
         if (!execution.getState().canChangeStatus()) {
             throw new ConflictException("Cannot change task run state: execution must be terminated and not killed.");
@@ -3218,7 +3210,7 @@ public class ExecutionController {
         }, FluxSink.OverflowStrategy.BUFFER))
             // emitted on subscription, before the lazy execution lookup, so the SSE connection is established immediately
             .startWith(Event.of(ExecutionStatusEvent.of(Execution.builder().id(executionId).build())).id("start"))
-            .timeout(Duration.ofHours(1)); // avoid idle SSE sockets by setting a between-item timeout
+            .timeout(Duration.ofHours(1), Flux.empty()); // avoid idle SSE sockets by setting a between-item timeout
 
         return sseConnectionMetrics.track(
             flux, "dependencies",

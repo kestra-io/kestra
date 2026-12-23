@@ -233,6 +233,39 @@ class SubflowRunnerTest {
     }
 
     @Test
+    @LoadFlows({ "flows/valids/subflow-inherited-labels-child.yaml", "flows/valids/subflow-templated-label-key-parent.yaml" })
+    void shouldFailTheTaskWhenALabelKeyRendersToASystemLabel() throws Exception {
+        AtomicReference<LogEntry> logEntry = new AtomicReference<>();
+        CountDownLatch countDownLatch = new CountDownLatch(1);
+        logQueue.addListener(left ->
+        {
+            if ("subflow-templated-label-key-parent".equals(left.getFlowId()) && "launch".equals(left.getTaskId()) && left.getMessage().startsWith("System labels")) {
+                logEntry.set(left);
+                countDownLatch.countDown();
+            }
+        });
+
+        Execution parentExecution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "subflow-templated-label-key-parent", null, (flow, execution) -> Map.of("prefix", "system"));
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(parentExecution.findTaskRunsByTaskId("launch").getFirst().getState().getCurrent()).isEqualTo(State.Type.FAILED);
+        assertThat(executionRepository.findAllByTriggerExecutionId(MAIN_TENANT, parentExecution.getId()).collectList().block()).isEmpty();
+        assertTrue(countDownLatch.await(10, TimeUnit.SECONDS));
+        assertThat(logEntry.get().getMessage()).isEqualTo("System labels can only be set by Kestra itself, offending label: system.owner=platform.");
+    }
+
+    @Test
+    @LoadFlows({ "flows/valids/subflow-inherited-labels-child.yaml", "flows/valids/subflow-templated-label-key-parent.yaml" })
+    void shouldSetALabelWhoseTemplatedKeyIsNotASystemLabel() throws Exception {
+        Execution parentExecution = runnerUtils.runOne(MAIN_TENANT, "io.kestra.tests", "subflow-templated-label-key-parent");
+
+        assertThat(parentExecution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+        String childExecutionId = (String) taskOutputService.getOutputs(parentExecution.findTaskRunsByTaskId("launch").getFirst()).get("executionId");
+        Execution childExecution = executionRepository.findById(MAIN_TENANT, childExecutionId).orElseThrow();
+        assertThat(childExecution.getLabels()).contains(new Label("team.owner", "platform"));
+    }
+
+    @Test
     void shouldFailRatherThanRecurseForeverWhenTwoFlowsSubflowEachOther() throws QueueException, TimeoutException {
         // Given two flows that Subflow-call each other. FlowService.create() now rejects this shape (see FlowServiceTest),
         // so the pair is seeded directly through the repository and flow queue, bypassing that save-time check.
@@ -337,8 +370,8 @@ class SubflowRunnerTest {
         flowQueue.emit(draftChild);
         flowQueue.emit(draftParent);
         await().atMost(Duration.ofSeconds(10)).until(
-            () -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(childId))
-                && flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(parent.getId()))
+            () -> flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", childId).isPresent()
+                && flowMetaStore.findLatestRevision(MAIN_TENANT, "io.kestra.tests", parent.getId()).isPresent()
         );
         return draftParent;
     }

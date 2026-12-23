@@ -74,7 +74,6 @@ import io.kestra.core.searchable.SearchableDataRepositoryInterface;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.services.ExecutionService;
 import io.kestra.core.services.TaskOutputService;
-import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.tenant.TenantService;
@@ -747,6 +746,37 @@ class ExecutionControllerRunnerTest {
         Execution execution = triggerExecutionExecution(tenantId, TESTS_FLOW_NS, "inputs-small-files", requestBody, true);
 
         assertThat(execution.getState().getCurrent()).isEqualTo(State.Type.SUCCESS);
+    }
+
+    @Test
+    @LoadFlows(value = { "flows/valids/inputs-small-files.yaml" }, tenantId = "triggerexecutioninputurifilenames")
+    void shouldTriggerExecutionWhenFileInputNameNeedsUriEncoding() {
+        String tenantId = "triggerexecutioninputurifilenames";
+        when(tenantService.resolveTenant()).thenReturn(tenantId);
+
+        Map<String, String> fileNames = Map.of(
+            "my report.csv", "my%20report.csv",
+            "100%.csv", "100%25.csv",
+            "[draft].csv", "%5Bdraft%5D.csv",
+            "report.csv", "report.csv",
+            "résultat.csv", "résultat.csv"
+        );
+
+        fileNames.forEach((fileName, encodedFileName) ->
+        {
+            MultipartBody requestBody = MultipartBody.builder()
+                .addPart("f", fileName, MediaType.TEXT_PLAIN_TYPE, "content".getBytes(StandardCharsets.UTF_8))
+                .build();
+
+            Execution execution = triggerExecutionExecution(tenantId, TESTS_FLOW_NS, "inputs-small-files", requestBody, true);
+
+            assertThat(execution.getState().getCurrent()).as(fileName).isEqualTo(State.Type.SUCCESS);
+            String input = (String) execution.getInputs().get("f");
+            assertThat(input).as(fileName).endsWith("/" + encodedFileName);
+            URI inputUri = URI.create(input);
+            assertThat(inputUri.getPath()).as(fileName).endsWith("/" + fileName);
+            assertThat(storageInterface.exists(tenantId, null, inputUri)).as(fileName).isTrue();
+        });
     }
 
     @Test
@@ -4650,6 +4680,50 @@ class ExecutionControllerRunnerTest {
             () -> executionRepositoryInterface.findById(MAIN_TENANT, execution.getId()).orElseThrow().getState().getHistories().stream()
                 .noneMatch(history -> history.getState() == State.Type.RESTARTED)
         );
+    }
+
+    @Test
+    void shouldNotRunAgainAnExecutionOfADisabledFlowUnlessAnEnabledRevisionIsRequested() {
+        String flowId = IdUtils.create();
+        client.toBlocking().retrieve(
+            POST(
+                "/api/v1/main/flows",
+                """
+                    id: %s
+                    namespace: %s
+                    tasks:
+                      - id: fail
+                        type: io.kestra.plugin.core.execution.Fail
+                    """.formatted(flowId, TESTS_FLOW_NS)
+            ).contentType(MediaType.APPLICATION_YAML),
+            FlowWithSource.class
+        );
+        Execution execution = client.toBlocking().retrieve(POST("/api/v1/main/executions/" + TESTS_FLOW_NS + "/" + flowId, null), Execution.class);
+        String taskRunId = awaitExecution(execution.getId()).getTaskRunList().getFirst().getId();
+        client.toBlocking().exchange(POST("/api/v1/main/flows/disable/by-ids", List.of(new IdWithNamespace(TESTS_FLOW_NS, flowId))));
+
+        HttpClientResponseException restartException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(POST("/api/v1/main/executions/" + execution.getId() + "/actions/restart", null), Execution.class)
+        );
+        assertThat(restartException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+
+        HttpClientResponseException stateException = assertThrows(
+            HttpClientResponseException.class,
+            () -> client.toBlocking().exchange(
+                POST("/api/v1/main/executions/" + execution.getId() + "/actions/state", new ExecutionController.StateRequest(taskRunId, State.Type.SUCCESS)), Execution.class
+            )
+        );
+        assertThat(stateException.getStatus().getCode()).isEqualTo(HttpStatus.CONFLICT.getCode());
+
+        client.toBlocking().exchange(POST("/api/v1/main/executions/" + execution.getId() + "/actions/restart?revision=1", null), Execution.class);
+        Execution restarted = await().atMost(Duration.ofSeconds(10)).until(
+            () -> executionRepositoryInterface.findByFlowId(MAIN_TENANT, TESTS_FLOW_NS, flowId, Pageable.from(1, 10)).stream()
+                .filter(it -> !it.getId().equals(execution.getId()))
+                .findFirst(),
+            Optional::isPresent
+        ).orElseThrow();
+        assertThat(restarted.getFlowRevision()).isEqualTo(1);
     }
 
     @Test

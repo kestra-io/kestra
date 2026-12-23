@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.kestra.core.models.executions.Execution;
 import io.kestra.core.trace.TraceUtils;
+import io.kestra.plugin.core.trigger.WebhookResponse;
 
 import io.micronaut.http.HttpAttributes;
 import io.micronaut.http.HttpRequest;
@@ -51,6 +53,32 @@ class RouteSpanAttributesExtractorTest {
         // Then
         assertThat(attributes.get(TraceUtils.ATTR_EXECUTION_ID)).isEqualTo("my-execution");
         assertThat(attributes.get(TraceUtils.ATTR_TASK_RUN_ID)).isEqualTo("my-taskrun");
+    }
+
+    @Test
+    void shouldAddIdOfReturnedExecutionWhenRouteCreatesIt() {
+        // Given
+        MutableHttpRequest<Object> request = routedRequest("/api/v1/{tenant}/executions/{namespace}/{id}", "/api/v1/main/executions/company.team/my-flow");
+        AttributesBuilder builder = Attributes.builder();
+
+        // When
+        extractor.onEnd(builder, Context.root(), request, HttpResponse.ok(Execution.builder().id("created-execution").build()), null);
+
+        // Then
+        assertThat(builder.build().get(TraceUtils.ATTR_EXECUTION_ID)).isEqualTo("created-execution");
+    }
+
+    @Test
+    void shouldAddIdOfWebhookResponseWhenRouteCreatesExecution() {
+        // Given
+        MutableHttpRequest<Object> request = routedRequest("/api/v1/{tenant}/executions/webhook/{namespace}/{id}/{key}", "/api/v1/main/executions/webhook/company.team/my-flow/secret");
+        AttributesBuilder builder = Attributes.builder();
+
+        // When
+        extractor.onEnd(builder, Context.root(), request, HttpResponse.ok(new WebhookResponse("main", "created-execution", "company.team", "my-flow", 1, null, null, null, null, null)), null);
+
+        // Then
+        assertThat(builder.build().get(TraceUtils.ATTR_EXECUTION_ID)).isEqualTo("created-execution");
     }
 
     @Test

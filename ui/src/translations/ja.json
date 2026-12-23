@@ -321,7 +321,7 @@
     "healthcheck date": "HealthCheck 日付",
     "last execution status": "最後の実行ステータス",
     "jump to": "移動",
-    "jump to...": "ジャンプ先...",
+    "jump to...": "ジャンプ先",
     "global_search": {
       "open_flow": "flowを開く",
       "flow_executions": "flowの実行",
@@ -558,14 +558,13 @@
       "comment required": "この決定にはコメントが必要です。",
       "inputs invalid": "一部の入力が無効です: {errors}",
       "review done": "レビューが記録されました",
+      "deadline": "締め切り",
+      "not reviewer": "このリクエストを承認または拒否することはできません。",
       "reviewed": {
-        "title": "Execution {id} の承認リクエスト",
         "explanation": "この承認リクエストはレビュー待ちではありません。",
         "decision": "決定",
-        "by": "決定者",
-        "on": "決定済み",
-        "cancelled by": "キャンセル者",
-        "cancelled on": "キャンセル日時",
+        "by": "{name} によって決定されました",
+        "cancelled by": "{name} によりキャンセルされました",
         "decisions": {
           "approved": "承認済み",
           "denied": "拒否されました",
@@ -578,8 +577,7 @@
       "cancel confirm": "実行 {id} の承認リクエストをキャンセルしてもよろしいですか？決定ブランチは実行されません。",
       "cancel done": "承認リクエストはキャンセルされました",
       "banner": {
-        "pausing": "このExecutionは一時停止中です。すべてのonWait Taskが完了すると、承認リクエストを確認できます。",
-        "paused": "このExecutionはレビューを待機しています。続行するには承認または拒否してください。"
+        "pausing": "このExecutionは一時停止中です。すべてのonWait Taskが完了すると、承認リクエストを確認できます。"
       }
     },
     "resume from breakpoint done": "ブレークポイントから実行が再開されました",
@@ -634,8 +632,8 @@
       "graph-orientation": "グラフの向き",
       "zoom-in": "ズームイン",
       "zoom-out": "ズームアウト",
-      "zoom-reset": "ズームリセット",
       "zoom-fit": "フィット",
+      "minimap": "グラフ全体の概要。クリックまたはドラッグで表示を移動します。",
       "invalid": "グラフエラー",
       "invalid_description": "グラフの読み込み中にエラーが発生しました。ソースコードにエラーがないか確認してください。",
       "load_error": "トポロジーグラフを読み込めませんでした。もう一度お試しください。",
@@ -768,6 +766,13 @@
     "task runs duration (in minutes)": "合計Task実行時間 (分)",
     "since {date}": "{date}以降",
     "usage period": "使用期間",
+    "usage tasks": "Task定義",
+    "usage task runners": "Task runner定義",
+    "usage hint namespaces": "親 Namespace を含む",
+    "usage hint flows": "チュートリアルを除く",
+    "usage hint tasks": "複数のFlowで定義済み",
+    "usage hint task runners": "複数のFlowで定義済み",
+    "usage hint triggers": "複数のFlowで定義済み",
     "email": "メール",
     "password": "パスワード",
     "confirm password": "パスワードを確認",
@@ -804,7 +809,7 @@
     "variable_explorer": {
       "task_outputs": "Task outputs",
       "title": "入力/出力",
-      "search_placeholder": "Key または value を検索...",
+      "search_placeholder": "Key または value を検索",
       "tasks_outputs": "Tasks outputs",
       "expression": "式",
       "searchable": "検索可能",
@@ -880,7 +885,7 @@
       "detail": {
         "category": "カテゴリタイプ",
         "links": "リンクとリソース",
-        "openInEditor": "フローを編集で開く",
+        "openInEditor": "Flowエディターで開く",
         "openInAppsEditor": "Appsエディターで開く",
         "openInDashboardEditor": "ダッシュボードエディターで開く"
       },
@@ -917,7 +922,7 @@
       "documentation_sections": "ドキュメントのセクション",
       "dynamic": "動的",
       "filter_all": "すべて",
-      "filter_properties": "プロパティを絞り込む…",
+      "filter_properties": "プロパティを絞り込む",
       "filter_required": "必須",
       "intro_callout_prefix": "エディタtaskの",
       "intro_callout_suffix": "をクリックすると、そのpluginのドキュメントがここに表示されます。",
@@ -926,7 +931,7 @@
       "intro_no_matches_sub": "検索に一致する関数、フィルター、またはプロパティはありません。",
       "intro_no_matches_title": "「{q}」の結果なし",
       "intro_result_count": "{count} 件の結果",
-      "intro_search_placeholder": "リファレンスを検索…",
+      "intro_search_placeholder": "リファレンスを検索",
       "intro_start_here": "はじめに",
       "intro_step1_cta": "flow リファレンスを見る",
       "intro_step1_desc_mid": "内に一意の",
@@ -993,7 +998,7 @@
     },
     "triggers_tabs_add": "追加",
     "triggers_tabs_manage": "管理",
-    "triggers_add_search_placeholder": "トリガーを検索...",
+    "triggers_add_search_placeholder": "トリガーを検索",
     "triggers_add_filter_core": "コア",
     "triggers_add_filter_realtime": "リアルタイム",
     "triggers_add_filter_all": "すべて",
@@ -1190,6 +1195,7 @@
     "delete_all_logs": "すべてのLogsを削除してもよろしいですか？",
     "delete_log": "ログを削除してもよろしいですか？",
     "copied": "コピーされました",
+    "copy_failed": "クリップボードにコピーできませんでした。ブラウザでクリップボードへのアクセスが許可されていることを確認し、もう一度お試しください。",
     "tags": "タグ",
     "disabled flow title": "このFlowは無効です",
     "disabled flow desc": "このFlowは無効です。実行するには有効にしてください。",
@@ -2223,7 +2229,7 @@
       "clearSelection": "選択をクリア",
       "labels": {
         "yaml": "YAMLエディター",
-        "no_code": "コードエディタなし"
+        "no_code": "ノーコードエディター"
       },
       "sections": {
         "deprecated": "非推奨プロパティ",
@@ -2590,7 +2596,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "何を作成するか教えてください…",
+        "placeholder": "何を作成するか教えてください",
         "send": "送信",
         "stop": "停止",
         "usage": {
@@ -2770,7 +2776,7 @@
       "clear_history": "履歴をクリア",
       "context": "コンテキスト",
       "context_error": "この実行のコンテキストを読み込めませんでした。",
-      "context_intro": "この実行が停止した時点でPebble式が読み取れるすべての情報です。値をクリックすると、式ボックスで評価できます。",
+      "context_intro": "この実行が停止した時点でPebble式が読み取ることができるすべてのデータです。valueにホバーすると、その式またはvalue自体をコピーできます。",
       "flow_triggers": {
         "would_start": "{count} Flow を開始します",
         "none_would_start": "Flowが開始されません",
@@ -2813,7 +2819,8 @@
         "reuses_last_run": "前回のPlayground実行を再利用します",
         "reuses_execution": "実行 {id} ({state}) を再利用します",
         "change": "変更",
-        "set": "設定"
+        "set": "設定",
+        "edit_inputs": "inputを編集"
       },
       "last_run": {
         "title": "最終実行",
@@ -2832,6 +2839,7 @@
         "picker_hint_no_task": "実行するtaskより前のtaskは、選択したexecutionのものになります。",
         "use": "使用",
         "reusable": "再利用可能",
+        "none_reusable": "このページのどの実行も再利用できません。",
         "blocker": {
           "noSource": "データを再利用する実行を選択してください。",
           "stillRunning": "Execution {id} はまだ終了していないため、結果をまだ再利用できません。",
@@ -2852,6 +2860,7 @@
         "mark_reused": "{id} から再利用",
         "mark_failed": "失敗",
         "mark_running": "実行中",
+        "mark_skipped": "スキップ済み",
         "group_playground": "このPlayground",
         "group_executions": "このflowの完了した実行",
         "group_none": "または",
@@ -2876,6 +2885,7 @@
         "force": "ツリー",
         "layered": "DAG",
         "system": "システム",
+        "tools": "ツール",
         "last_update": "最終更新",
         "status": {
           "fresh": "新規",
@@ -2883,12 +2893,15 @@
           "failed": "失敗",
           "unknown": "追跡されていません"
         },
+        "status_filter": "ステータスで絞り込み",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "生成",
           "consumed_by": "消費元",
           "upstream_of": "アップストリームの",
-          "part_of": "一部",
-          "related": "関連"
+          "contains": "含む",
+          "related": "関連",
+          "required_by": "必須とする対象"
         },
         "summary": {
           "fresh": "すべての {n} Asset は最新です",
@@ -2915,8 +2928,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "flow または namespace で検索...",
-          "asset": "アセット、flow、またはnamespaceで検索..."
+          "default": "flow または namespace で検索",
+          "asset": "アセット、flow、またはnamespaceで検索"
         },
         "namespace": {
           "select": "namespaceを選択",
@@ -2924,6 +2937,9 @@
         },
         "flow": {
           "display": "フローの依存関係を含める"
+        },
+        "tool": {
+          "select": "ツールでフィルター"
         },
         "no_results": "{term} に対する結果が見つかりませんでした"
       }
@@ -2948,7 +2964,7 @@
     "delete revision confirm": "リビジョン {revision} を削除してもよろしいですか？",
     "delete revision error": "エラー: リビジョン {revision} の削除中にエラー {error} が発生しました。",
     "no_history": "履歴はありません",
-    "export_as": ".{format}としてエクスポート",
+    "export_as": "{format}としてエクスポート",
     "publish_and_execute": "公開して実行",
     "publish_and_execute_blocked": "公開および実行する前にエラーを修正してください。",
     "welcome_copilot": {
@@ -3137,7 +3153,7 @@
       "replace_apply_skipped": "{count} flowがスキップされました（{reasons}） | {count} flowsがスキップされました（{reasons}）",
       "replace_apply_success": "{count} flowを更新しました | {count} flowsを更新しました",
       "replace_aria": "置換",
-      "replace_placeholder": "置換…",
+      "replace_placeholder": "置換",
       "replace_preview_failed": "置換プレビューの計算に失敗しました",
       "replace_scope_hint": "置換はFlowsにのみ適用されます。他の3種類は検索専用です。",
       "replace_skip_reason": {
@@ -3160,7 +3176,7 @@
       "search_aria": "flowソースを検索",
       "search_failed": "検索に失敗しました",
       "search_in": "検索対象",
-      "search_placeholder": "Flowのソース、ファイルパス、KV・secretキーを検索…",
+      "search_placeholder": "Flowのソース、ファイルパス、KV・secretキーを検索",
       "searching_namespace": "{namespace} を検索中",
       "secret_match_notice": "Secretの値は検索で読み取られることはありません。キー名のみが比較されます。",
       "select_all_in_flow": "{namespace} / {id} 内のすべての一致を選択",
@@ -3229,7 +3245,7 @@
         "open": "{name}を開く",
         "paste": "貼り付け",
         "save": "ドラフトを保存",
-        "search_placeholder": "コマンドを入力するか、taskを検索…",
+        "search_placeholder": "コマンドを入力するか、taskを検索",
         "title": "コマンドメニュー"
       },
       "configure": "設定",
@@ -3241,7 +3257,7 @@
       "declared_outputs": "宣言されたoutput",
       "delete": "削除",
       "depends_on_label": "依存元",
-      "depends_on_placeholder": "タスクを選択…",
+      "depends_on_placeholder": "タスクを選択",
       "depth_pill": "深さ {depth}",
       "drag_reorder": "ドラッグして並べ替え",
       "drop_forbidden": "ここにはドロップできません",
@@ -3249,7 +3265,7 @@
       "empty_add_hint": "または / を押してタスクを検索",
       "empty_add_lead": "クリックして{label}を追加",
       "execution_context": "実行コンテキスト",
-      "filter_data": "利用可能なデータをフィルター…",
+      "filter_data": "利用可能なデータをフィルター",
       "flow_inputs": "Flow inputs",
       "footer": {
         "canvas": "キャンバス",
@@ -3298,7 +3314,7 @@
         "remove": "{label}を削除",
         "remove_from": "{field}から{name}を削除",
         "replace": "置き換え…",
-        "search_placeholder": "検索…",
+        "search_placeholder": "検索",
         "secret_summary": "Secretからの{label}",
         "stored_value": "保存された値",
         "summary_overflow": "+{count}",
@@ -3316,7 +3332,7 @@
         "title": "flowを保存できません"
       },
       "schema_default_tooltip": "フィールドが設定されていない場合に使用されるデフォルト値",
-      "search_task_placeholder": "タスクを検索または記述…",
+      "search_task_placeholder": "タスクを検索または記述",
       "shortcuts": {
         "add_after": "選択後にブロックを挿入",
         "add_before": "選択範囲の前にブロックを挿入",
@@ -3420,6 +3436,19 @@
       "timeline": "タイムライン"
     },
     "search_in_flow_source": "フローソースで「{query}」を検索",
-    "flows_matched_query": "IDまたは名前空間に「{query}」を含む {count} 件のフロー。 | IDまたは名前空間に「{query}」を含む {count} 件のフロー。"
+    "flows_matched_query": "IDまたは名前空間に「{query}」を含む {count} 件のフロー。 | IDまたは名前空間に「{query}」を含む {count} 件のフロー。",
+    "subflowPanel": {
+      "emptyTitle": "開いているSubflowがありません",
+      "emptyDescription": "コード内のsubflow IDをCmd/Ctrl+クリックするか、トポロジー内のsubflowノードで「開く」を使用して、ここでその定義を読みます。",
+      "pinned": "固定済み · rev {revision}",
+      "latest": "最新",
+      "latestRevision": "最新 · rev {revision}",
+      "copyFlowId": "Flow IDをコピー",
+      "forbiddenTitle": "このFlowを読み取る権限がありません。",
+      "notFoundTitle": "このFlowは存在しません。",
+      "revisionNotFoundTitle": "このFlowのRevision {revision} は存在しません。",
+      "closeTab": "タブを閉じる",
+      "errorTitle": "Flowを読み込めませんでした。"
+    }
   }
 }

@@ -73,6 +73,42 @@ export const WithStatus: Story = {
     }),
 }
 
+/** Progress bar: passed, current and upcoming segments */
+export const Bar: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsSteps, KsStep},
+        template: `
+            <div style="padding:24px">
+                <ks-steps variant="bar">
+                    <ks-step title="Sent" status="success" />
+                    <ks-step title="Waiting for approval" status="process" />
+                    <ks-step title="Being provisioned" status="wait" />
+                    <ks-step title="Ready" status="wait" />
+                </ks-steps>
+            </div>
+        `,
+    }),
+}
+
+/** Progress bar stopped on a step: the segment a process ended on without going further */
+export const BarStopped: Story = {
+    parameters: {controls: {disable: true}},
+    render: () => ({
+        components: {KsSteps, KsStep},
+        template: `
+            <div style="padding:24px">
+                <ks-steps variant="bar">
+                    <ks-step title="Sent" status="success" />
+                    <ks-step title="Denied" status="error" />
+                    <ks-step title="Being provisioned" status="wait" />
+                    <ks-step title="Ready" status="wait" />
+                </ks-steps>
+            </div>
+        `,
+    }),
+}
+
 /** Center aligned titles */
 export const AlignCenter: Story = {
     parameters: {controls: {disable: true}},

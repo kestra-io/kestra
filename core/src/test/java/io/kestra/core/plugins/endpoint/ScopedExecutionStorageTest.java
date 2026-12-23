@@ -39,6 +39,33 @@ class ScopedExecutionStorageTest {
     }
 
     @Test
+    void shouldReadCanonicalFileInsideExecutionPrefix() throws Exception {
+        // Given
+        StorageInterface delegate = mock(StorageInterface.class);
+        URI uri = URI.create("kestra://io/kestra/test/myflow/executions/exec1/tasks/t/tr/out.txt");
+        InputStream stream = new ByteArrayInputStream("data".getBytes());
+        when(delegate.get(eq(TENANT), eq(NAMESPACE), eq(uri))).thenReturn(stream);
+
+        // When
+        InputStream read = storage(delegate).getFile(uri);
+
+        // Then
+        assertThat(read).isSameAs(stream);
+    }
+
+    @Test
+    void shouldRejectCanonicalFileWhoseAuthorityResolvesOutsideExecutionPrefix() throws Exception {
+        // Given
+        StorageInterface delegate = mock(StorageInterface.class);
+        URI uri = URI.create("kestra://other/io/kestra/test/myflow/executions/exec1/out.txt");
+
+        // When / Then
+        assertThatThrownBy(() -> storage(delegate).getFile(uri))
+            .isInstanceOf(IllegalArgumentException.class);
+        verify(delegate, never()).get(any(), any(), any());
+    }
+
+    @Test
     void shouldRejectFileInAnotherExecution() throws Exception {
         StorageInterface delegate = mock(StorageInterface.class);
         URI uri = URI.create("kestra:///io/kestra/test/myflow/executions/exec2/out.txt");

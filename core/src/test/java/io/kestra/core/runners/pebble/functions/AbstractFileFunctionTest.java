@@ -43,6 +43,13 @@ public class AbstractFileFunctionTest {
         String namespace1 = readFileFunction
             .extractNamespace(URI.create("kestra:///demo/simple-write-oss/executions/4Tnd2zrWGoHGrufwyt738j/tasks/write/2FOeylkRr5tktwIQqFh56w/18316959863401460785.txt"));
         assertThat(namespace1).isEqualTo("demo");
+        assertThat(
+            readFileFunction.extractNamespace(
+                URI.create(
+                    "kestra://demo/simple-write-oss/executions/4Tnd2zrWGoHGrufwyt738j/tasks/write/2FOeylkRr5tktwIQqFh56w/18316959863401460785.txt"
+                )
+            )
+        ).isEqualTo(namespace1);
 
         String namespace2 = readFileFunction
             .extractNamespace(URI.create("kestra:///io/kestra/tests/simple-write-oss/executions/4Tnd2zrWGoHGrufwyt738j/tasks/write/2FOeylkRr5tktwIQqFh56w/18316959863401460785.txt"));
@@ -150,5 +157,27 @@ public class AbstractFileFunctionTest {
         when(context.getVariable("execution")).thenReturn(Map.of("id", "attacker-exec"));
         when(context.getVariable("trigger")).thenReturn(trigger.isEmpty() ? null : trigger);
         return context;
+    }
+
+    @Test
+    void shouldRejectParentTraversalHiddenInTheAuthority() throws Exception {
+        StorageInterface storage = mock(StorageInterface.class);
+        when(storage.get(any(), any(), any())).thenReturn(new ByteArrayInputStream("own output".getBytes()));
+        ReadFileFunction function = function(mock(NamespaceService.class), storage);
+        EvaluationContext context = context(Map.of());
+
+        for (String uri : List.of(
+            "kestra://attacker%2Fflow%2Fexecutions%2Fattacker-exec%2F..%2F..%2F..%2Fvictim/secret.txt",
+            "kestra://attacker/flow/executions/attacker-exec/tasks/run/../../../../../../victim/flow/executions/e/tasks/t/r/out.ion"
+        )) {
+            assertThatThrownBy(() -> function.execute(Map.of("path", uri), mock(PebbleTemplate.class), context, 1))
+                .as(uri)
+                .isInstanceOf(PebbleException.class)
+                .hasCauseInstanceOf(IllegalArgumentException.class);
+        }
+        verifyNoInteractions(storage);
+
+        Map<String, Object> own = Map.of("path", "kestra://attacker/flow/executions/attacker-exec/tasks/write/my..file.txt");
+        assertThat(function.execute(own, mock(PebbleTemplate.class), context, 1)).isEqualTo("own output");
     }
 }

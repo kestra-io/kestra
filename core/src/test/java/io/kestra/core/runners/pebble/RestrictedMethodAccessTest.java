@@ -3,6 +3,8 @@ package io.kestra.core.runners.pebble;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -102,5 +104,52 @@ class RestrictedMethodAccessTest {
 
         assertThat(variableRenderer.render("{{ globals.list | " + filter + " | join(',') }}", variables)).isEqualTo(expected);
         assertThat(runContextCache.getGlobalVars().get("list")).isEqualTo(List.of("b", "c", "a"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{{ flow.put('namespace', 'other') }}",
+        "{{ flow.remove('namespace') }}",
+        "{{ flow.clear() }}",
+        "{{ flow.getDelegate().put('namespace', 'other') }}",
+        "{{ outputs.task.values.getDelegate().add('d') }}",
+        "{{ flow.keySet().remove('namespace') }}",
+        "{{ flow.values().clear() }}",
+        "{% for entry in flow.entrySet() %}{{ entry.setValue('other') }}{% endfor %}",
+        "{{ outputs.task.values.add('d') }}",
+        "{{ outputs.task.values.subList(0, 1).clear() }}",
+        "{% for output in outputs.values() %}{{ output.put('values', 'other') }}{% endfor %}",
+        "{{ [flow][0].put('namespace', 'other') }}"
+    })
+    void shouldRejectChangingTheVariables(String expression) {
+        Map<String, Object> variables = mutableVariables();
+
+        assertThatThrownBy(() -> variableRenderer.render(expression, variables)).isInstanceOf(IllegalVariableEvaluationException.class);
+        assertThat(variables).isEqualTo(mutableVariables());
+    }
+
+    @Test
+    void shouldLeaveTheVariablesUnchangedWhenAnExpressionSetsOne() throws IllegalVariableEvaluationException {
+        Map<String, Object> variables = mutableVariables();
+
+        assertThat(variableRenderer.render("{% set vars = 'other' %}{{ vars }}", variables)).isEqualTo("other");
+        assertThat(variables).isEqualTo(mutableVariables());
+    }
+
+    @Test
+    void shouldReturnTheOriginalVariableWhenRenderingTyped() throws IllegalVariableEvaluationException {
+        Map<String, Object> variables = mutableVariables();
+
+        assertThat(variableRenderer.renderTyped("{{ outputs }}", variables)).isSameAs(variables.get("outputs"));
+    }
+
+    private static Map<String, Object> mutableVariables() {
+        return new HashMap<>(
+            Map.of(
+                "flow", new HashMap<>(Map.of("namespace", "io.kestra.tests")),
+                "vars", new HashMap<>(Map.of("key", "value")),
+                "outputs", new HashMap<>(Map.of("task", new HashMap<>(Map.of("values", new ArrayList<>(List.of("b", "c", "a"))))))
+            )
+        );
     }
 }

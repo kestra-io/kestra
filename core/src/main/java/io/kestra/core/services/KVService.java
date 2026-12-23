@@ -102,17 +102,9 @@ public class KVService {
         Integer purgedMetadataCount = getKvMetadataRepository().purge(kvEntries.stream().map(kv -> PersistedKvMetadata.from(tenant, kv)).toList());
 
         long actualDeletedEntries = kvEntries.stream()
-            .map(entry -> KVStore.storageUri(entry.key(), namespace, entry.revision()))
-            .map(throwFunction(uri ->
-            {
-                boolean deleted = this.storage.delete(tenant, namespace, uri);
-                URI metadataURI = URI.create(uri.getPath() + ".metadata");
-                if (this.storage.exists(tenant, namespace, metadataURI)) {
-                    this.storage.delete(tenant, namespace, metadataURI);
-                }
-
-                return deleted;
-            })).filter(Boolean::booleanValue)
+            .map(entry -> KVStore.valueUri(namespace, entry.valueFileName()))
+            .map(throwFunction(uri -> deleteValueFile(tenant, namespace, uri)))
+            .filter(Boolean::booleanValue)
             .count();
 
         if (actualDeletedEntries != purgedMetadataCount) {
@@ -120,6 +112,16 @@ public class KVService {
         }
 
         return purgedMetadataCount;
+    }
+
+    private boolean deleteValueFile(String tenant, String namespace, URI uri) throws IOException {
+        boolean deleted = this.storage.delete(tenant, namespace, uri);
+        URI metadataURI = URI.create(uri.getPath() + ".metadata");
+        if (this.storage.exists(tenant, namespace, metadataURI)) {
+            this.storage.delete(tenant, namespace, metadataURI);
+        }
+
+        return deleted;
     }
 
     private KvMetadataRepositoryInterface getKvMetadataRepository() {

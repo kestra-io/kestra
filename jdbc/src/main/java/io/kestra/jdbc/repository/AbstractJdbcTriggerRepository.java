@@ -49,6 +49,13 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     private static final String NEXT_EVALUATION_DATE_COLUMN = "next_evaluation_date";
     private static final String LAST_TRIGGERED_DATE_COLUMN = "last_triggered_date";
     private static final Field<Object> KEY_FIELD = DSL.field(DSL.quotedName("key"));
+    // A trigger is off for the user when either its runtime flag or its flow definition disables it, and
+    // `disabled` holds only the runtime one. The dashboard helpers resolve a field to a single quoted
+    // column, so the two are merged into one derived column that dashboard queries read instead.
+    private static final String EFFECTIVELY_DISABLED_COLUMN = "effectively_disabled";
+    private static final Field<Boolean> EFFECTIVELY_DISABLED_FIELD = DSL.field(
+        field("disabled", Boolean.class).isTrue().or(field("source_disabled", Boolean.class).isTrue())
+    ).as(EFFECTIVELY_DISABLED_COLUMN);
     private final JdbcFilterService filterService;
 
     @Getter
@@ -60,8 +67,14 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
         Triggers.Fields.EXECUTION_ID, "execution_id",
         Triggers.Fields.NEXT_EXECUTION_DATE, NEXT_EVALUATION_DATE_COLUMN,
         Triggers.Fields.WORKER_ID, WORKER_ID_FIELD.getName(),
-        Triggers.Fields.DISABLED, "disabled"
+        Triggers.Fields.DISABLED, EFFECTIVELY_DISABLED_COLUMN
     );
+
+    private Table<Record> dashboardTable() {
+        return DSL.select(DSL.asterisk(), EFFECTIVELY_DISABLED_FIELD)
+            .from(this.jdbcRepository.getTable())
+            .asTable("dashboard_triggers");
+    }
 
     @Override
     public Set<Triggers.Fields> dateFields() {
@@ -266,7 +279,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
                     columnsWithoutDate,
                     dateFields,
                     this.getFieldsMapping(),
-                    this.jdbcRepository.getTable(),
+                    dashboardTable(),
                     tenantId
                 );
 
@@ -312,7 +325,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
 
             SelectConditionStep selectStep = context
                 .select(field)
-                .from(this.jdbcRepository.getTable())
+                .from(dashboardTable())
                 .where(this.defaultFilter(tenantId));
 
             var selectConditionStep = where(

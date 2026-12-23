@@ -903,6 +903,13 @@ public abstract class AbstractJdbcRepository {
         };
     }
 
+    /**
+     * A trigger is off for the user when either its runtime flag or its flow definition disables it, and `disabled` holds only the runtime one.
+     */
+    protected static Condition triggerDisabledCondition() {
+        return field("disabled", Boolean.class).isTrue().or(field("source_disabled", Boolean.class).isTrue());
+    }
+
     private Condition applyTriggerStateCondition(Object value, QueryFilter.Op operation) {
         String triggerState = value.toString();
         Boolean isDisabled = switch (triggerState) {
@@ -913,10 +920,7 @@ public abstract class AbstractJdbcRepository {
         if (isDisabled == null) {
             return DSL.noCondition();
         }
-        // A trigger is off for the user when either its runtime flag or its flow definition disables it,
-        // so both have to be read here: `disabled` holds only the runtime one.
-        Condition disabled = field("disabled", Boolean.class).isTrue()
-            .or(field("source_disabled", Boolean.class).isTrue());
+        Condition disabled = triggerDisabledCondition();
 
         boolean matchesDisabled = switch (operation) {
             case EQUALS -> isDisabled;

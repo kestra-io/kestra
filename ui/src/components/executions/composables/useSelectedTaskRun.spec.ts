@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it} from "vitest"
+import {ref, toRaw} from "vue"
 import {setActivePinia} from "pinia"
 import {routedPinia} from "../../../../tests/unit/memoryRouter"
 import {useExecutionsStore} from "../../../stores/executions"
@@ -230,5 +231,69 @@ describe("currentAttemptIndex", () => {
 
         expect(currentAttemptIndex.value).toBe(0)
         expect(selectedAttempt.value).toBeUndefined()
+    })
+
+    it("defaults to the last attempt when attemptIndex is omitted", () => {
+        const first = attempt("FAILED")
+        const second = attempt("FAILED")
+        const run = taskRun({attempts: [first, second]})
+        const exec = execution({state: {current: "FAILED", histories: []}})
+        const {currentAttemptIndex, selectedAttempt} = useSelectedTaskRun({
+            execution: () => exec,
+            taskRun: () => run,
+            taskRuns: () => [run],
+        })
+
+        expect(currentAttemptIndex.value).toBe(1)
+        expect(selectedAttempt.value).toBe(second)
+    })
+
+    it("resolves to zero when attempts is empty and attemptIndex is omitted", () => {
+        const run = taskRun({attempts: []})
+        const exec = execution({state: {current: "FAILED", histories: []}})
+        const {currentAttemptIndex, selectedAttempt} = useSelectedTaskRun({
+            execution: () => exec,
+            taskRun: () => run,
+            taskRuns: () => [run],
+        })
+
+        expect(currentAttemptIndex.value).toBe(0)
+        expect(selectedAttempt.value).toBeUndefined()
+    })
+
+    it("updates the default attempt index reactively when a new attempt arrives", () => {
+        const first = attempt("FAILED")
+        const second = attempt("RUNNING")
+        const run = ref(taskRun({state: {current: "FAILED", histories: []}, attempts: [first]}))
+        const exec = ref(execution({state: {current: "RUNNING", histories: []}}))
+        const {currentAttemptIndex, selectedAttempt} = useSelectedTaskRun({
+            execution: () => exec.value,
+            taskRun: () => run.value,
+            taskRuns: () => [run.value],
+        })
+
+        expect(currentAttemptIndex.value).toBe(0)
+        expect(toRaw(selectedAttempt.value)).toBe(first)
+
+        run.value = taskRun({state: {current: "RUNNING", histories: []}, attempts: [first, second]})
+
+        expect(currentAttemptIndex.value).toBe(1)
+        expect(toRaw(selectedAttempt.value)).toBe(second)
+    })
+
+    it("respects an explicit older attemptIndex when multiple attempts exist", () => {
+        const first = attempt("FAILED")
+        const second = attempt("SUCCESS")
+        const run = taskRun({attempts: [first, second]})
+        const exec = execution({state: {current: "SUCCESS", histories: []}})
+        const {currentAttemptIndex, selectedAttempt} = useSelectedTaskRun({
+            execution: () => exec,
+            taskRun: () => run,
+            taskRuns: () => [run],
+            attemptIndex: () => 0,
+        })
+
+        expect(currentAttemptIndex.value).toBe(0)
+        expect(selectedAttempt.value).toBe(first)
     })
 })

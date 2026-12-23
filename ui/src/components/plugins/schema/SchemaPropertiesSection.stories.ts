@@ -47,7 +47,7 @@ export const Compact: Story = {
         for (const value of APPROVAL_VALUES) {
             expect(canvas.getAllByText(value).some(element => element.checkVisibility())).toBe(true)
         }
-        expect(canvas.getAllByText("Possible Values")).toHaveLength(4)
+        expect(canvas.getAllByText("Possible values")).toHaveLength(4)
         for (const value of ["QUEUE", "SUCCESS", "FAILED", "INFO", "ERROR"]) {
             expect(canvas.getByText(value)).toBeVisible()
         }
@@ -63,7 +63,7 @@ export const Full: Story = {
         for (const name of Object.keys(meta.args.properties)) {
             await userEvent.click(canvas.getByText(name, {exact: true}))
         }
-        expect(canvas.getAllByText("Possible Values")).toHaveLength(4)
+        expect(canvas.getAllByText("Possible values")).toHaveLength(4)
         for (const value of ["FAIL", "WARN", "QUEUE", "SUCCESS", "INFO"]) {
             expect(canvas.getByText(value)).toBeVisible()
         }

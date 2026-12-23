@@ -12,10 +12,10 @@ const i18n = createI18n({
 
 describe("MCP copy", () => {
     it("uses the singular server label for a count of one", () => {
-        expect(i18n.global.t("mcp.servers_count", {count: 1})).toBe("1 MCP Server")
+        expect(i18n.global.t("mcp.servers_count", {count: 1})).toBe("1 MCP server")
     })
 
     it("uses the plural server label for a count of two", () => {
-        expect(i18n.global.t("mcp.servers_count", {count: 2})).toBe("2 MCP Servers")
+        expect(i18n.global.t("mcp.servers_count", {count: 2})).toBe("2 MCP servers")
     })
 })

@@ -553,6 +553,17 @@ class DashboardControllerTest {
                 .disabled(true)
                 .build()
         );
+        triggerStateStore.save(
+            TriggerState.builder()
+                .tenantId(MAIN_TENANT)
+                .namespace(namespace)
+                .flowId("disabled-in-flow")
+                .triggerId(IdUtils.create())
+                .workerId("worker")
+                .nextEvaluationDate(now)
+                .sourceDisabled(true)
+                .build()
+        );
 
         String csv = exportUpcomingChart(namespace);
 

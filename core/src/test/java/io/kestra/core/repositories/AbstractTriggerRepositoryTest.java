@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.FieldSource;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.event.Level;
@@ -23,7 +24,13 @@ import org.slf4j.event.Level;
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.dashboards.ColumnDescriptor;
+import io.kestra.core.models.dashboards.filters.AbstractFilter;
 import io.kestra.core.models.dashboards.filters.EqualTo;
+import io.kestra.core.models.dashboards.filters.In;
+import io.kestra.core.models.dashboards.filters.IsFalse;
+import io.kestra.core.models.dashboards.filters.IsTrue;
+import io.kestra.core.models.dashboards.filters.NotEqualTo;
+import io.kestra.core.models.dashboards.filters.NotIn;
 import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.flows.State;
@@ -1261,8 +1268,22 @@ public abstract class AbstractTriggerRepositoryTest {
         assertThat(page3.getTotal()).isEqualTo(5);
     }
 
-    @Test
-    void dashboard_fetchData_shouldTreatATriggerDisabledInItsFlowAsDisabled() throws Exception {
+    static Stream<Arguments> disabledDashboardFilters() {
+        return Stream.of(
+            Arguments.of(EqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(true).build(), true),
+            Arguments.of(EqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(false).build(), false),
+            Arguments.of(NotEqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(false).build(), true),
+            Arguments.of(NotEqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(true).build(), false),
+            Arguments.of(IsTrue.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).build(), true),
+            Arguments.of(IsFalse.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).build(), false),
+            Arguments.of(In.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).values(List.of(true)).build(), true),
+            Arguments.of(NotIn.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).values(List.of(true)).build(), false)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("disabledDashboardFilters")
+    void dashboard_fetchData_shouldTreatATriggerDisabledInItsFlowAsDisabled(AbstractFilter<Triggers.Fields> filter, boolean disabled) throws Exception {
         String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
 
         // every trigger gets a next evaluation date: some repositories only return those inside the queried window
@@ -1271,21 +1292,24 @@ public abstract class AbstractTriggerRepositoryTest {
         triggerStateStore.save(trigger(tenant).triggerId("runtime-disabled").nextEvaluationDate(nextEvaluationDate).disabled(true).build());
         triggerStateStore.save(trigger(tenant).triggerId("source-disabled").nextEvaluationDate(nextEvaluationDate).sourceDisabled(true).build());
 
-        assertThat(dashboardTriggerIds(tenant, false)).containsExactly("enabled");
-        assertThat(dashboardTriggerIds(tenant, true)).containsExactlyInAnyOrder("runtime-disabled", "source-disabled");
-    }
-
-    private List<Object> dashboardTriggerIds(String tenant, boolean disabled) throws Exception {
-        return triggerRepository.fetchData(
+        List<Map<String, Object>> rows = triggerRepository.fetchData(
             tenant,
             Triggers.<ColumnDescriptor<Triggers.Fields>> builder()
                 .type(Triggers.class.getName())
-                .columns(Map.of("trigger_id", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.TRIGGER_ID).build()))
-                .where(List.of(EqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(disabled).build()))
+                .columns(Map.of(
+                    "trigger_id", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.TRIGGER_ID).build(),
+                    "disabled", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).build()
+                ))
+                .where(List.of(filter))
                 .build(),
             ZonedDateTime.now().minusHours(1),
             ZonedDateTime.now().plusHours(1),
             null
-        ).stream().map(row -> row.get("trigger_id")).toList();
+        );
+
+        assertThat(rows).extracting(row -> row.get("trigger_id"))
+            .containsExactlyInAnyOrderElementsOf(disabled ? List.of("runtime-disabled", "source-disabled") : List.of("enabled"));
+        // the column follows the filter: a trigger disabled in its flow reads as disabled too
+        assertThat(rows).extracting(row -> row.get("disabled")).containsOnly(disabled);
     }
 }

@@ -49,13 +49,9 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     private static final String NEXT_EVALUATION_DATE_COLUMN = "next_evaluation_date";
     private static final String LAST_TRIGGERED_DATE_COLUMN = "last_triggered_date";
     private static final Field<Object> KEY_FIELD = DSL.field(DSL.quotedName("key"));
-    // A trigger is off for the user when either its runtime flag or its flow definition disables it, and
-    // `disabled` holds only the runtime one. The dashboard helpers resolve a field to a single quoted
-    // column, so the two are merged into one derived column that dashboard queries read instead.
+    // The dashboard helpers resolve a field to a single quoted column, so both disabling flags are merged into this derived one.
     private static final String EFFECTIVELY_DISABLED_COLUMN = "effectively_disabled";
-    private static final Field<Boolean> EFFECTIVELY_DISABLED_FIELD = DSL.field(
-        field("disabled", Boolean.class).isTrue().or(field("source_disabled", Boolean.class).isTrue())
-    ).as(EFFECTIVELY_DISABLED_COLUMN);
+    private static final Field<Boolean> EFFECTIVELY_DISABLED_FIELD = DSL.field(triggerDisabledCondition()).as(EFFECTIVELY_DISABLED_COLUMN);
     private final JdbcFilterService filterService;
 
     @Getter
@@ -69,6 +65,12 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
         Triggers.Fields.WORKER_ID, WORKER_ID_FIELD.getName(),
         Triggers.Fields.DISABLED, EFFECTIVELY_DISABLED_COLUMN
     );
+
+    // MySQL types the derived column as an integer, so it is read as a boolean explicitly to keep `true` / `false` in the rows.
+    @Override
+    protected <F extends Enum<F>> Field<?> columnToField(ColumnDescriptor<?> column, Map<F, String> fieldsMapping) {
+        return column.getField() == Triggers.Fields.DISABLED ? field(EFFECTIVELY_DISABLED_COLUMN, Boolean.class) : super.columnToField(column, fieldsMapping);
+    }
 
     private Table<Record> dashboardTable() {
         return DSL.select(DSL.asterisk(), EFFECTIVELY_DISABLED_FIELD)

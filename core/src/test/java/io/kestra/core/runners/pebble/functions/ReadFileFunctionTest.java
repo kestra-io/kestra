@@ -20,6 +20,7 @@ import io.kestra.core.runners.LocalPath;
 import io.kestra.core.runners.VariableRenderer;
 import io.kestra.core.storages.Namespace;
 import io.kestra.core.storages.NamespaceFactory;
+import io.kestra.core.storages.NamespaceFile;
 import io.kestra.core.storages.StorageInterface;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
@@ -141,6 +142,31 @@ class ReadFileFunctionTest {
             IllegalVariableEvaluationException.class, () -> variableRenderer.render("{{ read('unknown.txt') }}", getVariables(TestsUtils.randomNamespace()))
         );
         assertThat(illegalVariableEvaluationException.getCause().getCause().getClass()).isEqualTo(FileNotFoundException.class);
+    }
+
+    @Test
+    void shouldNotReadNamespaceFileObjectWhenNoLiveMetadataHoldsIt() throws IOException {
+        String namespace = TestsUtils.randomNamespace();
+        URI untracked = NamespaceFile.of(namespace, Path.of("untracked.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, namespace, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        IllegalVariableEvaluationException exception = assertThrows(
+            IllegalVariableEvaluationException.class, () -> variableRenderer.render("{{ read('" + untracked + "') }}", getVariablesWithExecution(namespace))
+        );
+        assertThat(exception).rootCause().isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
+    void shouldNotReadANamespaceFileOfAnotherNamespaceWhenItTakesTheShapeOfAnExecutionFile() throws IOException {
+        String otherNamespace = TestsUtils.randomNamespace();
+        URI untracked = NamespaceFile.of(otherNamespace, Path.of("flow/executions/exec/tasks/task/run/out.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, otherNamespace, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        IllegalVariableEvaluationException exception = assertThrows(
+            IllegalVariableEvaluationException.class,
+            () -> variableRenderer.render("{{ read('" + untracked + "') }}", getVariablesWithExecution(TestsUtils.randomNamespace()))
+        );
+        assertThat(exception).rootCause().isInstanceOf(FileNotFoundException.class);
     }
 
     @Test

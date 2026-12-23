@@ -31,7 +31,7 @@ describe("FailureStructuralImpact", () => {
             node("tr-sibling", "transform_orders", "sibling"),
         ])
 
-        await wrapper.findAll(".structural-node__button")[1].trigger("click")
+        await wrapper.findAll("[data-test=failure-structural-node-focus]")[1].trigger("click")
 
         expect(wrapper.emitted("focus")).toEqual([["tr-sibling"]])
     })
@@ -39,7 +39,7 @@ describe("FailureStructuralImpact", () => {
     it("should not emit focus when the already-focused node is clicked", async () => {
         const wrapper = mountImpact([node("tr-focused", "load_warehouse", "focused")])
 
-        await wrapper.get(".structural-node__button").trigger("click")
+        await wrapper.get("[data-test=failure-structural-node-focus]").trigger("click")
 
         expect(wrapper.emitted("focus")).toBeUndefined()
     })

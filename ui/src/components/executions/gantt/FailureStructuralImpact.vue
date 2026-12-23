@@ -4,24 +4,23 @@
             v-for="node in nodes"
             :key="node.taskRun.id"
             class="structural-node"
-            :class="{'is-focused': node.taskRun.id === focusedId}"
         >
             <div class="structural-node__bar">
-                <button
-                    type="button"
-                    class="structural-node__button"
-                    :aria-current="node.taskRun.id === focusedId ? 'true' : undefined"
+                <KsSelectableListItem
+                    data-test="failure-structural-node-focus"
+                    class="structural-node__item"
+                    :selected="node.taskRun.id === focusedId"
+                    :subtitle="$t(`gantt_panel.relation.${node.relation}`)"
                     @click="node.taskRun.id !== focusedId && emit('focus', node.taskRun.id)"
                 >
-                    <span class="structural-node__icon">
-                        <TaskIcon :cls="taskTypeById[node.taskRun.id]" onlyIcon :loadIcon="pluginsStore.loadIcon" />
-                    </span>
-                    <span class="structural-node__body">
-                        <code class="structural-node__name">{{ node.taskRun.taskId }}</code>
-                        <span class="structural-node__relation">{{ $t(`gantt_panel.relation.${node.relation}`) }}</span>
-                    </span>
-                    <KsExecutionStatus size="small" :status="node.taskRun.state.current" tabindex="-1" />
-                </button>
+                    <template #leading>
+                        <span class="structural-node__icon">
+                            <TaskIcon :cls="taskTypeById[node.taskRun.id]" onlyIcon :loadIcon="pluginsStore.loadIcon" />
+                        </span>
+                    </template>
+                    <code class="structural-node__name">{{ node.taskRun.taskId }}</code>
+                </KsSelectableListItem>
+                <KsExecutionStatus size="small" :status="node.taskRun.state.current" tabindex="-1" />
                 <KsIconButton
                     v-if="node.relation !== 'focused' && rawBlocks?.[node.taskRun.id]"
                     :tooltip="expandedIds.has(node.taskRun.id) ? $t('gantt_panel.hide_definition') : $t('gantt_panel.view_definition')"
@@ -41,7 +40,7 @@
 
 <script setup lang="ts">
     import {computed, ref} from "vue"
-    import {KsExecutionStatus, KsIconButton, KsMarkdown} from "@kestra-io/design-system"
+    import {KsExecutionStatus, KsIconButton, KsMarkdown, KsSelectableListItem} from "@kestra-io/design-system"
     import ChevronRight from "vue-material-design-icons/ChevronRight.vue"
     import ChevronDown from "vue-material-design-icons/ChevronDown.vue"
     import TaskIcon from "../../plugins/TaskIcon.vue"
@@ -95,40 +94,15 @@
         display: flex;
         align-items: center;
         gap: var(--ks-spacing-2);
-        padding: var(--ks-spacing-2) var(--ks-spacing-3);
-        background: var(--ks-bg-surface);
-        border: var(--ks-border-width-thin) solid var(--ks-border-default);
-        border-radius: var(--ks-radius-base);
-
-        &:hover {
-            background: var(--ks-bg-hover);
-        }
-    }
-
-    .is-focused .structural-node__bar {
-        background: var(--ks-bg-active);
-        border-color: var(--ks-border-strong);
     }
 
     .structural-node__definition {
         margin-top: var(--ks-spacing-2);
     }
 
-    .structural-node__button {
-        display: flex;
-        align-items: center;
+    .structural-node__item {
         flex: 1;
         min-width: 0;
-        gap: var(--ks-spacing-3);
-        background: none;
-        border: none;
-        padding: 0;
-        cursor: pointer;
-        text-align: left;
-    }
-
-    .is-focused .structural-node__button {
-        cursor: default;
     }
 
     .structural-node__icon {
@@ -144,23 +118,11 @@
         background: var(--ks-bg-plugin-icon);
     }
 
-    .structural-node__body {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        flex: 1;
-    }
-
     .structural-node__name {
         color: var(--ks-text-primary);
         font-size: var(--ks-font-size-sm);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .structural-node__relation {
-        color: var(--ks-text-secondary);
-        font-size: var(--ks-font-size-xs);
     }
 </style>

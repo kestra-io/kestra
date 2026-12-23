@@ -421,7 +421,7 @@ public class FlowableUtils {
     /**
      * Resolves a single Object values to a List of String representation.
      * It supports:
-     * - A String that will be rendered then parsed as a JSON array or a JSON object (list or map, see under).
+     * - A String that will be rendered then parsed as a JSON array or a JSON object, whose elements are not rendered again.
      * - A List of Objects that will be converted to a List of String, each object being rendered then parsed as a JSON object.
      * - A Map of String to Object that will be converted to a List of pairs of String/String, each object being rendered then parsed as a JSON object.
      *
@@ -437,26 +437,14 @@ public class FlowableUtils {
                     if (valuesNode.isArray()) {
                         List<String> resolvedValues = MAPPER.convertValue(valuesNode, TYPE_REFERENCE)
                             .stream()
-                            .map(throwFunction(obj ->
-                            {
-                                if (obj instanceof String s) {
-                                    return s;
-                                } else if (obj == null) {
-                                    throw new IllegalVariableEvaluationException(
-                                        "Found a null value inside the iteration values=" + serializeAsString(values)
-                                    );
-                                } else {
-                                    return serializeAsString(obj);
-                                }
-                            }))
+                            .map(throwFunction(obj -> renderedValueAsString(values, obj)))
                             .distinct()
                             .toList();
                         return Either.left(resolvedValues);
                     } else if (valuesNode.isObject()) {
-                        List<Pair<String, String>> resolvedValues = new ArrayList<>();
-                        Map<String, Object> mapValues = MAPPER.convertValue(valuesNode, JacksonMapper.MAP_TYPE_REFERENCE);
-                        for (var entry : mapValues.entrySet()) {
-                            resolvedValues.add(Pair.of(entry.getKey(), valueAsString(runContext, values, entry.getValue())));
+                        List<Pair<String, String>> resolvedValues = new ArrayList<>(valuesNode.size());
+                        for (var entry : MAPPER.convertValue(valuesNode, JacksonMapper.MAP_TYPE_REFERENCE).entrySet()) {
+                            resolvedValues.add(Pair.of(entry.getKey(), renderedValueAsString(values, entry.getValue())));
                         }
                         return Either.right(resolvedValues);
                     } else {
@@ -500,6 +488,16 @@ public class FlowableUtils {
                 "Found a null value inside the iteration values=" + serializeAsString(values)
             );
             default -> throw new IllegalVariableEvaluationException("Unknown value element type: " + value.getClass());
+        };
+    }
+
+    private static String renderedValueAsString(Object values, Object value) throws IllegalVariableEvaluationException {
+        return switch (value) {
+            case String string -> string;
+            case null -> throw new IllegalVariableEvaluationException(
+                "Found a null value inside the iteration values=" + serializeAsString(values)
+            );
+            default -> serializeAsString(value);
         };
     }
 

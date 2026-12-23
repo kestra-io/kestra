@@ -112,10 +112,9 @@ export const WithFooter: Story = {
 export const Collapsible: Story = {
     render: () => ({
         components: {KsCard, KsButton},
-        data: () => ({collapsed: false}),
         template: `
             <div style="padding:24px;max-width:400px">
-                <ks-card collapsible v-model:collapsed="collapsed" :collapseLabel="collapsed ? 'Unfold this section' : 'Fold this section'" shadow="never">
+                <ks-card collapsible shadow="never">
                     <template #header><strong>Linked executions · 3</strong></template>
                     <template #headerActions><ks-button link>Attach</ks-button></template>
                     <p>payout · company.finance</p>
@@ -127,7 +126,7 @@ export const Collapsible: Story = {
     async play({canvasElement}) {
         const canvas = within(canvasElement)
         await expect(canvas.getByText("payout · company.finance")).toBeVisible()
-        await userEvent.click(canvas.getByRole("button", {name: "Fold this section"}))
+        await userEvent.click(canvas.getByRole("button", {name: /collapse/i}))
         await expect(canvas.getByText("payout · company.finance")).not.toBeVisible()
         await userEvent.click(canvas.getByText("Linked executions · 3"))
         await expect(canvas.getByText("payout · company.finance")).toBeVisible()

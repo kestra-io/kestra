@@ -28,11 +28,9 @@ vi.mock("override/stores/auth", () => ({
     useAuthStore: () => ({user: {isAllowed: () => true}}),
 }))
 
-const reviewReturn = vi.hoisted(() => ({value: undefined as undefined | {label: string; to: string}}))
 vi.mock("override/components/executions/overview/OverviewExtensions", async () => {
     const {ref} = await import("vue")
     return {
-        useReviewReturn: () => () => reviewReturn.value,
         useApprovalLink: () => ref(undefined),
         approvalReviewDetailsComponent: {props: ["taskRun", "outputs"], template: "<span data-test=\"approval-details\">{{ taskRun.id }} {{ outputs.title }}</span>"},
     }
@@ -62,9 +60,9 @@ function mountPanel(execution: Execution) {
         global: {
             stubs: {
                 ReviewForm: {
-                    props: ["taskRun", "readonly", "afterReview"],
+                    props: ["taskRun", "readonly"],
                     emits: ["reviewed"],
-                    template: `<div data-test="form" :data-task-run="taskRun.id" :data-readonly="readonly" :data-after-review="afterReview?.label">
+                    template: `<div data-test="form" :data-task-run="taskRun.id" :data-readonly="readonly">
                         <input><button @click="$emit('reviewed', 'APPROVE')" /><slot :outputs="{title: 'Deploy'}" />
                     </div>`,
                 },
@@ -91,7 +89,6 @@ describe("ReviewPanel", () => {
         replace.mockReset().mockImplementation(({query}) => {
             route.current.query = query
         })
-        reviewReturn.value = undefined
         isReviewAllowed.mockReset().mockResolvedValue(true)
     })
 
@@ -152,16 +149,14 @@ describe("ReviewPanel", () => {
         expect(form().attributes("data-task-run")).toBe("tr2")
     })
 
-    it("opens the approval of a review link rather than the first one waiting, with the way back it came with", async () => {
+    it("opens the approval of a review link rather than the first one waiting", async () => {
         narrow.value = true
         route.current.query = {review: "tr1", foo: "bar"}
-        reviewReturn.value = {label: "Back to Approvals", to: "/approvals"}
         const wrapper = mountPanel(executionWith(["tr0", "PAUSED"], ["tr1", "PAUSED"]))
         await flushPromises()
 
         expect(wrapper.vm.open).toBe(true)
         expect(form().attributes("data-task-run")).toBe("tr1")
-        expect(form().attributes("data-after-review")).toBe("Back to Approvals")
         expect(isReviewAllowed).toHaveBeenCalledWith({id: "e1", taskRunId: "tr1"})
         expect(replace).toHaveBeenCalledWith({query: {foo: "bar"}})
     })

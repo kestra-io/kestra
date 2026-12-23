@@ -6,10 +6,6 @@
             <span v-if="reason" class="reason" data-test="decision-reason">{{ reason }}</span>
         </div>
 
-        <p v-if="explanation" class="explanation" data-test="decision-explanation">
-            {{ explanation }}
-        </p>
-
         <p v-if="note" class="note" data-test="decision-note">
             {{ note }}
         </p>
@@ -49,7 +45,6 @@
         outcome: DecisionOutcome;
         title: string;
         reason?: string;
-        explanation?: string;
         note?: string | null;
         inputs?: object;
         by?: string | null;
@@ -124,11 +119,6 @@
 
     .reason {
         margin-left: var(--ks-spacing-2);
-        color: var(--ks-text-secondary);
-    }
-
-    .explanation {
-        margin: var(--ks-spacing-3) 0 0;
         color: var(--ks-text-secondary);
     }
 

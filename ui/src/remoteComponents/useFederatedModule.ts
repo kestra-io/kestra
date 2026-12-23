@@ -1,11 +1,15 @@
 import {ref, shallowReactive, markRaw, defineComponent, h, onErrorCaptured, type Component} from "vue"
 import {useI18n} from "vue-i18n"
+import {KsAlert} from "@kestra-io/design-system"
 import {apiUrlWithoutTenants} from "override/utils/route"
 import {loadRemote, registerRemotes, registerShared} from "@module-federation/enhanced/runtime"
 import * as PluginsAPI from "@kestra-io/kestra-sdk/plugins"
 import {KnownSlotsPropNames, ManifestsRegistry, type KnownSlotProps} from "@kestra-io/slot-contracts"
 import {PluginUiModuleWithGroup} from "@kestra-io/kestra-sdk"
 
+function loadErrorAlert(message: string) {
+    return h(KsAlert, {type: "error", closable: false, "data-test": "federated-module-error"}, () => message)
+}
 
 function wrapWithErrorBoundary(inner: Component) {
     return defineComponent({
@@ -23,7 +27,7 @@ function wrapWithErrorBoundary(inner: Component) {
 
             return () => {
                 if (error.value) {
-                    return h("div", {class: "federated-module-error"}, t("plugins.ui_load_error"))
+                    return loadErrorAlert(t("plugins.ui_load_error"))
                 }
                 return h(inner, attrs, slots)
             }
@@ -155,12 +159,16 @@ export function useFederatedModule<T extends keyof typeof KnownSlotsPropNames>(s
         props: ["taskType", ...KnownSlotsPropNames[slotName]],
         inheritAttrs: false,
         setup(rawProps, {attrs}) {
+            const {t} = useI18n()
             // ponytail: read inside render so shallowReactive tracks it — loadRemote completes after manifestReady
             return () => {
                 // The declared props are the slot's own propNames, so the generic slot type can't be inferred from them.
                 const {taskType, ...restProps} = rawProps as unknown as {taskType: string} & KnownSlotProps[T]
                 const Comp = RemoteComponents[taskType]
-                return Comp ? h(Comp, {...restProps, ...attrs}) : null
+                if (Comp) {
+                    return h(Comp, {...restProps, ...attrs})
+                }
+                return failedModules[taskType] ? loadErrorAlert(t("plugins.ui_load_error")) : null
             }
         },
     })

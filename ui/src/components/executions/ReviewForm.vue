@@ -22,7 +22,7 @@
         </div>
 
         <div v-if="!readonly && !hideDecisions" class="decisions">
-            <ReviewDecisions :task :submitting @decide="submit" />
+            <ReviewDecisions :task :submitting :names="decisionNames" @decide="submit" />
         </div>
     </div>
 </template>
@@ -66,7 +66,7 @@
 
     const inputsList = computed(() => props.task.inputs ?? [])
 
-    const {comment, submitting, title, due, outputs, commentHintKey, loadOutputs, lacksComment, send} = useApprovalReview(
+    const {comment, submitting, title, due, outputs, decisionNames, commentHintKey, loadOutputs, lacksComment, send} = useApprovalReview(
         () => ({executionId: props.execution.id, taskRunId: props.taskRun.id, task: props.task}),
     )
 
@@ -104,7 +104,7 @@
         })
     }
 
-    defineExpose({isDirty, submitting, submit})
+    defineExpose({isDirty, submitting, decisionNames, submit})
 </script>
 
 <style scoped>

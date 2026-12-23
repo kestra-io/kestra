@@ -4,7 +4,7 @@ import {useDependencies} from "./useDependencies"
 import {transformResponse} from "../utils/transform"
 import {type Node, type Edge, FLOW, EXECUTION, NAMESPACE} from "../utils/types"
 import {setActivePinia, createPinia} from "pinia"
-import {mount} from "@vue/test-utils"
+import {flushPromises, mount} from "@vue/test-utils"
 import {useNamespacesStore} from "override/stores/namespaces"
 import type {EChartsType} from "echarts/core"
 import {useFlowStore} from "../../../stores/flow"
@@ -365,6 +365,118 @@ describe("useDependencies composable", () => {
       graphNodes.value.forEach(n => expect(String(n.symbol)).toMatch(/^image:\/\//))
     })
 
+    it("draws PART_OF and DEPENDS_ON from the parent in both the DAG and the Tree view", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET"}}})
+      const edge = (source: string, kind: string, target: string) => ({data: {id: `${source} ${target} ${kind}`, type: "EDGE", source, target, kind}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({
+        data: [node("table"), node("schema"), node("vm"), node("network"), node("image"), node("db"),
+          edge("table", "PART_OF", "schema"), edge("vm", "DEPENDS_ON", "network"), edge("image", "UPSTREAM_OF", "db")],
+        count: 6,
+      })
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "table", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await nextTick()
+      const {getElements, graphEdges} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+
+      const expected = [["schema", "table"], ["network", "vm"], ["image", "db"]]
+      expect(getElements().flatMap(({data}) => (data.type === "EDGE" ? [[data.source, data.target]] : []))).toEqual(expected)
+      expect(graphEdges.value.map(({source, target}) => [source, target])).toEqual(expected)
+    })
+
+    it("hides the destroyed assets of the graph until their status is chosen, keeping the asset the graph is about", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string, status: string, retired = false) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle: {status, label: status, retired}}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({
+        data: [node("vm", "active"), node("old-vm", "destroyed", true), node("older-vm", "destroyed", true),
+          {data: {id: "vm old-vm", type: "EDGE", source: "vm", target: "old-vm"}}],
+        count: 3,
+      })
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "older-vm", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await flushPromises()
+      const {getElements, shownStatuses, statusFilterOptions} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+      const ids = () => getElements().map(({data}) => data.id)
+
+      expect(statusFilterOptions.value.map(({status}) => status)).toEqual(["destroyed", "active"])
+      expect(shownStatuses.value).toEqual(["active"])
+      expect(ids()).toEqual(["vm", "older-vm"])
+
+      shownStatuses.value = ["active", "destroyed"]
+      expect(ids()).toEqual(["vm", "old-vm", "older-vm", "vm old-vm"])
+    })
+
+    it("shows the assets of a status an expand brings in for the first time", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string, status: string, retired = false) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle: {status, label: status, retired}}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({data: [node("hub", "active"), node("old-vm", "destroyed", true)], count: 2})
+      const expandAssetNode = vi.fn().mockResolvedValue({data: [node("hub", "active"), node("db", "stopped"), node("older-vm", "destroyed", true)], count: 3})
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "hub", {}, fetchAssetDependencies, undefined, true, expandAssetNode)}
+        },
+      })
+      await flushPromises()
+      const {getElements, shownStatuses, expandNode} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+
+      await expandNode("hub")
+
+      expect(shownStatuses.value).toEqual(["active", "stopped"])
+      expect(getElements().map(({data}) => data.id)).toEqual(["hub", "db"])
+    })
+
+    it("drops the selection when the status of the selected node gets hidden", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string, status: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle: {status, label: status, retired: false}}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({data: [node("vm", "active"), node("db", "stopped")], count: 2})
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "vm", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await flushPromises()
+      const {selectNode, selectedNodeID, shownStatuses} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+      selectNode("db")
+
+      shownStatuses.value = ["active"]
+      await nextTick()
+
+      expect(selectedNodeID.value).toBeUndefined()
+    })
+
+    it("re-isolates the pinned group without the nodes of a status that gets hidden", async () => {
+      const graphRef = makeGraphRef()
+      const node = (id: string, status: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle: {status, label: status, retired: false}}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({data: [node("vm", "active"), node("db", "stopped"), node("cache", "active")], count: 3})
+      const groupOfNode: Record<string, string[]> = {vm: ["a"], db: ["a"], cache: ["b"]}
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          const membersOf = ref((n: Node) => groupOfNode[n.id])
+          return {composable: useDependencies(graphRef, FLOW, "vm", {}, fetchAssetDependencies, undefined, true, undefined, membersOf)}
+        },
+      })
+      await flushPromises()
+      const {toggleGroup, shownNodeIDs, shownStatuses} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+      toggleGroup("a")
+      expect([...shownNodeIDs.value!].sort()).toEqual(["db", "vm"])
+
+      shownStatuses.value = ["active"]
+      await nextTick()
+
+      expect([...shownNodeIDs.value!]).toEqual(["vm"])
+    })
+
     it("isolating a multi-valued group keeps an asset that belongs to several of them", async () => {
       const graphRef = makeGraphRef()
       const node = (id: string) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET"}}})
@@ -411,6 +523,26 @@ describe("useDependencies composable", () => {
       // when another node is hovered.
       const blur = nodeA.blur as NodeStyleState | undefined
       expect(blur?.itemStyle?.color).toBe("selected-bg")
+    })
+
+    it("greys out a retired asset of the Tree view and names its status in its label", async () => {
+      const graphRef = makeGraphRef()
+      const asset = (id: string, lifecycle: {label: string; retired?: boolean}) => ({data: {id, type: "NODE", flow: id, metadata: {subtype: "ASSET", lifecycle}}})
+      const fetchAssetDependencies = vi.fn().mockResolvedValue({data: [asset("vm-old", {label: "Destroyed", retired: true}), asset("vm", {label: "Active"})], count: 2})
+      const wrapper = mount({
+        template: "<div></div>",
+        setup() {
+          return {composable: useDependencies(graphRef, FLOW, "nonexistent", {}, fetchAssetDependencies, undefined, true)}
+        },
+      })
+      await nextTick()
+
+      const {graphNodes} = wrapper.vm.composable as ReturnType<typeof useDependencies>
+      const retired = graphNodes.value.find(n => n.id === "vm-old")!
+      const live = graphNodes.value.find(n => n.id === "vm")!
+      expect(retired.itemStyle?.color).toBe("faded-bg")
+      expect(live.itemStyle?.color).toBe("assets-bg")
+      expect((retired.label as {formatter?: string}).formatter).toBe("vm-old\nDestroyed")
     })
 
     it("unselected nodes have blur.itemStyle matching their default base colour", async () => {

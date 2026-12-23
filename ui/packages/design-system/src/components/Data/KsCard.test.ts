@@ -2,6 +2,7 @@ import {describe, test, expect} from "vitest"
 import {mount} from "@vue/test-utils"
 import KestraDesignSystem from "../../index"
 import KsCard from "./KsCard.vue"
+import {i18nMount} from "../../../tests/units/i18nMount"
 
 const globalConfig = {plugins: [KestraDesignSystem]}
 
@@ -31,13 +32,12 @@ describe("KsCard", () => {
     })
 
     test("folds its body from the header row or the chevron, and leaves it alone when an action is clicked", async () => {
-        const wrapper = mount(KsCard, {
-            props: {collapsible: true, collapseLabel: "Fold this section"},
+        const wrapper = i18nMount(KsCard, {
+            props: {collapsible: true},
             slots: {header: "Linked executions", headerActions: "<button data-test=\"attach\">Attach</button>", default: "Rows"},
-            global: globalConfig,
         })
         const toggle = () => wrapper.find("[data-test=card-collapse-toggle]")
-        expect(toggle().attributes("aria-label")).toBe("Fold this section")
+        expect(toggle().attributes("aria-label")).toBe("collapse")
         expect(toggle().attributes("aria-expanded")).toBe("true")
 
         await wrapper.find("[data-test=attach]").trigger("click")
@@ -45,6 +45,7 @@ describe("KsCard", () => {
 
         await wrapper.find(".ks-card-header-row").trigger("click")
         expect(wrapper.classes()).toContain("is-collapsed")
+        expect(toggle().attributes("aria-label")).toBe("expand")
         expect(toggle().attributes("aria-expanded")).toBe("false")
 
         await toggle().trigger("click")
@@ -52,10 +53,9 @@ describe("KsCard", () => {
     })
 
     test("follows the collapsed state its parent holds", async () => {
-        const wrapper = mount(KsCard, {
+        const wrapper = i18nMount(KsCard, {
             props: {collapsible: true, collapsed: true},
             slots: {header: "Activity", default: "Rows"},
-            global: globalConfig,
         })
         expect(wrapper.classes()).toContain("is-collapsed")
 

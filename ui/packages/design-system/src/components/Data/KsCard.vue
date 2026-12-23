@@ -13,7 +13,7 @@
                 </div>
                 <KsIconButton
                     v-if="collapsible"
-                    :ariaLabel="collapseLabel"
+                    :ariaLabel="$t(collapsed ? 'expand' : 'collapse')"
                     :aria-expanded="!collapsed"
                     data-test="card-collapse-toggle"
                     @click.stop="toggle"
@@ -48,15 +48,13 @@
     interface KsCardProps extends CardProps {
         /** Folds the body under the header: the whole header row toggles it, and a chevron button does the same for the keyboard. */
         collapsible?: boolean
-        /** Names the chevron button for a screen reader, such as "Fold this section". */
-        collapseLabel?: string
     }
 
     const props = defineProps<KsCardProps & /* @vue-ignore */ Omit<NativeAttributes<HTMLAttributes>, keyof KsCardProps>>()
 
     const collapsed = defineModel<boolean>("collapsed", {default: false})
 
-    const filteredProps = usePassedProps(props, ["collapsible", "collapseLabel", "collapsed" as keyof typeof props])
+    const filteredProps = usePassedProps(props, ["collapsible", "collapsed" as keyof typeof props])
 
     const toggle = () => {
         if (props.collapsible) collapsed.value = !collapsed.value
@@ -94,7 +92,7 @@
             padding: 0;
         }
 
-        &.is-collapsible .ks-card-header-row {
+        &.is-collapsible > .kel-card__header > .ks-card-header-row {
             padding: var(--ks-card-header-padding, var(--ks-spacing-2) var(--ks-spacing-4));
             cursor: pointer;
         }

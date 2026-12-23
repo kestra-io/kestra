@@ -124,7 +124,7 @@ public class RunContextFactory {
             .withPluginConfiguration(Map.of())
             .withStorage(
                 new InternalStorage(
-                    runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)
+                    runContextLogger.logger(), StorageContext.forExecution(execution), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables), kvStoreService
                 )
             )
             .withVariableRenderer(variableRenderer)
@@ -160,7 +160,7 @@ public class RunContextFactory {
             .withPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()))
             .withStorage(
                 new InternalStorage(
-                    runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)
+                    runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables), kvStoreService
                 )
             )
             .withVariables(variables)
@@ -193,7 +193,7 @@ public class RunContextFactory {
         RunContextLogger runContextLogger = new RunContextLogger();
         return newBuilder()
             .withLogger(runContextLogger)
-            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forFlow(flow), storageInterface, namespaceService, namespaceFactory))
+            .withStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forFlow(flow), storageInterface, namespaceService, namespaceFactory, null, kvStoreService))
             .withVariables(
                 newRunVariablesBuilder()
                     .withFlow(flow)

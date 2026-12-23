@@ -1,11 +1,14 @@
 package io.kestra.core.storages.kv;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.kestra.core.exceptions.ResourceExpiredException;
@@ -126,6 +129,39 @@ public interface KVStore {
     Optional<KVEntry> get(String key) throws IOException;
 
     /**
+     * Resolves the key whose current value is stored at the given internal storage URI of this K/V store, such as
+     * {@code kestra:///company/team/_kv/my-key.ion.v2}, from its metadata only.
+     *
+     * @throws IllegalArgumentException if the URI is not a value of this K/V store.
+     * @throws FileNotFoundException if the URI does not hold the current version of an entry that is neither deleted
+     *         nor expired.
+     */
+    default String getKeyFromStorageUri(URI storageUri) throws IOException {
+        if (!StorageContext.isInKvStore(namespace(), storageUri)) {
+            throw new IllegalArgumentException(
+                "Cannot read '%s' through the K/V store of namespace '%s': it is not one of its values.".formatted(storageUri, namespace())
+            );
+        }
+        String storagePath = StorageContext.canonicalPath(storageUri.getPath());
+        Matcher matcher = STORAGE_FILE_NAME.matcher(storagePath.substring(storagePath.lastIndexOf('/') + 1));
+        if (matcher.matches() && KEY_VALIDATOR_PATTERN.matcher(matcher.group(1)).matches()) {
+            String key = matcher.group(1);
+            int version = matcher.group(2) == null ? 1 : Integer.parseInt(matcher.group(2));
+            boolean isCurrentValue = storageUri(key, version).getPath().equals(storagePath)
+                && get(key)
+                    .filter(entry -> entry.version() == version)
+                    .filter(entry -> entry.expirationDate() == null || Instant.now().isBefore(entry.expirationDate()))
+                    .isPresent();
+            if (isCurrentValue) {
+                return key;
+            }
+        }
+        throw new FileNotFoundException(
+            "No current value of the K/V store of namespace '%s' is stored at '%s'.".formatted(namespace(), storageUri)
+        );
+    }
+
+    /**
      * Checks whether a K/V entry exists for the given key.
      *
      * @param key The entry key.
@@ -162,6 +198,7 @@ public interface KVStore {
         }
     }
 
+    Pattern STORAGE_FILE_NAME = Pattern.compile("(.+)\\.ion(?:\\.v([1-9]\\d{0,8}))?");
     Pattern KEY_VALIDATOR_PATTERN = Pattern.compile("[a-zA-Z0-9][a-zA-Z0-9._-]*");
 
     /**

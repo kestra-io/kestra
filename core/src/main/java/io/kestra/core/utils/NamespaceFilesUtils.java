@@ -71,7 +71,7 @@ public final class NamespaceFilesUtils {
             .runOn(Schedulers.fromExecutorService(EXECUTOR_SERVICE))
             .doOnNext(throwConsumer(nsFile ->
             {
-                try (InputStream content = runContext.storage().getFile(nsFile.uri())) {
+                try (InputStream content = runContext.storage().namespace(nsFile.namespace()).getFileContent(nsFile)) {
                     Path path = folderPerNamespace ? Path.of(nsFile.namespace() + "/" + nsFile.path()) : Path.of(nsFile.path());
                     runContext.workingDir().putFile(path, content, fileExistComportment);
                 }

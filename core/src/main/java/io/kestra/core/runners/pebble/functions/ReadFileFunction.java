@@ -35,7 +35,7 @@ public class ReadFileFunction extends AbstractFileFunction {
     protected Object fileFunction(EvaluationContext context, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         return switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
-                try (InputStream inputStream = storageInterface.get(tenantId, namespace, path)) {
+                try (InputStream inputStream = openStorageFile(path, namespace, tenantId)) {
                     yield new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
                 }
             }

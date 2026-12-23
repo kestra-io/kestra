@@ -3,19 +3,24 @@ package io.kestra.core.storages;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 
 import io.kestra.core.exceptions.ResourceAccessDeniedException;
 import io.kestra.core.models.namespaces.NamespaceInterface;
+import io.kestra.core.services.KVStoreService;
 import io.kestra.core.services.NamespaceService;
 import io.kestra.core.utils.FileUtils;
 import io.kestra.core.utils.Slugify;
@@ -45,6 +50,8 @@ public class InternalStorage implements Storage {
     private final NamespaceService namespaceService;
     @Nullable
     private final String triggeringExecutionPrefix;
+    @Nullable
+    private final KVStoreService kvStoreService;
 
     /**
      * Creates a new {@link InternalStorage} instance.
@@ -75,7 +82,19 @@ public class InternalStorage implements Storage {
      */
     public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory,
         @Nullable String triggeringExecutionPrefix) {
+        this(logger, context, storage, namespaceService, namespaceFactory, triggeringExecutionPrefix, null);
+    }
+
+    /**
+     * Creates a new {@link InternalStorage} instance.
+     *
+     * @param kvStoreService Gives the K/V stores whose metadata is checked before a value is read, so that a deleted,
+     *        expired or replaced value is not served; without it, no value of a K/V store can be read.
+     */
+    public InternalStorage(Logger logger, StorageContext context, StorageInterface storage, NamespaceService namespaceService, NamespaceFactory namespaceFactory,
+        @Nullable String triggeringExecutionPrefix, @Nullable KVStoreService kvStoreService) {
         this.triggeringExecutionPrefix = triggeringExecutionPrefix;
+        this.kvStoreService = kvStoreService;
         this.logger = logger;
         this.context = context;
         this.storage = storage;
@@ -114,6 +133,14 @@ public class InternalStorage implements Storage {
     public boolean isFileExist(URI uri) {
         checkAccess(uri);
 
+        try {
+            requireLive(uri);
+        } catch (FileNotFoundException e) {
+            return false;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
         return exists(uri);
     }
 
@@ -132,14 +159,66 @@ public class InternalStorage implements Storage {
         uriGuard(uri);
         checkAccess(uri);
 
-        return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
+        Optional<MetadataEntry> entry = metadataEntry(uri);
+        if (entry.isPresent() && MetadataEntryKind.NAMESPACE_FILE == entry.get().kind()) {
+            Namespace namespace = namespaceFactory.of(logger, context.getTenantId(), entry.get().namespace(), storage);
+            return namespace.getFileContent(namespace.getFileFromStorageUri(uri));
+        }
+        requireLive(uri);
 
+        return this.storage.get(context.getTenantId(), context.getNamespace(), uri);
+    }
+
+    // a K/V store value is a direct child of its folder, so it is matched before a namespace file of a parent namespace
+    private Optional<MetadataEntry> metadataEntry(URI uri) {
+        return owner(uri, StorageContext::isInKvStore).map(namespace -> new MetadataEntry(MetadataEntryKind.KV_STORE_VALUE, namespace))
+            .or(() -> owner(uri, StorageContext::isInNamespaceFiles).map(namespace -> new MetadataEntry(MetadataEntryKind.NAMESPACE_FILE, namespace)));
+    }
+
+    private boolean isMetadataFolder(URI folder) {
+        URI child = toUri(StorageContext.canonicalPath(folder.getPath()) + PATH_SEPARATOR + "child");
+        return metadataEntry(folder).isPresent() || metadataEntry(child).isPresent();
+    }
+
+    /**
+     * Fails when the URI is one of a namespace file or a K/V store value that its metadata does not hold as live.
+     */
+    private void requireLive(URI uri) throws IOException {
+        Optional<MetadataEntry> maybeEntry = metadataEntry(uri);
+        if (maybeEntry.isEmpty()) {
+            return;
+        }
+        String namespace = maybeEntry.get().namespace();
+        switch (maybeEntry.get().kind()) {
+            case NAMESPACE_FILE -> namespaceFactory.of(logger, context.getTenantId(), namespace, storage).getFileFromStorageUri(uri);
+            case KV_STORE_VALUE -> {
+                if (kvStoreService == null) {
+                    throw new FileNotFoundException("The K/V store value '%s' cannot be read from this context.".formatted(uri));
+                }
+                // the access to the namespace is already checked, so the store is asked for from its own namespace
+                kvStoreService.get(context.getTenantId(), namespace, namespace).getKeyFromStorageUri(uri);
+            }
+        }
+    }
+
+    // a namespace segment may be named _files or _kv, so the own flow and triggering execution storage are never taken for them
+    private Optional<String> owner(URI uri, BiPredicate<String, URI> isUnderNamespacePrefix) {
+        String canonicalPath = StorageContext.canonicalPath(uri.getPath());
+        String directoryPath = canonicalPath + PATH_SEPARATOR;
+        if (isInOwnFlowStorage(directoryPath) || (triggeringExecutionPrefix != null && directoryPath.startsWith(triggeringExecutionPrefix))) {
+            return Optional.empty();
+        }
+
+        return StorageContext.candidateNamespaces(canonicalPath).stream()
+            .filter(namespace -> isUnderNamespacePrefix.test(namespace, uri))
+            .findFirst();
     }
 
     @Override
     public FileAttributes getAttributes(URI uri) throws IOException {
         uriGuard(uri);
         checkAccess(uri);
+        requireLive(uri);
 
         return this.storage.getAttributes(context.getTenantId(), context.getNamespace(), uri);
     }
@@ -248,6 +327,14 @@ public class InternalStorage implements Storage {
         if (namespaceService != null && NAMESPACE_ID.matcher(namespace).matches()
             && namespaceService.hasDeniedChildNamespace(context.getTenantId(), namespace, context.getTenantId(), context.getNamespace())) {
             throw new ResourceAccessDeniedException("The internal storage folder '%s' holds a namespace that is not allowed.".formatted(uri));
+        }
+    }
+
+    private static URI toUri(String path) {
+        try {
+            return new URI(null, null, path, null);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("The internal storage path '%s' is not a valid URI path.".formatted(path), e);
         }
     }
 
@@ -447,7 +534,20 @@ public class InternalStorage implements Storage {
     @Override
     public List<FileAttributes> list(URI uri) throws IOException {
         checkFolderAccess(uri);
+        if (isMetadataFolder(uri)) {
+            throw new IllegalArgumentException(
+                "The internal storage folder '%s' cannot be listed: namespace files and K/V store values must be listed through their namespace.".formatted(uri)
+            );
+        }
 
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
+    }
+
+    private enum MetadataEntryKind {
+        NAMESPACE_FILE,
+        KV_STORE_VALUE
+    }
+
+    private record MetadataEntry(MetadataEntryKind kind, String namespace) {
     }
 }

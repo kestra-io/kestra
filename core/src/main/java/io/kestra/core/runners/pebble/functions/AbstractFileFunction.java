@@ -1,6 +1,7 @@
 package io.kestra.core.runners.pebble.functions;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -113,6 +114,23 @@ abstract class AbstractFileFunction implements Function {
 
     protected abstract Object fileFunction(EvaluationContext context, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException;
 
+    /**
+     * Fails when the URI is under the namespace files but no live namespace file holds the object, so that nothing about it is disclosed.
+     */
+    protected void requireLiveNamespaceFile(URI path, String namespace, String tenantId) throws IOException {
+        if (StorageContext.isInNamespaceFiles(namespace, path)) {
+            namespaceFactory.of(tenantId, namespace, storageInterface).getFileFromStorageUri(path);
+        }
+    }
+
+    protected InputStream openStorageFile(URI path, String namespace, String tenantId) throws IOException {
+        if (StorageContext.isInNamespaceFiles(namespace, path)) {
+            Namespace namespaceStorage = namespaceFactory.of(tenantId, namespace, storageInterface);
+            return namespaceStorage.getFileContent(namespaceStorage.getFileFromStorageUri(path));
+        }
+        return storageInterface.get(tenantId, namespace, path);
+    }
+
     boolean isFileUriValid(String namespace, String flowId, String executionId, String storagePath) {
         // Internal storage URI should be: kestra:///$namespace/$flowId/executions/$executionId/tasks/$taskName/$taskRunId/$random.ion or kestra:///$namespace/$flowId/executions/$executionId/trigger/$triggerName/$random.ion
         // Namespace file URI should be: kestra:///$namespace/_files/$random'
@@ -169,7 +187,12 @@ abstract class AbstractFileFunction implements Function {
 
     private String checkIfFileFromAllowedNamespaceAndReturnIt(URI path, String tenantId, String fromNamespace) {
 
-        String namespace = extractNamespace(path);
+        String executionNamespace = extractNamespace(path);
+        // a namespace file of a parent namespace can take the shape of an execution file of a child namespace named _files
+        String namespace = StorageContext.candidateNamespaces(StorageContext.canonicalPath(path.getPath())).stream()
+            .filter(candidate -> StorageContext.isInNamespaceFiles(candidate, path))
+            .findFirst()
+            .orElse(executionNamespace);
         if (canonicalNamespacePath(namespace).equals(canonicalNamespacePath(fromNamespace))) {
             return fromNamespace;
         }

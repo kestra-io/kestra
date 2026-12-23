@@ -128,6 +128,26 @@ public interface Namespace {
     InputStream getFileContent(Path path, @Nullable Integer version) throws IOException;
 
     /**
+     * Retrieves the content of a file this namespace listed, at the version it was listed with, without looking
+     * its metadata up again.
+     *
+     * @throws IllegalArgumentException if the file belongs to another namespace.
+     * @throws java.io.FileNotFoundException if the version has no content.
+     */
+    InputStream getFileContent(NamespaceFile file) throws IOException;
+
+    /**
+     * Resolves the namespace file of this namespace stored at the given internal storage URI, such as
+     * {@code kestra:///company/team/_files/data.csv.v2}, from its metadata only, with the same checks as
+     * {@link #getFileContent(Path, Integer)} but without falling back to another version: the returned file is the
+     * object the URI names, whether or not the storage still holds it.
+     *
+     * @throws IllegalArgumentException if the URI is not under the namespace files of this namespace.
+     * @throws java.io.FileNotFoundException if no live file of this namespace is stored at that URI.
+     */
+    NamespaceFile getFileFromStorageUri(URI storageUri) throws IOException;
+
+    /**
      * Retrieves the metadata of the namespace file at the given path.
      *
      * @param path the file path.

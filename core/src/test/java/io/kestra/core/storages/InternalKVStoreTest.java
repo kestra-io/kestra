@@ -1,6 +1,7 @@
 package io.kestra.core.storages;
 
 import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
@@ -33,6 +34,7 @@ import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -181,6 +183,35 @@ class InternalKVStoreTest {
         boolean deleted = kv.delete(TEST_KV_KEY);
         assertTrue(deleted);
         assertThat(storageInterface.exists(MAIN_TENANT, kv.namespace(), uri)).isTrue();
+    }
+
+    @Test
+    void shouldResolveTheKeyOfAStorageUriOnlyWhenItHoldsTheCurrentValueOfALiveEntry() throws IOException {
+        final InternalKVStore kv = kv();
+        kv.put("replaced", new KVValueAndMetadata(null, "old"));
+        kv.put("replaced", new KVValueAndMetadata(null, "new"));
+        kv.put("deleted", new KVValueAndMetadata(null, "gone"));
+        kv.delete("deleted");
+        kv.put("expired", new KVValueAndMetadata(new KVMetadata(null, Instant.now().minusSeconds(1)), "stale"));
+        URI untracked = kv.storageUri("untracked");
+        storageInterface.put(MAIN_TENANT, kv.namespace(), untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        kv.put("dotted.ion", new KVValueAndMetadata(null, "dotted"));
+
+        assertThat(kv.getKeyFromStorageUri(kv.storageUri("replaced", 2))).isEqualTo("replaced");
+        assertThat(kv.getKeyFromStorageUri(kv.storageUri("dotted.ion"))).isEqualTo("dotted.ion");
+        List<URI> notCurrentValues = List.of(
+            kv.storageUri("replaced"),
+            kv.storageUri("deleted"),
+            kv.storageUri("expired"),
+            URI.create(kv.storageUri("replaced") + ".v1"),
+            URI.create(kv.storageUri("replaced") + ".v99999999999"),
+            kv.storageUri("_invalid-key"),
+            untracked
+        );
+        for (URI notCurrent : notCurrentValues) {
+            assertThatThrownBy(() -> kv.getKeyFromStorageUri(notCurrent)).isInstanceOf(FileNotFoundException.class);
+        }
     }
 
     @Test
@@ -480,6 +511,18 @@ class InternalKVStoreTest {
 
         // Then
         assertThat(value).isEmpty();
+    }
+
+    @Test
+    void putWithoutOverwriteShouldSucceedOnExpiredKey() throws IOException, ResourceExpiredException {
+        InternalKVStore kv = kv();
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Instant.now().minus(1, ChronoUnit.HOURS)), "old"), false);
+
+        assertThat(kv.get(TEST_KV_KEY)).isEmpty();
+        assertThat(kv.exists(TEST_KV_KEY)).isFalse();
+
+        kv.put(TEST_KV_KEY, new KVValueAndMetadata(new KVMetadata(null, Duration.ofMinutes(5)), "new"), false);
+        assertThat(kv.getValue(TEST_KV_KEY)).contains(new KVValue("new"));
     }
 
     private void saveMetadataWithoutValue(InternalKVStore kv) {

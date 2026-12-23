@@ -23,7 +23,7 @@ public class IsFileEmptyFunction extends AbstractFileFunction {
     protected Object fileFunction(EvaluationContext context, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         return switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
-                try (InputStream inputStream = storageInterface.get(tenantId, namespace, path)) {
+                try (InputStream inputStream = openStorageFile(path, namespace, tenantId)) {
                     byte[] buffer = new byte[1];
                     yield inputStream.read(buffer, 0, 1) <= 0;
                 }

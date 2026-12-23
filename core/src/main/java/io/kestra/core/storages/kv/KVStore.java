@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import io.kestra.core.exceptions.ResourceExpiredException;
 import io.kestra.core.storages.StorageContext;
+import io.kestra.core.utils.IdUtils;
 
 /**
  * Service interface for accessing the files attached to a namespace Key-Value store.
@@ -34,8 +35,15 @@ public interface KVStore {
     }
 
     static URI storageUri(String key, String namespace, int revision) {
-        String fileName = kvFileName(key, revision);
+        return valueUri(namespace, kvFileName(key, revision));
+    }
+
+    static URI valueUri(String namespace, String fileName) {
         return URI.create(StorageContext.KESTRA_PROTOCOL + StorageContext.kvPrefix(namespace) + (fileName.isEmpty() ? fileName : ("/" + fileName)));
+    }
+
+    static String uniqueValueFileName(String key) {
+        return kvFileName(key, 1) + "." + IdUtils.create();
     }
 
     static String kvFileName(String key, int revision) {

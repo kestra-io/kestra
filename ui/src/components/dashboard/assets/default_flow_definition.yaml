@@ -184,9 +184,6 @@ charts:
       where:
         - field: NEXT_EXECUTION_DATE
           type: IS_NOT_NULL
-        - field: DISABLED
-          type: EQUAL_TO
-          value: false
       columns:
         namespace:
           field: NAMESPACE

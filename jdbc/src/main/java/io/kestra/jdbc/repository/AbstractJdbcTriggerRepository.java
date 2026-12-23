@@ -50,8 +50,7 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
         Triggers.Fields.TRIGGER_ID, "trigger_id",
         Triggers.Fields.EXECUTION_ID, "execution_id",
         Triggers.Fields.NEXT_EXECUTION_DATE, "next_execution_date",
-        Triggers.Fields.WORKER_ID, "worker_id",
-        Triggers.Fields.DISABLED, "disabled"
+        Triggers.Fields.WORKER_ID, "worker_id"
     );
 
     @Override

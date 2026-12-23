@@ -15,14 +15,11 @@ import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.models.QueryFilter;
 import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Op;
-import io.kestra.core.models.dashboards.ColumnDescriptor;
-import io.kestra.core.models.dashboards.filters.EqualTo;
 import io.kestra.core.models.flows.State;
 import io.kestra.core.models.triggers.Trigger;
 import io.kestra.core.repositories.ExecutionRepositoryInterface.ChildFilter;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
-import io.kestra.plugin.core.dashboard.data.Triggers;
 
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.Sort;
@@ -272,32 +269,5 @@ public abstract class AbstractTriggerRepositoryTest {
             List.of(QueryFilter.builder().field(Field.QUERY).value("nothing").operation(Op.EQUALS).build())
         );
         assertThat(entries).hasSize(0);
-    }
-
-    @Test
-    void dashboard_fetchData_shouldFilterOnTheDisabledFlag() throws Exception {
-        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
-
-        // every trigger gets a next execution date: some repositories only return those inside the queried window
-        ZonedDateTime nextExecutionDate = ZonedDateTime.now();
-        triggerRepository.save(trigger(tenant).triggerId("enabled").nextExecutionDate(nextExecutionDate).build());
-        triggerRepository.save(trigger(tenant).triggerId("disabled").nextExecutionDate(nextExecutionDate).disabled(true).build());
-
-        assertThat(dashboardTriggerIds(tenant, false)).containsExactly("enabled");
-        assertThat(dashboardTriggerIds(tenant, true)).containsExactly("disabled");
-    }
-
-    private List<Object> dashboardTriggerIds(String tenant, boolean disabled) throws Exception {
-        return triggerRepository.fetchData(
-            tenant,
-            Triggers.<ColumnDescriptor<Triggers.Fields>> builder()
-                .type(Triggers.class.getName())
-                .columns(Map.of("trigger_id", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.TRIGGER_ID).build()))
-                .where(List.of(EqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(disabled).build()))
-                .build(),
-            ZonedDateTime.now().minusHours(1),
-            ZonedDateTime.now().plusHours(1),
-            null
-        ).stream().map(row -> row.get("trigger_id")).toList();
     }
 }

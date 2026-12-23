@@ -46,7 +46,6 @@ public interface ITriggers extends IData<ITriggers.Fields> {
         TRIGGER_ID,
         EXECUTION_ID,
         NEXT_EXECUTION_DATE,
-        WORKER_ID,
-        DISABLED
+        WORKER_ID
     }
 }

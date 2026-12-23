@@ -171,6 +171,9 @@ charts:
       width: 6
     data:
       type: io.kestra.plugin.core.dashboard.data.Triggers
+      where:
+        - field: NEXT_EXECUTION_DATE
+          type: IS_NOT_NULL
       columns:
         namespace:
           field: NAMESPACE

@@ -68,4 +68,34 @@ class SchedulerInitializeTriggersTest {
         assertThat(result.get().getExecutionId()).isNull();
         assertThat(result.get().getNextExecutionDate()).isEqualTo(schedule.nextEvaluationDate());
     }
+
+    @Test
+    void shouldDropNextDateOfTriggerDisabledInItsFlow() {
+        Trigger stale = trigger()
+            .nextExecutionDate(ZonedDateTime.now().minusMinutes(30))
+            .build();
+
+        Optional<Trigger> result = AbstractScheduler.clearNextExecutionDateOfDisabledTrigger(stale);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getNextExecutionDate()).isNull();
+        assertThat(result.get().uid()).isEqualTo(stale.uid());
+    }
+
+    @Test
+    void shouldNotRewriteDisabledTriggerThatHasNoNextDate() {
+        Trigger alreadyCleared = trigger().nextExecutionDate(null).build();
+
+        assertThat(AbstractScheduler.clearNextExecutionDateOfDisabledTrigger(alreadyCleared)).isEmpty();
+    }
+
+    @Test
+    void shouldNotRewriteLockedDisabledTrigger() {
+        Trigger locked = trigger()
+            .executionId("running-execution-id")
+            .nextExecutionDate(ZonedDateTime.now().minusMinutes(30))
+            .build();
+
+        assertThat(AbstractScheduler.clearNextExecutionDateOfDisabledTrigger(locked)).isEmpty();
+    }
 }

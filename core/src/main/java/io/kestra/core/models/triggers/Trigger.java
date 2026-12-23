@@ -170,7 +170,8 @@ public class Trigger extends TriggerContext implements HasUID {
         ZonedDateTime nextDate = null;
         boolean disabled = lastTrigger.map(TriggerContext::getDisabled).orElse(Boolean.FALSE);
 
-        if (abstractTrigger instanceof PollingTriggerInterface pollingTriggerInterface) {
+        // A trigger disabled in its flow is never evaluated, so it carries no next execution date.
+        if (!abstractTrigger.isDisabled() && abstractTrigger instanceof PollingTriggerInterface pollingTriggerInterface) {
             try {
                 // A Schedulable whose definition just changed has no history under that new definition, so we anchor
                 // the next date on now instead of on the last evaluation date. Anchoring on the last evaluation date

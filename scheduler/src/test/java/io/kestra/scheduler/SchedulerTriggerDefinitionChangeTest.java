@@ -97,4 +97,45 @@ class SchedulerTriggerDefinitionChangeTest {
         // Then
         assertThat(afterFlowListener.getNextExecutionDate()).isEqualTo(upcoming.truncatedTo(ChronoUnit.SECONDS));
     }
+
+    @Test
+    void shouldCarryNoNextDateWhenTheTriggerIsDisabledInItsFlow() throws Exception {
+        ZonedDateTime now = ZonedDateTime.now();
+        Trigger stored = Trigger.builder()
+            .namespace("io.kestra.unittest")
+            .flowId("flow")
+            .triggerId("schedule")
+            .date(now.minusMinutes(10).truncatedTo(ChronoUnit.SECONDS))
+            .nextExecutionDate(now.plusMinutes(5))
+            .build();
+        Schedule disabled = Schedule.builder()
+            .id("schedule")
+            .type(Schedule.class.getName())
+            .cron(CRON_MINUTE_HOUR.format(now.plusHours(1)) + " * * *")
+            .disabled(true)
+            .build();
+
+        Trigger afterFlowListener = Trigger.of(flow(disabled), disabled, null, Optional.of(stored));
+
+        assertThat(afterFlowListener.getNextExecutionDate()).isNull();
+        // the flag of the Triggers page is a separate one and stays untouched
+        assertThat(afterFlowListener.getDisabled()).isFalse();
+    }
+
+    @Test
+    void shouldComputeANextDateAgainWhenTheTriggerIsEnabledBackInItsFlow() throws Exception {
+        ZonedDateTime now = ZonedDateTime.now();
+        Trigger stored = Trigger.builder()
+            .namespace("io.kestra.unittest")
+            .flowId("flow")
+            .triggerId("schedule")
+            .date(now.minusMinutes(10).truncatedTo(ChronoUnit.SECONDS))
+            .nextExecutionDate(null)
+            .build();
+        Schedule enabled = schedule(now.plusHours(1), RecoverMissedSchedules.NONE);
+
+        Trigger afterFlowListener = Trigger.of(flow(enabled), enabled, null, Optional.of(stored));
+
+        assertThat(afterFlowListener.getNextExecutionDate()).isAfter(now);
+    }
 }

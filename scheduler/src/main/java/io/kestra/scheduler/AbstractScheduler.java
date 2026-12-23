@@ -380,7 +380,9 @@ public abstract class AbstractScheduler implements Scheduler {
                         ConditionContext conditionContext = conditionService.conditionContext(runContext, flowAndTrigger.flow(), null);
                         try {
                             // new worker triggers will be evaluated immediately except schedule that will be evaluated at the next cron schedule
-                            ZonedDateTime nextExecutionDate = flowAndTrigger.trigger() instanceof Schedulable schedule ? schedule.nextEvaluationDate(conditionContext, Optional.empty())
+                            // a trigger disabled in its flow is never evaluated, so it gets no next execution date
+                            ZonedDateTime nextExecutionDate = flowAndTrigger.trigger().isDisabled() ? null
+                                : flowAndTrigger.trigger() instanceof Schedulable schedule ? schedule.nextEvaluationDate(conditionContext, Optional.empty())
                                 : now();
                             Trigger newTrigger = Trigger.builder()
                                 .tenantId(flowAndTrigger.flow().getTenantId())
@@ -403,6 +405,18 @@ public abstract class AbstractScheduler implements Scheduler {
                             this.triggerState.create(newTrigger);
                         } catch (Exception e) {
                             logError(conditionContext, flowAndTrigger.flow(), flowAndTrigger.trigger(), e);
+                        }
+                    } else if (flowAndTrigger.trigger().isDisabled()) {
+                        // a trigger disabled in its flow is never evaluated: drop the next execution date it may still
+                        // carry from when it was enabled, so it stops being reported as an upcoming execution
+                        try {
+                            Trigger current = this.triggerState.findLast(trigger.get()).orElse(trigger.get());
+                            Optional<Trigger> toPersist = clearNextExecutionDateOfDisabledTrigger(current);
+                            if (toPersist.isPresent()) {
+                                this.triggerState.update(toPersist.get());
+                            }
+                        } catch (Exception e) {
+                            log.error("Unable to clear the next execution date of the disabled trigger {}.{}.{}", trigger.get().getNamespace(), trigger.get().getFlowId(), trigger.get().getTriggerId(), e);
                         }
                     } else if (flowAndTrigger.trigger() instanceof Schedulable schedule) {
                         // we recompute the Schedule nextExecutionDate if needed
@@ -515,6 +529,22 @@ public abstract class AbstractScheduler implements Scheduler {
         } else {
             return ZonedDateTime.now();
         }
+    }
+
+    /**
+     * Computes the trigger state to persist for a trigger that is disabled in its flow.
+     * Returns an empty {@link Optional} when nothing should be written.
+     *
+     * @param current the current trigger state to base the decision on
+     */
+    @VisibleForTesting
+    static Optional<Trigger> clearNextExecutionDateOfDisabledTrigger(Trigger current) {
+        // Never rewrite a locked trigger (an execution is in flight), for the same reason as in
+        // computeScheduleInitialization.
+        if (current.getExecutionId() != null || current.getNextExecutionDate() == null) {
+            return Optional.empty();
+        }
+        return Optional.of(current.toBuilder().nextExecutionDate(null).build());
     }
 
     private Duration interval(AbstractTrigger abstractTrigger) {

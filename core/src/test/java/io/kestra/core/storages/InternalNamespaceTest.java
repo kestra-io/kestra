@@ -470,6 +470,71 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldReadFromStorageUriOnlyWhenALiveFileHoldsTheRevision() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v1".getBytes()));
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v2".getBytes()));
+        URI untracked = NamespaceFile.of(namespaceId, Path.of("untracked.txt"), 1).uri();
+        storageInterface.put(MAIN_TENANT, namespaceId, untracked, new ByteArrayInputStream("written to the storage directly".getBytes()));
+
+        try (InputStream is = namespace.getFileContentFromStorageUri(NamespaceFile.of(namespaceId, Path.of("file.txt"), 2).uri())) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("v2");
+        }
+        try (InputStream is = namespace.getFileContentFromStorageUri(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1).uri())) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("v1");
+        }
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(untracked)).isInstanceOf(FileNotFoundException.class);
+        URI hugeRevision = URI.create(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1).uri() + ".v99999999999");
+        assertThatThrownBy(() -> namespace.getFileFromStorageUri(hugeRevision)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
+    void shouldNotReadFromStorageUriARevisionThatPredatesADeletion() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("deleted".getBytes()));
+        URI deleted = namespace.get(Path.of("/file.txt")).uri();
+        namespace.delete(Path.of("/file.txt"));
+
+        assertThat(storageInterface.exists(MAIN_TENANT, namespaceId, deleted)).isTrue();
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(deleted)).isInstanceOf(FileNotFoundException.class);
+
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("recreated".getBytes()));
+        URI recreated = namespace.get(Path.of("/file.txt")).uri();
+
+        assertThat(recreated).isNotEqualTo(deleted);
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(deleted)).isInstanceOf(FileNotFoundException.class);
+        try (InputStream is = namespace.getFileContentFromStorageUri(recreated)) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("recreated");
+        }
+    }
+
+    @Test
+    void shouldCheckTheMetadataWhenTheStorageUriSpellsTheFolderInAnotherCase() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("content".getBytes()));
+        URI upperCaseFolder = URI.create(namespace.get(Path.of("/file.txt")).uri().toString().replace("/_files/", "/_FILES/"));
+
+        assertThat(namespace.getFileFromStorageUri(upperCaseFolder)).isEqualTo(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1));
+        namespace.delete(Path.of("/file.txt"));
+        assertThatThrownBy(() -> namespace.getFileFromStorageUri(upperCaseFolder)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
+    void shouldNotServeAnotherRevisionFromStorageUriWhenItsObjectIsMissing() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v1".getBytes()));
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("v2".getBytes()));
+        URI secondRevision = NamespaceFile.of(namespaceId, Path.of("file.txt"), 2).uri();
+        storageInterface.delete(MAIN_TENANT, namespaceId, secondRevision);
+
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(secondRevision)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldResolveAPathThatHoldsNoFileToItsFirstRevision() throws IOException, URISyntaxException {
         // Callers build the URI of a file still to be written from a path that holds nothing yet
         final String namespaceId = TestsUtils.randomNamespace();

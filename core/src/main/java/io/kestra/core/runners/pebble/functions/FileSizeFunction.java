@@ -24,6 +24,7 @@ public class FileSizeFunction extends AbstractFileFunction {
     protected Object fileFunction(EvaluationContext context, URI path, String namespace, String tenantId, Map<String, Object> args) throws IOException {
         return switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
+                requireLiveNamespaceFile(path, namespace, tenantId);
                 FileAttributes fileAttributes = storageInterface.get().getAttributes(tenantId, namespace, path);
                 yield fileAttributes.getSize();
             }

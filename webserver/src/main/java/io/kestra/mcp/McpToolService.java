@@ -20,6 +20,7 @@ import io.kestra.core.models.flows.Flow;
 import io.kestra.core.models.flows.FlowId;
 import io.kestra.core.models.flows.FlowWithException;
 import io.kestra.core.models.flows.Input;
+import io.kestra.core.models.flows.input.InputAndValue;
 import io.kestra.core.models.triggers.AbstractTrigger;
 import io.kestra.core.queues.DispatchQueueInterface;
 import io.kestra.core.queues.QueueException;
@@ -31,6 +32,7 @@ import io.kestra.core.runners.ProcessedFlow;
 import io.kestra.core.services.ExecutionOutputService;
 import io.kestra.core.services.ExecutionStreamingService;
 import io.kestra.core.services.LabelService;
+import io.kestra.core.utils.MapUtils;
 import io.kestra.plugin.core.trigger.McpToolTrigger;
 
 import io.micronaut.context.event.ApplicationEventPublisher;
@@ -165,7 +167,8 @@ public class McpToolService {
                 )
             );
 
-            List<String> validationErrors = collectInputValidationErrors(flow, execution, input);
+            List<InputAndValue> resolvedInputs = resolveInputs(flow, execution, input);
+            List<String> validationErrors = validationErrors(resolvedInputs);
             if (!validationErrors.isEmpty()) {
                 log.debug(
                     "Rejecting MCP tool '{}' call for flow {}/{}/{} (execution {}): {} invalid input(s): {}",
@@ -175,7 +178,7 @@ public class McpToolService {
                 return Mono.just(invalidInputResult(validationErrors));
             }
 
-            return runFlowForMcpTask(flow, execution)
+            return runFlowForMcpTask(flow, execution.withInputs(resolvedValues(resolvedInputs)))
                 .flatMap(executionResult ->
                 {
                     try {
@@ -195,6 +198,10 @@ public class McpToolService {
     }
 
     List<String> collectInputValidationErrors(Flow flow, Execution execution, Map<String, Object> input) {
+        return validationErrors(resolveInputs(flow, execution, input));
+    }
+
+    private List<InputAndValue> resolveInputs(Flow flow, Execution execution, Map<String, Object> input) {
         // An input renders against the execution's labels, which the trigger deliberately limits to what it
         // contributes, so validate against the merge the executor will build, on the flow it will build it
         // from. Otherwise an input defaulting to {{ labels.something }} is rejected here and accepted there.
@@ -210,7 +217,19 @@ public class McpToolService {
             )
         );
 
-        return flowInputOutput.resolveInputs(resolvedFlow.getInputs(), resolvedFlow, forValidation, input).stream()
+        return flowInputOutput.resolveInputs(resolvedFlow.getInputs(), resolvedFlow, forValidation, input);
+    }
+
+    private static Map<String, Object> resolvedValues(List<InputAndValue> resolvedInputs) {
+        Map<String, Object> values = new HashMap<>();
+        resolvedInputs.stream()
+            .filter(InputAndValue::enabled)
+            .forEach(resolved -> values.put(resolved.input().getId(), resolved.value()));
+        return MapUtils.flattenToNestedMap(values);
+    }
+
+    private static List<String> validationErrors(List<InputAndValue> resolvedInputs) {
+        return resolvedInputs.stream()
             .filter(resolved -> resolved.exceptions() != null && !resolved.exceptions().isEmpty())
             .flatMap(resolved -> resolved.exceptions().stream())
             .map(Throwable::getMessage)

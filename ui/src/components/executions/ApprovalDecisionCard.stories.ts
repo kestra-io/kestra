@@ -95,3 +95,21 @@ export const LongContent: Story = {
         }
     },
 }
+
+/** In a container that draws the frame: the tint runs edge to edge, with what comes next at the bottom. */
+export const Flush: Story = {
+    args: {outcome: "DENIED", reason: "Denied", note: "Over budget for this sprint, retry tonight", flush: true},
+    render: (args) => ({
+        components: {ApprovalDecisionCard},
+        setup: () => ({args}),
+        template: "<div style=\"width:20rem\"><ApprovalDecisionCard v-bind=\"args\" data-test=\"decision-card\"><button>Open the request</button></ApprovalDecisionCard></div>",
+    }),
+    async play({canvasElement}) {
+        const card = canvasElement.querySelector<HTMLElement>("[data-test='decision-card']")!
+        const styles = getComputedStyle(card)
+        await expect(styles.borderLeftWidth).toBe("0px")
+        await expect(styles.borderTopLeftRadius).toBe("0px")
+        await expect(styles.backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor)
+        await expect(within(card).getByRole("button", {name: "Open the request"})).toBeVisible()
+    },
+}

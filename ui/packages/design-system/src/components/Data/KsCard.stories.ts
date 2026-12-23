@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent, within} from "storybook/test"
 import KsCard from "./KsCard.vue"
 import KsButton from "../Basic/KsButton/KsButton.vue"
 
@@ -105,4 +106,30 @@ export const WithFooter: Story = {
         `,
     }),
     parameters: {controls: {disable: true}},
+}
+
+/** Collapsible: the header row folds the body, the actions on its right keep working. */
+export const Collapsible: Story = {
+    render: () => ({
+        components: {KsCard, KsButton},
+        data: () => ({collapsed: false}),
+        template: `
+            <div style="padding:24px;max-width:400px">
+                <ks-card collapsible v-model:collapsed="collapsed" :collapseLabel="collapsed ? 'Unfold this section' : 'Fold this section'" shadow="never">
+                    <template #header><strong>Linked executions · 3</strong></template>
+                    <template #headerActions><ks-button link>Attach</ks-button></template>
+                    <p>payout · company.finance</p>
+                    <p>refund · company.finance</p>
+                </ks-card>
+            </div>
+        `,
+    }),
+    async play({canvasElement}) {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText("payout · company.finance")).toBeVisible()
+        await userEvent.click(canvas.getByRole("button", {name: "Fold this section"}))
+        await expect(canvas.getByText("payout · company.finance")).not.toBeVisible()
+        await userEvent.click(canvas.getByText("Linked executions · 3"))
+        await expect(canvas.getByText("payout · company.finance")).toBeVisible()
+    },
 }

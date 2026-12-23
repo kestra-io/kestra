@@ -366,15 +366,25 @@ public class InternalNamespace implements Namespace {
             );
         }
         String prefix = StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace));
-        Path path = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
+        Path file = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
 
-        Matcher suffix = STORAGE_VERSION_SUFFIX.matcher(path.toString());
-        int version = 1;
+        Matcher suffix = STORAGE_VERSION_SUFFIX.matcher(file.toString());
         if (suffix.matches() && Integer.parseInt(suffix.group(2)) > 1) {
-            path = Path.of(suffix.group(1));
-            version = Integer.parseInt(suffix.group(2));
+            try {
+                return liveFile(Path.of(suffix.group(1)), Integer.parseInt(suffix.group(2)));
+            } catch (FileNotFoundException versionNotFound) {
+                // the name of a file can itself end like a version, its first version is then stored without any suffix
+                try {
+                    return liveFile(file, 1);
+                } catch (FileNotFoundException e) {
+                    throw versionNotFound;
+                }
+            }
         }
+        return liveFile(file, 1);
+    }
 
+    private NamespaceFile liveFile(Path path, int version) throws IOException {
         if (liveFileMetadata(path, version).isDirectory()) {
             throw new FileNotFoundException("'%s' is a directory in namespace '%s', it has no content to read.".formatted(path, namespace));
         }

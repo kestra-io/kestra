@@ -3,7 +3,6 @@ package io.kestra.core.runners;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.AbstractMap;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,8 +10,8 @@ import java.util.Set;
 
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.runners.pebble.ReadOnlyVariables;
 import io.kestra.core.runners.pebble.RenderBudget;
-import io.kestra.core.utils.MapUtils;
 
 import io.pebbletemplates.pebble.PebbleEngine;
 import io.pebbletemplates.pebble.error.PebbleException;
@@ -103,7 +102,7 @@ public class DisplayExpressionRenderer {
     }
 
     private static Map<String, Object> withUnreadableEnvs(Map<String, Object> variables) {
-        Map<String, Object> displayable = new HashMap<>(MapUtils.emptyOnNull(variables));
+        Map<String, Object> displayable = ReadOnlyVariables.of(variables);
         displayable.put(RunVariables.ENVS, new UnreadableMap());
         return displayable;
     }

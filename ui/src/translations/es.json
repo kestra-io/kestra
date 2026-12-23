@@ -1516,6 +1516,7 @@
         "dataFilters": "Filtro de datos",
         "dataFiltersKPI": "Filtro de datos KPI",
         "logExporters": "Exportador de logs",
+        "assetExporters": "Exportador de asset",
         "secrets": "Secreto",
         "assets": "Tipo de Asset",
         "additionalPlugins": "Plugin adicional"
@@ -2372,6 +2373,7 @@
     "charts": "Gráficos",
     "dataFilters": "Filtros de Datos",
     "logExporters": "Exportadores de Logs",
+    "assetExporters": "Exportadores de assets",
     "empty": {
       "secrets": {
         "title": "¡Aún no tienes Secrets!",

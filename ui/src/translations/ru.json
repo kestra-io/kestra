@@ -1516,6 +1516,7 @@
         "dataFilters": "Фильтр данных",
         "dataFiltersKPI": "Фильтр данных KPI",
         "logExporters": "Экспортер логов",
+        "assetExporters": "Экспортер ассетов",
         "secrets": "Секрет",
         "assets": "Тип Asset",
         "additionalPlugins": "Дополнительный plugin"
@@ -2372,6 +2373,7 @@
     "charts": "Графики",
     "dataFilters": "Фильтры данных",
     "logExporters": "Экспортеры Log",
+    "assetExporters": "Экспортеры ассетов",
     "empty": {
       "secrets": {
         "title": "У вас пока нет Secrets!",

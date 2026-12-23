@@ -1516,6 +1516,7 @@
         "dataFilters": "Veri filtresi",
         "dataFiltersKPI": "KPI veri filtresi",
         "logExporters": "Log dışa aktarıcı",
+        "assetExporters": "Asset dışa aktarıcı",
         "secrets": "Secret",
         "assets": "Asset türü",
         "additionalPlugins": "Ek Plugin"
@@ -2372,6 +2373,7 @@
     "charts": "Grafikler",
     "dataFilters": "Veri filtreleri",
     "logExporters": "Log dışa aktarıcıları",
+    "assetExporters": "Asset dışa aktarıcıları",
     "empty": {
       "secrets": {
         "title": "Henüz hiç Secret'ın yok!",

@@ -1516,6 +1516,7 @@
         "dataFilters": "डेटा फ़िल्टर",
         "dataFiltersKPI": "KPI डेटा फ़िल्टर",
         "logExporters": "लॉग एक्सपोर्टर",
+        "assetExporters": "Asset एक्सपोर्टर",
         "secrets": "गुप्त",
         "assets": "Asset प्रकार",
         "additionalPlugins": "अतिरिक्त प्लगइन"
@@ -2372,6 +2373,7 @@
     "charts": "चार्ट्स",
     "dataFilters": "डेटा फ़िल्टर",
     "logExporters": "लॉग Exporters",
+    "assetExporters": "Asset निर्यातकर्ता",
     "empty": {
       "secrets": {
         "title": "आपके पास अभी तक कोई Secrets नहीं है!",

@@ -7,6 +7,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class HashingTest {
 
     @Test
+    void sha256HexOfBytesIsTheSameAsOfItsUtf8String() {
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Hashing.sha256Hex("abc".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
     void shouldReturnConsistentHashString() {
         assertEquals(Hashing.hashToString("random"), "52a21b70c71a4e7819b310ddc9f83874");
     }

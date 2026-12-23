@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest"
-import {mount, type VueWrapper} from "@vue/test-utils"
+import {flushPromises, mount, type VueWrapper} from "@vue/test-utils"
 import {createMemoryHistory, createRouter, type LocationQuery, type RouteLocationNamedRaw} from "vue-router"
 import {applyDefaultFilters, useDefaultFilter} from "./useDefaultFilter"
 
@@ -128,6 +128,15 @@ describe("useDefaultFilter", () => {
             "filters[scope][EQUALS]": "USER",
             q: "flow",
         }))
+    })
+
+    test("adds neither defaults nor saved filters to a link that lists an operation's items", async () => {
+        localStorage.setItem("defaultNamespace", "company.default")
+        sessionStorage.setItem("executions_main_restore_url", JSON.stringify({"filters[state][IN]": "FAILED"}))
+        const router = await mountWithQuery({"filters[operationId][EQUALS]": "op-1"})
+        await flushPromises()
+
+        expect(router.currentRoute.value.query).toEqual({"filters[operationId][EQUALS]": "op-1"})
     })
 
     test("keeps a route param holding a reserved character encoded when seeding defaults", async () => {

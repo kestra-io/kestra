@@ -21,6 +21,7 @@ import io.kestra.core.storages.InternalStorage;
 import io.kestra.core.storages.NamespaceFactory;
 import io.kestra.core.storages.StorageContext;
 import io.kestra.core.storages.StorageInterface;
+import io.kestra.core.storages.kv.KVBackend;
 import io.kestra.core.utils.IdUtils;
 
 import io.micronaut.context.ApplicationContext;
@@ -50,6 +51,9 @@ public class RunContextInitializer {
 
     @Inject
     protected NamespaceService namespaceService;
+
+    @Inject
+    protected KVBackend kvBackend;
 
     @Inject
     protected RunContextCache runContextCache;
@@ -143,7 +147,7 @@ public class RunContextInitializer {
 
         DefaultRunContext runContext = buildAndInitRunContext(variables, data.traceParent(), workingDir);
         runContext.setPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(task.getType(), task.getClass()));
-        runContext.setStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables)));
+        runContext.setStorage(new InternalStorage(runContextLogger.logger(), StorageContext.forTask(taskRun), storageInterface, namespaceService, namespaceFactory, StorageContext.triggeringExecutionPrefix(variables), kvBackend));
         runContext.setLogger(runContextLogger);
         runContext.setTask(task);
 
@@ -320,7 +324,7 @@ public class RunContextInitializer {
         );
 
         runContext.setLogger(runContextLogger);
-        runContext.setStorage(new InternalStorage(runContextLogger.logger(), storageContext, storageInterface, namespaceService, namespaceFactory));
+        runContext.setStorage(new InternalStorage(runContextLogger.logger(), storageContext, storageInterface, namespaceService, namespaceFactory, null, kvBackend));
         runContext.setPluginConfiguration(pluginConfigurations.getConfigurationByPluginTypeOrAliases(trigger.getType(), trigger.getClass()));
         runContext.setTriggerExecutionId(triggerExecutionId);
         runContext.setTrigger(trigger);

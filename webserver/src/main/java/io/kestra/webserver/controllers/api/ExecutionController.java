@@ -14,8 +14,6 @@ import java.time.ZonedDateTime;
 import java.time.chrono.ChronoZonedDateTime;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -167,7 +165,6 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
 @Controller("/api/v1/{tenant}/executions")
 public class ExecutionController {
     private static final Duration AVERAGE_DURATION_LOOKBACK = Duration.ofDays(30);
-    private static final Pattern NAMESPACE_FILE_REVISION = Pattern.compile("(.+)\\.v(\\d+)");
 
     @Nullable
     @Value("${micronaut.server.context-path}")
@@ -1394,15 +1391,7 @@ public class ExecutionController {
      * so a deleted file and the revisions it held before being deleted are not served.
      */
     private InputStream namespaceFileContent(Execution execution, URI path) throws IOException {
-        Namespace namespace = namespaceFactory.of(execution.getTenantId(), execution.getNamespace());
-        Path file = Path.of(StorageContext.namespaceFilePrefix(execution.getNamespace())).relativize(Path.of(path.getPath()));
-
-        Matcher revision = NAMESPACE_FILE_REVISION.matcher(file.toString());
-        if (revision.matches() && Integer.parseInt(revision.group(2)) > 1) {
-            return namespace.getFileContent(Path.of(revision.group(1)), Integer.parseInt(revision.group(2)));
-        }
-
-        return namespace.getFileContent(file, 1);
+        return namespaceFactory.of(execution.getTenantId(), execution.getNamespace()).getFileContentFromStorageUri(path);
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -1424,8 +1413,7 @@ public class ExecutionController {
         long size = switch (path.getScheme()) {
             case StorageContext.KESTRA_SCHEME -> {
                 if (StorageContext.isInNamespaceFiles(execution.get().getNamespace(), path)) {
-                    // Namespace has no metadata lookup for a given revision, opening its content is what refuses a deleted one
-                    namespaceFileContent(execution.get(), path).close();
+                    namespaceFactory.of(execution.get().getTenantId(), execution.get().getNamespace()).getFileFromStorageUri(path);
                 }
                 yield storageInterface.getAttributes(execution.get().getTenantId(), execution.get().getNamespace(), path).getSize();
             }

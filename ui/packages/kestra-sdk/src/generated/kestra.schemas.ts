@@ -294,6 +294,8 @@ export type AssetRelationRef = {
      * @nullable
      */
   role?: string | null;
+  /** @nullable */
+  hidden?: boolean | null;
 };
 
 export type FieldCondition = {
@@ -334,6 +336,12 @@ export type Asset = {
      * @nullable
      */
   related?: AssetRelationRef[] | null;
+  /**
+     * Declaration only: turned into DEPENDS_ON relations from this asset when it is written, and not persisted on the asset by the platform. For a link `partOf` cannot hold because the asset already has a parent, such as a database a team creates inside its own deployment on a server another team owns.
+     * @maxItems 50
+     * @nullable
+     */
+  dependsOn?: AssetRelationRef[] | null;
   /**
      * @minLength 1
      * @maxLength 150
@@ -784,12 +792,21 @@ export type ApiExecution = {
 
 export type ApiLightExecutionInputs = {[key: string]: { [key: string]: unknown }};
 
+/**
+ * Summary of the execution's most recent task run, so that the executions list can show it without carrying the whole task run list --- which this DTO exists to keep out of the list payload.
+ */
+export type ApiLightExecutionLastTaskRun = {
+  taskId: string;
+  attempts: number;
+};
+
 export type ApiLightExecution = {
   tenantId: string;
   id: string;
   namespace: string;
   flowId: string;
   flowRevision: number;
+  lastTaskRun?: ApiLightExecutionLastTaskRun;
   inputs?: ApiLightExecutionInputs;
   labels?: Label[];
   state: State;
@@ -1145,6 +1162,7 @@ export const QueryFilterField = {
   EMAIL: 'email',
   TIME_RANGE: 'timeRange',
   PARENT_ID: 'parentId',
+  ANCESTOR_ID: 'ancestorId',
   ORIGIN: 'origin',
   SOURCE_ID: 'sourceId',
   TARGET_ID: 'targetId',
@@ -1152,6 +1170,7 @@ export const QueryFilterField = {
   TRIGGER_ID: 'triggerId',
   TRIGGER_STATE: 'triggerState',
   EXECUTION_ID: 'executionId',
+  TRACE_ID: 'traceId',
   TASK_ID: 'taskId',
   LOOP_RUN_VALUE: 'loopRunValue',
   OPERATION_ID: 'operationId',
@@ -2235,6 +2254,7 @@ export type TaskForExecution = {
   subflowId?: ExecutableTaskSubflowId;
   decisions?: ApprovalDecisions;
   commentRequired?: PropertyApprovalCommentRequired;
+  approval?: boolean;
 };
 
 export type FlowForExecution = AbstractFlow & {

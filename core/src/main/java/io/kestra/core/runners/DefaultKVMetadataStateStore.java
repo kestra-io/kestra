@@ -32,7 +32,6 @@ public class DefaultKVMetadataStateStore implements KVMetadataStateStore {
         this.kvMetadataRepository = kvMetadataRepository;
     }
 
-    /** {@inheritDoc} */
     @Override
     public Optional<PersistedKvMetadata> findByName(String tenantId, String namespace, String name) throws IOException {
         return kvMetadataRepository.findByName(tenantId, namespace, name);

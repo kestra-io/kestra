@@ -7,12 +7,34 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import io.kestra.core.models.kv.PersistedKvMetadata;
 import io.kestra.core.storages.FileAttributes;
 
 import jakarta.annotation.Nullable;
 
-public record KVEntry(String namespace, String key, Integer revision, @Nullable String description, Instant creationDate, Instant updateDate, @Nullable Instant expirationDate) {
+public record KVEntry(
+    String namespace,
+    String key,
+    Integer revision,
+    @Nullable String description,
+    Instant creationDate,
+    Instant updateDate,
+    @Nullable Instant expirationDate,
+    @JsonIgnore @Nullable String valueFile
+) {
+
+    public KVEntry(String namespace, String key, Integer revision, @Nullable String description, Instant creationDate, Instant updateDate, @Nullable Instant expirationDate) {
+        this(namespace, key, revision, description, creationDate, updateDate, expirationDate, null);
+    }
+
+    /**
+     * The storage file holding this revision's value, falling back to the legacy name derived from the revision.
+     */
+    public String valueFileName() {
+        return Optional.ofNullable(valueFile).orElseGet(() -> KVStore.kvFileName(key, revision));
+    }
 
     private static final Pattern captureKeyAndRevision = Pattern.compile("(.*)\\.ion(?:\\.v(\\d+))?$");
 
@@ -44,7 +66,8 @@ public record KVEntry(String namespace, String key, Integer revision, @Nullable 
             persistedKvMetadata.getDescription(),
             persistedKvMetadata.getCreated(),
             persistedKvMetadata.getUpdated(),
-            persistedKvMetadata.getExpirationDate()
+            persistedKvMetadata.getExpirationDate(),
+            persistedKvMetadata.valueFileName()
         );
     }
 }

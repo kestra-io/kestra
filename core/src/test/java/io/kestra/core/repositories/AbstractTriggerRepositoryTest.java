@@ -22,6 +22,8 @@ import org.slf4j.event.Level;
 
 import io.kestra.core.exceptions.InvalidQueryFiltersException;
 import io.kestra.core.models.QueryFilter;
+import io.kestra.core.models.dashboards.ColumnDescriptor;
+import io.kestra.core.models.dashboards.filters.EqualTo;
 import io.kestra.core.models.QueryFilter.Field;
 import io.kestra.core.models.QueryFilter.Op;
 import io.kestra.core.models.flows.State;
@@ -33,6 +35,7 @@ import io.kestra.core.scheduler.model.TriggerType;
 import io.kestra.core.scheduler.store.TriggerStateStore;
 import io.kestra.core.utils.IdUtils;
 import io.kestra.core.utils.TestsUtils;
+import io.kestra.plugin.core.dashboard.data.Triggers;
 
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.Sort;
@@ -1256,5 +1259,33 @@ public abstract class AbstractTriggerRepositoryTest {
         );
         assertThat(page3).hasSize(1);
         assertThat(page3.getTotal()).isEqualTo(5);
+    }
+
+    @Test
+    void dashboard_fetchData_shouldTreatATriggerDisabledInItsFlowAsDisabled() throws Exception {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+
+        // every trigger gets a next evaluation date: some repositories only return those inside the queried window
+        Instant nextEvaluationDate = Instant.now();
+        triggerStateStore.save(trigger(tenant).triggerId("enabled").nextEvaluationDate(nextEvaluationDate).build());
+        triggerStateStore.save(trigger(tenant).triggerId("runtime-disabled").nextEvaluationDate(nextEvaluationDate).disabled(true).build());
+        triggerStateStore.save(trigger(tenant).triggerId("source-disabled").nextEvaluationDate(nextEvaluationDate).sourceDisabled(true).build());
+
+        assertThat(dashboardTriggerIds(tenant, false)).containsExactly("enabled");
+        assertThat(dashboardTriggerIds(tenant, true)).containsExactlyInAnyOrder("runtime-disabled", "source-disabled");
+    }
+
+    private List<Object> dashboardTriggerIds(String tenant, boolean disabled) throws Exception {
+        return triggerRepository.fetchData(
+            tenant,
+            Triggers.<ColumnDescriptor<Triggers.Fields>> builder()
+                .type(Triggers.class.getName())
+                .columns(Map.of("trigger_id", ColumnDescriptor.<Triggers.Fields> builder().field(Triggers.Fields.TRIGGER_ID).build()))
+                .where(List.of(EqualTo.<Triggers.Fields> builder().field(Triggers.Fields.DISABLED).value(disabled).build()))
+                .build(),
+            ZonedDateTime.now().minusHours(1),
+            ZonedDateTime.now().plusHours(1),
+            null
+        ).stream().map(row -> row.get("trigger_id")).toList();
     }
 }

@@ -297,11 +297,34 @@ class DashboardControllerTest {
                     .build()
             );
         }
+        triggerStateStore.save(
+            TriggerState.builder()
+                .tenantId(MAIN_TENANT)
+                .namespace(namespace)
+                .flowId("disabled")
+                .triggerId(IdUtils.create())
+                .workerId("worker")
+                .nextEvaluationDate(now)
+                .disabled(true)
+                .build()
+        );
+        triggerStateStore.save(
+            TriggerState.builder()
+                .tenantId(MAIN_TENANT)
+                .namespace(namespace)
+                .flowId("disabled-in-flow")
+                .triggerId(IdUtils.create())
+                .workerId("worker")
+                .nextEvaluationDate(now)
+                .sourceDisabled(true)
+                .build()
+        );
 
         String csv = exportDefaultChart("next_executions", namespace);
 
         assertThat(csv.indexOf("soonest")).isPositive().isLessThan(csv.indexOf("middle"));
         assertThat(csv.indexOf("middle")).isLessThan(csv.indexOf("last"));
+        assertThat(csv).doesNotContain("disabled");
     }
 
     private String exportDefaultChart(String chartId, String namespace) {

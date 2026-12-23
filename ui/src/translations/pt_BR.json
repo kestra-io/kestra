@@ -558,14 +558,13 @@
       "comment required": "Um comentário é obrigatório para esta decisão.",
       "inputs invalid": "Alguns inputs são inválidos: {errors}",
       "review done": "Sua avaliação foi registrada",
+      "deadline": "Prazo final",
+      "not reviewer": "Você não pode aprovar ou rejeitar esta solicitação.",
       "reviewed": {
-        "title": "Solicitação de aprovação da Execution {id}",
         "explanation": "Esta solicitação de aprovação não está mais aguardando uma revisão.",
         "decision": "Decisão",
-        "by": "Decidido por",
-        "on": "Decidido em",
-        "cancelled by": "Cancelado por",
-        "cancelled on": "Cancelado em",
+        "by": "Decidido por {name}",
+        "cancelled by": "Cancelado por {name}",
         "decisions": {
           "approved": "Aprovado",
           "denied": "Negado",
@@ -578,8 +577,7 @@
       "cancel confirm": "Tem certeza de que deseja cancelar a solicitação de aprovação da execution {id}? Nenhuma branch de decisão será executada.",
       "cancel done": "A solicitação de aprovação foi cancelada",
       "banner": {
-        "pausing": "Esta execução está pausando. A solicitação de aprovação pode ser revisada assim que todas as tasks onWait terminarem.",
-        "paused": "Esta egzekucja está aguardando uma revisão. Aprove ou negue para continuar."
+        "pausing": "Esta execução está pausando. A solicitação de aprovação pode ser revisada assim que todas as tasks onWait terminarem."
       }
     },
     "resume from breakpoint done": "A execução é retomada a partir do ponto de interrupção",

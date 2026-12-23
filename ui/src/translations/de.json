@@ -558,14 +558,13 @@
       "comment required": "Ein Kommentar ist für diese Entscheidung erforderlich.",
       "inputs invalid": "Einige Inputs sind ungültig: {errors}",
       "review done": "Deine Bewertung wurde aufgezeichnet",
+      "deadline": "Frist",
+      "not reviewer": "Du kannst diese Anfrage weder genehmigen noch ablehnen.",
       "reviewed": {
-        "title": "Genehmigungsanfrage für Execution {id}",
         "explanation": "Diese Genehmigungsanfrage wartet nicht mehr auf eine Überprüfung.",
         "decision": "Entscheidung",
-        "by": "Entschieden durch",
-        "on": "Entschieden am",
-        "cancelled by": "Abgebrochen von",
-        "cancelled on": "Abgebrochen am",
+        "by": "Entschieden von {name}",
+        "cancelled by": "Von {name} abgebrochen",
         "decisions": {
           "approved": "Genehmigt",
           "denied": "Verweigert",
@@ -578,8 +577,7 @@
       "cancel confirm": "Möchtest du die Genehmigungsanfrage für Execution {id} wirklich abbrechen? Es wird kein Entscheidungszweig ausgeführt.",
       "cancel done": "Die Genehmigungsanfrage wurde abgebrochen",
       "banner": {
-        "pausing": "Diese Execution wird pausiert. Die Genehmigungsanfrage kann überprüft werden, sobald alle onWait-Tasks abgeschlossen sind.",
-        "paused": "Diese Execution wartet auf eine Überprüfung. Genehmige oder lehne sie ab, um fortzufahren."
+        "pausing": "Diese Execution wird pausiert. Die Genehmigungsanfrage kann überprüft werden, sobald alle onWait-Tasks abgeschlossen sind."
       }
     },
     "resume from breakpoint done": "Die Execution wird ab dem Breakpoint fortgesetzt",

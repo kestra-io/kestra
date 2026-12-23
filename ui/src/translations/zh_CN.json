@@ -558,14 +558,13 @@
       "comment required": "此决定需要评论。",
       "inputs invalid": "某些输入无效：{errors}",
       "review done": "您的评论已记录",
+      "deadline": "截止时间",
+      "not reviewer": "你无法批准或拒绝此请求。",
       "reviewed": {
-        "title": "执行 {id} 的审批请求",
         "explanation": "此审批请求不再等待审核。",
         "decision": "决策",
-        "by": "由",
-        "on": "已决定",
-        "cancelled by": "已取消，取消者：",
-        "cancelled on": "已取消于",
+        "by": "由 {name} 决定",
+        "cancelled by": "由 {name} 取消",
         "decisions": {
           "approved": "已批准",
           "denied": "拒绝",
@@ -578,8 +577,7 @@
       "cancel confirm": "您确定要取消执行 {id} 的审批请求吗？没有决策分支会运行。",
       "cancel done": "审批请求已取消",
       "banner": {
-        "pausing": "此 Execution 正在暂停。所有 onWait Task 完成后即可审核批准请求。",
-        "paused": "此 Execution 正在等待审核。批准或拒绝以继续。"
+        "pausing": "此 Execution 正在暂停。所有 onWait Task 完成后即可审核批准请求。"
       }
     },
     "resume from breakpoint done": "执行已从断点恢复",

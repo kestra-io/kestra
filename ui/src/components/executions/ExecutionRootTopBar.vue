@@ -9,7 +9,6 @@
             />
         </template>
         <template #actions>
-            <ReviewLink v-if="execution" :execution="execution" />
             <template v-if="execution && isMobile">
                 <NavBarActionsDropdown>
                     <component
@@ -33,7 +32,7 @@
                     <component :is="ACTIONS.delete.component" :execution="execution" />
                 </NavBarActionsDropdown>
 
-                <BottomActionBar>
+                <BottomActionBar v-if="!reviewOpen">
                     <slot name="secondary">
                         <component
                             :is="ACTIONS[secondaryKey].component"
@@ -47,7 +46,9 @@
                         v-bind="ACTIONS.replay.props ?? {}"
                         :execution="execution"
                     />
-                    <component :is="ACTIONS.review.component" v-if="reviewInTopBar" type="primary" :execution="execution" />
+                    <NavBarAction v-if="reviewInTopBar" type="primary" :icon="ClipboardCheckOutline" data-test="review-action" @click="reviewOpen = true">
+                        {{ $t("approval.review") }}
+                    </NavBarAction>
                 </BottomActionBar>
             </template>
             <NavBarActions v-else-if="execution">
@@ -92,7 +93,9 @@
                 </template>
 
                 <template #primary>
-                    <component :is="ACTIONS.review.component" v-if="reviewInTopBar" type="primary" :execution="execution" />
+                    <NavBarAction v-if="reviewInTopBar" type="primary" :icon="ClipboardCheckOutline" data-test="review-action" @click="reviewOpen = true">
+                        {{ $t("approval.review") }}
+                    </NavBarAction>
                     <TriggerFlow
                         v-else-if="isAllowedTrigger"
                         type="primary"
@@ -107,7 +110,6 @@
 
 <script setup lang="ts">
     import {computed, type Component} from "vue"
-    import {useRoute} from "vue-router"
     import {useIsMobile} from "../../composables/useIsMobile"
     import {State, type KsBreadcrumbItem} from "@kestra-io/design-system"
 
@@ -117,6 +119,7 @@
     import NavBarActions from "../layout/NavBarActions.vue"
     import NavBarActionsDropdown from "../layout/NavBarActionsDropdown.vue"
     import BottomActionBar from "../layout/BottomActionBar.vue"
+    import ClipboardCheckOutline from "vue-material-design-icons/ClipboardCheckOutline.vue"
     import Play from "vue-material-design-icons/Play.vue"
     import TriggerFlow from "../flows/TriggerFlow.vue"
     import Api from "./overview/components/actions/Api.vue"
@@ -127,12 +130,9 @@
     import Pause from "./overview/components/actions/Pause.vue"
     import Restart from "./overview/components/actions/Restart.vue"
     import Resume from "./overview/components/actions/Resume.vue"
-    import Review from "./overview/components/actions/Review.vue"
-    import ReviewLink from "./ReviewLink.vue"
     import CancelApproval from "./overview/components/actions/CancelApproval.vue"
     import {findApprovalTask, findApprovalTaskRun} from "../../utils/approval"
     import * as ExecutionUtils from "../../utils/executionUtils"
-    import {useApprovalReviewer} from "../../composables/useApprovalReviewer"
     import ResumeFromBreakpoint from "./overview/components/actions/ResumeFromBreakpoint.vue"
     import Unqueue from "./overview/components/actions/Unqueue.vue"
     import action from "../../models/action"
@@ -149,10 +149,11 @@
         };
     }>()
 
+    const reviewOpen = defineModel<boolean>("reviewOpen", {default: false})
+
     const executionsStore = useExecutionsStore()
     const authStore = useAuthStore()
     const isMobile = useIsMobile()
-    const route = useRoute()
 
     const execution = computed(() => executionsStore.execution)
 
@@ -166,7 +167,6 @@
         | "kill"
         | "pause"
         | "resume"
-        | "review"
         | "cancelApproval"
         | "resumeFromBreakpoint"
         | "unqueue"
@@ -181,7 +181,6 @@
         kill: {component: Kill},
         pause: {component: Pause},
         resume: {component: Resume},
-        review: {component: Review},
         cancelApproval: {component: CancelApproval},
         resumeFromBreakpoint: {component: ResumeFromBreakpoint},
         unqueue: {component: Unqueue},
@@ -201,12 +200,8 @@
         execution.value !== undefined && findApprovalTaskRun(execution.value, executionsStore.flow, "PAUSED") !== undefined,
     )
 
-    const {enabled: reviewEnabled} = useApprovalReviewer(() => execution.value)
-
-    /** Review takes Execute's place, except on the desktop tabs whose banner already offers it: mobile shows no banner. */
-    const reviewInTopBar = computed(() =>
-        executionFlowLoaded.value && pausedOnApproval.value && reviewEnabled.value && (isMobile.value || route.meta.reviewInBanner !== true),
-    )
+    /** Review takes Execute's place while the review panel is closed. */
+    const reviewInTopBar = computed(() => executionFlowLoaded.value && pausedOnApproval.value && !reviewOpen.value)
 
     const pausedBesideApproval = computed(() =>
         execution.value !== undefined && executionsStore.flow !== undefined

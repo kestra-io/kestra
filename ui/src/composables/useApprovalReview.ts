@@ -26,6 +26,8 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     // The task properties can be expressions, so the rendered values are read from the paused task run's outputs.
     const renderedCommentRequired = ref<string>()
     const title = ref<string>()
+    const due = ref<string>()
+    const outputs = ref<Record<string, unknown>>({})
     const commentRequired = computed(() => renderedCommentRequired.value ?? target().task.commentRequired)
     const isCommentOptional = computed(() => !((commentRequired.value ?? "") in COMMENT_HINT_KEYS))
     const commentHintKey = computed(() => COMMENT_HINT_KEYS[commentRequired.value ?? ""] ?? "approval.comment hint.optional")
@@ -33,26 +35,26 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
     async function loadOutputs() {
         renderedCommentRequired.value = undefined
         title.value = undefined
+        due.value = undefined
+        outputs.value = {}
         const {executionId, taskRunId} = target()
-        const outputs = await loadTaskRunOutputs(executionId, taskRunId).catch((e: unknown): Record<string, unknown> => {
+        const loaded = await loadTaskRunOutputs(executionId, taskRunId).catch((e: unknown): Record<string, unknown> => {
             if (!handledIf(e, [403])) throw e
             return {}
         })
-        if (typeof outputs.commentRequired === "string") {
-            renderedCommentRequired.value = outputs.commentRequired
+        outputs.value = loaded
+        if (typeof loaded.commentRequired === "string") {
+            renderedCommentRequired.value = loaded.commentRequired
         }
-        if (typeof outputs.title === "string") {
-            title.value = outputs.title
+        if (typeof loaded.title === "string") {
+            title.value = loaded.title
+        }
+        if (typeof loaded.due === "string") {
+            due.value = loaded.due
         }
     }
 
-    function isCommentMissing(decision: ReviewDecision) {
-        const missing = isCommentRequired(commentRequired.value, decision) && comment.value.trim() === ""
-        if (missing) {
-            toast.error(t("approval.comment required"))
-        }
-        return missing
-    }
+    const lacksComment = (decision: ReviewDecision) => isCommentRequired(commentRequired.value, decision) && comment.value.trim() === ""
 
     /** @return whether the review was recorded */
     async function send(decision: ReviewDecision, formData = new FormData()) {
@@ -78,5 +80,5 @@ export function useApprovalReview(target: () => {executionId: string; taskRunId:
         }
     }
 
-    return {comment, submitting, title, commentHintKey, isCommentOptional, loadOutputs, isCommentMissing, send}
+    return {comment, submitting, title, due, outputs, commentHintKey, isCommentOptional, loadOutputs, lacksComment, send}
 }

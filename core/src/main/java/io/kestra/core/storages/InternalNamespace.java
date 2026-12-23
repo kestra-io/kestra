@@ -365,13 +365,22 @@ public class InternalNamespace implements Namespace {
         Path file = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
 
         Matcher suffix = STORAGE_REVISION_SUFFIX.matcher(file.toString());
-        Path path = file;
-        int revision = 1;
         if (suffix.matches() && Integer.parseInt(suffix.group(2)) > 1) {
-            path = Path.of(suffix.group(1));
-            revision = Integer.parseInt(suffix.group(2));
+            try {
+                return liveFile(Path.of(suffix.group(1)), Integer.parseInt(suffix.group(2)));
+            } catch (FileNotFoundException revisionNotFound) {
+                // the name of a file can itself end like a revision, its first revision is then stored without any suffix
+                try {
+                    return liveFile(file, 1);
+                } catch (FileNotFoundException e) {
+                    throw revisionNotFound;
+                }
+            }
         }
+        return liveFile(file, 1);
+    }
 
+    private NamespaceFile liveFile(Path path, int revision) throws IOException {
         liveFileMetadata(path, revision);
         return NamespaceFile.of(namespace, NamespaceFile.normalize(path), revision);
     }

@@ -11,11 +11,12 @@
         @back="fieldNav.pop"
     />
 
-    <KsAlert v-if="hasFailedDefinitions" type="error" :closable="false" data-test="task-editor-definition-error">
-        {{ $t("block_editor.definition_load_error") }}
-        <KsButton size="small" data-test="task-editor-definition-retry" @click="retryDefinitions">
-            {{ $t("retry") }}
-        </KsButton>
+    <KsAlert v-if="hasFailedDefinitions" type="error" :title="$t('block_editor.definition_load_error')" :closable="false" data-test="task-editor-definition-error">
+        <template #action>
+            <KsButton size="small" data-test="task-editor-definition-retry" @click="retryDefinitions">
+                {{ $t("retry") }}
+            </KsButton>
+        </template>
     </KsAlert>
     <KsSkeleton v-if="isAwaitingSchema" :rows="5" animated data-test="task-editor-schema-skeleton" />
     <KsForm v-else-if="isTaskDefinitionBasedOnType && !navStack.length" labelPosition="top">

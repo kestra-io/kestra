@@ -129,6 +129,22 @@ describe("plugins store schema load", () => {
         expect([...store.flowStubTypes]).toEqual([])
     })
 
+    it("reloads the schemas already loaded and increments the revision when the installed plugins change", async () => {
+        let version = 1
+        schemasFromTypeMock.mockImplementation(async () => ({definitions: {Version: {const: version}}}))
+        await store.lazyLoadSchemaType({type: "flow"})
+        await store.lazyLoadSchemaType({type: "dashboard"})
+        schemasFromTypeMock.mockClear()
+        version = 2
+
+        await store.refreshSchemas()
+
+        expect(store.schemaRevision).toBe(1)
+        expect(schemasFromTypeMock).toHaveBeenCalledTimes(2)
+        expect(store.schemaType?.flow.definitions.Version).toEqual({const: 2})
+        expect(store.schemaType?.dashboard.definitions.Version).toEqual({const: 2})
+    })
+
     // Topology also mounts read-only on an execution, where nothing ever needs the megabytes of schema.
     it("fetches the flow schema only once a form calls the loader, and reports it on its way", () => {
         expect(schemasFromTypeMock).not.toHaveBeenCalled()

@@ -13,7 +13,10 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.kestra.core.docs.JsonSchemaCompactor;
+import io.kestra.core.docs.JsonSchemaGenerator;
 import io.kestra.core.docs.SchemaType;
+import io.kestra.core.models.tasks.Task;
+import io.kestra.core.models.triggers.AbstractTrigger;
 
 import jakarta.annotation.Nullable;
 
@@ -28,8 +31,7 @@ final class PluginSchemaBundleMerger {
 
     // Appended to every stub's doc so the editor signals, while typing, that the type is not
     // installed; accurate whether or not auto-install is enabled on the instance.
-    private static final String STUB_NOTE =
-        "**Plugin not installed.** With plugin auto-install enabled, it is installed automatically when the flow is saved.";
+    private static final String STUB_NOTE = "**Plugin not installed.** With plugin auto-install enabled, it is installed automatically when the flow is saved.";
 
     private PluginSchemaBundleMerger() {
     }
@@ -53,7 +55,7 @@ final class PluginSchemaBundleMerger {
      * shadowed and re-merging is idempotent.
      *
      * <p>
-     * With {@code stubs}, the added definitions of tasks and triggers carry no property and are marked {@code $stub}.
+     * With {@code stubs}, the added definitions of tasks and triggers are stubs, see {@link JsonSchemaGenerator#stubOf}.
      */
     static void mergeLightweightSubtypes(ObjectNode local, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots, boolean stubs) {
         JsonNode localDefsNode = local.get("definitions");
@@ -64,7 +66,7 @@ final class PluginSchemaBundleMerger {
 
         bundleRoots.forEach((type, bundleRootRef) ->
         {
-            boolean stubbed = stubs && isStubbable(type);
+            Class<?> stubBase = stubs ? baseClass(type) : null;
             ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(bundleRootRef));
             if (bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
                 return;
@@ -80,7 +82,7 @@ final class PluginSchemaBundleMerger {
             ObjectNode localEntry = definitionEntry(localDefinitions, definitionKeyFromRef(bundleRootRef));
             if (localEntry != null) {
                 ArrayNode namedAnyOf = localEntry.get("anyOf") instanceof ArrayNode existing ? existing : localEntry.putArray("anyOf");
-                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions, stubbed);
+                extendSite(namedAnyOf, bundleSubtypes, localDefinitions, bundleDefinitions, stubBase);
             }
 
             anyOfSites.forEach(site ->
@@ -88,7 +90,7 @@ final class PluginSchemaBundleMerger {
                 if (Collections.disjoint(refKeys(site), bundleSubtypes)) {
                     return;
                 }
-                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions, stubbed);
+                extendSite(site, bundleSubtypes, localDefinitions, bundleDefinitions, stubBase);
             });
         });
     }
@@ -106,7 +108,7 @@ final class PluginSchemaBundleMerger {
         boolean added = false;
         for (Map.Entry<SchemaType, String> root : bundleRoots.entrySet()) {
             ObjectNode bundleEntry = definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue()));
-            if (!isStubbable(root.getKey()) || bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
+            if (baseClass(root.getKey()) == null || bundleEntry == null || !(bundleEntry.get("anyOf") instanceof ArrayNode bundleBranches)) {
                 continue;
             }
             Set<String> bundleSubtypes = refKeys(bundleBranches);
@@ -130,18 +132,24 @@ final class PluginSchemaBundleMerger {
     @Nullable
     static ObjectNode taskOrTriggerDefinition(String fqcn, ObjectNode bundleDefinitions, Map<SchemaType, String> bundleRoots) {
         boolean listed = bundleRoots.entrySet().stream()
-            .filter(root -> isStubbable(root.getKey()))
+            .filter(root -> baseClass(root.getKey()) != null)
             .map(root -> definitionEntry(bundleDefinitions, definitionKeyFromRef(root.getValue())))
             .anyMatch(entry -> entry != null && entry.get("anyOf") instanceof ArrayNode branches && refKeys(branches).contains(fqcn));
         return listed ? lightweightDefinition(fqcn, definitionEntry(bundleDefinitions, fqcn)) : null;
     }
 
-    private static boolean isStubbable(SchemaType type) {
-        return type == SchemaType.TASK || type == SchemaType.TRIGGER;
+    /** The base class of the plugins of {@code type}, or {@code null} when that type is never stubbed. */
+    @Nullable
+    private static Class<?> baseClass(SchemaType type) {
+        return switch (type) {
+            case TASK -> Task.class;
+            case TRIGGER -> AbstractTrigger.class;
+            default -> null;
+        };
     }
 
     /** Appends a {@code $ref} branch (and its lightweight definition when missing) for every bundle subtype not already listed at {@code site}. */
-    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions, boolean stubbed) {
+    private static void extendSite(ArrayNode site, Set<String> bundleSubtypes, ObjectNode localDefinitions, ObjectNode bundleDefinitions, @Nullable Class<?> stubBase) {
         Set<String> existingSubtypes = refKeys(site);
         bundleSubtypes.forEach(subtypeKey ->
         {
@@ -150,16 +158,14 @@ final class PluginSchemaBundleMerger {
             }
             if (!localDefinitions.has(subtypeKey)) {
                 ObjectNode definition = lightweightDefinition(subtypeKey, definitionEntry(bundleDefinitions, subtypeKey));
-                localDefinitions.set(subtypeKey, stubbed ? stub(definition) : definition);
+                localDefinitions.set(subtypeKey, stubBase == null ? definition : stub(stubBase, definition));
             }
             site.add(JsonNodeFactory.instance.objectNode().put("$ref", "#/definitions/" + subtypeKey));
         });
     }
 
-    private static ObjectNode stub(ObjectNode definition) {
-        ObjectNode stub = JsonNodeFactory.instance.objectNode().put("type", "object").put("$stub", true);
-        stub.putObject("properties").set("type", definition.path("properties").path("type"));
-        stub.putArray("required").add("type");
+    private static ObjectNode stub(Class<?> baseClass, ObjectNode definition) {
+        ObjectNode stub = JsonSchemaGenerator.stubOf(baseClass, definition.path("properties").path("type"));
         copyText(definition, stub, "title");
         copyText(definition, stub, "$deprecated");
         return stub;

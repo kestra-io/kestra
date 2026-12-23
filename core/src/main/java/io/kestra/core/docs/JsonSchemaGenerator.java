@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.github.victools.jsonschema.generator.*;
@@ -48,9 +49,9 @@ import io.kestra.core.models.dashboards.charts.Chart;
 import io.kestra.core.models.dashboards.charts.DataChart;
 import io.kestra.core.models.dashboards.charts.DataChartKPI;
 import io.kestra.core.models.enums.MonacoLanguages;
+import io.kestra.core.models.flows.OutputType;
 import io.kestra.core.models.property.Data;
 import io.kestra.core.models.property.Property;
-import io.kestra.core.models.flows.OutputType;
 import io.kestra.core.models.tasks.Output;
 import io.kestra.core.models.tasks.Task;
 import io.kestra.core.models.tasks.common.EncryptedString;
@@ -65,6 +66,8 @@ import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.PebbleUtil;
 import io.kestra.core.validations.TimezoneId;
 import io.kestra.core.validations.validator.TableInputValidator;
+import io.kestra.plugin.core.log.Log;
+import io.kestra.plugin.core.trigger.Schedule;
 
 import io.micronaut.core.annotation.Nullable;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -105,6 +108,9 @@ public class JsonSchemaGenerator {
         .collect(Collectors.joining("|", ".*(", ").*"));
 
     static final String EXAMPLES_HEADING = "##### Examples\n";
+
+    // Any task or trigger describes the properties of its base class: these two ship with the core.
+    private static final Map<Class<?>, Class<?>> BASE_PROPERTIES_SAMPLES = Map.of(Task.class, Log.class, AbstractTrigger.class, Schedule.class);
 
     private final PluginRegistry pluginRegistry;
 
@@ -154,10 +160,68 @@ public class JsonSchemaGenerator {
 
     /**
      * Same schema as {@link #schemas(Class, boolean)}, except that each task and trigger outside {@code fullTypes} is a stub:
-     * its type and aliases, title and deprecation, marked {@code $stub}. Stubbed classes are not walked by reflection.
+     * its id, type and aliases, title and deprecation, marked {@code $stub}, plus the properties of its base class shared by
+     * reference. Stubbed classes are not walked by reflection.
      */
+    @SuppressWarnings("unchecked")
     public <T> Map<String, Object> schemasWithStubs(Class<? extends T> cls, boolean arrayOf, Set<Class<?>> fullTypes) {
-        return this.schemas(cls, arrayOf, Collections.emptyList(), false, fullTypes);
+        Map<String, Object> schema = this.schemas(cls, arrayOf, Collections.emptyList(), false, fullTypes);
+        Set<String> refs = new HashSet<>();
+        collectRefs(schema, refs);
+        BASE_PROPERTIES_SAMPLES.keySet()
+            .stream()
+            .filter(base -> refs.contains(stubBaseName(base)))
+            .forEach(base -> ((Map<String, Object>) schema.get("definitions")).putAll(this.basePropertiesDefinitions(base)));
+        return schema;
+    }
+
+    /**
+     * A stub of a task or trigger, {@code baseClass} being {@link Task} or {@link AbstractTrigger}. The {@code id} is declared
+     * here because editors read the properties to insert for a type from its own definition.
+     */
+    public static ObjectNode stubOf(Class<?> baseClass, JsonNode typeProperty) {
+        ObjectNode stub = JsonNodeFactory.instance.objectNode().put("type", "object").put("$stub", true);
+        ObjectNode properties = stub.putObject("properties");
+        properties.putObject("id").put("type", "string");
+        properties.set("type", typeProperty);
+        stub.putArray("required").add("id").add("type");
+        stub.putArray("allOf").addObject().put("$ref", "#/definitions/" + stubBaseName(baseClass));
+        return stub;
+    }
+
+    // Not a class name, so it cannot collide with a definition of a type.
+    private static String stubBaseName(Class<?> baseClass) {
+        return baseClass == Task.class ? "stub-base-task" : "stub-base-trigger";
+    }
+
+    /** The definition the stubs of {@code baseClass} refer to, plus the helper definitions it uses. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> basePropertiesDefinitions(Class<?> baseClass) {
+        Class<?> sample = BASE_PROPERTIES_SAMPLES.get(baseClass);
+        Map<String, Object> schema = this.schemas(sample, false, Collections.emptyList(), false, Set.of(sample));
+        String main = definitionName((String) schema.get("$ref"));
+        Map<String, Object> definitions = (Map<String, Object>) schema.get("definitions");
+
+        Map<String, Object> properties = new LinkedHashMap<>((Map<String, Object>) ((Map<String, Object>) definitions.get(main)).get("properties"));
+        properties.keySet().retainAll(Arrays.stream(baseClass.getDeclaredFields()).map(Field::getName).collect(Collectors.toSet()));
+        properties.remove("type");
+        Map<String, Object> base = Map.of("type", "object", "properties", properties);
+
+        Map<String, Object> own = new LinkedHashMap<>();
+        own.put(main, base);
+        Deque<Object> toVisit = new ArrayDeque<>(List.of(base));
+        while (!toVisit.isEmpty()) {
+            Set<String> refs = new HashSet<>();
+            collectRefs(toVisit.pop(), refs);
+            refs.stream()
+                .filter(name -> !own.containsKey(name))
+                .forEach(name ->
+                {
+                    own.put(name, definitions.get(name));
+                    toVisit.push(definitions.get(name));
+                });
+        }
+        return withSuffixedNames(own, main, stubBaseName(baseClass));
     }
 
     /**
@@ -178,34 +242,41 @@ public class JsonSchemaGenerator {
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> definitionsOfClass(Class<?> type) {
-        Map<String, Object> schema = this.schemasWithStubs(type, false, Set.of(type));
+        Map<String, Object> schema = this.schemas(type, false, Collections.emptyList(), false, Set.of(type));
         String main = definitionName((String) schema.get("$ref"));
         Map<String, Object> own = new LinkedHashMap<>((Map<String, Object>) schema.get("definitions"));
         own.values().removeIf(definition -> definition instanceof Map<?, ?> map && map.containsKey("$stub"));
 
         Map<String, Object> compacted = (Map<String, Object>) JsonSchemaCompactor.compact(Map.of("definitions", own)).get("definitions");
+        return withSuffixedNames(compacted, main, main);
+    }
+
+    /** Renames {@code main} to {@code name} and suffixes every other definition with that name. */
+    private static Map<String, Object> withSuffixedNames(Map<String, Object> definitions, String main, String name) {
         Map<String, Object> renamed = new LinkedHashMap<>();
-        compacted.forEach((name, definition) -> renamed.put(
-            name.equals(main) ? name : name + "@" + main,
-            withSuffixedRefs(definition, compacted.keySet(), main)
-        ));
+        definitions.forEach(
+            (key, definition) -> renamed.put(
+                key.equals(main) ? name : key + "@" + name,
+                withSuffixedRefs(definition, definitions.keySet(), main, name)
+            )
+        );
         return renamed;
     }
 
-    private static Object withSuffixedRefs(Object node, Set<String> ownNames, String main) {
+    private static Object withSuffixedRefs(Object node, Set<String> ownNames, String main, String name) {
         if (node instanceof Map<?, ?> map) {
             Map<String, Object> copy = new LinkedHashMap<>();
             map.forEach((key, value) ->
             {
                 if ("$ref".equals(key) && value instanceof String ref && ownNames.contains(definitionName(ref)) && !definitionName(ref).equals(main)) {
-                    copy.put("$ref", ref + "@" + main);
+                    copy.put("$ref", ref + "@" + name);
                 } else {
-                    copy.put((String) key, withSuffixedRefs(value, ownNames, main));
+                    copy.put((String) key, withSuffixedRefs(value, ownNames, main, name));
                 }
             });
             return copy;
         }
-        return node instanceof List<?> list ? list.stream().map(value -> withSuffixedRefs(value, ownNames, main)).toList() : node;
+        return node instanceof List<?> list ? list.stream().map(value -> withSuffixedRefs(value, ownNames, main, name)).toList() : node;
     }
 
     public <T> Map<String, Object> schemas(Class<? extends T> cls, boolean arrayOf, List<String> allowedPluginTypes, boolean withOutputs) {
@@ -1335,14 +1406,13 @@ public class JsonSchemaGenerator {
             Optional.ofNullable(io.kestra.core.models.Plugin.getAliases(type)).ifPresent(names::addAll);
             names.addAll(aliases.getOrDefault(type, List.of()));
 
-            ObjectNode stub = context.getGeneratorConfig().createObjectNode().put("type", "object").put("$stub", true);
-            ObjectNode typeNode = stub.putObject("properties").putObject("type");
+            ObjectNode typeNode = context.getGeneratorConfig().createObjectNode();
             if (names.size() == 1) {
                 typeNode.put("const", type.getName());
             } else {
                 names.forEach(typeNode.putArray("enum")::add);
             }
-            stub.putArray("required").add("type");
+            ObjectNode stub = stubOf(Task.class.isAssignableFrom(type) ? Task.class : AbstractTrigger.class, typeNode);
             Schema schema = type.getAnnotation(Schema.class);
             if (schema != null && !schema.title().isEmpty()) {
                 stub.put("title", schema.title());

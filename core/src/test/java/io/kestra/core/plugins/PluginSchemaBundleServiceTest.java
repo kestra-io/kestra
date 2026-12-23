@@ -351,7 +351,9 @@ class PluginSchemaBundleServiceTest {
         // Then
         Map<String, Object> stub = (Map<String, Object>) ((Map<String, Object>) merged.get("definitions")).get("a.Task");
         assertThat(stub).containsEntry("$stub", true).containsEntry("title", "A task");
-        assertThat((Map<String, Object>) stub.get("properties")).containsOnlyKeys("type");
+        assertThat((Map<String, Object>) stub.get("properties")).containsOnlyKeys("id", "type");
+        assertThat((List<String>) stub.get("required")).containsExactly("id", "type");
+        assertThat(stub.get("allOf")).isEqualTo(List.of(Map.of("$ref", "#/definitions/stub-base-task")));
         Map<String, Object> definition = (Map<String, Object>) service.definitionsOf("a.Task").orElseThrow().get("a.Task");
         assertThat((Map<String, Object>) definition.get("properties")).containsKeys("type", "level");
         assertThat(service.definitionsOf("a.Nested")).isEmpty();

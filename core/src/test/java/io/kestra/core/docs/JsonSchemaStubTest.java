@@ -12,6 +12,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.junit.annotations.KestraTest;
@@ -63,7 +64,38 @@ class JsonSchemaStubTest {
 
         Map<?, ?> stub = (Map<?, ?>) stubbed.get("io.kestra.plugin.core.flow.LoopUntil");
         assertThat(stub.get("$stub")).isEqualTo(true);
-        assertThat(stub.get("properties")).isEqualTo(Map.of("type", Map.of("enum", List.of("io.kestra.plugin.core.flow.LoopUntil", "io.kestra.plugin.core.flow.WaitFor"))));
+        assertThat(stub.get("properties")).isEqualTo(
+            Map.of(
+                "id", Map.of("type", "string"),
+                "type", Map.of("enum", List.of("io.kestra.plugin.core.flow.LoopUntil", "io.kestra.plugin.core.flow.WaitFor"))
+            )
+        );
+        assertThat(stub.get("required")).isEqualTo(List.of("id", "type"));
+        assertThat(stub.get("allOf")).isEqualTo(List.of(Map.of("$ref", "#/definitions/stub-base-task")));
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        {
+            "stub-base-task, io.kestra.plugin.core.log.Log",
+            "stub-base-trigger, io.kestra.plugin.core.trigger.Schedule"
+        }
+    )
+    @SuppressWarnings("unchecked")
+    void shouldShareTheBasePropertiesOfStubsAsTheFullSchemaDescribesThem(String baseName, String type) {
+        Map<String, Object> full = definitions(jsonSchemaGenerator.schemas(Flow.class));
+        Map<String, Object> stubbed = definitions(jsonSchemaGenerator.schemasWithStubs(Flow.class, false, Set.of()));
+
+        Map<String, Object> base = (Map<String, Object>) stubbed.get(baseName);
+        Map<String, Object> properties = (Map<String, Object>) base.get("properties");
+        Map<String, Object> fullProperties = (Map<String, Object>) ((Map<String, Object>) full.get(type)).get("properties");
+
+        assertThat(base).containsOnlyKeys("type", "properties");
+        assertThat(properties).containsKeys("id", "description", "disabled", "workerSelector").doesNotContainKeys("type", "message", "cron");
+        properties.forEach(
+            (name, property) -> assertThat(expand(property, stubbed, Set.of(), new ArrayDeque<>()))
+                .isEqualTo(expand(fullProperties.get(name), full, Set.of(), new ArrayDeque<>()))
+        );
     }
 
     @Test

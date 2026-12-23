@@ -217,7 +217,8 @@ public class McpToolService implements McpToolSource {
                 deleteStoredFiles(runtime);
                 return Mono.just(errorResult(new FlowChecksFailedException(failedChecks).getMessage()));
             }
-            Execution toRun = Check.Behavior.FAIL_EXECUTION.equals(behavior) ? execution.withState(State.Type.FAILED) : execution;
+            Execution resolved = execution.withInputs(resolvedInputs.values());
+            Execution toRun = Check.Behavior.FAIL_EXECUTION.equals(behavior) ? resolved.withState(State.Type.FAILED) : resolved;
 
             return runFlowForMcpTask(flow, toRun, context.getActor())
                 .flatMap(executionResult ->

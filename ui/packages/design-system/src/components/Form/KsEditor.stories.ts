@@ -210,6 +210,7 @@ type EditorHandle = {
     getEditor: () => {
         getValue?: () => string
         getOriginalEditor?: () => unknown
+        getModifiedEditor?: () => {getValue: () => string}
         setPosition?: (position: {lineNumber: number; column: number}) => void
         setSelection?: (range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}) => void
         createDecorationsCollection?: (decorations: {range: {startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number}; options: {isWholeLine: boolean; className: string; hoverMessage?: {value: string; supportThemeIcons?: boolean}}}[]) => unknown
@@ -387,6 +388,19 @@ export const DiffResolvesDiffEditor: Story = {
         await settled("diff")
         const editor = handles["diff"]!.getEditor()
         if (typeof editor?.getOriginalEditor !== "function") throw new Error("an original prop no longer resolves a diff editor")
+    },
+}
+
+export const DiffFollowsModelValue: Story = {
+    parameters: {controls: {disable: true}},
+    render: handleStory("diff-model", "<div style=\"padding:24px;height:300px\"><button data-test=\"diff-model-change\" @click=\"value = 'id: after'\" /><ks-editor ref=\"editor\" :modelValue=\"value\" original=\"id: before\" readOnly lang=\"yaml\" /></div>"),
+    play: async ({canvasElement}) => {
+        await settled("diff-model")
+        canvasElement.querySelector<HTMLButtonElement>("[data-test='diff-model-change']")!.click()
+        await new Promise(resolve => setTimeout(resolve, 50))
+        if (handles["diff-model"]!.getEditor()?.getModifiedEditor?.()?.getValue() !== "id: after") {
+            throw new Error("a diff editor no longer follows a modelValue changed by its parent")
+        }
     },
 }
 

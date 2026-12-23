@@ -672,10 +672,8 @@ export function useKsEditor(
 
     watch(() => props.modelValue, (newValue) => {
         emittedValue = undefined
-        if (localEditor.value) {
-            const modEditor = getModifiedEditor()
-            if (newValue !== modEditor?.getValue()) modEditor?.setValue(newValue)
-        }
+        const modEditor = getModifiedEditor()
+        if (modEditor && newValue !== modEditor.getValue()) modEditor.setValue(newValue)
     })
 
     watch(() => props.original, (newValue) => {

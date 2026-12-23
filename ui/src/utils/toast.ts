@@ -99,7 +99,7 @@ export const makeToast = (t: (t:string, options?: Record<string, string>) => str
             const handle = KsNotification({
                     title: title || t("success"),
                     message: action
-                        ? h("div", {style: {display: "flex", alignItems: "center", gap: "var(--ks-spacing-3)"}}, [
+                        ? h("div", {style: {display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--ks-spacing-3)"}}, [
                             wrapMessage(message, "toast-success"),
                             h(KsButton, {
                                 size: "small",

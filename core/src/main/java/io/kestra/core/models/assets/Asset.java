@@ -158,7 +158,8 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
     }
 
     /**
-     * Merges this asset over {@code previousAsset}, which is {@code null} on creation.
+     * Merges this asset over {@code previousAsset}, which is {@code null} on creation. Metadata objects are merged
+     * key by key and a declared list replaces the stored one, except under {@link #SYSTEM_METADATA_PREFIX}, where it adds to it.
      *
      * @param previousAsset the stored asset this one is merged over, or {@code null} when creating.
      * @param namespaceDeclared whether the source explicitly declared the namespace field (present, even as
@@ -185,14 +186,14 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         this.displayName = Optional.ofNullable(this.displayName).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDisplayName)).orElse(null);
         this.description = Optional.ofNullable(this.description).or(() -> Optional.ofNullable(previousAsset).map(Asset::getDescription)).orElse(null);
         Map<String, Object> incomingMetadata = MapUtils.emptyOnNull(this.metadata);
-        Map<String, Object> previousMetadata = Optional.ofNullable(previousAsset).map(Asset::getMetadata).orElse(null);
-        Map<String, Object> mergedMetadata = previousMetadata == null
-            ? new HashMap<>(incomingMetadata)
-            : MapUtils.mergeWithNullableValues(previousMetadata, incomingMetadata);
+        Map<String, Object> previousMetadata = MapUtils.emptyOnNull(Optional.ofNullable(previousAsset).map(Asset::getMetadata).orElse(null));
+        Map<String, Object> mergedMetadata = MapUtils.mergeWithNullableValues(previousMetadata, incomingMetadata);
         incomingMetadata.forEach((key, value) ->
         {
             if (value == null) {
                 mergedMetadata.remove(key);
+            } else if (!key.startsWith(SYSTEM_METADATA_PREFIX)) {
+                mergedMetadata.put(key, mergeReplacingLists(previousMetadata.get(key), value));
             }
         });
         this.metadata = mergedMetadata;
@@ -204,6 +205,18 @@ public abstract class Asset implements HasUID, SoftDeletable<Asset>, Plugin {
         this.partOf = Optional.ofNullable(this.partOf).or(() -> Optional.ofNullable(previousAsset).map(Asset::getPartOf)).orElse(null);
 
         return (T) this;
+    }
+
+    private static Object mergeReplacingLists(Object previous, Object incoming) {
+        if (incoming == null) {
+            return previous;
+        }
+        if (!(previous instanceof Map<?, ?> previousMap) || !(incoming instanceof Map<?, ?> incomingMap)) {
+            return incoming;
+        }
+        Map<Object, Object> merged = new HashMap<>(previousMap);
+        incomingMap.forEach((key, value) -> merged.put(key, mergeReplacingLists(previousMap.get(key), value)));
+        return merged;
     }
 
     /** Convenience for callers with no raw-source presence information: a non-null namespace is treated as declared. */

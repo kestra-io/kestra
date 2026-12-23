@@ -1,5 +1,6 @@
 package io.kestra.plugin.core.http;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -409,13 +410,7 @@ class RequestTest {
                 .method(Property.ofValue("POST"))
                 .contentType(Property.ofValue(MediaType.APPLICATION_FORM_URLENCODED))
                 .uri(Property.ofValue(server.getURL().toString() + "/post/url-encoded"))
-                .headers(
-                    Property.ofValue(
-                        Map.of(
-                            "test", "{{ inputs.test }}"
-                        )
-                    )
-                )
+                .headers(Property.ofExpression("{\"test\": \"{{ inputs.test }}\"}"))
                 .formData(Property.ofValue(ImmutableMap.of("hello", "world")))
                 .build();
 
@@ -464,6 +459,43 @@ class RequestTest {
             assertThat(output.getBody()).isEqualTo("world > " + IOUtils.toString(new FileInputStream(file), StandardCharsets.UTF_8));
             assertThat(output.getCode()).isEqualTo(200);
         }
+    }
+
+    @Test
+    void shouldNotRenderHeadersAndFormDataTwice() throws Exception {
+        URI fileStorage = storageInterface.put(
+            MAIN_TENANT,
+            null,
+            new URI("/" + IdUtils.create()),
+            new ByteArrayInputStream("content".getBytes(StandardCharsets.UTF_8))
+        );
+        Request task = Request.builder()
+            .id(RequestTest.class.getSimpleName())
+            .type(RequestTest.class.getName())
+            .method(Property.ofValue("POST"))
+            .contentType(Property.ofValue(MediaType.MULTIPART_FORM_DATA))
+            .uri(Property.ofValue("http://localhost/post/multipart"))
+            .headers(Property.ofExpression("{\"X-Data\": \"{{ inputs.data }}\"}"))
+            .formData(
+                Property.ofExpression(
+                    "{\"text\": \"{{ inputs.data }}\", \"{{ inputs.data }}\": \"key\", \"file\": {\"name\": \"{{ inputs.data }}\", \"content\": \"{{ inputs.file }}\"}}"
+                )
+            )
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory,
+            task,
+            ImmutableMap.of("marker", "rendered", "data", "{{ inputs.marker }}", "file", fileStorage.toString())
+        );
+
+        io.kestra.core.http.HttpRequest request = task.request(runContext);
+
+        assertThat(request.getHeaders().firstValue("X-Data")).hasValue("{{ inputs.marker }}");
+        Map<String, Object> content = ((io.kestra.core.http.HttpRequest.MultipartRequestBody) request.getBody()).getContent();
+        assertThat(content)
+            .containsEntry("text", "{{ inputs.marker }}")
+            .containsEntry("{{ inputs.marker }}", "key");
+        assertThat((File) content.get("file")).hasName("{{ inputs.marker }}").hasContent("content");
     }
 
     @Test

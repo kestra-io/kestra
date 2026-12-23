@@ -33,6 +33,8 @@ public class TaskForExecution implements TaskInterface {
 
     protected Property<Approval.CommentRequired> commentRequired;
 
+    protected Boolean approval;
+
     public static TaskForExecution of(TaskInterface task) {
         return of(task, UnaryOperator.identity());
     }
@@ -51,7 +53,7 @@ public class TaskForExecution implements TaskInterface {
             .inputs(inputs);
 
         if (task instanceof Approval approval) {
-            taskForExecutionBuilder.decisions(approval.getDecisions()).commentRequired(approval.getCommentRequired());
+            taskForExecutionBuilder.decisions(approval.getDecisions()).commentRequired(approval.getCommentRequired()).approval(true);
         }
 
         if (task instanceof ExecutableTask<?> executableTask) {

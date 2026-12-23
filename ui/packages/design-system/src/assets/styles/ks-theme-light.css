@@ -101,6 +101,7 @@
     /* dependencies */
     --ks-dependencies-edge-consumed-by: var(--ks-green-500);
     --ks-dependencies-edge-default: var(--ks-gray-neutral-300);
+    --ks-dependencies-edge-depends-on: var(--ks-primary-700);
     --ks-dependencies-edge-faded: var(--ks-gray-neutral-200);
     --ks-dependencies-edge-hovered: var(--ks-gray-neutral-400);
     --ks-dependencies-edge-part-of: var(--ks-yellow-500);

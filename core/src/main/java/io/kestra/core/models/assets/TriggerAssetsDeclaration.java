@@ -19,7 +19,7 @@ import lombok.Getter;
 // still accepted, since flows saved while triggers offered it may set it
 @JsonIgnoreProperties("assetFailureBehavior")
 public class TriggerAssetsDeclaration {
-    @Schema(description = "Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs.")
+    @Schema(description = "Whether to auto-register assets referenced dynamically at runtime that are not statically declared in inputs or outputs.", defaultValue = "true")
     private Property<Boolean> enableAuto;
     @Schema(description = "The assets consumed as inputs.")
     private Property<List<@Valid AssetIdentifier>> inputs;
@@ -28,7 +28,7 @@ public class TriggerAssetsDeclaration {
 
     @JsonCreator
     public TriggerAssetsDeclaration(Property<Boolean> enableAuto, Property<List<@Valid AssetIdentifier>> inputs, Property<List<@Valid Asset>> outputs) {
-        this.enableAuto = Optional.ofNullable(enableAuto).orElse(Property.ofValue(false));
+        this.enableAuto = Optional.ofNullable(enableAuto).orElse(Property.ofValue(true));
         this.inputs = inputs;
         this.outputs = outputs;
     }

@@ -1650,7 +1650,8 @@ public class ExecutionController {
         );
     }
 
-    private void innerReplayBatch(Execution execution, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints, String operationId, @Nullable Actor actor)
+    private void innerReplayBatch(Execution execution, String newExecutionId, @Nullable String taskRunId, @Nullable Integer revision, Optional<String> breakpoints, String operationId,
+        @Nullable Actor actor)
         throws Exception {
         if (taskRunId != null) {
             if (execution.getTaskRunList().stream().noneMatch(tr -> tr.getId().equals(taskRunId))) {
@@ -1658,16 +1659,15 @@ public class ExecutionController {
             }
         }
 
-        var newExecutionId = IdUtils.create();
-        // emit Replay command fire-and-forget (no operationId on the replay itself)
-        executionCommandQueue.emit(Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null)).withActor(actor));
+        // emit Replay command; the operation tracks the new execution, not the replayed one
+        executionCommandQueue.emit(Replay.from(execution, newExecutionId, taskRunId, revision, breakpoints.orElse(null)).withOperationId(operationId).withActor(actor));
 
-        // update parent exec with replayed label; tag with operationId for batch completion tracking
+        // update parent exec with replayed label (fire-and-forget)
         List<Label> newLabels = new ArrayList<>(execution.getLabels());
         if (!newLabels.contains(new Label(Label.REPLAYED, "true"))) {
             newLabels.add(new Label(Label.REPLAYED, "true"));
         }
-        executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withOperationId(operationId).withActor(actor));
+        executionCommandQueue.emit(UpdateLabels.from(execution, newLabels).withActor(actor));
     }
 
     @ExecuteOn(TaskExecutors.IO)
@@ -2463,8 +2463,9 @@ public class ExecutionController {
             execution ->
             {
                 String executionId = execution.getId();
+                String newExecutionId = IdUtils.create();
                 // the replay is built from the whole execution, which is loaded here rather than kept for the whole batch
-                return new BulkItem(executionId, (opId, actor) ->
+                return new BulkItem(newExecutionId, (opId, actor) ->
                 {
                     Optional<Execution> current = executionRepository.findById(tenantId, executionId);
                     if (current.isEmpty()) {
@@ -2476,7 +2477,7 @@ public class ExecutionController {
                     // revision (which may itself be a draft - the user explicitly ran it).
                     Flow flow = flowService.getFlowIfExecutableOrThrow(toReplay.getTenantId(), toReplay.getNamespace(), toReplay.getFlowId(), Optional.empty());
                     try {
-                        innerReplayBatch(toReplay, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
+                        innerReplayBatch(toReplay, newExecutionId, null, latestRevision ? flow.getRevision() : null, Optional.empty(), opId, actor);
                     } catch (QueueException e) {
                         throw e;
                     } catch (Exception e) {

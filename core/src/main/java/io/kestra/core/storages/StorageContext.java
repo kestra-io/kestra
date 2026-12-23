@@ -319,10 +319,16 @@ public class StorageContext {
         return !relative.contains("/");
     }
 
+    // the folder name is matched whatever its case, as a storage on a case-insensitive file system resolves _FILES to _files
     private static boolean isUnder(String prefixFormat, String namespace, URI path) {
-        return path.getPath() != null
-            && !FileUtils.isParentTraversal(path)
-            && canonicalPath(path.getPath()).startsWith(canonicalPath(String.format(prefixFormat, namespaceAsPath(namespace))) + "/");
+        if (path.getPath() == null || FileUtils.isParentTraversal(path)) {
+            return false;
+        }
+        String canonicalPath = canonicalPath(path.getPath());
+        String prefix = canonicalPath(String.format(prefixFormat, namespaceAsPath(namespace))) + "/";
+        int folder = prefix.lastIndexOf('/', prefix.length() - 2) + 1;
+        return canonicalPath.startsWith(prefix.substring(0, folder))
+            && canonicalPath.regionMatches(true, folder, prefix, folder, prefix.length() - folder);
     }
 
     /**

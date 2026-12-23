@@ -2,6 +2,7 @@ package io.kestra.core.runners;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.function.BinaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,7 +24,9 @@ import lombok.Getter;
 
 @Singleton
 public class VariableRenderer {
-    private static final Pattern RAW_PATTERN = Pattern.compile("(\\{%-*\\s*raw\\s*-*%}(.*?)\\{%-*\\s*endraw\\s*-*%})", Pattern.DOTALL);
+    private static final Pattern RAW_OPENING_TAG = Pattern.compile("\\{%-*\\s*raw\\s*-*%}");
+    private static final Pattern RAW_CLOSING_TAG = Pattern.compile("\\{%-*\\s*endraw\\s*-*%}");
+    private static final Pattern RAW_PLACEHOLDER = Pattern.compile("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     public static final int MAX_RENDERING_AMOUNT = 100;
     public static final String RENDER_DEPTH_VAR = "__kestra_render_depth";
 
@@ -89,7 +92,7 @@ public class VariableRenderer {
         );
 
         if (render instanceof String renderStr) {
-            return RAW_PATTERN.matcher(renderStr).replaceAll("$2");
+            return replaceRawBlocks(renderStr, (block, content) -> content);
         }
 
         return render;
@@ -101,12 +104,15 @@ public class VariableRenderer {
 
     private Object doRenderOnce(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {
         Object result = inline;
-        Map<String, String> replacers = null;
+        Map<String, String> rawBlocks = new HashMap<>();
         if (inline instanceof String inlineStr) {
             // pre-process raw tags
-            Matcher rawMatcher = RAW_PATTERN.matcher(inlineStr);
-            replacers = new HashMap<>((int) Math.ceil(rawMatcher.groupCount() / 0.75));
-            result = replaceRawTags(rawMatcher, replacers);
+            result = replaceRawBlocks(inlineStr, (block, content) ->
+            {
+                String placeholder = UUID.randomUUID().toString();
+                rawBlocks.put(placeholder, block);
+                return placeholder;
+            });
         }
 
         try {
@@ -150,9 +156,9 @@ public class VariableRenderer {
             }
         }
 
-        if (result instanceof String stringValue && replacers != null) {
+        if (result instanceof String stringValue && !rawBlocks.isEmpty()) {
             // post-process raw tags
-            result = putBackRawTags(replacers, stringValue);
+            result = putBackRawBlocks(stringValue, rawBlocks);
         }
 
         return result;
@@ -197,20 +203,44 @@ public class VariableRenderer {
         return null;
     }
 
-    private static String putBackRawTags(Map<String, String> replacers, String result) {
-        for (var entry : replacers.entrySet()) {
-            result = result.replace(entry.getKey(), entry.getValue());
+    private static String putBackRawBlocks(String result, Map<String, String> rawBlocks) {
+        Matcher placeholder = RAW_PLACEHOLDER.matcher(result);
+        StringBuilder output = new StringBuilder(result.length());
+        int position = 0;
+        int searchFrom = 0;
+
+        while (placeholder.find(searchFrom)) {
+            String block = rawBlocks.get(placeholder.group());
+            if (block == null) {
+                // Rendered text next to a placeholder can form a UUID that overlaps it.
+                searchFrom = placeholder.start() + 1;
+                continue;
+            }
+            output.append(result, position, placeholder.start()).append(block);
+            position = placeholder.end();
+            searchFrom = position;
         }
-        return result;
+
+        return output.append(result, position, result.length()).toString();
     }
 
-    private static String replaceRawTags(Matcher rawMatcher, Map<String, String> replacers) {
-        return rawMatcher.replaceAll(matchResult ->
-        {
-            var uuid = UUID.randomUUID().toString();
-            replacers.put(uuid, matchResult.group(1));
-            return uuid;
-        });
+    /**
+     * Replaces each raw block with the result of {@code replacement}, called with the whole block and its content.
+     */
+    private static String replaceRawBlocks(String input, BinaryOperator<String> replacement) {
+        Matcher opening = RAW_OPENING_TAG.matcher(input);
+        Matcher closing = RAW_CLOSING_TAG.matcher(input);
+        StringBuilder output = new StringBuilder(input.length());
+        int position = 0;
+
+        // Stopping at the first unclosed tag keeps this linear: a single lazy regex rescans the input for every unclosed tag.
+        while (opening.find(position) && closing.find(opening.end())) {
+            output.append(input, position, opening.start());
+            output.append(replacement.apply(input.substring(opening.start(), closing.end()), input.substring(opening.end(), closing.start())));
+            position = closing.end();
+        }
+
+        return position == 0 ? input : output.append(input, position, input.length()).toString();
     }
 
     public Object renderRecursively(Object inline, Map<String, Object> variables, boolean stringify) throws IllegalVariableEvaluationException {

@@ -71,9 +71,15 @@ public final class Hashing {
      * Returns the lowercase hex SHA-256 digest of the UTF-8 bytes of the given value.
      */
     public static String sha256Hex(final String value) {
+        return sha256Hex(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Returns the lowercase hex SHA-256 digest of the given bytes.
+     */
+    public static String sha256Hex(final byte[] value) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));
         } catch (NoSuchAlgorithmException e) {
             throw new AssertionError(e);
         }

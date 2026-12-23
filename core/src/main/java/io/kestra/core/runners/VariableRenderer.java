@@ -111,16 +111,17 @@ public class VariableRenderer {
 
         try {
             PebbleTemplate compiledTemplate = this.pebbleEngine.getLiteralTemplate((String) result);
+            Map<String, Object> readOnlyVariables = ReadOnlyVariables.of(variables);
 
             try {
                 OutputWriter writer = stringify ? new JsonWriter() : new TypedObjectWriter();
-                compiledTemplate.evaluate(writer, variables);
-                result = writer.output();
+                compiledTemplate.evaluate(writer, readOnlyVariables);
+                result = ReadOnlyVariables.unwrap(writer.output());
             } catch (IllegalArgumentException e) {
                 //can happen in case of mixed type in string
                 if (!stringify) {
                     JsonWriter fallbackWriter = new JsonWriter();
-                    compiledTemplate.evaluate(fallbackWriter, variables);
+                    compiledTemplate.evaluate(fallbackWriter, readOnlyVariables);
                     Object rendered = fallbackWriter.output();
 
                     if (rendered instanceof String renderedString) {

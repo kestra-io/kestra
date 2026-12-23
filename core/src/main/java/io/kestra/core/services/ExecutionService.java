@@ -126,6 +126,7 @@ public class ExecutionService {
     private final TriggerEventQueue triggerEventQueue;
     private final LogEntryEmitter logEntryEmitter;
     private final Optional<OpenTelemetry> openTelemetry;
+    private final List<ExecutionDataPurger> executionDataPurgers;
 
     @Inject
     public ExecutionService(
@@ -150,7 +151,8 @@ public class ExecutionService {
         AsyncOperationsConfiguration asyncOperationsConfiguration,
         TriggerEventQueue triggerEventQueue,
         LogEntryEmitter logEntryEmitter,
-        Optional<OpenTelemetry> openTelemetry) {
+        Optional<OpenTelemetry> openTelemetry,
+        List<ExecutionDataPurger> executionDataPurgers) {
         this.storageInterface = Objects.requireNonNull(storageInterface);
         this.executionRepository = Objects.requireNonNull(executionRepository);
         this.logRepository = Objects.requireNonNull(logRepository);
@@ -173,6 +175,7 @@ public class ExecutionService {
         this.triggerEventQueue = Objects.requireNonNull(triggerEventQueue);
         this.logEntryEmitter = Objects.requireNonNull(logEntryEmitter);
         this.openTelemetry = Objects.requireNonNull(openTelemetry);
+        this.executionDataPurgers = Objects.requireNonNull(executionDataPurgers);
     }
 
     public Execution getExecutionIfPause(final String tenant, final @NotNull String executionId, boolean withACL) {
@@ -1199,6 +1202,7 @@ public class ExecutionService {
                     builder.executionOutputsCount(this.executionOutputService.purge(executions));
                     builder.checkpointsCount(this.checkpointRepository.purge(executions));
                     builder.searchableOutputsCount(this.searchableDataRepository.purge(executions));
+                    this.executionDataPurgers.forEach(purger -> purger.purge(executions));
                 }
 
                 if (purgeLog) {
@@ -1252,6 +1256,7 @@ public class ExecutionService {
         this.executionOutputService.purge(List.of(execution));
         this.checkpointRepository.purge(List.of(execution));
         this.searchableDataRepository.purge(List.of(execution));
+        this.executionDataPurgers.forEach(purger -> purger.purge(List.of(execution)));
 
         // A deleted execution never terminates, so release the trigger lock it may still hold.
         if (!execution.getState().isTerminated()) {

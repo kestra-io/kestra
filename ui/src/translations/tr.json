@@ -321,7 +321,7 @@
     "healthcheck date": "HealthCheck tarihi",
     "last execution status": "Son çalıştırma durumu",
     "jump to": "Şuraya git",
-    "jump to...": "Şuraya git...",
+    "jump to...": "Şuraya git",
     "global_search": {
       "open_flow": "Flow'u aç",
       "flow_executions": "Flow çalıştırmaları",
@@ -558,14 +558,13 @@
       "comment required": "Bu karar için yorum zorunlu.",
       "inputs invalid": "Bazı Input'lar geçersiz: {errors}",
       "review done": "İncelemen kaydedildi",
+      "deadline": "Son tarih",
+      "not reviewer": "Bu isteği onaylayamaz veya reddedemezsin.",
       "reviewed": {
-        "title": "{id} çalıştırmasının onay isteği",
         "explanation": "Bu onay isteği artık inceleme beklemiyor.",
         "decision": "Karar",
-        "by": "Karar veren",
-        "on": "Karar tarihi",
-        "cancelled by": "İptal eden",
-        "cancelled on": "İptal tarihi",
+        "by": "{name} tarafından kararlaştırıldı",
+        "cancelled by": "{name} tarafından iptal edildi",
         "decisions": {
           "approved": "Onaylandı",
           "denied": "Reddedildi",
@@ -578,8 +577,7 @@
       "cancel confirm": "{id} çalıştırmasının onay isteğini iptal etmek istediğine emin misin? Hiçbir karar dalı çalışmayacak.",
       "cancel done": "Onay isteği iptal edildi",
       "banner": {
-        "pausing": "Bu çalıştırma duraklatılıyor. Onay isteği, tüm onWait Task'ları biter bitmez incelenebilir.",
-        "paused": "Bu çalıştırma inceleme bekliyor. Devam etmesi için onayla veya reddet."
+        "pausing": "Bu çalıştırma duraklatılıyor. Onay isteği, tüm onWait Task'ları biter bitmez incelenebilir."
       }
     },
     "resume from breakpoint done": "Çalıştırma kesme noktasından sürdürüldü",
@@ -634,8 +632,8 @@
       "graph-orientation": "Grafik yönü",
       "zoom-in": "Yakınlaştır",
       "zoom-out": "Uzaklaştır",
-      "zoom-reset": "Yakınlaştırmayı sıfırla",
       "zoom-fit": "Sığdır",
+      "minimap": "Tüm grafiğe genel bakış. Görünümü taşımak için tıkla veya sürükle.",
       "invalid": "Grafik hatası",
       "invalid_description": "Grafik yüklenirken bir hata oluştu. Kaynak kodda hata olup olmadığını kontrol et.",
       "load_error": "Topoloji grafiği yüklenemedi. Tekrar dene.",
@@ -768,6 +766,13 @@
     "task runs duration (in minutes)": "Toplam Task Run süresi (dakika)",
     "since {date}": "{date} tarihinden beri",
     "usage period": "Kullanım dönemi",
+    "usage tasks": "Task tanımları",
+    "usage task runners": "Task çalıştırıcı tanımları",
+    "usage hint namespaces": "üst namespace'ler dahil",
+    "usage hint flows": "eğitimler hariç",
+    "usage hint tasks": "Flow'lar arasında tanımlanmış",
+    "usage hint task runners": "Flow'lar arasında tanımlanmış",
+    "usage hint triggers": "Flow'lar arasında tanımlanmış",
     "email": "E-posta",
     "password": "Parola",
     "confirm password": "Parolayı onayla",
@@ -804,7 +809,7 @@
     "variable_explorer": {
       "task_outputs": "Task Output'ları",
       "title": "Input/Output",
-      "search_placeholder": "Anahtar veya değer ara...",
+      "search_placeholder": "Anahtar veya değer ara",
       "tasks_outputs": "Task Output'ları",
       "expression": "İfade",
       "searchable": "Aranabilir",
@@ -917,7 +922,7 @@
       "documentation_sections": "Dokümantasyon bölümleri",
       "dynamic": "dinamik",
       "filter_all": "Tümü",
-      "filter_properties": "Özellikleri filtrele…",
+      "filter_properties": "Özellikleri filtrele",
       "filter_required": "Zorunlu",
       "intro_callout_prefix": "Plugin dokümantasyonunu hemen burada açmak için editörde bir Task'ın ",
       "intro_callout_suffix": " değerine tıkla.",
@@ -926,7 +931,7 @@
       "intro_no_matches_sub": "Aramanla eşleşen işlev, filtre veya özellik bulunamadı.",
       "intro_no_matches_title": "\"{q}\" için eşleşme bulunamadı",
       "intro_result_count": "{count} sonuç",
-      "intro_search_placeholder": "Referansta ara…",
+      "intro_search_placeholder": "Referansta ara",
       "intro_start_here": "Buradan başla",
       "intro_step1_cta": "Flow referansını görüntüle",
       "intro_step1_desc_mid": " değeri, bulunduğu ",
@@ -993,7 +998,7 @@
     },
     "triggers_tabs_add": "Ekle",
     "triggers_tabs_manage": "Yönet",
-    "triggers_add_search_placeholder": "Trigger ara...",
+    "triggers_add_search_placeholder": "Trigger ara",
     "triggers_add_filter_core": "Çekirdek",
     "triggers_add_filter_realtime": "Gerçek zamanlı",
     "triggers_add_filter_all": "Tümü",
@@ -2330,7 +2335,7 @@
           "week": "hafta"
         }
       },
-      "expression_placeholder": "{field} değerini buraya yaz...",
+      "expression_placeholder": "{field} değerini buraya yaz",
       "nav": {
         "back": "Geri",
         "breadcrumb_aria": "Alan yolu",
@@ -2616,7 +2621,7 @@
       },
       "copilot": {
         "title": "AI Copilot",
-        "placeholder": "Ne oluşturmamı istediğini yaz…",
+        "placeholder": "Ne oluşturmamı istediğini yaz",
         "send": "Gönder",
         "stop": "Durdur",
         "usage": {
@@ -2944,8 +2949,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Flow veya Namespace'e göre ara...",
-          "asset": "Asset'e, Flow'a veya Namespace'e göre ara..."
+          "default": "Flow veya Namespace'e göre ara",
+          "asset": "Asset'e, Flow'a veya Namespace'e göre ara"
         },
         "namespace": {
           "select": "Namespace seç",
@@ -2977,7 +2982,7 @@
     "delete revision confirm": "{revision} revizyonunu silmek istediğine emin misin?",
     "delete revision error": "{revision} revizyonu silinirken hata oluştu: {error}",
     "no_history": "Geçmiş yok",
-    "export_as": ".{format} olarak dışa aktar",
+    "export_as": "{format} olarak dışa aktar",
     "publish_and_execute": "Yayınla ve çalıştır",
     "publish_and_execute_blocked": "Yayınlamadan ve çalıştırmadan önce hataları düzelt.",
     "welcome_copilot": {
@@ -3166,7 +3171,7 @@
       "replace_apply_skipped": "{count} Flow atlandı ({reasons}) | {count} Flow atlandı ({reasons})",
       "replace_apply_success": "{count} Flow güncellendi | {count} Flow güncellendi",
       "replace_aria": "Şununla değiştir",
-      "replace_placeholder": "Değiştir…",
+      "replace_placeholder": "Değiştir",
       "replace_preview_failed": "Değiştirme önizlemesi oluşturulamadı",
       "replace_scope_hint": "Değiştirme yalnızca Flow'lar için geçerlidir. Diğer üç türde yalnızca arama yapılabilir.",
       "replace_skip_reason": {
@@ -3189,7 +3194,7 @@
       "search_aria": "Flow kaynağında ara",
       "search_failed": "Arama başarısız oldu",
       "search_in": "Şurada ara",
-      "search_placeholder": "Flow kaynağında, dosya yollarında, KV ve Secret anahtarlarında ara…",
+      "search_placeholder": "Flow kaynağında, dosya yollarında, KV ve Secret anahtarlarında ara",
       "searching_namespace": "{namespace} içinde aranıyor",
       "secret_match_notice": "Secret değerleri arama sırasında asla okunmaz. Yalnızca anahtar adları eşleştirilir.",
       "select_all_in_flow": "{namespace} / {id} içindeki tüm eşleşmeleri seç",
@@ -3258,7 +3263,7 @@
         "open": "{name} öğesini aç",
         "paste": "Yapıştır",
         "save": "Taslağı kaydet",
-        "search_placeholder": "Komut yaz veya Task ara…",
+        "search_placeholder": "Komut yaz veya Task ara",
         "title": "Komut menüsü"
       },
       "configure": "Yapılandır",
@@ -3270,7 +3275,7 @@
       "declared_outputs": "Tanımlı Output'lar",
       "delete": "Sil",
       "depends_on_label": "Bağımlı olduğu Task'lar",
-      "depends_on_placeholder": "Task seç…",
+      "depends_on_placeholder": "Task seç",
       "depth_pill": "Derinlik {depth}",
       "drag_reorder": "Yeniden sıralamak için sürükle",
       "drop_forbidden": "Buraya bırakılamaz",
@@ -3278,7 +3283,7 @@
       "empty_add_hint": "veya Task aramak için / tuşuna bas",
       "empty_add_lead": "{label} eklemek için tıkla",
       "execution_context": "Çalıştırma bağlamı",
-      "filter_data": "Kullanılabilir verileri filtrele…",
+      "filter_data": "Kullanılabilir verileri filtrele",
       "flow_inputs": "Flow Input'ları",
       "footer": {
         "canvas": "Tuval",
@@ -3327,7 +3332,7 @@
         "remove": "{label} öğesini kaldır",
         "remove_from": "{field} alanından {name} öğesini kaldır",
         "replace": "Değiştir…",
-        "search_placeholder": "Ara…",
+        "search_placeholder": "Ara",
         "secret_summary": "Secret'tan {label}",
         "stored_value": "Kayıtlı değer",
         "summary_overflow": "+{count}",
@@ -3345,7 +3350,7 @@
         "title": "Flow kaydedilemiyor"
       },
       "schema_default_tooltip": "Alan ayarlanmadığında kullanılan varsayılan değer",
-      "search_task_placeholder": "Task ara veya tarif et…",
+      "search_task_placeholder": "Task ara veya tarif et",
       "shortcuts": {
         "add_after": "Seçimden sonra bir blok ekle",
         "add_before": "Seçimden önce bir blok ekle",
@@ -3449,6 +3454,19 @@
       "timeline": "Zaman çizelgesi"
     },
     "search_in_flow_source": "Flow kaynağında \"{query}\" ara",
-    "flows_matched_query": "ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow. | ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow."
+    "flows_matched_query": "ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow. | ID'sinde veya Namespace'inde \"{query}\" geçen {count} Flow.",
+    "subflowPanel": {
+      "emptyTitle": "Açık Subflow yok",
+      "emptyDescription": "Tanımını burada okumak için kodda bir subflow ID'sine Cmd/Ctrl+tıkla veya topolojide bir subflow düğümünde Aç'ı kullan.",
+      "pinned": "Sabitlenmiş · rev {revision}",
+      "latest": "En son",
+      "latestRevision": "En son · rev {revision}",
+      "copyFlowId": "Flow ID'sini kopyala",
+      "forbiddenTitle": "Bu Flow'u okuma iznin yok.",
+      "notFoundTitle": "Bu Flow mevcut değil.",
+      "revisionNotFoundTitle": "Bu Flow'un {revision} revizyonu mevcut değil.",
+      "closeTab": "Sekmeyi kapat",
+      "errorTitle": "Flow yüklenemedi."
+    }
   }
 }

@@ -12,6 +12,7 @@
                 :expandedSubflows="expandedSubflows"
                 :horizontalDefault="horizontalDefault"
                 isReadOnly
+                remembersLanes
                 @follow="$emit('follow', $event)"
                 @expand-subflow="onExpandSubflow"
             />

@@ -132,6 +132,7 @@
         };
         namespace?: string;
         flowId?: string;
+        revision?: number;
     }
 
     export interface NodeData {
@@ -148,6 +149,7 @@
         link?: {
             namespace?: string;
             id?: string;
+            revision?: number;
             executionId?: string;
         };
     }
@@ -373,6 +375,7 @@
                 link: {
                     namespace: subflowIdContainer.namespace,
                     id: subflowIdContainer.flowId,
+                    revision: props.data.node.task.revision,
                     executionId: taskRuns.value.find((taskRun) => taskRun.outputs?.executionId)?.outputs?.executionId,
                 },
             }

@@ -23,7 +23,7 @@ vi.mock("@kestra-io/kestra-sdk/kv", () => ({
 
 import KVTable from "./KVTable.vue"
 
-async function editDescription() {
+async function openEdit() {
     const router = createRouter({
         history: createMemoryHistory(),
         routes: [{name: "kv/list", path: "/:tenant?/kv", component: {template: "<div/>"}}],
@@ -47,10 +47,20 @@ async function editDescription() {
 
     await wrapper.get("[data-test='kv-edit']").trigger("click")
     await flushPromises()
-    await wrapper.get("[data-test='kv-description'] input").setValue("only the description")
+
+    return {wrapper, createKv}
+}
+
+async function save(wrapper: Awaited<ReturnType<typeof openEdit>>["wrapper"]) {
     await wrapper.get("[data-test='kv-save']").trigger("click")
     await flushPromises()
     wrapper.unmount()
+}
+
+async function editDescription() {
+    const {wrapper, createKv} = await openEdit()
+    await wrapper.get("[data-test='kv-description'] input").setValue("only the description")
+    await save(wrapper)
 
     return createKv
 }
@@ -90,5 +100,38 @@ describe("KVTable edit", () => {
         const createKv = await editDescription()
 
         expect(createKv).toHaveBeenCalledWith(expect.objectContaining({ttl, description: "only the description"}))
+    })
+})
+
+// https://github.com/kestra-io/kestra/issues/23085
+describe("KVTable DATETIME edit", () => {
+    const originalTz = process.env.TZ
+
+    beforeEach(() => {
+        window.localStorage.clear()
+        process.env.TZ = "Asia/Kolkata"
+        window.localStorage.setItem("timezone", "Europe/Paris")
+        listAllKeys.mockReset()
+        listAllKeys.mockResolvedValue({results: [{namespace: "company.team", key: "at", description: "", updateDate: "2026-11-24T08:00:00Z"}], total: 1})
+        detailBody = "{\"type\":\"DATETIME\",\"value\":\"2026-11-24T08:00:00Z\",\"revision\":1}"
+    })
+
+    afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        window.localStorage.clear()
+    })
+
+    it("shows and saves the value as a wall clock in the Time Zone preference, like the viewer", async () => {
+        const {wrapper, createKv} = await openEdit()
+        const picker = wrapper.findComponent({name: "ElDatePicker"})
+
+        expect(picker.props("modelValue")).toEqual(new Date(2026, 10, 24, 9, 0, 0))
+
+        picker.vm.$emit("update:modelValue", new Date(2026, 10, 24, 10, 0, 0))
+        await flushPromises()
+        await save(wrapper)
+
+        expect(createKv).toHaveBeenCalledWith(expect.objectContaining({value: "2026-11-24T09:00:00.000Z"}))
     })
 })

@@ -36,6 +36,7 @@
     import {getDefaultActiveTabs} from "./defaultActiveTabs"
     import {useFilesPanels, useInitialFilesTabs} from "./useFilesPanels"
     import {useTopologyPanels, resolveEditTaskTarget} from "./useTopologyPanels"
+    import {useInitialSubflowTabs, useSubflowPanels} from "./useSubflowPanels"
     import {useKeyShortcuts} from "../../utils/useKeyShortcuts"
     import {usePublishShortcut} from "./usePublishShortcut"
     import {storageKeys} from "../../utils/constants"
@@ -194,6 +195,7 @@
     }
 
     useInitialFilesTabs(EDITOR_ELEMENTS)
+    useInitialSubflowTabs(EDITOR_ELEMENTS)
 
     function cleanupNoCodeTabKey(key: string): string {
         return /^nocode-\d{4}/.test(key) ? key.slice(0, 6) + key.slice(11) : key
@@ -221,6 +223,8 @@
     useFilesPanels(panels, computed(() => flowStore.flowParsed?.namespace))
 
     useTopologyPanels(panels, actions.openAddTaskTab, actions.openEditTaskTab)
+
+    useSubflowPanels(panels, uid => editorView.value?.focusTab(uid))
 
     watch(() => flowStore.haveChange, (dirty) => {
         for(const panel of panels.value){

@@ -35,8 +35,6 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
-import static io.kestra.core.utils.Rethrow.throwFunction;
-
 @Slf4j
 @SuperBuilder
 @ToString
@@ -107,21 +105,19 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                 HashMap<String, Object> multipart = new HashMap<>();
 
                 for (Map.Entry<String, Object> e : renderedFormData.entrySet()) {
-                    String key = runContext.render(e.getKey());
+                    String key = e.getKey();
 
                     if (e.getValue() instanceof String stringValue) {
-                        String render = runContext.render(stringValue);
-
-                        if (render.startsWith("kestra://")) {
+                        if (stringValue.startsWith("kestra://")) {
                             File tempFile = runContext.workingDir().createTempFile().toFile();
-                            copyFromStorage(runContext, render, tempFile);
+                            copyFromStorage(runContext, stringValue, tempFile);
                             multipart.put(key, tempFile);
                         } else {
-                            multipart.put(key, render);
+                            multipart.put(key, stringValue);
                         }
                     } else if (e.getValue() instanceof Map mapValue && ((Map<String, String>) mapValue).containsKey("name") && ((Map<String, String>) mapValue).containsKey("content")) {
-                        String name = runContext.render(((Map<String, String>) mapValue).get("name"));
-                        String content = runContext.render(((Map<String, String>) mapValue).get("content"));
+                        String name = ((Map<String, String>) mapValue).get("name");
+                        String content = ((Map<String, String>) mapValue).get("content");
 
                         Path fileName = multipartFileName(name);
                         File tempFile = runContext.workingDir().createTempFile().toFile();
@@ -161,11 +157,9 @@ public abstract class AbstractHttp extends Task implements HttpInterface {
                         .entrySet()
                         .stream()
                         .map(
-                            throwFunction(
-                                e -> new AbstractMap.SimpleEntry<>(
-                                    e.getKey().toString(),
-                                    runContext.render(e.getValue().toString())
-                                )
+                            e -> new AbstractMap.SimpleEntry<>(
+                                e.getKey().toString(),
+                                e.getValue().toString()
                             )
                         )
                         .collect(Collectors.groupingBy(AbstractMap.SimpleEntry::getKey, Collectors.mapping(AbstractMap.SimpleEntry::getValue, Collectors.toList()))),

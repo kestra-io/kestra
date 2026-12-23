@@ -69,7 +69,11 @@ public abstract class AbstractJdbcTriggerRepository extends AbstractJdbcCrudRepo
     // MySQL types the derived column as an integer, so it is read as a boolean explicitly to keep `true` / `false` in the rows.
     @Override
     protected <F extends Enum<F>> Field<?> columnToField(ColumnDescriptor<?> column, Map<F, String> fieldsMapping) {
-        return column.getField() == Triggers.Fields.DISABLED ? field(EFFECTIVELY_DISABLED_COLUMN, Boolean.class) : super.columnToField(column, fieldsMapping);
+        if (column.getField() == Triggers.Fields.DISABLED) {
+            return field(EFFECTIVELY_DISABLED_COLUMN, Boolean.class);
+        }
+
+        return super.columnToField(column, fieldsMapping);
     }
 
     private Table<Record> dashboardTable() {

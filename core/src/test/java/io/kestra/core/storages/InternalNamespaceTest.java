@@ -509,6 +509,39 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldNotReadFromStorageUriARevisionThatPredatesADeletion() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("deleted".getBytes()));
+        URI deleted = namespace.get(Path.of("/file.txt")).uri();
+        namespace.delete(Path.of("/file.txt"));
+
+        assertThat(storageInterface.exists(MAIN_TENANT, namespaceId, deleted)).isTrue();
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(deleted)).isInstanceOf(FileNotFoundException.class);
+
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("recreated".getBytes()));
+        URI recreated = namespace.get(Path.of("/file.txt")).uri();
+
+        assertThat(recreated).isNotEqualTo(deleted);
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(deleted)).isInstanceOf(FileNotFoundException.class);
+        try (InputStream is = namespace.getFileContentFromStorageUri(recreated)) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("recreated");
+        }
+    }
+
+    @Test
+    void shouldCheckTheMetadataWhenTheStorageUriSpellsTheFolderInAnotherCase() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/file.txt"), new ByteArrayInputStream("content".getBytes()));
+        URI upperCaseFolder = URI.create(namespace.get(Path.of("/file.txt")).uri().toString().replace("/_files/", "/_FILES/"));
+
+        assertThat(namespace.getFileFromStorageUri(upperCaseFolder)).isEqualTo(NamespaceFile.of(namespaceId, Path.of("file.txt"), 1));
+        namespace.delete(Path.of("/file.txt"));
+        assertThatThrownBy(() -> namespace.getFileFromStorageUri(upperCaseFolder)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldNotServeAnotherRevisionFromStorageUriWhenItsObjectIsMissing() throws IOException, URISyntaxException {
         final String namespaceId = TestsUtils.randomNamespace();
         final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);

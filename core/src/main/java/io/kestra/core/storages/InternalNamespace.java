@@ -367,8 +367,8 @@ public class InternalNamespace implements Namespace {
                 "Cannot read '%s' through namespace '%s': it is not one of its namespace files.".formatted(storageUri, namespace)
             );
         }
-        Path file = Path.of(StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace)))
-            .relativize(Path.of(StorageContext.canonicalPath(storageUri.getPath())));
+        String prefix = StorageContext.canonicalPath(StorageContext.namespaceFilePrefix(namespace));
+        Path file = Path.of(StorageContext.canonicalPath(storageUri.getPath()).substring(prefix.length() + 1));
 
         Matcher suffix = STORAGE_REVISION_SUFFIX.matcher(file.toString());
         Path path = file;

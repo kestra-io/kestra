@@ -111,7 +111,8 @@ class InternalStorageTest {
         List<URI> spellings = List.of(
             URI.create("kestra:///company//team/./_files/a.txt"),
             URI.create("kestra:///company%5Cteam%5C_files%5Ca.txt"),
-            URI.create("kestra:///company/team%5C_files/a.txt")
+            URI.create("kestra:///company/team%5C_files/a.txt"),
+            URI.create("kestra:///company/team/_FILES/a.txt")
         );
 
         for (URI spelling : spellings) {
@@ -136,6 +137,44 @@ class InternalStorageTest {
     }
 
     @Test
+    void shouldRefuseToListNamespaceFilesAndKvStoreFolders() throws IOException {
+        InternalStorage storage = storage(null);
+
+        for (String uri : List.of(
+            "kestra:///company/team/_files",
+            "kestra:///company/team/_files/",
+            "kestra:///company/team/_files/folder/",
+            "kestra:///company/team/_FILES/",
+            "kestra:///company/team/_kv",
+            "kestra:///company/team/_kv/",
+            "kestra:///company/team/_kv/KEY.ion"
+        )) {
+            assertThatThrownBy(() -> storage.list(URI.create(uri))).as(uri).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(storageInterface, never()).list(any(), any(), any());
+
+        URI ownExecution = URI.create("kestra:///company/team/my-flow/executions/exec1/");
+        storage.list(ownExecution);
+        verify(storageInterface).list(TENANT, CALLER_NAMESPACE, ownExecution);
+    }
+
+    @Test
+    void shouldListTheOwnExecutionOfAFlowWhoseNamespaceHasAFilesSegment() throws IOException {
+        InternalStorage storage = new InternalStorage(
+            LoggerFactory.getLogger(InternalStorageTest.class),
+            StorageContext.forTask(TENANT, "company._files", "my-flow", "exec1", "task", "taskrun", null),
+            storageInterface,
+            namespaceService,
+            namespaceFactory
+        );
+        URI ownExecution = URI.create("kestra:///company/_files/my-flow/executions/exec1/");
+
+        storage.list(ownExecution);
+
+        verify(storageInterface).list(TENANT, "company._files", ownExecution);
+    }
+
+    @Test
     void shouldReadKvStoreValuesThroughTheKvBackendWhenOneIsGiven() throws IOException {
         KVBackend kvBackend = mock(KVBackend.class);
         URI value = URI.create("kestra:///company/team/_kv/KEY.ion");
@@ -157,6 +196,7 @@ class InternalStorageTest {
         withKvBackend.getFile(valueOfANamespaceWithAFilesSegment);
         verify(kvBackend).getRawValueFromStorageUri(TENANT, "company.team._files", valueOfANamespaceWithAFilesSegment);
         assertThatThrownBy(() -> storage(null).getFile(value)).isInstanceOf(FileNotFoundException.class);
+        assertThatThrownBy(() -> storage(null).getFile(URI.create("kestra:///company/team/_KV/KEY.ion"))).isInstanceOf(FileNotFoundException.class);
         verify(storageInterface, never()).get(any(), any(), any());
     }
 

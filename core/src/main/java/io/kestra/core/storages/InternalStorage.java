@@ -162,6 +162,11 @@ public class InternalStorage implements Storage {
             .or(() -> owner(uri, StorageContext::isInNamespaceFiles).map(namespace -> new MetadataEntry(MetadataEntryKind.NAMESPACE_FILE, namespace)));
     }
 
+    private boolean isMetadataFolder(URI folder) {
+        URI child = toUri(StorageContext.canonicalPath(folder.getPath()) + PATH_SEPARATOR + "child");
+        return metadataEntry(folder).isPresent() || metadataEntry(child).isPresent();
+    }
+
     private void requireLive(MetadataEntry entry, URI uri) throws IOException {
         switch (entry.kind()) {
             case NAMESPACE_FILE -> namespace(entry).getFileFromStorageUri(uri);
@@ -511,6 +516,11 @@ public class InternalStorage implements Storage {
     @Override
     public List<FileAttributes> list(URI uri) throws IOException {
         checkFolderAccess(uri);
+        if (isMetadataFolder(uri)) {
+            throw new IllegalArgumentException(
+                "The internal storage folder '%s' cannot be listed: namespace files and K/V store values must be listed through their namespace.".formatted(uri)
+            );
+        }
 
         return this.storage.list(context.getTenantId(), context.getNamespace(), uri);
     }

@@ -565,6 +565,7 @@ public class PluginController {
                     plugin.getAppBlocks().stream(),
                     plugin.getRules().stream(),
                     plugin.getAssets().stream(),
+                    plugin.getAssetExporters().stream(),
                     plugin.getAdditionalPlugins().stream()
                 )
                     .flatMap(i -> i)

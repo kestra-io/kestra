@@ -1517,6 +1517,7 @@
         "dataFilters": "データフィルター",
         "dataFiltersKPI": "KPIデータフィルター",
         "logExporters": "ログエクスポーター",
+        "assetExporters": "Asset エクスポーター",
         "secrets": "シークレット",
         "assets": "Assetタイプ",
         "additionalPlugins": "追加のplugin"
@@ -2373,6 +2374,7 @@
     "charts": "チャート",
     "dataFilters": "データフィルター",
     "logExporters": "ログエクスポーター",
+    "assetExporters": "Assetエクスポーター",
     "empty": {
       "secrets": {
         "title": "まだSecretsがありません！",

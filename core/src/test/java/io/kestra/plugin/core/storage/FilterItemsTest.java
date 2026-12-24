@@ -13,6 +13,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -288,6 +290,21 @@ class FilterItemsTest {
             FileSerde.read(resource, row -> ids.add(((Map<?, ?>) row).get("id")));
         }
         Assertions.assertEquals(List.of(1), ids);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "flow", "execution", "trigger" })
+    void shouldNotReplaceTheExecutionContextWithTheFieldsOfARecord(String name) throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("flow", Map.of("id", "own", "namespace", "io.kestra.tests"), "execution", Map.of("id", "own")));
+        List<Map<String, Object>> records = List.of(Map.of(name, Map.of("id", "first")), Map.of(name, Map.of("id", "second")));
+
+        FilterItems task = FilterItems
+            .builder()
+            .from(Property.ofValue(generateBinaryKeyValueFile(records, runContext).toString()))
+            .filterCondition("{{ (" + name + ".id ?? 'none') == 'first' }}")
+            .build();
+
+        Assertions.assertEquals(2, task.run(runContext).getDroppedItemsTotal());
     }
 
     private static Map<String, Object> dateAndTimeItem(int id) {

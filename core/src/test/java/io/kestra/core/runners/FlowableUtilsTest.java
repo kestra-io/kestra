@@ -382,6 +382,22 @@ class FlowableUtilsTest {
     }
 
     @Test
+    void resolveValues_withDeeplyNestedListsAndMaps_shouldPreserveJsonTypesRecursively() throws Exception {
+        // Given
+        RunContext runContext = runContextFactory.of(Map.of("foo", "bar"));
+
+        // When
+        Either<List<String>, List<Pair<String, String>>> result = FlowableUtils.resolveValues(
+            runContext,
+            List.of(List.of(List.of("{{ foo }}", 1, true), Map.of("k", "{{ foo }}")))
+        );
+
+        // Then
+        assertThat(result.isLeft()).isTrue();
+        assertThat(result.getLeft()).containsExactly("[[\"bar\",1,true],{\"k\":\"bar\"}]");
+    }
+
+    @Test
     void resolveValues_withMapContainingBooleanAndList_shouldReturnListOfPairs() throws Exception {
         // Given
         RunContext runContext = runContextFactory.of();

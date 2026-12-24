@@ -469,13 +469,12 @@ public class FlowableUtils {
     }
 
     private static String valueAsString(RunContext runContext, Object values, Object value) throws IllegalVariableEvaluationException {
-        return switch (value) {
-            case String stringObj -> runContext.render(stringObj);
-            case Number number -> runContext.render(number.toString());
+        return switch (renderValue(runContext, value)) {
+            case String stringObj -> stringObj;
+            case Number number -> number.toString();
             case Boolean bool -> bool.toString();
-            case Map<?, ?> mapObj -> serializeAsString(runContext.render((Map<String, Object>) mapObj)); //JSON or YAML map
-            case Collection<?> collObj -> serializeAsString(renderCollection(runContext, collObj));
-            case Object[] arrayObj -> serializeAsString(renderCollection(runContext, Arrays.asList(arrayObj)));
+            case Map<?, ?> mapObj -> serializeAsString(mapObj); //JSON or YAML map
+            case Collection<?> collObj -> serializeAsString(collObj);
             case null -> throw new IllegalVariableEvaluationException(
                 "Found a null value inside the iteration values=" + serializeAsString(values)
             );
@@ -486,20 +485,19 @@ public class FlowableUtils {
     @SuppressWarnings("unchecked")
     private static Object renderValue(RunContext runContext, Object value) throws IllegalVariableEvaluationException {
         return switch (value) {
+            case null -> null;
             case String stringObj -> runContext.render(stringObj);
             case Map<?, ?> mapObj -> runContext.render((Map<String, Object>) mapObj);
-            case Collection<?> collObj -> renderCollection(runContext, collObj);
-            case Object[] arrayObj -> renderCollection(runContext, Arrays.asList(arrayObj));
+            case Collection<?> collObj -> {
+                List<Object> rendered = new ArrayList<>(collObj.size());
+                for (Object item : collObj) {
+                    rendered.add(renderValue(runContext, item));
+                }
+                yield rendered;
+            }
+            case Object[] arrayObj -> renderValue(runContext, Arrays.asList(arrayObj));
             default -> value;
         };
-    }
-
-    private static List<Object> renderCollection(RunContext runContext, Collection<?> coll) throws IllegalVariableEvaluationException {
-        List<Object> rendered = new ArrayList<>(coll.size());
-        for (Object item : coll) {
-            rendered.add(renderValue(runContext, item));
-        }
-        return rendered;
     }
 
     private static String elementAsString(JsonNode element, Object values) throws IllegalVariableEvaluationException {

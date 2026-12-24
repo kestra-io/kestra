@@ -178,13 +178,13 @@ abstract public class PluginUtilsService {
     }
 
     /**
-     * @param render whether to render file contents using Pebble expressions.
+     * @param render whether to render file names and contents using Pebble expressions.
      */
     private static void createInputFilesInternal(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles, Map<String, Object> additionalVars, boolean render)
         throws Exception {
         if (inputFiles != null && !inputFiles.isEmpty()) {
             for (String fileName : inputFiles.keySet()) {
-                String finalFileName = runContext.render(fileName);
+                String finalFileName = render ? runContext.render(fileName) : fileName;
 
                 PluginUtilsService.validFilename(finalFileName);
 
@@ -224,14 +224,16 @@ abstract public class PluginUtilsService {
     }
 
     /**
-     * Create input files with rendered contents.
+     * Create input files, rendering their names and contents: use
+     * {@link #createInputFilesRaw(RunContext, Path, Map)} when they are already rendered, for example by
+     * {@link #transformInputFiles(RunContext, Map, Object)}.
      */
     public static void createInputFiles(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles, Map<String, Object> additionalVars) throws Exception {
         createInputFilesInternal(runContext, workingDirectory, inputFiles, additionalVars, true);
     }
 
     /**
-     * Create input files without rendering their contents.
+     * Create input files without rendering their names and contents.
      * Useful for tools that rely on their own templating syntax (e.g. Ansible).
      */
     public static void createInputFilesRaw(RunContext runContext, Path workingDirectory, Map<String, String> inputFiles) throws Exception {

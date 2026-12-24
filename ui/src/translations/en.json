@@ -2483,7 +2483,9 @@
       "others": "Others",
       "viewAll": "View all",
       "exportTo": {
-        "csv": "Export to CSV"
+        "csv": "Export to CSV",
+        "currentPage": "Current page",
+        "allRows": "All rows"
       },
       "ignoredFilters": "The {filters} filter doesn't apply to this chart. | The {filters} filters don't apply to this chart.",
       "dataFrom": "Updated {date}",

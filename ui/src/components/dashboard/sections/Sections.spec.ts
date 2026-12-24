@@ -75,14 +75,21 @@ import Sections from "./Sections.vue"
 import en from "../../../translations/en.json"
 import type {Chart} from "../types"
 
-function mountSections(charts: Chart[]) {
+// The menu of a real dropdown renders in a popper on <body>, only once it is open.
+const INLINE_DROPDOWN = {
+    KsDropdown: {template: "<div><slot /><slot name=\"dropdown\" /></div>"},
+    KsDropdownMenu: {template: "<div><slot /></div>"},
+    KsDropdownItem: {template: "<button><slot /></button>"},
+}
+
+function mountSections(charts: Chart[], stubs: Record<string, {template: string}> = {}) {
     return i18nMount(Sections, {
         locales: en,
         props: {
             dashboard: {id: "default", title: "", deleted: false, charts},
             charts,
         },
-        global: {plugins: [KestraDesignSystem]},
+        global: {plugins: [KestraDesignSystem], stubs},
     })
 }
 
@@ -121,6 +128,26 @@ describe("dashboard Sections.vue — export trigger", () => {
             expect.objectContaining({id: "recent_executions__upcoming"}),
             expect.anything(),
         )
+    })
+
+    it("offers the current page or all rows for a paginated chart", async () => {
+        const chart = {id: "recent_executions", type: "stub-type", chartOptions: {width: 6, pagination: {enabled: true}}}
+        const wrapper = mountSections([chart], INLINE_DROPDOWN)
+        const filters = [{field: "state", operation: "IN", value: ["FAILED"]}]
+        exportChart.mockClear()
+
+        await flushPromises()
+        await wrapper.get(EXPORT_BUTTON).trigger("click")
+
+        expect(exportChart).not.toHaveBeenCalled()
+
+        await wrapper.get("[data-test='sections-export-all-rows']").trigger("click")
+
+        expect(exportChart).toHaveBeenLastCalledWith(expect.anything(), chart, {filters})
+
+        await wrapper.get("[data-test='sections-export-current-page']").trigger("click")
+
+        expect(exportChart).toHaveBeenLastCalledWith(expect.anything(), chart, {pageNumber: 2, pageSize: 10, filters})
     })
 
     it("renders no export trigger for a Markdown chart", () => {

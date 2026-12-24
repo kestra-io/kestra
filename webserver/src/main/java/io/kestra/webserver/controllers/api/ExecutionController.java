@@ -1132,6 +1132,7 @@ public class ExecutionController {
                     return Flux.<Event<Execution>> create(emitter ->
                     {
                         streamingService.registerSubscriber(
+                            tenantId,
                             executionId,
                             subscriberId,
                             emitter,
@@ -1153,7 +1154,7 @@ public class ExecutionController {
                             }
                         })
                         .timeout(Duration.ofHours(1)) // avoid idle SSE sockets by setting a between-item timeout
-                        .doFinally(signalType -> streamingService.unregisterSubscriber(executionId, subscriberId));
+                        .doFinally(signalType -> streamingService.unregisterSubscriber(tenantId, executionId, subscriberId));
                 });
             });
     }
@@ -2528,7 +2529,7 @@ public class ExecutionController {
                 emitHeartbeats(emitter, executionId, FOLLOW_HEARTBEAT_INTERVAL);
 
                 // Register for updates
-                streamingService.registerSubscriber(executionId, subscriberId, emitter, flow);
+                streamingService.registerSubscriber(tenant, executionId, subscriberId, emitter, flow);
 
                 // Fetch again the execution to avoid race when execution is ended before we are subscribed
                 Execution finalExecution = execution;
@@ -2570,7 +2571,7 @@ public class ExecutionController {
 
         return sseConnectionMetrics.track(
             flux, "execution",
-            () -> streamingService.unregisterSubscriber(executionId, subscriberId)
+            () -> streamingService.unregisterSubscriber(tenant, executionId, subscriberId)
         );
     }
 

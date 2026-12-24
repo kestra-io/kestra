@@ -309,6 +309,7 @@ public class McpToolService implements McpToolSource {
             String subscriberId = UUID.randomUUID().toString();
             return Flux.<Event<Execution>> create(
                 emitter -> streamingService.registerSubscriber(
+                    execution.getTenantId(),
                     execution.getId(),
                     subscriberId,
                     emitter,
@@ -318,7 +319,7 @@ public class McpToolService implements McpToolSource {
                 .timeout(mcpConfig.toolExecutionTimeout())
                 .last()
                 .map(Event::getData)
-                .doFinally(signalType -> streamingService.unregisterSubscriber(execution.getId(), subscriberId));
+                .doFinally(signalType -> streamingService.unregisterSubscriber(execution.getTenantId(), execution.getId(), subscriberId));
         } catch (QueueException e) {
             return Mono.error(e);
         }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.kestra.core.runners.RunVariables;
 import io.kestra.core.runners.VariableRenderer;
 
 import io.pebbletemplates.pebble.error.ParserException;
@@ -45,6 +46,7 @@ public final class ProtectedVariables {
         "envs",
         "globals",
         "kestra",
+        RunVariables.SECRET_CONSUMER_VARIABLE_NAME,
         VariableRenderer.RENDER_DEPTH_VAR
     );
 

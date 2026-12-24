@@ -10,9 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
@@ -149,6 +152,21 @@ class DeduplicateItemsTest {
             });
         }
         return runContext.storage().putFile(path.toFile());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "flow", "execution", "trigger" })
+    void shouldNotReplaceTheExecutionContextWithTheFieldsOfARecord(String name) throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("flow", Map.of("id", "own", "namespace", "io.kestra.tests"), "execution", Map.of("id", "own")));
+        List<Map<String, Object>> records = List.of(Map.of(name, Map.of("id", "first")), Map.of(name, Map.of("id", "second")));
+
+        DeduplicateItems task = DeduplicateItems
+            .builder()
+            .from(Property.ofValue(generateKeyValueFile(records, runContext).toString()))
+            .expr("{{ " + name + ".id ?? 'none' }}")
+            .build();
+
+        Assertions.assertEquals(1, task.run(runContext).getNumKeys());
     }
 
     record KeyValue1(String key, Object value) {

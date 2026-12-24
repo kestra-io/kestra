@@ -1238,7 +1238,7 @@ class FlowInputOutputTest {
             assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", linkInsideAllowedPath.toString())))
                 .isInstanceOf(InputOutputValidationException.class)
                 .hasMessageContaining("is not authorized")
-                .hasMessageContaining(unauthorizedTarget.toRealPath().toString());
+                .hasMessageNotContaining(unauthorizedTarget.getFileName().toString());
         } finally {
             Files.deleteIfExists(linkInsideAllowedPath);
             Files.deleteIfExists(unauthorizedTarget);
@@ -1246,7 +1246,23 @@ class FlowInputOutputTest {
     }
 
     @Test
-    void shouldReportMissingHostFileForFileInput() {
+    void shouldReportMissingHostFileForFileInputWhenPathIsAllowed() {
+        // Given
+        Flow flow = Flow.builder()
+            .id("lfi-child")
+            .tenantId(MAIN_TENANT)
+            .namespace("io.kestra.test")
+            .inputs(List.of(FileInput.builder().id("d").type(Type.FILE).required(true).build()))
+            .build();
+
+        // When / Then
+        assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "build/resources/test/nope.txt")))
+            .isInstanceOf(InputOutputValidationException.class)
+            .hasMessageContaining("does not exist");
+    }
+
+    @Test
+    void shouldNotTellWhetherHostFileExistsForFileInputWhenPathIsNotAllowed() {
         // Given
         Flow flow = Flow.builder()
             .id("lfi-child")
@@ -1258,7 +1274,8 @@ class FlowInputOutputTest {
         // When / Then
         assertThatThrownBy(() -> flowInputOutput.readExecutionInputs(flow, DEFAULT_TEST_EXECUTION, Map.of("d", "/nonexistent/nope.txt")))
             .isInstanceOf(InputOutputValidationException.class)
-            .hasMessageContaining("does not exist");
+            .hasMessageContaining("is not authorized")
+            .hasMessageNotContaining("does not exist");
     }
 
     private static Stream<Input<?>> inputsThatDoNotAcceptFileUploads() {

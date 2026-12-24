@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.PatternSyntaxException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +35,7 @@ import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @KestraTest
@@ -81,6 +83,62 @@ public class UploadFilesTest {
         ) {
             assertThat(uploaded).hasSameContentAs(source);
         }
+    }
+
+    @Test
+    void shouldNotRenderFilesMapExpressionTwice() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        URI fileStorage = addToStorage("application-test.yml");
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap("{\"{{ inputs.data }}\": \"{{ inputs.file }}\"}")
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("marker", "rendered", "data", "{{ inputs.marker }}", "file", fileStorage.toString())
+        );
+
+        uploadFile.run(runContext);
+
+        assertThat(runContext.storage().namespace(namespace).all()).extracting(NamespaceFile::path).containsExactly("{{ inputs.marker }}");
+    }
+
+    @Test
+    void shouldRenderFilesMapEntriesOnce() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        URI fileStorage = addToStorage("application-test.yml");
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(Map.of("{{ inputs.name }}", "{{ inputs.file }}"))
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("name", "report.txt", "file", fileStorage.toString())
+        );
+
+        uploadFile.run(runContext);
+
+        assertThat(runContext.storage().namespace(namespace).all()).extracting(NamespaceFile::path).containsExactly("report.txt");
+    }
+
+    @Test
+    void shouldNotRenderFilesTwice() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .files(Property.ofExpression("[\"{{ inputs.data }}\"]"))
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("marker", "report.txt", "data", "glob:**{{ inputs.marker }}")
+        );
+        runContext.workingDir().createFile("report.txt");
+
+        // The expression is kept as is, and nested braces are not a valid glob.
+        assertThatThrownBy(() -> uploadFile.run(runContext)).isInstanceOf(PatternSyntaxException.class);
     }
 
     @Test

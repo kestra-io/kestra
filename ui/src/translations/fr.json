@@ -2483,7 +2483,9 @@
       "others": "Autres",
       "viewAll": "Tout voir",
       "exportTo": {
-        "csv": "Exporter vers CSV"
+        "csv": "Exporter vers CSV",
+        "currentPage": "Page actuelle",
+        "allRows": "Toutes les lignes"
       },
       "ignoredFilters": "Le filtre {filters} ne s'applique pas à ce graphique. | Les filtres {filters} ne s'appliquent pas à ce graphique.",
       "dataFrom": "Mis à jour {date}",

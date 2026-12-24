@@ -2483,7 +2483,9 @@
       "others": "기타",
       "viewAll": "전체 보기",
       "exportTo": {
-        "csv": "CSV로 내보내기"
+        "csv": "CSV로 내보내기",
+        "currentPage": "현재 페이지",
+        "allRows": "모든 행"
       },
       "ignoredFilters": "{filters} 필터는 이 차트에 적용되지 않습니다. | {filters} 필터는 이 차트에 적용되지 않습니다.",
       "dataFrom": "업데이트됨 {date}",

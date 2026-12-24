@@ -150,16 +150,17 @@ public class LogController {
     public Flux<Event<FollowLogEvent>> followLogsFromExecution(
         @Parameter(description = "The execution id") @PathVariable String executionId,
         @Parameter(description = "Filters") @Nullable @QueryFilterFormat(Resource.LOG) List<QueryFilter> filters) {
+        String tenantId = tenantService.resolveTenant();
         String subscriberId = UUID.randomUUID().toString();
         List<QueryFilter> effectiveFilters = buildExecutionFilters(executionId, filters);
 
         Flux<Event<FollowLogEvent>> flux = logStreamingService
-            .follow(executionId, subscriberId, logRepository.findAsync(tenantService.resolveTenant(), effectiveFilters), effectiveFilters)
+            .follow(tenantId, executionId, subscriberId, logRepository.findAsync(tenantId, effectiveFilters), effectiveFilters)
             .timeout(Duration.ofHours(1), Flux.empty()); // avoid idle SSE sockets by setting a between-item timeout
 
         return sseConnectionMetrics.track(
             flux, "logs",
-            () -> logStreamingService.unregisterSubscriber(executionId, subscriberId)
+            () -> logStreamingService.unregisterSubscriber(tenantId, executionId, subscriberId)
         );
     }
 

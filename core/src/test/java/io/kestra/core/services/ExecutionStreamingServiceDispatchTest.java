@@ -36,6 +36,7 @@ import static org.mockito.Mockito.when;
  * shuts down the server (see kestra-io/kestra#17730).
  */
 class ExecutionStreamingServiceDispatchTest {
+    private static final String TENANT_ID = "tenant";
     private static final String EXECUTION_ID = "execution-id";
 
     private QueueSubscriber<FollowExecutionEvent> queueSubscriber;
@@ -43,8 +44,9 @@ class ExecutionStreamingServiceDispatchTest {
     private ExecutionStreamingService service;
     private Consumer<Either<FollowExecutionEvent, DeserializationException>> dispatcher;
 
-    private final Flow flow = Flow.builder().id("flow").namespace("io.kestra.tests").build();
+    private final Flow flow = Flow.builder().tenantId(TENANT_ID).id("flow").namespace("io.kestra.tests").build();
     private final Execution execution = Execution.builder()
+        .tenantId(TENANT_ID)
         .id(EXECUTION_ID)
         .namespace("io.kestra.tests")
         .flowId("flow")
@@ -58,7 +60,7 @@ class ExecutionStreamingServiceDispatchTest {
         this.executionRepository = mock(ExecutionRepositoryInterface.class);
         BroadcastQueueInterface<FollowExecutionEvent> queue = mock(BroadcastQueueInterface.class);
         when(queue.subscriber()).thenReturn(queueSubscriber);
-        when(executionRepository.findByIdWithoutAcl(null, EXECUTION_ID)).thenReturn(Optional.of(execution));
+        when(executionRepository.findByIdWithoutAcl(TENANT_ID, EXECUTION_ID)).thenReturn(Optional.of(execution));
 
         this.service = new ExecutionStreamingService(queue, mock(ExecutionService.class), executionRepository);
         this.service.startQueueConsumer();
@@ -75,8 +77,8 @@ class ExecutionStreamingServiceDispatchTest {
         doThrow(new IllegalStateException("response writer already closed")).when(stale).next(any());
         FluxSink<Event<Execution>> healthy = sink();
 
-        service.registerSubscriber(EXECUTION_ID, "stale", stale, flow);
-        service.registerSubscriber(EXECUTION_ID, "healthy", healthy, flow);
+        service.registerSubscriber(TENANT_ID, EXECUTION_ID, "stale", stale, flow);
+        service.registerSubscriber(TENANT_ID, EXECUTION_ID, "healthy", healthy, flow);
 
         // When an event is dispatched
         // Then the failure is swallowed, so the shared queue consumer is not stopped
@@ -90,7 +92,7 @@ class ExecutionStreamingServiceDispatchTest {
         // Given a subscriber whose SSE stream is already closed
         FluxSink<Event<Execution>> cancelled = sink();
         when(cancelled.isCancelled()).thenReturn(true);
-        service.registerSubscriber(EXECUTION_ID, "cancelled", cancelled, flow);
+        service.registerSubscriber(TENANT_ID, EXECUTION_ID, "cancelled", cancelled, flow);
 
         // When an event is dispatched
         dispatcher.accept(Either.left(event()));
@@ -101,10 +103,23 @@ class ExecutionStreamingServiceDispatchTest {
     }
 
     @Test
+    void shouldNotDeliverToSubscriberOfAnotherTenant() {
+        FluxSink<Event<Execution>> sameTenant = sink();
+        FluxSink<Event<Execution>> otherTenant = sink();
+        service.registerSubscriber(TENANT_ID, EXECUTION_ID, "same", sameTenant, flow);
+        service.registerSubscriber("other-tenant", EXECUTION_ID, "other", otherTenant, flow);
+
+        dispatcher.accept(Either.left(event()));
+
+        verify(sameTenant).next(any());
+        verify(otherTenant, never()).next(any());
+    }
+
+    @Test
     void shouldNotFailWhenExecutionIsNotFound() {
         FluxSink<Event<Execution>> sink = sink();
-        service.registerSubscriber(EXECUTION_ID, "subscriber", sink, flow);
-        when(executionRepository.findByIdWithoutAcl(null, EXECUTION_ID)).thenReturn(Optional.empty());
+        service.registerSubscriber(TENANT_ID, EXECUTION_ID, "subscriber", sink, flow);
+        when(executionRepository.findByIdWithoutAcl(TENANT_ID, EXECUTION_ID)).thenReturn(Optional.empty());
 
         assertThatCode(() -> dispatcher.accept(Either.left(event()))).doesNotThrowAnyException();
         verify(sink, never()).next(any());

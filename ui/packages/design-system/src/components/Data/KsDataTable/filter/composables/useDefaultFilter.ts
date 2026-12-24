@@ -15,6 +15,7 @@ interface DefaultFilterOptions {
 const NAMESPACE_FILTER_PREFIX = "filters[namespace]"
 const SCOPE_FILTER_PREFIX = "filters[scope]"
 const TIME_RANGE_FILTER_PREFIX = "filters[timeRange]"
+const OPERATION_FILTER_PREFIX = "filters[operationId]"
 const TIME_FILTER_KEYS = /startDate|endDate|timeRange/
 
 const hasFilterKey = (query: LocationQuery, prefix: string): boolean =>
@@ -87,6 +88,8 @@ export function useDefaultFilter(
     onMounted(async () => {
         await nextTick()
         await nextTick()
+        // An operation already names its items, so a default would only hide some of them.
+        if (hasFilterKey(route.query, OPERATION_FILTER_PREFIX)) return
         // Apply defaults against (saved ∪ current URL) so we only fill keys
         // that neither the URL nor the pending restore covers — letting newly
         // changed defaults (e.g. defaultNamespace from settings) take effect

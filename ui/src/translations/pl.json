@@ -2519,7 +2519,9 @@
       "others": "Inne",
       "viewAll": "Pokaż wszystko",
       "exportTo": {
-        "csv": "Eksportuj do CSV"
+        "csv": "Eksportuj do CSV",
+        "currentPage": "Bieżąca strona",
+        "allRows": "Wszystkie wiersze"
       },
       "ignoredFilters": "Filtr {filters} nie dotyczy tego wykresu. | Filtry {filters} nie dotyczą tego wykresu.",
       "dataFrom": "Zaktualizowano {date}",

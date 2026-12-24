@@ -2519,7 +2519,9 @@
       "others": "Altri",
       "viewAll": "Vedi tutti",
       "exportTo": {
-        "csv": "Esporta in CSV"
+        "csv": "Esporta in CSV",
+        "currentPage": "Pagina corrente",
+        "allRows": "Tutte le righe"
       },
       "ignoredFilters": "Il filtro {filters} non si applica a questo grafico. | I filtri {filters} non si applicano a questo grafico.",
       "dataFrom": "Aggiornato {date}",

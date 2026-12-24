@@ -2519,7 +2519,9 @@
       "others": "Diğerleri",
       "viewAll": "Tümünü görüntüle",
       "exportTo": {
-        "csv": "CSV olarak dışa aktar"
+        "csv": "CSV olarak dışa aktar",
+        "currentPage": "Mevcut sayfa",
+        "allRows": "Tüm satırlar"
       },
       "ignoredFilters": "{filters} filtresi bu grafiğe uygulanmaz. | {filters} filtreleri bu grafiğe uygulanmaz.",
       "dataFrom": "Güncelleme: {date}",

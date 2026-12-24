@@ -2519,7 +2519,9 @@
       "others": "その他",
       "viewAll": "すべて表示",
       "exportTo": {
-        "csv": "CSVにエクスポート"
+        "csv": "CSVにエクスポート",
+        "currentPage": "現在のページ",
+        "allRows": "すべての行"
       },
       "ignoredFilters": "{filters} フィルターはこのチャートには適用されません。 | {filters} フィルターはこのチャートには適用されません。",
       "dataFrom": "{date} に更新済み",

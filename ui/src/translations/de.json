@@ -2519,7 +2519,9 @@
       "others": "Andere",
       "viewAll": "Alle anzeigen",
       "exportTo": {
-        "csv": "Als CSV exportieren"
+        "csv": "Als CSV exportieren",
+        "currentPage": "Aktuelle Seite",
+        "allRows": "Alle Zeilen"
       },
       "ignoredFilters": "Der Filter {filters} gilt nicht für dieses Diagramm. | Die Filter {filters} gelten nicht für dieses Diagramm.",
       "dataFrom": "Aktualisiert {date}",

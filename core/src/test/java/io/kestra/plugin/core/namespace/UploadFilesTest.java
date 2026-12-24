@@ -2,14 +2,17 @@ package io.kestra.plugin.core.namespace;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.PatternSyntaxException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +35,7 @@ import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @KestraTest
@@ -79,6 +83,124 @@ public class UploadFilesTest {
         ) {
             assertThat(uploaded).hasSameContentAs(source);
         }
+    }
+
+    @Test
+    void shouldNotRenderFilesMapExpressionTwice() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        URI fileStorage = addToStorage("application-test.yml");
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap("{\"{{ inputs.data }}\": \"{{ inputs.file }}\"}")
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("marker", "rendered", "data", "{{ inputs.marker }}", "file", fileStorage.toString())
+        );
+
+        uploadFile.run(runContext);
+
+        assertThat(runContext.storage().namespace(namespace).all()).extracting(NamespaceFile::path).containsExactly("{{ inputs.marker }}");
+    }
+
+    @Test
+    void shouldRenderFilesMapEntriesOnce() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        URI fileStorage = addToStorage("application-test.yml");
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(Map.of("{{ inputs.name }}", "{{ inputs.file }}"))
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("name", "report.txt", "file", fileStorage.toString())
+        );
+
+        uploadFile.run(runContext);
+
+        assertThat(runContext.storage().namespace(namespace).all()).extracting(NamespaceFile::path).containsExactly("report.txt");
+    }
+
+    @Test
+    void shouldNotRenderFilesTwice() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .files(Property.ofExpression("[\"{{ inputs.data }}\"]"))
+            .namespace(Property.ofValue(namespace))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of("marker", "report.txt", "data", "glob:**{{ inputs.marker }}")
+        );
+        runContext.workingDir().createFile("report.txt");
+
+        // The expression is kept as is, and nested braces are not a valid glob.
+        assertThatThrownBy(() -> uploadFile.run(runContext)).isInstanceOf(PatternSyntaxException.class);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenSourceFileIsMissing() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+
+        URI validFile = addToStorage("application-test.yml");
+        URI missingFile = addToStorage("logback.xml");
+
+        assertThat(
+            storageInterface.delete(
+                MAIN_TENANT, null, missingFile
+            )
+        ).isTrue();
+
+        Map<String, Object> filesMap = new LinkedHashMap<>();
+        filesMap.put("valid.txt", validFile.toString());
+        filesMap.put("missing.txt", missingFile.toString());
+
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(filesMap)
+            .namespace(Property.ofValue(namespace))
+            .destination(Property.ofValue("/reports"))
+            .build();
+
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of()
+        );
+
+        var exception = assertThrows(
+            FileNotFoundException.class,
+            () -> uploadFile.run(runContext)
+        );
+
+        assertThat(exception).hasMessageContaining(missingFile.toString());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenSourceFilenameIsMissing() throws Exception {
+        String namespace = "io.kestra." + IdUtils.create();
+        String missingFile = IdUtils.create() + ".txt";
+
+        UploadFiles uploadFile = UploadFiles.builder()
+            .id(UploadFiles.class.getSimpleName())
+            .type(UploadFiles.class.getName())
+            .filesMap(Map.of("missing.txt", missingFile))
+            .namespace(Property.ofValue(namespace))
+            .destination(Property.ofValue("/reports"))
+            .build();
+
+        RunContext runContext = TestsUtils.mockRunContext(
+            this.runContextFactory, uploadFile, ImmutableMap.of()
+        );
+
+        var exception = assertThrows(
+            FileNotFoundException.class,
+            () -> uploadFile.run(runContext)
+        );
+
+        assertThat(exception).hasMessageContaining(missingFile);
     }
 
     @Test

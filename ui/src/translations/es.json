@@ -16,7 +16,9 @@
       "title": "Gestiona tus scripts como archivos de namespace",
       "description": "En lugar de escribir tu script en línea, abre el panel Archivos, añádelo como archivo (p. ej., main.py) y ejecútalo desde tu flow:",
       "open_files": "Abrir archivos",
-      "dont_show_again": "No volver a mostrar"
+      "dont_show_again": "No volver a mostrar",
+      "show_example": "Mostrar ejemplo",
+      "hide_example": "Ocultar ejemplo"
     },
     "more actions": "Más acciones",
     "recipe": {
@@ -131,6 +133,7 @@
     "playground actions": "Acciones del Playground",
     "bulk actions": "Acciones masivas",
     "view metrics": "Ver métricas",
+    "view executions": "Ver ejecuciones",
     "remove this item": "Eliminar este elemento",
     "add label": "Agregar label",
     "remove label": "Eliminar label",
@@ -171,6 +174,11 @@
         "details": "Guardar para sobrescribir y crear una nueva revisión."
       }
     },
+    "deleted flow save confirmation": {
+      "title": "Flow eliminado",
+      "description": "Este flow se eliminó después de que lo abrieras. ¿Quieres volver a crearlo con tus cambios?",
+      "recreate": "Volver a crear"
+    },
     "override": {
       "title": "Vas a sobrescribir el flujo actual",
       "details": "El flow anterior se puede restaurar desde la pestaña de Revisions."
@@ -183,22 +191,16 @@
     "publish_draft": "Publicar borrador",
     "draft": "Borrador",
     "draft_flow_warning": "La última revisión de este flow es un borrador. La ejecución se realizará sobre la última revisión publicada; publica el borrador (o ejecútalo desde el Playground) para ejecutar tus últimos cambios.",
+    "draft_flow_publish_warning": "La última revisión de este flow es un borrador. «Publicar y ejecutar» la publica como una nueva revisión y luego ejecuta dicha revisión.",
     "save_draft": "Guardar borrador",
     "flow_publish": {
       "description": "Hace que esta revisión esté activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta.",
       "done_title": "Publicado",
-      "failed": "No se pudo publicar este borrador.",
       "done": "La revisión {revision} de {name} está activa: los triggers la inician, otros flows pueden llamarla y sus fallos llegan a los flows de alerta."
     },
-    "flow_draft_banner": {
-      "draft_only": {
-        "title": "Este Flow es un borrador",
-        "description": "No tiene una revisión publicada, por lo que los triggers y otros flows no lo inician. Ejecútalo desde el Playground o publícalo para activarlo."
-      },
-      "over_published": {
-        "title": "La última revisión es un borrador",
-        "description": "Los Schedules, webhooks y otros Flows seguirán ejecutando la revisión publicada hasta que publiques este draft. Los Trigger de Flow no iniciarán el Flow mientras tanto."
-      }
+    "flow_draft_tooltip": {
+      "draft_only": "Este Flow es un borrador. No tiene una revisión publicada, por lo que los Trigger y otros Flow no lo inician. Ejecútalo desde el Playground o publícalo para que esté activo.",
+      "over_published": "La última revisión es un borrador. Los schedules, webhooks y otros flows seguirán ejecutando la revisión publicada hasta que publiques este borrador. Los Flow triggers no iniciarán el flow mientras tanto."
     },
     "save task": "Guardar tarea",
     "saved": "Guardado exitosamente",
@@ -235,6 +237,11 @@
     "logs": "Logs",
     "no_logs_data_description": "Por favor, intente ajustar sus filtros, cambiar el rango de tiempo o verifique si el flow se ha ejecutado recientemente.",
     "no_logs_data_title": "No se encontraron logs",
+    "no_logs_in_range_title": "No hay logs en este intervalo de tiempo.",
+    "no_logs_in_range_at_level_title": "No hay logs de nivel {level} o superior en este intervalo de tiempo.",
+    "no_logs_in_range_description": "Los logs aparecen aquí cuando se ejecuta un flow. Amplíe el intervalo de tiempo o baje el nivel para ver más.",
+    "execution_no_logs_title": "Esta ejecución no tiene logs.",
+    "execution_no_logs_at_level_title": "Esta ejecución no tiene logs de nivel {level} o superior.",
     "duration": "Duración",
     "total_duration": "Duración total",
     "running duration": "Duración en ejecución",
@@ -315,7 +322,7 @@
     "healthcheck date": "Fecha de healthcheck",
     "last execution status": "Último estado de ejecución",
     "jump to": "Ir a",
-    "jump to...": "Saltar a...",
+    "jump to...": "Saltar a",
     "global_search": {
       "open_flow": "Abrir flow",
       "flow_executions": "Ejecuciones del flow",
@@ -433,7 +440,7 @@
     "restart": "Reiniciar",
     "restart tooltip": "Reiniciar la ejecución desde la tarea <code>{state}</code>",
     "restarted": "La ejecución se ha reiniciado",
-    "restart confirm": "¿Estás seguro de que quieres reiniciar la ejecución {id}?",
+    "restart confirm": "¿Estás seguro de que quieres reiniciar la ejecución {id}? Se vuelven a ejecutar las tasks fallidas en la revisión {revision}, la revisión con la que se ejecutó esta ejecución.",
     "restart subflow warning": "Esta ejecución fue creada por una ejecución padre y debe reiniciarse desde allí. Reiniciarla sola dejará la ejecución padre en estado FAILED y sus próximas tasks no se ejecutarán. Ve al {parent} para reiniciarla.",
     "restart subflow warning link": "ejecución padre",
     "replay": "Repetir",
@@ -441,6 +448,17 @@
     "replay from beginning tooltip": "Crear una ejecución similar comenzando desde el principio",
     "replay latest revision": "Repetir usando la última revisión",
     "replayed": "La ejecución se está reproduciendo",
+    "replayOverrides": {
+      "action": "Reproducir con anulaciones",
+      "dialog_title": "Replay desde {taskId} con anulaciones",
+      "note": "Se ejecuta en la revisión {revision}. Las tareas anteriores no se vuelven a ejecutar. Los valores que cambies reemplazarán sus outputs en la nueva ejecución, para esta task y para cada task posterior.",
+      "load_error": "No se pudieron cargar los outputs que lee esta task.",
+      "empty_title": "Nada que anular",
+      "empty": "{taskId} no lee la salida de una Task anterior a través de una ruta fija.",
+      "invalid_number": "Introduce un número.",
+      "invalid_boolean": "Introduce verdadero o falso.",
+      "invalid_json": "Introduce un JSON válido."
+    },
     "reused_task_run": {
       "label": "Reutilizado",
       "tooltip": "No se volverá a ejecutar en esta egzekucja. Se ejecutó el {date}, y sus logs y outputs provienen de esa ejecución."
@@ -462,6 +480,9 @@
     "interrupt note": "Esto finalizará la task en ejecución dentro del worker y establecerá su estado.",
     "interrupt done": "La ejecución de la Task ha sido interrumpida",
     "interrupt target state": "Estado objetivo",
+    "resubmit": "Reenviar",
+    "resubmit confirm": "¿Quieres volver a enviar el task run de la tarea {task} en la ejecución {id}? Esto puede provocar una ejecución duplicada si el task ya enviado sigue en la cola del Worker.",
+    "resubmit done": "El task run se ha vuelto a enviar",
     "change state current state": "Estado actual es:",
     "change state hint": {
       "WARNING": [
@@ -504,11 +525,11 @@
       "refused_description": "Una task, input o variable cuyo resultado sería reutilizado se define de manera diferente en esta revisión.",
       "error_title": "No se pudo verificar si la revisión {revision} se puede reproducir desde la task {taskId}.",
       "error_description": "Aún puedes hacer un replay. El servidor aplica las mismas reglas cuando el replay comienza y lo rechaza si la revisión es incompatible.",
-      "whole_action": "Reproducir toda la ejecución en su lugar",
-      "whole_title": "La revisión {revision} se puede reproducir como una ejecución completa.",
+      "whole_action": "Reproducir desde el inicio en su lugar",
+      "whole_title": "La revisión {revision} se puede reproducir desde el principio.",
       "whole_description": "No se reutilizan resultados anteriores, por lo que cada Task se ejecuta de nuevo en la revisión {revision}. La ejecución original se mantiene y se vincula.",
       "confirm_from_task": "Replay desde {taskId}",
-      "confirm_whole": "Reproducir toda la ejecución"
+      "confirm_whole": "Replay desde el inicio"
     },
     "change execution state done": "Estado de ejecución actualizado",
     "mark as": "Marcar como {status}",
@@ -538,14 +559,13 @@
       "comment required": "Se requiere un comentario para esta decisión.",
       "inputs invalid": "Algunas entradas no son válidas: {errors}",
       "review done": "Tu revisión ha sido registrada",
+      "deadline": "Fecha límite",
+      "not reviewer": "No puedes aprobar ni rechazar esta solicitud.",
       "reviewed": {
-        "title": "Solicitud de aprobación de la ejecución {id}",
         "explanation": "Esta solicitud de aprobación ya no está esperando una revisión.",
         "decision": "Decisión",
-        "by": "Decidido por",
-        "on": "Decidido en",
-        "cancelled by": "Cancelado por",
-        "cancelled on": "Cancelado el",
+        "by": "Decidido por {name}",
+        "cancelled by": "Cancelado por {name}",
         "decisions": {
           "approved": "Aprobado",
           "denied": "Denegado",
@@ -558,8 +578,7 @@
       "cancel confirm": "¿Estás seguro de que quieres cancelar la solicitud de aprobación de la ejecución {id}? No se ejecutará ninguna rama de decisión.",
       "cancel done": "La solicitud de aprobación ha sido cancelada",
       "banner": {
-        "pausing": "Esta ejecución se está pausando. La solicitud de aprobación se puede revisar tan pronto como todas las tareas onWait finalicen.",
-        "paused": "Esta ejecución está esperando una revisión. Apruébala o deniégala para continuar."
+        "pausing": "Esta ejecución se está pausando. La solicitud de aprobación se puede revisar tan pronto como todas las tareas onWait finalicen."
       }
     },
     "resume from breakpoint done": "Ejecución reanudada desde el punto de interrupción",
@@ -614,8 +633,8 @@
       "graph-orientation": "Orientación del gráfico",
       "zoom-in": "Acercar",
       "zoom-out": "Alejar",
-      "zoom-reset": "Restablecer zoom",
       "zoom-fit": "Ajustar",
+      "minimap": "Vista general de todo el gráfico. Haz clic o arrastra para mover la vista.",
       "invalid": "Error de gráfico",
       "invalid_description": "Ocurrió un error al cargar el gráfico. Por favor, verifica el código fuente en busca de errores.",
       "load_error": "No se pudo cargar el gráfico de topología. Inténtalo de nuevo.",
@@ -646,8 +665,8 @@
         "failure-not-located": "No se pudo localizar la iteración fallida.",
         "failure-unknown": "No se pudieron cargar las iteraciones.",
         "scope": "Ámbito",
-        "whole-execution": "Ejecución completa",
-        "clear-scopes": "Borrar ámbitos",
+        "whole-execution": "Todas las iteraciones",
+        "clear-scopes": "Mostrar todas las iteraciones",
         "jump-to-first-failure": "Ir al primer fallo",
         "loops-with-failures": "Bucles con fallos",
         "task-runs": "{runs} ejecución | {runs} ejecuciones",
@@ -746,11 +765,15 @@
     "executions duration (in minutes)": "Duración total de ejecuciones (en minutos)",
     "task runs": "Task runs",
     "task runs duration (in minutes)": "Duración total de las ejecuciones de Task (en minutos)",
-    "last 24 hours": "últimas 24 horas",
-    "last 7 days": "últimos 7 días",
-    "last 30 days": "últimos 30 días",
     "since {date}": "desde {date}",
     "usage period": "Período de uso",
+    "usage tasks": "Definiciones de Task",
+    "usage task runners": "Definiciones de Task runner",
+    "usage hint namespaces": "incluyendo namespace's padre",
+    "usage hint flows": "excluyendo tutoriales",
+    "usage hint tasks": "definido en todos los Flows",
+    "usage hint task runners": "definido en todos los Flows",
+    "usage hint triggers": "definido en todos los Flows",
     "email": "Correo electrónico",
     "password": "Contraseña",
     "confirm password": "Confirmar contraseña",
@@ -787,7 +810,7 @@
     "variable_explorer": {
       "task_outputs": "Task outputs",
       "title": "Entrada/Salida",
-      "search_placeholder": "Buscar Key o value...",
+      "search_placeholder": "Buscar Key o value",
       "tasks_outputs": "Tasks outputs",
       "expression": "Expresión",
       "searchable": "Buscable",
@@ -804,7 +827,9 @@
     "file_preview": {
       "big_file_warning": "Este archivo tiene un tamaño de {size}. Puede tardar un tiempo en cargarse, bloqueando su navegador. ¿Desea cargarlo de todos modos?",
       "big_file_download_only": "Este archivo tiene un tamaño de {size}. Es demasiado grande para abrirlo en el editor, descárguelo en su lugar.",
+      "binary_file_warning": "Este tipo de archivo no se puede mostrar en el editor. Descárguelo o ábralo de todos modos como texto.",
       "load_anyway": "Cargar de todos modos",
+      "open_anyway": "Abrir de todos modos",
       "load_error": "No se pudo cargar la vista previa del archivo. Puede tratarse de un problema temporal o de permisos.",
       "image_alt": "Vista previa del output de imagen",
       "retry": "Reintentar",
@@ -861,7 +886,7 @@
       "detail": {
         "category": "Tipo de categoría",
         "links": "Enlace y Recursos",
-        "openInEditor": "Abrir en Edit Flow",
+        "openInEditor": "Abrir en el editor de flows",
         "openInAppsEditor": "Abrir en el Editor de Apps",
         "openInDashboardEditor": "Abrir en el Editor del Dashboard"
       },
@@ -898,7 +923,7 @@
       "documentation_sections": "Secciones de la documentación",
       "dynamic": "dinámico",
       "filter_all": "Todo",
-      "filter_properties": "Filtrar propiedades…",
+      "filter_properties": "Filtrar propiedades",
       "filter_required": "Obligatorio",
       "intro_callout_prefix": "Haz clic en el ",
       "intro_callout_suffix": " de un task en el editor para abrir su documentación de plugin aquí.",
@@ -907,7 +932,7 @@
       "intro_no_matches_sub": "Ninguna función, filtro o propiedad coincide con tu búsqueda.",
       "intro_no_matches_title": "Sin resultados para \"{q}\"",
       "intro_result_count": "{count} resultados",
-      "intro_search_placeholder": "Buscar en la referencia…",
+      "intro_search_placeholder": "Buscar en la referencia",
       "intro_start_here": "Empieza aquí",
       "intro_step1_cta": "Ver la referencia de flow",
       "intro_step1_desc_mid": " dentro de un ",
@@ -946,7 +971,7 @@
       "min_length": "Longitud min",
       "minimum": "Mínimo",
       "unit": "Unidad",
-      "validation_regexp": "RegExp de validación",
+      "validation_regexp": "Regex de validación",
       "possible_values": "Valores posibles",
       "sub_type": "Subtipo",
       "required": "Obligatorio"
@@ -974,7 +999,7 @@
     },
     "triggers_tabs_add": "Agregar",
     "triggers_tabs_manage": "Administrar",
-    "triggers_add_search_placeholder": "Buscar triggers...",
+    "triggers_add_search_placeholder": "Buscar triggers",
     "triggers_add_filter_core": "Núcleo",
     "triggers_add_filter_realtime": "Tiempo real",
     "triggers_add_filter_all": "Todo",
@@ -1013,6 +1038,7 @@
     "Total": "Total",
     "sub flow": "Subflow",
     "execute": "Ejecutar",
+    "execute_revision": "Ejecutar la revisión {revision}",
     "execute flow behaviour": "Ejecutar el flujo",
     "open in same tab": "En la misma pestaña",
     "open in new tab": "En una nueva pestaña",
@@ -1162,7 +1188,7 @@
         }
       }
     },
-    "back_to_dashboard": "Volver al panel de control",
+    "back_to_home": "Volver a inicio",
     "copy logs": "Copiar logs",
     "fix_with_ai": "Solucionar con IA",
     "download logs": "Descargar logs",
@@ -1170,6 +1196,7 @@
     "delete_all_logs": "¿Estás seguro de que quieres eliminar todos los logs?",
     "delete_log": "¿Está seguro de que desea eliminar el log?",
     "copied": "Copiado",
+    "copy_failed": "No se pudo copiar al portapapeles. Comprueba que el navegador permite el acceso al portapapeles e inténtalo de nuevo.",
     "tags": "Etiquetas",
     "disabled flow title": "Este flujo está deshabilitado",
     "disabled flow desc": "Este flujo está deshabilitado, por favor habilítalo para poder ejecutarlo.",
@@ -1186,6 +1213,7 @@
     "delete execution running": "<div style=\"margin-top: var(--ks-spacing-2)\">Esta execution sigue en ejecución, eliminarla no la detendrá.<br />Necesitas kill la execution para detenerla.</div>",
     "restore": "Restaurar",
     "restore confirm": "¿Estás seguro de que quieres restaurar la revisión <code>{revision}</code>?",
+    "restored revision message": "Restaurar revisión {revision}",
     "bulk delete": "¿Estás seguro de que quieres eliminar <code>{executionCount}</code> ejecución(es)?",
     "bulk replay": "¿Estás seguro de que quieres reproducir {executionCount} ejecución(es)?",
     "bulk change state": "¿Está seguro de que desea cambiar el estado de {executionCount} ejecución(es)?",
@@ -1203,15 +1231,15 @@
     "cancel": "Cancelar",
     "errorLogs": "Logs de error",
     "product_tour": "Recorrido del Producto",
-    "executions replayed": "<code>{executionCount}</code> ejecución(es) reproducida(s)",
-    "executions state changed": "El estado de <code>{executionCount}</code> ejecución(es) ha sido cambiado",
-    "executions resumed": "<code>{executionCount}</code> ejecución(es) reanudada(s)",
-    "executions paused": "<code>{executionCount}</code> ejecución(es) pausada(s)",
-    "executions unqueue": "<code>{executionCount}</code> ejecución(es) sin cola",
-    "executions force run": "<code>{executionCount}</code> ejecución(es) forzada(s)",
-    "executions restarted": "<code>{executionCount}</code> ejecución(es) reiniciada(s)",
-    "executions killed": "<code>{executionCount}</code> ejecución(es) eliminada(s)",
-    "executions deleted": "`{executionCount}` ejecución(es) eliminada(s)",
+    "executions replayed": "{executionCount} ejecución(es) reproducida(s)",
+    "executions state changed": "Se ha cambiado el estado de {executionCount} ejecución(es)",
+    "executions resumed": "{executionCount} ejecución(es) reanudada(s)",
+    "executions paused": "{executionCount} ejecución(es) pausada(s)",
+    "executions unqueue": "{executionCount} ejecución(es) desencolada(s)",
+    "executions force run": "{executionCount} ejecución(es) ejecutada(s) de forma forzada",
+    "executions restarted": "{executionCount} ejecución(es) reiniciada(s)",
+    "executions killed": "{executionCount} ejecución(es) cancelada(s)",
+    "executions deleted": "{executionCount} ejecución(es) eliminada(s)",
     "execution not found": "La ejecución {executionId} no se encuentra.",
     "seeing old revision": "Estás viendo una revisión antigua: {revision}",
     "export": "Exportar",
@@ -1271,6 +1299,7 @@
     "collapse all": "Colapsar todo",
     "expand": "Expandir",
     "collapse": "Colapsar",
+    "checks_failing": "{count} comprobación fallida | {count} comprobaciones fallidas",
     "filter_for": "Filtrar por",
     "filter_out": "Filtrar",
     "copy_value": "Copiar valor",
@@ -1488,6 +1517,7 @@
         "dataFilters": "Filtro de datos",
         "dataFiltersKPI": "Filtro de datos KPI",
         "logExporters": "Exportador de logs",
+        "assetExporters": "Exportador de asset",
         "secrets": "Secreto",
         "assets": "Tipo de Asset",
         "additionalPlugins": "Plugin adicional"
@@ -1644,7 +1674,7 @@
         "localization": {
           "label": "Idioma y Región",
           "fields": {
-            "time_zone": "Zona Horaria",
+            "time_zone": "Zona horaria",
             "date_format": "Formato de Fecha"
           },
           "descriptions": {
@@ -1811,7 +1841,12 @@
           "running": "En ejecución",
           "finish_now": "Finalizar recorrido",
           "dismiss": "Ocultar esto",
-          "skipped_hint": "El recorrido del producto se mantiene en el menú izquierdo si quieres retomarlo más tarde."
+          "skipped_hint": "El recorrido del producto se mantiene en el menú izquierdo si quieres retomarlo más tarde.",
+          "run_without_docker": "Ejecutar sin Docker",
+          "enable_docker": "Cómo habilitar Docker"
+        },
+        "notices": {
+          "still_running": "La ejecución sigue en curso. Algunas ejecuciones tardan unos minutos, por ejemplo, mientras se instalan las dependencias de Python. El tour continúa cuando finalice."
         },
         "intro": {
           "kicker": "Bienvenido a Kestra",
@@ -1955,7 +1990,8 @@
           "no_execution_to_replay": "Todavía no hay ninguna ejecución para reproducir. Ejecuta el flow en el paso anterior, luego inténtalo de nuevo.",
           "replay": "La reproducción finalizó como {state}. Abre los logs en esta página para ver lo que reportó el {task} y luego inténtalo de nuevo.",
           "save_flow": "El flow de tour no se pudo guardar. {reason}",
-          "test_event": "El webhook respondió con {status}. Asegúrese de que el flow esté guardado y el trigger esté habilitado, y vuelva a intentarlo."
+          "test_event": "El webhook respondió con {status}. Asegúrese de que el flow esté guardado y el trigger esté habilitado, y vuelva a intentarlo.",
+          "docker_unavailable": "Kestra no puede acceder a Docker, por lo que la Task de Python no pudo iniciarse. Ejecútala sin Docker, o dale a Kestra acceso a Docker e inténtalo de nuevo."
         },
         "steps": {
           "1": "Escribir y ejecutar un flow",
@@ -1995,6 +2031,7 @@
       "false": "{count} trigger(s) habilitado(s)"
     },
     "no_namespaces": "Ningún namespace coincide con los criterios de búsqueda.",
+    "no_namespaces_yet": "Aún no hay namespaces. Un namespace se crea cuando un flow lo utiliza.",
     "system_namespace": "Mantén tu plataforma bajo control con los system flows.",
     "system_namespace_description": "Automatiza tareas de mantenimiento, desde alertas de fallo hasta limpiezas automatizadas.",
     "secret": {
@@ -2008,6 +2045,7 @@
       "valuePlaceholder": "Introduce el valor secreto",
       "description": "Descripción",
       "descriptionPlaceholder": "Describe este secreto",
+      "duplicate": "Ya existe un secreto con este nombre",
       "tags": "Etiquetas",
       "addTag": "Añadir etiqueta"
     },
@@ -2193,10 +2231,11 @@
       "clearSelection": "Borrar selección",
       "labels": {
         "yaml": "Editor YAML",
-        "no_code": "Editor Sin Código"
+        "no_code": "Editor sin código"
       },
       "sections": {
         "deprecated": "Propiedades obsoletas",
+        "operators": "Operadores",
         "tasks": "Tareas",
         "triggers": "Disparadores",
         "errors": "Manejadores de Errores",
@@ -2273,7 +2312,7 @@
           "week": "semanas"
         }
       },
-      "expression_placeholder": "Tu {field} aquí...",
+      "expression_placeholder": "Tu {field} aquí",
       "nav": {
         "back": "Atrás",
         "breadcrumb_aria": "Ruta del campo",
@@ -2335,6 +2374,7 @@
     "charts": "Gráficos",
     "dataFilters": "Filtros de Datos",
     "logExporters": "Exportadores de Logs",
+    "assetExporters": "Exportadores de assets",
     "empty": {
       "secrets": {
         "title": "¡Aún no tienes Secrets!",
@@ -2559,7 +2599,7 @@
       },
       "copilot": {
         "title": "Copiloto de IA",
-        "placeholder": "Dime qué construir…",
+        "placeholder": "Dime qué construir",
         "send": "Enviar",
         "stop": "Detener",
         "usage": {
@@ -2635,7 +2675,11 @@
           "errorHandling": "Añadir manejo de errores",
           "unitTest": "Generar una prueba unitaria",
           "explain": "Explicar este flow",
-          "dbt": "Ejecutar un dbt pipeline"
+          "dbt": "Ejecutar un dbt pipeline",
+          "createFlow": "Crea un Flow que…",
+          "createFlowPrefill": "Crear un flow que",
+          "pythonSchedule": "Ejecuta un script Python todos los días",
+          "triggers": "¿Cómo funcionan los triggers?"
         },
         "voice": {
           "start": "Iniciar entrada de voz",
@@ -2720,16 +2764,111 @@
     },
     "playground": {
       "title": "Área de Pruebas",
-      "run_task_info": "Pasa el cursor sobre cualquier task en el editor de Flow Code y haz clic en el botón \"Run task\" para probar tu task.",
+      "run_task_info": "Haz clic en el triángulo verde junto a una task en el editor de código del Flow para probarla.",
       "play_icon_info": "También puedes presionar el ícono de Play en las vistas No Code o Topology.",
-      "toggle": "Área de pruebas",
       "run_task": "Ejecutar task",
+      "run_task_glyph": "Ejecutar Task (Shift+clic para ejecutar también Tasks posteriores)",
+      "run_position": {
+        "breakpoint": "La ejecución se detuvo antes de esta task",
+        "paused": "La ejecución está pausada en esta task"
+      },
       "run_this_task": "Ejecutar esta task",
       "run_task_and_downstream": "Ejecutar task y downstream",
-      "run_all_tasks": "Ejecutar Todas las Tasks",
+      "run_whole_flow": "Ejecutar Flow completo",
       "history": "Últimas 10 ejecuciones",
       "clear_history": "Borrar historial",
-      "tooltip_persistence": "Si desactivas y vuelves a activar el Playground, la información permanece mientras te mantengas en la página."
+      "context": "Contexto",
+      "context_error": "No se pudo cargar el contexto de esta ejecución.",
+      "context_intro": "Todo lo que una expresión de Pebble puede leer donde se detuvo esta ejecución. Pasa el cursor sobre un value para copiar su expresión o el value mismo.",
+      "flow_triggers": {
+        "would_start": "Se iniciaría {count} flow | Se iniciarían {count} flows",
+        "none_would_start": "Ningún Flow se iniciaría",
+        "may_start_count": "{count} puede iniciar",
+        "would_fail_count": "{count} no se iniciarían",
+        "listening": "{count} Flow escucha este Flow | {count} Flows escuchan este Flow",
+        "not_started": "No iniciado",
+        "may_start": "Puede iniciar",
+        "would_fail": "Fallaría al iniciar",
+        "ended_in": "Esta ejecución terminó en {state}. Una ejecución de Playground nunca inicia otros flows.",
+        "paused": "Esta ejecución está en pausa. Una ejecución de Playground nunca inicia otros Flows.",
+        "stopped_before_end": "Esta ejecución se detuvo antes de finalizar, por lo que aún no se aplica ningún trigger de Flow. Ejecuta todo el flow para ver qué flows iniciaría una ejecución normal.",
+        "other_listeners": "{count} Flow más escucha otro resultado. | {count} Flows más escuchan otro resultado.",
+        "only_readable": "Solo se muestran los Flows que puedes ver.",
+        "trigger_of": "Escucha a través del trigger {trigger} de {flow}",
+        "waits_for": "También espera a {flows}.",
+        "time_window": "Solo se inicia dentro de su ventana de tiempo.",
+        "condition": "Si se inicia, depende de una condición que esta vista previa no evalúa.",
+        "input_count": "{count} input | {count} inputs",
+        "no_inputs": "Sin inputs",
+        "would_fail_reason": "Una ejecución normal iniciaría {flow} como FAILED, porque sus inputs no son válidos.",
+        "error": "No se pudo verificar qué flows iniciaría una ejecución normal.",
+        "source": {
+          "expression": "desde {expression}",
+          "trigger": "establecido por el trigger",
+          "default": "predeterminado de {flow}",
+          "none": "opcional, sin valor predeterminado"
+        },
+        "value": {
+          "hidden": "Oculto",
+          "not_set": "No establecido",
+          "pending": "Resuelto cuando el trigger se inicia"
+        }
+      },
+      "next_run": {
+        "title": "Próxima ejecución",
+        "revision": "revisión {revision}",
+        "no_reuse": "sin reutilización",
+        "inputs_edited": "inputs editados, sin reutilización",
+        "reuses_last_run": "reutiliza la ejecución previa del playground",
+        "reuses_execution": "reutiliza la ejecución {id} ({state})",
+        "change": "Cambiar",
+        "set": "Establecer",
+        "edit_inputs": "Editar los inputs"
+      },
+      "last_run": {
+        "title": "Última ejecución",
+        "none": "Sin ejecuciones aún"
+      },
+      "reuse": {
+        "label": "Reutilizar datos de",
+        "none": "Nada, ejecutar cada task",
+        "last_run": "La ejecución anterior de Playground",
+        "no_last_run": "Sin ejecuciones en Playground todavía: cada task se ejecutará.",
+        "choose_execution": "Elegir una ejecución",
+        "execution_summary": "Execution {id}, {state}, iniciada el {date}",
+        "execution_summary_failed": "Execution {id}, {state} en {task}, iniciada el {date}",
+        "picker_title": "Reutilizar datos de una ejecución",
+        "picker_hint": "Verificado con respecto a {task}, la última task que ejecutaste: las tasks anteriores provienen de la ejecución que elijas.",
+        "picker_hint_no_task": "Las tasks anteriores a la que ejecutas provienen de la ejecución que elijas.",
+        "use": "Usar",
+        "reusable": "Reutilizable",
+        "none_reusable": "Ninguna de las ejecuciones de esta página se puede reutilizar.",
+        "blocker": {
+          "noSource": "Elige una ejecución para reutilizar sus datos.",
+          "stillRunning": "La ejecución {id} no ha finalizado, por lo que sus resultados aún no se pueden reutilizar.",
+          "definitionsChanged": "Los inputs, labels o variables del flow cambiaron desde la ejecución {id}, por lo que sus resultados no se pueden reutilizar.",
+          "tasksChanged": "Las tasks anteriores a {task} cambiaron desde la ejecución {id}, por lo que sus resultados no se pueden reutilizar.",
+          "taskDidNotRun": "{task} no se ejecutó en la ejecución {id} y no va después de la task que falló allí.",
+          "sourceUnavailable": "No se pudo cargar la revisión del flow en la que se ejecutó {id}, por lo que no se pueden comprobar sus resultados. Inténtalo de nuevo."
+        },
+        "blocked_title": "{task} no se ejecutó",
+        "run_every_task": "Ejecutar cada task en su lugar",
+        "inputs_edited": "Estos inputs difieren de la ejecución {id}: no se puede reutilizar ningún resultado, por lo que cada task se ejecutará.",
+        "inputs_reset": "Usar los inputs de la ejecución",
+        "summary_stopped": "Detenido después de {task}, {ran} ejecutadas, {reused} reutilizadas",
+        "summary_failed": "Falló en {task}, {ran} ejecutadas, {reused} reutilizadas",
+        "summary_other": "{state}, {ran} ejecutados, {reused} reutilizados",
+        "outputs_reused_from": "Outputs reutilizados de la ejecución {id} ({state})",
+        "mark_ran": "Ejecutado",
+        "mark_reused": "Reutilizado de {id}",
+        "mark_failed": "Fallido",
+        "mark_running": "En ejecución",
+        "mark_skipped": "Omitido",
+        "group_playground": "Este playground",
+        "group_executions": "Ejecuciones finalizadas de este flow",
+        "group_none": "O",
+        "browse_all": "Explorar todas las ejecuciones..."
+      }
     },
     "submit": "Enviar",
     "accept": "Aceptar",
@@ -2749,6 +2888,7 @@
         "force": "Árbol",
         "layered": "DAG",
         "system": "Sistema",
+        "tools": "Herramientas",
         "last_update": "Última actualización",
         "status": {
           "fresh": "Nuevo",
@@ -2756,12 +2896,15 @@
           "failed": "Fallido",
           "unknown": "No rastreado"
         },
+        "status_filter": "Filtrar por estado",
+        "status_filter_option": "{label} ({count})",
         "kind": {
           "produces": "Produce",
           "consumed_by": "Consumido por",
           "upstream_of": "Aguas arriba de",
-          "part_of": "Parte de",
-          "related": "Relacionado"
+          "contains": "Contiene",
+          "related": "Relacionado",
+          "required_by": "Requerido por"
         },
         "summary": {
           "fresh": "Todos los {n} Assets actualizados",
@@ -2788,8 +2931,8 @@
       },
       "search": {
         "placeholders": {
-          "default": "Buscar por flow o namespace...",
-          "asset": "Buscar por asset, flow o namespace..."
+          "default": "Buscar por flow o namespace",
+          "asset": "Buscar por asset, flow o namespace"
         },
         "namespace": {
           "select": "Seleccione un namespace",
@@ -2797,6 +2940,9 @@
         },
         "flow": {
           "display": "Incluir dependencias del flow"
+        },
+        "tool": {
+          "select": "Filtrar por herramienta"
         },
         "no_results": "No se encontraron resultados para {term}"
       }
@@ -2821,8 +2967,9 @@
     "delete revision confirm": "¿Está seguro de que desea eliminar la revisión {revision}?",
     "delete revision error": "Error al eliminar la revisión {revision} con el error {error}",
     "no_history": "No hay historial disponible",
-    "export_as": "Exportar como .{format}",
-    "save_and_execute": "Guardar y Ejecutar",
+    "export_as": "Exportar como {format}",
+    "publish_and_execute": "Publicar y ejecutar",
+    "publish_and_execute_blocked": "Corrige los errores antes de publicar y ejecutar.",
     "welcome_copilot": {
       "button_cta": "Crear flow desde cero",
       "need_help": "¿Necesitas ayuda?",
@@ -2877,6 +3024,7 @@
       "delete_confirm": "¿Está seguro de que desea eliminar este servidor MCP?",
       "no_servers": "No se encontraron servidores MCP. Cree su primer servidor para exponer los triggers de la herramienta MCP a agentes de IA externos.",
       "server_id": "ID del servidor",
+      "server_load_failed": "No se pudo cargar el servidor MCP, por lo que no se puede editar. Actualiza la página para intentarlo de nuevo.",
       "id_placeholder": "p. ej. my-mcp-server",
       "id_invalid": "El id debe comenzar con una letra minúscula o un dígito, y contener solo letras minúsculas, dígitos, guiones o guiones bajos.",
       "main_tenant": "principal",
@@ -2912,6 +3060,7 @@
         "codex": "Codex (OpenAI)",
         "codex_hint": "Agrega lo siguiente a tu configuración MCP en codex.json:",
         "auth_basic_hint": "Configure <code>KESTRA_BASIC_AUTH</code> como variable de entorno que contenga una cadena <code>username:password</code> codificada en base64 antes de iniciar el cliente.",
+        "auth_basic_codex_hint": "Configure {variable} como variable de entorno que contenga {scheme} seguido de una cadena {credentials} codificada en base64 antes de iniciar Codex.",
         "auth_api_token_hint": "Configure <code>KESTRA_TOKEN</code> como variable de entorno antes de iniciar el cliente.",
         "auth_oauth_client_id_hint": "Reemplace <code>&lt;client-id&gt;</code> con el ID de cliente OAuth y registre <code>http://localhost:7777</code> como URI de redirección válida en ese cliente.",
         "auth_oauth_browser_hint": "Su navegador abrirá la página de inicio de sesión del proveedor de identidad en la primera conexión."
@@ -3007,7 +3156,7 @@
       "replace_apply_skipped": "{count} flow omitido ({reasons}) | {count} flows omitidos ({reasons})",
       "replace_apply_success": "{count} flow actualizado | {count} flows actualizados",
       "replace_aria": "Reemplazar con",
-      "replace_placeholder": "Reemplazar…",
+      "replace_placeholder": "Reemplazar",
       "replace_preview_failed": "Error al calcular la vista previa de reemplazo",
       "replace_scope_hint": "Reemplazar solo se aplica a flows. Los otros tres tipos son solo de búsqueda.",
       "replace_skip_reason": {
@@ -3030,7 +3179,7 @@
       "search_aria": "Buscar código fuente de flow",
       "search_failed": "La búsqueda falló",
       "search_in": "Buscar en",
-      "search_placeholder": "Buscar en el código fuente de flows, rutas de archivos, KV y secret keys…",
+      "search_placeholder": "Buscar en el código fuente de flows, rutas de archivos, KV y secret keys",
       "searching_namespace": "Buscando en {namespace}",
       "secret_match_notice": "Los valores de los secrets nunca se leen en la búsqueda. Solo se comparan los nombres de key.",
       "select_all_in_flow": "Seleccionar todas las coincidencias en {namespace} / {id}",
@@ -3099,7 +3248,7 @@
         "open": "Abrir {name}",
         "paste": "Pegar",
         "save": "Guardar borrador",
-        "search_placeholder": "Escribe un comando o busca una task…",
+        "search_placeholder": "Escribe un comando o busca una task",
         "title": "Menú de comandos"
       },
       "configure": "Configurar",
@@ -3111,7 +3260,7 @@
       "declared_outputs": "Outputs declarados",
       "delete": "Eliminar",
       "depends_on_label": "Depende de",
-      "depends_on_placeholder": "Seleccionar tasks…",
+      "depends_on_placeholder": "Seleccionar tasks",
       "depth_pill": "Profundidad {depth}",
       "drag_reorder": "Arrastrar para reordenar",
       "drop_forbidden": "No se puede soltar aquí",
@@ -3119,7 +3268,7 @@
       "empty_add_hint": "o presiona / para buscar tasks",
       "empty_add_lead": "Haz clic para añadir {label}",
       "execution_context": "Contexto de ejecución",
-      "filter_data": "Filtrar datos disponibles…",
+      "filter_data": "Filtrar datos disponibles",
       "flow_inputs": "Inputs del flow",
       "footer": {
         "canvas": "Canvas",
@@ -3168,7 +3317,7 @@
         "remove": "Quitar {label}",
         "remove_from": "Quitar {name} de {field}",
         "replace": "Reemplazar…",
-        "search_placeholder": "Buscar…",
+        "search_placeholder": "Buscar",
         "secret_summary": "{label} desde Secret",
         "stored_value": "Valor almacenado",
         "summary_overflow": "+{count}",
@@ -3177,6 +3326,7 @@
         "unresolved_untouched": "Tu YAML no se ha modificado. No se escribe nada en el flow hasta que reemplaces la implementación."
       },
       "required_missing": "Campo obligatorio no establecido",
+      "required_group_missing": "Establece al menos una de estas propiedades",
       "required_unset_jump": "Ir al primero",
       "required_unset_plural": "{count} campos obligatorios no están definidos todavía",
       "required_unset_singular": "1 campo obligatorio no está definido todavía",
@@ -3185,7 +3335,7 @@
         "title": "No se puede guardar el flow"
       },
       "schema_default_tooltip": "Valor predeterminado que se usa cuando el campo no está definido",
-      "search_task_placeholder": "Buscar o describir una task…",
+      "search_task_placeholder": "Buscar o describir una task",
       "shortcuts": {
         "add_after": "Insertar un bloque después de la selección",
         "add_before": "Insertar un bloque antes de la selección",
@@ -3206,6 +3356,7 @@
         "paste": "Pegar",
         "redo": "Rehacer",
         "reorder": "Reordenar arriba / abajo",
+        "publish": "Publicar",
         "save": "Guardar borrador",
         "step_into": "Expandir / entrar en un grupo",
         "step_out": "Contraer / salir al padre",
@@ -3227,8 +3378,6 @@
       "open_mode_hint": "Este editor se abre en un modal por defecto. Puedes hacer que las pestañas sean el valor por defecto en {settings}."
     },
     "blocks": "Bloques",
-    "move_panel_to_bottom": "Mover panel a la parte inferior",
-    "move_panel_to_side": "Mover panel a un lado",
     "pwa": {
       "install_title": "Instalar Kestra",
       "install_description": "Instala Kestra como una aplicación para un acceso más rápido y una experiencia a pantalla completa.",
@@ -3290,6 +3439,19 @@
       "timeline": "Cronología"
     },
     "search_in_flow_source": "Buscar \"{query}\" en el código del flujo",
-    "flows_matched_query": "{count} flujo con \"{query}\" en el id o namespace. | {count} flujos con \"{query}\" en el id o namespace."
+    "flows_matched_query": "{count} flujo con \"{query}\" en el id o namespace. | {count} flujos con \"{query}\" en el id o namespace.",
+    "subflowPanel": {
+      "emptyTitle": "Ningún subflow abierto",
+      "emptyDescription": "Haz Cmd/Ctrl+clic en un ID de subflow en el código, o usa Abrir en un nodo de subflow en la topología, para leer su definición aquí.",
+      "pinned": "Fijado · rev {revision}",
+      "latest": "Más reciente",
+      "latestRevision": "Última · rev {revision}",
+      "copyFlowId": "Copiar ID del Flow",
+      "forbiddenTitle": "No tienes permiso para leer este flow.",
+      "notFoundTitle": "Este flow no existe.",
+      "revisionNotFoundTitle": "La revisión {revision} de este flow no existe.",
+      "closeTab": "Cerrar pestaña",
+      "errorTitle": "No se pudo cargar el Flow."
+    }
   }
 }

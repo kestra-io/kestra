@@ -1,6 +1,7 @@
 <template>
     <div ref="menuWrapper" class="docsMenuWrapper">
         <KsButton
+            data-test="context-docs-menu-open"
             @click="menuOpen = !menuOpen"
             class="menuOpener"
             :class="{'is-open': menuOpen}"
@@ -23,16 +24,17 @@
                         <RecursiveToc :parent="{children: children ?? []}">
                             <template #default="{path, sidebarTitle, title, class: childClass}">
                                 <ContextDocsLink
+                                    data-test="context-docs-menu-active-page"
                                     :href="path"
                                     useRaw
                                     :class="[{'active-page': isCurrentPage(path)}, childClass]"
                                     @click="menuOpen = false"
                                 >
-                                    {{ (sidebarTitle ?? title).capitalize() }}
+                                    {{ capitalize(sidebarTitle ?? title) }}
                                 </ContextDocsLink>
                             </template>
                             <template #label="{title, class: childClass}">
-                                <span :class="childClass">{{ title.capitalize() }}</span>
+                                <span :class="childClass">{{ capitalize(title) }}</span>
                             </template>
                         </RecursiveToc>
                     </li>
@@ -50,6 +52,7 @@
     import {onClickOutside, onKeyStroke} from "@vueuse/core"
     import {useDocStore, type DocMetadata} from "../../stores/doc"
     import {buildDocsSections, buildDocsToc} from "./docsUtils"
+    import {capitalize} from "../../utils/global"
 
     import Menu from "vue-material-design-icons/Menu.vue"
 
@@ -128,7 +131,7 @@
         background: var(--ks-btn-secondary-bg-default);
         box-shadow: 0px 1px 4px 0px var(--ks-shadow-element);
         font-weight: 600;
-        transition: all 0.2s ease;
+        transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), border-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
 
         &.is-open {
             position: relative;
@@ -191,7 +194,7 @@
             display: block;
             padding: 0.25rem 0.5rem;
             border-radius: var(--docs-menu-link-radius);
-            transition: all 0.2s ease;
+            transition: background-color var(--ks-duration-fast) var(--ks-ease-standard), color var(--ks-duration-fast) var(--ks-ease-standard);
             margin-bottom: 2px;
             cursor: pointer;
             width: 100%;

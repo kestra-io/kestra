@@ -120,6 +120,24 @@ class DisplayExpressionRendererTest {
         assertThat(result).isEqualTo("{{ env('HOME') }}");
     }
 
+    @Test
+    void shouldKeepEnvsVariableRaw() {
+        Map<String, Object> variables = Map.of("envs", Map.of("home", "/home/user"));
+
+        assertThat(renderer.render("{{ envs.home }}", variables)).isEqualTo("{{ envs.home }}");
+        assertThat(renderer.render("{{ envs | toJson }}", variables)).isEqualTo("{{ envs | toJson }}");
+        assertThat(renderer.render("{{ envs.home ?? 'fallback' }}", variables)).isEqualTo("{{ envs.home ?? 'fallback' }}");
+    }
+
+    @Test
+    void shouldKeepOnlyTheFailingExpressionRaw() {
+        var result = renderer.render(List.of("{{ vars.region | reverse }}", "{{ vars.region }}"), Map.of("vars", Map.of("region", "us-east-1")));
+
+        assertThat(result)
+            .containsEntry("{{ vars.region | reverse }}", "{{ vars.region | reverse }}")
+            .containsEntry("{{ vars.region }}", "us-east-1");
+    }
+
     // ---- non-deterministic functions stay raw ----
 
     @Test
@@ -138,6 +156,25 @@ class DisplayExpressionRendererTest {
     void shouldResolveSafeAllowlistedFunction() {
         var result = renderer.render("{{ fromJson('{\"region\":\"eu\"}').region }}", Map.of());
         assertThat(result).isEqualTo("eu");
+    }
+
+    @Test
+    void shouldResolveTasksWithStateFromTheExecutionContext() {
+        var tasks = Map.of("healthcheck", Map.of("state", "FAILED"), "notify", Map.of("state", "SUCCESS"));
+        var result = renderer.render("{{ tasksWithState('FAILED')[0].taskId }}", Map.of("tasks", tasks));
+        assertThat(result).isEqualTo("healthcheck");
+    }
+
+    @Test
+    void shouldResolveIsLastDayOfMonth() {
+        assertThat(renderer.render("{{ isLastDayOfMonth('2026-02-28') }}", Map.of())).isEqualTo("true");
+    }
+
+    @Test
+    void shouldResolveLoopOutputsFromTheRenderingContext() {
+        var loop = List.of(Map.of("outputs", Map.of("size", 3)), Map.of("outputs", Map.of("size", 5)));
+        var result = renderer.render("{{ loopOutputs(outputs.loop, 'size') }}", Map.of("outputs", Map.of("loop", loop)));
+        assertThat(result).isEqualTo("[3, 5]");
     }
 
     @Test

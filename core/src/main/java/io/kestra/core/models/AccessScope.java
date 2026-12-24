@@ -2,6 +2,8 @@ package io.kestra.core.models;
 
 import java.util.List;
 
+import io.kestra.core.models.namespaces.NamespaceInterface;
+
 /**
  * Backend-agnostic result of an access-control check, translated by each backend into its own query
  * language (a jOOQ condition, an Elasticsearch query, …).
@@ -44,5 +46,17 @@ public record AccessScope(Kind kind, List<String> namespaces) {
      */
     public static AccessScope namespaces(List<String> namespaces) {
         return (namespaces == null || namespaces.isEmpty()) ? denyAll() : new AccessScope(Kind.NAMESPACES, namespaces);
+    }
+
+    /**
+     * @return whether {@code namespace} is covered by this scope, matching a granted namespace or its
+     *         dot-delimited descendants.
+     */
+    public boolean allows(String namespace) {
+        return switch (kind) {
+            case GLOBAL -> true;
+            case DENY_ALL -> false;
+            case NAMESPACES -> namespaces.stream().anyMatch(granted -> NamespaceInterface.isDescendantOrSelf(granted, namespace));
+        };
     }
 }

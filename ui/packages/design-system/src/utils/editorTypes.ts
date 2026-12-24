@@ -6,6 +6,7 @@ export type EditorOptions = monaco.editor.IStandaloneEditorConstructionOptions &
     renderSideBySide?: boolean
     useInlineViewWhenSpaceIsLimited?: boolean
     renderOverviewRuler?: boolean
+    hideUnchangedRegions?: monaco.editor.IDiffEditorBaseOptions["hideUnchangedRegions"]
 }
 
 export type KsEditorOptions = {
@@ -44,6 +45,24 @@ export interface KsEditorExposes {
     getEditor: () => monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined
 }
 
+/** A run button in the glyph margin, on the first line of what it runs. */
+export interface KsEditorRunGlyph {
+    id: string
+    line: number
+    label: string
+    disabled?: boolean
+    /** How the last run went: sets the icon beside the run button and the tone of `markLabel`, which is written after the code of the line. */
+    mark?: "ran" | "reused" | "failed" | "running" | "skipped"
+    markLabel?: string
+}
+
+/** The lines of what a run is on, tinted with the colour of that status. */
+export interface KsEditorRunLines {
+    start: number
+    end: number
+    status: "running" | "breakpoint" | "paused"
+}
+
 export interface KsEditorProps {
     modelValue?: string
     original?: string
@@ -60,6 +79,9 @@ export interface KsEditorProps {
     configureLanguage?: (editor: monaco.editor.ICodeEditor | undefined, language: string, schemaType?: string) => Promise<void>
     loadTaskIcon?: TaskIconProps["loadIcon"]
     options?: KsEditorOptions
+    /** Undefined hides the glyph margin; an empty list keeps it, so it does not jump while the source is being typed. */
+    runGlyphs?: KsEditorRunGlyph[]
+    runLines?: KsEditorRunLines[]
 }
 
 export type ResolvedKsEditorProps = KsEditorProps & Required<Pick<KsEditorProps,
@@ -78,6 +100,7 @@ export interface KsEditorEmit {
     (e: "mouse-leave", event: monaco.editor.IPartialEditorMouseEvent): void
     (e: "editorMounted", editor: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor | undefined): void
     (e: "editor-warnings", warnings: {line: number, message: string}[]): void
+    (e: "run-glyph", payload: {id: string, shiftKey: boolean}): void
 }
 
 export interface KsEditorTemplateRefs {

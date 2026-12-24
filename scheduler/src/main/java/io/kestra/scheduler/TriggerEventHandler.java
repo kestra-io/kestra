@@ -2,6 +2,7 @@ package io.kestra.scheduler;
 
 import java.time.Clock;
 import java.time.ZonedDateTime;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.apache.commons.lang3.tuple.Pair;
@@ -511,12 +512,19 @@ public class TriggerEventHandler {
                 // Kill the running instance so the updated definition is applied: its termination
                 // unlocks the state and the scheduler resubmits the trigger with the new configuration.
                 triggerKillPublisher.maySendExecutionKilled(state);
+                boolean disabledInDefinition = isDisabledIn(event, stored);
+                boolean reEnabledInDefinition = state.isSourceDisabled() && !disabledInDefinition;
                 state = state
                     .lastEventId(clock, event.eventId())
                     .update(clock, data.getRight(), event.revision())
-                    .sourceDisabled(clock, isDisabledIn(event, stored));
+                    .sourceDisabled(clock, disabledInDefinition);
                 if (TriggerType.isEvaluatedByScheduler(state.getType())) {
                     state = state.updateForNextEvaluationDate(clock, nextEvaluationDate(clock, data.getLeft(), data.getRight(), state.context()));
+                    // That date follows the last evaluation, so it predates every schedule missed while the
+                    // definition kept the trigger off: without this they would all be replayed.
+                    if (reEnabledInDefinition && data.getRight() instanceof Schedulable) {
+                        state = TriggerResumer.resume(clock, evaluationContext(data.getLeft(), data.getRight(), state));
+                    }
                 }
                 triggerStateStore.save(state);
             }
@@ -542,6 +550,7 @@ public class TriggerEventHandler {
      * @param event the event.
      */
     void onTriggerDeleted(TriggerDeleted event) {
+        flowStateStore.refresh(FlowId.of(event.id().getTenantId(), event.id().getNamespace(), event.id().getFlowId(), null));
         triggerStateStore.findByIdWithoutAcl(event.id())
             .filter(state -> event.revision() == null || !isStale(state, event, event.revision()))
             .ifPresent(state ->
@@ -558,8 +567,11 @@ public class TriggerEventHandler {
      */
     void onTriggerCreated(Clock clock, TriggerCreated event, Integer vNode) {
         Optional<TriggerState> existing = triggerStateStore.findByIdWithoutAcl(event.id());
-        if (existing.isPresent() && isStale(existing.get(), event, event.revision())) {
-            return;
+        if (existing.isPresent()) {
+            TriggerState current = existing.get();
+            if (isStale(current, event, event.revision()) || Objects.equals(current.getFlowRevision(), event.revision())) {
+                return;
+            }
         }
 
         // Built from the latest revision, so a late event can neither recreate a removed trigger nor apply an outdated definition.
@@ -577,6 +589,7 @@ public class TriggerEventHandler {
             if (TriggerType.isEvaluatedByScheduler(state.getType())) {
                 state = state.updateForNextEvaluationDate(clock, nextEvaluationDate(clock, flow, trigger, state.context()));
             }
+            existing.ifPresent(triggerKillPublisher::maySendExecutionKilled);
             triggerStateStore.save(state);
         }
     }

@@ -19,9 +19,9 @@
         </div>
 
         <KsSkeleton v-if="drillDown.loading.value && drillDown.rows.value.length === 0" animated :rows="4" />
-        <KsAlert v-else-if="drillDown.error.value" type="error" :closable="false">
+        <KsAlert data-test="gantt-panel-loop-iterations-load-error-alert" v-else-if="drillDown.error.value" type="error" :closable="false">
             {{ $t("loop_iterations_load_error") }}
-            <KsButton size="small" link @click="drillDown.load()">{{ $t("retry") }}</KsButton>
+            <KsButton data-test="gantt-panel-loop-load" size="small" link @click="drillDown.load()">{{ $t("retry") }}</KsButton>
         </KsAlert>
         <p v-else-if="drillDown.rows.value.length === 0" class="loop-empty">{{ $t("no_iterations") }}</p>
         <div v-else class="mini-list">
@@ -46,6 +46,7 @@
             <span>{{ $t("gantt_panel.range", {from: drillDown.firstShown.value, to: drillDown.lastShown.value, total: drillDown.total.value}) }}</span>
             <span class="pager-actions">
                 <KsIconButton
+                    data-test="gantt-panel-loop-go-to-page"
                     :aria-label="$t('previous')"
                     :disabled="drillDown.page.value <= 1"
                     @click="drillDown.goToPage(drillDown.page.value - 1)"
@@ -53,13 +54,14 @@
                     <ChevronUp />
                 </KsIconButton>
                 <KsIconButton
+                    data-test="gantt-panel-loop-next"
                     :aria-label="$t('next')"
                     :disabled="drillDown.page.value >= drillDown.pageCount.value"
                     @click="drillDown.goToPage(drillDown.page.value + 1)"
                 >
                     <ChevronDown />
                 </KsIconButton>
-                <KsButton :tag="RouterLink" size="small" link :icon="OpenInNew" :to="allExecutionsRoute">
+                <KsButton data-test="gantt-panel-loop-show-all-executions" :tag="RouterLink" size="small" link :icon="OpenInNew" :to="allExecutionsRoute">
                     {{ $t("show_all_executions") }}
                 </KsButton>
             </span>
@@ -79,6 +81,7 @@
     import GanttPanelListRow from "./GanttPanelListRow.vue"
     import {loopRefOf, useGanttTree, type TaskRunNode} from "./ganttTree"
     import {useLoopDrillDown} from "./useLoopDrillDown"
+    import {useLoopRefresh} from "./useLoopRefresh"
     import {useGanttTimeline} from "../ganttTimeline"
 
     const props = defineProps<{
@@ -88,7 +91,9 @@
     const {t} = useI18n()
     const tree = useGanttTree()
     const {offset} = useGanttTimeline()
-    const drillDown = useLoopDrillDown(loopRefOf(props.node))
+    const drillDown = useLoopDrillDown(loopRefOf(props.node), tree.loopHandle(loopRefOf(props.node)))
+
+    useLoopRefresh(() => props.node, {rows: () => drillDown.rows.value, refresh: drillDown.refresh})
 
     const stateOptions = computed(() => [
         {value: "all", label: t("gantt_panel.filter_all", {count: drillDown.counts.value.all ?? "…"})},

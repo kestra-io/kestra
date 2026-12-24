@@ -3,13 +3,16 @@
         v-model:search="search"
         v-model:namespace="namespace"
         v-model:flow="flow"
+        v-model:tool="tool"
         :assetView="isAssetView"
         :namespaces="namespaces"
+        :tools="tools"
         :shown="results.length"
         :total="nodeCount"
     />
 
     <KsTable
+        data-test="components-table-nodes-table"
         :data="results"
         :emptyText="$t('dependency.search.no_results', {term: search})"
         :showHeader="false"
@@ -51,6 +54,11 @@
                     </section>
 
                     <section id="right">
+                        <AssetTools
+                            v-if="isAssetView && toolsOf(row.data).length"
+                            :tools="toolsOf(row.data)"
+                            compact
+                        />
                         <span
                             v-if="isAssetView && compactAge(updatedOf(row.data))"
                             class="row-age"
@@ -62,6 +70,7 @@
                             size="small"
                         />
                         <RouterLink
+                            data-test="components-table-router-link"
                             v-if="isAssetView || [FLOW, NAMESPACE, ASSET].includes(row.data.metadata.subtype)"
                             :to="isAssetView ? openRoute(row.data) : baseOpenRoute(row.data)"
                             :title="isAssetView ? $t('open') : undefined"
@@ -84,6 +93,8 @@
     import OpenInNew from "vue-material-design-icons/OpenInNew.vue"
     import Link from "./Link.vue"
     import TableFilters from "./TableFilters.vue"
+    import AssetTools from "../../assets/AssetTools.vue"
+    import {assetTools} from "../../assets/assetTools"
     import {statusIconOf, statusColorOf, compactAge, normalizeStatus} from "../utils/assetStatus"
     import {NODE, FLOW, EXECUTION, NAMESPACE, ASSET} from "../utils/types"
     import type {Types, Node, Element} from "../utils/types"
@@ -128,13 +139,14 @@
             return
         }
         await nextTick()
-        document.querySelector<HTMLElement>(".kel-table__row.selected")
+        document.querySelector<HTMLElement>(".nodes tr.selected")
             ?.scrollIntoView({behavior: "smooth", block: "center"})
     })
 
     const search = ref("")
     const namespace = ref<string | undefined>(undefined)
     const flow = ref(true)
+    const tool = ref<string | undefined>(undefined)
 
     const NO_NAMESPACE_VALUE = "__NO_NAMESPACE__"
 
@@ -154,6 +166,17 @@
         ]
     })
 
+    const toolsOf = (node: Node): string[] => (node.metadata.subtype === ASSET
+        ? assetTools((node.metadata as {assetMetadata?: Record<string, unknown>}).assetMetadata)
+        : [])
+
+    const tools = computed(() => [...new Set(props.elements.filter(isNodeElement).flatMap(({data}) => toolsOf(data)))].sort((a, b) => a.localeCompare(b, undefined, {sensitivity: "base"})))
+
+    // The select disappears with the last asset of its tool, which would leave a filter nobody can clear.
+    watch(tools, (available) => {
+        if (tool.value && !available.includes(tool.value)) tool.value = undefined
+    })
+
     /** All rows the include-flows switch leaves visible; the result count uses it as its denominator. */
     const visibleRows = computed(() => props.elements
         .filter(isNodeElement)
@@ -168,6 +191,7 @@
                 if (namespace.value === NO_NAMESPACE_VALUE) return data.namespace === undefined
                 return data.namespace === namespace.value
             })
+            .filter(({data}) => !tool.value || toolsOf(data).includes(tool.value))
             .filter(({data}) => {
                 if (!query) return true
                 return data.flow?.toLowerCase().includes(query) || data.namespace?.toLowerCase().includes(query)
@@ -245,7 +269,7 @@
     color: var(--ks-text-primary);
 }
 
-.kel-table.nodes {
+.nodes {
     outline: none;
     border-radius: 0;
 
@@ -358,7 +382,7 @@ section#row section#right a {
 
 section#row:hover section#right a,
 section#row:focus-within section#right a,
-.kel-table__row.selected section#row section#right a {
+tr.selected section#row section#right a {
     visibility: visible;
 }
 </style>

@@ -24,7 +24,6 @@ import io.kestra.core.models.executions.Execution;
 import io.kestra.core.models.executions.ExecutionKind;
 import io.kestra.core.models.flows.FlowScope;
 import io.kestra.core.models.flows.State;
-import io.kestra.core.models.triggers.TriggerId;
 import io.kestra.core.repositories.ArrayListTotal;
 import io.kestra.core.repositories.ExecutionRepositoryInterface;
 import io.kestra.core.utils.DateUtils;
@@ -58,17 +57,18 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
     private final JdbcFilterService filterService;
 
     @Getter
-    private final Map<Executions.Fields, String> fieldsMapping = Map.of(
-        Executions.Fields.ID, "key",
-        Executions.Fields.NAMESPACE, "namespace",
-        Executions.Fields.FLOW_ID, "flow_id",
-        Executions.Fields.STATE, "state_current",
-        Executions.Fields.DURATION, "state_duration",
-        Executions.Fields.LABELS, "labels",
-        Executions.Fields.START_DATE, "start_date",
-        Executions.Fields.END_DATE, "end_date",
-        Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id",
-        Executions.Fields.KIND, "kind"
+    private final Map<Executions.Fields, String> fieldsMapping = Map.ofEntries(
+        Map.entry(Executions.Fields.ID, "key"),
+        Map.entry(Executions.Fields.NAMESPACE, "namespace"),
+        Map.entry(Executions.Fields.FLOW_ID, "flow_id"),
+        Map.entry(Executions.Fields.STATE, "state_current"),
+        Map.entry(Executions.Fields.DURATION, "state_duration"),
+        Map.entry(Executions.Fields.LABELS, "labels"),
+        Map.entry(Executions.Fields.START_DATE, "start_date"),
+        Map.entry(Executions.Fields.END_DATE, "end_date"),
+        Map.entry(Executions.Fields.TRIGGER_EXECUTION_ID, "trigger_execution_id"),
+        Map.entry(Executions.Fields.KIND, "kind"),
+        Map.entry(Executions.Fields.PARENT_ID, "parent_id")
     );
 
     @Override
@@ -106,15 +106,6 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
         String triggerExecutionId) {
         var condition = field("trigger_execution_id").eq(triggerExecutionId);
         return findAsync(tenantId, condition);
-    }
-
-    /**
-     * {@inheritDoc}
-     **/
-    @Override
-    public Flux<Execution> findAllByTrigger(TriggerId trigger) {
-        var condition = field("trigger_id").eq(trigger.uid());
-        return findAsync(trigger.getTenantId(), condition);
     }
 
     /**
@@ -238,10 +229,11 @@ public abstract class AbstractJdbcExecutionRepository extends AbstractJdbcCrudRe
                     // fetchSize will fetch rows 100 by 100 even for databases where the driver loads all in memory
                     // using a stream will fetch lazily, otherwise all fetches would be done before starting emitting the items
                     try (var stream = select.fetchSize(FETCH_SIZE).stream()) {
-                        stream.map(this.jdbcRepository::map).forEach(emitter::next);
-                    } finally {
-                        emitter.complete();
+                        stream.takeWhile(record -> !emitter.isCancelled())
+                            .map(this.jdbcRepository::map)
+                            .forEach(emitter::next);
                     }
+                    emitter.complete();
                 }),
             FluxSink.OverflowStrategy.BUFFER
         );

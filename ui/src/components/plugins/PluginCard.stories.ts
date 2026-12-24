@@ -1,4 +1,5 @@
 import type {Meta, StoryObj} from "@storybook/vue3-vite"
+import {expect, userEvent, waitFor, within} from "storybook/test"
 import PluginCard from "./PluginCard.vue"
 import Database from "vue-material-design-icons/Database.vue"
 import Creation from "vue-material-design-icons/Creation.vue"
@@ -45,6 +46,10 @@ export const Default: Story = {
             </PluginCard>
         `),
     }),
+    play: async ({canvasElement, args}) => {
+        const description = within(canvasElement).getByText(args.description!)
+        await expect(description.scrollHeight).toBeLessThanOrEqual(description.clientHeight)
+    },
 }
 
 export const WithoutCounts: Story = {
@@ -114,6 +119,16 @@ export const LongContent: Story = {
             </PluginCard>
         `),
     }),
+    play: async ({canvasElement, args}) => {
+        const description = within(canvasElement).getByText(args.description!)
+        const body = within(canvasElement.ownerDocument.body)
+        await waitFor(async () => {
+            await userEvent.hover(description)
+            await expect(body.getByRole("tooltip")).toHaveTextContent(args.description!)
+        })
+        await userEvent.unhover(description)
+        await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull())
+    },
 }
 
 export const NotClickable: Story = {

@@ -1,6 +1,6 @@
 <template>
     <KsForm class="schedule-panel" labelPosition="top" @submit.prevent>
-        <KsFormItem :label="$t('recipe.schedule.frequency')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-frequency-field" :label="$t('recipe.schedule.frequency')">
             <KsSegmented
                 v-model="selectedFrequency"
                 :options="frequencyOptions"
@@ -8,7 +8,7 @@
             />
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.schedule.cron')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-cron-field" :label="$t('recipe.schedule.cron')">
             <KsInput
                 v-model="cron"
                 class="cron-input"
@@ -18,7 +18,7 @@
             <span v-if="cronHint" class="hint">{{ cronHint }}</span>
         </KsFormItem>
 
-        <KsFormItem :label="$t('recipe.schedule.timezone')">
+        <KsFormItem data-test="schedule-panel-recipe-schedule-timezone-field" :label="$t('recipe.schedule.timezone')">
             <KsSelect
                 v-model="timezone"
                 filterable
@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-    import {computed} from "vue"
+    import {computed, ref} from "vue"
     import {useI18n} from "vue-i18n"
     import {DEFAULT_CRON} from "../../../../utils/recipeToYaml"
     import {timeZones} from "../../../../utils/timeZones"
@@ -61,14 +61,19 @@
         {label: t("recipe.schedule.custom"), value: "custom"},
     ])
 
+    // Picking Custom over a preset cron changes no cron, so the choice is kept here.
+    const customPicked = ref(false)
+
     const selectedFrequency = computed({
         get() {
+            if (customPicked.value) return "custom"
             for (const [key, candidate] of Object.entries(FREQUENCY_CRONS)) {
                 if (cron.value === candidate) return key
             }
             return "custom"
         },
         set(value: string) {
+            customPicked.value = value === "custom"
             if (value !== "custom" && FREQUENCY_CRONS[value]) {
                 cron.value = FREQUENCY_CRONS[value]
             }

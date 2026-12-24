@@ -62,7 +62,11 @@ updates:
       # Ignore versions of Jetty >= 12.1.0 as Wiremock didn't work with it see https://github.com/kestra-io/kestra/issues/22238
       - dependency-name: "org.eclipse.jetty:*"
         versions: [ ">=12.1.0" ]
-
+      # Ignore versions of OpenTelemetry  >= 1.69.0 as it breaks Micronaut see https://github.com/kestra-io/kestra/issues/24063
+      - dependency-name: "io.opentelemetry:opentelemetry-bom:*"
+        versions: [ ">=1.69.0" ]
+      - dependency-name: "io.opentelemetry:opentelemetry-bom-alpha:*"
+        versions: [ ">=1.69.0-alpha" ]
 
   # Maintain dependencies for NPM modules (core UI)
   - package-ecosystem: "npm"

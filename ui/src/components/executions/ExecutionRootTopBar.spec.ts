@@ -1,16 +1,23 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
+import {flushPromises} from "@vue/test-utils"
 import KestraDesignSystem from "@kestra-io/design-system"
 
 const executionState = {current: "SUCCESS"}
 const permissions = {execute: true}
-const storeState = vi.hoisted(() => ({taskRunList: [] as {taskId: string; state: {current: string}}[], flow: undefined as unknown}))
+const storeState = vi.hoisted(() => ({taskRunList: [] as {id?: string; taskId: string; state: {current: string}}[], flow: undefined as unknown}))
+const mobile = vi.hoisted(() => ({value: false}))
 const loadedFlow = {id: "f", namespace: "ns", revision: 1, tasks: []}
 
 vi.mock("vue-router", () => ({
-    useRoute: () => ({params: {namespace: "ns", flowId: "f", id: "e"}, query: {}}),
+    useRoute: () => ({params: {namespace: "ns", flowId: "f", id: "e"}, query: {}, meta: {}}),
     useRouter: () => ({push: vi.fn()}),
     RouterLink: {template: "<a><slot /></a>"},
 }))
+
+vi.mock("../../composables/useIsMobile", async () => {
+    const {ref} = await import("vue")
+    return {useIsMobile: () => ref(mobile.value)}
+})
 
 vi.mock("../../stores/executions", () => ({
     useExecutionsStore: () => ({
@@ -42,12 +49,13 @@ beforeEach(() => {
     permissions.execute = true
     storeState.taskRunList = []
     storeState.flow = loadedFlow
+    mobile.value = false
 })
 
-function mountTopBar() {
+function mountTopBar(stubs: Record<string, unknown> = {}, reviewOpen = false) {
     return i18nMount(ExecutionRootTopBar, {
-        messages: {actions: "Actions"},
-        props: {routeInfo: {title: "e", breadcrumb: []}},
+        messages: {actions: "Actions", approval: {review: "Review"}},
+        props: {routeInfo: {title: "e", breadcrumb: []}, reviewOpen},
         global: {
             plugins: [KestraDesignSystem],
             stubs: {
@@ -56,7 +64,6 @@ function mountTopBar() {
                 Restart: {props: ["isReplay"], template: "<button>{{ isReplay ? 'Replay' : 'Restart' }}</button>"},
                 Pause: {template: "<button>Pause</button>"},
                 Resume: {template: "<button>Resume</button>"},
-                Review: {template: "<button>Review</button>"},
                 CancelApproval: {template: "<button>Cancel approval</button>"},
                 ResumeFromBreakpoint: {template: "<button>Resume from breakpoint</button>"},
                 Kill: {template: "<button>Kill</button>"},
@@ -65,6 +72,7 @@ function mountTopBar() {
                 Api: {template: "<button>API</button>"},
                 Delete: {template: "<button>Delete</button>"},
                 EditFlow: {template: "<button>Edit Flow</button>"},
+                ...stubs,
             },
         },
     })
@@ -153,10 +161,10 @@ describe("ExecutionRootTopBar — an Approval paused beside another pause", () =
     beforeEach(() => {
         executionState.current = "PAUSED"
         storeState.taskRunList = [
-            {taskId: "approval", state: {current: "PAUSED"}},
-            {taskId: "pause", state: {current: "PAUSED"}},
+            {id: "tr-approval", taskId: "approval", state: {current: "PAUSED"}},
+            {id: "tr-pause", taskId: "pause", state: {current: "PAUSED"}},
         ]
-        storeState.flow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval"}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
+        storeState.flow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
     })
 
     async function overflowLabels(wrapper = mountTopBar()) {
@@ -165,15 +173,16 @@ describe("ExecutionRootTopBar — an Approval paused beside another pause", () =
         return Array.from(document.querySelectorAll("button")).map(button => button.textContent?.trim())
     }
 
-    it("keeps Resume reachable for the plain pause while Review stays the secondary", async () => {
+    it("keeps Resume reachable for the plain pause while Review is offered", async () => {
         const wrapper = mountTopBar()
+        await flushPromises()
 
         expect(visibleButtons(wrapper)).toContain("Review")
         expect(await overflowLabels(wrapper)).toContain("Resume")
     })
 
     it("offers no Resume when only the Approval is paused", async () => {
-        storeState.taskRunList = [{taskId: "approval", state: {current: "PAUSED"}}]
+        storeState.taskRunList = [{id: "tr-approval", taskId: "approval", state: {current: "PAUSED"}}]
 
         expect(await overflowLabels()).not.toContain("Resume")
     })
@@ -209,5 +218,65 @@ describe("ExecutionRootTopBar — a pausing execution", () => {
         await new Promise(resolve => setTimeout(resolve))
 
         expect(Array.from(document.querySelectorAll("button")).map(button => button.textContent?.trim())).not.toContain("Pause")
+    })
+})
+
+describe("ExecutionRootTopBar — an execution paused on an Approval", () => {
+    const approvalFlow = {...loadedFlow, tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
+
+    beforeEach(() => {
+        executionState.current = "PAUSED"
+        storeState.taskRunList = [{id: "tr-approval", taskId: "approval", state: {current: "PAUSED"}}]
+        storeState.flow = approvalFlow
+    })
+
+    async function labels(wrapper: ReturnType<typeof mountTopBar>) {
+        await flushPromises()
+        const visible = visibleButtons(wrapper)
+        await wrapper.find("button[aria-label=\"Actions\"]").trigger("click")
+        await new Promise(resolve => setTimeout(resolve))
+        const menu = Array.from(document.querySelectorAll("button")).map(button => button.textContent?.trim())
+        return {visible, all: [...visible, ...menu]}
+    }
+
+    it("keeps Execute in the top bar while the review panel is open", async () => {
+        const {visible, all} = await labels(mountTopBar({}, true))
+
+        expect(visible).toContain("Execute")
+        expect(visible).toContain("Edit Flow")
+        expect(all).not.toContain("Review")
+    })
+
+    it("shows Review in place of Execute once the panel is closed, and opens it again", async () => {
+        const wrapper = mountTopBar()
+        const {visible, all} = await labels(wrapper)
+
+        expect(visible).toContain("Review")
+        expect(visible).not.toContain("Execute")
+        expect(all).toContain("Execute")
+
+        await wrapper.find("[data-test='review-action']").trigger("click")
+        expect(wrapper.emitted("update:reviewOpen")).toEqual([[true]])
+    })
+
+    it("offers Review in the bottom bar on mobile, and hides the bar under the open form", async () => {
+        mobile.value = true
+        const stubs = {
+            BottomActionBar: {template: "<div data-test=\"bottom-action-bar\"><slot /></div>"},
+            NavBarActionsDropdown: {template: "<div />"},
+        }
+
+        expect(mountTopBar(stubs).find("[data-test='bottom-action-bar']").text()).toContain("Review")
+        expect(mountTopBar(stubs, true).find("[data-test='bottom-action-bar']").exists()).toBe(false)
+    })
+
+    it("keeps Resume and Execute for a plain pause", async () => {
+        storeState.taskRunList = [{id: "tr-pause", taskId: "pause", state: {current: "PAUSED"}}]
+
+        const {visible} = await labels(mountTopBar())
+
+        expect(visible).toContain("Resume")
+        expect(visible).toContain("Execute")
+        expect(visible).not.toContain("Review")
     })
 })

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {isCommentRequired, findApprovalTaskRun, decisionLabel, APPROVAL_TYPE} from "./approval"
+import {isCommentRequired, findApprovalTaskRun, decisionLabel} from "./approval"
 import type {Execution} from "../stores/executions"
 
 describe("isCommentRequired", () => {
@@ -18,7 +18,7 @@ describe("isCommentRequired", () => {
 })
 
 describe("findApprovalTaskRun", () => {
-    const flow = {tasks: [{id: "approval", type: APPROVAL_TYPE}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
+    const flow = {tasks: [{id: "approval", type: "io.kestra.plugin.core.flow.Approval", approval: true}, {id: "pause", type: "io.kestra.plugin.core.flow.Pause"}]}
     const execution = {
         taskRunList: [
             {id: "tr-pause", taskId: "pause", state: {current: "PAUSED"}},
@@ -28,6 +28,13 @@ describe("findApprovalTaskRun", () => {
 
     it("skips a paused task that is not an Approval", () => {
         expect(findApprovalTaskRun(execution, flow, "PAUSED")?.taskRun.id).toBe("tr-approval")
+    })
+
+    it("finds a task extending Approval, which the flow marks as an approval", () => {
+        const deploy = {tasks: [{id: "deploy", type: "io.kestra.plugin.ee.terraform.Deploy", approval: true}]}
+        const paused = {taskRunList: [{id: "tr-deploy", taskId: "deploy", state: {current: "PAUSED"}}]} as unknown as Execution
+
+        expect(findApprovalTaskRun(paused, deploy, "PAUSED")?.taskRun.id).toBe("tr-deploy")
     })
 
     it("returns nothing when no Approval is in that state", () => {

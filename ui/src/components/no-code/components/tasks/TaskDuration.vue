@@ -7,6 +7,7 @@
                 class="task-duration-row"
             >
                 <KsInputNumber
+                    data-test="task-duration-value-input"
                     :modelValue="segment.value ?? undefined"
                     :min="0"
                     :controls="false"
@@ -15,6 +16,7 @@
                     @update:model-value="(value) => onValue(index, value)"
                 />
                 <KsSelect
+                    data-test="task-duration-unit-select"
                     :modelValue="segment.unit"
                     class="task-duration-unit"
                     @update:model-value="(value) => onUnit(index, String(value))"
@@ -27,6 +29,7 @@
                     />
                 </KsSelect>
                 <KsIconButton
+                    data-test="task-duration-remove-segment"
                     v-if="segments.length > 1"
                     :tooltip="$t('delete')"
                     @click="removeSegment(index)"
@@ -36,20 +39,23 @@
             </div>
         </div>
 
-        <button
+        <KsButton
+            data-test="task-duration-add-segment"
             v-if="segments.length < UNITS.length"
-            type="button"
+            dashed
             class="task-duration-add"
+            :icon="Plus"
             @click="addSegment"
         >
-            <Plus :size="16" />
-            <span>{{ $t("no_code.duration.add_unit") }}</span>
-        </button>
+            {{ $t("no_code.duration.add_unit") }}
+        </KsButton>
 
         <div class="task-duration-presets">
             <button
+                data-test="task-duration-apply-preset"
                 v-for="preset in PRESETS"
                 :key="preset.label"
+                :data-value="build([{value: preset.value, unit: preset.unit}])"
                 type="button"
                 class="task-duration-preset"
                 :class="{active: isActivePreset(preset)}"
@@ -226,35 +232,7 @@
 }
 
 .task-duration-add {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ks-spacing-2);
     align-self: flex-start;
-    min-height: 2.25rem;
-    padding: 0 var(--ks-spacing-3);
-    background: transparent;
-    border: 1px dashed var(--ks-border-strong);
-    border-radius: var(--ks-radius-base);
-    color: var(--ks-text-secondary);
-    font-family: inherit;
-    font-size: var(--ks-font-size-sm);
-    cursor: pointer;
-    transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease, scale 0.1s ease;
-}
-
-.task-duration-add:hover {
-    border-color: var(--ks-border-strong);
-    color: var(--ks-text-primary);
-    background: var(--ks-btn-secondary-bg-hover);
-}
-
-.task-duration-add:active {
-    scale: 0.98;
-}
-
-.task-duration-add:focus-visible {
-    outline: 2px solid var(--ks-border-focus);
-    outline-offset: 1px;
 }
 
 .task-duration-presets {

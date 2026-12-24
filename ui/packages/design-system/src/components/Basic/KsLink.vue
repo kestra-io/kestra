@@ -50,6 +50,12 @@
 
 <style>
     .kel-link {
-        font-size: var(--ks-font-size-base);
+        font-size: inherit;
+    }
+
+    .kel-link.kel-link--primary {
+        --kel-link-text-color: var(--ks-text-link);
+        --kel-link-hover-text-color: var(--ks-text-link);
+        --kel-link-disabled-text-color: var(--ks-text-inactive);
     }
 </style>

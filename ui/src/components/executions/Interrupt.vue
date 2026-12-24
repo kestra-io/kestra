@@ -1,13 +1,14 @@
 <template>
     <component
         :is="component"
+        data-test="interrupt-item"
         :icon="Stop"
         @click="visible = !visible"
         :disabled="!enabled"
     >
         <span v-if="labeled || component !== 'KsButton'">{{ $t('interrupt') }}</span>
 
-        <KsDialog v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
+        <KsDialog data-test="interrupt-dialog" v-if="enabled && visible" v-model="visible" :id="uuid" destroyOnClose :appendToBody="true">
             <template #header>
                 <h5>{{ $t("confirmation") }}</h5>
             </template>
@@ -27,6 +28,7 @@
                 </p>
 
                 <KsSelect
+                    data-test="interrupt-selected-status-select"
                     :required="true"
                     v-model="selectedStatus"
                     :placeholder="$t('interrupt target state')"
@@ -48,10 +50,11 @@
             </template>
 
             <template #footer>
-                <KsButton @click="visible = false">
+                <KsButton data-test="interrupt-cancel" @click="visible = false">
                     {{ $t('cancel') }}
                 </KsButton>
                 <KsButton
+                    data-test="interrupt"
                     type="primary"
                     @click="interrupt()"
                     :disabled="selectedStatus === null || selectedStatus === undefined"
@@ -115,7 +118,7 @@
     })
 
     const enabled = computed(() => {
-        if (!(authStore.user?.isAllowed(resource.EXECUTION, action.UPDATE, props.execution.namespace))) {
+        if (!(authStore.user?.isAllowed(resource.EXECUTION, action.KILL, props.execution.namespace))) {
             return false
         }
 

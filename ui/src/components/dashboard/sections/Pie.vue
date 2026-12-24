@@ -63,11 +63,10 @@
     const route = useRoute()
     const theme = useTheme()
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
-    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value)
     const columns = props.chart.data?.columns ?? {}
     const isDuration = Object.values(columns).find((c: Column) => c.agg !== undefined)?.field === "DURATION"
 
@@ -78,6 +77,8 @@
         result["agg" in col ? "value" : "field"] = {label: col.displayName ?? col.agg ?? "", key}
         return result
     }, {})
+
+    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value, [columns[aggregator.field?.key ?? ""]])
 
     const ksPieRef = ref<InstanceType<typeof KsPie> | null>(null)
     const {data: generated, loading, generate} = useChartGenerator(props.dashboardId, props)

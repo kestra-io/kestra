@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from "vitest"
-import {flushPromises} from "@vue/test-utils"
+import {createMemoryHistory, createRouter} from "vue-router"
+import {flushPromises, RouterLinkStub} from "@vue/test-utils"
 import {dateUtils, dayjs} from "@kestra-io/design-system"
 import {useMiscStore} from "override/stores/misc"
 import {i18nMount} from "../../../../tests/unit/i18nMount"
@@ -13,15 +14,12 @@ const day = {
 }
 
 const messages = {
-    "last 24 hours": "last 24 hours",
-    "last 7 days": "last 7 days",
-    "last 30 days": "last 30 days",
     "since {date}": "since {date}",
 }
 
 const dayStartingAgo = (days: number, count: number) => ({
     groupBy: "day",
-    startDate: dayjs().subtract(days, "day").startOf("day").toISOString(),
+    startDate: dayjs.utc().subtract(days, "day").startOf("day").toISOString(),
     duration: {count, sum: "PT1M"},
     taskRunsDuration: {count, sum: "PT1M"},
 })
@@ -32,9 +30,23 @@ async function mountUsages(props: object) {
     return wrapper
 }
 
+async function cardLinks(fetchedUsages: object, period: 1 | 7 | 30 = 1) {
+    const wrapper = i18nMount(Usages, {props: {fetchedUsages, period}, messages, global: {plugins: [routedPinia()], stubs: {RouterLink: RouterLinkStub}}})
+    await flushPromises()
+    return Object.fromEntries(
+        wrapper.findAllComponents(RouterLinkStub).map((link) => [
+            link.find("[data-test=usage-card-label]").text(),
+            link.props("to") as {name: string; query?: Record<string, string>},
+        ]),
+    )
+}
+
 async function subtitles(props: object) {
     const wrapper = await mountUsages(props)
-    return wrapper.findAll(".subtitle").map((subtitle) => subtitle.text())
+    return wrapper
+        .findAll(".subtitle")
+        .map((subtitle) => subtitle.text())
+        .filter((text) => !text.startsWith("usage hint"))
 }
 
 async function cardValues(fetchedUsages: object) {
@@ -48,6 +60,87 @@ async function cardValues(fetchedUsages: object) {
 }
 
 describe("Usages", () => {
+    it("shouldLeaveTheTutorialNamespaceOutOfTheFlowsListTheFlowBasedCardsLinkTo", async () => {
+        const wrapper = i18nMount(Usages, {props: {fetchedUsages: {}}, messages, global: {plugins: [routedPinia()], stubs: {RouterLink: RouterLinkStub}}})
+        await flushPromises()
+
+        const links = Object.fromEntries(wrapper.findAllComponents(RouterLinkStub).map((link) => [link.text().split(/\d/)[0].trim(), link.props("to")]))
+        const withoutTutorial = {name: "flows/list", query: {"filters[namespace][NOT_IN]": "tutorial"}}
+        expect(links.flows).toEqual(withoutTutorial)
+        expect(links["usage tasks"]).toEqual(withoutTutorial)
+        expect(links["usage task runners"]).toEqual(withoutTutorial)
+    })
+
+    it("shouldOpenTheManageTabWhenTheTriggersCardIsClicked", async () => {
+        const links = await cardLinks({})
+
+        expect(links.triggers).toEqual({name: "admin/triggers", params: {tab: "manage"}, query: undefined})
+    })
+
+    it("shouldStartTheExecutionLinksAtTheBeginningOfTheWindowAndLeaveDurationsUnlinked", async () => {
+        vi.useFakeTimers({toFake: ["Date"]})
+        vi.setSystemTime(new Date("2026-12-02T15:42:10.000Z"))
+        const windowStart = "2026-11-25T15:42:10.000Z"
+        const links = await cardLinks({}, 7)
+        vi.useRealTimers()
+
+        const withWindow = {name: "executions/list", query: {"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": windowStart}}
+        expect(links.executions).toEqual(withWindow)
+        expect(links["task runs"]).toEqual(withWindow)
+        expect(links["executions duration (in minutes)"]).toBeUndefined()
+        expect(links["task runs duration (in minutes)"]).toBeUndefined()
+    })
+
+    it("shouldStartTheExecutionLinksAtTheFirstDayWithDataWhenTheDataIsYoungerThanTheWindow", async () => {
+        const fetchedUsages = {executions: {dailyExecutionsCount: [dayStartingAgo(11, 2), dayStartingAgo(1, 5)]}}
+        const links = await cardLinks(fetchedUsages, 30)
+
+        expect(links.executions?.query).toEqual({
+            "filters[startDate][GREATER_THAN_OR_EQUAL_TO]": dayjs.utc().startOf("day").subtract(11, "day").toISOString(),
+        })
+    })
+
+    it("shouldCountTheParentNamespacesWhenTheBackendReturnsTheTreeCount", async () => {
+        const values = await cardValues({flows: {namespacesCount: 3, namespacesTreeCount: 6}})
+
+        expect(values.namespaces).toBe("6")
+    })
+
+    it("shouldFallBackToTheLeafNamespacesCountWhenTheBackendHasNoTreeCount", async () => {
+        const values = await cardValues({flows: {namespacesCount: 3}})
+
+        expect(values.namespaces).toBe("3")
+    })
+
+    it("shouldStartTheExecutionLinksAtTheInstantTheBackendStartsCountingFrom", async () => {
+        vi.useFakeTimers({toFake: ["Date"]})
+        vi.setSystemTime(new Date("2026-12-02T15:42:10.000Z"))
+        const links = await cardLinks({}, 1)
+        vi.useRealTimers()
+
+        expect(links.executions?.query).toEqual({"filters[startDate][GREATER_THAN_OR_EQUAL_TO]": "2026-12-01T15:42:10.000Z"})
+    })
+
+    it("shouldNotClaimParentNamespacesWhenTheCountIsTheLeafFallback", async () => {
+        const wrapper = await mountUsages({fetchedUsages: {flows: {namespacesCount: 3}}})
+        const namespacesCard = wrapper.findAll("[data-test=usage-card]")
+            .find((card) => card.find("[data-test=usage-card-label]").text() === "namespaces")
+
+        expect(namespacesCard?.find(".subtitle").exists()).toBe(false)
+    })
+
+    it("shouldLeaveEveryCardUnlinkedOnTheInstanceView", async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{name: "admin/stats", path: "/:tenant?/admin/stats/:type?", component: {render: () => null}}],
+        })
+        await router.push({name: "admin/stats", params: {type: "instance"}})
+        const wrapper = i18nMount(Usages, {props: {fetchedUsages: {}}, messages, global: {plugins: [router, routedPinia()], stubs: {RouterLink: RouterLinkStub}}})
+        await flushPromises()
+
+        expect(wrapper.findAllComponents(RouterLinkStub)).toHaveLength(0)
+    })
+
     it("shouldSumDurationsInMinutesWhenTotalExceedsOneHour", async () => {
         const values = await cardValues({executions: {dailyExecutionsCount: [day, day]}})
 
@@ -65,12 +158,15 @@ describe("Usages", () => {
         expect(values["task runs duration (in minutes)"]).toBe("0")
     })
 
-    it("shouldNameTheWindowInTheSubtitleOfEveryExecutionCard", async () => {
+    it("shouldLeaveTheWindowToThePeriodSelectWhenTheDataCoversIt", async () => {
         const usagesSince = (days: number) => ({executions: {dailyExecutionsCount: [dayStartingAgo(days, 1)]}})
+        const noExecutions = {executions: {dailyExecutionsCount: [dayStartingAgo(1, 0), dayStartingAgo(0, 0)]}}
+        const startingWithTheWindow = {executions: {dailyExecutionsCount: [dayStartingAgo(7, 3), dayStartingAgo(2, 1)]}}
 
-        expect(await subtitles({fetchedUsages: usagesSince(1)})).toEqual(Array(4).fill("last 24 hours"))
-        expect(await subtitles({fetchedUsages: usagesSince(7), period: 7})).toEqual(Array(4).fill("last 7 days"))
-        expect(await subtitles({fetchedUsages: usagesSince(30), period: 30})).toEqual(Array(4).fill("last 30 days"))
+        expect(await subtitles({fetchedUsages: usagesSince(1)})).toEqual([])
+        expect(await subtitles({fetchedUsages: usagesSince(30), period: 30})).toEqual([])
+        expect(await subtitles({fetchedUsages: startingWithTheWindow, period: 7})).toEqual([])
+        expect(await subtitles({fetchedUsages: noExecutions, period: 30})).toEqual([])
     })
 
     it("shouldGiveTheStartDateWhenTheDataDoesNotCoverTheWindow", async () => {
@@ -78,18 +174,6 @@ describe("Usages", () => {
         const since = dateUtils.dateFilter(dayjs().subtract(11, "day").startOf("day").toDate(), "D MMM")
 
         expect(await subtitles({fetchedUsages, period: 30})).toEqual(Array(4).fill(`since ${since}`))
-    })
-
-    it("shouldKeepTheWindowNameWhenTheDataStartsWithTheWindow", async () => {
-        const fetchedUsages = {executions: {dailyExecutionsCount: [dayStartingAgo(7, 3), dayStartingAgo(2, 1)]}}
-
-        expect(await subtitles({fetchedUsages, period: 7})).toEqual(Array(4).fill("last 7 days"))
-    })
-
-    it("shouldKeepTheWindowNameWhenThereAreNoExecutionsAtAll", async () => {
-        const fetchedUsages = {executions: {dailyExecutionsCount: [dayStartingAgo(1, 0), dayStartingAgo(0, 0)]}}
-
-        expect(await subtitles({fetchedUsages, period: 30})).toEqual(Array(4).fill("last 30 days"))
     })
 
     it("shouldLoadTheUsagesAgainWhenThePeriodChanges", async () => {

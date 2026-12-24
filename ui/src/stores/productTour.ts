@@ -1,7 +1,7 @@
 import {computed, ref, watch} from "vue"
 import {defineStore} from "pinia"
 
-import {TOUR_FLOW_ID, TOUR_NAMESPACE, TOUR_REPORT_FLOW_ID} from "../components/onboarding/tour/tourFlows"
+import {TOUR_FLOW_ID, TOUR_NAMESPACE, TOUR_REPORT_FLOW_ID, type TourTaskRunner} from "../components/onboarding/tour/tourFlows"
 
 export type ProductTourStatus = "not_started" | "in_progress" | "completed" | "skipped";
 export type ProductTourMode = "guided" | null;
@@ -23,6 +23,8 @@ export interface TourProgress {
     failedExecutionId: string | null;
     restartedExecutionId: string | null;
     eventExecutionId: string | null;
+    rejectedExecutionId: string | null;
+    taskRunner: TourTaskRunner;
 }
 
 interface ProductTourState {
@@ -57,6 +59,8 @@ const defaultTourState = (): TourProgress => ({
     failedExecutionId: null,
     restartedExecutionId: null,
     eventExecutionId: null,
+    rejectedExecutionId: null,
+    taskRunner: "docker",
 })
 
 const defaultState = (): ProductTourState => ({
@@ -148,6 +152,27 @@ export const useProductTourStore = defineStore("productTour", () => {
         }
     }
 
+    const resumeGuided = (variant: {id: string; scenes: {id: string}[]}) => {
+        if (state.value.status === "completed") {
+            return false
+        }
+        if (state.value.status === "in_progress" && state.value.mode === "guided" && state.value.guideId === variant.id) {
+            return false
+        }
+        const hasSavedStep = state.value.status === "skipped"
+            && (state.value.guideId === null || state.value.guideId === variant.id)
+            && variant.scenes.some((scene) => scene.id === state.value.currentStepId)
+        if (!hasSavedStep) {
+            startGuided(variant)
+            return true
+        }
+        state.value.status = "in_progress"
+        state.value.mode = "guided"
+        state.value.guideId = variant.id
+        state.value.completedAt = null
+        return true
+    }
+
     const skip = () => {
         state.value.status = "skipped"
         state.value.completedAt = new Date().toISOString()
@@ -180,6 +205,7 @@ export const useProductTourStore = defineStore("productTour", () => {
         canAutoStart,
         reset,
         startGuided,
+        resumeGuided,
         skip,
         complete,
         setStep,

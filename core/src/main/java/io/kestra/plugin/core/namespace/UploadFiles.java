@@ -2,6 +2,7 @@ package io.kestra.plugin.core.namespace;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -179,7 +180,7 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
                 String renderedFilesMap = runContext.render(stringValue);
                 readFilesMap = JacksonMapper.ofJson().readValue(renderedFilesMap, Map.class);
             } else {
-                readFilesMap = (Map<String, Object>) filesMap;
+                readFilesMap = runContext.render((Map<String, Object>) filesMap);
             }
             this.uploadFilesMap(runContext, readFilesMap, storageNamespace, renderedDestination);
         }
@@ -189,8 +190,6 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
 
     private void uploadFiles(RunContext runContext, List<String> files, Namespace storageNamespace, String destination)
         throws IllegalVariableEvaluationException, IOException, URISyntaxException {
-        files = runContext.render(files);
-
         for (Path path : runContext.workingDir().findAllFilesMatching(files)) {
             File file = path.toFile();
             Path resolve = Paths.get("/").resolve(runContext.workingDir().path().relativize(file.toPath()));
@@ -202,19 +201,22 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
 
     private void uploadFilesMap(RunContext runContext, Map<String, Object> filesMap, Namespace storageNamespace, String destination)
         throws IOException, URISyntaxException, IllegalVariableEvaluationException {
-        Map<String, Object> renderedMap = runContext.render(filesMap);
-        for (Map.Entry<String, Object> entry : renderedMap.entrySet()) {
+        for (Map.Entry<String, Object> entry : filesMap.entrySet()) {
             String key = entry.getKey();
             Object value = entry.getValue();
             if (key instanceof String targetFilePath && value instanceof String stringSourceFileURI) {
                 URI sourceFileURI = URI.create(stringSourceFileURI);
-                if (runContext.storage().isFileExist(sourceFileURI)) {
-                    storageNamespace.putFile(
-                        Path.of(destination, targetFilePath),
-                        runContext.storage().getFile(sourceFileURI),
-                        runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
+                if (!runContext.storage().isFileExist(sourceFileURI)) {
+                    throw new FileNotFoundException(
+                        "Source file '%s' does not exist.".formatted(sourceFileURI)
                     );
                 }
+
+                storageNamespace.putFile(
+                    Path.of(destination, targetFilePath),
+                    runContext.storage().getFile(sourceFileURI),
+                    runContext.render(conflict).as(Namespace.Conflicts.class).orElseThrow()
+                );
             } else {
                 throw new IllegalArgumentException("filesMap must be a Map<String, String>");
             }

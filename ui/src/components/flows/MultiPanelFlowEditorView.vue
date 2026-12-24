@@ -2,18 +2,15 @@
     <div class="flow-editor-shell">
         <MultiPanelGenericEditorView
             ref="editorView"
-            :editorElements="EDITOR_ELEMENTS"
+            :key="`${route.params.namespace}/${route.params.id}`"
+            :editorElements="editorElements"
             :defaultActiveTabs="tabs"
             :saveKey
             :preSerializePanels="preSerializePanels"
-            :bottomVisible="playgroundMode"
             @set-tab-value="setTabValue"
         >
             <template #actions>
                 <FlowEditorStats />
-            </template>
-            <template #bottom-panel>
-                <FlowPlayground v-if="playgroundMode" />
             </template>
             <template #footer>
                 <KeyShortcuts />
@@ -30,7 +27,6 @@
     import {usePlaygroundStore} from "../../stores/playground"
 
     import * as YAML_UTILS from "@kestra-io/topology/flow-yaml-utils"
-    import FlowPlayground from "./FlowPlayground.vue"
     import FlowEditorStats from "override/components/flows/FlowEditorStats.vue"
     import KeyShortcuts from "../inputs/KeyShortcuts.vue"
     import NoCode from "../no-code/NoCode.vue"
@@ -40,6 +36,7 @@
     import {getDefaultActiveTabs} from "./defaultActiveTabs"
     import {useFilesPanels, useInitialFilesTabs} from "./useFilesPanels"
     import {useTopologyPanels} from "./useTopologyPanels"
+    import {useInitialSubflowTabs, useSubflowPanels} from "./useSubflowPanels"
     import {useKeyShortcuts} from "../../utils/useKeyShortcuts"
     import {usePublishShortcut} from "./usePublishShortcut"
     import {storageKeys} from "../../utils/constants"
@@ -77,13 +74,7 @@
     const router = useRouter()
     const editorView = ref<InstanceType<typeof MultiPanelGenericEditorView> | null>(null)
 
-    provide(OPEN_EDITOR_TAB_INJECTION_KEY, (uid: string) => {
-        if (editorView.value?.openTabs.includes(uid)) {
-            editorView.value?.focusTab(uid)
-        } else {
-            editorView.value?.setTabValue(uid)
-        }
-    })
+    provide(OPEN_EDITOR_TAB_INJECTION_KEY, openTab)
 
     onMounted(async () => {
         if(route.query.ai === "open"){
@@ -154,11 +145,24 @@
     const pluginsStore = usePluginsStore()
     const playgroundStore = usePlaygroundStore()
 
-    const playgroundMode = computed(() => playgroundStore.enabled)
+    function openTab(uid: string) {
+        if (editorView.value?.openTabs.includes(uid)) {
+            editorView.value?.focusTab(uid)
+        } else {
+            editorView.value?.setTabValue(uid)
+        }
+    }
+
+    const editorElements = computed(() => playgroundStore.available
+        ? EDITOR_ELEMENTS
+        : EDITOR_ELEMENTS.filter(element => element.uid !== "playground"))
+
+    watch(() => playgroundStore.openTabRequest, () => openTab("playground"))
+
+    onMounted(() => playgroundStore.runPendingRun())
 
     onUnmounted(() => {
-        playgroundStore.enabled = false
-        playgroundStore.clearExecutions()
+        playgroundStore.reset()
     })
 
     function setTabValue(tabValue: string) {
@@ -169,6 +173,7 @@
     }
 
     useInitialFilesTabs(EDITOR_ELEMENTS)
+    useInitialSubflowTabs(EDITOR_ELEMENTS)
 
     function cleanupNoCodeTabKey(key: string): string {
         return /^nocode-\d{4}/.test(key) ? key.slice(0, 6) + key.slice(11) : key
@@ -196,6 +201,8 @@
     useFilesPanels(panels, computed(() => flowStore.flowParsed?.namespace))
 
     useTopologyPanels(panels, actions.openAddTaskTab, actions.openEditTaskTab)
+
+    useSubflowPanels(panels, uid => editorView.value?.focusTab(uid))
 
     watch(() => flowStore.haveChange, (dirty) => {
         for(const panel of panels.value){

@@ -10,10 +10,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
+import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import io.kestra.core.exceptions.DeserializationException;
 import io.kestra.core.exceptions.FlowProcessingException;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.flows.*;
@@ -252,6 +256,47 @@ class FlowServiceTest {
     }
 
     @Test
+    void shouldNotEmitTriggerEventWhenReimportingUnchangedFlow() throws FlowProcessingException, QueueException {
+        String source = """
+            id: %s
+            namespace: %s
+            triggers:
+              - id: daily
+                type: io.kestra.plugin.core.trigger.Schedule
+                cron: "0 6 * * *"
+            tasks:
+              - id: task
+                type: io.kestra.plugin.core.log.Log
+                message: Hello""".formatted(IdUtils.create(), TEST_NAMESPACE);
+
+        FlowWithSource imported = flowService.importFlow("my-tenant", source);
+        reset(triggerEventQueue);
+
+        FlowWithSource reimported = flowService.importFlow("my-tenant", source);
+
+        assertThat(reimported.getRevision()).isEqualTo(imported.getRevision());
+        verify(triggerEventQueue, never()).send(any());
+    }
+
+    @Test
+    void shouldNotEmitTriggerEventWhenUpdatingUnchangedFlow() throws FlowProcessingException, QueueException {
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("task").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .triggers(List.of(Schedule.builder().id("schedule").type(Schedule.class.getName()).cron("0 0 * * *").build()))
+            .build();
+        FlowWithSource created = flowService.create(GenericFlow.of(flow));
+        reset(triggerEventQueue);
+
+        FlowWithSource updated = flowService.update(GenericFlow.of(created), created);
+
+        assertThat(updated.getRevision()).isEqualTo(created.getRevision());
+        verify(triggerEventQueue, never()).send(any());
+    }
+
+    @Test
     void findByNamespacePrefix() {
         FlowWithSource exactMatch = create(null, "prefix.namespace", "prefixExact", "test", 1);
         flowRepository.create(GenericFlow.of(exactMatch));
@@ -424,7 +469,44 @@ class FlowServiceTest {
 
         assertThat(results.getFirst().getErrors())
             .singleElement()
-            .isEqualTo(new ValidationError("Invalid type: io.kestra.plugin.core.debug.UnknownTask", "/tasks/0/type", "tasks[0].type"));
+            .satisfies(error ->
+            {
+                assertThat(error.detail())
+                    .startsWith("Invalid type: io.kestra.plugin.core.debug.UnknownTask\n")
+                    .contains("No plugin registered for the defined type: 'io.kestra.plugin.core.debug.UnknownTask'");
+                assertThat(error.pointer()).isEqualTo("/tasks/0/type");
+                assertThat(error.path()).isEqualTo("tasks[0].type");
+            });
+    }
+
+    @Test
+    void shouldKeepInvalidTypeDetailsIndependentOfRecoveredListIndices() {
+        String source = """
+            id: test
+            namespace: io.kestra.unittest
+            inputs:
+              - id: first
+                type: BOOLEAN
+              - id: second
+                type: BOOLEAN
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: Hello
+            """;
+
+        List<ValidateConstraintViolation> results = flowService.validate("my-tenant", List.of(new FlowSource(null, source)));
+
+        assertThat(results.getFirst().getErrors())
+            .extracting(ValidationError::pointer, ValidationError::path)
+            .containsExactly(tuple("/inputs/0/type", "inputs[0].type"), tuple("/inputs/1/type", "inputs[1].type"));
+        assertThat(results.getFirst().getErrors()).allSatisfy(error ->
+        {
+            assertThat(error.detail())
+                .startsWith("Invalid type: BOOLEAN\nCould not resolve type id 'BOOLEAN'")
+                .contains("known type ids = [", "BOOL,");
+        });
+        assertThat(results.getFirst().getErrors().get(1).detail()).doesNotContain("ArrayList[0]");
     }
 
     @Test
@@ -545,6 +627,9 @@ class FlowServiceTest {
         assertThat(errorCheck.getBehavior()).isEqualTo(Check.Behavior.BLOCK_EXECUTION);
         assertThat(errorCheck.getStyle()).isEqualTo(Check.Style.ERROR);
         assertThat(errorCheck.getMessage()).contains("Failed to evaluate check condition. Cause:");
+        assertThat(flowService.getFailedChecks(flow, Map.of(), false))
+            .extracting(Check::getMessage)
+            .containsExactly("Failed to evaluate check condition.");
     }
 
     @Test
@@ -986,10 +1071,8 @@ class FlowServiceTest {
     @Test
     void shouldNotConsiderDraftFlowEdgesWhenCheckingForCycles() throws FlowProcessingException, QueueException {
         // Given flow B saved as a DRAFT, whose Flow trigger unconditionally dependsOn a not-yet-created
-        // flow A. Drafts skip the cycle check on their own save (like every other validation), but their
-        // edges must also not count when a LATER, unrelated flow is checked: the metastore cache holds
-        // B's draft shape, not its actually-active one — the same distinction
-        // DefaultFlowMetaStore.findById() already draws for a cached draft head.
+        // flow A. Drafts skip the cycle check on their own save (like every other validation), and their
+        // edges must also not count when a LATER, unrelated flow is checked.
         String flowAId = IdUtils.create();
         String flowBId = IdUtils.create();
         String draftBSource = """
@@ -1008,7 +1091,7 @@ class FlowServiceTest {
                     flowId: %s
             """.formatted(flowBId, TEST_NAMESPACE, TEST_NAMESPACE, flowAId);
         flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, draftBSource));
-        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.allLastVersion().stream().anyMatch(f -> f.getId().equals(flowBId)));
+        await().atMost(Duration.ofSeconds(10)).until(() -> flowMetaStore.findLatestRevision(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowBId).isPresent());
 
         // When flow A's Flow trigger unconditionally dependsOn B — which would close a cycle if B's
         // draft edge counted
@@ -1090,6 +1173,46 @@ class FlowServiceTest {
     }
 
     @Test
+    void shouldRemoveTheEdgesOfADeletedFlowWithoutLoadingTheOtherFlows() {
+        // its own tenant, as the other tests may still be computing topologies in the background
+        String tenantId = IdUtils.create().toLowerCase();
+        Flow subflow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("test").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .build();
+        Flow flow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(tenantId)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Subflow.builder().id("test").type(Subflow.class.getName()).namespace(TEST_NAMESPACE).flowId(subflow.getId()).build()))
+            .build();
+        flowRepository.create(GenericFlow.of(subflow));
+        FlowWithSource created = flowRepository.create(GenericFlow.of(flow));
+        flowService.updateTopology(created);
+        assertThat(edgesOf(flow)).hasSize(1);
+        FlowWithSource deleted = flowRepository.delete(created);
+
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.updateTopology(deleted);
+        } finally {
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        assertThat(edgesOf(flow)).isEmpty();
+        verify(spiedFlowRepository, never()).findAllWithSourceWithNoAcl(tenantId);
+
+        // a late deletion must not remove the edges of the flow once it is recreated
+        flowRepository.create(GenericFlow.of(flow));
+        flowService.updateTopology(deleted);
+        assertThat(edgesOf(flow)).hasSize(1);
+    }
+
+    @Test
     void shouldBeIdempotentWhenRecomputingTwice() {
         Flow subflow = Flow.builder()
             .id(IdUtils.create())
@@ -1147,6 +1270,59 @@ class FlowServiceTest {
         }
 
         assertThat(flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false)).isEmpty();
+    }
+
+    @Test
+    void shouldKeepTheEdgeToASubflowCreatedWhileTheParentTopologyIsComputed() throws Exception {
+        Flow subflow = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Return.builder().id("test").type(Return.class.getName()).format(Property.ofValue("test")).build()))
+            .build();
+        Flow parent = Flow.builder()
+            .id(IdUtils.create())
+            .tenantId(TenantService.MAIN_TENANT)
+            .namespace(TEST_NAMESPACE)
+            .tasks(List.of(Subflow.builder().id("test").type(Subflow.class.getName()).namespace(TEST_NAMESPACE).flowId(subflow.getId()).build()))
+            .build();
+
+        CountDownLatch parentSnapshotRead = new CountDownLatch(1);
+        FlowRepositoryInterface realFlowRepository = flowService.flowRepository;
+        FlowRepositoryInterface spiedFlowRepository = spy(realFlowRepository);
+        doAnswer(invocation ->
+        {
+            Object snapshot = invocation.callRealMethod();
+            if (Thread.currentThread().getName().startsWith("flow-service") && parentSnapshotRead.getCount() > 0) {
+                parentSnapshotRead.countDown();
+                try {
+                    await().atMost(Duration.ofSeconds(2)).until(() -> !edgesOf(parent).isEmpty());
+                } catch (ConditionTimeoutException ignored) {
+                }
+            }
+            return snapshot;
+        }).when(spiedFlowRepository).findAllWithSourceWithNoAcl(TenantService.MAIN_TENANT);
+        flowService.flowRepository = spiedFlowRepository;
+        try {
+            flowService.create(GenericFlow.of(parent));
+            assertThat(parentSnapshotRead.await(10, TimeUnit.SECONDS)).isTrue();
+            flowService.create(GenericFlow.of(subflow));
+
+            await()
+                .atMost(Duration.ofSeconds(15))
+                .during(Duration.ofSeconds(3))
+                .until(() -> edgesOf(parent).size() == 1);
+        } finally {
+            flowService.flowRepository = realFlowRepository;
+        }
+
+        FlowTopology edge = edgesOf(parent).getFirst();
+        assertThat(edge.getSource().getId()).isEqualTo(parent.getId());
+        assertThat(edge.getDestination().getId()).isEqualTo(subflow.getId());
+    }
+
+    private List<FlowTopology> edgesOf(Flow flow) {
+        return flowTopologyRepository.findByFlow(flow.getTenantId(), flow.getNamespace(), flow.getId(), false);
     }
 
     @Test
@@ -1690,6 +1866,32 @@ class FlowServiceTest {
             """.formatted(cron));
     }
 
+    @Test
+    void shouldDisablePublishedRevisionAndKeepUnparsableDraftUntouched() throws FlowProcessingException, QueueException {
+        String flowId = IdUtils.create();
+        FlowWithSource published = flowService.create(GenericFlow.fromYaml(TenantService.MAIN_TENANT, flowSource(flowId, false, "", "")));
+        String brokenSource = "id: %s\nnamespace: %s\ntasks: [".formatted(flowId, TEST_NAMESPACE);
+        FlowWithSource draft = flowService.update(
+            GenericFlow.builder().tenantId(TenantService.MAIN_TENANT).namespace(TEST_NAMESPACE).id(flowId).source(brokenSource).draft(true).build(),
+            published
+        );
+
+        try {
+            boolean first = flowService.setDisabled(draft, true);
+            FlowWithSource latest = flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow();
+            boolean second = flowService.setDisabled(latest, true);
+
+            assertThat(first).isTrue();
+            assertThat(second).isFalse();
+            assertThat(latest.isDraft()).isTrue();
+            assertThat(latest.getSource()).isEqualTo(brokenSource);
+            assertThat(flowRepository.findByIdForExecution(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId).orElseThrow().isDisabled()).isTrue();
+        } finally {
+            flowRepository.findByIdWithSource(TenantService.MAIN_TENANT, TEST_NAMESPACE, flowId)
+                .ifPresent(f -> flowRepository.delete(f));
+        }
+    }
+
     private static String flowSource(String flowId, boolean draft, String concurrency, String triggers) {
         return """
             id: %s
@@ -1942,5 +2144,25 @@ class FlowServiceTest {
                 true
             );
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "True, false", "TRUE, false", "yes, false", "Yes, false",
+        "False, true", "FALSE, true", "no, true", "No, true"
+    })
+    void shouldUpdateDisabledFlagWhenValueUsesAnotherYamlBooleanSpelling(String value, boolean disabled) throws DeserializationException {
+        String source = """
+            id: flow
+            namespace: company.team
+            disabled: %s
+            tasks:
+              - id: log
+                type: io.kestra.plugin.core.log.Log
+                message: hello
+            """.formatted(value);
+
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, source).isDisabled()).isEqualTo(!disabled);
+        assertThat(GenericFlow.fromYaml(TenantService.MAIN_TENANT, FlowService.injectDisabled(source, disabled)).isDisabled()).isEqualTo(disabled);
     }
 }

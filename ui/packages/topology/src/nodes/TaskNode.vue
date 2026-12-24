@@ -7,7 +7,6 @@
         :class="classes"
         :icons="icons"
         :loadIcon="loadIcon"
-        :lod="lod"
         @mouseover="emit(EVENTS.MOUSE_OVER, $event)"
         @mouseleave="emit(EVENTS.MOUSE_LEAVE)"
         :focused="isKeyboardFocused"
@@ -33,6 +32,7 @@
         </template>
         <template #content>
             <button
+                data-test="task-node-playground-button"
                 v-if="data.node.task && playgroundEnabled && playgroundReadyToStart"
                 type="button"
                 class="playground-button"
@@ -83,7 +83,7 @@
 <script setup lang="ts">
     import {computed, inject} from "vue"
     import {useI18n} from "vue-i18n"
-    import {Handle, Position} from "@vue-flow/core"
+    import {Handle, Position} from "@xyflow/vue"
     import {
         KsTooltip,
         SECTIONS,
@@ -104,7 +104,6 @@
     import {
         EXECUTION_INJECTION_KEY,
         SUBFLOWS_EXECUTIONS_INJECTION_KEY,
-        LOD_INJECTION_KEY,
         VALIDATION_ISSUES_INJECTION_KEY,
         FOCUSED_TASK_INJECTION_KEY,
         DRAGGING_NODE_INJECTION_KEY,
@@ -133,6 +132,7 @@
         };
         namespace?: string;
         flowId?: string;
+        revision?: number;
     }
 
     export interface NodeData {
@@ -149,6 +149,7 @@
         link?: {
             namespace?: string;
             id?: string;
+            revision?: number;
             executionId?: string;
         };
     }
@@ -225,7 +226,6 @@
 
     const execution = inject(EXECUTION_INJECTION_KEY)
     const subflowsExecutions = inject(SUBFLOWS_EXECUTIONS_INJECTION_KEY)
-    const lod = inject(LOD_INJECTION_KEY, computed(() => "default"))
     const isDraggingNode = inject(DRAGGING_NODE_INJECTION_KEY, undefined)
     const loopLanes = inject(LOOP_LANES_INJECTION_KEY, undefined)
     const artifactCounts = inject(ARTIFACT_COUNTS_INJECTION_KEY, undefined)
@@ -253,6 +253,9 @@
         validationIssuesByTask?.value?.get(taskId.value ?? "") ?? [],
     )
 
+    // these plugins ship the built-in runners, so their name tells nothing about where the task runs
+    const GENERIC_RUNNER_PLUGINS = new Set(["core", "scripts"])
+
     const runnerType = computed(() => props.data.node?.task?.taskRunner?.type)
 
     const runnerLabel = computed(() => {
@@ -263,7 +266,7 @@
         const runnerIdx = parts.indexOf("runner")
         const plugin = runnerIdx > 0 ? parts[runnerIdx - 1] : ""
         const titleCase = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "")
-        if (!plugin || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
+        if (!plugin || GENERIC_RUNNER_PLUGINS.has(plugin) || cls.toLowerCase().includes(plugin.toLowerCase())) return titleCase(cls)
         return `${plugin.toUpperCase()} ${titleCase(cls)}`
     })
 
@@ -308,7 +311,7 @@
         isRootExecutionTask.value ? artifactCounts?.value[taskId.value ?? ""] ?? 0 : 0,
     )
 
-    const rendersStatusRow = computed(() => Boolean(execution?.value) && lod.value !== "pill")
+    const rendersStatusRow = computed(() => Boolean(execution?.value))
     const sourceHandleStyle = computed(() => statusRowHandleStyle(props.sourcePosition, rendersStatusRow.value))
     const targetHandleStyle = computed(() => statusRowHandleStyle(props.targetPosition, rendersStatusRow.value))
 
@@ -375,6 +378,7 @@
                 link: {
                     namespace: subflowIdContainer.namespace,
                     id: subflowIdContainer.flowId,
+                    revision: props.data.node.task.revision,
                     executionId: taskRuns.value.find((taskRun) => taskRun.outputs?.executionId)?.outputs?.executionId,
                 },
             }

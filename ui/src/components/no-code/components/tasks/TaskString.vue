@@ -1,6 +1,7 @@
 <template>
     <div class="wrapper" :class="{'wrapper--toggle': hasToggle, 'wrapper--boolean': schema?.type === 'boolean'}">
         <KsDatePicker
+            data-test="task-string-no-code-choose-placeholder-date"
             v-if="!pebble && schema?.format === 'date-time'"
             :modelValue="typeof modelValue === 'string' ? modelValue : undefined"
             type="date"
@@ -26,6 +27,7 @@
             noMargin
         />
         <KsEditor
+            data-test="task-string-editor-value-editor"
             v-else-if="pebble || (!schema?.format && schema?.type !== 'boolean')"
             ref="editorRef"
             class="string-editor"

@@ -1,31 +1,32 @@
 <template>
-    <FlowPlaygroundToggle
-        v-if="isEditTab && isPlaygroundAllowed && editorIsAllowedEdit && !deleted"
-    />
     <template v-if="showDashboards">
         <Dashboards @dashboard="onSelectDashboard" />
         <KsDivider direction="vertical" />
     </template>
     <NavBarActions>
         <NavBarAction
+            data-test="actions-editor-copy-flow"
             v-if="isEditTab && canEdit && !deleted && !flowStore.isCreating"
             :icon="ContentCopy"
             :label="$t('copy')"
             @click="editorCopyFlow"
         />
         <NavBarAction
+            data-test="actions-editor-export-yaml"
             v-if="isEditTab && editorIsAllowedEdit && !deleted"
             :icon="Download"
             :label="$t('flow_export')"
             @click="editorExportYaml"
         />
         <NavBarAction
+            data-test="actions-editor-delete-flow"
             v-if="isEditTab && canDelete && !deleted && !flowStore.isCreating"
             :icon="Delete"
             :label="$t('delete')"
             @click="editorDeleteFlow"
         />
         <NavBarAction
+            data-test="actions-delete-logs"
             v-if="tab === 'logs' && hasLogs"
             :icon="Delete"
             :label="$t('delete logs')"
@@ -35,6 +36,7 @@
         <template #secondary>
             <FlowSaveActions v-if="isEditTab && editorIsAllowedEdit && !deleted" />
             <NavBarAction
+                data-test="actions-edit-flow"
                 v-else-if="flow && canEdit && !deleted && !flowStore.isCreating"
                 :icon="Pencil"
                 :label="$t('edit flow')"
@@ -44,6 +46,7 @@
 
         <template #primary>
             <NavBarAction
+                data-test="actions-restore-flow"
                 v-if="deleted"
                 type="primary"
                 :icon="Restore"
@@ -51,12 +54,20 @@
                 @click="restoreFlow"
             />
             <TriggerFlow
-                v-else-if="shouldShowExecute"
+                v-else-if="shouldShowExecute || shouldShowPublishAndExecute"
                 type="primary"
                 compact
                 :flowId="flow?.id"
                 :namespace="flow?.namespace"
                 :flowSource="flow?.source"
+                :revision="flow?.draft ? flowStore.publishedRevision : undefined"
+                :label="executeLabel"
+                :disabled="flowStore.isDraftOnly && editorHasErrors"
+                :publishFirst="flowStore.isDraftOnly"
+                answersExecuteRequest
+                :saveDraft="canEdit ? editorSaveDraftForExecution : undefined"
+                :publish="canEdit ? editorPublishForExecution : undefined"
+                :data-test="flowStore.isDraftOnly ? 'flow-publish-and-execute' : undefined"
             />
         </template>
     </NavBarActions>
@@ -75,7 +86,6 @@
     import Delete from "vue-material-design-icons/Delete.vue"
     import NavBarActions from "../../../components/layout/NavBarActions.vue"
     import NavBarAction from "../../../components/layout/NavBarAction.vue"
-    import FlowPlaygroundToggle from "../../../components/inputs/FlowPlaygroundToggle.vue"
     import TriggerFlow from "../../../components/flows/TriggerFlow.vue"
     import FlowSaveActions from "../../../components/flows/FlowSaveActions.vue"
     import Dashboards from "override/components/dashboard/Selector.vue"
@@ -89,7 +99,6 @@
     import {useAuthStore} from "override/stores/auth"
     import {useUnsavedChangesStore} from "../../../stores/unsavedChanges"
     import {useLogsStore} from "../../../stores/logs"
-    import {usePlaygroundStore} from "../../../stores/playground"
     import {useToast} from "../../../utils/toast"
     import {useFlowEditorActions} from "../../../components/flows/useFlowEditorActions"
 
@@ -98,7 +107,6 @@
     const unsavedChangesStore = useUnsavedChangesStore()
     const flowStore = useFlowStore()
     const logsStore = useLogsStore()
-    const playgroundStore = usePlaygroundStore()
     const router = useRouter()
     const route = useRoute()
     const toast = useToast()
@@ -114,10 +122,12 @@
 
     const {
         isAllowedEdit: editorIsAllowedEdit,
-        isPlaygroundAllowed,
         exportYaml: editorExportYaml,
         copyFlow: editorCopyFlow,
         deleteFlow: editorDeleteFlow,
+        hasErrors: editorHasErrors,
+        saveDraftForExecution: editorSaveDraftForExecution,
+        publishForExecution: editorPublishForExecution,
     } = useFlowEditorActions()
 
     const {selectDashboard: onSelectDashboard} = useDashboardSelection()
@@ -126,20 +136,28 @@
         !isMobile.value && tab.value === "overview" && ALLOWED_CREATION_ROUTES.includes(routeFamily(route.name)),
     )
 
-    const canExecute = computed(() =>
-        flow.value && authStore.user?.isAllowed(resource.FLOW, action.EXECUTE, flow.value.namespace),
-    )
+    const canExecute = computed(() => flowStore.isAllowedExecute)
 
     const shouldShowExecute = computed(() => {
         if (!flow.value || deleted.value) return false
         if (flowStore.isCreating) return false
-        // on a draft-only flow, only the Playground's Run all tasks can run it
-        if (flowStore.isDraftOnly && !(isEditTab.value && playgroundStore.enabled)) return false
+        if (flowStore.isDraftOnly) return false
         return !!canExecute.value
+    })
+
+    const executeLabel = computed(() => {
+        if (flowStore.isDraftOnly) return t("publish_and_execute")
+        return flow.value?.draft && flowStore.publishedRevision !== undefined
+            ? t("execute_revision", {revision: flowStore.publishedRevision})
+            : undefined
     })
 
     const canEdit = computed(() =>
         authStore.user?.isAllowed(resource.FLOW, action.UPDATE, flow.value?.namespace),
+    )
+
+    const shouldShowPublishAndExecute = computed(() =>
+        flowStore.isDraftOnly && !deleted.value && !flowStore.isCreating && !!canExecute.value && !!canEdit.value && !flowStore.isReadOnly,
     )
 
     const canDelete = computed(() =>

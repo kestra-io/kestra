@@ -1,7 +1,9 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {createPinia, setActivePinia} from "pinia"
+import type {Flow} from "@kestra-io/kestra-sdk"
 
 const saveAll = vi.fn()
+const flowStore: {flow: Partial<Flow>, isCreating: boolean, saveAll: typeof saveAll} = {flow: {draft: true}, isCreating: false, saveAll}
 
 vi.mock("vue-router", () => ({
     useRoute: () => ({query: {}, params: {}}),
@@ -15,13 +17,14 @@ vi.mock("override/stores/misc", () => ({
 }))
 vi.mock("../../stores/flow", async (importOriginal) => ({
     ...await importOriginal<typeof import("../../stores/flow")>(),
-    useFlowStore: () => ({flow: {draft: true}, isCreating: false, saveAll}),
+    useFlowStore: () => flowStore,
 }))
 
 describe("useFlowEditorActions — saving a draft flow", () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         saveAll.mockReset()
+        flowStore.flow = {draft: true}
     })
 
     it("publishes the editor content directly, without saving a draft first", async () => {

@@ -7,6 +7,7 @@
         <div
             class="flowable-cluster-header"
             :class="{'block-kbd-focused': focused}"
+            :data-focused="focused || undefined"
             role="button"
             :tabindex="focused ? 0 : -1"
             :aria-expanded="expanded"
@@ -22,6 +23,7 @@
         >
             <DragVertical
                 v-if="draggable"
+                data-test="block-card-grip"
                 class="flowable-cluster-grip"
                 :title="$t('block_editor.drag_reorder')"
                 @mousedown.stop
@@ -117,17 +119,17 @@
                     data-test="flowable-add-case-input"
                     @keydown.enter.prevent="addCase"
                 />
-                <button
-                    class="flowable-cluster-add-case-btn"
-                    type="button"
+                <KsButton
+                    dashed
+                    size="small"
+                    :icon="Plus"
                     :disabled="!newCaseKey.trim() || isCaseKeyTaken"
                     :title="isCaseKeyTaken ? $t('block_editor.switch_case_key_taken', {key: newCaseKey.trim()}) : undefined"
                     data-test="flowable-add-case-btn"
                     @click="addCase"
                 >
-                    <Plus class="flowable-cluster-add-icon" />
                     {{ $t("block_editor.add_switch_case") }}
-                </button>
+                </KsButton>
                 <span v-if="isCaseKeyTaken" class="flowable-cluster-case-taken" data-test="flowable-add-case-taken">
                     {{ $t("block_editor.switch_case_key_taken", {key: newCaseKey.trim()}) }}
                 </span>
@@ -482,41 +484,6 @@
     .flowable-cluster-case-taken {
         font-size: var(--ks-font-size-xs);
         color: var(--ks-text-error);
-    }
-
-    .flowable-cluster-add-case-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--ks-spacing-2);
-        background: transparent;
-        border: 1px dashed var(--ks-border-strong);
-        border-radius: var(--ks-radius-base);
-        color: var(--ks-text-secondary);
-        font-size: var(--ks-font-size-sm);
-        padding: var(--ks-spacing-1) var(--ks-spacing-2);
-        cursor: pointer;
-        transition: color 0.15s, border-color 0.15s;
-
-        &:hover:not(:disabled) {
-            color: var(--ks-text-primary);
-            border-color: var(--ks-border-strong);
-            background: var(--ks-btn-secondary-bg-hover);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--ks-border-focus);
-            outline-offset: 1px;
-        }
-
-        &:disabled {
-            opacity: 0.5;
-            cursor: default;
-        }
-    }
-
-    .flowable-cluster-add-icon {
-        font-size: var(--ks-font-size-sm);
-        display: flex;
     }
 
     .block-kbd-focused {

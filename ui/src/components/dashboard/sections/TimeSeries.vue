@@ -25,6 +25,7 @@
         >
             <KsEchart
                 ref="ksEchartRef"
+                data-test="time-series-chart"
                 :maxPixelRatio="DASHBOARD_CHART_MAX_PIXEL_RATIO"
                 class="canvas"
                 :options="echartsOption"
@@ -48,16 +49,19 @@
                     :transition="{duration: 0.15, ease: 'easeOut'}"
                 >
                     <div
+                        data-test="time-series-brush-start"
                         class="brush-edge"
                         @mousedown.left.stop="startEdgeDrag('left', $event)"
                     />
                     <div
+                        data-test="time-series-brush-band"
                         class="brush-label"
                         @mousedown.left.stop="startBandDrag($event)"
                     >
                         <span v-if="brushLabel">{{ brushLabel }}</span>
                     </div>
                     <div
+                        data-test="time-series-brush-end"
                         class="brush-edge"
                         @mousedown.left.stop="startEdgeDrag('right', $event)"
                     />
@@ -84,7 +88,7 @@
     import {use, graphic, type ElementEvent} from "echarts/core"
     import {BarChart, LineChart} from "echarts/charts"
     import {useBreakpoints, breakpointsElement} from "@vueuse/core"
-    import {KsEchart, KsSkeleton, TooltipType, cssVar, dateUtils, dayjs, durationUtils} from "@kestra-io/design-system"
+    import {KsEchart, KsSkeleton, TooltipType, cssVar, dateUtils, dayjs, durationUtils, stringUtils} from "@kestra-io/design-system"
     import {Motion} from "motion-v"
 
     import {Chart, useChartGenerator} from "../composables/useDashboards"
@@ -165,12 +169,14 @@
     const route = useRoute()
     const verticalLayout = useBreakpoints(breakpointsElement).smallerOrEqual("sm")
 
-    const {drillDown} = useChartDrillDown(props.chart)
+    const {drillDown} = useChartDrillDown(props.chart, () => props.filters)
 
     const {data, chartOptions} = props.chart
     const colorByValues = computed(() => props.chart.chartOptions?.colorByValues)
     const byRank = computed(() => byCategoryRank(colorByValues.value))
-    const seriesLabel = (name: string) => categoryDisplayName(name, colorByValues.value)
+    const seriesLabel = (name: string) => name === durationLabel.value
+        ? undefined
+        : categoryDisplayName(name, colorByValues.value, [data?.columns?.[chartOptions?.colorByColumn ?? ""]])
 
     const aggregator = computed(() => {
         return Object.entries(data?.columns ?? {})
@@ -302,7 +308,8 @@
             byRank.value(a.label ?? "", b.label ?? "") || (a.label ?? "").localeCompare(b.label ?? ""),
         )
 
-        const label = aggregator.value?.[1]?.[1]?.displayName ?? aggregator.value?.[1]?.[1]?.field
+        const lineColumn = aggregator.value?.[1]?.[1]
+        const label = lineColumn?.displayName ?? (lineColumn?.field ? stringUtils.enumLabel(lineColumn.field) : undefined)
 
         let duration: number[] = []
         if(yBShown.value){
@@ -417,6 +424,7 @@
             show: showAxes,
             position,
             splitNumber: 5,
+            ...(aggregator.value[fieldIndex]?.[1]?.agg === "COUNT" ? {minInterval: 1} : {}),
             splitLine: {
                 show: showAxes && position === "left",
                 lineStyle: {type: "dashed", color: cssVar("--ks-border-subtle"), width: 1},

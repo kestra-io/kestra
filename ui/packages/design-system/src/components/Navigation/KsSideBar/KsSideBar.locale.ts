@@ -64,4 +64,9 @@ export default {
             "label": "侧边栏",
         },
     },
+    "tr": {
+        "ks_sidebar": {
+            "label": "Kenar çubuğu",
+        },
+    },
 }

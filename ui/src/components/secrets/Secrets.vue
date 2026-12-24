@@ -3,7 +3,7 @@
         <template #actions v-if="secretsEnabled">
             <ul>
                 <li>
-                    <KsButton :icon="Plus" type="primary" @click="addSecretModalVisible = true">
+                    <KsButton data-test="secrets-add" :icon="Plus" type="primary" @click="addSecretModalVisible = true">
                         {{ $t('secret.add') }}
                     </KsButton>
                 </li>
@@ -51,7 +51,7 @@
             <template #empty>
                 <Empty type="secrets">
                     <template v-if="secretsEnabled" #button>
-                        <KsButton :icon="Plus" type="primary" @click="addSecretModalVisible = true">
+                        <KsButton data-test="secrets-secret-add" :icon="Plus" type="primary" @click="addSecretModalVisible = true">
                             {{ $t('secret.add') }}
                         </KsButton>
                     </template>

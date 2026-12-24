@@ -29,11 +29,14 @@ const flowStore = vi.hoisted(() => ({
     flow: {
         namespace: "company.team",
         id: "my-flow",
+        revision: 1,
+        draft: false,
         triggers: [
             {id: "trigger-a", type: "io.kestra.plugin.core.trigger.Schedule"},
             {id: "trigger-b", type: "io.kestra.plugin.core.trigger.Schedule"},
         ],
     },
+    loadRevisions: vi.fn(),
 }))
 
 vi.mock("../../stores/flow", () => ({
@@ -77,11 +80,19 @@ vi.mock("../../utils/triggers", async (importOriginal) => ({
     })),
 }))
 
+const createBackfill = vi.hoisted(() => vi.fn())
+
+vi.mock("@kestra-io/kestra-sdk/triggers", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@kestra-io/kestra-sdk/triggers")>(),
+    createBackfill,
+}))
+
 vi.mock("../../stores/productTour", () => ({
     useProductTourStore: () => ({isGuidedActive: false}),
 }))
 
 import FlowTriggers from "./FlowTriggers.vue"
+import {normalize} from "../../utils/inputs"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 
 const RouterLinkStub = defineComponent({
@@ -303,7 +314,13 @@ describe("FlowTriggers - execute backfill button", () => {
         setup: (_, {emit}) => () => h("button", {type: "button", "data-test": "date-picker", onClick: () => emit("update:modelValue", new Date("2026-01-01T00:00:00Z"))}),
     })
 
+    const originalTz = process.env.TZ
+
     afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        localStorage.removeItem("timezone")
+        vi.useRealTimers()
         delete (flowStore.flow as {inputs?: unknown}).inputs
         // the open dialog locks the body scroll; unmount first so the lock is released, then drop what is left
         while (mounted.length) mounted.pop()?.unmount()
@@ -311,16 +328,16 @@ describe("FlowTriggers - execute backfill button", () => {
         document.body.innerHTML = ""
     })
 
-    async function openBackfill() {
+    async function openBackfill(inputs: Record<string, unknown>[] = flowInputs, {realDatePicker = false} = {}) {
         permissions.isAllowed = (resource: string, action: string) => resource === "TRIGGER" && action === "BACKFILL"
-        Object.assign(flowStore.flow, {inputs: flowInputs})
+        Object.assign(flowStore.flow, {inputs})
 
         const wrapper = i18nMount(FlowTriggers, {
             props: {embed: true},
             attachTo: document.body,
             global: {
                 plugins: [createPinia()],
-                stubs: {RouterLink: RouterLinkStub, TestEventDialog: true, FlowRun: FlowRunStub, KsDatePicker: DatePickerStub},
+                stubs: {RouterLink: RouterLinkStub, TestEventDialog: true, FlowRun: FlowRunStub, ...(realDatePicker ? {} : {KsDatePicker: DatePickerStub})},
             },
         })
         mounted.push(wrapper)
@@ -379,6 +396,40 @@ describe("FlowTriggers - execute backfill button", () => {
         await fillInputs(wrapper, {region: "", batchSize: 100})
         expect(executeButton()?.disabled).toBe(true)
     })
+
+    // https://github.com/kestra-io/kestra/issues/22959
+    it("sends DATE and TIME defaults in the format Execute sends", async () => {
+        createBackfill.mockReset().mockResolvedValue({})
+        const wrapper = await openBackfill([
+            {id: "day", type: "DATE", required: false, defaults: "2026-01-15"},
+            {id: "at", type: "TIME", required: false, defaults: "09:30:00"},
+        ])
+
+        await fillInputs(wrapper, {day: normalize("DATE", "2026-01-15"), at: normalize("TIME", "09:30:00")})
+        executeButton()?.click()
+        await flushPromises()
+
+        expect(createBackfill).toHaveBeenCalledTimes(1)
+        expect(createBackfill.mock.calls[0][0].backfill.inputs).toEqual({day: "2026-01-15", at: "09:30:00"})
+    })
+
+    // https://github.com/kestra-io/kestra/issues/23085
+    it("reads the typed start and end in the Time Zone preference, not the browser zone", async () => {
+        process.env.TZ = "Asia/Kolkata"
+        localStorage.setItem("timezone", "Europe/Paris")
+        vi.useFakeTimers({toFake: ["Date"], now: new Date("2026-11-25T12:00:00Z")})
+        createBackfill.mockReset().mockResolvedValue({})
+        const wrapper = await openBackfill([], {realDatePicker: true})
+
+        const [start, end] = wrapper.findAllComponents({name: "ElDatePicker"})
+        start.vm.$emit("update:modelValue", new Date(2026, 10, 24, 9, 0, 0))
+        end.vm.$emit("update:modelValue", new Date(2026, 10, 24, 18, 0, 0))
+        await flushPromises()
+        executeButton()?.click()
+        await flushPromises()
+
+        expect(createBackfill.mock.calls[0][0].backfill).toMatchObject({start: "2026-11-24T08:00:00.000Z", end: "2026-11-24T17:00:00.000Z"})
+    })
 })
 
 describe("FlowTriggers - many triggers", () => {
@@ -393,6 +444,23 @@ describe("FlowTriggers - many triggers", () => {
             expect(wrapper.findComponent({name: "KsPagination"}).exists()).toBe(false)
         } finally {
             flowStore.flow.triggers = triggers
+        }
+    })
+})
+
+describe("FlowTriggers - draft over a published revision", () => {
+    it("lists the triggers of the published revision, which are the ones running", async () => {
+        const published = flowStore.flow
+        flowStore.flow = {...published, revision: 2, draft: true, triggers: [{id: "draft-only", type: "io.kestra.plugin.core.trigger.Schedule"}]}
+        flowStore.loadRevisions.mockResolvedValue([published, flowStore.flow])
+        try {
+            const wrapper = mountTriggersTab()
+            await flushPromises()
+
+            const rows = wrapper.findComponent({name: "KsDataTable"}).props("data") as {id: string}[]
+            expect(rows.map(row => row.id)).toEqual(["trigger-a", "trigger-b"])
+        } finally {
+            flowStore.flow = published
         }
     })
 })

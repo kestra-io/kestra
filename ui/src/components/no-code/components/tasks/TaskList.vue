@@ -1,7 +1,9 @@
 <template>
-    <div class="tasks-wrapper">
-        <KsCollapse v-model="expanded" class="collapse">
+    <!-- This component passes no attributes on, but keeps the field name so a test can find the field. -->
+    <div class="tasks-wrapper" :data-test="$attrs['data-test']">
+        <KsCollapse data-test="task-list-expanded-collapse" v-model="expanded" class="collapse">
             <KsCollapseItem
+                data-test="task-list-merge-section"
                 :name="section"
                 :disabled="merge"
                 :class="{merge}"
@@ -18,7 +20,7 @@
                         :label="cardLabel(element)"
                         :draggable="filteredElements.length > 1"
                         :dragOver="dragOverIndex === elementIndex"
-                        :runnable="playgroundStore.enabled && hasId(element)"
+                        :runnable="playgroundStore.available && hasId(element)"
                         :showDuplicate="hasId(element)"
                         :icons="pluginsStore.icons"
                         @select="onSelect(elementIndex)"

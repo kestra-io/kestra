@@ -158,7 +158,38 @@ export const FlowExecutionsTab: Story = {
     },
     play: async ({canvasElement}) => {
         const canvas = within(canvasElement)
-        expect((await canvas.findAllByText("airbyte-sync")).length).toBeGreaterThan(0)
-        expect((await canvas.findAllByText("company.team")).length).toBeGreaterThan(0)
+        await expect((await canvas.findAllByText("airbyte-sync")).length).toBeGreaterThan(0)
+        await expect((await canvas.findAllByText("company.team")).length).toBeGreaterThan(0)
+    },
+}
+
+export const TaskIdColumn: Story = {
+    decorators: getDecorators({
+        ...fixtureS,
+        results: [
+            {...fixtureS.results[0], lastTaskRun: {taskId: "data_ingestion", attempts: 1}},
+            {...fixtureS.results[1], lastTaskRun: {taskId: "hello", attempts: 3}},
+        ],
+    } as unknown as PagedResultsApiLightExecution),
+    args: {
+        hidden: [],
+        statuses: [],
+        embed: true,
+        topbar: false,
+        filter: false,
+        defaultColumns: ["state.current", "taskRunList.taskId"],
+    },
+    play: async ({canvasElement}) => {
+        const canvas = within(canvasElement)
+        const runningRow = (await canvas.findByText("Running", {exact: true})).closest<HTMLTableRowElement>("tr")
+        const failedRow = (await canvas.findByText("Failed", {exact: true})).closest<HTMLTableRowElement>("tr")
+
+        if (!runningRow || !failedRow) {
+            throw new Error("Expected execution rows were not rendered")
+        }
+
+        await expect(within(runningRow).getByText("data_ingestion")).toBeVisible()
+        await expect(runningRow).not.toHaveTextContent("(1)")
+        await expect(within(failedRow).getByText(/hello\s*\(3\)/)).toBeVisible()
     },
 }

@@ -21,7 +21,7 @@ class CachedFlowMetaStoreTest {
 
     // Use 1 vNode so all flows hash to vNode 0
     private static final int TEST_VNODE_COUNT = 1;
-    private static final SchedulerConfiguration SCHEDULER_CONFIGURATION = new SchedulerConfiguration(TEST_VNODE_COUNT, Duration.ofSeconds(5), 100);
+    private static final SchedulerConfiguration SCHEDULER_CONFIGURATION = new SchedulerConfiguration(TEST_VNODE_COUNT, Duration.ofSeconds(5), 100, Duration.ofMinutes(5));
 
     private FlowMetaStore delegate;
     private CachedFlowMetaStore cachedStore;
@@ -297,7 +297,7 @@ class CachedFlowMetaStoreTest {
     @Test
     void shouldRevokeOldVNodesAndKeepNewOnesOnInit() {
         // GIVEN - use 2 vNodes to properly test revocation
-        SchedulerConfiguration config2VNodes = new SchedulerConfiguration(2, Duration.ofSeconds(5), 100);
+        SchedulerConfiguration config2VNodes = new SchedulerConfiguration(2, Duration.ofSeconds(5), 100, Duration.ofMinutes(5));
         InMemoryFlowMetaStore delegate2 = spy(new InMemoryFlowMetaStore(2, List.of()));
         CachedFlowMetaStore cachedStore2 = new CachedFlowMetaStore(delegate2, config2VNodes);
 
@@ -315,6 +315,51 @@ class CachedFlowMetaStoreTest {
 
         // THEN - cache should only contain flows for vNode 0
         assertThat(cachedStore2.cacheSize()).isLessThanOrEqualTo(initialSize);
+    }
+
+    @Test
+    void shouldLoadAllVNodesWithOneDelegateCall() {
+        // GIVEN
+        InMemoryFlowMetaStore delegate2 = spy(new InMemoryFlowMetaStore(2, List.of(Fixtures.defaultFlow())));
+        CachedFlowMetaStore cachedStore2 = new CachedFlowMetaStore(delegate2, new SchedulerConfiguration(2, Duration.ofSeconds(5), 100, Duration.ofMinutes(5)));
+
+        // WHEN
+        cachedStore2.init(Set.of(0, 1));
+
+        // THEN
+        verify(delegate2, times(1)).findAllForVNodes(any());
+        verify(delegate2).findAllForVNodes(Set.of(0, 1));
+        assertThat(cachedStore2.cacheSize()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldDropFlowOnRefreshWhenLatestRevisionIsDeleted() {
+        // GIVEN
+        FlowWithSource flow = Fixtures.defaultFlow().toBuilder().revision(3).build();
+        ((InMemoryFlowMetaStore) delegate).add(flow);
+        cachedStore.init(Set.of(0));
+        ((InMemoryFlowMetaStore) delegate).add(flow.toBuilder().revision(4).deleted(true).build());
+
+        // WHEN
+        cachedStore.refresh(FlowId.of(flow.getTenantId(), flow.getNamespace(), flow.getId(), null));
+
+        // THEN
+        assertThat(cachedStore.findAllForVNodes(Set.of(0))).isEmpty();
+    }
+
+    @Test
+    void shouldCacheLatestRevisionOnRefresh() {
+        // GIVEN
+        FlowWithSource flow = Fixtures.defaultFlow().toBuilder().revision(3).build();
+        ((InMemoryFlowMetaStore) delegate).add(flow);
+        cachedStore.init(Set.of(0));
+        ((InMemoryFlowMetaStore) delegate).add(flow.toBuilder().revision(4).build());
+
+        // WHEN
+        cachedStore.refresh(FlowId.of(flow.getTenantId(), flow.getNamespace(), flow.getId(), null));
+
+        // THEN
+        assertThat(cachedStore.findAllForVNodes(Set.of(0))).extracting(FlowWithSource::getRevision).containsExactly(4);
     }
 
     // -------------------------------------------------------------------------

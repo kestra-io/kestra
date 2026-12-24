@@ -267,6 +267,17 @@ public class Pause extends Task implements FlowableTask<Pause.Output>, PausableT
         return resumed.isEmpty() || !resumed.containsKey("to") ? State.Type.SUCCESS : State.Type.valueOf((String) resumed.get("to"));
     }
 
+    /**
+     * The onPause task is fire-and-forget: it is a child of the Pause, but its outcome must not change a Pause that waits or has ended.
+     */
+    public boolean isOnPause(TaskRun child) {
+        return this.isOnPause(child.getTaskId());
+    }
+
+    public boolean isOnPause(String taskId) {
+        return this.onPause != null && this.onPause.getId().equals(taskId);
+    }
+
     private boolean needPause(TaskRun parentTaskRun) {
         return parentTaskRun.getState().getCurrent() == State.Type.RUNNING &&
             parentTaskRun.getState().getHistories().stream().noneMatch(history -> history.getState() == State.Type.PAUSED);
@@ -331,6 +342,17 @@ public class Pause extends Task implements FlowableTask<Pause.Output>, PausableT
         }
 
         return State.Type.RUNNING;
+    }
+
+    /** Continuing a Pause that expired would fail it again, and continuing one that was still waiting would skip it. */
+    @Override
+    public boolean startsOverOnRestart(Execution execution, TaskRun failedTaskRun) {
+        if (!StatefulTask.hasBeenEndedByItsParent(failedTaskRun)) {
+            return true;
+        }
+
+        List<State.History> histories = failedTaskRun.getState().getHistories();
+        return histories.size() > 1 && State.Type.PAUSED == histories.get(histories.size() - 2).getState();
     }
 
     @Override

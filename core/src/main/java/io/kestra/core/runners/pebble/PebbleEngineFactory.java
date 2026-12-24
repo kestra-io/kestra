@@ -17,18 +17,22 @@ import io.kestra.core.runners.pebble.functions.FromJsonFunction;
 import io.kestra.core.runners.pebble.functions.HourOfDayFunction;
 import io.kestra.core.runners.pebble.functions.IsDateBetweenFunction;
 import io.kestra.core.runners.pebble.functions.IsDayWeekInMonthFunction;
+import io.kestra.core.runners.pebble.functions.IsLastDayOfMonthFunction;
 import io.kestra.core.runners.pebble.functions.IsLastWorkingDayFunction;
 import io.kestra.core.runners.pebble.functions.IsPublicHolidayFunction;
 import io.kestra.core.runners.pebble.functions.IsWeekendFunction;
+import io.kestra.core.runners.pebble.functions.LoopOutputsFunction;
 import io.kestra.core.runners.pebble.functions.MonthOfYearFunction;
 import io.kestra.core.runners.pebble.functions.RenderingFunctionInterface;
 import io.kestra.core.runners.pebble.functions.SecretFunction;
+import io.kestra.core.runners.pebble.functions.TasksWithStateFunction;
 import io.kestra.core.runners.pebble.functions.YamlFunction;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.core.annotation.Nullable;
 import io.pebbletemplates.pebble.PebbleEngine;
+import io.pebbletemplates.pebble.attributes.methodaccess.AllowlistMethodAccessValidator;
 import io.pebbletemplates.pebble.extension.Extension;
 import io.pebbletemplates.pebble.extension.Function;
 import io.pebbletemplates.pebble.lexer.Syntax;
@@ -53,14 +57,14 @@ public class PebbleEngineFactory {
 
     public PebbleEngine create() {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
-        this.applicationContext.getBeansOfType(Extension.class).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(Extension.class).forEach(extension -> builder.extension(new RenderBudgetExtension(extension)));
         return builder.build();
     }
 
     public PebbleEngine createWithCustomSyntax(Syntax syntax, Class<? extends Extension> extension) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder()
             .syntax(syntax);
-        this.applicationContext.getBeansOfType(extension).forEach(builder::extension);
+        this.applicationContext.getBeansOfType(extension).forEach(bean -> builder.extension(new RenderBudgetExtension(bean)));
         return builder.build();
     }
 
@@ -86,8 +90,11 @@ public class PebbleEngineFactory {
         IsWeekendFunction.NAME,
         IsDateBetweenFunction.NAME,
         IsDayWeekInMonthFunction.NAME,
+        IsLastDayOfMonthFunction.NAME,
         IsLastWorkingDayFunction.NAME,
-        IsPublicHolidayFunction.NAME
+        IsPublicHolidayFunction.NAME,
+        LoopOutputsFunction.NAME,
+        TasksWithStateFunction.NAME
     );
 
     /**
@@ -102,13 +109,18 @@ public class PebbleEngineFactory {
      * </ul>
      */
     public PebbleEngine createRestricted() {
+        return createRestricted(true);
+    }
+
+    public PebbleEngine createRestricted(boolean secretPlaceholder) {
         PebbleEngine.Builder builder = newPebbleEngineBuilder();
 
         // Decorate each extension with a DisplayExtensionCustomizer so only safe functions survive.
         // registerExtensionCustomizer only wraps Pebble's built-in extensions, not those added here,
         // so the display filtering has to be applied explicitly to each bean extension.
         this.applicationContext.getBeansOfType(Extension.class).stream()
-            .map(DisplayExtensionCustomizer::new)
+            .map(extension -> new DisplayExtensionCustomizer(extension, secretPlaceholder))
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -137,6 +149,7 @@ public class PebbleEngineFactory {
                         ? extensionWithMaskedFunctions(renderer, e, functionsToMask, functionsToBlock)
                         : e
             )
+            .map(RenderBudgetExtension::new)
             .forEach(builder::extension);
 
         return builder.build();
@@ -158,12 +171,16 @@ public class PebbleEngineFactory {
 
     private PebbleEngine.Builder newPebbleEngineBuilder() {
         PebbleEngine.Builder builder = new PebbleEngine.Builder()
-            .registerExtensionCustomizer(ExtensionCustomizer::new)
+            .registerExtensionCustomizer(extension -> new RenderBudgetExtension(new ExtensionCustomizer(extension)))
             .strictVariables(true)
             .cacheActive(this.variableConfiguration.getCacheEnabled())
             .newLineTrimming(false)
             .autoEscaping(false)
-            .allowOverrideCoreOperators(true);
+            .allowOverrideCoreOperators(true)
+            .methodAccessValidator(AllowlistMethodAccessValidator.builder()
+                .allowDefaults()
+                .allowPackages("io.kestra")
+                .build());
 
         if (this.variableConfiguration.getCacheEnabled()) {
             PebbleLruCache cache = new PebbleLruCache(this.variableConfiguration.getCacheSize());
@@ -228,8 +245,11 @@ public class PebbleEngineFactory {
      * wrapped extension unchanged.
      */
     static final class DisplayExtensionCustomizer extends io.pebbletemplates.pebble.extension.ExtensionCustomizer {
-        DisplayExtensionCustomizer(Extension ext) {
+        private final boolean secretPlaceholder;
+
+        DisplayExtensionCustomizer(Extension ext, boolean secretPlaceholder) {
             super(ext);
+            this.secretPlaceholder = secretPlaceholder;
         }
 
         @Override
@@ -244,7 +264,7 @@ public class PebbleEngineFactory {
             {
                 if (SAFE_DISPLAY_FUNCTIONS.contains(name)) {
                     result.put(name, function);
-                } else if (name.equals(SecretFunction.NAME)) {
+                } else if (secretPlaceholder && name.equals(SecretFunction.NAME)) {
                     result.put(
                         name, new InterceptingFunction(
                             function,

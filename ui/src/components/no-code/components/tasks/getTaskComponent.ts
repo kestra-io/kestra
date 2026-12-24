@@ -3,7 +3,7 @@ import type {Component} from "vue"
 import type {TaskBlockComponent} from "./useBlockComponent"
 import {resolve$ref} from "../../../../utils/utils"
 import {SECTIONS_IDS} from "../../utils/useFlowFields"
-import {isImplementationPicker} from "./discriminatedUnion"
+import {isDocumentedRef, isImplementationPicker} from "./discriminatedUnion"
 
 type TaskComponent = Component & {
     ksTaskName?: string
@@ -34,11 +34,18 @@ export type Schema = {
     $secret?: boolean;
     $deprecated?: boolean;
     $group?: string;
+    $requiredGroups?: string[];
     $index?: number;
     $dynamic?: boolean;
 }
 
 export const LIST_FIELDS = SECTIONS_IDS.filter(id => id !== "outputs")
+
+// A secret map keeps its key/value editor and masks its values (see TaskDict); any other secret becomes one masked field.
+function isSecretMap(property: Schema): boolean {
+    return Object.prototype.hasOwnProperty.call(property, "additionalProperties")
+        || (property.type === "object" && !property.properties)
+}
 
 export function getType(property: Schema, definitions: Record<string, Schema>, key?: string, siblingKeys?: string[]): string {
 
@@ -46,7 +53,7 @@ export function getType(property: Schema, definitions: Record<string, Schema>, k
         return "enum"
     }
 
-    if (property.$secret === true) {
+    if (property.$secret === true && !isSecretMap(property)) {
         return "secret"
     }
 
@@ -71,11 +78,8 @@ export function getType(property: Schema, definitions: Record<string, Schema>, k
         return "complex"
     }
 
-    const allOf = property.allOf
-    if (allOf && allOf.length === 2) {
-        if (allOf[0].$ref && !allOf[1].properties) {
-            return "complex"
-        }
+    if (isDocumentedRef(property)) {
+        return isImplementationPicker(property, definitions) ? "plugin-implementation" : "complex"
     }
 
     const anyOf = property.anyOf

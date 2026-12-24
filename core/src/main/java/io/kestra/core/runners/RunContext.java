@@ -264,4 +264,9 @@ public abstract class RunContext implements PropertyContext {
     public abstract Map<String, Object> currentOutput();
 
     public abstract Checkpoints checkpoints();
+
+    /**
+     * Get access to the traces handler (OpenTelemetry, Tracer and span creation helper).
+     */
+    public abstract Traces traces();
 }

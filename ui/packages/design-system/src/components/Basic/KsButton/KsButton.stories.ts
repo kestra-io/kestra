@@ -230,6 +230,15 @@ export const Disabled: Story = {
         for (const btn of buttons) {
             await expect(btn).toBeDisabled()
         }
+        const primary = canvas.getByRole("button", {name: "Primary"})
+        const page = document.createElement("div")
+        page.style.backgroundColor = "var(--ks-bg-base)"
+        canvasElement.appendChild(page)
+        const pageBackground = getComputedStyle(page).backgroundColor
+        page.remove()
+        const background = getComputedStyle(primary).backgroundColor
+        await expect(background).not.toBe("rgba(0, 0, 0, 0)")
+        await expect(background).not.toBe(pageBackground)
     },
     parameters: {controls: {disable: true}},
 }

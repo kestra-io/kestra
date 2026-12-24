@@ -17,6 +17,7 @@ import {
     formatFilterDate,
     formatFilterDateRange,
     isDateRangeValue,
+    pickStarterField,
     processFieldValue,
     resolveDefaultVisibleValue,
 } from "./filterChipFactory"
@@ -673,5 +674,18 @@ describe("isDateRangeValue", () => {
         ["an array", ["2026-01-01", "2026-01-02"]],
     ])("is false for %s", (_, value) => {
         expect(isDateRangeValue(value)).toBe(false)
+    })
+})
+
+describe("pickStarterField", () => {
+    const hiddenKey: FilterKeyConfig = {key: "scope", label: "Scope", comparators: [Comparators.IN], valueType: "multi-select", hidden: true}
+    const visibleKey: FilterKeyConfig = {key: "state", label: "State", comparators: [Comparators.IN], valueType: "multi-select"}
+
+    test("shouldSkipHiddenKeysWhenPickingTheStarterField", () => {
+        expect(pickStarterField([hiddenKey, visibleKey], [])).toEqual({key: visibleKey, comparator: Comparators.IN})
+    })
+
+    test("shouldPickNothingWhenEveryKeyIsHidden", () => {
+        expect(pickStarterField([hiddenKey], [])).toBeNull()
     })
 })

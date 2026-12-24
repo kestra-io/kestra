@@ -56,6 +56,16 @@ class AvgDurationSLAValidationTest {
         assertThat(modelValidator.isValid(sla().minExecutions(0).build())).isPresent();
     }
 
+    @Test
+    void shouldRejectLookbackPeriodAboveTenYears() {
+        assertThat(modelValidator.isValid(sla().percentageThreshold(0.2f).lookbackPeriod(Duration.ofDays(3650)).build())).isEmpty();
+
+        Optional<ConstraintViolationException> valid = modelValidator.isValid(sla().percentageThreshold(0.2f).lookbackPeriod(Duration.ofDays(3651)).build());
+
+        assertThat(valid).isPresent();
+        assertThat(valid.get().getMessage()).contains("lookbackPeriod");
+    }
+
     private static AvgDurationSLA.AvgDurationSLABuilder<?, ?> sla() {
         return AvgDurationSLA.builder()
             .id("sla")

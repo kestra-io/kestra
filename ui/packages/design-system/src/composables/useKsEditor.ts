@@ -17,6 +17,7 @@ import {useTaskIcon} from "./taskIcon"
 import {createPebbleEntryTracker, cursorPebbleBlockKey, isCursorInPebbleBlock, isPebbleEnabled} from "../utils/pebbleBlock"
 import PlaceholderContentWidget from "./PlaceholderContentWidget"
 import {useEditorDecorations} from "./useEditorDecorations"
+import {useEditorRunGlyphs} from "./useEditorRunGlyphs"
 import {useEditorContentWidget} from "./useEditorContentWidget"
 import {useEditorScrollMemory} from "./useEditorScrollMemory"
 import {useEditorDatePicker} from "./useEditorDatePicker"
@@ -135,10 +136,16 @@ export function useKsEditor(
         pebbleEnabled: computed(() => pebbleEnabled.value),
         highlightLine: computed(() => mergedOptions.value.highlightLine),
         initialHighlight: computed(() => mergedOptions.value.initialHighlight),
+        runLines: computed(() => props.runLines),
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
         modifiedEditor: () => getModifiedEditor() as monaco.editor.IStandaloneCodeEditor | undefined,
     })
     const {highlightPebble, highlightLinesRange, clearLinesRangeHighlights, highlightInitial} = decorationsApi
+
+    const runGlyphs = useEditorRunGlyphs({
+        glyphs: computed(() => props.runGlyphs),
+        onRun: (payload) => emit("run-glyph", payload),
+    })
 
     const {showWidgetContent, addContentWidget, removeContentWidget} = useEditorContentWidget({
         codeEditor: () => isCodeEditor(localEditor.value) ? localEditor.value : undefined,
@@ -351,6 +358,9 @@ export function useKsEditor(
                 ...editorOpts,
                 ignoreTrimWhitespace: false,
             })
+            // Monaco draws both sides; name them so a test can read the older and the newer version.
+            localDiffEditor.value.getOriginalEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-original")
+            localDiffEditor.value.getModifiedEditor().getContainerDomNode().setAttribute("data-test", "ks-editor-diff-modified")
             const originalModel = monaco.editor.createModel(
                 props.original ?? "",
                 props.lang,
@@ -497,17 +507,28 @@ export function useKsEditor(
         highlightInitial()
     }
 
+    function followContentHeight(ed: monaco.editor.ICodeEditor) {
+        ed.onDidContentSizeChange((e2) => {
+            if (!container.value) return
+            container.value.style.height = e2.contentHeight + (mergedOptions.value.customHeight ?? 0) + "px"
+        })
+    }
+
     function editorDidMount(monacoMounted?: monaco.editor.IStandaloneCodeEditor | monaco.editor.IStandaloneDiffEditor) {
         const ed = monacoMounted
         if (!ed) return
 
         decorationsApi.attach(ed)
 
-        if (!isCodeEditor(ed)) return
+        if (!isCodeEditor(ed)) {
+            if (!mergedOptions.value.fullHeight) followContentHeight(ed.getModifiedEditor())
+            return
+        }
 
         const codeEditor = ed
 
         scrollMemory.restoreAndTrack(codeEditor)
+        runGlyphs.attach(codeEditor)
 
         if (!isDiff.value) {
             ed.onDidBlurEditorWidget?.(() => {
@@ -537,12 +558,7 @@ export function useKsEditor(
             TabFocus.setTabFocusMode(mergedOptions.value.keepFocused === undefined ? props.inline : false)
         })
 
-        if (!mergedOptions.value.fullHeight) {
-            ed.onDidContentSizeChange((e2) => {
-                if (!container.value) return
-                container.value.style.height = e2.contentHeight + (mergedOptions.value.customHeight ?? 0) + "px"
-            })
-        }
+        if (!mergedOptions.value.fullHeight) followContentHeight(ed)
 
         if (!isDiff.value) {
             ed.onDidContentSizeChange(() => highlightPebble())

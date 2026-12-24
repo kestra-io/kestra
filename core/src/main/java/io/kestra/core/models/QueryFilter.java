@@ -203,6 +203,14 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        // The kind of the execution a case was opened from (TEST, PLAYGROUND, or NORMAL for production), distinct from KIND, which is the case kind.
+        @JsonProperty("executionKind")
+        EXECUTION_KIND("executionKind") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
+            }
+        },
         // Governance policy scope (INSTANCE/TENANT/NAMESPACE) — distinct from SCOPE, which is bound to FlowScope
         // in both the request binder and the repository condition mapping.
         @JsonProperty("policyScope")
@@ -380,6 +388,13 @@ public record QueryFilter(
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
+        @JsonProperty("ancestorId")
+        ANCESTOR_ID("ancestorId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS);
+            }
+        },
         @JsonProperty("origin")
         ORIGIN("origin") {
             @Override
@@ -427,6 +442,13 @@ public record QueryFilter(
             @Override
             public List<Op> supportedOp() {
                 return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.CONTAINS, Op.STARTS_WITH, Op.ENDS_WITH, Op.IN, Op.NOT_IN);
+            }
+        },
+        @JsonProperty("traceId")
+        TRACE_ID("traceId") {
+            @Override
+            public List<Op> supportedOp() {
+                return List.of(Op.EQUALS, Op.NOT_EQUALS, Op.IN, Op.NOT_IN);
             }
         },
         @JsonProperty("taskId")
@@ -682,6 +704,12 @@ public record QueryFilter(
                 );
             }
         },
+        TRACE {
+            @Override
+            public List<Field> supportedField() {
+                return List.of(Field.NAMESPACE, Field.FLOW_ID, Field.EXECUTION_ID, Field.TRACE_ID, Field.START_DATE, Field.END_DATE);
+            }
+        },
         TASK {
             @Override
             public List<Field> supportedField() {
@@ -812,7 +840,8 @@ public record QueryFilter(
                     Field.ASSET_EXPIRY,
                     Field.UPDATED,
                     Field.LOCKED,
-                    Field.PARENT_ID
+                    Field.PARENT_ID,
+                    Field.ANCESTOR_ID
                 );
             }
         },
@@ -939,6 +968,7 @@ public record QueryFilter(
                     Field.SEVERITY,
                     Field.ASSIGNEE,
                     Field.KIND,
+                    Field.EXECUTION_KIND,
                     Field.START_DATE,
                     Field.END_DATE,
                     Field.CREATED,

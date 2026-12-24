@@ -1,7 +1,7 @@
 <template>
     <div class="raw-filter">
         <div v-if="filter.hasUnrenderableFilters?.value" class="unrenderable-banner">
-            <KsAlert type="warning" :closable="false" :title="$t('filter.unrenderable_title')">
+            <KsAlert data-test="raw-filter-unrenderable-title-alert" type="warning" :closable="false" :title="$t('filter.unrenderable_title')">
                 {{ $t("filter.unrenderable_body") }}
             </KsAlert>
         </div>
@@ -13,6 +13,7 @@
                 :onUpdate="(v: string) => (draft = v)"
             >
                 <input
+                    data-test="raw-filter-draft-input"
                     v-model="draft"
                     type="text"
                     class="raw-input"
@@ -27,6 +28,7 @@
             </slot>
 
             <KsButton
+                data-test="raw-filter-apply"
                 link
                 size="small"
                 class="raw-action raw-apply"
@@ -37,14 +39,15 @@
                 @click="handleApply"
             />
             <KsButton
+                data-test="raw-filter-clear"
                 link
                 size="small"
                 class="raw-action raw-clear"
                 :icon="Close"
-                :disabled="filter.readOnly?.value"
-                :aria-label="$t('filter.raw_revert')"
-                :title="$t('filter.raw_revert')"
-                @click="handleRevert"
+                :disabled="(!isDirty && !filter.rawQuery?.value) || filter.readOnly?.value"
+                :aria-label="$t(isDirty ? 'filter.raw_revert' : 'filter.reset')"
+                :title="$t(isDirty ? 'filter.raw_revert' : 'filter.reset')"
+                @click="handleClear"
             />
         </div>
     </div>
@@ -69,8 +72,9 @@
     const isDirty = computed(() => draft.value !== (filter.rawQuery?.value ?? ""))
 
     const handleApply = () => filter.applyRawQuery(draft.value)
-    const handleRevert = () => {
-        draft.value = filter.rawQuery?.value ?? ""
+    const handleClear = () => {
+        if (isDirty.value) draft.value = filter.rawQuery?.value ?? ""
+        else filter.applyRawQuery("")
     }
 </script>
 

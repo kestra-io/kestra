@@ -46,9 +46,34 @@
                             </p>
                         </div>
                         <div id="charts_buttons">
+                            <KsDropdown
+                                v-if="isExportableChart(chart.type) && isPaginationEnabled(chart)"
+                                data-test="sections-export-chart-dropdown"
+                                trigger="click"
+                            >
+                                <KsButton
+                                    data-test="sections-export-chart"
+                                    :icon="Download"
+                                    :title="$t('dashboards.exportTo.csv')"
+                                    :aria-label="$t('dashboards.exportTo.csv')"
+                                    link
+                                    class="chart-action"
+                                />
+                                <template #dropdown>
+                                    <KsDropdownMenu>
+                                        <KsDropdownItem data-test="sections-export-current-page" @click="exportChart(chart)">
+                                            {{ $t("dashboards.exportTo.currentPage") }}
+                                        </KsDropdownItem>
+                                        <KsDropdownItem data-test="sections-export-all-rows" @click="exportChart(chart, true)">
+                                            {{ $t("dashboards.exportTo.allRows") }}
+                                        </KsDropdownItem>
+                                    </KsDropdownMenu>
+                                </template>
+                            </KsDropdown>
+
                             <KsButton
                                 data-test="sections-export-chart"
-                                v-if="isExportableChart(chart.type)"
+                                v-else-if="isExportableChart(chart.type)"
                                 :icon="Download"
                                 :tooltip="$t('dashboards.exportTo.csv')"
                                 link
@@ -114,7 +139,7 @@
     import {computed, provide, reactive, type ComponentPublicInstance} from "vue"
 
     import type {Dashboard, Chart} from "../composables/useDashboards"
-    import {CHART_NOTICE_INJECTION_KEY, IGNORED_FILTERS_INJECTION_KEY, type ChartNotice, isKPIChart, isCanvasChart, isExportableChart, getChartTitle} from "../composables/useDashboards"
+    import {CHART_NOTICE_INJECTION_KEY, IGNORED_FILTERS_INJECTION_KEY, type ChartNotice, isKPIChart, isCanvasChart, isExportableChart, isPaginationEnabled, getChartTitle} from "../composables/useDashboards"
     import KPIFrame from "./KPIFrame.vue"
     import {hasQuickFilters, TABLE_CHART_TYPE} from "./quickFilters"
     import {useLazyChartBlocks} from "../composables/useLazyChartBlocks"
@@ -258,12 +283,13 @@
         return baseFilters
     })
 
-    async function exportChart(chart: Chart) {
+    // Without a page in the request, the export holds every row matching the filters.
+    async function exportChart(chart: Chart, allRows = false) {
         const component = chartsComponents.get(chart.id)
         const {filters: chartFilters = [], ...pagination} = component?.exportParameters?.() ?? {}
 
         await dashboardStore.export(props.dashboard, component?.exportChart?.() ?? chart, {
-            ...pagination,
+            ...(allRows ? {} : pagination),
             filters: filters.value.concat(chartFiltersFromQuery(route.query), chartFilters),
         })
     }
@@ -350,7 +376,8 @@ section#charts {
             transition: opacity 0.2s ease;
         }
 
-        &:hover #charts_buttons {
+        &:hover #charts_buttons,
+        & #charts_buttons:has([aria-expanded="true"]) {
             opacity: 1;
         }
 

@@ -2,12 +2,15 @@ package io.kestra.core.runners;
 
 import java.io.IOException;
 import java.io.StringWriter;
+import java.util.AbstractMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import io.kestra.core.runners.configuration.VariableConfiguration;
 import io.kestra.core.runners.pebble.PebbleEngineFactory;
+import io.kestra.core.runners.pebble.ReadOnlyVariables;
 import io.kestra.core.runners.pebble.RenderBudget;
 
 import io.pebbletemplates.pebble.PebbleEngine;
@@ -88,14 +91,27 @@ public class DisplayExpressionRenderer {
             var compiled = displayEngine.getLiteralTemplate(template);
             var writer = new StringWriter();
             RenderBudget.run(variableConfiguration, variables, () -> {
-                compiled.evaluate(writer, variables);
+                compiled.evaluate(writer, withUnreadableEnvs(variables));
                 return null;
             });
             return writer.toString();
-        } catch (PebbleException | IOException e) {
-            // Missing variable, bad syntax, or a non-allowlisted function (removed from the display
-            // engine, so Pebble reports it as unknown) — keep the template raw.
+        } catch (RuntimeException | IOException e) {
+            // Whatever the failure, only this template is kept raw: the others of the batch must still render.
             return template;
+        }
+    }
+
+    private static Map<String, Object> withUnreadableEnvs(Map<String, Object> variables) {
+        Map<String, Object> displayable = ReadOnlyVariables.of(variables);
+        displayable.put(RunVariables.ENVS, new UnreadableMap());
+        return displayable;
+    }
+
+    /** Fails the rendering when read: a missing variable would instead display the fallback of {@code envs.x ?? 'y'}. */
+    private static final class UnreadableMap extends AbstractMap<String, Object> {
+        @Override
+        public Set<Entry<String, Object>> entrySet() {
+            throw new PebbleException(null, "The environment variables are not available for display.");
         }
     }
 }

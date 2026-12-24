@@ -179,7 +179,7 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
                 String renderedFilesMap = runContext.render(stringValue);
                 readFilesMap = JacksonMapper.ofJson().readValue(renderedFilesMap, Map.class);
             } else {
-                readFilesMap = (Map<String, Object>) filesMap;
+                readFilesMap = runContext.render((Map<String, Object>) filesMap);
             }
             this.uploadFilesMap(runContext, readFilesMap, storageNamespace, renderedDestination);
         }
@@ -189,8 +189,6 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
 
     private void uploadFiles(RunContext runContext, List<String> files, Namespace storageNamespace, String destination)
         throws IllegalVariableEvaluationException, IOException, URISyntaxException {
-        files = runContext.render(files);
-
         for (Path path : runContext.workingDir().findAllFilesMatching(files)) {
             File file = path.toFile();
             Path resolve = Paths.get("/").resolve(runContext.workingDir().path().relativize(file.toPath()));
@@ -202,8 +200,7 @@ public class UploadFiles extends Task implements RunnableTask<UploadFiles.Output
 
     private void uploadFilesMap(RunContext runContext, Map<String, Object> filesMap, Namespace storageNamespace, String destination)
         throws IOException, URISyntaxException, IllegalVariableEvaluationException {
-        Map<String, Object> renderedMap = runContext.render(filesMap);
-        for (Map.Entry<String, Object> entry : renderedMap.entrySet()) {
+        for (Map.Entry<String, Object> entry : filesMap.entrySet()) {
             String key = entry.getKey();
             Object value = entry.getValue();
             if (key instanceof String targetFilePath && value instanceof String stringSourceFileURI) {

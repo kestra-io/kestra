@@ -61,6 +61,12 @@ public class Check {
     @Builder.Default
     Behavior behavior = Behavior.BLOCK_EXECUTION;
 
+    /**
+     * Defines when the check should be evaluated.
+     */
+    @Builder.Default
+    EvaluateOn evaluateOn = EvaluateOn.ALWAYS;
+
     @Deprecated(forRemoval = true, since = "2.0.0")
     public void setCondition(String condition) {
         this.when = condition;
@@ -104,6 +110,20 @@ public class Check {
          * Create a new execution as a result of the check failing.
          */
         CREATE_EXECUTION;
+    }
+
+    /**
+     * Defines when a check should be evaluated for an execution.
+     */
+    public enum EvaluateOn {
+        /**
+         * Evaluate the check on creation, restart, and replay.
+         */
+        ALWAYS,
+        /**
+         * Evaluate the check only when a new execution is created (or replayed with new inputs).
+         */
+        CREATION;
     }
 
     /**

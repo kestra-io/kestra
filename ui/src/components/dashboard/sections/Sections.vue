@@ -44,30 +44,30 @@
                             </p>
                         </div>
                         <div id="charts_buttons">
-                            <KsDropdown
+                            <KsTooltip
                                 v-if="isExportableChart(chart.type) && isPaginationEnabled(chart)"
-                                data-test="sections-export-chart-dropdown"
-                                trigger="click"
+                                :content="$t('dashboards.exportTo.csv')"
                             >
-                                <KsButton
-                                    data-test="sections-export-chart"
-                                    :icon="Download"
-                                    :title="$t('dashboards.exportTo.csv')"
-                                    :aria-label="$t('dashboards.exportTo.csv')"
-                                    link
-                                    class="chart-action"
-                                />
-                                <template #dropdown>
-                                    <KsDropdownMenu>
-                                        <KsDropdownItem data-test="sections-export-current-page" @click="exportChart(chart)">
-                                            {{ $t("dashboards.exportTo.currentPage") }}
-                                        </KsDropdownItem>
-                                        <KsDropdownItem data-test="sections-export-all-rows" @click="exportChart(chart, true)">
-                                            {{ $t("dashboards.exportTo.allRows") }}
-                                        </KsDropdownItem>
-                                    </KsDropdownMenu>
-                                </template>
-                            </KsDropdown>
+                                <KsDropdown data-test="sections-export-chart-dropdown" trigger="click">
+                                    <KsButton
+                                        data-test="sections-export-chart"
+                                        :icon="Download"
+                                        :aria-label="$t('dashboards.exportTo.csv')"
+                                        link
+                                        class="chart-action"
+                                    />
+                                    <template #dropdown>
+                                        <KsDropdownMenu>
+                                            <KsDropdownItem data-test="sections-export-current-page" @click="exportChart(chart)">
+                                                {{ $t("dashboards.exportTo.currentPage") }}
+                                            </KsDropdownItem>
+                                            <KsDropdownItem data-test="sections-export-all-rows" @click="exportChart(chart, true)">
+                                                {{ $t("dashboards.exportTo.allRows") }}
+                                            </KsDropdownItem>
+                                        </KsDropdownMenu>
+                                    </template>
+                                </KsDropdown>
+                            </KsTooltip>
 
                             <KsButton
                                 v-else-if="isExportableChart(chart.type)"

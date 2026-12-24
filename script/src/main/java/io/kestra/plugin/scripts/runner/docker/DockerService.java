@@ -77,6 +77,9 @@ public class DockerService {
         return DockerService.client(dockerClientConfig);
     }
 
+    /**
+     * @param image the image, already rendered by the caller
+     */
     @SuppressWarnings("unchecked")
     public static Path createConfig(RunContext runContext, @Nullable Object config, @Nullable List<Credentials> credentials, @Nullable String image)
         throws IllegalVariableEvaluationException, IOException {
@@ -118,10 +121,9 @@ public class DockerService {
                 if (c.getRegistry() != null) {
                     registry = normalizeRegistryUrl(runContext.render(c.getRegistry()).as(String.class).orElse(null));
                 } else if (image != null) {
-                    String renderedImage = runContext.render(image);
-                    String detectedRegistry = registryUrlFromImage(renderedImage);
+                    String detectedRegistry = registryUrlFromImage(image);
 
-                    if (!detectedRegistry.startsWith(renderedImage)) {
+                    if (!detectedRegistry.startsWith(image)) {
                         registry = detectedRegistry;
                     }
                 }
@@ -141,7 +143,7 @@ public class DockerService {
 
         Files.write(
             docker.toPath(),
-            runContext.render(JacksonMapper.ofJson().writeValueAsString(finalConfig)).getBytes()
+            JacksonMapper.ofJson().writeValueAsString(finalConfig).getBytes()
         );
 
         return docker.toPath().getParent();

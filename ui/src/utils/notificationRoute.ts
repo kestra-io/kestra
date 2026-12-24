@@ -26,13 +26,20 @@ export async function resolveExecutionRoute(notification: Notification): Promise
     return execution ? {name: "executions/update", params: {namespace: execution.namespace, flowId: execution.flowId, id: execution.id}} : null
 }
 
+const operationQuery = (operationId: string) => ({"filters[operationId][EQUALS]": operationId})
+
+/** The Executions page filtered on the executions a bulk operation acted on. */
+export function operationExecutionsRoute(operationId: string): NotificationRoute {
+    return {name: "executions/list", params: {}, query: operationQuery(operationId)}
+}
+
 function resolveAsyncOperationRoute(notification: Notification): NotificationRoute | null {
-    const query = {"filters[operationId][EQUALS]": notification.referenceId as string}
+    const operationId = notification.referenceId as string
     switch (notification.resourceType) {
     case "TRIGGER":
-        return {name: "admin/triggers", params: {tab: "manage"}, query}
+        return {name: "admin/triggers", params: {tab: "manage"}, query: operationQuery(operationId)}
     case "EXECUTION":
-        return {name: "executions/list", params: {}, query}
+        return operationExecutionsRoute(operationId)
     default:
         return null
     }

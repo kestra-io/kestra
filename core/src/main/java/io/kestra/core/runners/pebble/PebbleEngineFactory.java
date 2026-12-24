@@ -76,7 +76,8 @@ public class PebbleEngineFactory {
             .strictVariables(true)
             .cacheActive(this.variableConfiguration.getCacheEnabled())
             .newLineTrimming(false)
-            .autoEscaping(false);
+            .autoEscaping(false)
+            .methodAccessValidator(new RestrictedMethodAccessValidator());
 
         if (this.variableConfiguration.getCacheEnabled()) {
             PebbleLruCache cache = new PebbleLruCache(this.variableConfiguration.getCacheSize());

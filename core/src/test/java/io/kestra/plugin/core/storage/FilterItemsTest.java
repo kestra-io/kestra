@@ -7,9 +7,12 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.junit.annotations.KestraTest;
@@ -259,6 +262,21 @@ class FilterItemsTest {
         Assertions.assertEquals(2, output.getDroppedItemsTotal());
         Assertions.assertEquals(4, output.getProcessedItemsTotal());
         assertFile(runContext, output, List.of(new KeyValue("k1", 1), new KeyValue("k3", 3)), KeyValue.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "flow", "execution", "trigger" })
+    void shouldNotReplaceTheExecutionContextWithTheFieldsOfARecord(String name) throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("flow", Map.of("id", "own", "namespace", "io.kestra.tests"), "execution", Map.of("id", "own")));
+        List<Map<String, Object>> records = List.of(Map.of(name, Map.of("id", "first")), Map.of(name, Map.of("id", "second")));
+
+        FilterItems task = FilterItems
+            .builder()
+            .from(Property.ofValue(generateBinaryKeyValueFile(records, runContext).toString()))
+            .filterCondition("{{ (" + name + ".id ?? 'none') == 'first' }}")
+            .build();
+
+        Assertions.assertEquals(2, task.run(runContext).getDroppedItemsTotal());
     }
 
     record KeyValue(String key, Object value) {

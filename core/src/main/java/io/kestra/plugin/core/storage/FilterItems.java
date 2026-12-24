@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -38,7 +39,7 @@ import static io.kestra.core.utils.Rethrow.throwConsumer;
     description = """
         Reads a line-delimited file from internal storage, evaluates `filterCondition` per item, and writes matched lines to a new file. `filterType` controls include vs exclude; `errorOrNullBehavior` handles expression errors or nulls.
 
-        Expressions can reference columns directly (rendered as strings unless cast) and must return a boolean."""
+        Expressions can reference columns directly (rendered as strings unless cast) and must return a boolean. Columns named `flow`, `execution` or `trigger` cannot be referenced directly, since these names hold the context of the current execution."""
 )
 @Plugin(
     examples = {
@@ -231,6 +232,8 @@ public class FilterItems extends Task implements RunnableTask<FilterItems.Output
         public String extract(final JsonNode jsonNode) throws Exception {
             @SuppressWarnings("unchecked")
             Map<String, Object> map = MAPPER.convertValue(jsonNode, Map.class);
+            // The fields of a record must not replace the variables describing the current execution.
+            map.keySet().removeAll(Set.of("execution", "trigger"));
             return runContext.render(expression, map);
         }
     }

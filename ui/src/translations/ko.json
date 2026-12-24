@@ -1517,6 +1517,7 @@
         "dataFilters": "데이터 필터",
         "dataFiltersKPI": "KPI 데이터 필터",
         "logExporters": "로그 익스포터",
+        "assetExporters": "Asset 내보내기 도구",
         "secrets": "비밀",
         "assets": "Asset 유형",
         "additionalPlugins": "추가 plugin"
@@ -2373,6 +2374,7 @@
     "charts": "차트",
     "dataFilters": "데이터 필터",
     "logExporters": "로그 Exporters",
+    "assetExporters": "Asset 익스포터",
     "empty": {
       "secrets": {
         "title": "아직 Secret이 없습니다!",

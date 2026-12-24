@@ -1,12 +1,16 @@
 package io.kestra.plugin.core.storage;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import jakarta.inject.Inject;
 
 import static io.kestra.core.tenant.TenantService.MAIN_TENANT;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KestraTest
 class ConcatTest {
@@ -76,5 +81,34 @@ class ConcatTest {
     @Test
     void json() throws Exception {
         this.run(true);
+    }
+
+    @Test
+    void shouldRenderEachFileOfAList() throws Exception {
+        URI uri = storageInterface.put(
+            MAIN_TENANT,
+            null,
+            new URI("/file/storage/get-%s.yml".formatted(IdUtils.create())),
+            new ByteArrayInputStream("content".getBytes(StandardCharsets.UTF_8))
+        );
+        RunContext runContext = runContextFactory.of(Map.of("uri", uri.toString()));
+
+        Concat.Output output = Concat.builder().files(List.of("{{ uri }}")).build().run(runContext);
+
+        assertThat(storageInterface.get(MAIN_TENANT, null, output.getUri())).hasContent("content");
+    }
+
+    @Test
+    void shouldNotRenderFilesTwice() throws Exception {
+        URI uri = storageInterface.put(
+            MAIN_TENANT,
+            null,
+            new URI("/file/storage/get-%s.yml".formatted(IdUtils.create())),
+            new ByteArrayInputStream("content".getBytes(StandardCharsets.UTF_8))
+        );
+        RunContext runContext = runContextFactory.of(Map.of("uri", uri.toString(), "data", "[\"{{ uri }}\"]"));
+        Concat task = Concat.builder().files("{{ data }}").build();
+
+        assertThatThrownBy(() -> task.run(runContext)).isInstanceOf(URISyntaxException.class);
     }
 }

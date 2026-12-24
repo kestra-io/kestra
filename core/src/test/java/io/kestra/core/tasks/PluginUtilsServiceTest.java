@@ -41,6 +41,16 @@ public class PluginUtilsServiceTest {
     }
 
     @Test
+    void shouldNotRenderNamesAndContentsWhenCreatingRawInputFiles() throws Exception {
+        RunContext runContext = runContextFactory.of(Map.of("marker", "rendered"));
+        Path workingDirectory = runContext.workingDir().path(true);
+
+        PluginUtilsService.createInputFilesRaw(runContext, workingDirectory, Map.of("{{ marker }}.txt", "{{ marker }}"));
+
+        assertThat(workingDirectory.resolve("{{ marker }}.txt")).hasContent("{{ marker }}");
+    }
+
+    @Test
     void executionFromTaskParameters() throws IllegalVariableEvaluationException {
         Map<String, Object> variables = Map.of(
             "flow", Map.of(

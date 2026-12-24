@@ -173,4 +173,21 @@ class DefaultRunContextTest {
         assertThat(uri).isNull();
         assertThat(Thread.currentThread().isInterrupted()).isFalse();
     }
+
+    @Test
+    void shouldKeepItsOwnFlowWhenRenderingWithAdditionalVariables() throws IllegalVariableEvaluationException {
+        RunContext runContext = runContextFactory.of("own", "io.kestra.tests");
+        Map<String, Object> additionalVariables = Map.of("flow", Map.of("id", "other", "extra", "value"), "key", "added");
+
+        assertThat(runContext.render("{{ flow.id }} {{ flow.extra ?? 'none' }} {{ key }}", additionalVariables)).isEqualTo("own none added");
+        assertThat(runContext.renderMap(Map.of("id", "{{ flow.id }}"), additionalVariables)).containsEntry("id", "own");
+    }
+
+    @Test
+    void shouldKeepItsOwnSecretConsumerWhenRenderingWithAdditionalVariables() throws IllegalVariableEvaluationException {
+        String name = RunVariables.SECRET_CONSUMER_VARIABLE_NAME;
+        RunContext runContext = runContextFactory.of(Map.of(name, "own"));
+
+        assertThat(runContext.render("{{ " + name + " }}", Map.of(name, "other"))).isEqualTo("own");
+    }
 }

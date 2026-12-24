@@ -52,6 +52,9 @@ import static io.kestra.core.utils.Rethrow.throwFunction;
  */
 @Introspected
 public class DefaultRunContext extends RunContext {
+    /** {@code execution} is not one of them: the notification templates are rendered with the execution they report on. */
+    private static final Set<String> NON_REPLACEABLE_VARIABLES = Set.of("flow", RunVariables.SECRET_CONSUMER_VARIABLE_NAME);
+
     // Prefix kept when shortening an over-long dynamic-taskrun id; leaves room for "-" + a 5-digit hash
     // suffix so the result stays within Task.ID_MAX_LENGTH (250 + 1 + 5 = 256) while staying collision-safe.
     private static final int TASK_ID_TRUNCATED_PREFIX_LENGTH = 250;
@@ -290,7 +293,7 @@ public class DefaultRunContext extends RunContext {
      */
     @Override
     public Object renderTyped(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.renderTyped(inline, mergeWithNullableValues(this.variables, decryptVariables(variables)));
+        return variableRenderer.renderTyped(inline, mergeVariables(variables));
     }
 
     @Override
@@ -304,7 +307,7 @@ public class DefaultRunContext extends RunContext {
     @Override
     @SuppressWarnings("unchecked")
     public String render(String inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(this.variables, decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     /**
@@ -321,7 +324,7 @@ public class DefaultRunContext extends RunContext {
     @Override
     @SuppressWarnings("unchecked")
     public List<String> render(List<String> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(this.variables, decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     /**
@@ -338,7 +341,7 @@ public class DefaultRunContext extends RunContext {
     @Override
     @SuppressWarnings("unchecked")
     public Set<String> render(Set<String> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(this.variables, decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     @Override
@@ -349,7 +352,7 @@ public class DefaultRunContext extends RunContext {
     @Override
     @SuppressWarnings("unchecked")
     public Map<String, Object> render(Map<String, Object> inline, Map<String, Object> variables) throws IllegalVariableEvaluationException {
-        return variableRenderer.render(inline, mergeWithNullableValues(this.variables, decryptVariables(variables)));
+        return variableRenderer.render(inline, mergeVariables(variables));
     }
 
     @Override
@@ -364,7 +367,7 @@ public class DefaultRunContext extends RunContext {
             return null;
         }
 
-        Map<String, Object> allVariables = mergeWithNullableValues(this.variables, decryptVariables(variables));
+        Map<String, Object> allVariables = mergeVariables(variables);
         Map<String, String> rendered = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : inline.entrySet()) {
             String renderedKey = this.render(entry.getKey(), allVariables);
@@ -507,6 +510,18 @@ public class DefaultRunContext extends RunContext {
         }
 
         return this;
+    }
+
+    /**
+     * Adds the given variables to the ones of this run context, which keeps its own {@link #NON_REPLACEABLE_VARIABLES}.
+     */
+    private Map<String, Object> mergeVariables(Map<String, Object> additionalVariables) {
+        Map<String, Object> ownVariables = getVariables();
+        Map<String, Object> merged = mergeWithNullableValues(ownVariables, decryptVariables(additionalVariables));
+        NON_REPLACEABLE_VARIABLES.stream()
+            .filter(ownVariables::containsKey)
+            .forEach(name -> merged.put(name, ownVariables.get(name)));
+        return merged;
     }
 
     private Map<String, Object> decryptVariables(Map<String, Object> variables) {

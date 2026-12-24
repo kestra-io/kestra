@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,7 +35,7 @@ import lombok.experimental.SuperBuilder;
     description = """
         Reads the file twice: first to map each key (from `expr`) to its last occurrence offset, then to write only those last occurrences to a new file. Avoids loading the full file in memory.
 
-        Use for ordered “keep-last” semantics; expression can reference columns directly."""
+        Use for ordered “keep-last” semantics; expression can reference columns directly. Columns named `flow`, `execution` or `trigger` cannot be referenced directly, since these names hold the context of the current execution."""
 )
 @Plugin(
     examples = {
@@ -220,7 +221,10 @@ public class DeduplicateItems extends Task implements RunnableTask<DeduplicateIt
         }
 
         public String extract(final Map<String, Object> item) throws Exception {
-            return runContext.render(expression, item);
+            // The fields of a record must not replace the variables describing the current execution.
+            Map<String, Object> fields = new HashMap<>(item);
+            fields.keySet().removeAll(Set.of("execution", "trigger"));
+            return runContext.render(expression, fields);
         }
     }
 }

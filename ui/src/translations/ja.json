@@ -2009,7 +2009,10 @@
       "exportEmpty": "このチャートにエクスポートするデータはありません。",
       "exportTo": {
         "csv": "CSVにエクスポート",
-        "ion": "ION にエクスポート"
+        "ion": "ION にエクスポート",
+        "currentPage": "現在のページ",
+        "allRows": "すべての行",
+        "withScope": "{label} - {scope}"
       },
       "show_all_statuses": "すべてのステータスを表示",
       "quick_filters": {

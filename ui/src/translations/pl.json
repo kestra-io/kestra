@@ -2009,7 +2009,10 @@
       "exportEmpty": "Ten wykres nie ma danych do wyeksportowania.",
       "exportTo": {
         "csv": "Eksportuj do CSV",
-        "ion": "Eksportuj do ION"
+        "ion": "Eksportuj do ION",
+        "currentPage": "Bieżąca strona",
+        "allRows": "Wszystkie wiersze",
+        "withScope": "{label} - {scope}"
       },
       "show_all_statuses": "Pokaż wszystkie statusy",
       "quick_filters": {

@@ -2009,7 +2009,10 @@
       "exportEmpty": "Este gráfico no tiene datos para exportar.",
       "exportTo": {
         "csv": "Exportar a CSV",
-        "ion": "Exportar a ION"
+        "ion": "Exportar a ION",
+        "currentPage": "Página actual",
+        "allRows": "Todas las filas",
+        "withScope": "{label} - {scope}"
       },
       "show_all_statuses": "Mostrar todos los estados",
       "quick_filters": {

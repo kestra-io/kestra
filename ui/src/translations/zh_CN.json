@@ -2009,7 +2009,10 @@
       "exportEmpty": "此图表没有可导出的数据。",
       "exportTo": {
         "csv": "导出为 CSV",
-        "ion": "导出到 ION"
+        "ion": "导出到 ION",
+        "currentPage": "当前页",
+        "allRows": "所有行",
+        "withScope": "{label} - {scope}"
       },
       "show_all_statuses": "显示所有状态",
       "quick_filters": {

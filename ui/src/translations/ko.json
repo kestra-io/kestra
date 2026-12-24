@@ -2009,7 +2009,10 @@
       "exportEmpty": "이 차트에는 내보낼 데이터가 없습니다.",
       "exportTo": {
         "csv": "CSV로 내보내기",
-        "ion": "ION으로 내보내기"
+        "ion": "ION으로 내보내기",
+        "currentPage": "현재 페이지",
+        "allRows": "모든 행",
+        "withScope": "{label} - {scope}"
       },
       "show_all_statuses": "모든 상태 표시",
       "quick_filters": {

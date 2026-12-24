@@ -418,7 +418,7 @@ public class FlowableUtils {
     /**
      * Resolves a single Object values to a List of String representation.
      * It supports:
-     * - A String that will be rendered then parsed as a JSON array or a JSON object (list or map, see under).
+     * - A String that will be rendered then parsed as a JSON array or a JSON object, whose elements are not rendered again.
      * - A List of Objects that will be converted to a List of String, each object being rendered then parsed as a JSON object.
      * - A Map of String to Object that will be converted to a List of pairs of String/String, each object being rendered then parsed as a JSON object.
      *
@@ -440,9 +440,8 @@ public class FlowableUtils {
                         return Either.left(resolvedValues);
                     } else if (valuesNode.isObject()) {
                         List<Pair<String, String>> resolvedValues = new ArrayList<>(valuesNode.size());
-                        Map<String, Object> mapValues = MAPPER.convertValue(valuesNode, JacksonMapper.MAP_TYPE_REFERENCE);
-                        for (var entry : mapValues.entrySet()) {
-                            resolvedValues.add(Pair.of(entry.getKey(), valueAsString(runContext, values, entry.getValue())));
+                        for (var entry : valuesNode.properties()) {
+                            resolvedValues.add(Pair.of(entry.getKey(), elementAsString(entry.getValue(), values)));
                         }
                         return Either.right(resolvedValues);
                     } else {

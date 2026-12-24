@@ -96,6 +96,31 @@ describe("dashboard Sections.vue — export trigger", () => {
         )
     })
 
+    it("offers the current page or all rows of each format for a paginated chart", async () => {
+        const chart = {id: "recent_executions", type: "stub-type", chartOptions: {width: 6, pagination: {enabled: true}}}
+        const filters = [{field: "state", operation: "IN", value: ["FAILED"]}]
+        const wrapper = mountSections([chart], {
+            KsDropdown: {template: "<div><slot /><slot name=\"dropdown\" /></div>"},
+            KsDropdownMenu: {template: "<div><slot /></div>"},
+            KsDropdownItem: {emits: ["click"], template: "<button class=\"export-item\" @click=\"$emit('click')\"><slot /></button>"},
+        })
+        await flushPromises()
+
+        const items = wrapper.findAll("button.export-item")
+        expect(items.map((item) => item.text())).toEqual([
+            "Export to CSV - Current page",
+            "Export to CSV - All rows",
+            "Export to ION - Current page",
+            "Export to ION - All rows",
+        ])
+
+        await items[1].trigger("click")
+        expect(exportChart).toHaveBeenLastCalledWith(expect.anything(), chart, {filters}, "CSV")
+
+        await items[2].trigger("click")
+        expect(exportChart).toHaveBeenLastCalledWith(expect.anything(), chart, {pageNumber: 2, pageSize: 10, filters}, "ION")
+    })
+
     it("warns instead of staying silent when the export produced nothing", async () => {
         exportChart.mockResolvedValueOnce(false)
 

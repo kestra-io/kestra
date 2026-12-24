@@ -40,7 +40,21 @@
                                         class="ms-2"
                                     />
                                     <template #dropdown>
-                                        <KsDropdownMenu>
+                                        <KsDropdownMenu v-if="isPaginationEnabled(chart)">
+                                            <KsDropdownItem @click="exportChart(chart, 'CSV')">
+                                                {{ $t('dashboards.exportTo.withScope', {label: $t('dashboards.exportTo.csv'), scope: $t('dashboards.exportTo.currentPage')}) }}
+                                            </KsDropdownItem>
+                                            <KsDropdownItem @click="exportChart(chart, 'CSV', true)">
+                                                {{ $t('dashboards.exportTo.withScope', {label: $t('dashboards.exportTo.csv'), scope: $t('dashboards.exportTo.allRows')}) }}
+                                            </KsDropdownItem>
+                                            <KsDropdownItem @click="exportChart(chart, 'ION')">
+                                                {{ $t('dashboards.exportTo.withScope', {label: $t('dashboards.exportTo.ion'), scope: $t('dashboards.exportTo.currentPage')}) }}
+                                            </KsDropdownItem>
+                                            <KsDropdownItem @click="exportChart(chart, 'ION', true)">
+                                                {{ $t('dashboards.exportTo.withScope', {label: $t('dashboards.exportTo.ion'), scope: $t('dashboards.exportTo.allRows')}) }}
+                                            </KsDropdownItem>
+                                        </KsDropdownMenu>
+                                        <KsDropdownMenu v-else>
                                             <KsDropdownItem @click="exportChart(chart, 'CSV')">
                                                 {{ $t('dashboards.exportTo.csv') }}
                                             </KsDropdownItem>
@@ -99,7 +113,7 @@
     import {computed, type ComponentPublicInstance} from "vue"
 
     import type {Dashboard, Chart} from "../composables/useDashboards"
-    import {isKPIChart, isCanvasChart, isExportableChart, getChartTitle} from "../composables/useDashboards"
+    import {isKPIChart, isCanvasChart, isExportableChart, isPaginationEnabled, getChartTitle} from "../composables/useDashboards"
     import {useLazyChartBlocks} from "../composables/useLazyChartBlocks"
     import {TYPES} from "../dashboard-types"
 
@@ -176,11 +190,12 @@
         return baseFilters
     })
 
-    async function exportChart(chart: Chart, format: "CSV" | "ION") {
+    // Without a page in the request, the export holds every row matching the filters.
+    async function exportChart(chart: Chart, format: "CSV" | "ION", allRows = false) {
         const {filters: chartFilters = [], ...pagination} = chartsComponents.get(chart.id)?.exportParameters?.() ?? {}
 
         const exported = await dashboardStore.export(props.dashboard, chart, {
-            ...pagination,
+            ...(allRows ? {} : pagination),
             filters: filters.value.concat(decodeSearchParams(route.query) as QueryFilter[] ?? [], chartFilters),
         }, format)
 

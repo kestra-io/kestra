@@ -169,7 +169,8 @@ public class PebbleEngineFactory {
             .cacheActive(this.variableConfiguration.getCacheEnabled())
             .newLineTrimming(false)
             .autoEscaping(false)
-            .allowOverrideCoreOperators(true);
+            .allowOverrideCoreOperators(true)
+            .methodAccessValidator(new RestrictedMethodAccessValidator());
 
         if (this.variableConfiguration.getCacheEnabled()) {
             PebbleLruCache cache = new PebbleLruCache(this.variableConfiguration.getCacheSize());

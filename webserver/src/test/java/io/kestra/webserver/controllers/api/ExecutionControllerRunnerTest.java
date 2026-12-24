@@ -4970,6 +4970,21 @@ class ExecutionControllerRunnerTest {
 
     @Test
     @LoadFlows("flows/valids/webhook-response.yaml")
+    void shouldSandboxWebhookResponseWhenFlowSetsItsOwnContentSecurityPolicy() {
+        HttpResponse<String> response = client.toBlocking().exchange(
+            GET(
+                "/api/v1/main/executions/webhook/" + ExecutionControllerTest.TESTS_FLOW_NS +
+                    "/webhook-response/webhook-response?challenge=verified&token=kestra"
+            ),
+            String.class
+        );
+
+        assertThat(response.getHeaders().getAll("Content-Security-Policy")).containsExactly("sandbox");
+        assertThat(response.getHeaders().getAll("Connection")).doesNotContain("Content-Security-Policy");
+    }
+
+    @Test
+    @LoadFlows("flows/valids/webhook-response.yaml")
     void webhookCustomResponseDoesNotRenderRequestDataTwice() {
         HttpResponse<String> response = client.toBlocking().exchange(
             GET(

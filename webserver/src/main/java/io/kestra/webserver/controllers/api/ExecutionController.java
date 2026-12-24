@@ -894,7 +894,7 @@ public class ExecutionController {
 
         // Call evaluate and create a failed execution if exception occurs
         try {
-            return webhook.evaluate(webhookContext).map(MicronautHttpService::to);
+            return webhook.evaluate(webhookContext).map(response -> sandboxed(MicronautHttpService.to(response)));
         } catch (FlowChecksFailedException e) {
             // A blocking check refuses the call: no execution is created, not even a failed one.
             throw e;
@@ -917,6 +917,17 @@ public class ExecutionController {
 
             return Mono.just(HttpResponse.status(HttpStatus.INTERNAL_SERVER_ERROR));
         }
+    }
+
+    /**
+     * The flow controls the body and headers of the response, which is served on the origin of the UI: overriding its
+     * policy keeps a browser from running it with the session of whoever opens the link (GHSA-rmjm-4v7g-mvf8).
+     */
+    private static HttpResponse<?> sandboxed(MutableHttpResponse<?> response) {
+        response.getHeaders().set("Content-Security-Policy", "sandbox");
+        // A reverse proxy strips every header that Connection names, the policy included.
+        response.getHeaders().remove("Connection");
+        return response;
     }
 
     /**

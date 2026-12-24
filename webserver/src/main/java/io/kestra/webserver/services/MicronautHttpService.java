@@ -109,7 +109,7 @@ public abstract class MicronautHttpService {
             || "csv".equalsIgnoreCase(contentType.getSubtype());
     }
 
-    public static <T> io.micronaut.http.HttpResponse<?> to(HttpResponse<T> response) {
+    public static <T> io.micronaut.http.MutableHttpResponse<?> to(HttpResponse<T> response) {
         var result = io.micronaut.http.HttpResponse
             .status(HttpStatus.valueOf(response.getStatus().getCode()))
             .headers(headers ->

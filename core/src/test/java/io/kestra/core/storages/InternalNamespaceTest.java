@@ -470,6 +470,28 @@ class InternalNamespaceTest {
     }
 
     @Test
+    void shouldReadFromStorageUriAFileWhoseNameEndsLikeARevision() throws IOException, URISyntaxException {
+        final String namespaceId = TestsUtils.randomNamespace();
+        final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);
+        namespace.putFile(Path.of("/schema.v2"), new ByteArrayInputStream("first".getBytes()));
+        URI first = namespace.get(Path.of("/schema.v2")).uri();
+        namespace.putFile(Path.of("/schema.v2"), new ByteArrayInputStream("second".getBytes()));
+        URI second = namespace.get(Path.of("/schema.v2")).uri();
+
+        try (InputStream is = namespace.getFileContentFromStorageUri(first)) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("first");
+        }
+        try (InputStream is = namespace.getFileContentFromStorageUri(second)) {
+            assertThat(new String(is.readAllBytes())).isEqualTo("second");
+        }
+
+        namespace.delete(Path.of("/schema.v2"));
+
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(first)).isInstanceOf(FileNotFoundException.class).hasMessageContaining("Revision 2 of file '/schema'");
+        assertThatThrownBy(() -> namespace.getFileContentFromStorageUri(second)).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
     void shouldReadFromStorageUriOnlyWhenALiveFileHoldsTheRevision() throws IOException, URISyntaxException {
         final String namespaceId = TestsUtils.randomNamespace();
         final InternalNamespace namespace = new InternalNamespace(log, MAIN_TENANT, namespaceId, storageInterface, namespaceFileMetadataStateStore);

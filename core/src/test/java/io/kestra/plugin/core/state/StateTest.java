@@ -43,13 +43,7 @@ class StateTest {
         Set set = Set.builder()
             .id(IdUtils.create())
             .type(Set.class.toString())
-            .data(
-                Property.ofValue(
-                    Map.of(
-                        "{{ inputs.key }}", "{{ inputs.inc }}"
-                    )
-                )
-            )
+            .data(Property.ofExpression("{\"{{ inputs.key }}\": \"{{ inputs.inc }}\"}"))
             .build();
         Set.Output setOutput = set.run(runContext);
         assertThat(setOutput.getCount()).isEqualTo(1);
@@ -65,14 +59,7 @@ class StateTest {
         set = Set.builder()
             .id(IdUtils.create())
             .type(Set.class.toString())
-            .data(
-                Property.ofValue(
-                    Map.of(
-                        "{{ inputs.key }}", "2",
-                        "test2", "3"
-                    )
-                )
-            )
+            .data(Property.ofExpression("{\"{{ inputs.key }}\": \"2\", \"test2\": \"3\"}"))
             .build();
 
         setOutput = set.run(runContext);
@@ -105,6 +92,27 @@ class StateTest {
         getOutput = get.run(runContext);
 
         assertThat(getOutput.getCount()).isZero();
+    }
+
+    @Test
+    void shouldNotRenderDataTwice() throws Exception {
+        String tenant = TestsUtils.randomTenant(this.getClass().getSimpleName());
+        Set set = Set.builder()
+            .id(IdUtils.create())
+            .type(Set.class.getName())
+            .data(Property.ofExpression("{\"text\": \"{{ inputs.data }}\"}"))
+            .build();
+        RunContext runContext = TestsUtils.mockRunContext(
+            tenant, runContextFactory, set, Map.of("marker", "rendered", "data", "{{ inputs.marker }}")
+        );
+
+        set.run(runContext);
+
+        Get get = Get.builder()
+            .id(IdUtils.create())
+            .type(Get.class.getName())
+            .build();
+        assertThat(get.run(runContext).getData().get("text")).isEqualTo("{{ inputs.marker }}");
     }
 
     @Test

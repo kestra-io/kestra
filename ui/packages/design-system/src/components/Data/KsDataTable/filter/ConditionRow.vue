@@ -92,12 +92,19 @@
         :placeholder="$t('filter.select_option')"
         :showArrow="false"
         :disabled="readOnly"
+        :filterable="keyConfig?.allowCustomValue"
+        :allowCreate="keyConfig?.allowCustomValue"
+        :defaultFirstOption="keyConfig?.allowCustomValue && !options.length"
+        :remote="keyConfig?.allowCustomValue"
+        remoteShowSuffix
+        :remoteMethod="loadOptions"
         @visible-change="(v: boolean) => v && ensureOptions()"
         @update:modelValue="onValueChange"
     >
         <KsOption v-for="opt in options" :key="opt.value" :label="opt.label" :value="opt.value">
             <span class="cond-option">
                 {{ opt.label }}
+                <KsText v-if="opt.description" type="secondary" size="small">{{ opt.description }}</KsText>
                 <KsBadge
                     v-if="opt.count !== undefined"
                     :value="formatCount(opt.count!)"
@@ -251,14 +258,19 @@
 
     const shouldLoadOptionsUpFront = computed(() => !isMulti.value || hasStaticOptions(keyConfig.value))
 
+    let optionsSequence = 0
+
+    const loadOptions = async (search?: string) => {
+        if (!keyConfig.value?.valueProvider) return
+        const sequence = ++optionsSequence
+        const loaded = await keyConfig.value.valueProvider({search}).catch(() => [])
+        if (sequence === optionsSequence) options.value = loaded
+    }
+
     const ensureOptions = async () => {
         if (optionsLoaded.value || !keyConfig.value?.valueProvider) return
         optionsLoaded.value = true
-        try {
-            options.value = await keyConfig.value.valueProvider({})
-        } catch {
-            options.value = []
-        }
+        await loadOptions()
     }
 
     const changeField = (key: string | undefined) => {

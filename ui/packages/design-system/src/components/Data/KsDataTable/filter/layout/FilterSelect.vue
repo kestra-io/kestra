@@ -11,6 +11,12 @@
                 v-model="local.value"
                 :placeholder="placeholder ?? $t('filter.select_option')"
                 :showArrow="false"
+                :filterable="filterKey?.allowCustomValue"
+                :allowCreate="filterKey?.allowCustomValue"
+                :defaultFirstOption="filterKey?.allowCustomValue && !options.length"
+                :remote="filterKey?.allowCustomValue"
+                remoteShowSuffix
+                :remoteMethod="(search: string) => emit('update:search', search)"
             >
                 <template #label="{value}">
                     {{ options.find(opt => opt.value === value)?.label ?? value }}
@@ -28,6 +34,7 @@
                             :style="{backgroundColor: option.color}"
                         />
                         {{ option.label }}
+                        <KsText v-if="option.description" type="secondary" size="small">{{ option.description }}</KsText>
                         <KsBadge
                             v-if="option.count !== undefined"
                             :value="formatCount(option.count!)"
@@ -92,7 +99,7 @@
         label?: string;
         modelValue: string;
         placeholder?: string;
-        filterKey?: {key: string; valueType?: string; dateFilterOptions?: DateFilterOption[]};
+        filterKey?: {key: string; valueType?: string; allowCustomValue?: boolean; dateFilterOptions?: DateFilterOption[]};
         endDateValue?: Date | null;
         startDateValue?: Date | null;
         timeRangeMode?: "predefined" | "custom";
@@ -106,6 +113,7 @@
         "update:startDateValue": [date: Date | null];
         "update:timeRangeMode": [mode: "predefined" | "custom"];
         "update:dateFilterMode": [mode: string];
+        "update:search": [search: string];
     }>()
 
     const {modelValue, timeRangeMode, startDateValue, endDateValue, dateFilterMode} = toRefs(props)

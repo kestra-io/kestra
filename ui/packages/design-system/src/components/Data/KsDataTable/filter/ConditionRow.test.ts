@@ -1,4 +1,4 @@
-import {describe, test, expect} from "vitest"
+import {describe, test, expect, vi} from "vitest"
 import {nextTick, type ComponentPublicInstance} from "vue"
 import {flushPromises} from "@vue/test-utils"
 import ConditionRow from "./ConditionRow.vue"
@@ -307,5 +307,48 @@ describe("ConditionRow value labels", () => {
         await flushPromises()
 
         expect(calls).toBe(0)
+    })
+})
+
+describe("ConditionRow select with typed values", () => {
+    const valueProvider = vi.fn(async (options?: {search?: string}) =>
+        ["aws.ec2.Instance", "gcp.compute.Instance"].filter(value => value.includes(options?.search ?? "")).map(value => ({label: value, value})))
+
+    const mountTypeRow = () => i18nMount(ConditionRow, {
+        props: {
+            filter: {id: "f1", key: "type", keyLabel: "Type", comparator: Comparators.EQUALS, comparatorLabel: "Equals", value: "", valueLabel: ""},
+            allKeys: [{key: "type", label: "Type", valueType: "select", allowCustomValue: true, comparators: [Comparators.EQUALS], valueProvider}],
+        },
+        global: globalConfig,
+    })
+
+    test("searches the options and uses a typed value that is not one of them", async () => {
+        const wrapper = mountTypeRow()
+        await flushPromises()
+        const select = wrapper.findComponent<ComponentPublicInstance>(".cond-value-select")
+
+        await (select.props("remoteMethod") as (search: string) => Promise<void>)("gcp")
+        await nextTick()
+        expect(select.findAllComponents({name: "KsOption"}).map(option => option.props("value"))).toEqual(["gcp.compute.Instance"])
+
+        select.vm.$emit("update:modelValue", "AWS::EC2::VPC")
+        expect((wrapper.emitted("update") as Array<[AppliedFilter]>).at(-1)![0]).toMatchObject({value: "AWS::EC2::VPC", valueLabel: "AWS::EC2::VPC"})
+    })
+
+    test("keeps the results of the latest search when an earlier one resolves after it", async () => {
+        const wrapper = mountTypeRow()
+        await flushPromises()
+        const select = wrapper.findComponent<ComponentPublicInstance>(".cond-value-select")
+        const search = select.props("remoteMethod") as (search: string) => Promise<void>
+
+        let resolveFirst: (values: {label: string, value: string}[]) => void = () => {}
+        valueProvider.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve }))
+        const first = search("aws")
+        await search("gcp")
+        resolveFirst([{label: "aws.ec2.Instance", value: "aws.ec2.Instance"}])
+        await first
+        await nextTick()
+
+        expect(select.findAllComponents({name: "KsOption"}).map(option => option.props("value"))).toEqual(["gcp.compute.Instance"])
     })
 })

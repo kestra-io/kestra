@@ -33,6 +33,10 @@ export type AbstractFlow = {
      * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
      */
     message?: string;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     variables?: {
         [key: string]: unknown;
@@ -1277,6 +1281,10 @@ export type Flow = AbstractFlow & {
      * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
      */
     message?: string;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
@@ -1354,6 +1362,12 @@ export type FlowAction = {
     when?: Array<FieldCondition> | null;
 };
 
+export type FlowControllerDraftSaveResult = {
+    flow?: FlowWithSource;
+    validation?: ValidateConstraintViolation;
+    conflict?: boolean;
+};
+
 export type FlowControllerFlowWithDeprecatedTasks = {
     namespace?: string;
     flowId?: string;
@@ -1381,6 +1395,10 @@ export type FlowForExecution = AbstractFlow & {
      * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
      */
     message?: string;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     /**
      * Labels as a list of Label (key/value pairs) or as a map of string to string.
      */
@@ -1447,6 +1465,7 @@ export type FlowInterface = FlowId & SoftDeletableFlowInterface & TenantInterfac
     deleted?: boolean;
     draft?: boolean;
     message?: string;
+    draftId?: string;
     labels?: Array<Label>;
     inputs?: Array<InputObject>;
     outputs?: Array<Output>;
@@ -1580,6 +1599,10 @@ export type FlowWithSource = Flow & AbstractFlow & {
      * Why this revision was saved, written by whoever saved it. It is set on the save request, not in the YAML source, and cannot be changed afterwards.
      */
     message?: string;
+    /**
+     * Identifies a flow created as a draft across the renames allowed until its first publish. Its playground executions carry it as the `system.draftId` label.
+     */
+    draftId?: string;
     labels?: Array<Label>;
     /**
      * Routing requirements (tags + fallback) for this flow.
@@ -1775,6 +1798,7 @@ export type LoopRun = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 export type LoopRunParent = {
@@ -3096,6 +3120,7 @@ export type LoopRunWritable = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 /**
@@ -6146,7 +6171,7 @@ export type SetLabelsOnTerminatedExecutionsByIdsResponse = SetLabelsOnTerminated
 
 export type SetLabelsOnTerminatedExecutionsByQueryData = {
     /**
-     * The labels to add to the execution
+     * The labels to add or update on each execution
      */
     body: Array<Label>;
     path: {
@@ -7594,7 +7619,7 @@ export type KillExecutionResponse = KillExecutionResponses[keyof KillExecutionRe
 
 export type SetLabelsOnTerminatedExecutionData = {
     /**
-     * The labels to add to the execution
+     * The complete list of labels of the execution: existing non-system labels that are not listed are removed
      */
     body: Array<Label>;
     path: {
@@ -10275,6 +10300,57 @@ export type GetFlowDependenciesResponses = {
 };
 
 export type GetFlowDependenciesResponse = GetFlowDependenciesResponses[keyof GetFlowDependenciesResponses];
+
+export type SaveDraftData = {
+    /**
+     * The flow source code
+     */
+    body: string;
+    path: {
+        /**
+         * The flow namespace
+         */
+        namespace: string;
+        /**
+         * The flow id
+         */
+        id: string;
+        tenant: string;
+    };
+    query?: {
+        /**
+         * Java `String.hashCode()` of the head revision's source the edit started from; omit it to overwrite whatever is there.
+         */
+        baseSourceHash?: number | null;
+    };
+    url: '/api/v1/{tenant}/flows/{namespace}/{id}/draft';
+};
+
+export type SaveDraftErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type SaveDraftError = SaveDraftErrors[keyof SaveDraftErrors];
+
+export type SaveDraftResponses = {
+    /**
+     * saveDraft 200 response
+     */
+    200: FlowControllerDraftSaveResult;
+};
+
+export type SaveDraftResponse = SaveDraftResponses[keyof SaveDraftResponses];
 
 export type GenerateFlowGraphData = {
     body?: never;

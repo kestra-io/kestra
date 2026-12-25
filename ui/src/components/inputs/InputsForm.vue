@@ -25,11 +25,13 @@
                 <template #label>
                     <span
                         class="input-label-row"
-                        draggable="true"
-                        @dragstart="onInputDragStart($event, input.id)"
+                        :draggable="references ? 'true' : undefined"
+                        @dragstart="references && onInputDragStart($event, input.id)"
                     >
                         <KsMarkdown :content="inputLabel(input)" class="md-label" />
                         <KsButton
+                            v-if="references"
+                            data-test="inputs-form-copy-input-ref"
                             :icon="ContentCopyIcon"
                             :tooltip="`${$t('copy_to_clipboard')}: ${inputRefExpression(input.id)}`"
                             tooltipPlacement="right"
@@ -423,6 +425,8 @@
         renderLabels?: string[];
         /** Centres each label vertically against its input, for inputs taller than one line. */
         centered?: boolean;
+        /** Lets each label hand out its input's expression, by a copy button and by dragging it: for someone writing a flow, not for someone filling a form. */
+        references?: boolean;
     }>(), {
         submitAttempted: false,
         initialInputs: () => [],
@@ -434,6 +438,7 @@
         formGroups: undefined,
         renderLabels: undefined,
         centered: false,
+        references: true,
     })
 
     const emit = defineEmits<{

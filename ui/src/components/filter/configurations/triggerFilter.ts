@@ -17,7 +17,9 @@ export const useTriggerFilter = (): ComputedRef<FilterConfiguration> => {
             title: t("filter.titles.trigger_filters"),
             searchPlaceholder: t("filter.search_placeholders.search_triggers"),
             keys: [
-                ...(route.name !== "namespaces/update" ? [
+                // A namespace or flow page already scopes the list to one namespace, so the key would only
+                // let the default namespace show up as a chip that filters nothing.
+                ...(route.name !== "namespaces/update" && route.name !== "flows/update" ? [
                     {
                         key: "namespace",
                         label: t("filter.namespace.label"),

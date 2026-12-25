@@ -276,6 +276,19 @@
         position: fixed !important;
     }
 
+    /* Monaco 0.57+ mounts the context menu outside the elements that declare its theme variables (microsoft/monaco-editor#5511). */
+    .ks-editor .shadow-root-host {
+        --vscode-menu-background: var(--ks-bg-elevated);
+        --vscode-menu-foreground: var(--ks-text-primary);
+        --vscode-menu-border: var(--ks-border-default);
+        --vscode-menu-separatorBackground: var(--ks-border-default);
+        --vscode-list-hoverBackground: var(--ks-bg-hover-elevated);
+        --vscode-list-hoverForeground: var(--ks-text-primary);
+        --vscode-strokeThickness: 1px;
+        --vscode-disabledForeground: var(--ks-text-inactive);
+        --vscode-widget-shadow: var(--ks-shadow-elevated);
+    }
+
     .kel-form .ks-editor {
         display: flex;
         width: 100%;

@@ -302,6 +302,7 @@ export type ApiLightExecution = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: State;
     parentId?: string;
@@ -310,6 +311,14 @@ export type ApiLightExecution = {
     scheduleDate?: string;
     kind?: ExecutionKind;
     loopRun?: ApiLoopRun;
+};
+
+/**
+ * Summary of the execution's most recent task run, so that the executions list can show it without carrying the whole task run list --- which this DTO exists to keep out of the list payload.
+ */
+export type ApiLightExecutionLastTaskRun = {
+    taskId: string;
+    attempts: number;
 };
 
 /**
@@ -1740,6 +1749,29 @@ export type KvEntry = {
 
 export type KvType = 'STRING' | 'NUMBER' | 'BOOLEAN' | 'DATETIME' | 'DATE' | 'DURATION' | 'JSON';
 
+export type KeyUsagesRequest = {
+    kind: KeyUsagesRequestKind;
+    keys: Array<KeyUsagesRequestKey>;
+};
+
+export type KeyUsagesRequestKey = {
+    namespace?: string | null;
+    key: string;
+};
+
+export type KeyUsagesRequestKind = 'KV' | 'SECRET';
+
+export type KeyUsagesResponse = {
+    results?: Array<KeyUsagesResponseKeyUsage>;
+};
+
+export type KeyUsagesResponseKeyUsage = {
+    namespace?: string | null;
+    key?: string;
+    flows?: number;
+    truncated?: boolean;
+};
+
 /**
  * A key/value pair that can be attached to a Flow or Execution. Labels are often used to organize and categorize objects.
  */
@@ -1775,6 +1807,7 @@ export type LoopRun = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 export type LoopRunParent = {
@@ -2972,6 +3005,7 @@ export type ApiLightExecutionWritable = {
     namespace: string;
     flowId: string;
     flowRevision: number;
+    lastTaskRun?: ApiLightExecutionLastTaskRun;
     labels?: Array<Label>;
     state: StateWritable;
     parentId?: string;
@@ -3096,6 +3130,7 @@ export type LoopRunWritable = {
     value?: string;
     parents?: Array<LoopRunParent>;
     parseValues?: boolean;
+    valuesFromUri?: boolean | null;
 };
 
 /**
@@ -6146,7 +6181,7 @@ export type SetLabelsOnTerminatedExecutionsByIdsResponse = SetLabelsOnTerminated
 
 export type SetLabelsOnTerminatedExecutionsByQueryData = {
     /**
-     * The labels to add to the execution
+     * The labels to add or update on each execution
      */
     body: Array<Label>;
     path: {
@@ -7594,7 +7629,7 @@ export type KillExecutionResponse = KillExecutionResponses[keyof KillExecutionRe
 
 export type SetLabelsOnTerminatedExecutionData = {
     /**
-     * The labels to add to the execution
+     * The complete list of labels of the execution: existing non-system labels that are not listed are removed
      */
     body: Array<Label>;
     path: {
@@ -7951,7 +7986,11 @@ export type RestartExecutionErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the execution cannot be restarted
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
+    /**
+     * if the execution cannot be restarted, or the flow is disabled
      */
     409: ProblemDetail;
     /**
@@ -7970,6 +8009,62 @@ export type RestartExecutionResponses = {
 };
 
 export type RestartExecutionResponse = RestartExecutionResponses[keyof RestartExecutionResponses];
+
+export type ResubmitTaskRunData = {
+    body?: never;
+    path: {
+        /**
+         * The execution id
+         */
+        executionId: string;
+        tenant: string;
+    };
+    query: {
+        /**
+         * The task run id
+         */
+        taskRunId: string;
+    };
+    url: '/api/v1/{tenant}/executions/{executionId}/actions/resubmit';
+};
+
+export type ResubmitTaskRunErrors = {
+    /**
+     * if the task run id is missing or blank
+     */
+    400: ProblemDetail;
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * if the execution or the task run is not found
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run cannot be re-submitted
+     */
+    409: ProblemDetail;
+    /**
+     * if the task definition is not found in the flow
+     */
+    500: ProblemDetail;
+};
+
+export type ResubmitTaskRunError = ResubmitTaskRunErrors[keyof ResubmitTaskRunErrors];
+
+export type ResubmitTaskRunResponses = {
+    /**
+     * On success
+     */
+    200: Execution;
+};
+
+export type ResubmitTaskRunResponse = ResubmitTaskRunResponses[keyof ResubmitTaskRunResponses];
 
 export type ResumeExecutionData = {
     /**
@@ -8354,7 +8449,11 @@ export type UpdateTaskRunStateErrors = {
      */
     403: ProblemDetail;
     /**
-     * if the task run state cannot be changed
+     * if the execution or its flow does not exist, or the flow was deleted
+     */
+    404: ProblemDetail;
+    /**
+     * if the task run state cannot be changed, or the flow is disabled
      */
     409: ProblemDetail;
     /**
@@ -9184,6 +9283,10 @@ export type DisableFlowsByIdsData = {
 
 export type DisableFlowsByIdsErrors = {
     /**
+     * Validation errors
+     */
+    400: ProblemDetail;
+    /**
      * Authentication required
      */
     401: ProblemDetail;
@@ -9301,6 +9404,10 @@ export type EnableFlowsByIdsData = {
 };
 
 export type EnableFlowsByIdsErrors = {
+    /**
+     * Validation errors
+     */
+    400: ProblemDetail;
     /**
      * Authentication required
      */
@@ -9738,6 +9845,44 @@ export type SearchFlowsBySourceCodeResponses = {
 };
 
 export type SearchFlowsBySourceCodeResponse = SearchFlowsBySourceCodeResponses[keyof SearchFlowsBySourceCodeResponses];
+
+export type CountKeyUsagesData = {
+    /**
+     * The kind of key and the keys to count usages for
+     */
+    body: KeyUsagesRequest;
+    path: {
+        tenant: string;
+    };
+    query?: never;
+    url: '/api/v1/{tenant}/flows/source/key-usages';
+};
+
+export type CountKeyUsagesErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type CountKeyUsagesError = CountKeyUsagesErrors[keyof CountKeyUsagesErrors];
+
+export type CountKeyUsagesResponses = {
+    /**
+     * countKeyUsages 200 response
+     */
+    200: KeyUsagesResponse;
+};
+
+export type CountKeyUsagesResponse = CountKeyUsagesResponses[keyof CountKeyUsagesResponses];
 
 export type ApplyReplaceBySourceCodeData = {
     /**

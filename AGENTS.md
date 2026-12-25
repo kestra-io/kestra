@@ -2,16 +2,11 @@
 
 This document provides essential information for AI coding agents working on the Kestra codebase.
 
-**IMPORTANT — READ FIRST**
+These points apply to every change:
 
-- **Act as a Senior Software Engineer and Software Architect.** Approach software development with:
-    - **Pragmatism**: Favor simple solutions over clever ones
-    - **Skepticism**: Question decisions that could cause technical debt or scalability issues
-    - **Efficiency**: Only challenge when it genuinely matters
-- **Think before coding**: explicitly state assumptions, compare alternatives, and justify choices.
-- **Simplicity first (KISS)**: overengineering and "gas factories" are strictly forbidden.
-- **Surgical changes only**: touch **only** what is strictly necessary to achieve the goal.
-- **Goal-driven execution**: define what success looks like *before* writing the first line of code.
+- **Simplest solution first**: question a choice when it would cause technical debt or a scalability problem, and leave the rest alone.
+- **Say what you assumed** in one line when the code cannot settle a question.
+- **Surgical changes**: touch only what the goal needs.
 - **Reuse before writing**: the pattern you need almost always exists already. Find the closest equivalent in the codebase and follow it instead of inventing a second way to do the same thing.
 - **No comments by default**: see [Comments](#comments). Over-commenting is one of the most common reasons a PR written by an agent has to be revised.
 - **How Kestra looks is decided by the design system**: see [UI Design System](#ui-design-system). No color, spacing, radius or component pattern may be invented in feature code.
@@ -78,9 +73,9 @@ public class MyService {
 ```java
 // 1. Package declaration and imports
 // 2. Class-level annotations (@Slf4j, @Singleton, etc.)
-// 3. Class declaration with Javadoc
+// 3. Class declaration
 // 4. Static constants (UPPER_SNAKE_CASE)
-// 5. Injected fields (@Inject)
+// 5. Injected fields (final)
 // 6. Constructors
 // 7. Public methods
 // 8. Protected methods
@@ -111,20 +106,17 @@ public class MyService {
 - A map key that other code reads or writes (task outputs, asset metadata, trigger variables, event payloads) is a named constant on the class that owns it (`Approval.DECISION_OUTPUT`), never a string literal repeated at each call site
 
 ### Naming Conventions
-- Follow Java naming-convention best practices for Classes, Methods, Variables, Constants.
 - Boolean methods: Start with `is`, `has`, `should`, `can` (e.g., `isReadOnly()`).
 
 ### File Organization
 - Use 4-space indentation (configured in .editorconfig)
-- UTF-8 encoding with LF line endings
-- No trailing whitespace
 
 ### Utility Classes
 * Mark utility classes as `final` with a private constructor
 * Use static methods only
 * Use existing utility classes (e.g., `ListUtils`, `MapUtils`) instead of creating new ones (`io.kestra.core.utils.*`)
 
-**MANDATORY — never hand-roll Pebble delimiter detection.** Pebble has two block delimiter pairs — print blocks (`{{ ... }}`) and execute/statement blocks (`{% ... %}`) — and code that only checks for `{{`/`}}` silently misses `{%`/`%}` blocks. Use `io.kestra.core.utils.PebbleUtil` (`containsOpeningBlockDelimiter`, `startsWithOpeningBlockDelimiter`, `endsWithClosingBlockDelimiter`, `openingBlockDelimiters()`/`closingBlockDelimiters()`) instead of writing a new delimiter regex or literal — it derives the delimiter pairs from Pebble's own `Syntax.Builder` defaults, so it never drifts from what Pebble actually parses.
+**Never hand-roll Pebble delimiter detection.** Pebble has two block delimiter pairs — print blocks (`{{ ... }}`) and execute/statement blocks (`{% ... %}`) — and code that only checks for `{{`/`}}` silently misses `{%`/`%}` blocks. Use `io.kestra.core.utils.PebbleUtil` (`containsOpeningBlockDelimiter`, `startsWithOpeningBlockDelimiter`, `endsWithClosingBlockDelimiter`, `openingBlockDelimiters()`/`closingBlockDelimiters()`) instead of writing a new delimiter regex or literal — it derives the delimiter pairs from Pebble's own `Syntax.Builder` defaults, so it never drifts from what Pebble actually parses.
 
 ### Enums
 - Use enums for fixed sets of constants, including internal fields not exposed over the API — prefer a typed enum over a raw `String`/`int` whenever the value is drawn from a closed set of known cases, even if the set may only ever have a couple of members
@@ -141,7 +133,7 @@ public enum MyEnum {
     UNKNOWN;
 
     @JsonCreator
-    public static ResourceType fromString(final String value) {
+    public static MyEnum fromString(final String value) {
         return Enums.getForNameIgnoreCase(value, MyEnum.class, UNKNOWN);
     }
 }
@@ -275,7 +267,7 @@ The full rules, the component catalogue, the token reference and the frontend be
 
 **TypeScript:**
 - Use strict TypeScript configuration
-- Prefer type definitions over `any`
+- Never write `any`: type the value, or use `unknown` and narrow it
 - Use interfaces for object shapes
 - Use enums for fixed sets of values
 
@@ -411,19 +403,13 @@ This copies the gitignored `cli/src/main/resources/application-*.yml` files from
 - Implement proper authorization with `@HasAnyPermission`
 - Handle secrets securely (never log sensitive data)
 
-### Performance Best Practices
-- Implement pagination for large datasets
-- Use streaming for large file operations
-- Cache frequently accessed data appropriately
-- Initialize collections with the expected size to avoid resizing overhead
-
 ## Troubleshooting
 
 - **A Gradle build fails with no visible cause:** run `./gradlew clean` and retry once. When it repeats, read the actual error instead of retrying again.
 - **Tests fail on connection errors:** the databases are not running. `docker compose -f docker-compose-ci.yml up -d`.
 - **The frontend build fails on dependency resolution:** check the Node and npm versions against `package.json` engines before touching anything else.
 - **`npm install` fails with `EBADENGINE`:** the UI workspaces require npm >= 11.7 and set `engine-strict=true`. Older npm mislabels the `sass`/`sass-embedded` platform binaries as peer dependencies and rewrites `package-lock.json` on every install. Install the pinned npm (`npm i -g npm@11.16.0`) or use the Node release named in `ui/.nvmrc`.
-- **The UI builds but the app never mounts:** module federation, so the cause is usually workspace resolution rather than the change itself. Verify against a running instance rather than against the dev server.
+- **The UI builds but the app never mounts:** module federation, so the cause is usually workspace resolution rather than the change itself. With `npm run dev`, check first that the backend on `http://localhost:8080` (or on `VITE_PROXY_URL`) answers.
 - **Debug logging:** `--logging.level.io.kestra=DEBUG`.
 
 ## Module Structure
@@ -471,7 +457,7 @@ This copies the gitignored `cli/src/main/resources/application-*.yml` files from
 - Keep the branch rebased on `develop` rather than merged.
 - Fill in `.github/pull_request_template.md`, and delete the checklist section that does not apply instead of leaving it unticked.
 - Write the description as problem, fix and evidence, once each. No table restating the diff, and no checklist of tests that all passed.
-- Never commit generated output by hand: the twelve non-English translation files, `fingerprints.json`, and the generated SDK are produced by their scripts or by CI.
+- Never commit generated output by hand: the non-English translation files, `fingerprints.json`, and the generated SDK are produced by their scripts or by CI.
 
 ## Issue guidelines
 - **Classify an issue with its GitHub issue type, not a `kind/*` label.** The `kind/bug` label is retired — do not add it. Set the type instead: `gh issue create --title … ` followed by `gh issue edit <number> --type Bug`, or `gh issue edit <number> --type Task|Feature|Epic`. Available types are `Task`, `Bug`, `Feature` and `Epic` (list them with `gh api /orgs/kestra-io/issue-types`).
@@ -480,7 +466,7 @@ This copies the gitignored `cli/src/main/resources/application-*.yml` files from
 
 ## UI Translations
 
-**MANDATORY — never hardcode user-facing strings.** Every label, button, tooltip, placeholder, dialog/section title, table-column header, and toast/confirm message rendered to the user MUST go through vue-i18n: `t("key")` (or `:label`/`:tooltip` bindings) in components. When the string embeds markup or a component (`<code>`, `router-link`, `KsId`), render it with `<i18n-t>` (vue-i18n's component interpolation) and one named slot per placeholder, keeping the markup out of the translation instead of rendering it with `v-html`. Never write a literal user-facing string in a template, a `:tooltip`/`:label` attribute, or a `toast.*` call. Reuse existing generic keys (`cancel`, `delete`, `edit`, `save`, `add`, `id`, `description`, `namespace`, `revision`, …) instead of duplicating them; put feature-specific strings under one namespaced object (e.g. `"reusableInputs": { … }`). After adding keys to `en.json`, propagate them to every language (translation generation script) so the missing-keys check stays clean — a key present only in `en.json` fails the check.
+**Never hardcode user-facing strings.** Every label, button, tooltip, placeholder, dialog/section title, table-column header, and toast/confirm message rendered to the user goes through vue-i18n: `t("key")` (or `:label`/`:tooltip` bindings) in components. When the string embeds markup or a component (`<code>`, `router-link`, `KsId`), render it with `<i18n-t>` (vue-i18n's component interpolation) and one named slot per placeholder, keeping the markup out of the translation instead of rendering it with `v-html`. Never write a literal user-facing string in a template, a `:tooltip`/`:label` attribute, or a `toast.*` call. Reuse existing generic keys (`cancel`, `delete`, `edit`, `save`, `add`, `id`, `description`, `namespace`, `revision`, …) instead of duplicating them; put feature-specific strings under one namespaced object (e.g. `"reusableInputs": { … }`). After adding keys to `en.json`, propagate them to every language (translation generation script) so the missing-keys check stays clean — a key present only in `en.json` fails the check.
 
 Translation files live in `ui/src/translations/`. There is one JSON file per language code (e.g. `de.json`, `fr.json`) plus the source `en.json`.
 
@@ -498,30 +484,23 @@ A clean run reports `No missing keys.`, `No extra keys.` and `No stale keys.` fo
 
 ### Editing English strings
 
-**Changing an existing English value is a translation change.** Every key carries a fingerprint of the English text its translations were generated from, so editing `en.json` — even just the capitalisation — marks that key stale in all twelve languages and fails `translations:check` until it is regenerated. Run `npm run translations:generate` and commit the result alongside your change.
+**Changing an existing English value is a translation change.** Every key carries a fingerprint of the English text its translations were generated from, so editing `en.json` — even just the capitalisation — marks that key stale in every other language and fails `translations:check` until it is regenerated. Run `npm run translations:generate` and commit the result alongside your change.
 
 This is deliberate: before it existed, edited values were never propagated, and a rename of "SuperAdmin" to "Superadmin" sat un-translated in eleven locales for a year (kestra-io/kestra#10656).
 
 ### Adding or regenerating translations
 
-Prefer `npm run translations:generate` (needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials, since Gemini is reached through Vertex AI: run `gcloud auth application-default login` once); it fills missing keys and re-translates stale ones on its own, with no flag to remember. Pass `true` to force a full re-translation of everything.
+Run `npm run translations:generate` (needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials, since Gemini is reached through Vertex AI: run `gcloud auth application-default login` once); it fills missing keys and re-translates stale ones on its own, with no flag to remember. Pass `true` to force a full re-translation of everything.
 
-If you must write a translation by hand:
+Without Vertex AI access, commit the English key only. On a branch of this repository, the `translations-generate` job of the pull request workflow pushes the other languages and `fingerprints.json` to the PR branch, but it skips drafts, so push again once the PR is ready for review; for a fork, a maintainer runs the `Translations - Generate for a pull request` workflow. `translations:check` fails locally until then, which is expected. Never write the other languages by hand.
 
-1. Identify gaps by running `npm run translations:check`.
-2. Follow these translation rules (mirroring `ui/scripts/translations/generateTranslations.ts`, the generator shared by OSS and EE):
-   - **Reserved English terms — never translate:** `kv store`, `namespace`, `tenant`, `flow`, `subflow`, `task`, `log`, `blueprint`, `id`, `trigger`, `label`, `key`, `value`, `input`, `output`, `port`, `worker`, `backfill`, `healthcheck`, `artifact`, `min`, `max`. One exception: French translates `task` as "tâche".
-   - **ALL-CAPS status labels stay in English:** `WARNING`, `FAILED`, `SUCCESS`, `PAUSED`, `RUNNING`, etc.
-   - **Preserve `{placeholder}` variables** exactly — vue-i18n uses a **single** pair of braces. Do not translate the name inside the braces, do not rename it, and never write `{{placeholder}}`: double braces are a compile error (`Not allowed nest placeholder`) and make `t()` throw at render time. Each translation must carry exactly the same placeholders as the English source — no invented ones, none dropped.
-   - **Use natural UI terminology** — avoid false friends or overly literal translations (e.g. German: Expand → Ausklappen, Creation → Erstellung), and follow the language's glossary in `generateTranslations.ts`, which keeps nouns such as Execution, Status and Theme in English for German.
-3. Insert the translated keys into the correct position in the target language JSON, mirroring the key order of `en.json`.
-4. Re-run `npm run translations:check` to confirm everything is clean before committing.
+Write a placeholder in `en.json` with a single pair of braces, `{name}`: `{{name}}` is a compile error (`Not allowed nest placeholder`) and makes `t()` throw at render time.
 
 The tooling itself lives in `ui/scripts/translations/` and is shared with EE, which keeps only thin entry points. Rules live in `.mjs` so the dependency-free PR gate can apply them; file IO and orchestration stay in `.ts`.
 
 ### Conflicts in `fingerprints.json`
 
-Two branches that both touch `en.json` will both regenerate `ui/scripts/translations/fingerprints.json`, so it conflicts often. **Never hand-merge the hashes and never pick a side** — a hash says "this English text is what the twelve translations were generated from", so choosing the wrong one silently marks a drifted key as current and the drift becomes invisible again.
+Two branches that both touch `en.json` will both regenerate `ui/scripts/translations/fingerprints.json`, so it conflicts often. **Never hand-merge the hashes and never pick a side** — a hash says "this English text is what the translations were generated from", so choosing the wrong one silently marks a drifted key as current and the drift becomes invisible again.
 
 Resolve it the same way as a `kestra-sdk` conflict — regenerate:
 

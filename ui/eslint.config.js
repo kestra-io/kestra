@@ -22,7 +22,7 @@ const RESTRICTED_IMPORTS = [{
 }]
 
 export default defineConfig([
-    globalIgnores(["**/node_modules/*", "node/*", "playwright-report/*", "test-results/*", "coverage/*", "**/dist/*", "**/storybook-static/*", "packages/kestra-sdk/src/openapi/*", "packages/topology/src/standalone.css"]),
+    globalIgnores(["**/node_modules/*", "node/*", "playwright-report/*", "test-results/*", "coverage/*", "**/dist/*", "**/storybook-static/*", "packages/kestra-sdk/src/generated/*", "packages/topology/src/standalone.css"]),
     ...pluginVue.configs["flat/base"],
     {
         files: ["**/*.vue"],

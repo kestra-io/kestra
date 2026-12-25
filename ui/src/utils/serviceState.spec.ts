@@ -5,11 +5,11 @@ import {EXECUTION_STATUSES} from "@kestra-io/design-system"
 import type {ServiceServiceState} from "@kestra-io/kestra-sdk"
 import {SERVICE_STATE_TO_EXECUTION_STATUS} from "./serviceState"
 
-const SDK_TYPES_PATH = path.resolve(__dirname, "../../packages/kestra-sdk/src/openapi/types.gen.ts")
+const SDK_TYPES_PATH = path.resolve(__dirname, "../../packages/kestra-sdk/src/generated/kestra.schemas.ts")
 
 const extractServiceStatesFromSdk = (): ServiceServiceState[] => {
     const fileContent = readFileSync(SDK_TYPES_PATH, "utf-8")
-    const match = fileContent.match(/export type ServiceServiceState = ([^;]+);/)
+    const match = fileContent.match(/export const ServiceServiceState = \{([^}]+)\}/)
     if (!match?.[1]) {
         throw new Error("ServiceServiceState definition not found in generated SDK types")
     }

@@ -62,6 +62,7 @@
 <script setup lang="ts">
     import {computed, onBeforeUnmount, ref, watch, watchEffect} from "vue"
     import {useRoute, useRouter} from "vue-router"
+    import {useI18n} from "vue-i18n"
     import {KsIconButton, KsTooltip} from "@kestra-io/design-system"
     import GlobalSearch from "./GlobalSearch.vue"
     import AiMenuIcon from "../ai/AiMenuIcon.vue"
@@ -70,12 +71,14 @@
     import {useBookmarkAction} from "../../composables/useBookmarkAction"
     import {useIsMobile} from "../../composables/useIsMobile"
     import {useBookmarksStore} from "../../stores/bookmarks"
+    import {resolveBookmarkLabel} from "../../utils/bookmarkLabel"
     import {useLayoutStore} from "../../stores/layout"
     import {useTopNavStore} from "../../stores/topNav"
     import {useRouteTabsStore} from "../../stores/routeTabs"
     import {useMiscStore} from "override/stores/misc"
     import {useLeftMenu, type MenuItem} from "override/components/useLeftMenu"
 
+    const {t} = useI18n({useScope: "global"})
     const route = useRoute()
     const router = useRouter()
     const layoutStore = useLayoutStore()
@@ -112,7 +115,7 @@
     })
 
     function onTabChange(value: string) {
-        const tab = routeTabsStore.tabs.find((t) => (t.name ?? "default") === value)
+        const tab = routeTabsStore.tabs.find((routeTab) => (routeTab.name ?? "default") === value)
         if (!tab) return
         const base = routeTabsStore.routeName || (route?.name as string)
         // Router-driven pages (tab identity lives in a matched child route) link
@@ -188,11 +191,17 @@
         bookmarksStore.isBookmarked(currentFavURI.value),
     )
 
-    const derivedBookmarkLabel = computed(() =>
-        store.bookmarkLabel || (store.breadcrumb.length
-            ? `${store.breadcrumb[store.breadcrumb.length - 1].label}: ${store.title}`
-            : store.title),
+    const bookmarkLabelParts = computed(() =>
+        Array.isArray(store.bookmarkLabel) && store.bookmarkLabel.length ? store.bookmarkLabel : undefined,
     )
+
+    const derivedBookmarkLabel = computed(() => {
+        if (bookmarkLabelParts.value) return resolveBookmarkLabel(bookmarkLabelParts.value, t)
+
+        return (typeof store.bookmarkLabel === "string" && store.bookmarkLabel) || (store.breadcrumb.length
+            ? `${store.breadcrumb[store.breadcrumb.length - 1].label}: ${store.title}`
+            : store.title)
+    })
 
     const isMobile = useIsMobile()
     const {bookmarkAction, actionsMenuCount} = useBookmarkAction()
@@ -204,6 +213,7 @@
             bookmarksStore.add({
                 path: currentFavURI.value,
                 label: derivedBookmarkLabel.value,
+                labelParts: bookmarkLabelParts.value,
             })
         }
     }
@@ -234,10 +244,10 @@
     // Visiting the page is the only moment a freshly translated label exists, so refresh it here;
     // the store leaves a label the user typed alone.
     watch(
-        [bookmarked, derivedBookmarkLabel, labelledPath],
-        ([isBookmarked, label, writtenFor]) => {
+        [bookmarked, derivedBookmarkLabel, bookmarkLabelParts, labelledPath],
+        ([isBookmarked, label, labelParts, writtenFor]) => {
             if (!isBookmarked || !label || writtenFor !== currentFavURI.value) return
-            bookmarksStore.refreshLabel({path: currentFavURI.value, label})
+            bookmarksStore.refreshLabel({path: currentFavURI.value, label, labelParts})
         },
         {immediate: true, flush: "post"},
     )

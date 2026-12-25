@@ -2,6 +2,7 @@ import {defineStore} from "pinia"
 import {useStorage} from "@vueuse/core"
 import {hasInjectionContext} from "vue"
 import {useRouter, type Router} from "vue-router"
+import type {BookmarkLabelPart} from "../utils/bookmarkLabel"
 
 const LOCAL_STORAGE_KEY = "starred.bookmarks"
 
@@ -19,9 +20,10 @@ function canonicalizePath(router: Router | undefined, path: string) {
     }).fullPath ?? path
 }
 
-interface Page {
+export interface Page {
     path: string;
     label?: string;
+    labelParts?: BookmarkLabelPart[];
     /**
      * Whether the label is the user's own words (`true`) or derived from the page (`false`).
      * Absent means an entry stored before this existed, whose provenance is unknown: it may
@@ -77,24 +79,34 @@ export const useBookmarksStore = defineStore("bookmarks", () => {
             // language: only a label the user actually altered counts as theirs.
             if (p.path !== path || p.label === page.label) return p
 
-            return {...p, label: page.label, custom: true}
+            const {labelParts: _labelParts, ...rest} = p
+            return {...rest, label: page.label, custom: true}
         })
     }
 
     /**
-     * Re-derives a bookmark's label from the page it points at. Labels are stored as resolved
-     * text — they are composed from a translated title and breadcrumb — so a bookmark otherwise
-     * keeps the language it was created in forever. Only a label this store derived itself is
-     * re-derived: one the user typed, and one from before the flag existed, are left alone.
+     * Only a label this store derived is re-derived. An entry from before the `custom` flag is
+     * adopted only when its text equals the page's current label, which proves nobody edited it.
      */
     function refreshLabel(page: Page) {
         const path = canonicalizePath(router, page.path)
+        const partsKey = JSON.stringify(page.labelParts)
 
-        pages.value = pages.value.map(p =>
-            p.path === path && p.custom === false && p.label !== page.label
-                ? {...p, label: page.label}
-                : p,
-        )
+        pages.value = pages.value.map(p => {
+            if (p.path !== path) return p
+
+            if (p.custom === false) {
+                return p.label === page.label && JSON.stringify(p.labelParts) === partsKey
+                    ? p
+                    : {...p, label: page.label, labelParts: page.labelParts}
+            }
+
+            if (p.custom === undefined && page.labelParts && p.label === page.label) {
+                return {...p, custom: false, labelParts: page.labelParts}
+            }
+
+            return p
+        })
     }
 
     function updateAll(newPages: Array<Page>) {

@@ -1,7 +1,7 @@
 <template>
     <div class="review-form">
         <div class="fields">
-            <KsText v-if="title" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
+            <KsText v-if="title && !hideTitle" tag="p" size="large" class="title" data-test="review-title">{{ title }}</KsText>
             <slot :due :outputs />
             <KsForm v-if="!readonly" :model="inputs" labelPosition="top" ref="form" @submit.prevent="false">
                 <InputsForm
@@ -47,9 +47,10 @@
         afterReview?: {label: string; to: RouteLocationRaw};
         readonly?: boolean;
         hideDecisions?: boolean;
+        hideTitle?: boolean;
     }>()
 
-    const emit = defineEmits<{reviewed: [decision: ReviewDecision]}>()
+    const emit = defineEmits<{reviewed: [decision: ReviewDecision]; failed: []}>()
 
     const REVIEW_COMMENT_PLACEHOLDER = "-"
 
@@ -95,9 +96,12 @@
         }
 
         form.value?.validate(async (valid: boolean) => {
-            if (!valid || !await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined)) {
-                return
-            }
+            if (!valid) return
+            const sent = await send(decision, inputsToFormData(inputsList.value, inputs.value) ?? undefined).catch((e: unknown) => {
+                emit("failed")
+                throw e
+            })
+            if (!sent) return
             emit("reviewed", decision)
             const afterReview = props.afterReview
             toast.success(t("approval.review done"), undefined, afterReview && {action: {label: afterReview.label, onClick: () => router.push(afterReview.to)}})
